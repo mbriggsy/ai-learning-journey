@@ -255,6 +255,8 @@ export interface ScenarioDraft
       | 'taxDeductions'
       // Their heirs (schema version 44; ABSENT = not answered). DISPLAY ONLY: no run reads them. Carried via `...draft` at Save.
       | 'heirs'
+      // The set withdrawals (schema version 47; ABSENT = none, never an empty list). A LEVER, like the Roth plan.
+      | 'setWithdrawals'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

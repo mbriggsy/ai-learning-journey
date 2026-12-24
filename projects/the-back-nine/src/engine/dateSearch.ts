@@ -522,6 +522,7 @@ export function workingYearTaxReachOfRun(params: SimulationParams): WorkingYearT
     if (conversionRequested(overlay.conversions?.[t])) return true
     if (saleYears !== undefined && saleYears.includes(t)) return true
     const alive = (i: number): boolean => t < (deaths[i] ?? 0)
+    if (overlay.setWithdrawals?.pretaxByPerson.some((figures, i) => alive(i) && (figures[t] ?? 0) > 0) === true) return true
     if (inherited !== undefined && inherited.some((l) => t <= l.lastRow && !(l.leavesAtDeath && !alive(l.heir)))) return true
     if (overlay.rmdEnabled) {
       if (perPerson !== undefined) {

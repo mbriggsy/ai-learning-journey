@@ -4,20 +4,24 @@
  * solve runs at the year work stops; the retired builder returns nothing there, and "nothing priced" would be false.
  */
 import type { PricedState } from '@engine/constants'
-import { buildDateInput, dateMedicarePriced, isDateRoute, pricedStateForRun, spineInheritedHeld, spineMedicarePriced } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, dateMedicarePriced, isDateRoute, pricedStateForRun, spineInheritedHeld, spineMedicarePriced } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 export interface SolveFacts {
   readonly pricedState: PricedState | undefined
   readonly healthcarePriced: boolean
   readonly inheritedHeld: boolean
+  /** The run carries set withdrawals, which every strategy keeps. */
+  readonly setHeld: boolean
 }
 
 export function solveFactsFor(draft: ScenarioDraft): SolveFacts {
   const working = isDateRoute(draft)
+  const overlay = (working ? buildDateInput(draft)?.params : buildSpineParams(draft))?.overlay
   return {
     pricedState: pricedStateForRun(draft),
     healthcarePriced: working ? dateMedicarePriced(draft) : spineMedicarePriced(draft),
     inheritedHeld: working ? (buildDateInput(draft)?.params.overlay?.inheritedIras?.length ?? 0) > 0 : spineInheritedHeld(draft),
+    setHeld: overlay?.setWithdrawals !== undefined,
   }
 }

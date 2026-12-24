@@ -22,6 +22,7 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
+import { setWithdrawalSaid, setWithdrawalYearNotes } from '../../setWithdrawalWords'
 import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
 import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type OneYearCost, type WhatIfLeverKind } from '@shared/model'
@@ -201,7 +202,7 @@ export function settingsRows(
     seat: 'drawdown',
     name: copy.assumptionDrawdownName,
     values: [policyWords(d.drawdownPolicy, d.drawdownOrder)],
-    lines: [copy[POLICY_HELP[d.drawdownPolicy]]],
+    lines: [copy[POLICY_HELP[d.drawdownPolicy]], ...(d.setWithdrawals ?? []).flatMap((w) => [slots.settingsSetSaid(setWithdrawalSaid(d, w)), ...setWithdrawalYearNotes(d, w)])],
     ...trayDoor((t) => t.enteredAccounts.length > 0, {
       kind: 'tray',
       lever: 'withdrawal-order',

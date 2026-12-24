@@ -36,6 +36,8 @@ import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { WORKING_YEAR_DRIFT_DOLLARS } from '@intake/workingYearLeftOver'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
+import { formatEnteredDollar } from '../money'
+import { setSourceWords } from '../setWithdrawalWords'
 import { coverBeforeMedicareName, type TableMeta, type TablePerson } from './tableRun'
 
 /** One printed figure: the field's own value, and how it prints. */
@@ -350,6 +352,9 @@ export function purchaseNote(meta: TableMeta, r: LedgerYearRow): string | null {
   return slots.workbenchRowPurchases(amount, formatTableDollars(r.purchaseCost) !== amount)
 }
 
+/** Money moved to Taxable in a year a set withdrawal took more from pre-tax than the law required: not all of it is "required". */
+export const movedBySet = (r: Pick<LedgerYearRow, 'setAboveRequired' | 'rmdToTaxable'>): boolean => (r.setAboveRequired ?? 0) >= 0.5 && r.rmdToTaxable >= 0.5
+
 /** A row's sentences, in reading order. */
 function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undefined): RowNote[] {
   const notes: RowNote[] = []
@@ -368,18 +373,31 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
   }
   const bought = purchaseNote(meta, r)
   if (bought !== null) say(bought)
-  if (nonZero(r.rmdToTaxable)) say(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
+  if (nonZero(r.rmdToTaxable)) say((movedBySet(r) ? slots.movedPretaxRow : slots.workbenchRowRmdMoved)(formatTableDollars(r.rmdToTaxable)))
+  // A set withdrawal that took less than its figure, and why. Never the year the money runs out: that year has its own words.
+  for (const w of r.ranOut ? [] : (r.setWithdrawals ?? [])) {
+    if (w.short === undefined || !nonZero(w.asked - w.taken)) continue
+    const source = setSourceWords(w.pot, w.personIndex === undefined ? undefined : meta.people[w.personIndex]?.possessive)
+    const [asked, taken] = [formatEnteredDollar(w.asked), nonZero(w.taken) ? formatTableDollars(w.taken) : null]
+    say(w.short === 'age' ? slots.setShortAge(asked, source) : (w.short === 'need' ? slots.setShortNeed : slots.setShortBalance)(asked, source, taken))
+  }
   // In a year with a conversion that savings helped pay for, the income left is not income less every bill, saved or not.
-  const savingsHelped = nonZero(r.conversion) && nonZero(ledgerRowWatchedDollars(r))
+  // The same where a set withdrawal took more than the law required: savings pay the tax it adds too (`settleAt`).
+  const [converts, sets] = [nonZero(r.conversion), nonZero(r.setAboveRequired ?? 0)]
+  const savingsHelped = (converts || sets) && nonZero(ledgerRowWatchedDollars(r))
   if (r.incomeSaved !== undefined && nonZero(r.incomeSaved)) {
-    say((savingsHelped ? slots.workbenchRowIncomeSavedConverting : slots.workbenchRowIncomeSaved)(formatTableDollars(r.incomeSaved)))
+    const saved = formatTableDollars(r.incomeSaved)
+    say(savingsHelped ? slots.workbenchRowIncomeSavedConverting(saved, converts, sets) : slots.workbenchRowIncomeSaved(saved))
   }
   // A retired run-out year says nothing here: its figure may be as paid (`ledgerRowsAsPaid`: after tax and premiums), and
   // its own column carries it.
   if (nonZero(r.incomeNotKept) && !(r.ranOut && r.workingYear === undefined)) {
     const sayLeftOver = (reason: NoCreditReason): number =>
       notes.push({ text: reason(formatTableDollars(r.incomeNotKept)), leftOver: { dollars: r.incomeNotKept, reason } })
-    if (r.workingYear === undefined) say((savingsHelped ? slots.workbenchRowNotKeptConverting : slots.workbenchRowNotKeptRetired)(formatTableDollars(r.incomeNotKept)))
+    if (r.workingYear === undefined) {
+      const left = formatTableDollars(r.incomeNotKept)
+      say(savingsHelped ? slots.workbenchRowNotKeptConverting(left, converts, sets) : slots.workbenchRowNotKeptRetired(left))
+    }
     else if (r.alive.some((a) => !a)) sayLeftOver(slots.workbenchRowNotKeptAfterDeath)
     // Part is credited, so the credit's cap binds (`workingYearCredit`, moneyGrain.ts): the smaller of the figure the
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal

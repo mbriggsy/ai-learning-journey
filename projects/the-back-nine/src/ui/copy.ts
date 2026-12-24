@@ -2108,7 +2108,7 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments, long-term care, purchases and “Expenses while you work”. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
+    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments, long-term care, purchases and “Expenses while you work”. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required or set withdrawal, interest, dividends, or money drawn for Medicare. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
     'When a short year draws from a retirement account before age 59½, B9 leaves out the 10% early-withdrawal penalty. So that year looks better than it really is.',
@@ -2946,6 +2946,8 @@ export const copy = {
   // counted here, and it could apply.") left with the surtax build's U5: U3 charges the surtax in every federal figure the
   // comparison ranks on, so the sentence became false. Settings → Tax Assumptions' row says how it is counted.
   // The held-pace note (the Act 5 plan's U13, KTD21): only on a plan with an inherited IRA; the solver keeps its pace.
+  recDiscSetWithdrawals:
+    'Every strategy here keeps your set withdrawals. B9 doesn’t test leaving them out, which could do better.',
   recDiscInheritedPace:
     'B9 assumes each inherited IRA keeps the same withdrawal pace in every strategy here.',
   // The state-tax scope note — priced only for the roster states; elsewhere the state piece is left
@@ -3247,7 +3249,7 @@ export const copy = {
     'The other way, measured: one starting share for every future. The money lasted in more futures, by up to about 4 of 100.',
   /** 2.9 (R5d). */
   settingsSpendRuleDrawCounts:
-    'The share you draw counts what leaves your savings for spending, tax and health premiums. It leaves out the amount of a Roth conversion, and any required withdrawal you don’t spend.',
+    'The share you draw counts what leaves your savings for spending, tax and health premiums. It leaves out the amount of a Roth conversion, and any required or set withdrawal you don’t spend.',
   /** 2.9m. Measured: `m` 11724 to 11785 and 11569 to 11575 (R5d literal: `healthgap` −2.70 and −2.90, every other row
    *  within 0.26). */
   settingsSpendRuleDrawCountsM:
@@ -3645,6 +3647,27 @@ export const copy = {
   trayRothAddStretch: 'Add another stretch',
   trayRothDelete: 'Delete',
   trayRothNeedsYears: 'Enter how many years to convert.',
+  // Set withdrawals: a yearly figure from one kind of account (`setWithdrawalWords.ts`; the tray, Settings and Cash Flows).
+  traySetTitle: 'Set withdrawals',
+  traySetAdd: 'Add a set withdrawal',
+  traySetSource: 'From',
+  traySetNote: 'B9 draws these first. The rest of each year follows your withdrawal order.',
+  traySetPretaxNote:
+    'Required withdrawals count toward this figure. If the year doesn’t need all of it, B9 moves the rest to Taxable. That is your brokerage and bank accounts.',
+  traySetNeedNote: 'B9 draws only what the year needs.',
+  traySetNeedsAmount: 'Enter the amount to draw each year, in today’s dollars.',
+  traySetNeedsStart: 'Enter the first year.',
+  traySetNeedsYears: 'Enter how many years, 1 or more.',
+  setSourceRoth: 'your Roth accounts',
+  setSourceTaxable: 'your brokerage and bank accounts',
+  trayRefusedSetEnded: 'A set withdrawal in this what-if ends before your plan starts, so B9 can’t run it. Delete it, or change its years.',
+  trayRefusedSetAfter: 'A set withdrawal in this what-if starts after your plan ends, so B9 can’t run it. Delete it, or change its years.',
+  // The money a year moved out of pre-tax, where a set withdrawal took some of it: never called required then.
+  movedPretaxCol: 'Pre-tax, moved to Taxable',
+  movedPretaxMapsNote: 'Part of the money drawn from your pre-tax accounts stays in your savings, so it isn’t on the map.',
+  movedPretaxTotalsNote:
+    'If a year doesn’t need all the pre-tax money it draws, B9 moves the rest to Taxable. Neither total counts that money. “Income tax” includes the tax on it.',
+  cashFlowsSetNote: 'In a year with a set withdrawal, B9 draws that money first. Then it follows your withdrawal order.',
   // The inherited-IRA pace (the Act 5 plan's U17, KTD21). The pilot's drafts, shipped flagged for Briggsy's read. No
   // word says a faster or slower pace helps or costs (R20): the left half's counts say what it does.
   trayPaceTitle: 'Inherited IRA pace',
@@ -7046,6 +7069,8 @@ const answerAtQuoteHead = (f: TypedBelowSpanFrame): string => {
 /** No range read with the plan's spending style exists, said wherever a fan would draw (`fanWithoutStyle`). */
 const rangeNotBuilt = (rule: string): string => `The range with your ${rule} isn’t built yet.`
 /** A phrase set at a sentence's head. */
+/** What added taxes a year's savings paid: its conversion, what its set withdrawals took past the law's, or both. */
+const addedBy = (converts: boolean, sets: boolean): string => andList([...(converts ? ['the conversion'] : []), ...(sets ? ['the set withdrawal'] : [])])
 const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 
 /** A card's name inside a sentence: an unnamed person's "Your pension" reads "your pension"; a first name stays as it is. */
@@ -7056,7 +7081,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'home’s worth' | 'purchases' | 'past losses' | 'tax deductions'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'home sale figures' | 'home’s worth' | 'purchases' | 'past losses' | 'tax deductions' | 'set withdrawals'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
@@ -9462,6 +9487,28 @@ export const slots = {
     `In this what-if, ${line} applies ${lineYearsPhrase(years)}. ${absent.map(lineAbsentSentence).join(' ')}`,
   /** The tray's Roth row where the conversions run in several stretches: the box's own choice, each stretch's row, its
    *  Delete, what one still needs, two that share a year, and the years between them. */
+  setSourcePretax: (possessive: string): string => `${possessive} pre-tax accounts`,
+  setWithdrawalSaid: (amount: string, source: string, from: number, to: number): string =>
+    from === to ? `$${amount} from ${source} ${stretchYears(from, to)}` : `$${amount} a year from ${source}, ${stretchYears(from, to)}`,
+  settingsSetSaid: (said: string): string => `You set ${said}.`,
+  setWithdrawalLeftOut: (years: readonly number[], who: string, you: boolean): string =>
+    `B9 draws nothing for it ${years.length === 1 || years.length === 2 ? 'in ' : ''}${eachYearWords(years).replace(/^each year/, 'in each year')}. ${upperFirst(who)} ${you ? 'are' : 'is'} not 60 yet then.`,
+  setWithdrawalEnds: (who: string, you: boolean): string => `It ends if ${who} ${you ? 'pass' : 'passes'}.`,
+  setWithdrawalTooEarly: (who: string, you: boolean, year: number): string =>
+    `Before 59½, the law can add a 10% tax, and B9 doesn’t count it. Start in ${year} or later, when ${who} ${you ? 'turn' : 'turns'} 60.`,
+  trayRefusedSetUnder60: (who: string, you: boolean, year: number): string =>
+    `A set withdrawal in this what-if ends before ${who} ${you ? 'turn' : 'turns'} 60 in ${year}, so B9 can’t run it. Delete it, or change its years.`,
+  traySetHolds: (accounts: readonly string[]): string => `This is ${andList(accounts)}.`,
+  traySetNth: (n: number): string => `Set withdrawal ${n}`,
+  traySetDelete: (n: number): string => `Delete set withdrawal ${n}`,
+  traySetNeeds: (n: number, words: string): string => `Set withdrawal ${n}: ${words}`,
+  traySetShareYear: (source: string, year: number): string => `Two set withdrawals draw from ${source} in ${year}. Change a year so only one does.`,
+  movedPretaxRow: (amount: string): string => `This year didn’t need about $${amount} of the money drawn from pre-tax. B9 moved it to Taxable.`,
+  setShortBalance: (asked: string, source: string, taken: string | null): string =>
+    `You set $${asked} from ${source}. ${taken === null ? 'Nothing was left there.' : `Only about $${taken} was left there.`}`,
+  setShortNeed: (asked: string, source: string, taken: string | null): string =>
+    `You set $${asked} from ${source}. This year needed ${taken === null ? 'none' : `only about $${taken}`} of it.`,
+  setShortAge: (asked: string, source: string): string => `You set $${asked} from ${source}. B9 draws none of it while the 59½ rule holds that money.`,
   trayRothInStretches: (count: number): string => `In ${count} stretches`,
   trayRothStretch: (n: number): string => `Stretch ${n}`,
   trayRothDeleteStretch: (n: number): string => `Delete stretch ${n}`,
@@ -10455,11 +10502,11 @@ export const slots = {
   workbenchRowNotKeptRetired: (amount: string): string =>
     `About $${amount} of income was left after this year’s spending, health premiums and taxes. B9 doesn’t count it as saved.`,
   /** The same in a year with a conversion that savings helped pay for, so the income left is not income less every bill. */
-  workbenchRowNotKeptConverting: (amount: string): string =>
-    `Your savings paid the taxes and premiums the conversion added. About $${amount} of income was left after this year’s other costs. B9 doesn’t count it as saved.`,
+  workbenchRowNotKeptConverting: (amount: string, converts = true, sets = false): string =>
+    `Your savings paid the taxes and premiums ${addedBy(converts, sets)} added. About $${amount} of income was left after this year’s other costs. B9 doesn’t count it as saved.`,
   /** The same on a plan that saves it (`incomeSaved`). */
-  workbenchRowIncomeSavedConverting: (amount: string): string =>
-    `Your savings paid the taxes and premiums the conversion added. About $${amount} of income was left after this year’s other costs. B9 added it to Taxable.`,
+  workbenchRowIncomeSavedConverting: (amount: string, converts = true, sets = false): string =>
+    `Your savings paid the taxes and premiums ${addedBy(converts, sets)} added. About $${amount} of income was left after this year’s other costs. B9 added it to Taxable.`,
   // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
   // (spent, or not sure), no answer yet or a first year with none to ask about, a figure for a working year gone out
   // of date, or the cap that binds (the figure they said, or their first working year's left over when it is smaller).
@@ -12580,8 +12627,8 @@ export const slots = {
   /** A line year whose search stopped at the pre-tax money it may convert (the year's pre-tax balance less its required
    *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it
    *  on `health` 2030). `rmd`: the year has a required withdrawal. */
-  calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean, given = false): string =>
-    `In ${year} your plan converts about $${fig}. That is all that is left in your pre-tax accounts${rmd || given ? ` after the year’s ${andList([...(rmd ? ['required withdrawal'] : []), ...(given ? ['giving'] : [])])}` : ''}. So it stops short of ${line}.`,
+  calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean, given = false, set = false): string =>
+    `In ${year} your plan converts about $${fig}. That is all that is left in your pre-tax accounts${rmd || given || set ? ` after the year’s ${andList([...(rmd ? ['required withdrawal'] : []), ...(set ? ['set withdrawal'] : []), ...(given ? ['giving'] : [])])}` : ''}. So it stops short of ${line}.`,
   calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
   /** The year's income on the shown chart, and each over and gap beside it, print to the dollar with no "about" or "~"
    *  (the fill-to-a-line plan's U9 card, (d)): every over and gap is the printed income less the printed line, so a reader

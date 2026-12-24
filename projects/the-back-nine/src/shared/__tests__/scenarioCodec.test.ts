@@ -51,6 +51,8 @@ import {
   SAVED_AT_EPOCH_DAY_MIN,
   SCENARIO_V3_FIELDS,
   ROTH_CONVERSION_CHOICE_KINDS,
+  SET_WITHDRAWAL_POTS,
+  SET_WITHDRAWALS_CHOICE_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
   WHAT_IF_LATER_STOP_KINDS,
@@ -641,6 +643,22 @@ const WITH_V46: CurrentScenario = {
     ],
   },
 }
+/** Version 47: the set withdrawals, on the plan and in a kept what-if (both of its choices). Made up. */
+const SET_LIST: NonNullable<CurrentScenario['setWithdrawals']> = [
+  { pot: 'pretax', personIndex: 0, amountReal: 30_000, firstYear: 2030, years: 5 },
+  { pot: 'pretax', personIndex: 1, amountReal: 12_000.5, firstYear: 2030, years: 1 },
+  { pot: 'roth', amountReal: 8_000, firstYear: 2035, years: 3 },
+  { pot: 'taxable', amountReal: 5_000, firstYear: 2028, years: 2 },
+]
+const WITH_V47: CurrentScenario = {
+  ...WITH_V46,
+  setWithdrawals: SET_LIST,
+  keptWhatIfs: [
+    ...WITH_V46.keptWhatIfs!,
+    { id: 'wi-47', name: 'Roth money first', levers: [{ kind: 'set-withdrawals', choice: { kind: 'list', list: SET_LIST.slice(2) } }] },
+    { id: 'wi-43b', name: 'No set withdrawals', levers: [{ kind: 'set-withdrawals', choice: { kind: 'none' } }] },
+  ],
+}
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -842,13 +860,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1821,6 +1839,58 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
+  // The schema-v47 bump's own literal (the set withdrawals). Under a reverted constant (46) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 47: a plan labeled with the literal 47 decodes as version 47, the set withdrawals in the plan and in a kept what-if', () => {
+    const decoded = decodeScenario(asVersion(WITH_V47, 47))
+    expect(decoded.ok, 'a version-47 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(47)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V47)
+  })
+
+  it('a set withdrawal: a kind of account, whose for pre-tax alone, a figure above $0, whole years, never two in one year from the same accounts; a list is never empty', () => {
+    const at = 'scenario.setWithdrawals'
+    const [first, , roth] = SET_LIST
+    for (const [list, field] of [
+      [{}, `${at}: `],
+      [[], `${at}: an empty list`],
+      [[{ ...roth, pot: 'hsa' }], `${at}[0].pot`],
+      [[{ ...first, personIndex: undefined }], `${at}[0].personIndex`],
+      [[{ ...first, personIndex: 2 }], `${at}[0].personIndex: expected an index into people`],
+      [[{ ...roth, personIndex: 0 }], `${at}[0].personIndex`],
+      [[{ ...roth, amountReal: 0 }], `${at}[0].amountReal`],
+      [[{ ...roth, amountReal: null }], `${at}[0].amountReal`],
+      [[{ ...roth, firstYear: 2030.5 }], `${at}[0].firstYear`],
+      [[{ ...roth, years: 0 }], `${at}[0].years`],
+      [[roth, { ...roth, firstYear: 2037 }], `${at}[1]: shares a year`],
+    ] as const) {
+      expect(refusalOf(mutated(WITH_V47, (o) => { o.setWithdrawals = list })), JSON.stringify(list)).toContain(field)
+    }
+    // The next year, and the other person's in the same one, are fine.
+    expect(decodeScenario(mutated(WITH_V47, (o) => { o.setWithdrawals = [roth, { ...roth, firstYear: 2038 }] })).ok).toBe(true)
+    const lever = (choice: unknown) => refusalOf(mutated(WITH_V47, (o) => { o.keptWhatIfs = [{ id: 'k', name: 'k', levers: [{ kind: 'set-withdrawals', choice }] }] }))
+    expect(lever({ kind: 'list', list: [] })).toContain('keptWhatIfs[0].levers[0].choice.list: an empty list')
+    expect(lever({ kind: 'none', list: SET_LIST })).toContain('keptWhatIfs[0].levers[0].choice.list')
+    expect(lever({ kind: 'some' })).toContain('keptWhatIfs[0].levers[0].choice.kind')
+  })
+
+  it('a plan whose DISK label is 23, 37 or 46 and that holds a set withdrawal, in the plan or in a kept what-if, is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[46, WITH_V46], [37, WITH_V37], [23, WITH_V23]] as const) {
+      const kept = plan.keptWhatIfs ?? []
+      for (const [more, where] of [
+        [{ setWithdrawals: SET_LIST }, 'scenario.setWithdrawals'],
+        [{ keptWhatIfs: [...kept, WITH_V47.keptWhatIfs!.at(-1)!] }, `keptWhatIfs[${kept.length}].levers[0]`],
+      ] as const) {
+        expect(decodeScenario(asVersion({ ...plan, ...more }, label)), `${label} ${where}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `${where}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
   it('what they may deduct: dollars of $0 or more, a yes or no, ids in a list, and marks that are true or absent', () => {
     const withEdit = (edit: Obj) => mutated(WITH_V42, (o) => { o.taxDeductions = { ...(o.taxDeductions as Obj), ...edit } })
     for (const [edit, field] of [
@@ -2643,7 +2713,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2718,6 +2788,9 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     // The schema-v6 bump's three new vocabularies — recorded in the bump's own commit (rule (c)'s bump covers them).
     ROTH_CONVERSION_CHOICE_KINDS: ['none', 'plan'],
     SAVED_RECOMMENDATION_GRADES: ['just-do-it', 'coin-flip'],
+    // The two vocabularies of the schema-v42 bump, recorded in the bump's own commit (rule (b)).
+    SET_WITHDRAWAL_POTS: ['pretax', 'roth', 'taxable'],
+    SET_WITHDRAWALS_CHOICE_KINDS: ['none', 'list'],
     SEXES: ['male', 'female'],
     SPEND_ENTRY_PERIODS: ['month', 'year'],
     STATE_ROSTER: ['NC', 'PA', 'FL', 'SC', 'GA', 'DE', 'elsewhere'],
@@ -2726,7 +2799,8 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     // both recorded in the bump's own commit (§7.3 rule (b)).
     // `spending-style` joins at the schema-v15 bump (the reacting-spending plan's U5), with the two vocabularies below, all
     // recorded in the bump's own commit (§7.3 rule (b)).
-    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase'],
+    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase', 'set-withdrawals'],
+    // `set-withdrawals` joins at the schema-v47 bump, recorded in the bump's own commit (§7.3 rule (b)).
     // `new-purchase` joins at the schema-v35 bump, recorded in the bump's own commit (§7.3 rule (b)).
     // `loan` and `new-loan` join at the schema-v27 bump, recorded in the bump's own commit (§7.3 rule (b)).
     // `later-stop`, `new-income` and `new-account` join at the schema-v24 bump, with the later-stop choice below, recorded in
@@ -2794,6 +2868,8 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     MEDICARE_EXTRAS_KINDS,
     RECOMMENDATION_GOALS,
     ROTH_CONVERSION_CHOICE_KINDS,
+    SET_WITHDRAWAL_POTS,
+    SET_WITHDRAWALS_CHOICE_KINDS,
     SAVED_RECOMMENDATION_GRADES,
     SEXES,
     SPEND_ENTRY_PERIODS,
@@ -4898,7 +4974,7 @@ describe('schema version 15 — the spending style, the hold figure and the styl
 
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
   it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever the version-19 stock fall the three version-24 kinds, the two version-27 kinds and the version-35 purchase included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V41.keptWhatIfs!.flatMap((k) => k.levers)
+    const levers = WITH_V47.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -4910,9 +4986,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V41)
+    const bytes = encodeScenario(WITH_V47)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V41, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V47, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

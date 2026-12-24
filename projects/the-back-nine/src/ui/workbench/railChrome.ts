@@ -64,7 +64,9 @@ import type {
   WhatIfBudgetLineV6,
   WhatIfLeverKind,
   WhatIfLeverV6,
+  SetWithdrawal,
   WhatIfStockFall, LaterStopV23 } from '@shared/model'
+import { setSourceAccounts } from '../setWithdrawalWords'
 import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan, isRothStretches, rothStretches } from '@shared/model'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
@@ -234,6 +236,8 @@ export interface RailOffers {
   }
   readonly roth?: { readonly plan: RothConversionPlan | undefined }
   readonly order?: { readonly policy: DrawdownPolicy; readonly order: readonly DrawdownOrderKey[] | undefined }
+  /** The set withdrawals: the plan's own, and the account groups the household has to draw from. */
+  readonly sets?: { readonly plan: readonly SetWithdrawal[]; readonly sources: readonly SetSource[] }
   readonly claims: readonly ClaimOffer[]
   readonly aca?: { readonly planEnhanced: boolean }
   /** Each inherited IRA's pace (U17), in the entered order. */
@@ -255,6 +259,20 @@ export interface RailOffers {
  *  never opens a tray row the tray does not draw (the review's C1). */
 export function rothDoorOpen(draft: ScenarioDraft): boolean {
   return draft.filing === 'mfj' && (draftPretaxTotal(draft) > 0 || draft.rothConversion !== undefined)
+}
+
+/** One kind of account a set withdrawal can come from, and whose, for pre-tax. */
+export type SetSource = { readonly pot: 'pretax'; readonly personIndex: number } | { readonly pot: 'roth' | 'taxable'; readonly personIndex?: never }
+
+/** The groups the household holds accounts in, with Roth where it converts to one, and any the plan already draws from. */
+function setSources(draft: ScenarioDraft): readonly SetSource[] {
+  const all: readonly SetSource[] = [...draft.people.map((_, personIndex) => ({ pot: 'pretax' as const, personIndex })), { pot: 'roth' }, { pot: 'taxable' }]
+  return all.filter(
+    (s) =>
+      setSourceAccounts(draft, s).length > 0 ||
+      (s.pot === 'roth' && draft.rothConversion !== undefined) ||
+      (draft.setWithdrawals ?? []).some((w) => w.pot === s.pot && w.personIndex === s.personIndex),
+  )
 }
 
 /** The plan's own stop year as the tray's stop row offers it (the date route): the year its rings read, the one the
@@ -305,6 +323,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
       ...(field !== undefined && planEmployer !== undefined && planEmployer > 0 ? { employer: { field, plan: planEmployer } } : {}),
     })
   }
+  const sources = setSources(draft)
   const path = liveMixPath(draft)
   const claims: ClaimOffer[] = []
   draft.people.forEach((p, i) => {
@@ -321,6 +340,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
     mix: { planStockShare: householdStockWeight(draft), ...(path !== null ? { path: { stockShare: path.target.stock, byYear: path.byYear } } : {}) },
     ...(rothDoorOpen(draft) ? { roth: { plan: draft.rothConversion } } : {}),
     ...(draft.enteredAccounts.length > 0 ? { order: { policy: draft.drawdownPolicy, order: draft.drawdownOrder } } : {}),
+    ...(sources.length > 0 ? { sets: { plan: draft.setWithdrawals ?? [], sources } } : {}),
     claims,
     ...(marketplaceDiscountApplies(draft) ? { aca: { planEnhanced: draft.enhancedSubsidies === true } } : {}),
     paces: paceOffers(draft),
@@ -355,6 +375,7 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   loan: (l) => `loan:${l.loanId}`,
   'new-loan': (l) => `new-loan:${l.loan.id}`,
   'new-purchase': (l) => `new-purchase:${l.purchase.id}`,
+  'set-withdrawals': () => 'set-withdrawals',
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -606,6 +627,7 @@ export const PAIRED_COLUMNS = [
   'taken-taxable',
   'taken-pretax',
   'taken-roth',
+  'moved-to-taxable',
   'income-tax',
   'tax-on-pay',
   'payroll',
@@ -675,6 +697,8 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   loan: () => ['spending'],
   'new-loan': () => ['spending'],
   'new-purchase': () => ['spending'],
+  // What a set pre-tax figure takes past the year's need shows in no draw: the money moved to Taxable has its own column.
+  'set-withdrawals': () => ['taken-taxable', 'taken-pretax', 'taken-roth', 'moved-to-taxable'],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -758,6 +782,7 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
   'taken-taxable': { header: () => slots.workbenchPairTakenFrom(copy.workbenchSourceTaxable), read: (r) => r.draw.taxable },
   'taken-pretax': { header: () => slots.workbenchPairTakenFrom(copy.workbenchSourcePretax), read: (r) => r.draw.pretax },
   'taken-roth': { header: () => slots.workbenchPairTakenFrom(copy.workbenchSourceRoth), read: (r) => r.draw.roth },
+  'moved-to-taxable': { header: () => copy.movedPretaxCol, read: (r) => r.rmdToTaxable },
   'income-tax': { header: () => copy.workbenchColIncomeTax, read: (r) => r.taxPaid },
   // A working year's pay check taxes, each its own column (Income tax holds none of either: plan 4.0). No lever adds
   // these; Cash Flows sets them beside the pair wherever either run has a working year.
@@ -881,6 +906,8 @@ type WordedRefusal =
   | 'loan-change'
   | 'new-purchase-before-plan'
   | 'new-purchase-after-plan'
+  | 'set-withdrawal-never'
+  | 'set-withdrawal-under-60'
   | StockFallRefusal['kind']
 
 const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefusal>, CopyKey>> = {
@@ -959,6 +986,11 @@ export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarY
   if (r.kind === 'loan-change') return (LOAN_CHANGE_WORDS[r.problem.kind] as (name: string, p: LoanChangeProblem) => string)(r.name, r.problem)
   if (r.kind === 'new-purchase-before-plan') return slots.trayRefusedPurchaseBefore(r.name, r.year, r.repeats)
   if (r.kind === 'new-purchase-after-plan') return slots.trayRefusedPurchaseAfter(r.name, r.year, r.repeats)
+  if (r.kind === 'set-withdrawal-never') return r.why === 'ended' ? copy.trayRefusedSetEnded : copy.trayRefusedSetAfter
+  if (r.kind === 'set-withdrawal-under-60') {
+    const you = (r.name?.trim() ?? '') === '' && r.personIndex === 0
+    return slots.trayRefusedSetUnder60(you ? 'you' : r.name?.trim() || 'your spouse', you, r.opens)
+  }
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

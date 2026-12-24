@@ -73,6 +73,9 @@
  *  - new purchase (schema version 35): the lever's whole purchase joins the END of the copy's list, in its own calendar year.
  *    Refused by name: an id the copy already holds, and a first year before the plan's first or after its last, for a repeat
  *    too. He has not made this purchase, so a year the plan never charges would show better odds and say nothing.
+ *  - set withdrawals (schema version 47): the whole list, or none, written on the copy ({@link withSetWithdrawals}). Refused by
+ *    name, for the ones the plan does not already hold: one that B9 could take in no year of the plan (over before it starts, after it
+ *    ends, or all of it before the year someone turns 60). One already running keeps the years it has left.
  * A lever whose line, account or loan is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -108,6 +111,7 @@ import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { withPurchases } from './purchases'
 import { accountField, depositCeilingOf, depositStepField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
+import { sameSetWithdrawal, setWithdrawalNever, setWithdrawalOpens, withSetWithdrawals } from './setWithdrawals'
 
 // ---------------------------------------------------------------------------
 // The lever writers — the one write of each lever, shared by the front-room sheets (`src/ui/editorSheets.tsx`),
@@ -287,6 +291,10 @@ export type WhatIfRefusal =
    *  year. `repeats` picks the words (a repeat "starts in" its year). */
   | { readonly kind: 'new-purchase-before-plan' | 'new-purchase-after-plan'; readonly purchaseId: string; readonly name: string; readonly year: number; readonly repeats: boolean }
 
+  /** A set withdrawal the what-if chose that no year of the plan can take. `personIndex`, `opens`: who turns 60, and when. */
+  | { readonly kind: 'set-withdrawal-never'; readonly why: 'ended' | 'after-plan' }
+  | { readonly kind: 'set-withdrawal-under-60'; readonly personIndex: number; readonly name: string | undefined; readonly opens: number }
+
 /** Why a single stock's fall can't run (U21), each naming the stock. */
 export type StockFallRefusal =
   /** No account holds it as a single stock any more (sold, or now answered as a fund). */
@@ -343,6 +351,7 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   loan: (l) => `loan:${l.loanId}`,
   'new-loan': (l) => `loan:${l.loan.id}`,
   'new-purchase': (l) => `purchase:${l.purchase.id}`,
+  'set-withdrawals': () => 'household',
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -725,6 +734,22 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     // The last year is unknown while an age is; the missing birth year already holds the run.
     if (last !== undefined && year > last) return { kind: 'new-purchase-after-plan', ...named }
     w.draft = withPurchases(w.draft, [...list, l.purchase])
+    return null
+  },
+  // Schema version 47: the whole list, or the key stripped for none.
+  'set-withdrawals': (w, l) => {
+    const list = l.choice.kind === 'list' ? l.choice.list : []
+    const { last } = oneTimeYearRange(w.draft)
+    for (const one of list) {
+      if ((w.plan.setWithdrawals ?? []).some((x) => sameSetWithdrawal(x, one))) continue
+      const never = setWithdrawalNever(w.draft, one, last)
+      if (never === 'under-60') {
+        const { personIndex, year } = setWithdrawalOpens(w.draft, one)!
+        return { kind: 'set-withdrawal-under-60', personIndex, name: w.draft.people[personIndex]?.name, opens: year }
+      }
+      if (never !== null) return { kind: 'set-withdrawal-never', why: never }
+    }
+    w.draft = withSetWithdrawals(w.draft, list)
     return null
   },
 }

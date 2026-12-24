@@ -94,6 +94,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   chosenGoal: elsewhere('tax-strategies', 'The goal is the recommendation’s question, asked and changed on Tax Strategies.'),
   drawdownPolicy: elsewhere('tray', 'The withdrawal order is a lever: tried beside the plan in the Action Items tray and applied there.'),
   drawdownOrder: elsewhere('tray', 'A custom order is the withdrawal-order lever’s own detail, tried and applied in the Action Items tray.'),
+  setWithdrawals: elsewhere('tray', 'The set withdrawals are a lever: tried beside the plan in the Action Items tray and applied there.'),
   rothConversion: elsewhere('tray', 'The Roth plan is a lever: tried beside the plan in the Action Items tray and applied there.'),
   enhancedSubsidies: elsewhere('tray', 'The marketplace subsidy rules are a lever: tried in the Action Items tray (from Health Care) and applied there.'),
   medicareExtrasByPerson: shown('medicare'),

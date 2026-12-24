@@ -18,6 +18,7 @@
  * (`axisOffset`, added once in `stackedAreasOptions.ts`), titled with whose age it is or "Year", and each point's spoken
  * sentence names the axis's number with that title.
  */
+import { movedBySet } from '../../workbench/yearTableChrome'
 import type { SolveRecommendation } from '@engine/solver/solve'
 import { ledgerRowEndTotal, ledgerRowInheritedSpent } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
@@ -467,7 +468,7 @@ export function detailsView(input: DetailsInput): DetailsView {
         { id: 'conversion', header: copy.taxStratColConversion, numeric: true },
         { id: 'from-taxable', header: copy.taxStratColFromTaxable, numeric: true },
         { id: 'from-pretax', header: copy.taxStratColFromPretax, numeric: true },
-        ...(moved ? [{ id: 'rmd-moved', header: inherited ? copy.taxStratColRmdMovedOwn : copy.cashFlowsColRmdMoved, numeric: true }] : []),
+        ...(moved ? [{ id: 'rmd-moved', header: run.rows.some(movedBySet) ? copy.movedPretaxCol : inherited ? copy.taxStratColRmdMovedOwn : copy.cashFlowsColRmdMoved, numeric: true }] : []),
         { id: 'from-roth', header: copy.taxStratColFromRoth, numeric: true },
         ...(inherited ? [{ id: 'from-inherited', header: copy.taxStratColFromInherited, numeric: true }] : []),
         ...(hsa ? [{ id: 'from-hsa', header: copy.taxStratColFromHsa, numeric: true }] : []),

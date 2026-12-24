@@ -855,11 +855,12 @@ describe('whatIfRunFor — keys and waiting states', () => {
       loan: { kind: 'loan', loanId: 'loan-car', monthlyPayment: 700 },
       'new-loan': { kind: 'new-loan', loan: { id: 'loan-new', name: 'Boat', owner: 'both', balance: 25_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 483.32 } },
       'new-purchase': { kind: 'new-purchase', purchase: { id: 'purchase-new', name: 'Boat', year: 2030, amount: 25_000 } },
+      'set-withdrawals': { kind: 'set-withdrawals', choice: { kind: 'none' } },
     }
     // The one kind that reads the balances' year (U3's), and those that read the committed draft (the reacting-spending
-    // plan's U5 and U21, each its own test below, version 24's three, version 27's two and version 35's one); every other key stays byte for byte.
+    // plan's U5 and U21, each its own test below, version 24's three, version 27's two, version 35's one and the set withdrawals); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
-    const readsDraft = (l: WhatIfLeverV6) => ['spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase'].includes(l.kind)
+    const readsDraft = (l: WhatIfLeverV6) => ['spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase', 'set-withdrawals'].includes(l.kind)
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
     for (const l of levers) expect(whatIfBundleKey([l], 2026, answer).includes('|draft:'), l.kind).toBe(readsDraft(l))

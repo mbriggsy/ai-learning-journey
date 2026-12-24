@@ -21,6 +21,7 @@ import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
 import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { withoutTurned65 } from '@intake/marketplaceFigures'
+import { lastYearOf } from '@intake/setWithdrawals'
 import { purchaseYears } from '@intake/purchases'
 import { everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
@@ -63,7 +64,9 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     // Income, says so and asks for the new year's.
     'past losses': (d.lossCarryover?.amount ?? 0) > 0,
     // Property tax and giving are a year's dollars of the old first year, asked again on the same card.
+    // Each a year's dollars of the old first year, where a year is still to come.
+    'set withdrawals': (d.setWithdrawals ?? []).some((w) => lastYearOf(w) >= d.startCalendarYear),
     'tax deductions': [d.taxDeductions?.propertyTax, d.taxDeductions?.giving].some((cost) => (cost?.amount ?? 0) > 0),
   }
-  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions', 'set withdrawals'] as const).filter((f) => held[f])
 }

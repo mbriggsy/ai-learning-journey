@@ -58,6 +58,7 @@ import { conversionLineName, lineEchoWords, lineFillYears, type CommittedPlanRow
 export type RecommendationDisclosureId =
   | 'ss-claim-fixed'
   | 'inherited-pace'
+  | 'set-withdrawals'
   | 'all-in-scope'
   | 'state-tax'
   | 'heir-bracket'
@@ -92,7 +93,7 @@ export interface RecommendationDisclosure {
  *  consumer here, and the pay-less-tax hero arm in `recommendedView` reads the same value. */
 const DISCLOSURE_BUILDERS: Record<
   RecommendationDisclosureId,
-  (p: SolveRecommendation, pricedState: PricedState | undefined, healthcarePriced: boolean, inheritedHeld: boolean) => RecommendationDisclosure | null
+  (p: SolveRecommendation, pricedState: PricedState | undefined, healthcarePriced: boolean, inheritedHeld: boolean, setHeld: boolean) => RecommendationDisclosure | null
 > = {
   // Always: the Social Security claim ages are held FIXED (not optimized in the comparison).
   'ss-claim-fixed': () => ({ id: 'ss-claim-fixed', text: copy.recDiscSsClaimFixed, disposition: 'disclosure' }),
@@ -101,6 +102,9 @@ const DISCLOSURE_BUILDERS: Record<
   // (insight 140), the Social Security note's own register.
   'inherited-pace': (_p, _pricedState, _healthcarePriced, inheritedHeld) =>
     inheritedHeld ? { id: 'inherited-pace', text: copy.recDiscInheritedPace, disposition: 'disclosure' } : null,
+  // Only on a run that carries set withdrawals: they are the household's instruction, so no strategy drops them.
+  'set-withdrawals': (_p, _pricedState, _healthcarePriced, _inheritedHeld, setHeld) =>
+    setHeld ? { id: 'set-withdrawals', text: copy.recDiscSetWithdrawals, disposition: 'disclosure' } : null,
   // pay-less-tax on a healthcare-PRICED run ONLY (2026-10-05, HIS words): the objective counts income
   // tax + the premiums a strategy can move, and the hero names "health premiums" — this note
   // names the residual the hero cannot (plan cost-sharing is not counted), so "premiums" is never read
@@ -136,6 +140,7 @@ export const DISCLOSURE_ORDER: readonly RecommendationDisclosureId[] = [
   'ss-claim-fixed',
   // Beside the other held-fixed note: both say what the comparison keeps as entered.
   'inherited-pace',
+  'set-withdrawals',
   // The scope note states what the figure counts; the NIIT note that followed it as its exception (the 2026-10-06
   // pre-land Caddie read) left with the surtax build's U5, once the surtax was counted.
   'all-in-scope',
@@ -157,8 +162,9 @@ export function disclosuresFor(
   pricedState: PricedState | undefined,
   healthcarePriced: boolean,
   inheritedHeld: boolean,
+  setHeld = false,
 ): readonly RecommendationDisclosure[] {
-  return DISCLOSURE_ORDER.map((id) => DISCLOSURE_BUILDERS[id](payload, pricedState, healthcarePriced, inheritedHeld)).filter(
+  return DISCLOSURE_ORDER.map((id) => DISCLOSURE_BUILDERS[id](payload, pricedState, healthcarePriced, inheritedHeld, setHeld)).filter(
     (d): d is RecommendationDisclosure => d !== null,
   )
 }
@@ -491,6 +497,8 @@ export interface RecommendationViewOpts {
    *  It gates the held-pace disclosure. ABSENT ⇒ no such line, the `healthcarePriced` precedent; Tax Strategies and its
    *  Summary tab pass it, and their tests pin that they do. */
   readonly inheritedHeld?: boolean
+  /** Does this run carry set withdrawals ({@link solveFactsFor})? It gates the sentence that every strategy keeps them. */
+  readonly setHeld?: boolean
   /** The household's plan clock (`planClockAnchor(draft.startCalendarYear, wallCalendarYear)`) — the
    *  ONE derivation, minted by the caller and passed by reference, never re-derived here (this layer
    *  reads no clock). Feeds the winning-plan card's conversion start, which must speak the CALENDAR
@@ -838,7 +846,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     // It says what the average hides, for the strategy the card names: the no-dollar card shows no average and names none.
     skew: noDollar ? undefined : skewQuote(payload),
     withheldConversion: withheldConversionView(payload),
-    disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true),
+    disclosures: disclosuresFor(payload, opts?.pricedState, healthcarePriced, opts?.inheritedHeld === true, opts?.setHeld === true),
     // The Summary tab's two bars: ACTIVE mode only. No-change, the seed-B display inversion and a $0 collapse show no
     // bars (the inversion would paint the winner AHEAD against the ranking; a $0 collapse would draw a fabricated
     // compare). Both goals since RC8: the bars print their values and the hero's own goal words sit beside them.

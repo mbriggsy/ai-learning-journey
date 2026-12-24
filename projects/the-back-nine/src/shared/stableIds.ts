@@ -61,6 +61,8 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   loan: (l) => [l.loanId],
   'new-loan': (l) => [l.loan.id],
   'new-purchase': (l) => [l.purchase.id],
+  // It names a person by place, never a record.
+  'set-withdrawals': () => [],
 }
 
 /** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,

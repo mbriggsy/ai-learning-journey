@@ -37,6 +37,9 @@ import { isMedicareLine, isRothLinePlan, isRothStretches, MARKETPLACE_LIMIT_LINE
 import type { LaterStopV23, LoanRecord, PurchaseRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall, SpendingStart } from '@shared/model'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, RothConversionStretch, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import type { SetWithdrawal } from '@shared/model'
+import { sameSetWithdrawals, setWithdrawalOpens, sharedSetYear } from '@intake/setWithdrawals'
+import { setSourceAccounts, setSourceOf, setWithdrawalSaid, setWithdrawalTooEarly, setWithdrawalYearNotes } from '../../setWithdrawalWords'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots, type EnteredStopWords, type LineAbsentRun, type StopTimes } from '../../copy'
@@ -68,6 +71,7 @@ import {
   type OneTimeOffer,
   type PaceOffer,
   type RailOffers,
+  type SetSource,
 } from '../../workbench/railChrome'
 import { draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
 import { incomeCardName } from '../profile/profileView'
@@ -111,6 +115,8 @@ export type TrayControl =
        *  and what crossing it costs in the first year a fill can reach it (`conversionLineDetail`). */
       readonly choices: readonly { readonly value: ConversionLine; readonly label: string; readonly detail?: string }[]
     }
+  /** The set withdrawals: the plan's, the held lever's, and the account groups each can come from. */
+  | { readonly kind: 'sets'; readonly plan: readonly SetWithdrawal[]; readonly held: readonly SetWithdrawal[] | undefined; readonly sources: readonly { readonly value: string; readonly label: string; readonly detail?: string }[] }
   | { readonly kind: 'mix'; readonly held: { readonly stock: number; readonly bond: number; readonly cash: number } | undefined }
   | { readonly kind: 'aca'; readonly plan: boolean; readonly value: boolean }
   /** The spending style (map gap 9's U6, R18, KTD14): the plan's own, the choice shown (the held lever's, else the
@@ -483,6 +489,7 @@ function firstOpenSimYear(anchor: BandPlanClockAnchor): number {
 /** The engine's claim window: 62 through 70 (the intake's own rule). */
 export const CLAIM_MIN = 62
 export const CLAIM_MAX = 70
+const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const DEFAULT_ORDER: readonly DrawdownOrderKey[] = ['taxable', 'pretax', 'roth']
 const PICKABLE: readonly DrawdownPolicy[] = ['proportional', 'taxable-first', 'pre-tax-first', 'bracket-fill', 'custom']
 /** The bucket a shortcut names, never offered when the household holds no account there (U15's rule). */
@@ -740,6 +747,32 @@ export function trayView(input: TrayInput): TrayView {
           offered: PICKABLE.filter((p) => {
             const named = POLICY_NAMES_BUCKET[p]
             return named === null || buckets.has(named) || p === offer.policy
+          }),
+        },
+      })
+    }
+  }
+  if (offers.sets !== undefined) {
+    const { plan, sources } = offers.sets
+    strategyItems.push({ id: 'set-withdrawals', label: copy.traySetTitle })
+    if (shows('set-withdrawals')) {
+      const lever = find(pending, 'set-withdrawals')
+      const held = lever?.kind === 'set-withdrawals' ? (lever.choice.kind === 'list' ? lever.choice.list : []) : undefined
+      const shown = held ?? plan
+      strategies.push({
+        id: 'set-withdrawals',
+        lever: 'set-withdrawals',
+        label: copy.traySetTitle,
+        compared: plan.length === 0 ? copy.workbenchRailRothNone : plan.map((w) => upperFirst(setWithdrawalSaid(draft, w))).join('; '),
+        changed: held !== undefined,
+        notes: shown.length === 0 ? [] : [copy.traySetNote],
+        control: {
+          kind: 'sets',
+          plan,
+          held,
+          sources: sources.map((s) => {
+            const accounts = setSourceAccounts(draft, s)
+            return { value: setSourceKey(s), label: upperFirst(setSourceOf(draft, s)), ...(accounts.length > 0 ? { detail: slots.traySetHolds(accounts) } : {}) }
           }),
         },
       })
@@ -1371,6 +1404,70 @@ export function orderCommit(offer: NonNullable<RailOffers['order']>, policy: Dra
   const same = policy === offer.policy && (policy !== 'custom' || order.join() === (offer.order ?? DEFAULT_ORDER).join())
   if (same) return null
   return policy === 'custom' ? { kind: 'withdrawal-order', policy: 'custom', drawdownOrder: order } : { kind: 'withdrawal-order', policy }
+}
+
+/** One set withdrawal's boxes, as the tray holds them. `source` is {@link setSourceKey}'s. */
+export interface SetForm {
+  readonly source: string
+  readonly amount?: number | undefined
+  readonly firstYear?: number | undefined
+  readonly years?: number | undefined
+}
+export const setSourceKey = (s: Pick<SetWithdrawal, 'pot' | 'personIndex'>): string => (s.pot === 'pretax' ? `pretax:${s.personIndex}` : s.pot)
+const sourceOfKey = (key: string): SetSource => (key === 'roth' || key === 'taxable' ? { pot: key } : { pot: 'pretax', personIndex: Number(key.slice('pretax:'.length)) })
+export const setFormOf = (w: SetWithdrawal): SetForm => ({ source: setSourceKey(w), amount: w.amountReal, firstYear: w.firstYear, years: w.years })
+
+/** The withdrawal a form holds, or null while a box is still owed. */
+export function setOfForm(f: SetForm): SetWithdrawal | null {
+  if (f.amount === undefined || !(f.amount > 0) || f.firstYear === undefined || f.years === undefined || f.years < 1) return null
+  return { ...sourceOfKey(f.source), amountReal: f.amount, firstYear: f.firstYear, years: f.years }
+}
+
+/** What stands under one set withdrawal's boxes: how its kind of account draws, and what its years do that the boxes don't say. */
+export function setFormNotes(draft: ScenarioDraft, f: SetForm): readonly string[] {
+  const w = setOfForm(f)
+  return [f.source.startsWith('pretax') ? copy.traySetPretaxNote : copy.traySetNeedNote, ...(w === null ? [] : setWithdrawalYearNotes(draft, w))]
+}
+
+/** The boxes a new one opens with: the first group offered, five years, from the first year open to it (never a year gone by or
+ *  one another of the same group already takes). */
+export function nextSetForm(draft: ScenarioDraft, forms: readonly SetForm[], sources: readonly { readonly value: string }[], wallCalendarYear: number): SetForm {
+  const source = sources[0]!.value
+  const free = forms.filter((f) => f.source === source).map((f) => (f.firstYear ?? 0) + (f.years ?? 0))
+  return { source, firstYear: Math.max(wallCalendarYear, draft.startCalendarYear, setWithdrawalOpens(draft, sourceOfKey(source))?.year ?? 0, ...free), years: 5 }
+}
+
+/** The set withdrawals' boxes as one lever: null where they ask for the plan's own. Waits, in words, on a blank box, a first
+ *  year gone by (one of the plan's that is already running may stay, with a new figure or new years), a year before 60, and two that
+ *  share a year. */
+export function setsCommit(
+  draft: ScenarioDraft,
+  forms: readonly SetForm[],
+  wallCalendarYear: number,
+): { readonly kind: 'lever'; readonly lever: WhatIfLeverV6 | null } | { readonly kind: 'wait'; readonly words: string } {
+  const plan = draft.setWithdrawals ?? []
+  if (forms.length === 0) return { kind: 'lever', lever: plan.length === 0 ? null : { kind: 'set-withdrawals', choice: { kind: 'none' } } }
+  const list: SetWithdrawal[] = []
+  for (const [i, f] of forms.entries()) {
+    const wait = (words: string) => ({ kind: 'wait' as const, words: forms.length === 1 ? words : slots.traySetNeeds(i + 1, words) })
+    if (f.amount === undefined || !(f.amount > 0)) return wait(copy.traySetNeedsAmount)
+    if (f.firstYear === undefined) return wait(copy.traySetNeedsStart)
+    const w = setOfForm(f)
+    if (w === null) return wait(copy.traySetNeedsYears)
+    const running = plan.some((x) => setSourceKey(x) === f.source && x.firstYear === w.firstYear)
+    if (!running) {
+      if (w.firstYear < wallCalendarYear) return wait(slots.workbenchRailRothStartPast(wallCalendarYear))
+      const early = setWithdrawalTooEarly(draft, w)
+      if (early !== null) return wait(early)
+    }
+    list.push(w)
+  }
+  const shared = sharedSetYear(list)
+  if (shared !== null) {
+    const at = list.find((w, i) => list.some((x, j) => j > i && setSourceKey(x) === setSourceKey(w) && Math.max(x.firstYear, w.firstYear) === shared))!
+    return { kind: 'wait', words: slots.traySetShareYear(setSourceOf(draft, at), shared) }
+  }
+  return { kind: 'lever', lever: sameSetWithdrawals(plan, list) ? null : { kind: 'set-withdrawals', choice: { kind: 'list', list } } }
 }
 
 /** Swap a bucket with its neighbour in a custom order (a move off either end changes nothing). */

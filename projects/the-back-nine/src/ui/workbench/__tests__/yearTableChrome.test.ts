@@ -314,6 +314,8 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     // Income a retired year saved: its own sentence, and never the "doesn't count" one beside it.
     const saved = { workingYear: undefined, incomeNotKept: 0, incomeLeft: 12_000, incomeSaved: 12_000 }
     expect(notesFor({ ...saved, conversion: 0 })).toEqual([slots.workbenchRowIncomeSaved('12,000')])
+    expect(notesFor({ ...left, conversion: 0, setAboveRequired: 30_000, draw: drew })).toEqual([expect.stringContaining('the taxes and premiums the set withdrawal added.')])
+    expect(notesFor({ ...saved, conversion: 9_000, setAboveRequired: 30_000, draw: drew })).toEqual([expect.stringContaining('the taxes and premiums the conversion and the set withdrawal added.')])
     expect(notesFor({ ...saved, conversion: 30_000, draw: drew })).toEqual([slots.workbenchRowIncomeSavedConverting('12,000')])
     expect(notesFor({ incomeNotKept: 3_000, leftOverCredit: 0 })).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
   })

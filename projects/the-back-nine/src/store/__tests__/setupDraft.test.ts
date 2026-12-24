@@ -657,4 +657,17 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(own, spent)).toStrictEqual({ kind: 'kept', kept: { draft: spent, step: 'income', completed: false } })
     for (const label of before) expect(read(label, spent).kind, String(label)).toBe('unreadable')
   })
+
+  it('a half-typed setup kept at any version from 23 opens as typed at 47; a set withdrawal, on the plan or in a kept what-if, opens only under its own', () => {
+    const list = [{ pot: 'roth', amountReal: 20_000, firstYear: 2031, years: 5 }] as const
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const own = 47
+    const before = Array.from({ length: own - 23 }, (_, i) => 23 + i)
+    for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    for (const added of [{ setWithdrawals: list }, { keptWhatIfs: [{ id: 'k', name: 'Set', levers: [{ kind: 'set-withdrawals', choice: { kind: 'list', list } }] }] }] as const) {
+      const draft: ScenarioDraft = { ...half, ...added }
+      expect(read(own, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+      for (const label of before) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+    }
+  })
 })

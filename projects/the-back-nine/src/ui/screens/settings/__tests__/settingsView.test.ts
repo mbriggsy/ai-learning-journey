@@ -456,7 +456,7 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
   })
 
   it('the working-year row names the yield in what savings can also add, in the pay check’s arm; the all-retired arm says it moves nothing', () => {
-    const item = 'Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs.'
+    const item = 'Savings can also add taxable income: a conversion, a required or set withdrawal, interest, dividends, or money drawn for Medicare.'
     expect(row(SAVED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearCheckValue)
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
     expect(copy.assumptionWorkingYearCheckValue).toContain(item)

@@ -81,6 +81,7 @@ import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCa
 import { countedLoss } from './lossCarryover'
 import { countsLifeInsurance, lifeInsuranceParams } from './lifeInsurance'
 import { itemizedParamsFor } from './taxDeductions'
+import { setWithdrawalsParams } from './setWithdrawals'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { coverKindOf, coverPriced, holds65Cover, marketplaceFigures, monthsBefore65ThisYear, needsMarketplacePrice, otherCoverPrice, otherPlanAgeStep, pricedAt65 } from './marketplaceFigures'
 import { cobraInYear, composeCover, type ComposedCover, type FirstYearCover, type PersonCoverInput } from '@engine/healthcareStreams'
@@ -1081,6 +1082,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   const loss = countedLoss(d)
   // What their tax return may deduct (lane tax-b5's Build B), PRESENCE-keyed the same way.
   const itemized = itemizedParamsFor(d, sources.pretaxByPerson, horizonYears, priceShift)
+  const setWithdrawals = setWithdrawalsParams(d, horizonYears)
   // The mix that shifts: the yield moves with it, by the change in the estimate between today's mix and the target's.
   const path = liveMixPath(d)
   const shift =
@@ -1155,6 +1157,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     taxableYield: { pool, built, ...(shift !== undefined ? { shift } : {}) },
     ...(loss !== undefined ? { capitalLossCarryover: loss } : {}),
     ...(itemized !== undefined ? { itemized } : {}),
+    ...(setWithdrawals !== undefined ? { setWithdrawals } : {}),
   }
 }
 

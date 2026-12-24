@@ -87,7 +87,8 @@
  */
 import { checkStockWeightByYear, droppedState, stepYear, stockDropAt, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
 import {
-  allocateWithdrawal,
+  allocateYearDraw,
+  type SetFirstDraw,
   generalDrawableTotal,
   ledgerRowInheritedSpent,
   openingSavings,
@@ -161,6 +162,7 @@ import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import { cumulativePriceIndex, framePriceStep, type PriceShift, priceShiftFor } from '@engine/priceIndex'
 import { capitalLossLimitReal, capitalLossUsed, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
 import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, SALT_CAP_DROP_YEAR, saltCapReal, stateItemizedDeduction, type IraGiftYear } from '@engine/itemized'
+import { forcedPretax, setWithdrawalsRefusal } from '@engine/setWithdrawals'
 import {
   NEVER_DEPLETED,
   conversionEntryWellFormed,
@@ -181,6 +183,7 @@ import {
   type LedgerBalances,
   type LedgerLineFill,
   type LedgerLoopRow,
+  type LedgerSetWithdrawal,
   type LedgerTaxParts,
   type LedgerWorkingYear,
   type OneTimeInflowParams,
@@ -188,6 +191,7 @@ import {
   type RetirementState,
   type RunOutRetiredEntry,
   type RunOutTailEntry,
+  type SetWithdrawalParams,
   type StockShock,
   type TaxableYieldProfile,
   type TaxableYieldRates,
@@ -560,6 +564,8 @@ export interface TaxYearInputs {
   /** The capital loss carried into year 0 (`OverlayParams.capitalLossCarryover`, passed through presence-keyed by
    *  `simulate`): finite, above $0, tax on. ABSENT ⇒ no loss code runs. */
   readonly capitalLossCarryover?: number
+  /** The household's set withdrawals (`OverlayParams.setWithdrawals`, passed through presence-keyed). ABSENT ⇒ none. */
+  readonly setWithdrawals?: SetWithdrawalParams
   /** What the household could itemize, on this path ({@link ItemizedPath}). ABSENT ⇒ the standard deduction, and no itemizing
    *  or IRA gift code runs. */
   readonly itemized?: ItemizedPath
@@ -1469,6 +1475,28 @@ function splitPerPersonPretax(
  *  additional tax. The engine's ages are whole years, so a whole age of 59 or less sits under it. */
 const PENALTY_FREE_AGE = 59.5
 
+/** A ledger row's set withdrawals: each figure, what of it the year took, and why it took less. */
+function setWithdrawalRows(
+  first: SetFirstDraw,
+  pretax: readonly { readonly asked: number; readonly taken: number }[],
+  drawn: BucketWithdrawals,
+  held: AccountBuckets,
+  open: AccountBuckets,
+): LedgerSetWithdrawal[] {
+  const rows: LedgerSetWithdrawal[] = []
+  pretax.forEach(({ asked, taken }, personIndex) => {
+    if (asked > 0) rows.push({ pot: 'pretax', personIndex, asked, taken, ...(taken < asked ? { short: 'balance' as const } : {}) })
+  })
+  for (const pot of ['taxable', 'roth'] as const) {
+    const asked = first[pot]
+    if (!(asked > 0)) continue
+    const taken = Math.min(asked, drawn[pot])
+    const short = taken >= asked ? undefined : taken < open[pot] ? ('need' as const) : open[pot] < held[pot] ? ('age' as const) : ('balance' as const)
+    rows.push({ pot, asked, taken, ...(short !== undefined ? { short } : {}) })
+  }
+  return rows
+}
+
 /** What the 59½ hold keeps shut in sim year `t` (the separate-stops build's D6), or undefined when it holds nothing, so a
  *  year with no one under the line takes the path of a run with no hold. `owners`: whose pre-tax money is shut, a living
  *  person under the line. `roth`: the whole Roth pot, while any living owner of it is under the line. A dead owner's
@@ -1534,6 +1562,8 @@ interface GrossUpContext {
   /** The user's own bucket order (P3·U10) — read only when `policy === 'custom'` (the
    *  allocateWithdrawal pairing; validated upstream, fail-loud below it). */
   readonly customOrder?: readonly GeneralBucketKey[]
+  /** The household's set withdrawals, the year's first sources of cash ({@link allocateYearDraw}). ABSENT in a year with none. */
+  readonly setFirst?: SetFirstDraw
   readonly rmd: number
   readonly conversion: number
   readonly taxableBasis: number
@@ -1879,10 +1909,11 @@ function inheritedSplit(
   policy: DrawdownPolicy,
   bracketFillCeiling: number,
   customOrder: readonly GeneralBucketKey[] | undefined,
+  setFirst: SetFirstDraw | undefined,
 ): { readonly alloc: BucketWithdrawals; readonly spentFromPaced: number; readonly tail: number } {
   const spentFromPaced = Math.min(inh.paced, Math.max(0, gross))
   const generalTarget = Math.max(0, gross) - spentFromPaced
-  const alloc = allocateWithdrawal(drawPool, generalTarget, policy, bracketFillCeiling, customOrder)
+  const alloc = allocateYearDraw(drawPool, generalTarget, policy, bracketFillCeiling, customOrder, setFirst)
   // The shortfall from the balances the allocator caps at (it draws min(target, generalDrawableTotal)), never from a
   // re-sum of its draws: the re-sum's float dust (about 2.9e-11) became a last-source inherited draw, ordinary income
   // that put the bracket-fill marketplace rail's exact landing one float step over the limit (U11 round 3, the engine
@@ -2717,7 +2748,7 @@ function floorLossOffset(floor: PreparedWorkingYearFloor): number {
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, priceShift, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield, capitalLoss, items, iraGift } = ctx
+  const { drawPool, policy, customOrder, setFirst, rmd, conversion, taxableBasis, filing, count65, calendarYear, priceShift, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield, capitalLoss, items, iraGift } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -2735,9 +2766,9 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     let alloc: BucketWithdrawals
     let inheritedIncome: number | undefined
     if (inherited === undefined) {
-      alloc = allocateWithdrawal(drawPool, gross, policy, bracketFillCeiling, customOrder)
+      alloc = allocateYearDraw(drawPool, gross, policy, bracketFillCeiling, customOrder, setFirst)
     } else {
-      const split = inheritedSplit(gross, inherited, drawPool, policy, bracketFillCeiling, customOrder)
+      const split = inheritedSplit(gross, inherited, drawPool, policy, bracketFillCeiling, customOrder, setFirst)
       alloc = split.alloc
       inheritedIncome = inherited.paced + inherited.booked + split.tail
     }
@@ -3479,6 +3510,7 @@ export function runTaxAwareDecumulation(
     workingYearLeftOverSavedReal: savedLeftOver,
     taxableYield,
     capitalLossCarryover,
+    setWithdrawals,
     itemized,
     _workingYearProbe: probe,
     balancesOut,
@@ -3630,6 +3662,19 @@ export function runTaxAwareDecumulation(
     if ([itemized.propertyTax, itemized.homeInterest, itemized.giving, itemized.care, itemized.nobodyWorks].some((list) => list.length < netWithdrawals.length)) {
       throw new Error('[taxOverlay] each itemized list of a path needs one entry a year (insight 010)')
     }
+  }
+  if (setWithdrawals !== undefined) {
+    if (!config.taxEnabled) throw new Error('[taxOverlay] setWithdrawals need tax on')
+    const { household } = config
+    const everyone = canonicalPeople(household)
+    const refused = setWithdrawalsRefusal(setWithdrawals, {
+      years: netWithdrawals.length,
+      people: everyone.length,
+      pretaxByPerson: initialPretaxByPerson !== undefined,
+      taxOn: true,
+      ageAt: (i, t) => ageInSimYear(everyone[i]!, household.startCalendarYear, t),
+    })
+    if (refused !== null) throw new Error(`[taxOverlay] ${refused}`)
   }
   // The working-year tax floor (2026-10-20, R8) — the overlay's own backstop, finiteness FIRST
   // (insights 008/010: a NaN sails through every compare and `?? 0`). A hole is an unclamped year
@@ -4322,8 +4367,13 @@ export function runTaxAwareDecumulation(
     // What the household could itemize this year, and its gifts straight from an IRA; both absent in a run that enters none.
     let itemsThisYear: ItemizedYear | undefined
     let iraGiftThisYear: IraGiftYear | undefined
-    /** The year's required withdrawal before a gift met part of it. */
+    /** The year's required withdrawal before a gift met part of it, or a set withdrawal raised what leaves. */
     let requiredInFull: number | undefined
+    /** The household's set withdrawals this year: what it spends first, and each person's pre-tax figure with what of it left. */
+    let setFirstThisYear: SetFirstDraw | undefined
+    /** The year's required withdrawal, after a gift, as it was before a set withdrawal raised it. */
+    let rmdBeforeSet: number | undefined
+    let setPretaxThisYear: { readonly asked: number; readonly taken: number }[] | undefined
     let itemizedTaxed: ItemizedYear | undefined
     let taxPaidThisYear = 0
     // The pay check (KTD6): a checked year's shortfall (undefined in every unchecked year) and the
@@ -4461,6 +4511,35 @@ export function runTaxAwareDecumulation(
             entered.medical === true && idle
               ? Math.max(0, (oopMedical[t] ?? 0) + itemized.care[t]! + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear)
               : 0,
+        }
+      }
+      // Set withdrawals, fixed here before any line, ceiling or solve reads the year's pre-tax money, so each is a constant
+      // inside the gross-up. A person's figure ends when they pass. After a gift from an IRA: that money goes to the charity, so
+      // it never counts toward a figure he takes for himself, only toward the required withdrawal. The two locals the year
+      // reads (`perRmd`, `rmd`) carry the larger figure, so the conversion, every line and the tax see it with no second term.
+      if (setWithdrawals !== undefined && pretaxLedger !== null && perRmd !== null && alive !== null) {
+        const held = pretaxLedger
+        const owed = perRmd
+        const living = alive
+        const asked = people.map((_, i) => (living[i] === true ? setWithdrawals.pretaxByPerson[i]![t]! : 0))
+        const taxable = setWithdrawals.taxable[t]!
+        const roth = setWithdrawals.roth[t]!
+        if (taxable > 0 || roth > 0 || asked.some((x) => x > 0)) {
+          const before = rmd
+          rmdBeforeSet = before
+          setPretaxThisYear = asked.map((x, i) => ({ asked: x, taken: Math.min(x, held[i]!) }))
+          let raised = 0
+          for (let i = 0; i < owed.length; i++) {
+            const forced = forcedPretax(owed[i]!, asked[i]!, held[i]!)
+            raised += forced - owed[i]!
+            owed[i] = forced
+          }
+          if (raised > 0) {
+            requiredInFull ??= before
+            rmd = owed.reduce((a, b) => a + b, 0)
+            clampedConversion = Math.max(0, Math.min(requestedAmount, buckets.pretax - rmd))
+          }
+          setFirstThisYear = { pretax: raised, taxable, roth, forcedPretax: rmd }
         }
       }
       // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member holds a marketplace policy in the year: under 65
@@ -4693,16 +4772,18 @@ export function runTaxAwareDecumulation(
     // would have at a conversion of $0; what is left over there does not pay for a conversion: unless the household
     // saves it, the plan counts that income nowhere, so its tax would look free and the ranking would lean toward converting. One part
     // still does: a Medicare surcharge from a conversion is billed two years on, as one of that later year's own bills.
-    // Settled at most once a year, and only for a year that has such income and tries a conversion.
+    // What a set withdrawal adds above the required one is the household's choice too, so its tax is charged the same way:
+    // the baseline is the year with neither. Settled at most once a year, and only for a year that has such income and either.
     let leftAtNoConversion: number | undefined
-    const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number): SettledYear => {
+    const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number, asRequired = false): SettledYear => {
       const before = beforeSettle
       // Tax off: no gross-up (gross = net), and the ceiling keeps its caller-given or +Infinity shape.
       if (before === undefined) return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal: net, solved: undefined }
 
       let grossWithdrawal: number
       let incomeLeft: number | undefined
-      const heldBack = c > 0 && before.fundingNet < 0 ? (leftAtNoConversion ??= settleAt(0, buckets, bracketFillCeiling).incomeLeft ?? 0) : 0
+      const chosen = c > 0 || (!asRequired && setFirstThisYear !== undefined && setFirstThisYear.pretax > 0)
+      const heldBack = chosen && before.fundingNet < 0 ? (leftAtNoConversion ??= settleAt(0, buckets, bracketFillCeiling, true).incomeLeft ?? 0) : 0
       const fundingNet = before.fundingNet + heldBack
       // The inner tax gross-up as a closure the ACA solver probes at (fundingNet + a candidate premium).
       // The year-constant inputs are bundled into one NAMED context (no positional transposition risk).
@@ -4710,7 +4791,8 @@ export function runTaxAwareDecumulation(
         drawPool: spendable(drawPool, c),
         policy,
         ...(customOrder !== undefined ? { customOrder } : {}),
-        rmd,
+        ...(setFirstThisYear !== undefined && !asRequired ? { setFirst: setFirstThisYear } : {}),
+        rmd: asRequired ? (rmdBeforeSet ?? rmd) : rmd,
         conversion: c,
         taxableBasis: basis,
         filing: before.regime.filing,
@@ -5159,12 +5241,12 @@ export function runTaxAwareDecumulation(
     const totalBefore = portfolioTotal(buckets, inheritedThisYear?.top) // buckets: === totalAcrossBuckets(drawPool)
     const inheritedSplitThisYear =
       inheritedThisYear !== undefined
-        ? inheritedSplit(grossWithdrawal, inheritedThisYear.draw, spendPool, policy, bracketFillCeiling, customOrder)
+        ? inheritedSplit(grossWithdrawal, inheritedThisYear.draw, spendPool, policy, bracketFillCeiling, customOrder, setFirstThisYear)
         : undefined
     const alloc =
       inheritedSplitThisYear !== undefined
         ? inheritedSplitThisYear.alloc
-        : allocateWithdrawal(spendPool, grossWithdrawal, policy, bracketFillCeiling, customOrder)
+        : allocateYearDraw(spendPool, grossWithdrawal, policy, bracketFillCeiling, customOrder, setFirstThisYear)
     const drawn = alloc.taxable + alloc.pretax + alloc.roth
     // Map gap 9 (KTD9, R5d): the year's WATCHED DOLLARS, what the accounts paid toward the year (the three draws, the
     // HSA's spend, each inherited IRA's spent part), through the same functions and in the same order a ledger row's
@@ -5237,6 +5319,10 @@ export function runTaxAwareDecumulation(
               ...(months !== undefined ? { months } : {}),
             })
           }
+    const setThisYear =
+      ledgerOut && setFirstThisYear !== undefined && setPretaxThisYear !== undefined
+        ? setWithdrawalRows(setFirstThisYear, setPretaxThisYear, alloc, drawPool, spendPool)
+        : undefined
     const recordLedgerRow =
       ledgerOut && ledgerStart && regime && household && splitPremiums
         ? (ranOut: boolean, heldAtRunOut = 0): void => {
@@ -5263,6 +5349,7 @@ export function runTaxAwareDecumulation(
                 ? { iraGift: { total: iraGiftThisYear.total, byPerson: iraGiftThisYear.byPerson, towardRequired: iraGiftThisYear.requiredMet.reduce((a, b) => a + b, 0) } }
                 : {}),
               rmdToTaxable: ledgerRmdToTaxable,
+              ...(setThisYear !== undefined ? { setWithdrawals: setThisYear, setAboveRequired: setFirstThisYear!.pretax } : {}),
               contribution: ranOut ? { taxable: 0, pretax: 0, roth: 0, hsa: 0 } : { taxable: cTaxable, pretax: cPretaxTotal, roth: cRoth, hsa: cHsa },
               leftOverCredit: ranOut ? 0 : creditThisYear,
               // Gap 5's U2 (KTD9): present only in a run carrying one-time money; forfeited (0 throughout) at a run-out.

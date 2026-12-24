@@ -505,7 +505,7 @@ describe('recommendationView — the disclosures adjacent to the delta', () => {
     // Drive every applicable disclosure ON so the union is fully exercised. No ONE payload lights them
     // all — heir-bracket is leave-more only and all-in-scope is pay-less-tax-on-a-priced-run only — so
     // the union runs over a leave-more payload (+ the ACA hinge) AND a healthcare-priced pay-less-tax one.
-    const leaveMore = disclosuresFor(leaveMoreRec({ namedDriver: 'aca-enhanced-subsidies' }), undefined, true, true)
+    const leaveMore = disclosuresFor(leaveMoreRec({ namedDriver: 'aca-enhanced-subsidies' }), undefined, true, true, true)
     const payLessTax = disclosuresFor(
       { ...leaveMoreRec({ namedDriver: 'aca-enhanced-subsidies' }), goal: 'pay-less-tax', heirBracket: undefined },
       undefined,
@@ -530,7 +530,7 @@ describe('recommendationView — the disclosures adjacent to the delta', () => {
   // The pinned order. The NIIT note that sat right after the all-in scope note (the 2026-10-06 pre-land Caddie read: the
   // rule, then its exception) left with the surtax build's U5, once U3 charged the surtax in every federal figure.
   it('DISCLOSURE_ORDER pins the order, with no NIIT note since the surtax is counted (the surtax build’s U5)', () => {
-    expect(DISCLOSURE_ORDER).toEqual(['ss-claim-fixed', 'inherited-pace', 'all-in-scope', 'state-tax', 'heir-bracket', 'aca-slcsp'])
+    expect(DISCLOSURE_ORDER).toEqual(['ss-claim-fixed', 'inherited-pace', 'set-withdrawals', 'all-in-scope', 'state-tax', 'heir-bracket', 'aca-slcsp'])
   })
 
   it('the ALWAYS disclosure (SS-claim-held-fixed) rides EVERY committed recommendation, and no surtax note rides any', () => {

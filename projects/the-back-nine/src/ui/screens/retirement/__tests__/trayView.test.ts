@@ -1245,7 +1245,7 @@ describe('the inherited-IRA pace (U17, KTD21)', () => {
   it('Strategies holds the pace group over one indented row per inherited IRA, named by its account, after the withdrawal order', () => {
     const v = trayView(input(inh))
     const ids = v.right[0]!.rows.map((r) => r.id)
-    expect(ids.slice(ids.indexOf('withdrawal-order') + 1, ids.indexOf('withdrawal-order') + 4)).toEqual(['inherited-pace', `inherited-pace:${A}`, `inherited-pace:${B}`])
+    expect(ids.slice(ids.indexOf('withdrawal-order') + 1, ids.indexOf('withdrawal-order') + 5)).toEqual(['set-withdrawals', 'inherited-pace', `inherited-pace:${A}`, `inherited-pace:${B}`])
     expect(row(v, 'inherited-pace')).toMatchObject({ label: copy.trayPaceTitle, control: { kind: 'group' }, notes: [copy.trayPaceNote] })
     expect(row(v, `inherited-pace:${A}`)).toMatchObject({ label: 'Alex’s IRA inherited in 2023', compared: copy.trayPaceLawMinimum, indent: true, changed: false })
     expect(row(v, `inherited-pace:${B}`)).toMatchObject({ label: 'Alex’s IRA inherited in 2021', compared: slots.trayPaceEven(2031), indent: true })

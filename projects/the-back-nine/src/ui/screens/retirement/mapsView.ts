@@ -56,7 +56,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
 import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, type TableMeta } from '../../workbench/tableRun'
-import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
+import { formatTableDollars, inheritedYearNotes, movedBySet, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
 
@@ -455,7 +455,7 @@ export function mapsView(input: MapsInput): MapsView {
       ? [slots.mapsIrmaa(formatTableDollars(r.premiums.medicare), formatTableDollars(r.premiums.irmaaSurcharge))]
       : []),
     ...(tableFigure(r.conversion, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsConversion(formatTableDollars(r.conversion))] : []),
-    ...(tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null ? [copy.mapsRmdOff] : []),
+    ...(tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null ? [movedBySet(r) ? copy.movedPretaxMapsNote : copy.mapsRmdOff] : []),
     ...(tableFigure(r.iraGift?.total, { sign: '', entered: false, t: r.t }) !== null ? [copy.cashFlowsIraGiftNote] : []),
     ...((r.inherited ?? []).some((e) => tableFigure(e.movedToTaxable, { sign: '', entered: false, t: r.t }) !== null) ? [copy.mapsInheritedMoved] : []),
     // Named by the kinds whose money came in this year (gap 5's U11): a sale's kept money is never called a gift.

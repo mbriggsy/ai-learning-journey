@@ -462,9 +462,9 @@ interface Payout {
 }
 
 /** The pre-tax money a year may convert: what it opened with, less the required withdrawal and any giving from an IRA past the
- *  part that met it (`taxOverlay.ts`' cMax), within a cent. */
+ *  part that met it (`taxOverlay.ts`' cMax), and what a set withdrawal took past it, within a cent. */
 const mayConvert = (r: LedgerYearRow): number => {
-  const left = r.start.pretax - r.rmd
+  const left = r.start.pretax - r.rmd - (r.setAboveRequired ?? 0)
   return (r.iraGift === undefined ? left : left - givenPastRequired(r)) - 0.01
 }
 const givenPastRequired = (r: LedgerYearRow): number => (r.iraGift === undefined ? 0 : r.iraGift.total - r.iraGift.towardRequired)
@@ -548,7 +548,7 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
   if (r.lineFill !== undefined) {
     // The search stopped at the pre-tax money it may convert ({@link mayConvert}): it did not reach its line, so the sentence never says "up to" it.
     const line = conversionLineName(r.lineFill.kind)
-    if (r.conversion >= mayConvert(r)) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1, givenPastRequired(r) >= 1)
+    if (r.conversion >= mayConvert(r)) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1, givenPastRequired(r) >= 1, (r.setAboveRequired ?? 0) >= 1)
     return slots.calibrationConvertsToLine(year, fig, line)
   }
   return slots.calibrationConverts(year, fig)

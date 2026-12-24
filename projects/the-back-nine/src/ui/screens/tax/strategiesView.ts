@@ -485,11 +485,11 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
 export function strategiesView(input: StrategiesInput): StrategiesView {
   const { snapshot } = input
   const draft = snapshot.draft
-  const { pricedState, healthcarePriced, inheritedHeld } = solveFactsFor(draft)
+  const { pricedState, healthcarePriced, inheritedHeld, setHeld } = solveFactsFor(draft)
   const lines = workingPickLines(snapshot)
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
-  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
+  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, setHeld, planClock, committedRows: input.committedRows ?? null })
   // No run built yet prices no state, and that is never "B9 doesn’t work out your state’s income tax" of a state B9 does
   // price: a plan moved to a new year owes last year's income, and a North Carolina couple was told it (2026-12-24).
   const stateClause = composeVerdictStateNote(stateTaxForRun(draft), false, planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))

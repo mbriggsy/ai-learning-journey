@@ -990,6 +990,18 @@ export interface OverlayParams {
   /** What the household could itemize, and its giving ({@link ItemizedParams}). Requires `taxEnabled`. ABSENT ⇒ the standard
    *  deduction and no gift from an IRA: byte-identical (an entry with nothing in it is refused, so there is one OFF shape). */
   readonly itemized?: ItemizedParams
+  /** The household's set withdrawals ({@link SetWithdrawalParams}). Requires `taxEnabled` and `pretaxByPerson`. ABSENT ⇒ none:
+   *  byte-identical (all zeros is refused, so there is one OFF shape). */
+  readonly setWithdrawals?: SetWithdrawalParams
+}
+
+/** What the household takes from each kind of account by its own choice, one figure a sim year (absolute, so a stop-date search
+ *  never moves them), real dollars, finite, at least $0 (`engine/setWithdrawals.ts`). Several set withdrawals add up here. */
+export interface SetWithdrawalParams {
+  /** Each person's own pre-tax money, aligned to `people`: $0 in every year before they turn 60. */
+  readonly pretaxByPerson: readonly (readonly number[])[]
+  readonly taxable: readonly number[]
+  readonly roth: readonly number[]
 }
 
 /**
@@ -1387,6 +1399,18 @@ export interface LedgerIraGift {
   readonly towardRequired: number
 }
 
+/** One set withdrawal's year: the figure asked, and what the year took. */
+export interface LedgerSetWithdrawal {
+  readonly pot: 'pretax' | 'taxable' | 'roth'
+  /** Whose pre-tax money. PRESENT only on `pretax`. */
+  readonly personIndex?: number
+  readonly asked: number
+  /** From pre-tax, a required withdrawal at least as large meets the whole figure. */
+  readonly taken: number
+  /** Why less was taken, PRESENT only then: the pot held less, the year needed no more, or the pot is shut under 59½. */
+  readonly short?: 'balance' | 'need' | 'age'
+}
+
 /** What the tax overlay's own year loop records for one year of the year-by-year table (workbench plan U3,
  *  KTD5–KTD8). Indexed by sim-year `t` (calendar year `startCalendarYear + t`, insight 134): every flow
  *  happened during year t, `start` is year t's opening and `end` its close. In a funded year each ledger
@@ -1417,6 +1441,12 @@ export interface LedgerLoopRow {
   /** Gap 6's U2: the line the year filled to and its aim ({@link LedgerLineFill}). PRESENT only in a year carrying a line
    *  target whose line exists in the year, so an amount plan's row keeps its shape byte for byte. */
   readonly lineFill?: LedgerLineFill
+  /** The year's set withdrawals. PRESENT only in a year with one. From pre-tax, what they add above {@link rmd} sits in
+   *  {@link draw} and {@link rmdToTaxable}. */
+  readonly setWithdrawals?: readonly LedgerSetWithdrawal[]
+  /** What the set withdrawals from pre-tax added above the required withdrawal, everyone's together. PRESENT with
+   *  {@link setWithdrawals} (0 where the law's own was as large). */
+  readonly setAboveRequired?: number
   /** The year's required withdrawal from pre-tax (the household total). In a year with an {@link iraGift} its
    *  `towardRequired` met that much of it, so the draw and {@link rmdToTaxable} cover the rest. */
   readonly rmd: number
@@ -1429,7 +1459,7 @@ export interface LedgerLoopRow {
   readonly hsaSpend: number
   /** The year's gifts sent straight from an IRA to charity ({@link LedgerIraGift}). PRESENT only in a year with one. */
   readonly iraGift?: LedgerIraGift
-  /** The part of the required withdrawal beyond the year's pre-tax draw, moved to taxable. Above 0 it is
+  /** The part of the required withdrawal, or of a larger set withdrawal, beyond the year's pre-tax draw, moved to taxable. Above 0 it is
    *  one of R13's four flags: a required withdrawal larger than the year's need, kept as a transfer. */
   readonly rmdToTaxable: number
   /** Deposits landed at year end, per ledger (the household's and the employer's). */
@@ -4857,7 +4887,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45 and 45 → 46), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46 and 46 → 47), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4868,7 +4898,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 46
+export const CURRENT_SCHEMA_VERSION = 47
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4927,8 +4957,23 @@ export interface Heir {
   readonly sharePercent?: number
 }
 
+/** A yearly withdrawal from one kind of account, in the years the household chooses (schema version 47;
+ *  {@link CurrentScenario.setWithdrawals}): `amountReal` a year in today's dollars, from calendar year `firstYear`, `years` of
+ *  them. Two never share a year for one kind of account and one person. */
+export type SetWithdrawal = {
+  readonly amountReal: number
+  readonly firstYear: number
+  readonly years: number
+} & (
+  | { readonly pot: 'pretax'; /** Whose pre-tax money: an index into `people`. */ readonly personIndex: number }
+  | { readonly pot: 'roth' | 'taxable'; readonly personIndex?: never }
+)
+/** The kinds of account a set withdrawal can come from. */
+export const SET_WITHDRAWAL_POTS = ['pretax', 'roth', 'taxable'] as const
+export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
+
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 45 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 46 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4956,7 +5001,8 @@ export interface Heir {
  *  the health premiums taken from pay before tax at 43;
  *  their heirs at 44;
  *  an account's deposits that change in a later year at 45;
- *  what past months cost at 46 — and relabel at decode).
+ *  what past months cost at 46;
+ *  the set withdrawals at 47 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5284,6 +5330,10 @@ export interface CurrentScenario {
    *  ABSENT means not answered, and the list is never empty. DISPLAY ONLY: no run reads it (Estate → Flowchart does), so it is
    *  off every run's key (`src/intake/heirs.ts`). A USER FACT carried through `...draft` at Save. */
   readonly heirs?: readonly Heir[]
+  /** The set withdrawals (schema version 47), the withdrawal order's companion: the rest of each year follows the order.
+   *  OPTIONAL, ABSENT meaning none, never an empty list. A lever tried and applied in the Action items tray; intake turns it
+   *  into {@link OverlayParams.setWithdrawals}. */
+  readonly setWithdrawals?: readonly SetWithdrawal[]
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5744,11 +5794,11 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The eighteen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+/** The nineteen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
  *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
  *  reacting-spending plan's U5; `stock-fall` at version 19, U21; `later-stop`, `new-income` and `new-account` at version
  *  24, his build menu's what-if pair; `loan` and `new-loan` at version 27; `new-purchase` at
- *  version 35): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+ *  version 35; `set-withdrawals` at version 47): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -5770,6 +5820,7 @@ export const WHAT_IF_LEVER_KINDS = [
   'loan',
   'new-loan',
   'new-purchase',
+  'set-withdrawals',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -5806,6 +5857,10 @@ export type WhatIfIncomeStreamV24 = IncomeStream & { readonly id: string }
  *  carries its mix as typed (`manualBlend`), a balance of 0, and never a ticker, lines, 1099 figures or inherited facts
  *  (codec-enforced). */
 export type WhatIfAccountV24 = EnteredAccount & { readonly id: string; readonly valueToday: 0; readonly manualBlend: TickerClassification }
+
+/** The set withdrawals of a what-if (schema version 47): the plan's own list, never empty, or the explicit none. */
+export const SET_WITHDRAWALS_CHOICE_KINDS = ['none', 'list'] as const
+export type SetWithdrawalsChoice = { readonly kind: 'none' } | { readonly kind: 'list'; readonly list: readonly SetWithdrawal[] }
 
 /** A budget line inside a spending lever: `BudgetLineItem`'s own shape, years counted from the stop
  *  exactly as the plan's lines are (KTD18), so Apply writes it unchanged — which is why its id is
@@ -5862,6 +5917,8 @@ export type WhatIfWithdrawalOrderV6 =
  *    it unchanged. Its payments are charged; the money borrowed is spent and never joins savings.
  *  - `new-purchase` (schema version 35): one lever per added purchase, by the purchase's own `id`, the plan's own record, so
  *    Apply writes it unchanged. Its `year` is a CALENDAR year (the frame the record's own uses) and no lever moves it.
+ *  - `set-withdrawals` (schema version 47): the whole list, or the explicit none ({@link SetWithdrawalsChoice}), the Roth
+ *    lever's shape. One per plan.
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -5892,6 +5949,7 @@ export interface WhatIfLeverFieldsV6 {
   readonly loan: { readonly loanId: string; readonly monthlyPayment?: number; readonly payoffYear?: number }
   readonly 'new-loan': { readonly loan: LoanRecord }
   readonly 'new-purchase': { readonly purchase: PurchaseRecord }
+  readonly 'set-withdrawals': { readonly choice: SetWithdrawalsChoice }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array
@@ -6172,6 +6230,7 @@ export const SCENARIO_V3_FIELDS = [
   'lossCarryover',
   'taxDeductions',
   'heirs',
+  'setWithdrawals',
   'savedRecommendation',
 ] as const
 

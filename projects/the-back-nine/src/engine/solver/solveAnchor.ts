@@ -59,6 +59,7 @@ import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { discountRulesInYear } from '@engine/acaRegime'
 import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
+import { forcedPretax } from '@engine/setWithdrawals'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -194,8 +195,20 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
   const required = t === 0 ? rmdYear0(base, requiredByPerson) : 0
   const itemized = itemizedYearSteady(base, t, requiredByPerson)
   const requiredMet = (itemized?.iraGift?.requiredMet ?? []).reduce((a, b) => a + b, 0)
+  // A set withdrawal forces its larger figure out of pre-tax in any year of the window. Year 0 holds it to today's balance; a
+  // later year takes it whole, since the balance then is unknown (deposits can grow it), so the frame stops short, never over a
+  // line. A set Taxable withdrawal's gain is not in the frame, as no draw's gain is: scoring runs the full engine.
+  const giftMet = requiredMet > 0 ? Math.min(requiredMet, leastNeedYear0(base)) : 0
+  const setMore = (overlay.setWithdrawals?.pretaxByPerson ?? []).reduce((sum, figures, i) => {
+    const met = giftMet > 0 ? (itemized?.iraGift?.requiredMet[i] ?? 0) * (giftMet / requiredMet) : 0
+    const owed = (requiredByPerson[i] ?? 0) - met
+    const held = overlay.pretaxByPerson?.[i] ?? 0
+    const deposits = overlay.accumulation?.contributionsByPerson[i]
+    const ever = held > 0 || [deposits?.pretax, deposits?.employerMatch].some((s) => s?.some((x) => x > 0) === true)
+    return sum + forcedPretax(owed, figures[t]!, t === 0 ? held : ever ? Number.POSITIVE_INFINITY : 0) - owed
+  }, 0)
   return {
-    rmd: requiredMet > 0 ? required - Math.min(requiredMet, leastNeedYear0(base)) : required,
+    rmd: giftMet > 0 ? required - giftMet + setMore : required + setMore,
     conversion: 0, // the baseline skeleton; the enumerator adds each trial amount
     ongoingTaxable,
     ssBenefit: ssBenefitForYear(base, t),

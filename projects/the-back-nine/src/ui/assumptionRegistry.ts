@@ -167,6 +167,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   workingYearLeftOver: { kind: 'setting', seats: ['working-year-left-over'] },
   drawdownPolicy: { kind: 'setting', seats: ['drawdown'] },
   drawdownOrder: { kind: 'setting', seats: ['drawdown'] },
+  setWithdrawals: { kind: 'setting', seats: ['drawdown'] },
   filing: {
     kind: 'internal',
     why: 'mfj IS the product — the married-couple posture is the precondition, not a setting.',

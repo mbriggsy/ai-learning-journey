@@ -169,8 +169,11 @@
  *     45, and reads version 44 forever.
  *   · 45 → 46 (what past months cost: `pastSpending`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 45 and
  *     that carries it (a writer bug, named), then relabels to its LITERAL successor, 46, and reads version 45 forever.
+ *   · 46 → 47 (the set withdrawals: `setWithdrawals`, and a kept what-if's `set-withdrawals` lever), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 46 and that carries either (a writer bug, named), then relabels to its LITERAL
+ *     successor, 47, and reads version 46 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 46 carry, plus the fields versions 5 to 46 added).
+ *     field GENERATION, which versions 4 to 47 carry, plus the fields versions 5 to 47 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -210,6 +213,8 @@ import {
   TICKER_CLASSIFICATION_CHOICES,
   RETIRED_INCOME_LEFT_KINDS,
   WHAT_IF_LATER_STOP_KINDS,
+  SET_WITHDRAWAL_POTS,
+  SET_WITHDRAWALS_CHOICE_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
   WHAT_IF_STOCK_FALLS,
@@ -1513,6 +1518,37 @@ function checkHeirs(v: unknown, p: string): void {
   if (shares !== 0 && sum !== ALL_SHARES) throw new Corrupt(`${p}: the shares add to ${sum / 100}, not 100`)
 }
 
+/** The set withdrawals (schema version 47), on the plan and in a kept what-if: never an empty list; each names a kind of account
+ *  (whose, for pre-tax alone), a figure above $0 and a run of calendar years; no two share a year for one kind and one person.
+ *  An age or an account that no longer fits is NOT refused: another card can change either, and the plan must still open
+ *  (`src/intake/setWithdrawals.ts` leaves those years out and the screens say so). */
+function checkSetWithdrawals(v: unknown, peopleCount: number, p: string): void {
+  needArray(v, p)
+  if (v.length === 0) throw new Corrupt(`${p}: an empty list (absent means none)`)
+  const taken = new Map<string, readonly { readonly from: number; readonly to: number }[]>()
+  v.forEach((w, i) => {
+    const at = `${p}[${i}]`
+    needObject(w, at)
+    needVocab(w, 'pot', SET_WITHDRAWAL_POTS, at)
+    if (w.pot === 'pretax') {
+      needInteger(w, 'personIndex', at)
+      const person = w.personIndex as number
+      if (person < 0 || person >= peopleCount) throw new Corrupt(`${at}.personIndex: expected an index into people [0, ${peopleCount})`)
+    } else refuseFields(w, ['personIndex'], at, 'only pre-tax money is one person’s')
+    needDollar(w, 'amountReal', at)
+    if ((w.amountReal as number) <= 0) throw new Corrupt(`${at}.amountReal: a set withdrawal is above $0`)
+    needInteger(w, 'firstYear', at)
+    needInteger(w, 'years', at)
+    if ((w.years as number) < 1) throw new Corrupt(`${at}.years: expected at least one year`)
+    const from = w.firstYear as number
+    const to = from + (w.years as number) - 1
+    const key = `${String(w.pot)}:${String(w.personIndex)}`
+    const before = taken.get(key) ?? []
+    if (before.some((r) => from <= r.to && r.from <= to)) throw new Corrupt(`${at}: shares a year with another set withdrawal from the same accounts`)
+    taken.set(key, [...before, { from, to }])
+  })
+}
+
 /** A mix that shifts (schema version 26): its target, then its years, whole calendar years with the start at or before the end.
  *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
 function checkMixPath(v: unknown, p: string): void {
@@ -1736,6 +1772,14 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
   // Schema version 35: the plan's own purchase check, whole. Never whether its year is still in the plan's (a kept what-if
   // may outlive it, §7.3: the apply arm refuses it by name).
   'new-purchase': (v, p) => `purchase:${checkPurchaseV30(v.purchase, `${p}.purchase`)}`,
+  // Schema version 47: the plan's own list check, or the explicit none.
+  'set-withdrawals': (v, p, peopleCount) => {
+    needObject(v.choice, `${p}.choice`)
+    needVocab(v.choice, 'kind', SET_WITHDRAWALS_CHOICE_KINDS, `${p}.choice`)
+    if (v.choice.kind === 'list') checkSetWithdrawals(v.choice.list, peopleCount, `${p}.choice.list`)
+    else refuseFields(v.choice, ['list'], `${p}.choice`, 'none carries no list')
+    return 'household'
+  },
 }
 
 /** One kept what-if ({@link KeptWhatIfV6}): a non-empty id (returned, for the caller's uniqueness
@@ -2418,6 +2462,8 @@ function checkV3Fields(o: Obj): string[] {
   if (o.heirs !== undefined) checkHeirs(o.heirs, 'scenario.heirs')
   // What past months cost (schema version 46), optional.
   if (o.pastSpending !== undefined) checkPastSpending(o.pastSpending, 'scenario.pastSpending')
+  // The set withdrawals (schema version 47), optional.
+  if (o.setWithdrawals !== undefined) checkSetWithdrawals(o.setWithdrawals, peopleCount, 'scenario.setWithdrawals')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2883,6 +2929,19 @@ function versionFortyFiveFieldIn(o: Obj): string | undefined {
 
 /** The path of the field only version 46 writes (what past months cost) — `undefined` when the plan doesn't carry it. */
 const versionFortySixFieldIn = (o: Obj): string | undefined => (o.pastSpending !== undefined ? 'scenario.pastSpending' : undefined)
+
+/** The path of the first field only version 47 writes (the set withdrawals, on the plan or in a kept what-if's lever) —
+ *  `undefined` when the plan carries neither. Read BEFORE any field is checked, so every access is guarded. */
+function versionFortySevenFieldIn(o: Obj): string | undefined {
+  if (o.setWithdrawals !== undefined) return 'scenario.setWithdrawals'
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && l.kind === 'set-withdrawals')
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}]`
+  }
+  return undefined
+}
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3528,6 +3587,19 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 46
     version = 46
+  }
+  // 46 → 47, LABEL ONLY (the set withdrawals): version 47 adds one optional list and one kept lever kind, so a version-46 plan
+  // is a version-47 plan without them. Refused first where a plan labeled 3 to 46 carries either. The LITERAL successor again.
+  // Read forever.
+  if (version === 46) {
+    const newer = versionFortySevenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 47
+    version = 47
   }
   return { version, stepDrops }
 }

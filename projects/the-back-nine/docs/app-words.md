@@ -108,6 +108,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | Medicare's income surcharge; the surcharge line | the added premium at higher income; the income where it starts or goes up | IRMAA, tier |
 | start Social Security; benefit | when it begins; what it pays | claim, file, payment |
 | a purchase | a one-time cost in a year you choose | big purchase, one-off |
+| a set withdrawal | a yearly figure he takes from one kind of account, in years he chooses | fixed draw, scheduled withdrawal, stretch |
 | a stretch | one run of Roth conversion years, with its own amount or line | period, window, segment |
 | Past Spending; a finished month | what typed months cost, on Dashboard; a month he said has nothing more to enter. A row there is a line, never a “category”: that is a box on the expense cards | budget, tracker, transactions |
 | Action items, Refresh, Apply | the tray and its buttons, spelled as shown | |

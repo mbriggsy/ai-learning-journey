@@ -127,6 +127,7 @@ const FIELD: Readonly<Record<HouseholdPairedColumnId, (r: LedgerYearRow) => numb
   'taken-taxable': (r) => r.draw.taxable,
   'taken-pretax': (r) => r.draw.pretax,
   'taken-roth': (r) => r.draw.roth,
+  'moved-to-taxable': (r) => r.rmdToTaxable,
   'income-tax': (r) => r.taxPaid,
   'tax-on-pay': (r) => r.workingYear?.taxOnOutsideIncome,
   payroll: (r) => r.workingYear?.payrollTax,

@@ -15,6 +15,7 @@
  *    output rather than computing — no NaN/Infinity escapes a percentile.
  */
 import { capitalLossLimitReal, splitCapitalLoss, type CapitalLossSplit } from '@engine/capitalLoss'
+import { setWithdrawalsRefusal } from '@engine/setWithdrawals'
 import { iraGiftAge, iraGiftLimitReal, iraGiftsForYear, itemizedRefusal, type IraGiftYear } from '@engine/itemized'
 import { mulberry32, standardNormal, simpleReturnFromNormal, toLogMoments } from '@engine/rng'
 import { runDecumulation, stockDropAt, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
@@ -2086,6 +2087,16 @@ export function validateParams(params: SimulationParams): string | null {
       })
       if (refused !== null) return `overlay ${refused}`
     }
+    if (o.setWithdrawals !== undefined) {
+      const refused = setWithdrawalsRefusal(o.setWithdrawals, {
+        years: params.maxHorizonYears,
+        people: params.people.length,
+        pretaxByPerson: o.pretaxByPerson !== undefined,
+        taxOn: o.taxEnabled,
+        ageAt: (i, t) => params.people[i]!.currentAge + t,
+      })
+      if (refused !== null) return `overlay ${refused}`
+    }
     // The mix that shifts: the profile's own path, when carried, rides only beside the shares it follows, one share a year.
     if (o.taxableYield?.shift !== undefined) {
       if (params.stockWeightByYear === undefined) return 'overlay taxableYield shift rides only beside stockWeightByYear'
@@ -3757,6 +3768,8 @@ export function simulate(
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),
           // A capital loss from past years, spread ONLY when carried, inside `taxInputs` so every pass uses up the SAME loss.
           ...(overlay.capitalLossCarryover !== undefined ? { capitalLossCarryover: overlay.capitalLossCarryover } : {}),
+          // Set withdrawals, spread ONLY when carried, inside `taxInputs` so every pass takes the SAME figures.
+          ...(overlay.setWithdrawals !== undefined ? { setWithdrawals: overlay.setWithdrawals } : {}),
           // What the household could itemize and give, spread ONLY when carried. The essentials pass takes its own (below).
           ...(itemizedPath !== undefined ? { itemized: itemizedPath } : {}),
           ...(options?._workingYearProbe !== undefined ? { _workingYearProbe: options._workingYearProbe } : {}),

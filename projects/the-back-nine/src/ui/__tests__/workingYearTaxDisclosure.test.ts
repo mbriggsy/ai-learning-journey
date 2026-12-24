@@ -108,7 +108,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // What savings still produces in those years — taxable income, never "money out" (a conversion
     // moves money inside savings) — its tax figured ON TOP of pay + investment income (KTD1) and paid
     // from savings. In the pay check's lead, the arm every working household reads.
-    expect(check).toMatch(/add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs/i)
+    expect(check).toMatch(/add taxable income: a conversion, a required or set withdrawal, interest, dividends, or money drawn for Medicare/i)
     expect(check).toMatch(/on top of your pay and investment income[^.]*draws the tax from your savings/i)
     // No known tax character, so the costliest of a few ways — which can still sit above or below the
     // household's real tax (the REFERENT arms below prove both directions).

@@ -410,6 +410,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     (perPerson !== undefined
       ? overlayPeople.some((_, i) => (perPerson[i] ?? 0) > 0 && atRmdAge(i))
       : overlay.buckets.pretax > 0 && atRmdAge(0))
+  // A set withdrawal from pre-tax lands in year 0 the same way: its tax comes out of savings.
+  const setPretaxLands = overlay.setWithdrawals?.pretaxByPerson.some((figures, i) => figures[0]! > 0 && (perPerson?.[i] ?? 0) > 0) === true
   // Gap 6's U2: a line target in year 0 reads as converting (the over-read this picture may make).
   const conversionLands = conversionRequested(overlay.conversions?.[0]) && overlay.buckets.pretax > 0
   // An inherited IRA's withdrawal lands in year 0 when its row books or paces any income (the Act 5 plan's U12): the
@@ -437,7 +439,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   // read here at its full price: what the discount takes off is the year loop's to solve, never this picture's.
   const coverBeforeMedicare = overlay.enrolledPremium?.[0] ?? 0
   const savingsTaxLine =
-    medicare.cost > 0 || coverBeforeMedicare > 0 || bottomLine0 < 0 || conversionLands || rmdLands || inheritedLands || homeSaleLands || yieldLands
+    medicare.cost > 0 || coverBeforeMedicare > 0 || bottomLine0 < 0 || conversionLands || rmdLands || setPretaxLands || inheritedLands || homeSaleLands || yieldLands
 
   // ---- The later years. ----
   for (const e of draftEvents) {

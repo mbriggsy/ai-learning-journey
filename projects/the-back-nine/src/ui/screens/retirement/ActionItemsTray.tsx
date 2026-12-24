@@ -64,7 +64,11 @@ import {
   paceCommit,
   policyHelp,
   policyLabel,
+  nextSetForm,
   nextStretchForm,
+  setFormNotes,
+  setFormOf,
+  setsCommit,
   rothFieldsFor,
   rothFormsFor,
   rothStretchesCommit,
@@ -84,6 +88,7 @@ import {
   type RothFields,
   type RothMode,
   type RothStretchForm,
+  type SetForm,
   type StopsForm,
   type StyleChoice,
   type TrayRowView,
@@ -833,6 +838,8 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
     }
     case 'roth':
       return <RothRows row={row} plan={c.plan} held={c.held} choices={c.choices} set={set} draft={draft} anchor={anchor} wallCalendarYear={wallCalendarYear} common={common} back={back} />
+    case 'sets':
+      return <SetRows row={row} control={c} set={set} draft={draft} wallCalendarYear={wallCalendarYear} common={common} back={back} />
     case 'mix':
       return <MixRows row={row} held={c.held} set={set} common={common} back={back} />
     case 'group':
@@ -1106,6 +1113,108 @@ function RothRows({
     </>
   )
 }
+
+/** The set withdrawals: each one's source and three boxes, with Delete, and one Add. What the row holds and has not made a lever
+ *  waits in words, so Refresh and Apply stop on it (`setsCommit`). */
+function SetRows({
+  row,
+  control,
+  set,
+  draft,
+  wallCalendarYear,
+  common,
+  back,
+}: {
+  readonly row: TrayRowView
+  readonly control: Extract<TrayRowView['control'], { kind: 'sets' }>
+  readonly set: WhatIf['setLever']
+  readonly draft: ScenarioDraft
+  readonly wallCalendarYear: number
+  readonly common: Common
+  readonly back: (onBack: () => void) => ReactNode
+}) {
+  const { plan, held, sources } = control
+  // Each keeps its own key, so deleting one never moves another's typed text into its boxes.
+  const nextKey = useRef(0)
+  const keyed = (list: readonly SetForm[]): readonly KeyedSet[] => list.map((f) => ({ ...f, key: nextKey.current++ }))
+  const [forms, setDrawn] = useState<readonly KeyedSet[]>(() => keyed((held ?? plan).map(setFormOf)))
+  // The newest list, read by each press (insight 149, as `RothRows`).
+  const latest = useRef(forms)
+  const redraw = (next: readonly KeyedSet[]) => {
+    latest.current = next
+    setDrawn(next)
+  }
+  const [wait, setWait] = useHeldWords(row.id)
+  // After an Apply the plan's own list moves once the refigured answer lands: re-seed a row still showing the old plan.
+  const planKey = JSON.stringify(plan)
+  const [seen, setSeen] = useState(planKey)
+  if (seen !== planKey) {
+    const untouched = JSON.stringify(forms.map(({ key: _key, ...f }) => f)) === JSON.stringify((JSON.parse(seen) as typeof plan).map(setFormOf))
+    setSeen(planKey)
+    if (untouched) {
+      redraw(keyed((held ?? plan).map(setFormOf)))
+      setWait(undefined)
+    }
+  }
+  const send = (next: readonly KeyedSet[]) => {
+    redraw(next)
+    const out = setsCommit(draft, next, wallCalendarYear)
+    setWait(out.kind === 'wait' ? out.words : undefined)
+    if (out.kind === 'lever') set('set-withdrawals', out.lever)
+  }
+  const add = () => send([...latest.current, ...keyed([nextSetForm(draft, latest.current, sources, wallCalendarYear)])])
+  return (
+    <>
+      <TrayRow
+        back={back(() => {
+          redraw(keyed(plan.map(setFormOf)))
+          setWait(undefined)
+          set('set-withdrawals', null)
+        })}
+        {...common}
+        {...(wait !== undefined || row.notes.length > 0 ? { notes: <Notes notes={row.notes} error={wait} /> } : {})}
+        control={
+          <Button variant="quiet" size="sm" icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true" />} onClick={add}>
+            {copy.traySetAdd}
+          </Button>
+        }
+      />
+      {forms.map((f, i) => {
+        const id = `set-withdrawals:${i + 1}`
+        // Each box names its withdrawal to a screen reader: the labels repeat.
+        const named = (label: string) => `${slots.traySetNth(i + 1)}, ${label}`
+        const field = <K extends keyof SetForm>(key: K) => (v: SetForm[K]) => send(latest.current.map((x) => (x.key === f.key ? { ...x, [key]: v } : x)))
+        const box = (key: string, label: string, input: ReactNode) => <TrayRow rowId={`${id}:${key}`} group="set-withdrawals" indent label={label} compared="" control={input} />
+        return (
+          <Fragment key={f.key}>
+            <TrayRow
+              rowId={id}
+              group="set-withdrawals"
+              indent
+              label={slots.traySetNth(i + 1)}
+              compared=""
+              notes={<Notes notes={setFormNotes(draft, f)} />}
+              control={<Select<string> label={named(copy.traySetSource)} hideLabel items={sources} value={f.source} changed={row.changed} onValueChange={field('source')} className={LINE_BOX} />}
+              back={
+                <Button variant="quiet" size="sm" aria-label={slots.traySetDelete(i + 1)} onClick={() => {
+                  send(latest.current.filter((x) => x.key !== f.key))
+                  // The pressed button goes with its row: focus stays in the group.
+                  document.querySelector<HTMLElement>('[data-tray-row="set-withdrawals"] button')?.focus()
+                }}>
+                  {copy.trayRothDelete}
+                </Button>
+              }
+            />
+            {box('amount', copy.leverRothAmountLabel, <MoneyInput label={named(copy.leverRothAmountLabel)} hideLabel value={f.amount} changed={row.changed} invalidMessage={copy.errBudgetAmountNonFinite} onCommit={field('amount')} className={WIDE_BOX} />)}
+            {box('firstYear', copy.leverRothStartLabel, <WholeInput label={named(copy.leverRothStartLabel)} hideLabel value={f.firstYear} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('firstYear')} className={NARROW_BOX} />)}
+            {box('years', copy.leverRothYearsLabel, <WholeInput label={named(copy.leverRothYearsLabel)} hideLabel value={f.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
+type KeyedSet = SetForm & { readonly key: number }
 
 /** One stretch's boxes with the row's own key for them. */
 type KeyedStretch = RothStretchForm & { readonly key: number }

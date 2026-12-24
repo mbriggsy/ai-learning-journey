@@ -276,6 +276,9 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balan
   'new-loan': 'draft',
   // The run holds one summed series here too, and the arm refuses an id the plan holds.
   'new-purchase': 'draft',
+  // The arm judges only what the what-if chose, against the plan's own list, the ages and who holds a Roth: a year left out
+  // before 60 moves no built input.
+  'set-withdrawals': 'draft',
 }
 
 /** The committed draft's identity token, once per draft object (a slot reads the key every render). */

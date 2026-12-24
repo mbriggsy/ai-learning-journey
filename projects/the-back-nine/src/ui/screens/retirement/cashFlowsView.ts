@@ -41,7 +41,7 @@ import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
 import { answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
-import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
+import { composeYearTable, inheritedYearNotes, lifespansLine, movedBySet, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { netWorthTab, type NetWorthChart, type NetWorthColumn, type NetWorthInput } from './netWorthTab'
 import type { DrawerTarget } from '../profile/profileView'
@@ -413,7 +413,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
               read: (r) => r.rmd,
               drillOnly: true,
             },
-            { id: 'rmd-to-taxable', header: copy.cashFlowsColRmdMoved, read: (r) => r.rmdToTaxable, drillOnly: true },
+            { id: 'rmd-to-taxable', header: rows.some(movedBySet) ? copy.movedPretaxCol : copy.cashFlowsColRmdMoved, read: (r) => r.rmdToTaxable, drillOnly: true },
             ...meta.inherited.flatMap((inh, k): FieldSpec[] => [
               { id: `inherited-${k}-already-out`, header: slots.cashFlowsInheritedAlreadyOut(inh.label), read: (r) => r.inherited?.[k]?.booked, drillOnly: true },
               { id: `inherited-${k}-moved`, header: slots.cashFlowsInheritedMoved(inh.label), read: (r) => r.inherited?.[k]?.movedToTaxable, drillOnly: true },
@@ -570,7 +570,7 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
       const own: FieldSpec[] = [
         { id: 'rmd', header: copy.workbenchPairRequired, read: (r) => r.rmd, always: true },
         { id: 'rmd-given', header: copy.cashFlowsColRmdGiven, read: (r) => r.iraGift?.towardRequired },
-        { id: 'rmd-to-taxable', header: copy.cashFlowsColRmdMoved, read: (r) => r.rmdToTaxable },
+        { id: 'rmd-to-taxable', header: rows.some(movedBySet) ? copy.movedPretaxCol : copy.cashFlowsColRmdMoved, read: (r) => r.rmdToTaxable },
       ]
       return [
         // Beside an inherited IRA's group the household's own pair is named too, so no Required column reads as the
@@ -925,7 +925,7 @@ const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r)
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
  *  the required withdrawal only moved. `requiredMoved`: the latter in the whole run, said beside the totals that leave it out. */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false, inTotals?: readonly CfNode[]): string[] {
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false, sets = { moved: false, any: false }, inTotals?: readonly CfNode[]): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   // Money the two totals hold (or leave out) needs its note though the printed totals draw no column for it.
   const behind = inTotals === undefined ? shown : new Set(leavesOf(inTotals).map((l) => l.id))
@@ -936,7 +936,8 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
     ...(behind.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
-    ...(shown.has('total-in') && shown.has('total-out') && requiredMoved ? [copy.cashFlowsRequiredMovedNote] : []),
+    ...(shown.has('total-in') && shown.has('total-out') && requiredMoved ? [sets.moved ? copy.movedPretaxTotalsNote : copy.cashFlowsRequiredMovedNote] : []),
+    ...(sets.any && [...shown].some((id) => id.startsWith('draw-') || id.startsWith('pretax') || id === 'taxable' || id === 'roth') ? [copy.cashFlowsSetNote] : []),
     ...(shown.has('into-savings') ? [copy.cashFlowsIntoSavingsNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
     ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta) : []),
@@ -1451,7 +1452,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, behindTotals)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, { moved: rows.some(movedBySet), any: rows.some((r) => r.setWithdrawals !== undefined) }, behindTotals)),
     ...(behindTotals !== undefined && rows.some((r) => (r.oneTimeIn ?? 0) >= 1) ? [copy.paperOneTimeTotals] : []),
     // Where a retired year keeps nothing, the one place that can change it.
     ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),

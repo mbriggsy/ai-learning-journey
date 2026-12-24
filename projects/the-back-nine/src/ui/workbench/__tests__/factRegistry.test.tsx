@@ -110,12 +110,13 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     }
   })
 
-  it('the facts with no drawer are exactly the tray’s five levers, Tax Strategies’ two choices, the Notes page’s text and Past Spending’s months, each saying why', () => {
+  it('the facts with no drawer are exactly the tray’s six levers, Tax Strategies’ two choices, the Notes page’s text and Past Spending’s months, each saying why', () => {
     const elsewhere = elsewhereFacts()
     expect(Object.fromEntries(elsewhere)).toEqual({
       drawdownPolicy: 'tray',
       drawdownOrder: 'tray',
       rothConversion: 'tray',
+      setWithdrawals: 'tray',
       enhancedSubsidies: 'tray',
       'inherited.pace': 'tray',
       chosenGoal: 'tax-strategies',

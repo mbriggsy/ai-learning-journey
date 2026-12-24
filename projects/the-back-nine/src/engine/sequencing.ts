@@ -328,6 +328,48 @@ function bracketFill(buckets: AccountBuckets, target: number, ceiling: number): 
   return out
 }
 
+/** The household's own set withdrawals as one year's first sources of cash: the part of their pre-tax figures above the
+ *  required withdrawals, then their Taxable figure, then their Roth figure. */
+export interface SetFirstDraw {
+  readonly pretax: number
+  readonly taxable: number
+  readonly roth: number
+  /** All the pre-tax money that comes out this year whatever it is needed for ({@link pretax} is part of it). A Taxable or a
+   *  Roth figure pays only what the need holds past it: more would sell shares, or empty a Roth, to refill Taxable. */
+  readonly forcedPretax: number
+}
+
+/** What each set withdrawal pays of one year's need: never more than its figure, what is still needed, or what its pot holds. */
+export function setFirstDrawn(buckets: AccountBuckets, netWithdrawal: number, first: SetFirstDraw): BucketWithdrawals {
+  const need = Math.min(Math.max(0, netWithdrawal), generalDrawableTotal(buckets))
+  const pretax = Math.min(need, first.pretax, buckets.pretax)
+  const past = Math.max(0, need - Math.max(first.forcedPretax, pretax))
+  const taxable = Math.min(past, first.taxable, buckets.taxable)
+  const roth = Math.min(past - taxable, first.roth, buckets.roth)
+  return { taxable, pretax, roth }
+}
+
+/**
+ * One year's draw: the household's set withdrawals first ({@link setFirstDrawn}), then the withdrawal order pays the rest from
+ * what is left. The gross-up's passes and the year's own ledger both come through here, so they can never disagree. A
+ * bracket-fill ceiling is on the whole pre-tax draw, so the first part counts against it. No set withdrawal this year ⇒
+ * {@link allocateWithdrawal} itself.
+ */
+export function allocateYearDraw(
+  buckets: AccountBuckets,
+  netWithdrawal: number,
+  policy: DrawdownPolicy,
+  bracketFillCeiling: number,
+  customOrder: readonly GeneralBucketKey[] | undefined,
+  first: SetFirstDraw | undefined,
+): BucketWithdrawals {
+  if (first === undefined) return allocateWithdrawal(buckets, netWithdrawal, policy, bracketFillCeiling, customOrder)
+  const set = setFirstDrawn(buckets, netWithdrawal, first)
+  const left = { ...buckets, taxable: buckets.taxable - set.taxable, pretax: buckets.pretax - set.pretax, roth: buckets.roth - set.roth }
+  const rest = allocateWithdrawal(left, netWithdrawal - set.pretax - set.taxable - set.roth, policy, Math.max(0, bracketFillCeiling - set.pretax), customOrder)
+  return { taxable: set.taxable + rest.taxable, pretax: set.pretax + rest.pretax, roth: set.roth + rest.roth }
+}
+
 /**
  * Allocate a net withdrawal across the GENERAL buckets per `policy`. The per-bucket draws sum
  * to `min(max(0, netWithdrawal), generalDrawableTotal)` — you cannot draw more than exists, and

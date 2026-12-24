@@ -102,6 +102,7 @@ import { composeSidesMedicareResidual, composeSidesStateNote, marketplaceDiscoun
 import { styleName, styleOfBundle as styleOfBundleIn } from '../../spendingStyleName'
 import { countedPia } from '@intake/benefitCut'
 import { cutLineOf } from '../../benefitCutLine'
+import { ownRatesLineOf } from '../../ownRatesLine'
 import { spendingBasisLine, stepDownLine } from '../../survivorLines'
 import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
@@ -3230,6 +3231,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const countsCare = planCountsCare(answer.draft.longTermCareByPerson)
   const stateNote = notes.stateNote === null ? null : composeSidesStateNote(notes.stateTax, countsCare, stateSides)
   const noteLines: string[] = []
+  // His own rates first: the count above runs on them.
+  const ownRates = ownRatesLineOf(answer.draft)
+  if (ownRates !== null) noteLines.push(ownRates)
   if (notes.medicarePriced !== null) noteLines.push(notes.medicarePriced.affirmation)
   if (stateNote !== null) noteLines.push(stateNote)
   if (elevated.kind === 'spine' && elevated.view.kind === 'reading' && answer.kind === 'headline') {

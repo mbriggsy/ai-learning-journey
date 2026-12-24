@@ -5,9 +5,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import type { OwnRates } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { copy } from '../../../../copy'
+import { copy, slots } from '../../../../copy'
 import { DEV_SEEDS } from '../../../../devSeeds'
-import { ownRatesLineOf } from '../../../../ownRatesLine'
+import { ownLinesOf, ownRatesLineOf } from '../../../../ownRatesLine'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 
@@ -131,6 +131,8 @@ describe('the drawer', () => {
 describe('the line on a page whose answer runs on his rates', () => {
   it('names each figure that is his, and is absent with none', () => {
     expect(ownRatesLineOf(retired)).toBeNull()
+    expect(ownLinesOf(retired)).toBeNull()
+    expect(ownLinesOf({ socialSecurityCutPct: 20, ownRates: { inflationPct: 2 } }), 'a year table says both').toBe(`${slots.ssCutOn(20)} Your answer uses your own figure for inflation, not B9’s.`)
     expect(ownRatesLineOf({ ownRates: { inflationPct: 2 } })).toBe('Your answer uses your own figure for inflation, not B9’s.')
     expect(ownRatesLineOf({ ownRates: { stockPct: 7, bondPct: 3, inflationPct: 2 } })).toBe('Your answer uses your own figures for stock growth, bond growth and inflation, not B9’s.')
   })

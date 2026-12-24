@@ -115,6 +115,7 @@ import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { spendsFromFirstStop, spendsFromFirstStopUnder } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../benefitCutLine'
+import { ownLinesOf } from '../ownRatesLine'
 import { composeSidesStateNote, composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken, type OneYearCost } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
@@ -1292,7 +1293,7 @@ export default function Shell({
       // The price the pinned answer carries, for the file's plan-side line beside a stop-year lever, which has no answer
       // pinned above it (S22).
       planPrice: cfAnswer !== null ? workingPrice(hostReadingFor(cfAnswer)) : null,
-      cutLine: cfAnswer === null ? null : cutLineOf(cfAnswer.draft),
+      cutLine: cfAnswer === null ? null : ownLinesOf(cfAnswer.draft),
       // U10's second read (D-H4): Recommended drawn (alone, or beside your plan) on a record ranked on Leave more behind.
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
@@ -1637,7 +1638,7 @@ export default function Shell({
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, runsMarket, planMarket, leftMarket, rightMarket, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.stateTax, readOnly, planFans, recommendation])
-  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) }) : null
+  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : ownLinesOf(committedAnswer.draft) }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): (() => ReactNode) | undefined => {
     if (runsInput === null) return undefined

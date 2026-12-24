@@ -879,6 +879,8 @@ describe('Odds by stop year carries the answer’s notes (it has no key-metric c
     const v = reads(probabilityView(inp))
     expect(v.chart).toBe('odds')
     expect(v.noteLines).toEqual([inp.notes.stateNote])
+    const his = { ...DIP, ownRates: { stockPct: 7 } }
+    expect(reads(probabilityView(input(snap(his, dateAnswer(his, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' }))).noteLines[0], 'his own rates come first').toBe('Your answer uses your own figure for stock growth, not B9’s.')
     // Everything the odds view prints under its chart and in its footnote row (the rings view's key-metric column is not drawn).
     const printed = [...v.odds!.notes, ...v.noteLines, ...v.footnotes]
     expect(printed.filter((l) => l === inp.notes.stateNote)).toHaveLength(1)

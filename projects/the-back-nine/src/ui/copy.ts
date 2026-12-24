@@ -2002,7 +2002,7 @@ export const copy = {
   // His own growth and inflation (Settings → Return assumptions' drawer; `src/intake/ownRates.ts`).
   settingsOwnRatesDoor: 'Enter your own rates',
   settingsOwnRatesChangeDoor: 'Change your own rates',
-  ownRatesTitle: 'Your own growth and inflation',
+  ownRatesTitle: 'Your own rates',
   ownRatesIntro: 'Enter what you expect in an average year, before inflation is taken off. Leave a box blank to keep B9’s figure.',
   ownRatesStockLabel: 'Stocks: growth in an average year',
   ownRatesBondLabel: 'Bonds: growth in an average year',
@@ -2012,7 +2012,7 @@ export const copy = {
   ownRatesInflationBlank: 'If this is blank, B9 uses two figures. One is 3%, for income that doesn’t rise with prices. The other is about 2.4%, for tax lines and loans.',
   ownRatesInflationHeld: 'Your figure replaces both of B9’s. Those are 3% for income that doesn’t rise with prices, and about 2.4% for tax lines and loans.',
   ownRatesSwings: 'B9 still gives each future its own good and bad years.',
-  ownRatesHealth: 'B9 still uses its own figures for how health costs grow.',
+  ownRatesHealth: 'Health and long-term care costs grow faster than prices. B9 still uses its own figures for how much faster.',
   ownRatesInvalid: 'Enter a percent, like 7 or 7.5.',
   ownRatesClear: 'Clear all three',
   /** The rough, strong and crash markets are measured against the run's average year. */
@@ -3187,7 +3187,7 @@ export const copy = {
   settingsHeadMethodology: 'Calculation options',
   settingsHeadReturns: 'What B9 assumes about the markets',
   /** The same tab while a rate of his own is on. */
-  settingsHeadReturnsOwn: 'What your plan assumes about the markets',
+  settingsHeadReturnsOwn: 'Growth and inflation in your plan',
   settingsHeadTax: 'How B9 counts taxes',
   settingsHeadHealth: 'How B9 counts health costs',
   settingsHeadOther: 'Lifespans and Social Security',
@@ -10104,7 +10104,7 @@ export const slots = {
     `Bonds: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
   assumptionMarketCash: (pct: string): string => `Cash: about ${pct} a year after inflation, the same every year.`,
   /** His own inflation sets every price read but the health costs' (`healthOverlay.ts`: their own path). */
-  assumptionMarketInflationOwn: (pct: string): string => `Inflation: ${pct} a year. B9 still uses its own figures for how health costs grow.`,
+  assumptionMarketInflationOwn: (pct: string): string => `Inflation: ${pct} a year. B9 still uses its own figures for how much faster health and long-term care costs grow.`,
   /** B9's own source, where only one of the two growth figures is still its own. */
   assumptionMarketProvenanceOne: (what: 'stock' | 'bond'): string =>
     `B9 sets its ${what} return below past ones, on purpose. It follows researchers Pfau and Kitces, who assume less when stocks are expensive.`,

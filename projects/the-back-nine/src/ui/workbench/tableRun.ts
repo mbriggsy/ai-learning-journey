@@ -16,7 +16,7 @@
  * from the same core ({@link tableRequestsOn}), so the plan's rows and the what-if's are built by one piece of code.
  */
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
-import { fraMonthsForBirthYear } from '@engine/constants'
+import { testStopsAt } from '@engine/earningsTest'
 import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
@@ -104,7 +104,7 @@ export function draftStopTimes(draft: ScenarioDraft, offsetYears: number): StopT
 export interface TableClaim {
   readonly person: number
   readonly t: number
-  readonly start?: { readonly checkYear: number; readonly checkMonth: number; readonly fullFrom: number; /** Someone still works before full retirement age then, so pay can hold it back. */ readonly payCanHold: boolean }
+  readonly start?: { readonly checkYear: number; readonly checkMonth: number; readonly fullFrom: number; /** Someone's pay before full retirement age can hold its first month back. */ readonly payCanHold: boolean }
 }
 
 /** The claims of a run's people that start in the plan's years and pay something. */
@@ -119,7 +119,11 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
     const start = spousalOnly ? o.spousalStart : o.ownStart
     if (start === undefined || people[person]!.birthMonth === undefined) return [{ person, t }]
     const first = firstCheckYear(start)
-    const payCanHold = people.some((p, i) => first < offsets[i]!.retire && (i === person || o.spousalExcessAnnual > 0) && p.currentAge + first <= Math.ceil(fraMonthsForBirthYear(p.birthYear, 'retirement') / 12))
+    // Pay holds back a month owed while its earner works and is not yet at full retirement age. Theirs reaches whatever starts
+    // here; the other one's reaches only a spousal part, so only where that part starts here too.
+    const payCanHold = people.some(
+      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)),
+    )
     return [{ person, t, start: { checkYear: startCalendarYear + first, checkMonth: (start.check % 12) + 1, fullFrom: firstFullYear(start), payCanHold } }]
   })
 }

@@ -267,6 +267,14 @@ const frameFor = (p: PersonInputs): PersonFrame => {
   }
 }
 
+/** The first month a person's own pay can hold nothing back, counted from January of sim year 0 (`birthMonth.ts`' frame): their
+ *  full-retirement-age month, or, with their birth month blank, the latest it can be. For a page that says whether pay can
+ *  hold back a benefit; the schedule below reads the same frame. */
+export const testStopsAt = (p: PersonInputs): number => {
+  const frame = frameFor(p)
+  return MONTHS * (frame.fraYearAge - p.currentAge) + frame.fraYearMonthsAtMost
+}
+
 const testKind = (frame: PersonFrame, age: number): TestKind =>
   age < frame.fraYearAge ? 'before' : age === frame.fraYearAge && frame.fraYearMonthsAtMost > 0 ? 'fraYear' : 'none'
 

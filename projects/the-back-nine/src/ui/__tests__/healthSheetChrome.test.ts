@@ -1834,10 +1834,10 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     // marketplace year: its own coverage-year limit for two ('84,500'), and its OWN odds, 0.65 past → about 7 in 10 (the
     // anchor row's 0.09 would print none: a guard keyed on the anchor row reds here). The line is 2028's (230,744 →
     // '230,700'), the price the 2030 bill's (139.96 × 12 → '1,700'), the fork the 2030 bill's row (one enrolled), and the
-    // bill's sentence sits just before the Medicare step.
+    // bill's sentence sits just before the Medicare surcharge line.
     expect(step.lines).toEqual([slots.irmaaStepNextLimitFirst(2028, '84,500', 7, false, '230,700', '1,700', '3,400', false, 2030)])
     expect(step.lines[0]).not.toContain('under it')
-    expect(step.lines[0]).toMatch(/already over it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step.lines[0]).toMatch(/already over it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare surcharge line for 2028’s income is higher, about/)
     expect(step.figure).toBe('+~$1,700 a year each')
   })
 
@@ -1921,7 +1921,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const step = factOf(view, 'step')!.lines[0]!
     expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '230,700', '1,700', '3,400', false, 2030))
     expect(step).not.toContain('under it')
-    expect(step).toMatch(/^In 2028, at least one of you still buys marketplace cover in most futures\. The bigger discount here is a what-if, not current law\. More income that year makes it smaller, and enough income can end it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step).toMatch(/^In 2028, at least one of you still buys marketplace cover in most futures\. The bigger discount here is a what-if, not current law\. More income that year makes it smaller, and enough income can end it\. Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare surcharge line for 2028’s income is about \$230,700\. /)
     // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
     // follows it in the same pair of sentences (a room is income, not an amount to convert).
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!

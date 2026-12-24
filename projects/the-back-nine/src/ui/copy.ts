@@ -1544,12 +1544,12 @@ export const copy = {
   leverHealthRegimeEnhancedHelp:
     'These are the 2021–2025 rules, which Congress may restore. The discount is bigger and has no income limit. It still shrinks as income rises, and can reach $0.',
   // Plan-moving READOUTS (require-hedge-swept by prefix).
-  // Vocabulary law (Sonnet-5 audit 2026-07-03): 'line'/'cliff' belong to the ACA discount;
-  // 'step' belongs to Medicare — one word per mechanism, everywhere on the sheet.
+  // One word per mechanism, everywhere on the sheet: the marketplace discount ends at an income 'limit'; Medicare's surcharge
+  // starts or goes up at a 'surcharge line' (an income), and a 'step' is the jump in the bill there, never an income.
   // The gloss leads (2026-09-14, his eyebrow ruling): the naive-spouse seat met "Part B" in the hero
   // sentence with no home for it — this is the one line every Medicare arm renders first.
   irmaaStepStory:
-    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. The surcharge goes up in steps: one dollar over a step, and you pay more for the whole year.',
+    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. The surcharge goes up in steps: one dollar over a surcharge line, and you pay more for the whole year.',
   // --- The two-figure premium card (council 2026-09-13, 8/10 — the era-loud frame): the surcharge
   //     clause binds PER QUOTED YEAR, never one predicate spanning two years. These are the
   //     digit-free arms; the figure-carrying arms are `slots.irmaaStep*` below. ---
@@ -8872,7 +8872,7 @@ export const slots = {
     billYear: number | null = null,
   ): string =>
     (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
-    `The next step for ${incomeYear}’s income is at about $${thresholdFormatted}. B9 expects about $${magiFormatted} of income that year, about $${headroomFormatted} under it. ` +
+    `The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. B9 expects about $${magiFormatted} of income that year, about $${headroomFormatted} under it. ` +
     // The room is income, not an amount to convert (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS, measured): `retired`
     // converting the printed ~$139,900 in 2026 lands that year's income at $245,881, past the $230,000 line, and its 2028
     // bill carries $2,429, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
@@ -8889,7 +8889,7 @@ export const slots = {
    *  and the pointer to the mixed years' card only where that card prints this very year. The dated surcharge line, its
    *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s, unchanged. Shipped flagged for Briggsy's read.
    *  `billYear` is {@link slots.irmaaStepNext}'s: the bill's sentence comes after the limit (which stays the card's first
-   *  word, wf_cab79ec0-d53) and just before the Medicare step it dates. */
+   *  word, wf_cab79ec0-d53) and just before the Medicare surcharge line it dates. */
   irmaaStepNextLimitFirst: (
     incomeYear: number,
     limitFormatted: string,
@@ -8905,7 +8905,7 @@ export const slots = {
     (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already over it.`) +
     (pointsToMixed ? ` For that year’s room, see “${copy.healthFactMixed}”.` : '') +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
-    ` The next Medicare step for ${incomeYear}’s income is higher, at about $${thresholdFormatted}. ` +
+    ` The next Medicare surcharge line for ${incomeYear}’s income is higher, about $${thresholdFormatted}. ` +
     (bothEnrolled
       ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
@@ -8929,7 +8929,7 @@ export const slots = {
   ): string =>
     `In ${incomeYear}, at least one of you still buys marketplace cover in most futures. The bigger discount here is a what-if, not current law. More income that year makes it smaller, and enough income can end it.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
-    ` The next Medicare step for ${incomeYear}’s income is at about $${thresholdFormatted}. ` +
+    ` The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. ` +
     (bothEnrolled
       ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),

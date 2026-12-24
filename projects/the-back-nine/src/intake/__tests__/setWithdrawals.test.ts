@@ -175,6 +175,10 @@ describe('beside what came to B9 with it', () => {
     const onYield = (r: LedgerYearRow) => 0.22 * (r.taxableYield?.ordinary ?? 0) + 0.15 * ((r.taxableYield?.qualified ?? 0) + (r.taxableYield?.capitalGainDistributions ?? 0))
     expect(before!.slice(0, 2).map((r) => Math.round((r.taxPaid - onYield(r)) * 100) / 100)).toEqual([960, 1_760])
     expect(before![2]!.setWithdrawals).toBeUndefined()
+    // Medicare's surcharge reads the same income two years on: 150,000 - 20,000 - 6,000 + 8,000 = $132,000, and $138,000 with the premium
+    // paid after tax. In 2027, with no deposit, $152,000 and what the kept money pays.
+    expect([before![0]!.irmaaIncome, after![0]!.irmaaIncome].map((x) => Math.round(x!))).toEqual([132_000, 138_000])
+    expect(before![1]!.irmaaIncome! - 152_000 - (before![1]!.taxableYield?.ordinary ?? 0) - (before![1]!.taxableYield?.qualified ?? 0) - (before![1]!.taxableYield?.capitalGainDistributions ?? 0)).toBeCloseTo(0, 4)
     expect(onYield(before![1]!)).toBeLessThan(20)
     expect(after![0]!.taxPaid).toBeCloseTo(1_460, 4)
     expect(before!.slice(0, 2).map((r) => r.contribution.pretax), 'his deposit and the match, then none').toEqual([expect.any(Number), 0])

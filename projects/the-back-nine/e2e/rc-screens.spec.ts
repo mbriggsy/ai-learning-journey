@@ -2828,9 +2828,14 @@ async function findStrategy(page: Page, goal: string = copy.goalLeaveMoreLabel):
   await find.click()
 }
 
-/** The committed solve's Winner card, up to the RV gate's own budget (a full-precision solve: ~30 s here, up to ~3 min
- *  on CI's 4-vCPU runner, `e2e/chart-text-rv.spec.ts`'s `COMMITTED_LOCKUP_MS`). A held card is a red here. */
-const WINNER_MS = 360_000
+/** The committed solve's Winner card (a full-precision solve, ~30 s here): a guard against a hang, never a speed target. A held
+ *  card is a red here. Re-budgeted 2026-12-23 from 360 s. From the answer to the card, CI's green runs that day took 206, 210,
+ *  211 and 219 s (`wt-land-ss-i`, `252d6425a`, `7f530ea3a`, `81895b55f`). Two slower machines ran past 360 s on both tries, at
+ *  `5fe3d013f` and `77f3cf98f`, on the same code. The same runs' `datestale` wait, 98 to 114 s on the green machines,
+ *  took 183 and 193 s on those two, up to 1.9 times as long: about 420 s for this solve. 900 s is over twice that. The test's
+ *  own timeout is built from this one, and the job's 60 minutes hold it: with both tries at the whole wait, a slow machine's
+ *  half hour is about 49. */
+const WINNER_MS = 900_000
 
 async function bottomOf(page: Page, sel: string): Promise<number> {
   return page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().bottom)
@@ -10898,8 +10903,8 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
   })
 
   test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date without it on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 150_000)
-    await gotoSeedFinal(page, 'dateguardrails')
+    test.setTimeout(COLD_DATE_FINAL_MS + 150_000)
+    await gotoSeedFinal(page, 'dateguardrails', COLD_DATE_FINAL_MS)
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')

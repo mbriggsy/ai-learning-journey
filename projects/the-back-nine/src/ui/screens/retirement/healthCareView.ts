@@ -54,11 +54,12 @@
  * table rows, at the date as entered.
  */
 import { stillHeld } from './analysisRuns'
-import { isDepleted, type DateReadings, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type TaxAwareDistribution } from '@shared/model'
+import { isDepleted, type DateReadings, type DepletionYear, type HealthReadout, type HealthReadoutYear, type LedgerYearRow, type PremiumCover, type TaxAwareDistribution } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
-import { spendsFromFirstStop } from '@intake/laterStop'
+import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
+import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } from '@intake/intakeMap'
 import { hasCareCost } from '@intake/longTermCare'
 import type { WhatIfLeverKind } from '@shared/model'
@@ -70,11 +71,11 @@ import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf, type LifetimeHealth } from '../../workbench/whatIfRun'
-import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type RuleLaneMeta, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type RuleLaneMeta, type TableMeta, type TablePerson } from '../../workbench/tableRun'
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
-import { turning65Line } from '../../turning65Words'
+import { turning65BlankLine, turning65Line } from '../../turning65Words'
 import type { RunRows } from './cashFlowsView'
 import { coverOf, peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
 import { lastIndexOf } from './socialSecurityView'
@@ -467,9 +468,33 @@ type FuturesHealth = {
   readonly depletionYears: readonly DepletionYear[]
 } & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly provisional: boolean })
 
-/** The years a birth month splits: each one's months, then that their bars hold part of a year. Nothing without one. */
-const turning65Block = (lines: readonly string[]): string[] =>
-  lines.length === 0 ? [] : [...lines, lines.length === 1 ? copy.healthTurning65Bars : copy.healthTurning65BarsMany]
+/** The first calendar year B9 prices marketplace cover in, or undefined where it prices none: the plan's first with nobody
+ *  working; else the year the last plan at work ends, which a later job without cover for both ends at the first stop
+ *  (`healthcareStreams.ts`' window). `at`: when work stops in the run. */
+function marketplaceFrom(draft: ScenarioDraft, at: StopTimes | undefined): number | undefined {
+  if (!healthcarePriced(draft) || !((marketplaceFigures(draft).enrolled ?? 0) > 0)) return undefined
+  if (at === undefined) return draft.startCalendarYear
+  return laterStopFor(draft)?.coversBoth === false ? at.year : workEndsIn(at)
+}
+
+/** The year each of them turns 65, under the Medicare part. A birth month splits it: each one's months, then once that the bars
+ *  hold part of a year. A blank one keeps it whole, and says so where bought cover would have filled its first months. */
+function turning65Block(
+  draft: ScenarioDraft,
+  people: readonly TablePerson[],
+  years: readonly { readonly t: number; readonly covers: readonly PremiumCover[] }[],
+  at: StopTimes | undefined,
+): string[] {
+  const from = marketplaceFrom(draft, at)
+  const lines = (of: (p: TablePerson, t: number, cover: PremiumCover, year: number) => string | null): string[] =>
+    years.flatMap((y) => people.flatMap((p, i) => of(p, y.t, y.covers[i] ?? 'none', draft.startCalendarYear + y.t) ?? []))
+  const split = lines(turning65Line)
+  return [
+    ...split,
+    ...(split.length > 0 ? [copy.healthTurning65Bars] : []),
+    ...lines((p, t, cover, year) => turning65BlankLine(p, t, cover, year, from !== undefined && year >= from)),
+  ]
+}
 
 /** The page off the many futures, on both routes that have them. */
 function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: readonly HealthFact[], acaLines: readonly string[]): HealthCareView {
@@ -513,10 +538,10 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
   const persons = draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0))
   const turning65 = turning65Block(
-    years.flatMap((y) => persons.flatMap((p, i) => {
-      const cover = readout.byPerson?.[i]?.years[y.t]
-      return cover === undefined ? [] : (turning65Line(p, y.t, coverOf(cover), draft.startCalendarYear + y.t) ?? [])
-    })),
+    draft,
+    persons,
+    years.map((y) => ({ t: y.t, covers: (readout.byPerson ?? []).map((p) => { const own = p.years[y.t]; return own === undefined ? 'none' : coverOf(own) }) })),
+    futures.route === 'date' ? futures.stop : undefined,
   )
   const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
   const groups: readonly HealthNoteGroup[] = [
@@ -628,7 +653,10 @@ function workingView(
   // in the hero and in a note (Snapshot's `snapshotStatFloorTrack`, Cash Flows' `workbenchFloorTrack`, for these rows).
   const floor = meta.track === 'floor'
   const turning65 = turning65Block(
-    rows.slice(0, last + 1).flatMap((r) => meta.people.flatMap((p, i) => turning65Line(p, r.t, r.premiumsByPerson[i]?.cover ?? 'none', meta.startCalendarYear + r.t) ?? [])),
+    draft,
+    meta.people,
+    rows.slice(0, last + 1).map((r) => ({ t: r.t, covers: r.premiumsByPerson.map((p) => p.cover) })),
+    at,
   )
   const notes: HealthNoteGroup[] = [
     { id: 'aca' as const, title: PART_TITLE.aca, facts: [], lines: [...acaLines] },

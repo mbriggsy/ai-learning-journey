@@ -124,7 +124,7 @@ export const copy = {
   /** The list's first choice: no month given. */
   birthMonthNone: 'Not entered',
   birthMonthHelp:
-    'With it, B9 counts only the months Social Security really pays in its first year. B9 also divides the year of the 65th birthday between marketplace cover and Medicare.',
+    'With it, B9 counts only the months Social Security really pays in its first year. In the year someone turns 65, B9 can also start Medicare in their birthday month, not in January.',
   sexLegend: 'Sex',
   sexMale: 'Male',
   sexFemale: 'Female',
@@ -1611,7 +1611,7 @@ export const copy = {
   // The gloss leads (2026-09-14, his eyebrow ruling): the naive-spouse seat met "Part B" in the hero
   // sentence with no home for it — this is the one line every Medicare arm renders first.
   irmaaStepStory:
-    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. The surcharge goes up in steps: one dollar over a surcharge line, and you pay more for the whole year.',
+    'Part B covers doctors and outpatient care. With a high income, you also pay Medicare’s income surcharge. It uses your income from two years before, so a Roth conversion at 63 can raise your bill at 65. The surcharge goes up in steps. One dollar over a surcharge line raises each month’s Medicare bill two years later.',
   // --- The two-figure premium card (council 2026-09-13, 8/10 — the era-loud frame): the surcharge
   //     clause binds PER QUOTED YEAR, never one predicate spanning two years. These are the
   //     digit-free arms; the figure-carrying arms are `slots.irmaaStep*` below. ---
@@ -4645,12 +4645,12 @@ export const copy = {
   healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} This page shows all the futures only when your spending style is “Keeps pace with inflation”.`,
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
-  /** After the line or lines that say how a year's months divide (`slots.healthTurning65Both`, `healthTurning65Medicare`). */
-  healthTurning65Bars: 'That year’s bars show those months, not a full year’s price.',
-  healthTurning65BarsMany: 'Those years’ bars show those months, not a full year’s price.',
   healthCoverThroughWork: 'While cover comes through work, its premiums belong in “Expenses while you work”, not in these charts.',
   /** The same where Retirement expenses start at the first of two stops: which figure holds them then depends on the year. */
   healthCoverThroughWorkFirst: 'While cover comes through work, these charts leave its premiums out.',
+  /** Once, after the line or lines that say how a year's months divide (`slots.healthTurning65Both`, `healthTurning65Medicare`):
+   *  true of one line, of two in one year, and of two years. */
+  healthTurning65Bars: 'In a year like that, the bars show those months, not a full year’s price for the person named.',
   // Each of you (`healthPeopleView.ts`): the same premiums by person. Every figure is a middle of its own futures, so two
   // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
   healthTabPeople: 'Each of you',
@@ -4670,7 +4670,7 @@ export const copy = {
   healthPeopleSteadyAdds: 'This is one future, so the two of you add up to the total for both.',
   healthPeopleMarketplaceSplit: 'When you both have marketplace cover, B9 splits the premium after the discount. Each part follows that person’s age, because the price rises with age.',
   healthPeopleMarketplaceStates: 'B9 uses the federal age curve for that. In a few states prices don’t follow it, so there the split is an estimate.',
-  healthPeopleMedicareSplit: 'When you both have Medicare, Part B and the income surcharge are the same for each of you. The premiums beyond Part B are each person’s own.',
+  healthPeopleMedicareSplit: 'For the months you both have Medicare, Part B and the income surcharge are the same for each of you. The premiums beyond Part B are each person’s own.',
   healthPeopleOwnMedical: 'Medical costs you pay yourself are not in these bars. B9 holds one figure for the two of you.',
   healthTrayTry: 'Try a change',
   healthTrayTryAca: 'Try the other rules on Analysis',
@@ -12382,6 +12382,10 @@ export const slots = {
   /** The same year where B9 adds no marketplace cover before it: cover at work held them until then. */
   healthTurning65Medicare: (year: number | null, mid: string, after: number): string =>
     `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(after)} of Medicare for ${mid}.`,
+  /** The same year while their birth month is blank, where bought cover would have filled its first months: B9 counts it whole,
+   *  and which way that errs depends on the discount. */
+  healthTurning65Blank: (possessive: string, mid: string, year: number): string =>
+    `While ${possessive} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`,
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>

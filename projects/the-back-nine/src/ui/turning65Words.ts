@@ -20,6 +20,20 @@ export function turning65Line(person: Pick<TablePerson, 'mid' | 'currentAge' | '
   return cover === 'medicare' ? slots.healthTurning65Medicare(year, person.mid, 12 - before) : null
 }
 
+/** What a blank birth month does to that year, for Health Care: the run counts it on Medicare whole. Null in any other year.
+ *  Only for a year `bought` cover would have opened: where cover at work runs into it, or no price is entered, the months before
+ *  the birthday are no cost of B9's. */
+export function turning65BlankLine(
+  person: Pick<TablePerson, 'mid' | 'possessive' | 'currentAge' | 'birthMonth'>,
+  t: number,
+  cover: PremiumCover,
+  year: number,
+  bought: boolean,
+): string | null {
+  if (t === 0 || person.currentAge + t !== 65 || person.birthMonth !== undefined || cover !== 'medicare' || !bought) return null
+  return slots.healthTurning65Blank(person.possessive, person.mid, year)
+}
+
 /** A year table's own notes for one of its rows. */
 export const turning65Notes = (meta: TableMeta, r: LedgerYearRow): readonly string[] =>
   meta.people.flatMap((p, i) => turning65Line(p, r.t, r.premiumsByPerson[i]?.cover ?? 'none', null) ?? [])

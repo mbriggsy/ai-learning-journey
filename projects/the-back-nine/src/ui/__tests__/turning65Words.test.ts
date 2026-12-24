@@ -8,12 +8,14 @@ import { irmaa } from '@engine/constants'
 import { describe, expect, it } from 'vitest'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { lineYearAbsences } from '@intake/conversionLines'
-import { buildSpineParams } from '@intake/intakeMap'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import type { HealthReadout, LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { copy, slots } from '../copy'
+import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { acaAnchor, composeHealthSheet, marketplaceLineFillFor, medicareAnchor, medicareEraYear, mixedYears } from '../healthSheetChrome'
+import { healthCareView, type HealthCareView } from '../screens/retirement/healthCareView'
 import { peopleFromReadout, peopleFromRows } from '../screens/retirement/healthPeopleView'
 import { turning65Line, turning65Notes } from '../turning65Words'
 import { tablePerson, type TableMeta } from '../workbench/tableRun'
@@ -189,7 +191,58 @@ describe('the months in words', () => {
       '2030: B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.',
       '2032: B9 counts 9 months of marketplace cover for Sam, then 3 months of Medicare.',
     ])
-    expect(copy.healthTurning65BarsMany).toBe('Those years’ bars show those months, not a full year’s price.')
+  })
+})
+
+describe('Health Care’s Medicare notes', () => {
+  const BARS = 'In a year like that, the bars show those months, not a full year’s price for the person named.'
+  const blankLine = (whose: string, mid: string, year: number): string =>
+    `While ${whose} birth month is blank, B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that. Add the month under Profile → Family.`
+  /** The lines about the year someone turns 65, in the page's order. */
+  const about65 = (v: HealthCareView): readonly string[] => {
+    if (v.kind !== 'charts') throw new Error(`expected charts, got: ${v.words}`)
+    return v.notes.find((g) => g.id === 'medicare')!.lines.filter((l) => l === BARS || /^While .* birth month is blank|^In \d{4}, B9 counts \d+ months? of/.test(l))
+  }
+  const page = { estimate: [], conversionCounter: { kind: 'none' as const }, steady: { kind: 'loading' as const }, todayEpochDay: 20_800, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' as const }
+  const retired = (d: ScenarioDraft): readonly string[] =>
+    about65(healthCareView({ ...page, answer: { kind: 'headline', draft: d as never, readout: run(d).readout, taxAware: undefined, depletionYears: [-1] } }))
+  const agedIn2026 = (ages: readonly [number, number]): ScenarioDraft =>
+    ({ ...seed('health'), health: { ...seed('health').health, irmaaMagiSeed: [90_000, 90_000] }, people: seed('health').people.map((p, i) => ({ ...p, currentAge: ages[i]!, birthYear: START - ages[i]! })) }) as unknown as ScenarioDraft
+
+  it('both turning 65 in one year: a line for each, and once what the bars hold', () => {
+    expect(retired(withMonths(agedIn2026([61, 61]), [6, 10]))).toEqual([
+      'In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.',
+      'In 2030, B9 counts 9 months of marketplace cover for Sam, then 3 months of Medicare.',
+      BARS,
+    ])
+  })
+
+  it('a blank month says B9 counts that whole year on Medicare, for whoever’s it is', () => {
+    expect(retired(seed('health'))).toEqual([blankLine('Alex’s', 'Alex', 2030), blankLine('Sam’s', 'Sam', 2032)])
+    expect(retired(withMonths(seed('health'), [6, undefined]))).toEqual([
+      'In 2030, B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare.', BARS, blankLine('Sam’s', 'Sam', 2032),
+    ])
+    // January has no months before it, and nobody asked for a price for someone 65 in the plan's first year.
+    expect(retired(withMonths(seed('health'), [1, 1]))).toEqual([])
+    expect(retired(agedIn2026([65, 59]))).toEqual([blankLine('Sam’s', 'Sam', 2032)])
+  })
+
+  it('with someone working, only where bought cover would have filled those months', () => {
+    // Sam turns 65 in 2027, the year after the main jobs end; Alex, 60, goes on for four years. Alex's plan covers both of them to
+    // 2030, or neither, and then marketplace cover starts in 2027.
+    const lines = (coversBoth: boolean): readonly string[] => {
+      const plan = DEV_SEEDS.datetwostops as ScenarioDraft
+      const people = plan.people.map((p, i) => ({ ...p, currentAge: [60, 64][i]!, birthYear: START - [60, 64][i]! }))
+      const d = { ...plan, people, laterStop: { personIndex: 0, years: 4, payReal: 15_000, coversBoth }, health: { ...plan.health, irmaaMagiSeed: [90_000, 90_000] } } as unknown as ScenarioDraft
+      const at = simulate(buildCandidateParams(buildDateInput(d)!, 1, 60), 7, { healthReadout: true })
+      if (at.indeterminate || at.infeasible) throw new Error(at.reason)
+      const readout = at.distribution.healthReadout!
+      expect(readout.byPerson![1]!.years[1]!.medicareFraction, '[non-vacuity] Sam is on Medicare in 2027').toBeGreaterThan(0)
+      const atDate = { offsetYears: 1, track: 'lifestyle' as const, depletionYears: [-1], health: { readout, lifetimeNetPremiumReal: [0], lifetimeMedicareCostReal: [0] } }
+      return about65(healthCareView({ ...page, answer: { kind: 'date', draft: d as never, atDate, provisional: false } }))
+    }
+    expect(lines(false)).toEqual([blankLine('Sam’s', 'Sam', 2027), blankLine('Alex’s', 'Alex', 2031)])
+    expect(lines(true)).toEqual([blankLine('Alex’s', 'Alex', 2031)])
   })
 })
 

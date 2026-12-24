@@ -77,7 +77,7 @@ import { countedLoss } from './lossCarryover'
 import { countsLifeInsurance, lifeInsuranceParams } from './lifeInsurance'
 import { itemizedParamsFor } from './taxDeductions'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
-import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from './marketplaceFigures'
+import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice, otherPlanAgeStep } from './marketplaceFigures'
 import { cobraInYear, composeCover, type ComposedCover, type PersonCoverInput } from '@engine/healthcareStreams'
 import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
@@ -615,7 +615,8 @@ export function marketplaceSharesByYear(
 
 /** Each person's cover before Medicare as the engine composes it, or `undefined` where the plain marketplace answer holds
  *  (everyone under 65 on the marketplace once cover at work ends): the two lists are then the quote's own, bit for bit.
- *  Another plan's price grows as marketplace premiums do and takes no age curve: that is a marketplace rule. */
+ *  Another plan's price grows as marketplace premiums do, and with the person's age where that plan is sold by age
+ *  (`otherPlanAgeStep`: never COBRA or a former employer's plan). */
 function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCoverInput[] | undefined {
   const own = ownCoverPerson(d)
   const under65 = (i: number): boolean => (d.people[i]?.currentAge ?? 65) < 65
@@ -633,7 +634,7 @@ function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCov
       marketplacePremium: premiums[i]!,
       marketplaceBenchmark: benchmarks[i]!,
       ...(kind !== 'marketplace'
-        ? { other: { kind: kind === 'cobra' ? ('cobra' as const) : ('whole' as const), premium: growth.map((g, t) => monthly * coverMonthsAtAge(p.currentAge! + t, p.birthMonth) * g) } }
+        ? { other: { kind: kind === 'cobra' ? ('cobra' as const) : ('whole' as const), premium: growth.map((g, t) => monthly * coverMonthsAtAge(p.currentAge! + t, p.birthMonth) * g * otherPlanAgeStep(kind, p.currentAge!, p.currentAge! + t)) } }
         : {}),
       ...(under65(i) && monthsBeforeMedicare(p.birthMonth) > 0 ? { monthsAt65: monthsBeforeMedicare(p.birthMonth) } : {}),
       ...(i === own ? { own: { discount: d.health.couldJoinPlanAtWork === false } } : {}),

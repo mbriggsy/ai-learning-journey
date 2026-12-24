@@ -187,6 +187,16 @@ describe('cover that isn’t all marketplace, in a plan moved to a later year', 
     expect(partsOf(moved)[0]!.other[0]).toBeCloseTo(12 * 420 * (703 / 624), 6)
   })
 
+  it('by hand: another plan at full price takes the published step and a year on the curve too, as the unmoved plan’s next year does', () => {
+    const plan = on(RETIRED, [FORMER, { kind: 'full-price', premiumMonthlyToday: 700 }])
+    const moved = asOfYear(plan, 2027)
+    // The one reaching 63, so 62 on January 1, 2027, and 61 the year before: 700 x 703/624 x 2.873/2.810 = $806.30.
+    expect(otherCoverPrice(moved, 1)).toBeCloseTo(700 * (703 / 624) * (CURVE[62]! / CURVE[61]!), 9)
+    expect(carriedCover(moved, 1)).toEqual({ from: 2026, typed: 700, now: 806.3 })
+    const [a, b] = moved.people
+    expect(otherCoverPrice({ ...moved, people: [a, { ...b, currentAge: undefined }] }, 1), 'an age still missing: the premium step alone').toBeCloseTo(700 * (703 / 624), 9)
+  })
+
   it('a price still owed, or $0, or typed for the plan’s own year, is read as it stands', () => {
     const moved = asOfYear(on(RETIRED, [{ kind: 'former-employer', premiumMonthlyToday: 0 }, { kind: 'cobra' }]), 2027)
     expect([otherCoverPrice(moved, 0), otherCoverPrice(moved, 1)]).toEqual([0, undefined])

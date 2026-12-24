@@ -4424,7 +4424,8 @@ export interface HealthIntakeV3 {
 }
 
 /** The kinds of cover before Medicare (schema version 39). `cobra` is the old job's plan for 18 months, then the marketplace.
- *  `former-employer` and `full-price` are priced the same way: at the price typed, with no discount and no age curve. */
+ *  `former-employer` and `full-price` both start from the price typed, with no discount. `full-price` is sold to one person or
+ *  family, so it also rises with age (`marketplaceFigures.otherPlanAgeStep`). */
 export const PRE_MEDICARE_COVER_KINDS = ['marketplace', 'former-employer', 'cobra', 'full-price'] as const
 export type PreMedicareCoverKind = (typeof PRE_MEDICARE_COVER_KINDS)[number]
 export interface PreMedicareCoverV39 {

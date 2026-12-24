@@ -381,8 +381,7 @@ export const copy = {
     'COBRA is the old job’s plan, kept for up to 18 months after the job ends. B9 counts whole years. In a year that can be part COBRA, B9 charges COBRA or marketplace cover, whichever costs more. COBRA itself gets no discount. If the employer has fewer than 20 workers, COBRA can end sooner.',
   // `cobraIsOver`: the stop is too far back for the 18 months to reach this plan's first year.
   healthCoverCobraOver: 'From the age entered on Family, that job ended too long ago for COBRA. So B9 charges marketplace cover instead.',
-  // A stopgap: the law's age rule covers this plan too (45 CFR 147.102(a)), and the run adds only the premiums' own growth.
-  healthCoverFullHelp: 'This is any plan that isn’t on healthcare.gov. B9 starts from this price and raises it each year until Medicare starts at 65. B9 adds no rise for getting older, so your answer can look better than it is. This plan gets no marketplace discount.',
+  healthCoverFullHelp: 'This is any plan that isn’t on healthcare.gov. B9 starts from this price and raises it each year until Medicare starts at 65. This plan gets no marketplace discount.',
   healthOtherPriceLabel: 'Full monthly price of the plan outside the marketplace',
   healthOtherPriceHelp: 'Enter what you would pay for one person. Enter 0 if you would pay nothing.',
   // 26 U.S.C. §36B(c)(2)(B) and (C); 26 CFR §1.36B-2(c)(3)(iii)(A): being able to join counts, taken up or not. What the plan
@@ -9329,7 +9328,7 @@ export const slots = {
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string, year: number): string =>
     `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted}. In the middle future, that year’s income is over the limit for the discount, so that’s the full price. Each person’s price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
-  /** {@link slots.acaCostNetFull} for {@link slots.acaCostNetOtherCover}'s household: another plan's price has no age curve. */
+  /** {@link slots.acaCostNetFull} for {@link slots.acaCostNetOtherCover}'s household: a former employer's plan doesn't rise with age, so it says nothing of ages. */
   acaCostNetFullOtherCover: (amountFormatted: string, year: number): string =>
     `In ${year}, your cover before Medicare could cost about $${amountFormatted}. In the middle future, that year’s income is over the limit for the marketplace discount, so that’s the full price.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).

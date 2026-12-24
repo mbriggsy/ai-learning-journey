@@ -28,7 +28,7 @@ const STEP = 703 / 624
 /** A seed's household at chosen ages in 2026, with birth months, and the look-back income a plan near 65 owes. */
 const at = (d: ScenarioDraft, ages: readonly [number, number], months: readonly [number | undefined, number | undefined]): ScenarioDraft => {
   const one = (i: 0 | 1) => {
-    const { birthMonth: _was, ...p } = d.people[i]
+    const { birthMonth: _was, ...p } = d.people[i]!
     return { ...p, birthYear: 2026 - ages[i], currentAge: ages[i], ...(p.workStatus === 'retired' ? { retirementAge: Math.min(p.retirementAge ?? 58, ages[i]) } : {}), ...(months[i] !== undefined ? { birthMonth: months[i] } : {}) }
   }
   return seeded({ ...d, people: [one(0), one(1)] })
@@ -213,7 +213,7 @@ describe('never a missing price', () => {
 
   it('a price typed for the plan’s own year leaves the year whole, to the bit, and no new fact is owed', () => {
     const [{ birthMonth: _m, ...older }, younger] = BEGUN.people
-    const blank: ScenarioDraft = { ...BEGUN, people: [older, younger] }
+    const blank: ScenarioDraft = { ...BEGUN, people: [older, younger!] }
     expect(spine(BEGUN).overlay).toStrictEqual(spine(blank).overlay)
     expect(monthsIn(spine(BEGUN), 0)).toBeUndefined()
     expect([firstYearSplitForRun(BEGUN), missingRequiredFacts(BEGUN)]).toEqual(['unpriced', []])
@@ -305,7 +305,7 @@ describe('a new price after the move', () => {
 
   it('a birth month taken out after: the year is whole again, and the other one still pays their own part', () => {
     const [{ birthMonth: _m, ...older }, younger] = both.people
-    const blank: ScenarioDraft = { ...both, people: [older, younger] }
+    const blank: ScenarioDraft = { ...both, people: [older, younger!] }
     expect(asks65(blank), 'the prices in the plan are still for two').toBe(true)
     expect(marketplaceFigures(blank).enrolled).toBeCloseTo((2_000 * 2.714) / 5.714, 9)
     expect(monthsIn(spine(blank), 0)).toBeUndefined()

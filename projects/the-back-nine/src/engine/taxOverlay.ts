@@ -5926,7 +5926,7 @@ function buildInheritedLedgers(
       ...(facts.ownerBornFirstHalf !== undefined ? { ownerBornFirstHalf: facts.ownerBornFirstHalf } : {}),
       ownerDeathYear: facts.ownerDeathYear,
       ...(facts.ownerDiedBeforeApril1 !== undefined ? { ownerDiedBeforeApril1: facts.ownerDiedBeforeApril1 } : {}),
-      heirBirthYear: heir.birthYear,
+      heirBirthYear: facts.heirBirthYear ?? heir.birthYear,
     }
     const lawLastYear = inheritedLastYear(owner)
     if (facts.openYear > lawLastYear) {

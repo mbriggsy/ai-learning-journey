@@ -30,6 +30,7 @@
  */
 import type { MissingFact } from '@intake/intakeMap'
 import { blockedLeadFor, factOwnerName, missingFactLines, missingFactName, missingFactNames } from '@intake/missingFacts'
+import { storedPerson } from '@intake/planForOne'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots, type CopyKey } from './copy'
 import { oneTimeTargetOf, type DrawerTarget } from './screens/profile/profileView'
@@ -40,16 +41,16 @@ type DoorOf = (fact: MissingFact, d: ScenarioDraft) => DrawerTarget | null
 const accountAt = (index: number | undefined, d: ScenarioDraft): DrawerTarget | null => {
   const account = index === undefined ? undefined : d.enteredAccounts[index]
   if (index === undefined || account === undefined) return null
-  return { kind: 'account', index, facet: 'holdings', ...(account.id !== undefined ? { accountId: account.id } : {}) }
+  return { kind: 'account', index: d.forOne?.accountFrom[index] ?? index, facet: 'holdings', ...(account.id !== undefined ? { accountId: account.id } : {}) }
 }
 
-const person: DoorOf = (f) => (f.personIndex === undefined ? null : { kind: 'person', index: f.personIndex })
-const socialSecurity: DoorOf = (f) => (f.personIndex === undefined ? null : { kind: 'social-security', index: f.personIndex })
+const person: DoorOf = (f, d) => (f.personIndex === undefined ? null : { kind: 'person', index: storedPerson(d, f.personIndex) })
+const socialSecurity: DoorOf = (f, d) => (f.personIndex === undefined ? null : { kind: 'social-security', index: storedPerson(d, f.personIndex) })
 const account: DoorOf = (f, d) => accountAt(f.accountIndex, d)
 const health: DoorOf = () => ({ kind: 'health' })
 const oneTime: DoorOf = (f, d) => {
   const item = f.oneTimeIndex === undefined ? undefined : d.oneTimeInflows?.[f.oneTimeIndex]
-  return f.oneTimeIndex === undefined || item === undefined ? null : oneTimeTargetOf(item, f.oneTimeIndex)
+  return f.oneTimeIndex === undefined || item === undefined ? null : oneTimeTargetOf(item, d.forOne?.oneTimeFrom[f.oneTimeIndex] ?? f.oneTimeIndex)
 }
 
 /** "Add an account" is owed when a working household's balances add to nothing: no account, or accounts that hold $0.
@@ -57,7 +58,8 @@ const oneTime: DoorOf = (f, d) => {
  *  first-run stepper's pre-made card: a 401(k), and the drawer's own "Kind of account" box changes it). It never opens
  *  an entered account, whose drawer carries Delete, under the word "add" (the review's finding 3). */
 const newAccount: DoorOf = (_f, d) => {
-  const worker = d.people.findIndex((p) => p.workStatus === 'working')
+  const at = d.people.findIndex((p, i) => p.workStatus === 'working' && i !== d.passed?.personIndex)
+  const worker = at < 0 ? at : storedPerson(d, at)
   return { kind: 'new-account', accountKind: '401k', ...(worker === 0 || worker === 1 ? { ownerIndex: worker } : {}) }
 }
 
@@ -73,10 +75,10 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   birthYearLabel: person,
   sexLegend: person,
   stopAgeLabel: person,
-  salaryLabel: (f) => (f.personIndex === undefined ? null : { kind: 'salary', index: f.personIndex }),
+  salaryLabel: (f, d) => (f.personIndex === undefined ? null : { kind: 'salary', index: storedPerson(d, f.personIndex) }),
   ssAmountLabel: socialSecurity,
   ssClaimLabel: socialSecurity,
-  workInvestmentLabel: (f) => (f.personIndex === undefined ? null : { kind: 'work-invest', index: f.personIndex }),
+  workInvestmentLabel: (f, d) => (f.personIndex === undefined ? null : { kind: 'work-invest', index: storedPerson(d, f.personIndex) }),
   addAccount: newAccount,
   accountValueLabel: account,
   accountBasisLabel: account,

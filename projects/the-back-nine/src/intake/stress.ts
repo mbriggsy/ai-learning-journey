@@ -321,7 +321,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   inflation: params.market.inflation.mean,
   ...(params.cash !== undefined && Math.max(params.cash.weight, ...(params.cash.weightByYear ?? [])) >= CASH_SHOWN_FROM ? { cashReturn: params.cash.realReturn } : {}),
   // As the plan counts them: a stress on a plan with a cut of its own is a cut on top of a cut.
-  statementFigures: draft.people.map((p) => countedPia(draft, p.pia ?? 0)).filter((pia) => pia > 0),
+  statementFigures: [...draft.people.map((p) => p.pia ?? 0), draft.forOne?.record?.pia ?? 0].map((pia) => countedPia(draft, pia)).filter((pia) => pia > 0),
   ...(draft.socialSecurityCutPct !== undefined ? { planCutPct: draft.socialSecurityCutPct } : {}),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
   raisesWorkingYear: chargesWorkingCost(params),
@@ -486,7 +486,7 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       if (facts.stopOffsetYears === undefined) return { kind: 'no-work-years' }
       return facts.stopOffsetYears > 0 ? null : { kind: 'stops-this-year' }
     case 'social-security':
-      return draft.people.some((p) => countedPia(draft, p.pia ?? 0) > 0) ? null : { kind: 'no-benefit' }
+      return [...draft.people.map((p) => p.pia ?? 0), draft.forOne?.record?.pia ?? 0].some((pia) => countedPia(draft, pia) > 0) ? null : { kind: 'no-benefit' }
     case 'out-of-pocket': {
       // A blank card and an answered $0 are different refusals: one is a number the tool lacks, the other the household's
       // own answer (insight 172's second extension: a missing figure never shares words with "doesn't apply").
@@ -582,7 +582,10 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       // of its own), so the run is the tray's after-figure to the cent.
       const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cutBenefit(countedPia(draft, p.pia), size) }))
       const { socialSecurityCutPct: _counted, ...rest } = draft
-      return { ok: true, draft: { ...rest, people: people as unknown as ScenarioDraft['people'] } }
+      // On a plan for one, the late one's record pays the survivor benefit: the same cut reaches it, or the stress skips it.
+      const record = draft.forOne?.record
+      const forOne = draft.forOne === undefined || record === undefined ? {} : { forOne: { ...draft.forOne, record: { ...record, pia: cutBenefit(countedPia(draft, record.pia), size) } } }
+      return { ok: true, draft: { ...rest, ...forOne, people: people as unknown as ScenarioDraft['people'] } }
     }
     case 'out-of-pocket': {
       const was = draft.health.oopMedicalAnnual!

@@ -85,7 +85,7 @@ describe('what he typed comes back', () => {
 
   it('picked up after New Year: the plan starts that year and the ages follow the birth years', () => {
     const next = asOfYear(half, 2027)
-    expect([next.startCalendarYear, next.people[0].currentAge, next.people[1].currentAge]).toEqual([2027, 57, undefined])
+    expect([next.startCalendarYear, next.people[0].currentAge, next.people[1]!.currentAge]).toEqual([2027, 57, undefined])
     expect(asOfYear(half, 2026)).toBe(half)
   })
 
@@ -529,7 +529,7 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
   it('a half-typed setup kept at version 35 opens as entered, with no birth month made up; a birth month opens only under version 36', () => {
     const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'family', completed: false, draft })
     expect(read(35, half)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'family', completed: false } })
-    const dated: ScenarioDraft = { ...half, people: [{ ...half.people[0], birthMonth: 6 }, half.people[1]] }
+    const dated: ScenarioDraft = { ...half, people: [{ ...half.people[0], birthMonth: 6 }, half.people[1]!] }
     expect(read(36, dated)).toStrictEqual({ kind: 'kept', kept: { draft: dated, step: 'family', completed: false } })
     expect(read(35, dated).kind).toBe('unreadable')
     // The move to a later year keeps the month beside the year it belongs to.

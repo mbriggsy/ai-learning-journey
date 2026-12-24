@@ -167,7 +167,7 @@ describe('W9-R7 (KTD5): every note reads the ANSWERED draft whole', () => {
   // notes settled at A, and settled at B they differ (the control: the edit really moves what the notes say).
   const medicareRetiredEdit = (d: ScenarioDraft): ScenarioDraft => ({
     ...d,
-    people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 }, d.people[1]],
+    people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 }, d.people[1]!],
     enteredAccounts: [],
   })
   const cases: ReadonlyArray<readonly [string, ScenarioDraft, (d: ScenarioDraft) => ScenarioDraft]> = [
@@ -180,7 +180,7 @@ describe('W9-R7 (KTD5): every note reads the ANSWERED draft whole', () => {
         ...d,
         retirementState: 'elsewhere',
         medicareExtrasByPerson: undefined,
-        people: [d.people[0], { ...d.people[1], currentAge: 60, birthYear: d.startCalendarYear - 60 }],
+        people: [d.people[0], { ...d.people[1]!, currentAge: 60, birthYear: d.startCalendarYear - 60 }],
         health: { ...d.health, slcspMonthlyToday: 1_400, enrolledPremiumMonthlyToday: 1_100 },
       }),
     ],

@@ -14,15 +14,15 @@ import { copy } from '../../../copy'
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
 
 function withPerson(d: ScenarioDraft, i: 0 | 1, patch: Partial<PersonDraft>): ScenarioDraft {
-  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]]
+  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]!]
   people[i] = { ...people[i], ...patch }
   return { ...d, people }
 }
 
 /** How one of a person's yearly figures is shown (schema version 23): 'month' beside a figure, else the key gone. */
 function withShown(d: ScenarioDraft, i: 0 | 1, field: 'payPeriod' | 'workInvestPeriod', period: SpendEntryPeriod, hasFigure: boolean): ScenarioDraft {
-  const { [field]: _was, ...person } = d.people[i]
-  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]]
+  const { [field]: _was, ...person } = d.people[i]!
+  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]!]
   people[i] = period === 'month' && hasFigure ? { ...person, [field]: 'month' } : person
   return { ...d, people }
 }
@@ -36,7 +36,7 @@ export interface SalaryForm {
 export type SalaryField = 'pay'
 
 /** Pay starts by the year (his sit-down's note 37). */
-export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({ pay: d.people[i].earnedIncomeReal, period: d.people[i].payPeriod ?? 'year' })
+export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({ pay: d.people[i]!.earnedIncomeReal, period: d.people[i]!.payPeriod ?? 'year' })
 
 export function buildSalary(d: ScenarioDraft, i: 0 | 1, seed: SalaryForm, form: SalaryForm): Built<SalaryField> {
   if (form.pay === seed.pay && form.period === seed.period) return { ok: true, draft: d }
@@ -58,7 +58,7 @@ export interface SocialSecurityForm {
 export type SocialSecurityField = 'monthly' | 'claimAge' | 'cut'
 
 export function socialSecurityFormFrom(d: ScenarioDraft, i: 0 | 1): SocialSecurityForm {
-  const p = d.people[i]
+  const p = d.people[i]!
   return {
     monthly: p.pia === undefined ? undefined : p.pia / 12,
     claimAge: p.socialSecurityClaimAge,
@@ -102,7 +102,7 @@ export const workInvestPickOf = (amount: number | undefined): WorkInvestPick | n
 
 export const workInvestFormFrom = (d: ScenarioDraft, i: 0 | 1): WorkInvestForm => {
   const amount = d.health.workingYearInvestmentByPerson?.[i]
-  return { amount, pick: workInvestPickOf(amount), period: d.people[i].workInvestPeriod ?? 'year' }
+  return { amount, pick: workInvestPickOf(amount), period: d.people[i]!.workInvestPeriod ?? 'year' }
 }
 
 /** Yes with no amount is refused on the box: written through, a blank would quietly un-answer a saved No. */

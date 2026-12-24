@@ -84,12 +84,13 @@ import { oneYearCostsIn } from '@intake/oneYearCosts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acaPricedForRun, marketplaceDiscountApplies, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
+import { runnableWhatIfs } from '@intake/planForOne'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { loansUnder, oneTimeInflowsUnder } from '@intake/whatIf'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
-import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
+import type { MemoryModel, MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { KeptWhatIfV6, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -262,6 +263,9 @@ export interface ShellProps {
   /** Told whether the what-if holds a change the plan doesn't (a leave would drop it). */
   readonly onWhatIfHeld?: (held: boolean) => void
   readonly snapshot: MemoryModelSnapshot
+  /** The stored plan of two, where one has passed and `snapshot.draft` is the plan for the one left: Profile, the plan list and
+   *  every write read it. Absent: `snapshot.draft` is the stored plan. */
+  readonly typedDraft?: ScenarioDraft
   /** The Display drawer's two choices and their setter, held by IntakeApp beside its other session state (the shell
    *  unmounts across a first save, a Keep's ceremony and a backup, and the drawer's words promise they last until B9
    *  closes). Left out (a test's mount), the shell holds its own. */
@@ -616,6 +620,7 @@ export default function Shell({
   leaveAsk,
   onWhatIfHeld,
   snapshot,
+  typedDraft: typedProp,
   display: displayProp,
   onDisplayChange,
   model = appModel,
@@ -800,7 +805,9 @@ export default function Shell({
   }
 
   // ── The one what-if (U14, U15; the tray's since RC4b), kept across page switches ─────────────────────────────────
-  const kept: readonly KeptWhatIfV6[] = snapshot.draft.keptWhatIfs ?? []
+  const typedDraft = typedProp ?? snapshot.draft
+  // The ones this plan can run: made for as many people as it has. The plan list shows them all.
+  const kept: readonly KeptWhatIfV6[] = useMemo(() => runnableWhatIfs(snapshot.draft) ?? [], [snapshot.draft])
   // The kept what-if Keep just kept through the save ceremony, reopened on the left as the shell mounts again.
   const [initialKept] = useState(() => (resumeKept === undefined ? undefined : kept.find((k) => k.id === resumeKept)))
   useEffect(() => {
@@ -2053,9 +2060,9 @@ export default function Shell({
   const healthTray = useMemo(
     () =>
       onHealth && healthPage?.kind === 'charts'
-        ? healthTrayView([...goalsView(draft, readOnly).cards, ...expensesView(draft).cards], railOffers(draft, undefined).aca, readOnly)
+        ? healthTrayView([...goalsView(typedDraft, readOnly).cards, ...expensesView(typedDraft).cards], railOffers(draft, undefined).aca, readOnly)
         : undefined,
-    [onHealth, healthPage?.kind, draft, readOnly],
+    [onHealth, healthPage?.kind, draft, typedDraft, readOnly],
   )
 
   // ── Retirement → Stress Test (RC11): the bars off the COMMITTED final answer, each stress on its own slot; the tray's
@@ -2400,7 +2407,8 @@ export default function Shell({
   // The committed answer's tier and the store's refiguring flag, stamped on the shell's `main.result` below: the harnesses'
   // signal that an edit's answer has landed (`SETTLED_RESULT`).
   const answerTier = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer.tier : undefined
-  const names = draft.people.map((p) => (p.name ?? '').trim()).filter((n) => n !== '')
+  // The top bar keeps the one left's own name; the pages under it say “you”.
+  const names = (draft.forOne !== undefined ? [draft.forOne.leftName ?? ''] : draft.people.map((p) => (p.name ?? '').trim())).filter((n) => n !== '')
 
   // A leave's Go makes its words true before the leave moves: the Display drawer closes (`workbenchLeaveAsk`,
   // `shellCeremonyOpenEntry`); a Profile drawer's unsaved changes go with it (its own words, asked inside it).
@@ -2432,7 +2440,9 @@ export default function Shell({
           source: whatIf.source,
           own: whatIf.own,
           pending: whatIf.pending,
-          kept,
+          kept: typedDraft.keptWhatIfs ?? [],
+          runnable: kept,
+          forOne: draft.forOne !== undefined,
           recommendedOffered: rightRec !== null,
           ...(whatIf.mode === 'own' && whatIf.source.kind === 'kept' ? { leftKept: whatIf.source.id } : {}),
           ...(rightKept !== undefined ? { rightKept: rightKept.id } : {}),
@@ -2465,10 +2475,10 @@ export default function Shell({
       return
     }
     const levers = whatIf.own
-    const id = box.replaces ?? freshStableId(idsInUse(snapshot.draft))
+    const id = box.replaces ?? freshStableId(idsInUse(typedDraft))
     const name = box.text.trim()
     const keepNow = () =>
-      void writeKept(keepEdit(id, name, levers, box.replaces !== undefined), id).then((o) => {
+      void writeKept(keepEdit(id, name, levers, box.replaces !== undefined, draft.forOne !== undefined), id).then((o) => {
         if (o === null || o.kind === 'refused' || o.kind === 'ceremony') return
         whatIf.markKept(id)
         closeSentBox(box)
@@ -2505,7 +2515,7 @@ export default function Shell({
         view={planList}
         box={writes.kind === 'open' ? nameBox : null}
         onBox={setNameBox}
-        validate={(text, exceptId) => nameError(text, kept, exceptId)}
+        validate={(text, exceptId) => nameError(text, typedDraft.keptWhatIfs ?? [], exceptId)}
         onOpenLeft={(id) => {
           setPlanListOpen(false)
           onPick(`kept:${id}`)
@@ -2514,7 +2524,7 @@ export default function Shell({
         onCopy={(id) => void writeKept(copyEdit(id))}
         onDelete={(id) => void writeKept(deleteEdit(id))}
         onOrder={(ids, movedId) => {
-          const name = kept.find((k) => k.id === movedId)?.name
+          const name = (typedDraft.keptWhatIfs ?? []).find((k) => k.id === movedId)?.name
           void writeKept(orderEdit(ids)).then((o) => {
             if (o !== null && o.kind !== 'refused' && name !== undefined) announcer.announce(slots.planListMoved(name, ids.indexOf(movedId) + 1))
           })
@@ -2802,7 +2812,7 @@ export default function Shell({
             <ProfilePages
               key={screen}
               screen={screen}
-              draft={draft}
+              draft={typedDraft}
               model={model}
               readOnly={readOnly}
               headingRef={headingRef}

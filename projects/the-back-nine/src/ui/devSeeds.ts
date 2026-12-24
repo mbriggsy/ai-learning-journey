@@ -21,7 +21,7 @@
  * vault — the dev shortcut for exercising decrypt-on-return without re-driving the
  * intake AND the Save ceremony every time. It is equally DEV-gated + DCE'd.
  */
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { PairDraft, ScenarioDraft } from '@store/memoryModel'
 import type {
   BudgetLineItem,
   RecommendationGoal,
@@ -156,7 +156,7 @@ export { NAME_CEILING } from '@shared/nameBounds'
  * twin's survival (0.8805), as their arms require. The health-sheet figures (MAGI, headroom) do not
  * move with the IRA — income is spending − benefit, not portfolio — so the premium-card pins hold.
  */
-const retiredOnTrack: ScenarioDraft = {
+const retiredOnTrack: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -215,7 +215,7 @@ const retiredOnTrack: ScenarioDraft = {
  * match) and a Roth IRA, a pre-65 retiree so the ACA quote IS required, and the
  * per-person working-year IRMAA MAGI the date route needs.
  */
-const stillWorking: ScenarioDraft = {
+const stillWorking: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -298,7 +298,7 @@ const stillWorking: ScenarioDraft = {
  * $1,310/mo trim — RECORDED at the shipped inputs first); the IRA moved 760k → 800k, which lands
  * 0.6815 borderline-7 with a 0.03 margin over the 0.65 edge (the pre-fix seed sat at 0.00).
  */
-const retiredBorderline: ScenarioDraft = {
+const retiredBorderline: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -369,7 +369,7 @@ const retiredBorderline: ScenarioDraft = {
  * straddles the 400%-FPL cliff non-monotonically (16 candidates swept) — it needs Act 3's conversion
  * controls to manufacture, so the live cliff dip stays a parked D2c item.
  */
-const stillWorkingBorderline: ScenarioDraft = {
+const stillWorkingBorderline: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -440,7 +440,7 @@ const stillWorkingBorderline: ScenarioDraft = {
  * sufficient-sounding trim. Old + tiny on purpose: NO market path rescues it, so the state is structural
  * (devSeeds.test.ts pins outcomeState='already-failing' against the REAL engine, not just the validator).
  */
-const retiredFailing: ScenarioDraft = {
+const retiredFailing: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -522,7 +522,7 @@ const bline = (
  * annualSpendingReal = Σlines@0 (59,600) + injected M (6,000) = 65,600. All lines
  * lifelong-at-0 (as probed — a window would change the engine evaluation the proof pinned).
  */
-const retiredBudget: ScenarioDraft = {
+const retiredBudget: PairDraft = {
   ...retiredBorderline,
   enteredAccounts: retiredBorderline.enteredAccounts.map((a, i) =>
     i === 0 ? { ...a, valueToday: 830_000 } : a,
@@ -580,7 +580,7 @@ const retiredBudget: ScenarioDraft = {
  * (the printed 2027 figures, ledger row v30: a little less tax): 1,125k to 1,135k reads 10 unconfirmed at provisional, 1,130k and
  * 1,135k read 9 confirmed at final, and at 1,140k the provisional one is confirmed at 9.
  */
-const dateSplitSeed: ScenarioDraft = {
+const dateSplitSeed: PairDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
     { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_130_000 },
@@ -638,7 +638,7 @@ const dateSplitSeed: ScenarioDraft = {
  * engine-verify before any cold read, and extend the CVD probe for a new cue. Filed, never faked.
  * Until it is minted the render arm stays fixture-pinned (FuckOffDate.test.tsx + dateSplit.test.ts).
  */
-const dateMixedSeed: ScenarioDraft = {
+const dateMixedSeed: PairDraft = {
   ...stillWorkingBorderline,
   budget: [
     bline('housing', 'Mortgage & taxes', 24_000, 'essentials'),
@@ -737,7 +737,7 @@ const dateMixedSeed: ScenarioDraft = {
  * from $704,000 to $784,000: floor confirmed-date@0 with no dip, lifestyle confirmed-date@5 with nm [0], at both tiers. The
  * same day `borderline` goes to $840,000, `budget` to $830,000 and `datesplit` to $1,130,000, each back in its own state.
  */
-const dateDipSeed: ScenarioDraft = {
+const dateDipSeed: PairDraft = {
   people: [
     {
       name: 'Alex', sex: 'female', birthYear: 1969, currentAge: 57,
@@ -786,7 +786,7 @@ const dateDipSeed: ScenarioDraft = {
  * the W quote counts it at its average, $8,000 a year ($36,000 + $8,000 = $44,000; Go-go years still left out). A
  * date-route seed with a confirmed W minted on its own draft, fact-complete.
  */
-const dateRepeatSeed: ScenarioDraft = {
+const dateRepeatSeed: PairDraft = {
   ...dateDipSeed,
   budget: [
     ...dateDipSeed.budget!,
@@ -803,7 +803,7 @@ const dateRepeatSeed: ScenarioDraft = {
  * $36,000 (it counts a rated line at its typed amount, KTD4). A date-route seed with a confirmed W minted on its own
  * draft, fact-complete.
  */
-const dateFixedSeed: ScenarioDraft = {
+const dateFixedSeed: PairDraft = {
   ...dateDipSeed,
   budget: dateDipSeed.budget!.map((l) => (l.label === 'Home' ? { ...l, growthRate: 0 } : l)),
 }
@@ -814,7 +814,7 @@ const dateFixedSeed: ScenarioDraft = {
  * 1.05^10 ÷ prices' growth since 2026, about $20,541 in today's dollars, on every tested stop. Year-0 total $78,000 and
  * W quote $36,000, as `dip`'s. A date-route seed with a confirmed W minted on its own draft, fact-complete.
  */
-const dateRisingSeed: ScenarioDraft = {
+const dateRisingSeed: PairDraft = {
   ...dateDipSeed,
   budget: dateDipSeed.budget!.map((l) => (l.label === 'Living' ? { ...l, growthRate: 0.05 } : l)),
 }
@@ -826,7 +826,7 @@ const dateRisingSeed: ScenarioDraft = {
  * retired one on the earlier stops. Its year is written from `SEED_BUILD_YEAR`, so rolling the seeds' year moves it too
  * (insight 166). A date-route seed with a confirmed W minted on its own draft, fact-complete.
  */
-const dateInheritSeed: ScenarioDraft = {
+const dateInheritSeed: PairDraft = {
   ...dateDipSeed,
   oneTimeInflows: [{ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: SEED_BUILD_YEAR + 4, amountReal: 250_000 }],
 }
@@ -842,7 +842,7 @@ const dateInheritSeed: ScenarioDraft = {
  * seed with a confirmed W minted on its own draft, fact-complete. Textbook figures only (the repo is public); its year is
  * written from `SEED_BUILD_YEAR` (insight 166).
  */
-const dateLoanSeed: ScenarioDraft = {
+const dateLoanSeed: PairDraft = {
   ...dateDipSeed,
   loans: [
     {
@@ -878,7 +878,7 @@ const dateLoanSeed: ScenarioDraft = {
  * different lifetime tax (the order is not inert). A dev seed, not a golden — the pin is an
  * INEQUALITY (order ≠ proportional), never a hand-typed dollar the engine could drift under.
  */
-const customOrderSeed: ScenarioDraft = {
+const customOrderSeed: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -966,7 +966,7 @@ const customOrderSeed: ScenarioDraft = {
  * back across: the reads that crossing moves are the conversion-block pins there and the Health Care fit arms for
  * `health`, `healthnc` and `healthgap`.
  */
-const retiredHealth: ScenarioDraft = {
+const retiredHealth: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -1047,7 +1047,7 @@ const retiredHealth: ScenarioDraft = {
  * for retired Sam). A generous portfolio (1.3M 401(k) + 250k Roth vs 78k spend) so it crowns a
  * confident date — the ladder + floor band render for the fit arm. Engine-proven in devSeeds.test.ts.
  */
-const stillWorkingAllMedicare: ScenarioDraft = {
+const stillWorkingAllMedicare: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -1117,7 +1117,7 @@ const stillWorkingAllMedicare: ScenarioDraft = {
  * drift, never loosen it (the standing C3 law). The mutant killer: pinning this seed's `noChange` TRUE
  * goes red (it is structurally false — an over-funded household still has a beneficial conversion).
  */
-const surplusWitness: ScenarioDraft = {
+const surplusWitness: PairDraft = {
   ...retiredOnTrack,
   enteredAccounts: [{ ...retiredOnTrack.enteredAccounts[0]!, valueToday: 3_000_000 }],
   annualSpendingReal: 60_000,
@@ -1150,7 +1150,7 @@ const surplusWitness: ScenarioDraft = {
  * household's own order whatever wins, so this seed carries no regime knob to drift. The C3
  * "re-tune on drift" law therefore does not bite here — if the crown moves, the pin still holds.
  */
-const multiBucketWitness: ScenarioDraft = {
+const multiBucketWitness: PairDraft = {
   ...retiredOnTrack,
   enteredAccounts: [
     {
@@ -1194,7 +1194,7 @@ const multiBucketWitness: ScenarioDraft = {
  * Once Social Security starts, the two withdrawals run past the year's need, so part of them moves to taxable (the
  * moved column has figures to show). Both go to Sam if Alex dies first. Made-up figures, never a real household's.
  */
-const twoInheritedWitness: ScenarioDraft = {
+const twoInheritedWitness: PairDraft = {
   ...multiBucketWitness,
   enteredAccounts: [
     ...multiBucketWitness.enteredAccounts,
@@ -1256,7 +1256,7 @@ const twoInheritedWitness: ScenarioDraft = {
  * builder returns `'no-pretax'` verbatim. NO `chosenGoal` (the walk drives the GoalPicker
  * organically, like `surplus`/`nc`).
  */
-const noPretaxSteer: ScenarioDraft = {
+const noPretaxSteer: PairDraft = {
   ...retiredOnTrack,
   enteredAccounts: [
     {
@@ -1306,7 +1306,7 @@ const noPretaxSteer: ScenarioDraft = {
  * difference invariant that makes the comparison honest. A band-crossing state face needs a NEW
  * seed carrying its own state-off twin — a pilot fixture mint (register Tier 4), not a silent edit.
  */
-const ncAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'NC' }
+const ncAffirmation: PairDraft = { ...retiredOnTrack, retirementState: 'NC' }
 
 /**
  * THE HOME-SALE WITNESS — `?seed=homesale` (gap 5's U10): `nc`'s retired couple selling their main home in 2030, sim year
@@ -1318,7 +1318,7 @@ const ncAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'NC' 
  * it is excludable. A SPINE seed (both retired). Its year is written from `SEED_BUILD_YEAR`, so rolling the seeds' year
  * moves it too (insight 166). Fact-complete.
  */
-const homeSaleSeed: ScenarioDraft = {
+const homeSaleSeed: PairDraft = {
   ...ncAffirmation,
   oneTimeInflows: [
     {
@@ -1341,7 +1341,7 @@ const homeSaleSeed: ScenarioDraft = {
  * standard deduction. Made-up figures; its years are written from
  * `SEED_BUILD_YEAR` (insight 166). Fact-complete.
  */
-const ncLossSeed: ScenarioDraft = {
+const ncLossSeed: PairDraft = {
   ...homeSaleSeed,
   people: [
     { ...homeSaleSeed.people[0], birthYear: 1950, currentAge: 76, retirementAge: 65 },
@@ -1360,7 +1360,7 @@ const ncLossSeed: ScenarioDraft = {
  * (both retired), so every year is a retired year and the payment sits in the essentials, outside the survivor share.
  * Textbook figures only (the repo is public). Its year is written from `SEED_BUILD_YEAR` (insight 166). Fact-complete.
  */
-const mortgageSeed: ScenarioDraft = {
+const mortgageSeed: PairDraft = {
   ...retiredOnTrack,
   loans: [
     {
@@ -1385,7 +1385,7 @@ const mortgageSeed: ScenarioDraft = {
  * devSeeds.test.ts DERIVES the true relation and pins it: PA lifetime tax is slightly ABOVE the twin
  * (the "usually small") yet leaves the verdict UNMOVED (one future of 2,000 fewer, still on-track).
  */
-const paAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'PA' }
+const paAffirmation: PairDraft = { ...retiredOnTrack, retirementState: 'PA' }
 
 /** "Not sure" on Medicare extras, per person: the answer the intake writes for it
  *  (`src/intake/questions.tsx`'s extras question: `{ kind: 'typical', adoptionVintage }`, the vintage read
@@ -1402,7 +1402,7 @@ const notSureExtras = (people: number): NonNullable<ScenarioDraft['medicareExtra
  * register's Tier 0 *The tallest real composites break the one-frame law…*). The answer only: a spread of
  * `pa` that sets `medicareExtrasByPerson` and nothing else.
  */
-const paTypicalExtras: ScenarioDraft = { ...paAffirmation, medicareExtrasByPerson: notSureExtras(paAffirmation.people.length) }
+const paTypicalExtras: PairDraft = { ...paAffirmation, medicareExtrasByPerson: notSureExtras(paAffirmation.people.length) }
 
 /**
  * `?seed=failingtypical` (the one-frame composites plan's U2, KTD5): `failing` (the already-failing household,
@@ -1410,7 +1410,7 @@ const paTypicalExtras: ScenarioDraft = { ...paAffirmation, medicareExtrasByPerso
  * extras answer at all; this seed gives it the intake's typical answer, the base of the already-failing
  * yearly-return plant (its caveat measured at 744.3 px with the typical residual). The answer only.
  */
-const failingTypicalExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasByPerson: notSureExtras(retiredFailing.people.length) }
+const failingTypicalExtras: PairDraft = { ...retiredFailing, medicareExtrasByPerson: notSureExtras(retiredFailing.people.length) }
 
 // THE RUNG-3 KEY COUNCIL'S PLANTS (`wf_540221e4-42d`, 2026-11-20; `docs/council-log.md`'s row): four bases whose yearly
 // returns ({@link AGED_PLANTS}) put rung 3's key to the test on real engine runs before it lands. Rung 3 borrows
@@ -1423,7 +1423,7 @@ const failingTypicalExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasB
  * caveat below his fold on a FRESH frame (743.1 px, b9-7's temporary plant), with no echo for rungs 2a or 2b to reach,
  * so it is a new stop for its own council (the register's composites entry). The answer only, a spread of `surplus`.
  */
-const surplusTypicalExtras: ScenarioDraft = { ...surplusWitness, medicareExtrasByPerson: notSureExtras(surplusWitness.people.length) }
+const surplusTypicalExtras: PairDraft = { ...surplusWitness, medicareExtrasByPerson: notSureExtras(surplusWitness.people.length) }
 
 /**
  * `?seed=offtracktypical`: the OFF-TRACK household, the one spine state no other seed reaches. `retired`'s couple at
@@ -1432,7 +1432,7 @@ const surplusTypicalExtras: ScenarioDraft = { ...surplusWitness, medicareExtrasB
  * 2026-11-21 through the engine, the same household reads off-track from $7,500 to $10,000 a month, so $8,500 stays
  * clear of borderline above and already-failing below. Pinned as found in `devSeeds.test.ts`.
  */
-const offTrackTypicalExtras: ScenarioDraft = {
+const offTrackTypicalExtras: PairDraft = {
   ...retiredOnTrack,
   annualSpendingReal: 8_500 * 12,
   medicareExtrasByPerson: notSureExtras(retiredOnTrack.people.length),
@@ -1444,7 +1444,7 @@ const offTrackTypicalExtras: ScenarioDraft = {
  * terms on the tallest residual the key covers (the typical class follows the extras note alone, never the state). PA
  * exempts this all-65+ household's IRA draw, so the verdict stays already-failing (pinned as found).
  */
-const paFailingTypicalExtras: ScenarioDraft = { ...failingTypicalExtras, retirementState: 'PA' }
+const paFailingTypicalExtras: PairDraft = { ...failingTypicalExtras, retirementState: 'PA' }
 
 /**
  * `?seed=failingentered`: `failing` with `retired`'s ENTERED Medicare extras ($220 a month for Alex, Sam's affirmed
@@ -1452,7 +1452,7 @@ const paFailingTypicalExtras: ScenarioDraft = { ...failingTypicalExtras, retirem
  * residual, so rung 3's key must leave its survivor context at body size: the scope's third term, read on a real run
  * (the red team's arithmetic put this frame near 691 px, inside the fold, so it never needs the borrow).
  */
-const failingEnteredExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasByPerson: retiredOnTrack.medicareExtrasByPerson }
+const failingEnteredExtras: PairDraft = { ...retiredFailing, medicareExtrasByPerson: retiredOnTrack.medicareExtrasByPerson }
 
 // THE WIDEST PLANTS (the frames-outside plan's U1, `docs/plans/features/frames-outside-widest-member-build-spec.md`, KTD1
 // to KTD4 and KTD12). A class is met only when its WIDEST legal household reads inside his 731 px fold on Windows and on
@@ -1468,7 +1468,7 @@ const failingEnteredExtras: ScenarioDraft = { ...retiredFailing, medicareExtrasB
  * the longest priced one, so it is `surplustypical` with that clause's extra residual line (+20.8 px, b9-9): the room
  * class at the figures its plants already carry, beside the widest. The state only, a spread of `surplustypical`.
  */
-const paSurplusTypicalExtras: ScenarioDraft = { ...surplusTypicalExtras, retirementState: 'PA' }
+const paSurplusTypicalExtras: PairDraft = { ...surplusTypicalExtras, retirementState: 'PA' }
 
 /** The widest plants' one named person: a real-looking name exactly at the name ceiling (`NAME_CEILING`), title case
  *  (Briggsy's ruling on the plan's A7, 2026-11-21: "a real-looking name", never twenty of the font's widest capital). */
@@ -1476,7 +1476,7 @@ const WIDEST_NAME = 'Christopher Hartwell'
 
 /** Person 0 renamed to {@link WIDEST_NAME} and alone on "not sure"; person 1 affirmed $0. The one-person typical
  *  sentence then names him in the residual, the form U1 read one line taller than the both-people form. */
-function widestNameAloneOnTypical(d: ScenarioDraft): Pick<ScenarioDraft, 'people' | 'medicareExtrasByPerson'> {
+function widestNameAloneOnTypical(d: PairDraft): Pick<PairDraft, 'people' | 'medicareExtrasByPerson'> {
   const [first, second] = d.people
   return {
     people: [{ ...first, name: WIDEST_NAME }, second],
@@ -1521,7 +1521,7 @@ const WIDEST_ANNUAL_SPEND = (SPENDING_CEILING_PER_MONTH - PER_MONTH_DISPLAY_STEP
  * Changed from `pafailingtypical`: person 0's name, the extras answers, the spend, the streams, the IRA's balance (its
  * kind and blend kept, so the doors stay the class's own) and the budget.
  */
-const failingWidest: ScenarioDraft = {
+const failingWidest: PairDraft = {
   ...paFailingTypicalExtras,
   ...widestNameAloneOnTypical(paFailingTypicalExtras),
   enteredAccounts: [{ ...paFailingTypicalExtras.enteredAccounts[0]!, valueToday: 1_000_000 }],
@@ -1546,7 +1546,7 @@ const failingWidest: ScenarioDraft = {
  * Over-funded at that spend because two $250,000 tax-free streams and the base's $3,000,000 IRA carry it. Changed from
  * `pasurplustypical`: person 0's name, the extras answers, the spend and the streams.
  */
-const surplusWidest: ScenarioDraft = {
+const surplusWidest: PairDraft = {
   ...paSurplusTypicalExtras,
   ...widestNameAloneOnTypical(paSurplusTypicalExtras),
   incomeStreams: untaxedStreamEach(250_000),
@@ -1563,7 +1563,7 @@ const surplusWidest: ScenarioDraft = {
  * Changed from `offtracktypical`: the state, person 0's name and the extras answers. Its yearly return:
  * `yearpaofftrackone` ({@link AGED_PLANTS}).
  */
-const paOffTrackOne: ScenarioDraft = {
+const paOffTrackOne: PairDraft = {
   ...offTrackTypicalExtras,
   retirementState: 'PA',
   ...widestNameAloneOnTypical(offTrackTypicalExtras),
@@ -1583,7 +1583,7 @@ const paOffTrackOne: ScenarioDraft = {
  * Changed from `budget`: the state, person 0's name and the extras answers (`budget` answers none, which funds the
  * typical figure for both; here person 0 says "not sure" and person 1 affirms $0).
  */
-const paBudgetOne: ScenarioDraft = {
+const paBudgetOne: PairDraft = {
   ...retiredBudget,
   retirementState: 'PA',
   ...widestNameAloneOnTypical(retiredBudget),
@@ -1597,7 +1597,7 @@ const paBudgetOne: ScenarioDraft = {
  * word. The review's derivation ("about 729.0" fresh, "about 746.6" a year on) assumed only the residual moved; the arms
  * read whether the verdict's word moves the frame. Changed from `patypical`: person 0's name and the extras answers.
  */
-const paOne: ScenarioDraft = { ...paTypicalExtras, ...widestNameAloneOnTypical(paTypicalExtras) }
+const paOne: PairDraft = { ...paTypicalExtras, ...widestNameAloneOnTypical(paTypicalExtras) }
 
 /**
  * `?seed=pafailingone`: `pafailingtypical` with the one-person name, the base of `?vault=yearpafailingone`. Still
@@ -1606,7 +1606,7 @@ const paOne: ScenarioDraft = { ...paTypicalExtras, ...widestNameAloneOnTypical(p
  * 743.3 px on Windows and 764.1 on CI's ubuntu (rung 3's step-down re-wraps there). Changed from `pafailingtypical`:
  * person 0's name and the extras answers.
  */
-const paFailingOne: ScenarioDraft = { ...paFailingTypicalExtras, ...widestNameAloneOnTypical(paFailingTypicalExtras) }
+const paFailingOne: PairDraft = { ...paFailingTypicalExtras, ...widestNameAloneOnTypical(paFailingTypicalExtras) }
 
 /**
  * `?seed=surpluswidestrelief`: A's RELIEF combination, `surpluswidest` with U1's essentials budget ($120,000 a year of
@@ -1617,7 +1617,7 @@ const paFailingOne: ScenarioDraft = { ...paFailingTypicalExtras, ...widestNameAl
  * above A's inline 784.7), and as A's sibling combination for the seat's acceptance test. Changed from `surpluswidest`:
  * the budget (its lines sum to the spend, so the reconciliation holds).
  */
-const surplusWidestRelief: ScenarioDraft = {
+const surplusWidestRelief: PairDraft = {
   ...surplusWidest,
   budget: [
     bline('housing', 'Mortgage & taxes', 120_000, 'essentials'),
@@ -1633,7 +1633,7 @@ const surplusWidestRelief: ScenarioDraft = {
  * DERIVES the relation to the twin (a priced $0 profile — the engine takes the priced branch and
  * computes zero) and pins what it finds.
  */
-const flAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'FL' }
+const flAffirmation: PairDraft = { ...retiredOnTrack, retirementState: 'FL' }
 
 /**
  * THE ANSWERED-BUT-UNPRICED FACE — `retiredOnTrack`'s couple who chose "somewhere else". `'elsewhere'`
@@ -1644,7 +1644,7 @@ const flAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'FL' 
  * `undefined` (roster membership, never a truthy string check). The unpriced direction the 2026-07-15
  * bundle never showed the lenses (the cards' noted coverage gap).
  */
-const elsewhereAnswered: ScenarioDraft = { ...retiredOnTrack, retirementState: 'elsewhere' }
+const elsewhereAnswered: PairDraft = { ...retiredOnTrack, retirementState: 'elsewhere' }
 
 /**
  * THE DATE-ROUTE NC WITNESS — `stillWorkingAllMedicare` (the all-65+ still-working `date65` shape) in
@@ -1655,7 +1655,7 @@ const elsewhereAnswered: ScenarioDraft = { ...retiredOnTrack, retirementState: '
  * would surface HERE. devSeeds.test.ts pins the async date-route crown AND `pricedStateForRun === 'NC'`
  * via the date producer.
  */
-const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState: 'NC' }
+const dateNcSeed: PairDraft = { ...stillWorkingAllMedicare, retirementState: 'NC' }
 
 /**
  * THE PRICED PRE-65 WITNESS — `?seed=healthnc` (Card 4, the four-faces Caddie walk 2026-09-11).
@@ -1677,7 +1677,7 @@ const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState:
  * years' conversions together, about $57,900 (`healthgap`, the same plan, about $57,100); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (230,700 since 2026-12-19) and
  * crossing price (1,700 / 3,400) unmoved.
  */
-const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
+const healthNcSeed: PairDraft = { ...retiredHealth, retirementState: 'NC' }
 
 /**
  * THE WIDE-GAP MEDICARE WITNESS — `?seed=healthgap` (council wf_9921d7e3-55b, 2026-09-13 late).
@@ -1695,7 +1695,7 @@ const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
  * anchor income, 92,261), its own conversion what crosses, so its conversion tile prices that conversion as a block (since
  * 2026-12-03), as `healthnc`'s does.
  */
-const healthGapSeed: ScenarioDraft = {
+const healthGapSeed: PairDraft = {
   ...healthNcSeed,
   people: [
     healthNcSeed.people[0]!,
@@ -1724,7 +1724,7 @@ const healthGapSeed: ScenarioDraft = {
  * lost), re-derived by hand. With the rest of the family over the cliff, it is the shipped seed that shows the room under
  * it (U5's flag, U6's walk). Its survivor row moves with it (`survivorSpendingBasisSeedGate.test.tsx`).
  */
-const healthSsSeed: ScenarioDraft = {
+const healthSsSeed: PairDraft = {
   ...retiredHealth,
   people: [
     { ...retiredHealth.people[0]!, birthYear: 1964, currentAge: 62, retirementAge: 60, socialSecurityClaimAge: 62 },
@@ -1746,7 +1746,7 @@ const healthSsSeed: ScenarioDraft = {
  * (the engine prices his whole 65th year on Medicare, so its discount reads low). It serves AE6 (Health Care's tile), the tray's line picker and wait
  * words (its what-ifs reach the other lines), and U9's walk. Never doctored into a vault.
  */
-const healthLineSeed: ScenarioDraft = {
+const healthLineSeed: PairDraft = {
   ...retiredHealth,
   rothConversion: { line: 'marketplace-limit', startYearOffset: 0, years: 8 },
 }
@@ -1756,7 +1756,7 @@ const healthLineSeed: ScenarioDraft = {
  * month (18 months, then marketplace cover), Sam on a former employer's plan at $420 a month until 65. The two marketplace
  * prices are Alex's alone. No planned conversion.
  */
-const healthCobraSeed: ScenarioDraft = (() => {
+const healthCobraSeed: PairDraft = (() => {
   const { rothConversion: _none, ...plan } = retiredHealth
   const [alex, sam] = plan.people
   return {
@@ -1780,7 +1780,7 @@ const healthCobraSeed: ScenarioDraft = (() => {
  * interest of their own. B9 charges Sam's part of the price in the working years too, and the discount counts Alex's pay and
  * Sam's interest. Until 2026-12-24 this household was refused, because the discount could not read pay.
  */
-const dateSoloCoverage: ScenarioDraft = {
+const dateSoloCoverage: PairDraft = {
   ...stillWorking,
   health: { ...stillWorking.health, employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 4_000 },
 }
@@ -1791,7 +1791,7 @@ const dateSoloCoverage: ScenarioDraft = {
  * You have nothing to add here."), never the "Still needed" block: without it that branch ships undrivable (insight 048). A
  * working household on purpose, so the money picture's calm line has a drive too.
  */
-const dateTwoHsas: ScenarioDraft = {
+const dateTwoHsas: PairDraft = {
   ...stillWorking,
   enteredAccounts: [
     ...stillWorking.enteredAccounts,
@@ -1809,7 +1809,7 @@ const dateTwoHsas: ScenarioDraft = {
  * ceiling proportion ("better than 9 of 10" — never "10 of 10"). Until 2026-09-05 no seed reached the
  * ceiling at all; the chart-text gate walks it on every arm. Balances tuned in real Chromium 2026-09-05.
  */
-const atCeilingSeed: ScenarioDraft = {
+const atCeilingSeed: PairDraft = {
   ...stillWorking,
   enteredAccounts: [
     { ...stillWorking.enteredAccounts[0]!, valueToday: 2_700_000 },
@@ -1847,7 +1847,10 @@ const atCeilingSeed: ScenarioDraft = {
  * `date` / `atceiling` / `datesolo` $84,000 · `dateborder` / `datesplit` $74,000 · `datemixed` $98,000 ·
  * `dip` $36,000 (its go-go travel line ends, so the quote leaves it out) · `date65` / `datenc` $78,000.
  */
-function withConfirmedW(draft: ScenarioDraft): ScenarioDraft {
+/** `writeEnteredWorkingYearCost` on a household of two. */
+const typedCost = (...args: Parameters<typeof writeEnteredWorkingYearCost>): PairDraft => writeEnteredWorkingYearCost(...args) as PairDraft
+
+function withConfirmedW(draft: PairDraft): PairDraft {
   const w = confirmedWorkingYearCost(draft)
   if (w === null) throw new Error('withConfirmedW: the seed quotes $0 — a confirmed W needs a quote above $0')
   return { ...draft, workingYearCost: w }
@@ -1864,7 +1867,7 @@ function withConfirmedW(draft: ScenarioDraft): ScenarioDraft {
  * its W is a plain confirmed $70,000. Before the pay check this household's working years drew
  * NOTHING (the §7 clamp assumed pay covered everything) — the rosy hole the check closes.
  */
-const dateShortWitness: ScenarioDraft = {
+const dateShortWitness: PairDraft = {
   people: [
     {
       name: 'Alex',
@@ -1925,7 +1928,7 @@ const dateShortWitness: ScenarioDraft = {
  * credits none of it, because year 0's printed figure caps every year: the filed D7 item this seed is the
  * witness for. It carries W (minted on its own final draft, `withConfirmedW`) and no left-over answer.
  */
-const dateLateLeftOverWitness: ScenarioDraft = {
+const dateLateLeftOverWitness: PairDraft = {
   ...dateShortWitness,
   people: [{ ...dateShortWitness.people[0]!, socialSecurityClaimAge: 67 }, dateShortWitness.people[1]!],
   annualSpendingReal: 48_000,
@@ -1951,7 +1954,7 @@ const dateLateLeftOverWitness: ScenarioDraft = {
  * stays W-free: `date` takes its W at the registry like every date seed (U10) — the same $84,000 this
  * witness confirmed, still fresh there because `date`'s spending never moved.
  */
-const dateCostStaleWitness: ScenarioDraft = {
+const dateCostStaleWitness: PairDraft = {
   ...withConfirmedW(stillWorking),
   annualSpendingReal: 78_000,
 }
@@ -1964,14 +1967,14 @@ const dateCostStaleWitness: ScenarioDraft = {
  * question is never asked of — the write stores nothing there, and an answerless "saved" witness would be a
  * broken fixture that still LOOKS like one (the `withConfirmedW` law).
  */
-function withSavedLeftOver(draft: ScenarioDraft): ScenarioDraft {
+function withSavedLeftOver(draft: PairDraft): PairDraft {
   const live = workingYearLeftOverLive(draft)
   if (live === null || live < 1) {
     throw new Error('withSavedLeftOver: this seed has no year-0 left over to answer under (R5 never asks it)')
   }
   const saved = writeWorkingYearLeftOver(draft, 'saved', live)
   if (saved.workingYearLeftOver?.kind !== 'saved') throw new Error('withSavedLeftOver: the write stored no "saved" answer')
-  return saved
+  return saved as PairDraft
 }
 
 /**
@@ -1985,9 +1988,9 @@ function withSavedLeftOver(draft: ScenarioDraft): ScenarioDraft {
  */
 /** `date`'s household with "All of it" stored at its own $16,985 — `?seed=datesaved`, and the base both
  *  "mint, then move" witnesses below start from (minted once). */
-const dateSavedWitness: ScenarioDraft = withSavedLeftOver(withConfirmedW(stillWorking))
+const dateSavedWitness: PairDraft = withSavedLeftOver(withConfirmedW(stillWorking))
 
-const dateSavedMovedWitness: ScenarioDraft = {
+const dateSavedMovedWitness: PairDraft = {
   ...dateSavedWitness,
   people: [{ ...dateSavedWitness.people[0], earnedIncomeReal: 165_000 }, dateSavedWitness.people[1]],
 }
@@ -1999,7 +2002,7 @@ const dateSavedMovedWitness: ScenarioDraft = {
  * stored answer) and NOTHING left over is carried (R7): its date input is `datecoststale`'s, exactly. A
  * stale W still rides at $84,000, so the live figure is still $16,985 — never "moved".
  */
-const dateSavedStaleWitness: ScenarioDraft = {
+const dateSavedStaleWitness: PairDraft = {
   ...dateSavedWitness,
   annualSpendingReal: 78_000,
 }
@@ -2020,7 +2023,7 @@ const dateSavedStaleWitness: ScenarioDraft = {
  * exists so a walk can render the clause after a RISEN quote, which no seed did. The fourth "mint, then
  * move" witness: minted once (`dateSavedWitness`), then moved.
  */
-const dateSavedRisenWitness: ScenarioDraft = {
+const dateSavedRisenWitness: PairDraft = {
   ...dateSavedWitness,
   annualSpendingReal: 90_000,
 }
@@ -2037,7 +2040,7 @@ const dateSavedRisenWitness: ScenarioDraft = {
  * $16,985 and that this answer can look better than it really is (`workingYearCheckAtQuote`'s `firstShort`).
  * A "mint, then move" witness: minted once (`dateSavedWitness`), then moved.
  */
-const dateSavedRisenShortWitness: ScenarioDraft = {
+const dateSavedRisenShortWitness: PairDraft = {
   ...dateSavedWitness,
   annualSpendingReal: 105_000,
 }
@@ -2053,7 +2056,7 @@ const dateSavedRisenShortWitness: ScenarioDraft = {
  * names (`laterShort`): a check credits it nothing and draws more there. A "mint, then move" witness: minted
  * once (`dateSavedWitness`), then moved.
  */
-const dateSavedRisenLaterWitness: ScenarioDraft = {
+const dateSavedRisenLaterWitness: PairDraft = {
   ...dateSavedRisenShortWitness,
   incomeStreams: [
     {
@@ -2086,7 +2089,7 @@ const dateSavedRisenLaterWitness: ScenarioDraft = {
  * bound, where the honest "Yes" at $90,000 crowns the same year on the 0.85 bar with no margin. A "mint, then move"
  * witness: minted once (`dateSavedWitness`), moved, then retyped.
  */
-const dateSavedTypedWitness: ScenarioDraft = writeEnteredWorkingYearCost(dateSavedRisenWitness, 84_000, 'year')
+const dateSavedTypedWitness: PairDraft = typedCost(dateSavedRisenWitness, 84_000, 'year')
 
 /**
  * THE FOUR-BUCKET READ-BACK — `?seed=datesavedfourbuckets`, and as a vault `?vault=datesavedfourbuckets` (council
@@ -2102,7 +2105,7 @@ const dateSavedTypedWitness: ScenarioDraft = writeEnteredWorkingYearCost(dateSav
  * `datesavedrisenlater`) stays. It sits beside a $60,000 brokerage account it could not come from, so it reads as money
  * outside the accounts entered here (the narrowed question's own meaning), and the account's own yield is charged on top.
  */
-const dateSavedFourBucketsWitness: ScenarioDraft = {
+const dateSavedFourBucketsWitness: PairDraft = {
   ...dateSavedRisenLaterWitness,
   enteredAccounts: [
     ...dateSavedRisenLaterWitness.enteredAccounts,
@@ -2126,7 +2129,7 @@ const dateSavedFourBucketsWitness: ScenarioDraft = {
  * against `datesavedrisenlater`'s 0.74 (b9-5's probe, the retype residual the register's retype entry records). A "mint,
  * then move" witness: minted once (`dateSavedWitness`), moved, given the alimony, then retyped.
  */
-const dateSavedTypedMovedWitness: ScenarioDraft = writeEnteredWorkingYearCost(dateSavedRisenLaterWitness, 84_000, 'year')
+const dateSavedTypedMovedWitness: PairDraft = typedCost(dateSavedRisenLaterWitness, 84_000, 'year')
 
 /**
  * THE PENSION RETYPE — `?seed=datesavedtypedpension`, and as a vault `?vault=datesavedtypedpension` (the whole-window
@@ -2140,7 +2143,7 @@ const dateSavedTypedMovedWitness: ScenarioDraft = writeEnteredWorkingYearCost(da
  * builder (that file imports `DEV_SEEDS`: a cycle, and app code reading a test file); `devSeeds.test.ts` pins it equal
  * to `typedBelowPensionHousehold()`.
  */
-const dateSavedTypedPensionWitness: ScenarioDraft = writeEnteredWorkingYearCost(
+const dateSavedTypedPensionWitness: PairDraft = typedCost(
   {
     ...dateSavedRisenLaterWitness,
     incomeStreams: [
@@ -2162,7 +2165,7 @@ const dateSavedTypedPensionWitness: ScenarioDraft = writeEnteredWorkingYearCost(
  * headline's date (the line reads no crown, R12). Built here, never by importing the test builder;
  * `devSeeds.test.ts` pins it equal to `typedBelowCrownedHousehold()`.
  */
-const dateSavedTypedCrownedWitness: ScenarioDraft = {
+const dateSavedTypedCrownedWitness: PairDraft = {
   ...dateSavedTypedMovedWitness,
   enteredAccounts: dateSavedTypedMovedWitness.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_720_000 } : a)),
 }
@@ -2178,7 +2181,7 @@ const dateSavedTypedCrownedWitness: ScenarioDraft = {
  * the two answers"). Built here, never by importing the test witness (that file imports `DEV_SEEDS`); `devSeeds.test.ts` pins
  * it equal to `TM_NEAR_IRMAA_LINE`.
  */
-const dateSavedTypedNearLineWitness: ScenarioDraft = {
+const dateSavedTypedNearLineWitness: PairDraft = {
   ...dateSavedTypedMovedWitness,
   drawdownPolicy: 'pre-tax-first',
   health: { ...dateSavedTypedMovedWitness.health, workingYearInvestmentByPerson: [70_000, 0] },
@@ -2193,7 +2196,7 @@ const dateSavedTypedNearLineWitness: ScenarioDraft = {
  * named whole: "your figure of $90,000 a year still counts in full. So would your spending of $105,000 a year." Built here, never
  * by importing the test witness; `devSeeds.test.ts` pins it equal to `councilBudgetHousehold(1)`.
  */
-const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {
+const dateSavedTypedStickyWitness: PairDraft = ((): PairDraft => {
   const c = dateSavedRisenLaterWitness
   const housing: BudgetLineItem = {
     id: 'line-housing',
@@ -2206,7 +2209,7 @@ const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {
   // The budget's out-of-pocket figure answered (the household's own, or $0): under a budget a blank is a fact still owed.
   const health = { ...c.health, oopMedicalAnnual: c.health.oopMedicalAnnual ?? ANSWERED_NO_OOP }
   const confirmed = withConfirmedW({ ...c, budget: [housing], health })
-  return writeEnteredWorkingYearCost(withSavedLeftOver({ ...confirmed, workingYearLeftOver: undefined }), 90_000, 'year')
+  return typedCost(withSavedLeftOver({ ...confirmed, workingYearLeftOver: undefined }), 90_000, 'year')
 })()
 
 /**
@@ -2229,7 +2232,7 @@ const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {
  * in every year, so keeping it would count the same dividends twice; the working years' check loses its tax on them
  * (the yield's tax is drawn from savings as the portfolio's own income instead).
  */
-const tableWidest: ScenarioDraft = withSavedLeftOver(
+const tableWidest: PairDraft = withSavedLeftOver(
   withConfirmedW({
     people: [
       {
@@ -2294,7 +2297,7 @@ const tableWidest: ScenarioDraft = withSavedLeftOver(
  * read). `dipkept`'s last kept what-if points at an account no longer in the plan, so it says so and runs nothing
  * (insight 102).
  */
-const retiredKept: ScenarioDraft = {
+const retiredKept: PairDraft = {
   ...retiredOnTrack,
   keptWhatIfs: [
     { id: 'kept-spend-less', name: 'Spend a little less', levers: [{ kind: 'spending', op: 'total', annualSpendingReal: (retiredOnTrack.annualSpendingReal ?? 0) - 8_000 }] },
@@ -2302,7 +2305,7 @@ const retiredKept: ScenarioDraft = {
     { id: 'kept-calmer-mix', name: 'A calmer mix', levers: [{ kind: 'mix', stockPct: 40, bondPct: 50, cashPct: 10 }] },
   ],
 }
-const dipKept: ScenarioDraft = {
+const dipKept: PairDraft = {
   ...withConfirmedW(dateDipSeed),
   keptWhatIfs: [
     { id: 'kept-stop-later', name: 'Stop a year later', levers: [{ kind: 'stop-year', calendarYear: dateDipSeed.startCalendarYear + 6 }] },
@@ -2347,8 +2350,8 @@ const dipKept: ScenarioDraft = {
  *   draws Floor and Ceiling on a still-working plan, whose lead carries the date sentence (and, in the rough market, where
  *   history's drop falls): Retirement Details' frame there is read by the U8 arm. A budget, so no hold figure (KTD13).
  */
-const budgetGuardrails: ScenarioDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
-const floorCeilingRetired: ScenarioDraft = {
+const budgetGuardrails: PairDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
+const floorCeilingRetired: PairDraft = {
   ...retiredOnTrack,
   enteredAccounts: retiredOnTrack.enteredAccounts.map((a) => ({ ...a, valueToday: 1_170_000 })),
   spendingStyle: floorCeilingAtDefaults(),
@@ -2356,29 +2359,29 @@ const floorCeilingRetired: ScenarioDraft = {
 }
 /** `datesplit`'s couple with $1,130,000 in the first account, the savings the two styles' counts were measured on (2026-12-19);
  *  `datesplit` itself moved to $1,140,000 that day to keep its own two states, and back to $1,130,000 on 2026-12-24. */
-const dateStyledBase: ScenarioDraft = {
+const dateStyledBase: PairDraft = {
   ...dateSplitSeed,
   enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],
 }
-const dateGuardrails: ScenarioDraft = { ...dateStyledBase, spendingStyle: guardrailsAtDefaults() }
-const dateFloorCeiling: ScenarioDraft = { ...dateStyledBase, spendingStyle: floorCeilingAtDefaults() }
-const dateNcGuardrails: ScenarioDraft = {
+const dateGuardrails: PairDraft = { ...dateStyledBase, spendingStyle: guardrailsAtDefaults() }
+const dateFloorCeiling: PairDraft = { ...dateStyledBase, spendingStyle: floorCeilingAtDefaults() }
+const dateNcGuardrails: PairDraft = {
   ...dateNcSeed,
   spendingStyle: guardrailsAtDefaults(),
   holdFigureReal: 0.6 * (dateNcSeed.annualSpendingReal ?? 0),
 }
 
 /** `dip`'s couple with two stops (`datetwostops`): the smaller job has a health plan that covers them both. */
-const dateTwoStopsSeed: ScenarioDraft = { ...dateDipSeed, laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true } }
+const dateTwoStopsSeed: PairDraft = { ...dateDipSeed, laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true } }
 
 /** The seed registry — `?seed=<key>` selects one. */
 /** Birth months in: `date`'s couple (June and December) and `health`'s (June and October), figures unchanged. No older seed
  *  holds a month, so each keeps its blank reading. */
-const birthMonthSeed: ScenarioDraft = { ...stillWorking, people: [{ ...stillWorking.people[0], birthMonth: 6 }, { ...stillWorking.people[1], birthMonth: 12 }] }
-const birthMonthHealthSeed: ScenarioDraft = { ...retiredHealth, people: [{ ...retiredHealth.people[0], birthMonth: 6 }, { ...retiredHealth.people[1], birthMonth: 10 }] }
+const birthMonthSeed: PairDraft = { ...stillWorking, people: [{ ...stillWorking.people[0], birthMonth: 6 }, { ...stillWorking.people[1], birthMonth: 12 }] }
+const birthMonthHealthSeed: PairDraft = { ...retiredHealth, people: [{ ...retiredHealth.people[0], birthMonth: 6 }, { ...retiredHealth.people[1], birthMonth: 10 }] }
 /** `health`'s household moved from 2026 to 2027, the year Alex turns 65, in October (made up): the marketplace prices are 2026's, so
  *  the first year keeps the nine months before Alex's Medicare (`turning65FirstYear.test.ts`). As `asOfYear` writes a move. */
-const moved65Seed: ScenarioDraft = {
+const moved65Seed: PairDraft = {
   ...retiredHealth,
   startCalendarYear: 2027,
   people: [
@@ -2498,7 +2501,7 @@ export const DEV_SEEDS = {
   datencguardrails: withConfirmedW(dateNcGuardrails),
   // U11's B12: `dateguardrails`' household on Floor and Ceiling, the still-working Floor and Ceiling chart's frame.
   datefloorceiling: withConfirmedW(dateFloorCeiling),
-} satisfies Record<string, ScenarioDraft>
+} satisfies Record<string, PairDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS
 

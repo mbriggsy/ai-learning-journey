@@ -756,6 +756,9 @@ export interface InheritedLedgerParams {
   readonly pace: InheritedPace
   /** Who gets it if the heir dies first — required for a couple, absent for one person. */
   readonly leftTo?: InheritedLeftTo
+  /** On a run of one person whose spouse has passed: the late heir's birth year, for an account that was theirs. Its yearly
+   *  minimums keep the late heir's own divisor, as in a couple's run. ABSENT: `heirIndex`'s own birth year. */
+  readonly heirBirthYear?: number
 }
 
 /** One home sale's figures as intake hands them to the engine (gap 5's KTD4; the input `homeSaleTaxableGain` in
@@ -2468,6 +2471,9 @@ export interface CareHomeSaleParams {
   readonly excludable: boolean
   /** One per sim year of the horizon: the sale year's is read. */
   readonly deflatorByYear: readonly number[]
+  /** On a run of one person whose spouse has passed: the late one's own years in a care home were four or more, so only the
+   *  single amount is left out, even by the year after the passing. ABSENT on every other run. */
+  readonly singleOnly?: true
 }
 
 /** The life insurance policies a run counts ({@link SimulationParams.lifeInsurance}). */
@@ -4931,11 +4937,48 @@ export const OWN_RATE_FIELD_BOUNDS = {
   inflationPct: { min: 1, max: 6 },
 } as const satisfies Record<keyof OwnRates, { readonly min: number; readonly max: number }>
 
+/** The cards that hold figures typed for two people, by the Save that makes them one person's ({@link PassedRecordV49.savedSince}). */
+export const PASSED_CARDS = ['retirement', 'working', 'deductions', 'health'] as const
+export type PassedCard = (typeof PASSED_CARDS)[number]
+
+/** What each card held for the two of them when it was first saved for one: what Undo puts back. An absent field was absent. */
+export interface CoupleFiguresV49 {
+  readonly retirement?: {
+    readonly annualSpendingReal?: number
+    readonly spendEntryPeriod?: SpendEntryPeriod
+    readonly budget?: readonly BudgetLineItem[]
+    readonly holdFigureReal?: number
+    readonly survivorSpendingRatio?: number
+    readonly oopMedicalAnnual?: number
+  }
+  readonly working?: { readonly workingYearCost?: WorkingYearCostV3; readonly workingYearLeftOver?: WorkingYearLeftOverV5 }
+  readonly deductions?: { readonly lossCarryover?: LossCarryover; readonly taxDeductions?: TaxDeductions }
+  readonly health?: Pick<HealthIntakeV3, 'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceQuoteYear' | 'preMedicareCoverByPerson'>
+}
+
+/** One of the two has passed (schema version 49; {@link CurrentScenario.passed}). Both people stay in the saved plan, with
+ *  everything typed; `src/intake/planForOne.ts` is the one place that reads this into a plan for the one left. */
+export interface PassedRecordV49 {
+  /** Who passed: an index into `people`. */
+  readonly personIndex: number
+  /** The calendar year, no later than the plan's first. */
+  readonly year: number
+  /** Had they started Social Security? Yes keeps the start age typed for them. */
+  readonly started: boolean
+  /** The age their benefit started, 62 to 70: asked only where the typed one is above the age they reached (it was a plan, not
+   *  a fact). ABSENT: the typed one. */
+  readonly startedAge?: number
+  /** The age the one left starts the survivor benefit, 60 or later. ABSENT: the earliest. */
+  readonly survivorStartAge?: number
+  /** The cards saved since, each with the couple's figures that Save replaced. ABSENT: none. Never empty. */
+  readonly savedSince?: CoupleFiguresV49
+}
+
 /**
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46, 46 → 47 and 47 → 48), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46, 46 → 47, 47 → 48 and 48 → 49), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4946,7 +4989,7 @@ export const OWN_RATE_FIELD_BOUNDS = {
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 48
+export const CURRENT_SCHEMA_VERSION = 49
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -5021,7 +5064,7 @@ export const SET_WITHDRAWAL_POTS = ['pretax', 'roth', 'taxable'] as const
 export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 47 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 48 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -5051,7 +5094,8 @@ export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
  *  an account's deposits that change in a later year at 45;
  *  what past months cost at 46;
  *  the set withdrawals at 47;
- *  his own growth and inflation rates at 48 — and relabel at decode).
+ *  his own growth and inflation rates at 48;
+ *  which of the two has passed, and whether a kept what-if was made for one person, at 49 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5349,6 +5393,9 @@ export interface CurrentScenario {
    *  record. B9 never fills one in. A USER FACT carried through `...draft` at Save; intake reads it only through
    *  `src/intake/ownRates.ts`. */
   readonly ownRates?: OwnRates
+  /** One of the two has passed (schema version 49; {@link PassedRecordV49}). OPTIONAL, and ABSENT means both are living. A
+   *  USER FACT carried through `...draft` at Save. `people` still holds both; only `src/intake/planForOne.ts` acts on it. */
+  readonly passed?: PassedRecordV49
   /** The accounts he deleted that had held a balance in an earlier month (schema version 32; the net worth history), in the
    *  order he deleted them. OPTIONAL, and ABSENT means none; never held as an empty list. Bookkeeping carried through
    *  `...draft` at Save, never read by a params builder. */
@@ -6023,6 +6070,9 @@ export interface KeptWhatIfV6 {
   readonly id: string
   readonly name: string
   readonly levers: readonly WhatIfLeverV6[]
+  /** Made after one of the two passed (schema version 49), so its people and figures are one person's. It runs only on a plan
+   *  for one, and one without this runs only on a plan for two. */
+  readonly madeForOne?: true
 }
 
 /** The persisted structured tax vintage (P3·U13 → the controls-surface clock). Keyed on the
@@ -6276,6 +6326,7 @@ export const SCENARIO_V3_FIELDS = [
   'mixPath',
   'socialSecurityCutPct',
   'ownRates',
+  'passed',
   'deletedAccounts',
   'planNotes',
   'homeKept',

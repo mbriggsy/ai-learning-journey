@@ -45,7 +45,7 @@ const enteredNewIn = (d: ScenarioDraft, year: number, more: number): ScenarioDra
   startCalendarYear: year,
   people: [
     { ...d.people[0], currentAge: year - d.people[0].birthYear! },
-    { ...d.people[1], currentAge: year - d.people[1].birthYear! },
+    { ...d.people[1]!, currentAge: year - d.people[1]!.birthYear! },
   ],
   enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! + more })),
 })
@@ -291,8 +291,8 @@ describe('a later year owes every balance before the plan moves', () => {
     const { preMedicareCoverByPerson: [cobra, former] = [] } = couple.health
     // Alex turns 65 in 2027 on marketplace cover. Sam's own price is still named, and at $0 there is none to name.
     const older = { ...alex, birthYear: 1962, currentAge: 64 }
-    expect(said({ ...couple, people: [older, sam], health: { ...couple.health, preMedicareCoverByPerson: [{ kind: 'marketplace' }, former!] } })).toEqual([slots.balancesMoveCheckPrices(2026, 2027, true)])
-    expect(said({ ...couple, people: [older, sam], health: { ...couple.health, preMedicareCoverByPerson: [cobra!, { ...former!, premiumMonthlyToday: 0 }] } })).toEqual([])
+    expect(said({ ...couple, people: [older, sam!], health: { ...couple.health, preMedicareCoverByPerson: [{ kind: 'marketplace' }, former!] } })).toEqual([slots.balancesMoveCheckPrices(2026, 2027, true)])
+    expect(said({ ...couple, people: [older, sam!], health: { ...couple.health, preMedicareCoverByPerson: [cobra!, { ...former!, premiumMonthlyToday: 0 }] } })).toEqual([])
   })
 
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {

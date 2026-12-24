@@ -7,12 +7,14 @@
 import { createMemoryModel } from '@store/memoryModel'
 import { engineClient } from '@store/engineClient'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import { planForOne } from '@intake/planForOne'
 import { buildSolveRequest, buildWinnerDateInput } from '@intake/solveDispatch'
 import { currentEpochDay } from './scenarioFromDraft'
 
 export const appModel = createMemoryModel({
   client: engineClient,
   builders: {
+    planOf: planForOne,
     buildSpineParams,
     buildDateInput,
     // U16 §S1 — the recommend-second solve builder. The clock is injected HERE (the ui composition

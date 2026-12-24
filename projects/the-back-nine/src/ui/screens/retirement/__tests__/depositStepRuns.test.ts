@@ -35,7 +35,7 @@ describe('a dated deposit change in the yearly rows', () => {
   it('Sam buys a marketplace plan: less into the 401(k) raises the income the discount reads, from the change’s year and no year before', () => {
     const own: ScenarioDraft = {
       ...PLAN,
-      people: [{ ...PLAN.people[0], earnedIncomeReal: 70_000 }, PLAN.people[1]],
+      people: [{ ...PLAN.people[0], earnedIncomeReal: 70_000 }, PLAN.people[1]!],
       // Pay covers it, so nothing drawn from savings adds to that income.
       annualSpendingReal: 40_000,
       workingYearCost: { ...(PLAN.workingYearCost as object), kind: 'entered', amountReal: 40_000 } as NonNullable<ScenarioDraft['workingYearCost']>,
@@ -67,7 +67,7 @@ describe('a dated deposit change in the yearly rows', () => {
     const tight: ScenarioDraft = {
       ...PLAN,
       drawdownPolicy: 'taxable-first',
-      people: [{ ...PLAN.people[0], earnedIncomeReal: 31_000 }, PLAN.people[1]],
+      people: [{ ...PLAN.people[0], earnedIncomeReal: 31_000 }, PLAN.people[1]!],
       // 31,000 less 2,371.50 of payroll tax and no income tax: 28,628.50 pays the expenses exactly.
       annualSpendingReal: 28_628.5,
       workingYearCost: { ...(PLAN.workingYearCost as object), kind: 'entered', amountReal: 28_628.5 } as NonNullable<ScenarioDraft['workingYearCost']>,
@@ -93,7 +93,7 @@ describe('a dated deposit change in the yearly rows', () => {
     const brokerage: EnteredAccount = { id: 'b', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 50_000, basis: 50_000 }
     const small: ScenarioDraft = {
       ...PLAN,
-      people: [{ ...PLAN.people[0], earnedIncomeReal: 36_000, socialSecurityClaimAge: 70 }, { ...PLAN.people[1], socialSecurityClaimAge: 70 }],
+      people: [{ ...PLAN.people[0], earnedIncomeReal: 36_000, socialSecurityClaimAge: 70 }, { ...PLAN.people[1]!, socialSecurityClaimAge: 70 }],
       enteredAccounts: [{ ...PLAN.enteredAccounts[0]!, annualContribution: 6_000, employerMatchAnnual: 0 }, brokerage],
       annualSpendingReal: 25_000,
       workingYearCost: { kind: 'entered', amountReal: 25_000, entryPeriod: 'year', stateTaxReading: 'unpriced', premiumsReal: 3_000, pretaxPremiumsByPerson: [2_400, 0] },

@@ -310,7 +310,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     // would contradict the run. The gate reached this silence through its exposure; the shell's banner did not.
     const retire = (d: ScenarioDraft): ScenarioDraft => ({
       ...d,
-      people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]],
+      people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]!],
     })
     const { workingYearLeftOver: _answer, ...noAnswer } = DEV_SEEDS.datesavedrisen
     for (const [name, working] of [
@@ -1234,7 +1234,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   const payPlus = (d: ScenarioDraft, delta: number): ScenarioDraft => {
     const [first, second] = d.people
     if (first.earnedIncomeReal === undefined) throw new Error('[test setup] the first person has a pay')
-    return { ...d, people: [{ ...first, earnedIncomeReal: first.earnedIncomeReal + delta }, second] }
+    return { ...d, people: [{ ...first, earnedIncomeReal: first.earnedIncomeReal + delta }, second!] }
   }
   /** The budget twin of a household: one all-essentials line whose first year, with the medical figure, is the same quote
    *  the spending gave, so every figure but the quote's name is unchanged (round 2, findings #4 and #5). Housing by
@@ -1277,7 +1277,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   const evenHousehold = typed(
     {
       ...C,
-      people: [{ ...C.people[0], earnedIncomeReal: 30_000 }, C.people[1]],
+      people: [{ ...C.people[0], earnedIncomeReal: 30_000 }, C.people[1]!],
       enteredAccounts: C.enteredAccounts.map(({ annualContribution: _deposit, employerMatchAnnual: _match, ...account }) => account),
       health: { ...C.health, workingYearInvestmentByPerson: [0, 0] },
       annualSpendingReal: 31_000,
@@ -2193,7 +2193,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       const a = samAt(TYPED_BELOW_WITNESSES.a, 55)
       return {
         ...a,
-        people: [{ ...a.people[0], currentAge: 64, birthYear: a.startCalendarYear! - 64 }, a.people[1]],
+        people: [{ ...a.people[0], currentAge: 64, birthYear: a.startCalendarYear! - 64 }, a.people[1]!],
         health: { ...a.health, irmaaMagiSeed: [180_000, 180_000] },
       }
     })()
@@ -2693,7 +2693,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const stateMoved: ScenarioDraft = { ...d, retirementState: 'FL' }
     expect(isWorkingYearCostStale(stateMoved), 'the premise: stale on its reading').toBe(true)
     // Alex retires at 58 (a retired person needs a stop age to be buildable): the spine run, which never carries W.
-    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]] }
+    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]!] }
     expect(workingYearCostForRun(retired), 'the premise: the run is PROVEN to read no W').toBe('unpriced')
     const { workingYearCost: _w, ...noW } = d
     for (const [name, x] of [
@@ -2849,7 +2849,7 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
     const d = typed(DEV_SEEDS.datesavedrisen)
     const kept: ScenarioDraft = { ...d, workingYearCost: { ...(d.workingYearCost as Extract<NonNullable<ScenarioDraft['workingYearCost']>, { kind: 'entered' }>), keptOverQuoteReal: 84_000 } }
     const stateMoved: ScenarioDraft = { ...d, retirementState: 'FL' }
-    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]] }
+    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]!] }
     const { workingYearCost: _w, ...noW } = d
     for (const [name, x] of [
       ['a yes', DEV_SEEDS.datesavedrisen],
@@ -3181,7 +3181,7 @@ describe('workingYearTypedBelowWindow — the typed-below line’s whole-window 
     const kept: ScenarioDraft = { ...d, workingYearCost: { ...(d.workingYearCost as Extract<NonNullable<ScenarioDraft['workingYearCost']>, { kind: 'entered' }>), keptOverQuoteReal: 84_000 } }
     const stateMoved: ScenarioDraft = { ...d, retirementState: 'FL' }
     expect(isWorkingYearCostStale(stateMoved), 'the premise: stale on its reading').toBe(true)
-    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]] }
+    const retired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]!] }
     const { workingYearCost: _w, ...noW } = d
     const notAsked: ScenarioDraft = { ...typedAt(DEV_SEEDS.datesavedrisen, 101_000), annualSpendingReal: 110_000 }
     expect(workingYearLeftOverShownState(notAsked), 'the premise: not asked').toBe('not-asked')

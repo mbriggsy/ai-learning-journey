@@ -97,7 +97,7 @@ export function longTermCareParams(
  * its exclusion are fixed dollars, so its deflators take the build's `priceShift`, as a dated sale's does.
  */
 export function careHomeParams(
-  d: CareAnswers & { readonly startCalendarYear: number },
+  d: CareAnswers & { readonly startCalendarYear: number; readonly forOne?: { readonly lateLongInCare: boolean } },
   oopMedicalAnnual: number | undefined,
   horizonYears: number,
   priceShift: PriceShift,
@@ -116,6 +116,7 @@ export function careHomeParams(
             paidDollars: sale.paidDollars,
             excludable: sale.mainHome,
             deflatorByYear: Array.from({ length: horizonYears }, (_, t) => nominalDeflator(d.startCalendarYear, t, priceShift)),
+            ...(d.forOne?.lateLongInCare === true ? { singleOnly: true as const } : {}),
           },
         }
       : {}),

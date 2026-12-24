@@ -529,7 +529,7 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     ...DEV_SEEDS.date,
     startCalendarYear: 2026,
     retirementState: 'NC',
-    people: [{ ...DEV_SEEDS.date.people[0], currentAge: 58 }, { ...DEV_SEEDS.date.people[1], currentAge: 60 }],
+    people: [{ ...DEV_SEEDS.date.people[0], currentAge: 58 }, { ...DEV_SEEDS.date.people[1]!, currentAge: 60 }],
     health: { ...DEV_SEEDS.date.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, ...health },
   })
   const open = (d: ScenarioDraft) => {
@@ -594,7 +594,7 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
 
   it('in the year one of them turns 65, the price says whom it is for: both are under 65 on January 1', async () => {
     const base = nc({ marketplaceArea: '37119' })
-    const d = open({ ...base, people: [{ ...base.people[0], currentAge: 65 }, base.people[1]] })
+    const d = open({ ...base, people: [{ ...base.people[0], currentAge: 65 }, base.people[1]!] })
     expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent('That is for Sam.')
     await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
     expect(d.dialog).toHaveTextContent('Get one quote for everyone still under 65 at the end of 2026. Use your ages on January 1, 2026.')
@@ -717,11 +717,11 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     open({ ...base, retirementState: undefined })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
     cleanup()
-    open({ ...base, people: [{ ...base.people[0], currentAge: undefined }, base.people[1]] })
+    open({ ...base, people: [{ ...base.people[0], currentAge: undefined }, base.people[1]!] })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
     cleanup()
     for (const currentAge of [20, 21]) {
-      open({ ...base, people: [base.people[0], { ...base.people[1], currentAge }] })
+      open({ ...base, people: [base.people[0], { ...base.people[1]!, currentAge }] })
       expect(document.querySelector('[data-health-places]'), `reaching ${currentAge}`).toHaveTextContent(slots.healthPricesTooYoung(2026))
       cleanup()
     }

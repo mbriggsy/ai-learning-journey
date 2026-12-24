@@ -63,6 +63,7 @@ import type { CopyKey } from '../../copy'
 import { copy, slots } from '../../copy'
 import { currentEpochDay } from '../../scenarioFromDraft'
 import { planRuleName } from '../../spendingStyleName'
+import { forOneCards } from './passedNotes'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
@@ -360,16 +361,17 @@ function heirsCard(d: ScenarioDraft): CardView {
 
 export function familyView(d: ScenarioDraft): CardsPageView {
   const cards: CardView[] = BOTH.map((i) => {
-    const p = d.people[i]
+    const p = d.people[i]!
     return {
       id: `person-${i}`,
-      kind: i === 0 ? copy.profileKindClient : copy.profileKindCoClient,
+      // With one of them passed, the card's kind says which one is left, first or second.
+      kind: d.passed === undefined ? (i === 0 ? copy.profileKindClient : copy.profileKindCoClient) : i === d.passed.personIndex ? slots.passedIn(d.passed.year) : copy.profileKindClient,
       icon: 'person',
       name: person(d, i).label,
       rows: [
         { label: copy.profileRowBorn, value: bornValue(p) },
         { label: copy.sexLegend, value: p.sex === undefined ? copy.profileNotAnswered : p.sex === 'male' ? copy.sexMale : copy.sexFemale },
-        { label: copy.profileRowWork, value: workValue(d, i) },
+        ...(d.passed?.personIndex === i ? [] : [{ label: copy.profileRowWork, value: workValue(d, i) }]),
       ],
       target: { kind: 'person', index: i },
     }
@@ -385,7 +387,7 @@ export function familyView(d: ScenarioDraft): CardsPageView {
     target: { kind: 'state' },
   })
   cards.push(heirsCard(d))
-  return { intro: copy.profileFamilyIntro, cards, add: null, lines: [] }
+  return { intro: d.passed === undefined ? copy.profileFamilyIntro : copy.profileFamilyIntroOne, cards, add: null, lines: [] }
 }
 
 // ── Income ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -475,7 +477,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
   const cards: CardView[] = []
   for (const i of BOTH) {
     if (!working(d, i)) continue
-    const pay = d.people[i].earnedIncomeReal
+    const pay = d.people[i]!.earnedIncomeReal
     cards.push({
       id: `salary-${i}`,
       kind: copy.profileKindSalary,
@@ -506,7 +508,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
     })
   }
   for (const i of BOTH) {
-    const p = d.people[i]
+    const p = d.people[i]!
     const claimYear = p.birthYear !== undefined && p.socialSecurityClaimAge !== undefined ? p.birthYear + p.socialSecurityClaimAge : undefined
     const started = p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge >= p.socialSecurityClaimAge
     cards.push({
@@ -585,7 +587,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
   const anyOneTime = (d.oneTimeInflows?.length ?? 0) > 0
   return {
     intro: copy.profileIncomeIntro,
-    cards,
+    cards: forOneCards(d, cards),
     add,
     lines: [
       // Door words only where the Add menu is drawn (milestone 3's review, X12).
@@ -728,7 +730,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
       : [copy.profileSavingsLimitsNote]
   return {
     intro: cards.length > 0 ? copy.profileSavingsIntro : copy.profileSavingsIntroNoCards,
-    cards,
+    cards: forOneCards(d, cards),
     // Deposits go only into a working person's account: with nobody working there is nothing to add here.
     add: readOnly || !anyWorking ? null : { label: copy.profileAddSaving, items: accountAddItems('savings') },
     lines,
@@ -844,7 +846,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       target: { kind: 'working-cost' },
     })
   }
-  return { intro: !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards, add: null, lines: [] }
+  return { intro: !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards: forOneCards(d, cards), add: null, lines: [] }
 }
 
 // ── Goals (RC13b) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -894,7 +896,7 @@ function healthRows(d: ScenarioDraft): CardView['rows'] {
           : []),
       ]
   return [
-    ...BOTH.filter((i) => (d.people[i].currentAge === undefined || coverPriced(d, i)) && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
+    ...BOTH.filter((i) => (d.people[i]!.currentAge === undefined || coverPriced(d, i)) && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
     ...quote,
     ...(anyRetiredPre65WhileAnotherWorks(d) || (covered !== undefined && firstYearCoverOf(d) !== undefined)
       ? [{ label: copy.profileRowCoverage, value: covered === undefined ? copy.profileNotAnswered : covered ? copy.employerCoverageCovered : copy.employerCoverageOwn, ...(own !== null ? { words: true as const } : {}) }]
@@ -1061,7 +1063,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
   const later = laterStopFor(d)
   const workRow = (i: 0 | 1): string =>
-    later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i].workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
+    later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
   const cards: CardView[] = BOTH.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,
@@ -1089,7 +1091,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     const overdue = overdueMarketplaceYear(d, todayEpochDay)
     const carried = nobodyOnMarketplace(d) ? null : carriedPrices(d)
     const covers = BOTH.flatMap((i) => {
-      const c = d.people[i].currentAge === undefined || coverPriced(d, i) ? carriedCover(d, i) : null
+      const c = d.people[i]!.currentAge === undefined || coverPriced(d, i) ? carriedCover(d, i) : null
       return c === null ? [] : [{ from: c.from, possessive: person(d, i).possessive, price: formatMoney(c.typed) }]
     })
     const notes = [
@@ -1156,7 +1158,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     })
   }
   if (isDateRoute(d)) cards.push(moneyPictureCard(d))
-  return { intro: cards.some((c) => c.id === 'mix-path') ? copy.profileGoalsIntroMix : copy.profileGoalsIntro, cards, add: goalsAdd(readOnly), lines: [] }
+  return { intro: cards.some((c) => c.id === 'mix-path') ? copy.profileGoalsIntroMix : copy.profileGoalsIntro, cards: forOneCards(d, cards), add: goalsAdd(readOnly), lines: [] }
 }
 
 // ── Net Worth ────────────────────────────────────────────────────────────────────────────────────────────────────────

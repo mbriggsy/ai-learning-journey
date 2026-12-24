@@ -5,6 +5,8 @@
  * walk asks it (`intakeStepIds`' own gates, read off the draft at open); the frame is `ProfileDrawer.tsx`. The Retirement
  * cards open the Family person drawer (one home per fact).
  */
+import { savingForOne, cardOpenedForOne } from '@intake/applyForOne'
+import { passedNotes } from '../passedNotes'
 import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { cobraIsOver, anyRetiredPre65WhileAnotherWorks, hasOtherCover, isDateRoute, ownCoverPerson, ownMarketplaceCover, typicalExtrasMonthlyFor } from '@intake/intakeMap'
@@ -73,7 +75,7 @@ const OWN_PRICES = 'own'
 
 export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
   const draft = model.getSnapshot().draft
-  const [seed] = useState<HealthForm>(() => healthFormFrom(draft))
+  const [seed] = useState<HealthForm>(() => healthFormFrom(cardOpenedForOne(draft, 'health')))
   const edit = useDrawerEdit<HealthForm, HealthField>(seed, open)
   const { form, check, set } = edit
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
@@ -187,7 +189,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildHealth(d, seed, edit.read()), ownHealthField)
+        const res = saveEdit(model, savingForOne('health', (d) => buildHealth(d, seed, edit.read())), ownHealthField)
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}
@@ -195,6 +197,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'health')}
       errors={check.elsewhere}
     >
       {asksCoverage ? (

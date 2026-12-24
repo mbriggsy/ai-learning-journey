@@ -61,9 +61,9 @@ async function pick(label: string, option: string) {
 const retired = DEV_SEEDS.retired // Alex 1960 (66) and Sam 1961 (65), both retired; no state, $0 out of pocket
 const working = DEV_SEEDS.date // Alex 58 working, Sam 60 retired
 const withPerson = (d: ScenarioDraft, i: 0 | 1, patch: Partial<ScenarioDraft['people'][0]>): ScenarioDraft => {
-  const people: [ScenarioDraft['people'][0], ScenarioDraft['people'][1]] = [d.people[0], d.people[1]]
-  people[i] = { ...people[i], ...patch }
-  return { ...d, people }
+  const people: [ScenarioDraft['people'][0], ScenarioDraft['people'][1]] = [d.people[0], d.people[1]!]
+  people[i] = { ...people[i]!, ...patch }
+  return { ...d, people: people as unknown as typeof d.people }
 }
 
 describe('the work-status branch (asked, never inferred): the person drawer', () => {
@@ -76,7 +76,7 @@ describe('the work-status branch (asked, never inferred): the person drawer', ()
     type(screen.getByLabelText(copy.stopAgeLabel), '65')
     d.save()
     expect(within(d.dialog).queryByRole('alert'), 'a stop age at the current age is legal').toBeNull()
-    expect(d.draft().people[1]).toMatchObject({ workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 })
+    expect(d.draft().people[1]!).toMatchObject({ workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 })
   })
 
   it('a still-working person is never asked a retirement date, and the draft holds none (the placeholder is intakeMap’s)', () => {
@@ -94,9 +94,9 @@ describe('the work-status branch (asked, never inferred): the person drawer', ()
     expect(screen.queryByLabelText(copy.stopAgeLabel)).toBeNull()
     d.save()
     expect(within(d.dialog).queryByRole('alert')).toBeNull()
-    expect(d.draft().people[1].workStatus).toBe('working')
-    expect(d.draft().people[1].retirementAge).toBeUndefined()
-    expect(d.draft().people[1].earnedIncomeReal).toBeUndefined()
+    expect(d.draft().people[1]!.workStatus).toBe('working')
+    expect(d.draft().people[1]!.retirementAge).toBeUndefined()
+    expect(d.draft().people[1]!.earnedIncomeReal).toBeUndefined()
     expect(intakeStepIds(d.draft())).toContain('income')
   })
 

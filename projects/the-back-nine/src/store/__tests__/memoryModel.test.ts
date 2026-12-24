@@ -157,7 +157,7 @@ function workingDraft(d: ScenarioDraft): ScenarioDraft {
     ...d,
     people: [
       { ...d.people[0], workStatus: 'working' },
-      { ...d.people[1], workStatus: 'retired' },
+      { ...d.people[1]!, workStatus: 'retired' },
     ],
   }
 }
@@ -167,7 +167,7 @@ function retiredDraft(d: ScenarioDraft): ScenarioDraft {
     ...d,
     people: [
       { ...d.people[0], workStatus: 'retired' },
-      { ...d.people[1], workStatus: 'retired' },
+      { ...d.people[1]!, workStatus: 'retired' },
     ],
   }
 }
@@ -1752,7 +1752,7 @@ const displayOnlyEdit = (d: ScenarioDraft, record: SavedRecommendationV3): Scena
     ...d,
     people: [
       { ...d.people[0], name: 'Pat' },
-      { ...d.people[1], name: 'Lee' },
+      { ...d.people[1]!, name: 'Lee' },
     ],
     spendEntryPeriod: d.spendEntryPeriod === 'month' ? 'year' : 'month',
     chosenGoal: d.chosenGoal === 'leave-more' ? 'pay-less-tax' : 'leave-more',
@@ -1875,7 +1875,7 @@ describe('memoryModel — W9-R7: the answered draft, the newest-inputs commit ru
     const model = createMemoryModel({ client, builders: keyedDateBuilders, mintSeed: () => 7 })
     await shownDate(model, datePending, 84_000)
     const sweeps = sweepsOf(calls).length
-    model.update((d) => ({ ...d, people: [{ ...d.people[0], name: 'Sam' }, d.people[1]] }))
+    model.update((d) => ({ ...d, people: [{ ...d.people[0], name: 'Sam' }, d.people[1]!] }))
     await model.recompute('provisional')
     expect(sweepsOf(calls)).toHaveLength(sweeps)
     expect(model.getSnapshot().refiguring).toBe(false)

@@ -93,7 +93,7 @@ export function careHomeSaleItem(
       paidDollars: sale.paidDollars,
       excludable: sale.excludable,
       deflator,
-      ...(longInCare ? { singleOnly: true as const } : {}),
+      ...(longInCare || sale.singleOnly === true ? { singleOnly: true as const } : {}),
     },
   }
 }

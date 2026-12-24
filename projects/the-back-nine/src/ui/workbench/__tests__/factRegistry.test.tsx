@@ -61,6 +61,8 @@ function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
 }
 
 /** A couple who both work, the one household Income asks who keeps working after the first stop. */
+/** One of the two has passed: the questions at the foot of that person's drawer. */
+const ONE_PASSED: typeof FULL = { ...FULL, passed: { personIndex: 1, year: FULL.startCalendarYear, started: false } }
 const BOTH_WORK: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 4, payReal: 20_000, coversBoth: true } }
 
 /** Open each drawer alone over `d` and read its stamps, each with the drawer it sits in. */
@@ -95,7 +97,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
 
   it('every shown field is stamped in a drawer the registry names for it; no unknown stamp', () => {
     const seen = new Map<string, Set<FactDrawerId>>()
-    for (const draft of [FULL, GOVERNED, BOTH_WORK, OWN_COVER]) {
+    for (const draft of [FULL, GOVERNED, BOTH_WORK, OWN_COVER, ONE_PASSED]) {
       for (const [stamp, drawers] of stampsOf(draft)) {
         const all = seen.get(stamp) ?? new Set<FactDrawerId>()
         for (const d of drawers) all.add(d)

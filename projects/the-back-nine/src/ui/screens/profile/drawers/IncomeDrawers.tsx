@@ -109,7 +109,7 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
   const inSetup = useSetupPeriod() !== null
   const asksCut = !inSetup || seed.cut !== undefined
   const draft = model.getSnapshot().draft
-  const birthYear = draft.people[index].birthYear
+  const birthYear = draft.people[index]!.birthYear
   // Full retirement age is a fact of the birth year (the SSA table), echoed so the figure copied is the at-FRA one; the
   // engine's function throws out of its domain, so a bad birth year shows no echo (the walk's own guard).
   const fraMonths = birthYear !== undefined && Number.isInteger(birthYear) && birthYear >= 1900 && birthYear <= 2200 ? fraMonthsForBirthYear(birthYear, 'retirement') : undefined

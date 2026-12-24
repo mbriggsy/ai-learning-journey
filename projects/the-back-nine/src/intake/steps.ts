@@ -48,7 +48,7 @@ export function writeWorkingYearInvestment(d: ScenarioDraft, i: 0 | 1, v: number
   ]
   next[i] = v
   for (const j of [0, 1] as const) {
-    if (d.people[j].workStatus === 'retired') next[j] = 0
+    if (d.people[j]?.workStatus === 'retired') next[j] = 0
   }
   return { ...d, health: { ...d.health, workingYearInvestmentByPerson: next } }
 }

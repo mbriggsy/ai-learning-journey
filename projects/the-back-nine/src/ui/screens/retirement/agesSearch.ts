@@ -87,6 +87,8 @@ function spouseStartsFirst(draft: ScenarioDraft, people: readonly ClaimPerson[],
 /** Every pair of ages the household can still choose. `planClockYears`: the plan's age in years, so on a plan opened in a later
  *  year than its first no age already passed is tried, and someone whose own age has come keeps it. */
 export function agePairs(draft: ScenarioDraft, planClockYears = 0): AgePairsState {
+  // Not offered to the one left of a couple: the search doesn't weigh when the survivor benefit starts.
+  if (draft.forOne !== undefined) return { kind: 'none' }
   const people = claimPeople(draft)
   // (`applyBundle` moves no age already reached, so a first check that comes next January keeps its age too.)
   const chooses = (p: ClaimPerson): boolean => p.chooser && p.planAge > p.currentAge + planClockYears

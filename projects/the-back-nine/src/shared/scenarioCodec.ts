@@ -175,8 +175,11 @@
  *   · 47 → 48 (his own growth and inflation rates: `ownRates`), LABEL ONLY: it refuses first a plan whose disk label is
  *     3 to 47 and that carries one (a writer bug, named), then relabels to its LITERAL successor, 48, and reads version 47
  *     forever.
+ *   · 48 → 49 (one of the two has passed: `passed`, and a kept what-if's `madeForOne`), LABEL ONLY: it refuses first a plan
+ *     whose disk label is 3 to 48 and that carries either (a writer bug, named), then relabels to its LITERAL successor, 49,
+ *     and reads version 48 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 48 carry, plus the fields versions 5 to 48 added).
+ *     field GENERATION, which versions 4 to 49 carry, plus the fields versions 5 to 49 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -237,6 +240,7 @@ import {
   SPENDING_STYLE_CHOICE_KINDS,
   CURRENT_SCHEMA_VERSION,
   OWN_RATE_FIELD_BOUNDS,
+  PASSED_CARDS,
   YIELD_FORM_MIN_DECEMBER_BALANCE,
   type OneTimeInflowKind,
   type SpendingStyleKind,
@@ -250,6 +254,7 @@ import {
 } from './model'
 import { EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
 import { ALL_SHARES, shareHundredths } from './heirs'
+import { undoPassed } from './passed'
 import { PAST_CATEGORIES_MAX, PAST_DOLLARS_MAX, PAST_MONTHS_MAX, PAST_NAME_MAX, PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
@@ -1553,6 +1558,45 @@ function checkSetWithdrawals(v: unknown, peopleCount: number, p: string): void {
   })
 }
 
+/** One of the two has passed (schema version 49): who, the year, the two answers, and the couple's figures each card saved since
+ *  replaced, which must make a sound plan when Undo puts them back. A birth year, a benefit or a start age that no longer fits
+ *  is NOT refused: another card can change each, and the plan must still open (`src/intake/planForOne.ts` holds the run's own
+ *  limits). */
+function checkPassed(o: Obj, p: string): void {
+  const v: unknown = o.passed
+  needObject(v, p)
+  if (!Array.isArray(o.people) || o.people.length !== 2) throw new Corrupt(`${p}: only a plan for two people can hold it`)
+  needInteger(v, 'personIndex', p)
+  if (v.personIndex !== 0 && v.personIndex !== 1) throw new Corrupt(`${p}.personIndex: expected 0 or 1`)
+  needInteger(v, 'year', p)
+  if ((v.year as number) < 1900 || (v.year as number) > (o.startCalendarYear as number)) throw new Corrupt(`${p}.year: expected a year no later than the plan's first`)
+  needBoolean(v, 'started', p)
+  if (v.startedAge !== undefined) {
+    needInteger(v, 'startedAge', p)
+    if (v.started !== true) throw new Corrupt(`${p}.startedAge: only where they had started`)
+    if ((v.startedAge as number) < 62 || (v.startedAge as number) > 70) throw new Corrupt(`${p}.startedAge: expected a whole age in [62, 70]`)
+  }
+  if (v.survivorStartAge !== undefined) {
+    needInteger(v, 'survivorStartAge', p)
+    if ((v.survivorStartAge as number) < 60 || (v.survivorStartAge as number) > 119) throw new Corrupt(`${p}.survivorStartAge: expected a whole age in [60, 119]`)
+  }
+  const since: unknown = v.savedSince
+  if (since === undefined) return
+  needObject(since, `${p}.savedSince`)
+  const cards = Object.keys(since)
+  if (cards.length === 0) throw new Corrupt(`${p}.savedSince: an empty record (absent means none)`)
+  for (const card of cards) {
+    if (!(PASSED_CARDS as readonly string[]).includes(card)) throw new Corrupt(`${p}.savedSince.${card}: not a card that holds the couple's figures`)
+    needObject(since[card], `${p}.savedSince.${card}`)
+  }
+  try {
+    checkV3Fields(undoPassed(o as Parameters<typeof undoPassed>[0]) as unknown as Obj)
+  } catch (e) {
+    if (e instanceof Corrupt) throw new Corrupt(`${p}.savedSince: the couple's plan it gives back: ${e.detail}`)
+    throw e
+  }
+}
+
 /** A mix that shifts (schema version 26): its target, then its years, whole calendar years with the start at or before the end.
  *  An end at or before the plan's first year is legal: the change is over, and the run reads none of it. */
 function checkMixPath(v: unknown, p: string): void {
@@ -1794,6 +1838,7 @@ function checkKeptWhatIfV6(v: unknown, peopleCount: number, path: string): strin
   needObject(v, path)
   const id = needId(v, 'id', path)
   needString(v, 'name', path)
+  if (v.madeForOne !== undefined && v.madeForOne !== true) throw new Corrupt(`${path}.madeForOne: expected true, or no field at all`)
   needArray(v.levers, `${path}.levers`)
   const targets = new Set<string>()
   v.levers.forEach((lever, i) => {
@@ -2448,6 +2493,7 @@ function checkV3Fields(o: Obj): string[] {
     }
     if (held === 0) throw new Corrupt('scenario.ownRates: expected at least one rate, or no field at all')
   }
+  if (o.passed !== undefined) checkPassed(o, 'scenario.passed')
   // The accounts he deleted (schema version 32), optional. An EMPTY list decodes as none, as `loans` does; no writer stores one.
   if (o.deletedAccounts !== undefined) {
     needArray(o.deletedAccounts, 'scenario.deletedAccounts')
@@ -2963,6 +3009,15 @@ function versionFortySevenFieldIn(o: Obj): string | undefined {
 
 /** The path of the field only version 48 writes (his own rates), or `undefined`. */
 const versionFortyEightFieldIn = (o: Obj): string | undefined => (o.ownRates !== undefined ? 'scenario.ownRates' : undefined)
+
+/** The path of the first field only version 49 writes (one of the two has passed, or a kept what-if made after it), or
+ *  `undefined`. Read BEFORE any field is checked, so every access is guarded. */
+function versionFortyNineFieldIn(o: Obj): string | undefined {
+  if (o.passed !== undefined) return 'scenario.passed'
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  const k = o.keptWhatIfs.findIndex((w: unknown) => isObj(w) && w.madeForOne !== undefined)
+  return k === -1 ? undefined : `keptWhatIfs[${k}].madeForOne`
+}
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3635,6 +3690,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 48
     version = 48
+  }
+  // 48 → 49, LABEL ONLY (one of the two has passed): version 49 adds one optional record and one optional mark on a kept
+  // what-if, so a version-48 plan is a version-49 plan for two living people. Refused first where a plan labeled 3 to 48
+  // carries either. The bump is owed by §7.3's rule (a): a version-48 copy would answer for two. The LITERAL successor again.
+  // Read forever.
+  if (version === 48) {
+    const newer = versionFortyNineFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 49
+    version = 49
   }
   return { version, stepDrops }
 }

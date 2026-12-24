@@ -42,22 +42,22 @@ export function lifePicks(d: ScenarioDraft, i: 0 | 1, picked: LifePick): readonl
     { value: 'none', label: copy.lifePolicyNone },
     { value: 'never', label: copy.lifePolicyNever },
     { value: 'age', label: copy.lifePolicyAge },
-    ...(d.people[i].workStatus === 'working' || picked === 'work' ? [{ value: 'work' as const, label: slots.lifeWorkEnd(mid, you) }] : []),
+    ...(d.people[i]!.workStatus === 'working' || picked === 'work' ? [{ value: 'work' as const, label: slots.lifeWorkEnd(mid, you) }] : []),
   ]
 }
 
 /** The ages a policy can end at: any after theirs today, to the last age in the life tables. */
-export const lifeAges = (d: ScenarioDraft, i: 0 | 1): { readonly first: number; readonly last: number } => ({ first: (d.people[i].currentAge ?? 0) + 1, last: LIFE_POLICY_AGE_MAX })
+export const lifeAges = (d: ScenarioDraft, i: 0 | 1): { readonly first: number; readonly last: number } => ({ first: (d.people[i]!.currentAge ?? 0) + 1, last: LIFE_POLICY_AGE_MAX })
 
 /** What a policy does not do in this plan, under its boxes (`whose` null) or on the card (its owner, "Sam\u2019s"). */
 export function lifePolicyNotes(d: ScenarioDraft, i: 0 | 1, p: Pick<LifePolicy, 'ends' | 'endsAtAge'> & { readonly paysOther: boolean | undefined }, whose: string | null): readonly string[] {
   if (p.paysOther === false) return [whose === null ? copy.lifePaysSomeoneElse : slots.lifePaysSomeoneElseOf(whose)]
   const { mid, you } = tablePerson(d, i, 0, 0)
-  const why = neverPaysWhy(p, d.people[i])
+  const why = neverPaysWhy(p, d.people[i]!)
   if (why !== null) return [slots.lifeNeverPays(why, whose, mid, you)]
   if (p.ends !== 'work') return []
   const smaller = smallerJobAfter(d, i)
-  return [...(smaller ? [slots.lifeWorkMainJob(whose)] : []), ...((d.people[i].currentAge ?? 65) < 65 ? [slots.lifeWorkBefore65(whose, mid, you, smaller)] : [])]
+  return [...(smaller ? [slots.lifeWorkMainJob(whose)] : []), ...((d.people[i]!.currentAge ?? 65) < 65 ? [slots.lifeWorkBefore65(whose, mid, you, smaller)] : [])]
 }
 
 /** The card's notes, both policies': each one's own, but the fact that nobody passes before 65 said once where it stops both. */
@@ -68,8 +68,8 @@ export function lifeCardNotes(d: ScenarioDraft): readonly string[] {
     const p = policies[i]
     if (p == null) return []
     const { possessive, mid, you } = tablePerson(d, i, 0, 0)
-    const ages = p.paysOther && neverPaysWhy(p, d.people[i]) === 'before-65'
-    const job = p.paysOther && p.ends === 'work' && d.people[i].workStatus !== 'retired' && (d.people[i].currentAge ?? 65) < 65
+    const ages = p.paysOther && neverPaysWhy(p, d.people[i]!) === 'before-65'
+    const job = p.paysOther && p.ends === 'work' && d.people[i]!.workStatus !== 'retired' && (d.people[i]!.currentAge ?? 65) < 65
     const smaller = smallerJobAfter(d, i)
     const after65 = ages ? [slots.lifeCardEndsBy65(possessive)] : [...(smaller ? [slots.lifeWorkMainJob(possessive)] : []), slots.lifeCardWorkBy65(possessive, mid, you, smaller)]
     return [{ ages, before65: ages || job, own: lifePolicyNotes(d, i, p, possessive), after65 }]
@@ -88,12 +88,12 @@ export function buildLife(d: ScenarioDraft, form: LifeForm): { readonly ok: true
   const fields: Partial<Record<LifeField, string>> = {}
   const saved = lifeFormFrom(d)
   const policies = ([0, 1] as const).map((i): LifePolicy | null => {
-    const p = form.people[i]
+    const p = form.people[i]!
     if (p.pick === 'none') return null
     if (p.amount === undefined || !(p.amount > 0)) fields[`amount${i}`] = copy.lifeAmountNeeded
     const { first, last } = lifeAges(d, i)
     // An age he saved before a birthday passed it stays: the policy has ended, and the card says so.
-    const kept = saved.people[i].pick === 'age' && saved.people[i].endsAtAge === p.endsAtAge
+    const kept = saved.people[i]!.pick === 'age' && saved.people[i]!.endsAtAge === p.endsAtAge
     if (p.pick === 'age' && (p.endsAtAge === undefined || (!kept && (p.endsAtAge < first || p.endsAtAge > last)))) fields[`age${i}`] = slots.lifeAgeRange(first, last)
     if (p.paysOther === undefined) fields[`pays${i}`] = copy.lifePaysNeeded
     return { amount: p.amount ?? 0, ends: p.pick, ...(p.pick === 'age' ? { endsAtAge: p.endsAtAge ?? 0 } : {}), paysOther: p.paysOther === true }

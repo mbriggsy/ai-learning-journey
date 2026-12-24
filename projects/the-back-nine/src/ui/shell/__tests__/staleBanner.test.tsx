@@ -664,7 +664,7 @@ describe('W9-R7 (KTD5): the hero reads the ANSWERED draft whole', () => {
   // false, while the door's reach stays false in both drafts (all 65 or older): the term alone moves the note.
   const medicareRetiredEdit = (d: ScenarioDraft): ScenarioDraft => ({
     ...d,
-    people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 }, d.people[1]],
+    people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 }, d.people[1]!],
     enteredAccounts: [],
   })
   it('the Medicare case’s B is a whole spine household whose builder makes no overlay: the degenerate early return, never a null builder', () => {
@@ -695,7 +695,7 @@ describe('W9-R7 (KTD5): the hero reads the ANSWERED draft whole', () => {
         ...d,
         retirementState: 'elsewhere',
         medicareExtrasByPerson: undefined,
-        people: [d.people[0], { ...d.people[1], currentAge: 60, birthYear: d.startCalendarYear - 60 }],
+        people: [d.people[0], { ...d.people[1]!, currentAge: 60, birthYear: d.startCalendarYear - 60 }],
         health: { ...d.health, slcspMonthlyToday: 1_400, enrolledPremiumMonthlyToday: 1_100 },
       }),
     ],

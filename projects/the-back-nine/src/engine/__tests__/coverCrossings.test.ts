@@ -166,7 +166,7 @@ describe('the year someone turns 65 with cover off the marketplace: that plan fo
     // With the month blank Alex is on Medicare all year, and Sam pays the very same.
     const [alex, sam] = d.people
     const { birthMonth: _blank, ...noMonth } = alex
-    const whole = rowsOf(buildSpineParams({ ...d, people: [noMonth, sam] })!)[1]!
+    const whole = rowsOf(buildSpineParams({ ...d, people: [noMonth, sam!] })!)[1]!
     expect(whole.premiumsByPerson.map((p) => p.acaNet)).toEqual([0, expect.closeTo(year.premiumsByPerson[1]!.acaNet, 6)])
     expect(whole.premiums.medicare).toBeCloseTo(12 * PART_B, 2)
   })

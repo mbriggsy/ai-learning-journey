@@ -90,6 +90,7 @@ import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeili
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
+import { planForOne, storedPerson } from './planForOne'
 import { countedPia } from './benefitCut'
 import { blendedMix } from './householdMix'
 import { liveMixPath, mixPartIn, mixPathShare, type LiveMixPath } from './mixPath'
@@ -229,17 +230,17 @@ export interface MissingFact {
  *  NOT interchangeable with `healthcarePriced` below — that one is known-ages-only by design
  *  (an unknown age is not a claim), so do not collapse them. */
 export const anyPre65OrUnknown = (d: ScenarioDraft): boolean =>
-  d.people.some((p) => p.currentAge === undefined || p.currentAge < 65)
+  planForOne(d).people.some((p) => p.currentAge === undefined || p.currentAge < 65)
 
 const anyNear65 = (d: ScenarioDraft): boolean =>
   d.people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
 
 /** Is cover before Medicare on this plan's cards: someone under 65, or of an age still unknown, or someone who turns 65 in the plan's
  *  first year whose cover the plan holds something about. A card, never a debt: {@link anyPre65OrUnknown} owns what is owed. */
-export const showsCoverBeforeMedicare = (d: ScenarioDraft): boolean => anyPre65OrUnknown(d) || holds65Cover(d)
+export const showsCoverBeforeMedicare = (d: ScenarioDraft): boolean => anyPre65OrUnknown(d) || holds65Cover(planForOne(d))
 
 export const isDateRoute = (d: ScenarioDraft): boolean =>
-  d.people.some((p) => p.workStatus === 'working')
+  planForOne(d).people.some((p) => p.workStatus === 'working')
 
 /** The employer-coverage question's ONE domain: someone is still working AND someone else is
  *  already retired and not yet 65.
@@ -270,7 +271,7 @@ export const anyRetiredPre65WhileAnotherWorks = (d: ScenarioDraft): boolean =>
 
 /** The one who stopped, before 65, with cover of their OWN while the other works (the plan at work does not cover them), or null. */
 export function ownCoverPerson(d: ScenarioDraft): 0 | 1 | null {
-  if (!isDateRoute(d) || d.health.employerPlanCoversRetiredMember !== false) return null
+  if (d.passed !== undefined || !isDateRoute(d) || d.health.employerPlanCoversRetiredMember !== false) return null
   // Someone who turns 65 in the plan's first year counts while B9 prices the months before their birthday (`pricedAt65`).
   const i = d.people.findIndex((p, n) => p.workStatus === 'retired' && coverPriced(d, n))
   return i < 0 ? null : (i as 0 | 1)
@@ -289,7 +290,27 @@ export const discountWhileWorking = (d: ScenarioDraft): boolean => ownMarketplac
 
 /** Every required user-fact still absent for the CURRENT route. Empty ⇒ the
  *  builders produce engine-accepted params (the coupling test pins this). */
-export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
+/** On a plan where one of the two has passed: the facts of the plan for the one left, with those of the late one's Social
+ *  Security record. Every index is the HANDED plan's own: the stored plan's places for the stored plan, and, for a plan already
+ *  for one, 0 for the one left and 1 for the one who passed (`missingFactDoors.ts` turns those into the stored places). */
+export function missingRequiredFacts(typed: ScenarioDraft): readonly MissingFact[] {
+  const d = planForOne(typed)
+  const one = d.forOne
+  const facts = factsOwed(d)
+  if (one === undefined) return facts
+  const all = [...facts, ...one.owed.map((f): MissingFact => ({ labelKey: LATE_FACT_LABEL[f], personIndex: 1 }))]
+  if (d === typed) return all
+  return all.map((f) => ({
+    ...f,
+    ...(f.personIndex !== undefined ? { personIndex: storedPerson(d, f.personIndex) } : {}),
+    ...(f.accountIndex !== undefined ? { accountIndex: one.accountFrom[f.accountIndex]!, personIndex: typed.enteredAccounts[one.accountFrom[f.accountIndex]!]!.ownerIndex as 0 | 1 } : {}),
+    ...(f.oneTimeIndex !== undefined ? { oneTimeIndex: one.oneTimeFrom[f.oneTimeIndex]! } : {}),
+  }))
+}
+
+const LATE_FACT_LABEL = { birthYear: 'birthYearLabel', pia: 'ssAmountLabel', socialSecurityClaimAge: 'ssClaimLabel' } as const
+
+function factsOwed(d: ScenarioDraft): readonly MissingFact[] {
   const out: MissingFact[] = []
   const dateRoute = isDateRoute(d)
 
@@ -661,6 +682,13 @@ function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCov
   })
 }
 
+/** The sim year someone retired left their cover at work: their own stop, or, on a plan for the one left, the year of the passing
+ *  where that is later, since COBRA chosen after it can come from the late one's job. */
+const coverEndedAt = (d: ScenarioDraft, p: ScenarioDraft['people'][number]): number => {
+  const own = (p.retirementAge ?? Number.NaN) - (p.currentAge ?? Number.NaN)
+  return d.forOne === undefined ? own : Math.max(own, d.forOne.year - d.startCalendarYear)
+}
+
 /** The two price lists `buildOverlay` lands where {@link coverInputs} holds. All retired: the run's own, from the years people
  *  stopped. Someone working: the pre-sweep base, which no run reads (each tested date is composed anew); it holds every year
  *  a plan could be charged at any tested date and leaves COBRA out, so "nobody can reach the discount" stays a proof
@@ -669,7 +697,7 @@ function coverLists(d: ScenarioDraft, inputs: readonly PersonCoverInput[]): Comp
   const people = d.people.map((p) => ({
     currentAge: p.currentAge!,
     retireOffset: 0,
-    coverOffset: isDateRoute(d) ? 0 : p.retirementAge! - p.currentAge!,
+    coverOffset: isDateRoute(d) ? 0 : coverEndedAt(d, p),
   }))
   if (!isDateRoute(d)) return composeCover(people, inputs, false)
   return composeCover(people, inputs.map(({ marketplacePremium, marketplaceBenchmark, monthsAt65, other }) => ({ marketplacePremium, marketplaceBenchmark, ...(monthsAt65 !== undefined ? { monthsAt65 } : {}), ...(other?.kind === 'whole' ? { other } : {}) })), true)
@@ -712,7 +740,7 @@ const familyOf = (kind: AccountKind): OwnerFamilyKey['family'] | null => {
 /** A contribution is built ONLY for a working owner: the builder's own gate, exported so the workbench's facts page
  *  shows an account's yearly contributions only where the run carries them (Act 5, U8). */
 export const isWorkingOwner = (d: ScenarioDraft, ownerIndex: number): boolean =>
-  d.people[ownerIndex]?.workStatus === 'working'
+  d.passed?.personIndex !== ownerIndex && d.people[ownerIndex]?.workStatus === 'working'
 
 /** What one owner puts into one ceiling family in sim-year `t`, as entered: the sum the ceiling is held against. */
 const familyDepositsAt = (d: ScenarioDraft, ownerIndex: number, family: OwnerFamilyKey['family'], t: number): number =>
@@ -954,7 +982,8 @@ function horizonFor(d: ScenarioDraft): number {
  *  horizon year, the exact range the engine's arm refuses outside of, because `buildParams` passes this same
  *  {@link horizonFor} as `maxHorizonYears` on both routes. The last year is undefined while any person's age is unknown:
  *  `horizonFor` would read a placeholder 65 for it, and the missing birth year already blocks the run. */
-export function oneTimeYearRange(d: ScenarioDraft): OneTimeYearRange {
+export function oneTimeYearRange(typed: ScenarioDraft): OneTimeYearRange {
+  const d = planForOne(typed)
   const agesKnown = d.people.every((p) => p.currentAge !== undefined)
   return { first: d.startCalendarYear, last: agesKnown ? d.startCalendarYear + horizonFor(d) - 1 : undefined }
 }
@@ -979,7 +1008,9 @@ const opensOverlay = (d: ScenarioDraft, income: ReturnType<typeof compileIncomeS
   (d.oneTimeInflows ?? []).length > 0 ||
   careHomeSaleOf(d) !== undefined ||
   // A life insurance payout lands in the taxable account the tax overlay keeps, as a home sale's money does.
-  countsLifeInsurance(d)
+  countsLifeInsurance(d) ||
+  // The late one's Social Security rides the run's calendar, which the overlay holds.
+  d.forOne !== undefined
 
 function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceShift): OverlayParams | undefined {
   const accounts = d.enteredAccounts
@@ -1204,6 +1235,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
       : {}),
     ...cashInRun(d, path, horizonYears),
     people: buildPeople(d),
+    // The record of the one who passed, PRESENCE-KEYED, cut as the plan cuts every benefit.
+    ...(d.forOne?.record !== undefined ? { lateSpouse: { ...d.forOne.record, pia: countedPia(d, d.forOne.record.pia) } } : {}),
     survivorSpendingRatio: d.survivorSpendingRatio,
     drawdownPolicy: d.drawdownPolicy,
     // P3·U10 — the custom order rides iff present; the 'custom'⟺order biconditional is
@@ -1315,7 +1348,8 @@ function loanPaymentsRealFor(
 const ownPriceFrame = (d: ScenarioDraft): PriceShift => priceFrameOf(d)
 
 /** The spine (all-retired) route builder — `ParamsBuilders.buildSpineParams`. */
-export function buildSpineParams(d: ScenarioDraft): SimulationParams | null {
+export function buildSpineParams(typed: ScenarioDraft): SimulationParams | null {
+  const d = planForOne(typed)
   return spineParamsAt(d, ownPriceFrame(d))
 }
 
@@ -1342,7 +1376,8 @@ export function draftPretaxTotal(d: ScenarioDraft): number {
  *  (`showMedicarePricedNote` → `verdictMedicarePriced` + `verdictMedicareResidual`; the age-keyed
  *  unpriced note was retired by the Medicare-pricing unit, insight 080), never a hollow door (the
  *  council's categorical-gating condition, 2026-07-03). */
-export function healthcarePriced(d: ScenarioDraft): boolean {
+export function healthcarePriced(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   const under65 = d.people.flatMap((p, i) => (Number.isFinite(p.currentAge) && p.currentAge! < 65 ? [i] : []))
   // Nobody under 65: one of them can still have the months before a birthday in the plan's first year, where B9 prices them.
   if (under65.length === 0) return d.people.some((_, i) => pricedAt65(d, i))
@@ -1357,7 +1392,8 @@ export function healthcarePriced(d: ScenarioDraft): boolean {
 /** Can the marketplace discount reach this plan: a premium is priced ({@link healthcarePriced}) and someone under 65 is on the
  *  marketplace, now or once COBRA runs out. "A premium is charged" and "the discount's rules apply" were one question until
  *  a former employer's plan could be entered. Every row, line and stress about the discount asks THIS one. */
-export function marketplaceDiscountApplies(d: ScenarioDraft): boolean {
+export function marketplaceDiscountApplies(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   if (!healthcarePriced(d) || !d.people.some((_, i) => coverPriced(d, i) && needsMarketplacePrice(coverKindOf(d.health, i)))) return false
   // All retired, the years are known: COBRA can last until Medicare, and then no year reaches the marketplace.
   if (isDateRoute(d) || d.people.some((p) => p.currentAge === undefined || p.retirementAge === undefined)) return true
@@ -1372,17 +1408,21 @@ export function cobraIsOver(d: ScenarioDraft, i: 0 | 1): boolean {
   if (coverKindOf(d.health, i) !== 'cobra') return false
   const own = ownCoverPerson(d) === i
   if (isDateRoute(d) && !own) return false
-  const stops = d.people.filter((_, j) => !own || j === i).map((p) => (p.retirementAge ?? Number.NaN) - (p.currentAge ?? Number.NaN))
+  const stops = d.people.filter((_, j) => !own || j === i).map((p) => coverEndedAt(d, p))
   const s = Math.max(...stops)
   return Number.isFinite(s) && [0, 1].every((t) => cobraInYear(s, t, false) === null)
 }
 
 /** Someone under 65 has a plan that isn't plain marketplace cover: the pages then name the cost "Cover before Medicare". */
-export const hasOtherCover = (d: ScenarioDraft): boolean => d.people.some((p, i) => (p.currentAge === undefined || coverPriced(d, i)) && coverKindOf(d.health, i) !== 'marketplace')
+export const hasOtherCover = (typed: ScenarioDraft): boolean => {
+  const d = planForOne(typed)
+  return d.people.some((p, i) => (p.currentAge === undefined || coverPriced(d, i)) && coverKindOf(d.health, i) !== 'marketplace')
+}
 
 /** Someone is under 65, and nobody who is will ever be on the marketplace: no price is needed and no discount can reach the
  *  plan. An unknown age could still need one, so it answers no. */
-export const nobodyOnMarketplace = (d: ScenarioDraft): boolean =>
+export const nobodyOnMarketplace = (typed: ScenarioDraft): boolean => nobodyOnIt(planForOne(typed))
+const nobodyOnIt = (d: ScenarioDraft): boolean =>
   hasOtherCover(d) && d.people.every((p, i) => (p.currentAge !== undefined && !coverPriced(d, i)) || !needsMarketplacePrice(coverKindOf(d.health, i)))
 
 /** What B9 knows of the months before the birthday of whoever turns 65 in the plan's first year, by person, or undefined where it
@@ -1418,7 +1458,8 @@ export const firstYearSplitForRun = (d: ScenarioDraft): ExposureRead =>
  *  claim (the missing-fact gate has not resolved it), so the whole household must be age-known:
  *  a household with a still-unknown age reads false here AND false in `healthcarePriced` unless
  *  a KNOWN member is pre-65. */
-export function medicareOnlyPriced(d: ScenarioDraft): boolean {
+export function medicareOnlyPriced(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   return (
     d.people.length > 0 &&
     d.people.every((p) => p.currentAge !== undefined) &&
@@ -1575,7 +1616,10 @@ function builtRunParams(d: ScenarioDraft): SimulationParams | null {
 }
 
 /** "Is anyone in THIS run paid Social Security?" — the pricing ledger's `socialSecurity` family. */
-export const socialSecurityForRun = (d: ScenarioDraft): boolean => builtRunParams(d)?.people.some((p) => p.pia > 0) ?? false
+export const socialSecurityForRun = (d: ScenarioDraft): boolean => {
+  const params = builtRunParams(d)
+  return params !== null && (params.people.some((p) => p.pia > 0) || (params.lateSpouse?.pia ?? 0) > 0)
+}
 
 /** "Does THIS run hold a spousal part that turns on when it starts or on delayed credits?" — the ledger's row-level
  *  `reach: 'spousal-part'`, the engine's own test over the people the run is built from. */
@@ -1787,14 +1831,16 @@ export function blendTableReadForRun(d: ScenarioDraft): boolean {
  *  `retirementState` is Y-invariant; the quote stream is not). Spine: the same spine params as
  *  the headline. No crowned date: null ⇒ false — conservative, and the note only renders beside
  *  a landed preview, which is withheld there anyway. */
-export function acaPricedForRun(d: ScenarioDraft, crownedOffsetYears: number | undefined): boolean {
+export function acaPricedForRun(typed: ScenarioDraft, crownedOffsetYears: number | undefined): boolean {
+  const d = planForOne(typed)
   return acaPricedOverlayArm(buildControlPreviewParams(d, crownedOffsetYears)?.overlay)
 }
 
 /** {@link acaPricedForRun}'s other no: the run charges cover before Medicare, and nobody can get the marketplace discount in any
  *  year of it (other plans at full price, or someone who could join the plan at work). A conversion's income then changes no
  *  health cost before 65. False on a plan whose cover is all plain marketplace. */
-export function noDiscountInRun(d: ScenarioDraft, crownedOffsetYears: number | undefined): boolean {
+export function noDiscountInRun(typed: ScenarioDraft, crownedOffsetYears: number | undefined): boolean {
+  const d = planForOne(typed)
   if (!hasOtherCover(d) && ownCoverPerson(d) === null) return false
   const o = buildControlPreviewParams(d, crownedOffsetYears)?.overlay
   return o?.preMedicareCover !== undefined && !acaRegimeReachable(o)
@@ -1803,7 +1849,8 @@ export function noDiscountInRun(d: ScenarioDraft, crownedOffsetYears: number | u
 /** Does the plan price this draft's state income tax, so the spending question leaves that tax out? DRAFT-keyed
  *  deliberately: the instruction precedes the run, so it reads the answer being edited, not a producer's output; OUTPUT
  *  surfaces (the verdict/lever/sheet disclosures) stay producer-keyed via {@link pricedStateForRun} (insight 081). */
-export function spendStatePriced(d: ScenarioDraft): boolean {
+export function spendStatePriced(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   return d.retirementState !== undefined && isPricedState(d.retirementState)
 }
 
@@ -1845,7 +1892,8 @@ export function resolveMedicareExtrasMonthly(
 /** Whether the run charges Medicare once every fact the plan still owes is in, for a card with no run to read. Someone
  *  working: a date needs savings to test. Someone under 65: the marketplace price, or their own plan's, is owed until it is in,
  *  and it opens the overlay. Everyone 65 or older: only where something opens it, so a couple with no accounts and no other income reads no. */
-export function chargesMedicareOnceAnswered(d: ScenarioDraft): boolean {
+export function chargesMedicareOnceAnswered(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   const ages = d.people.map((p) => p.currentAge)
   if (isDateRoute(d) || ages.some((a) => a === undefined || a < 65)) return true
   return opensOverlay(d, compileIncomeStreams(d.incomeStreams, ages as number[], horizonFor(d), marketFor(d).inflation.mean))
@@ -1867,7 +1915,8 @@ export interface MedicareExtrasPersonView {
  *  consume (the date route's candidates inherit the identical Y-invariant vector through
  *  `buildCandidateParams`'s `...overlayBase`), so this is the producer-output read for
  *  BOTH populations. */
-export function medicareExtrasView(d: ScenarioDraft): readonly MedicareExtrasPersonView[] | null {
+export function medicareExtrasView(typed: ScenarioDraft): readonly MedicareExtrasPersonView[] | null {
+  const d = planForOne(typed)
   const overlay = buildParams(d, ownPriceFrame(d))?.overlay
   if (overlay?.healthcareEnabled !== true) return null
   const vector = overlay.medicareExtrasMonthly
@@ -2000,7 +2049,8 @@ export type TableBase =
       readonly reason: 'no-run' | 'no-date-answer' | 'band-missing' | 'no-ledger'
     }
 
-export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | undefined, which: StopYearWhich, whatIf?: TableBaseWhatIf): TableBase {
+export function buildTableBase(typed: ScenarioDraft, outcome: DateSearchOutcome | undefined, which: StopYearWhich, whatIf?: TableBaseWhatIf): TableBase {
+  const d = planForOne(typed)
   if (which !== 'headline' && which !== 'entered') throw new Error('buildTableBase: say which stop year, "headline" or "entered"')
   const withLedger = (
     params: SimulationParams,
@@ -2042,7 +2092,8 @@ export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | un
  *  never from here, or the two would call each other forever. The answer is checked FIRST, so an
  *  absent, spent or not-sure draft never composes the picture and builds exactly what it did before
  *  (R10). The key is presence-keyed: never written as `undefined`. */
-export function buildDateInput(d: ScenarioDraft): DateSearchInput | null {
+export function buildDateInput(typed: ScenarioDraft): DateSearchInput | null {
+  const d = planForOne(typed)
   const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input === null) return null
   const saved = carriedWorkingYearLeftOver(d)
@@ -2053,7 +2104,8 @@ export function buildDateInput(d: ScenarioDraft): DateSearchInput | null {
  *  short-circuit above); only a "saved" draft reads the shown state, and so the picture. Exported for the typed-below
  *  line (`workingYearLeftOver.ts`), which credits each answer with exactly the figure its run carries, so the line and
  *  the engine can never disagree on which answers are credited (insight 081). */
-export function carriedWorkingYearLeftOver(d: ScenarioDraft): number | undefined {
+export function carriedWorkingYearLeftOver(typed: ScenarioDraft): number | undefined {
+  const d = planForOne(typed)
   const answer = d.workingYearLeftOver
   if (answer?.kind !== 'saved') return undefined
   return LEFT_OVER_CARRIES[workingYearLeftOverShownState(d)] ? answer.quotedReal : undefined
@@ -2064,7 +2116,8 @@ export function carriedWorkingYearLeftOver(d: ScenarioDraft): number | undefined
  *  it, so no two of them can decide it differently. The facts: the stored answer, W's staleness
  *  (`isWorkingYearCostStale`, the one stale predicate), and the money picture's PRINTED year-0 bottom
  *  line ({@link workingYearLeftOverLive}). The order lives in the pure leaf, `leftOverShownState`. */
-export function workingYearLeftOverShownState(d: ScenarioDraft): LeftOverShownState {
+export function workingYearLeftOverShownState(typed: ScenarioDraft): LeftOverShownState {
+  const d = planForOne(typed)
   return leftOverShownState({
     answer: d.workingYearLeftOver,
     wStale: isWorkingYearCostStale(d),
@@ -2076,7 +2129,8 @@ export function workingYearLeftOverShownState(d: ScenarioDraft): LeftOverShownSt
  *  whole dollars: a left over is ≥ 0, a short year < 0), or `null` when there is no picture (`workingYearLedgerForRun` reads
  *  `'unknown'`: W absent or $0, a refused or unbuildable run). The figure the question shows and a
  *  "saved" reply stores (KTD8: the producer's printed figure, never the probe hook, never the raw cash). */
-export function workingYearLeftOverLive(d: ScenarioDraft): number | null {
+export function workingYearLeftOverLive(typed: ScenarioDraft): number | null {
+  const d = planForOne(typed)
   const ledger = workingYearLedgerForRun(d)
   return ledger === 'unknown' ? null : leftOverCapOf(ledger.year0)
 }
@@ -2086,7 +2140,8 @@ export function workingYearLeftOverLive(d: ScenarioDraft): number | null {
  *  `null` exactly where {@link workingYearLeftOverLive} is. The left-over question's check sentence states it
  *  beside the left over, and their sum: both rows of one ledger read, so that sum is the picture's own
  *  arithmetic (Σ in − Σ out is the bottom line exactly), never a figure the screen doesn't print. */
-export function workingYearLeftOverDepositsLive(d: ScenarioDraft): number | null {
+export function workingYearLeftOverDepositsLive(typed: ScenarioDraft): number | null {
+  const d = planForOne(typed)
   const ledger = workingYearLedgerForRun(d)
   return ledger === 'unknown' ? null : ledger.year0.goingOut.ownDeposits.dollars
 }
@@ -2169,7 +2224,8 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
 /** Does this draft's W ride into a date run? Present AND above $0 — the ONE carriage rule
  *  `buildDateInput` lands W by. `missingRequiredFacts` names W on the date route exactly where this is false, and
  *  the W drawer's money picture draws only where it is true, so neither re-derives it. */
-export function carriesWorkingYearCost(d: ScenarioDraft): boolean {
+export function carriesWorkingYearCost(typed: ScenarioDraft): boolean {
+  const d = planForOne(typed)
   return d.workingYearCost !== undefined && workingYearCostFigure(d.workingYearCost) > 0
 }
 
@@ -2182,7 +2238,8 @@ export function carriesWorkingYearCost(d: ScenarioDraft): boolean {
  *  run can be built, or the candidate build throws (the `workingYearTaxForRun` shape). It reads the
  *  input before build 2's left-over figure: W rides identically there, and a saved draft then pays no
  *  money-picture compose for a question about W. */
-export function workingYearCostForRun(d: ScenarioDraft): ExposureRead {
+export function workingYearCostForRun(typed: ScenarioDraft): ExposureRead {
+  const d = planForOne(typed)
   const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input !== null) {
     try {
@@ -2319,7 +2376,8 @@ const workingYearLedgerMemo = new WeakMap<ScenarioDraft, WorkingYearLedger | 'un
  *
  *  NAMES: the result TYPE `WorkingYearLedger` (`@shared/model`) and the producer FUNCTION
  *  `workingYearLedger` (`@engine/workingYearLedger`) differ only in their first letter's case. */
-export function workingYearLedgerForRun(d: ScenarioDraft): WorkingYearLedger | 'unknown' {
+export function workingYearLedgerForRun(typed: ScenarioDraft): WorkingYearLedger | 'unknown' {
+  const d = planForOne(typed)
   const memo = workingYearLedgerMemo.get(d)
   if (memo !== undefined) return memo
   const read = composeWorkingYearLedger(d)
@@ -2349,7 +2407,8 @@ const windowTopParamsMemo = new WeakMap<ScenarioDraft, SimulationParams | 'unkno
  *  The input before the left-over figure, never `buildDateInput`: the carriage reads the picture, so composing from the
  *  carried input would recurse without end; the figure rides the input, never the params, so nothing here misses it.
  *  A pure function of the draft (no clock: the draft carries `startCalendarYear`). */
-export function workingYearWindowTopParams(d: ScenarioDraft): SimulationParams | 'unknown' {
+export function workingYearWindowTopParams(typed: ScenarioDraft): SimulationParams | 'unknown' {
+  const d = planForOne(typed)
   const memo = windowTopParamsMemo.get(d)
   if (memo !== undefined) return memo
   const read = composeWindowTopParams(d)

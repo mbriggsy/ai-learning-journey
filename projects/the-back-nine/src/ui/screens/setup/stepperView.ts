@@ -176,7 +176,7 @@ export type SetupPage = { readonly kind: 'cards'; readonly view: CardsPageView }
 /** One 401(k) card per working person who owns no account yet: a door to a new account for them (the header). */
 function premadeAccounts(d: ScenarioDraft): readonly CardView[] {
   return ([0, 1] as const)
-    .filter((i) => d.people[i].workStatus === 'working' && !d.enteredAccounts.some((a) => a.ownerIndex === i))
+    .filter((i) => d.people[i]?.workStatus === 'working' && i !== d.passed?.personIndex && !d.enteredAccounts.some((a) => a.ownerIndex === i))
     .map((i) => {
       const name = slots.workbenchAccountOf(tablePerson(d, i, 0, 0).possessive, kindLabel('401k'))
       return {

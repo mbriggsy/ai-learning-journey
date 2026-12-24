@@ -161,7 +161,7 @@ describe('where the pay check’s two questions sit (KTD17; the stepper places t
     expect(expenses.view.cards.find((c) => c.id === 'working-cost')?.target).toEqual({ kind: 'working-cost', costOnly: true })
     expect(goals.view.cards.at(-1)).toMatchObject({ id: 'money-picture', target: { kind: 'working-cost' } })
     // Every worker flipped to retired (and the seed's own retired household): both questions leave.
-    const allRetired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58 }, d.people[1]] }
+    const allRetired: ScenarioDraft = { ...d, people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58 }, d.people[1]!] }
     for (const [name, r] of [['flipped', allRetired], ['retired', DEV_SEEDS.retired]] as const) {
       expect(intakeStepIds(r), name).not.toContain('working-cost')
       expect(intakeStepIds(r), name).not.toContain('working-ledger')
@@ -331,7 +331,7 @@ describe('the W question — what they spend now and their health premiums, adde
     const d: ScenarioDraft = { ...dateNoW(), health }
     const with_ = (a: Partial<ScenarioDraft['people'][number]>, b: Partial<ScenarioDraft['people'][number]>): ScenarioDraft => ({
       ...d,
-      people: [{ ...d.people[0], ...a }, { ...d.people[1], ...b }],
+      people: [{ ...d.people[0], ...a }, { ...d.people[1]!, ...b }],
     })
     openW(with_({ workStatus: 'working', currentAge: 55 }, { workStatus: 'working', currentAge: 54 }))
     expect(premiumHelp()).toEqual([copy.workingCostPremiumsHelp])
@@ -350,7 +350,7 @@ describe('the W question — what they spend now and their health premiums, adde
     openW(premium(0))
     expect(premiumHelp().join(' ')).not.toContain(copy.profileHealthName)
     cleanup()
-    openW(premium(900, { ...base, people: [{ ...base.people[0], currentAge: 66 }, { ...base.people[1], currentAge: 67 }] }))
+    openW(premium(900, { ...base, people: [{ ...base.people[0], currentAge: 66 }, { ...base.people[1]!, currentAge: 67 }] }))
     expect(premiumHelp().join(' ')).not.toContain(copy.profileHealthName)
   })
 

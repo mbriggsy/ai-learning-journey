@@ -503,7 +503,7 @@ export function workingYearTaxReachOfRun(params: SimulationParams): WorkingYearT
         ...(l.ownerBornFirstHalf !== undefined ? { ownerBornFirstHalf: l.ownerBornFirstHalf } : {}),
         ownerDeathYear: l.ownerDeathYear,
         ...(l.ownerDiedBeforeApril1 !== undefined ? { ownerDiedBeforeApril1: l.ownerDiedBeforeApril1 } : {}),
-        heirBirthYear: overlayBirthYears[l.heirIndex]!,
+        heirBirthYear: l.heirBirthYear ?? overlayBirthYears[l.heirIndex]!,
       }) - start,
     heir: l.heirIndex,
     leavesAtDeath: l.leftTo === 'someone-else',

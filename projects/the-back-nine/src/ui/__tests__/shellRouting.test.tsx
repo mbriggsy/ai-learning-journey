@@ -239,7 +239,7 @@ describe('the shell’s history', () => {
     render(<IntakeApp seed="retired" />)
     await snapshotHeading()
     act(() =>
-      appModel.update((d) => ({ ...d, people: [{ ...d.people[0], workStatus: 'working', retirementAge: undefined, earnedIncomeReal: 90_000 }, d.people[1]] })),
+      appModel.update((d) => ({ ...d, people: [{ ...d.people[0], workStatus: 'working', retirementAge: undefined, earnedIncomeReal: 90_000 }, d.people[1]!] })),
     )
     expect(missingRequiredFacts(appModel.getSnapshot().draft).length, '[test setup] the plan owes a fact').toBeGreaterThan(0)
     expect(saveState()).toBe('first')
@@ -293,7 +293,7 @@ describe('the shell’s history', () => {
     act(() =>
       appModel.update((d) => ({
         ...d,
-        people: [{ ...d.people[0], currentAge: 62 }, d.people[1]],
+        people: [{ ...d.people[0], currentAge: 62 }, d.people[1]!],
         health: { ...d.health, enrolledPremiumMonthlyToday: 900, slcspMonthlyToday: 1_000 },
       })),
     )

@@ -39,7 +39,7 @@ export interface NewPlanDrawerProps {
 export function NewPlanDrawer({ model, open, onStart, onCancel, onClosed, finalFocus }: NewPlanDrawerProps) {
   const [seed] = useState<NamesForm>(() => {
     const d = model.getSnapshot().draft
-    return { you: d.people[0].name, spouse: d.people[1].name }
+    return { you: d.people[0].name, spouse: d.people[1]?.name }
   })
   const buffer = useDrawerBuffer(seed, open)
   const { form, patch } = buffer

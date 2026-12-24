@@ -895,7 +895,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
   // guidelines (91 FR 1797: $15,960 + $5,680 for the second person), $21,640 for two. The help ends at 250 % of it, $54,100; a
   // 2026 plan reads that same figure one price rise lower, $54,100 ÷ 1.0241 = $52,826.87.
   /** The same household a year on: the same ages, balances and Roth plan, built in 2027. */
-  const builtIn2027 = (d: ScenarioDraft): ScenarioDraft => ({ ...d, startCalendarYear: 2027, people: [{ ...d.people[0], birthYear: d.people[0].birthYear! + 1 }, { ...d.people[1], birthYear: d.people[1].birthYear! + 1 }] })
+  const builtIn2027 = (d: ScenarioDraft): ScenarioDraft => ({ ...d, startCalendarYear: 2027, people: [{ ...d.people[0], birthYear: d.people[0].birthYear! + 1 }, { ...d.people[1]!, birthYear: d.people[1]!.birthYear! + 1 }] })
 
   it('a plan built in 2027 reads the copay line at 2027’s printed $54,100: $53,500 keeps the clause there, and drops it in the 2027 of a plan built in 2026', () => {
     const [steady, rough] = futures(noConversion(builtIn2027(healthnc)))

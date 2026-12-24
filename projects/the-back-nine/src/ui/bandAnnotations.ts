@@ -105,7 +105,9 @@ type AnswerAndDraft = Pick<MemoryModelSnapshot, 'answer' | 'draft'>
 
 /** Is the answer still the one from before the plan moved to a later year (the few seconds until the moved plan's first)? */
 export const answerBeforeMove = ({ answer, draft }: AnswerAndDraft): boolean =>
-  (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < draft.startCalendarYear
+  (answer.kind === 'headline' || answer.kind === 'date') &&
+  // The plan moved to a later year, or one of the two has passed (or that was undone), and the answer is still the old plan's.
+  (answer.draft.startCalendarYear < draft.startCalendarYear || answer.draft.people.length !== draft.people.length)
 
 /** THE CLOCK AN ANSWER'S YEARS ARE COUNTED ON: the first year of the plan it was worked out for, never the draft's. The
  *  two differ for the few seconds after the plan moves to a later year, and counted from the draft's the old answer read

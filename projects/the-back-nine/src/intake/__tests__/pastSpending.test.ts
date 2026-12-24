@@ -17,7 +17,7 @@ const plan = (budget: readonly BudgetLineItem[], categories: readonly PastCatego
 /** A couple with one of them still working, and these lines under Expenses while you work. */
 const working = (d: ScenarioDraft, labels: readonly string[]): ScenarioDraft => ({
   ...d,
-  people: [{ ...d.people[0], workStatus: 'working' }, d.people[1]],
+  people: [{ ...d.people[0], workStatus: 'working' }, d.people[1]!],
   workingYearCost: {
     kind: 'entered',
     stateTaxReading: 'none',
@@ -54,7 +54,7 @@ describe('the list comes from his own lines', () => {
 
   it('a couple who both stopped: the old working lines are gone from the list', () => {
     const d = working(plan([line('a', 'Food')]), ['Commuting'])
-    expect(list({ ...d, people: [{ ...d.people[0], workStatus: 'retired' }, { ...d.people[1], workStatus: 'retired' }] })).toEqual(['line:Food', `medical:${MEDICAL}`])
+    expect(list({ ...d, people: [{ ...d.people[0], workStatus: 'retired' }, { ...d.people[1]!, workStatus: 'retired' }] })).toEqual(['line:Food', `medical:${MEDICAL}`])
   })
 
   it('a renamed line keeps its past; a deleted one keeps its name and its past; a copied one is found again by name', () => {

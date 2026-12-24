@@ -55,6 +55,7 @@
  * dev seed can separate the two. That fixture is not redundant — it is the only thing standing
  * between this seam and the coincidence.
  */
+import { planForOne } from '@intake/planForOne'
 import type { ScenarioDraft } from '@store/memoryModel'
 import {
   blendTableReadForRun,
@@ -168,7 +169,8 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * state, and `'unknown'` would not say WHICH profile to compare), so an unbuildable draft leaves
  * it silent rather than aggregated: a priced state's rate change at such an unlock is never told.
  */
-export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
+export function exposureForDraft(typed: ScenarioDraft): StalenessExposure {
+  const d = planForOne(typed)
   if (missingRequiredFacts(d).length > 0) {
     return {
       overlayBuilt: 'unknown',

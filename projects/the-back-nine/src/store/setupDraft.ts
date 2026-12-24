@@ -17,6 +17,7 @@
  */
 import { depositStepIn, depositsAsOfYear } from '@shared/depositSteps'
 import { CURRENT_SCHEMA_VERSION, rothPlanOf, rothStretches, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
+import { livingOf } from '@shared/passed'
 import { climbSetupDraft } from '@shared/scenarioCodec'
 import { freshStableId, withMissingIds } from '@shared/stableIds'
 import { clearSetupRecord, readSetupRecord, serializeVaultWrite, writeSetupRecord, type VaultDb } from './db'
@@ -63,9 +64,9 @@ export function decodeSetupRecord(raw: unknown): Exclude<SetupProbe, { kind: 'no
   return { kind: 'kept', kept: { draft: withMissingIds(d as unknown as ScenarioDraft), step: raw.step, completed: raw.completed === true } }
 }
 
-/** Whether a budget line's years count from the plan's first year: only where both are retired. While anyone works they
- *  count from the last stop, and a move of the first year leaves them alone. */
-const linesCountFromFirstYear = (draft: Pick<ScenarioDraft, 'people'>): boolean => draft.people.every((p) => p.workStatus === 'retired')
+/** Whether a budget line's years count from the plan's first year: only where everyone living is retired. While
+ *  anyone works they count from the last stop, and a move of the first year leaves them alone. */
+const linesCountFromFirstYear = (draft: Pick<ScenarioDraft, 'people' | 'passed'>): boolean => livingOf<PersonDraft>(draft).every((p) => p.workStatus === 'retired')
 
 /** A line's next year still to come, `gap` years on, counted from the OLD first year. A repeating line keeps its own
  *  years: the next one due, never every year from now. */
@@ -89,7 +90,7 @@ const depositTryPassed = (l: WhatIfLeverV6, accounts: ScenarioDraft['enteredAcco
 /** The accounts whose dated deposit change a move to `year` makes today's deposit (`depositsAsOfYear`): whoever moves the plan
  *  says so. */
 export const depositChangesReachedBy = (draft: ScenarioDraft, year: number): ScenarioDraft['enteredAccounts'] =>
-  year <= draft.startCalendarYear ? [] : draft.enteredAccounts.filter((a) => depositStepIn(a, year) !== undefined && draft.people[a.ownerIndex]?.workStatus === 'working')
+  year <= draft.startCalendarYear ? [] : draft.enteredAccounts.filter((a) => depositStepIn(a, year) !== undefined && a.ownerIndex !== draft.passed?.personIndex && draft.people[a.ownerIndex]?.workStatus === 'working')
 
 /** The kept what-ifs a move to `year` takes a deposit change out of ({@link leversAsOfYear}), by name: whoever moves the plan
  *  says so. */
@@ -119,7 +120,7 @@ const lineOn = <L extends BudgetLineItem>(l: L, gap: number): L => {
 /** A what-if's levers as the plan moves from `from`'s first year to `year`: the one rule for the kept what-ifs on the plan
  *  ({@link asOfYear}) and for the one open in the tray (`useWhatIf.ts`), so the two can't differ. The SAME list where the
  *  first year does not rise. `from` is the plan BEFORE the move, its accounts' dated deposit changes not yet taken off. */
-export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<ScenarioDraft, 'startCalendarYear' | 'people' | 'enteredAccounts'>, year: number): readonly WhatIfLeverV6[] {
+export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<ScenarioDraft, 'startCalendarYear' | 'people' | 'passed' | 'enteredAccounts'>, year: number): readonly WhatIfLeverV6[] {
   const gap = year - from.startCalendarYear
   if (gap <= 0) return levers
   const retired = linesCountFromFirstYear(from)
@@ -182,19 +183,37 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   if (gap <= 0) return draft
   const aged = (p: PersonDraft): PersonDraft => (p.birthYear === undefined ? p : { ...p, currentAge: year - p.birthYear })
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
+  // The couple's figures a card saved for one replaced (schema version 49) move as they would have on the plan.
+  const since = draft.passed?.savedSince
+  const heldLines = since?.retirement?.budget
+  const heldPrices = since?.health
+  const heldTyped = heldPrices !== undefined && heldPrices.marketplaceQuoteYear === undefined && (heldPrices.enrolledPremiumMonthlyToday !== undefined || heldPrices.slcspMonthlyToday !== undefined || heldPrices.preMedicareCoverByPerson?.some((c) => c.premiumMonthlyToday !== undefined) === true)
+  const passed =
+    draft.passed === undefined || since === undefined
+      ? draft.passed
+      : {
+          ...draft.passed,
+          savedSince: {
+            ...since,
+            ...(heldLines !== undefined && draft.people.every((p) => p.workStatus === 'retired') ? { retirement: { ...since.retirement, budget: heldLines.map((l) => lineOn(l, gap)) } } : {}),
+            ...(heldTyped ? { health: { ...heldPrices, marketplaceQuoteYear: draft.startCalendarYear } } : {}),
+          },
+        }
   const converts = rothConversion === undefined ? undefined : rothPlanOn(rothConversion, gap)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
   const typedPrice =
     health.enrolledPremiumMonthlyToday !== undefined ||
     health.slcspMonthlyToday !== undefined ||
     health.preMedicareCoverByPerson?.some((c) => c.premiumMonthlyToday !== undefined) === true
-  const people = [aged(draft.people[0]), aged(draft.people[1])] as const
-  const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
+  // A setup and a saved plan always hold both people; a plan for one is a run's alone and never moves.
+  const people = draft.people.map((p: PersonDraft) => aged(p)) as unknown as ScenarioDraft['people']
+  const lookBackAsked = livingOf<PersonDraft>({ ...draft, people }).some((p) => p.currentAge !== undefined && p.currentAge >= 64)
   const lastYears = gap === 1 && lookBackAsked ? lookBack?.[1] : undefined
   return {
     ...rest,
     startCalendarYear: year,
-    people: [people[0], people[1]],
+    people,
+    ...(passed !== undefined ? { passed } : {}),
     ...(draft.enteredAccounts.some((a) => depositStepIn(a, year) !== undefined) ? { enteredAccounts: draft.enteredAccounts.map((a) => depositsAsOfYear(a, year)) } : {}),
     health: {
       ...health,

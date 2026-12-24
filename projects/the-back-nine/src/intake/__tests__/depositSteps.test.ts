@@ -85,7 +85,7 @@ describe('what goes in, by year', () => {
   })
 
   it('the match over the yearly cap is cut to what the change’s own deposit leaves: 75,000 ÷ 1.0241 less 20,000', () => {
-    const young: ScenarioDraft = { ...PLAN, people: [{ ...PLAN.people[0], birthYear: 1980, currentAge: 46 }, PLAN.people[1]] }
+    const young: ScenarioDraft = { ...PLAN, people: [{ ...PLAN.people[0], birthYear: 1980, currentAge: 46 }, PLAN.people[1]!] }
     const match = alexStreams(stepped([{ fromYear: 2028, annualContribution: 20_000, employerMatchAnnual: 60_000 }], young)).employerMatch!
     expect(match[1]).toBe(8_000)
     expect(match[2]).toBeCloseTo(75_000 / K - 20_000, 6)
@@ -95,7 +95,7 @@ describe('what goes in, by year', () => {
 describe('the legal limit, in the change’s own year', () => {
   const born = (birthYear: number, steps: readonly DepositStep[], kind: EnteredAccount['kind'] = '401k', today = 0): ScenarioDraft => ({
     ...PLAN,
-    people: [{ ...PLAN.people[0], birthYear, currentAge: 2026 - birthYear }, PLAN.people[1]],
+    people: [{ ...PLAN.people[0], birthYear, currentAge: 2026 - birthYear }, PLAN.people[1]!],
     enteredAccounts: [{ id: 'a', ownerIndex: 0, kind, ticker: 'VTI', valueToday: 1, annualContribution: today, depositSteps: steps }],
   })
   const field = 'enteredAccounts.0.depositSteps.0.annualContribution'
@@ -134,7 +134,7 @@ describe('the legal limit, in the change’s own year', () => {
     expect(limitsOver(born(1970, big, 'brokerage'))).toEqual([])
     expect(limitsOver(born(1970, big))).toEqual([])
     const stopped = born(1970, [{ fromYear: 2028, annualContribution: 900_000 }])
-    expect(limitsOver({ ...stopped, people: [{ ...stopped.people[0], workStatus: 'retired', retirementAge: 56 }, stopped.people[1]] })).toEqual([])
+    expect(limitsOver({ ...stopped, people: [{ ...stopped.people[0], workStatus: 'retired', retirementAge: 56 }, stopped.people[1]!] })).toEqual([])
   })
 })
 
@@ -154,7 +154,7 @@ describe('the money picture', () => {
    *  no income tax: 36,000 − 2,754 payroll − 6,000 − 25,000 = 2,246 left over, every year. */
   const small: ScenarioDraft = {
     ...PLAN,
-    people: [{ ...PLAN.people[0], earnedIncomeReal: 36_000, socialSecurityClaimAge: 70 }, { ...PLAN.people[1], socialSecurityClaimAge: 70 }],
+    people: [{ ...PLAN.people[0], earnedIncomeReal: 36_000, socialSecurityClaimAge: 70 }, { ...PLAN.people[1]!, socialSecurityClaimAge: 70 }],
     enteredAccounts: [{ ...PLAN_401K, annualContribution: 6_000, employerMatchAnnual: 0 }, { id: 'b', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 50_000, basis: 50_000 }],
     annualSpendingReal: 25_000,
     workingYearCost: { kind: 'entered', amountReal: 25_000, amountUnit: 'year' } as unknown as NonNullable<ScenarioDraft['workingYearCost']>,
@@ -192,7 +192,7 @@ describe('the money picture', () => {
   })
 
   it('a change is never told as a catch-up limit that ends, a rise typed at the limit in the year someone turns 64 included', () => {
-    const at64: ScenarioDraft = { ...PLAN, people: [{ ...PLAN.people[0], birthYear: 1965, currentAge: 61 }, PLAN.people[1]] }
+    const at64: ScenarioDraft = { ...PLAN, people: [{ ...PLAN.people[0], birthYear: 1965, currentAge: 61 }, PLAN.people[1]!] }
     const rise = stepped([{ fromYear: 2029, annualContribution: 33_200, employerMatchAnnual: 8_000 }], at64)
     expect(limitsOver(rise)).toEqual([])
     expect(workingYearDraftEvents(rise, 5)).toEqual([{ yearsIn: 3, code: 'depositsUp', person: 0 }])

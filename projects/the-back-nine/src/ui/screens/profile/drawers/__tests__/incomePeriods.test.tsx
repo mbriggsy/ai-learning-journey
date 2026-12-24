@@ -57,7 +57,7 @@ describe('pay', () => {
 
 describe('a move in work status', () => {
   it('takes how the pay and the interest were shown with the figures it clears', () => {
-    const shown: ScenarioDraft = { ...dip, people: [{ ...dip.people[0], payPeriod: 'month', workInvestPeriod: 'month' }, dip.people[1]] }
+    const shown: ScenarioDraft = { ...dip, people: [{ ...dip.people[0], payPeriod: 'month', workInvestPeriod: 'month' }, dip.people[1]!] }
     const seed = personFormFrom(shown, 0)
     const retired = buildPerson(shown, 0, seed, { ...seed, workStatus: 'retired', retirementAge: 60 })
     expect(retired.ok).toBe(true)
@@ -97,13 +97,13 @@ describe('outside interest', () => {
     save(dialog)
     const draft = model.getSnapshot().draft
     expect(draft.health.workingYearInvestmentByPerson?.[1]).toBe(600)
-    expect(draft.people[1].workInvestPeriod).toBe('month')
+    expect(draft.people[1]!.workInvestPeriod).toBe('month')
     cleanup()
     const again = open(draft, { kind: 'work-invest', index: 1 })
     pick(again.dialog, copy.profileNo)
     save(again.dialog)
     expect(again.model.getSnapshot().draft.health.workingYearInvestmentByPerson?.[1]).toBe(0)
-    expect(again.model.getSnapshot().draft.people[1]).not.toHaveProperty('workInvestPeriod')
+    expect(again.model.getSnapshot().draft.people[1]!).not.toHaveProperty('workInvestPeriod')
   })
 })
 

@@ -20,7 +20,10 @@ import { MONTH_ITEMS } from './loanFields'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { canMarkPassed } from './passedFields'
+import { PassedSection } from './PassedSection'
 import { ProfileDrawer } from './ProfileDrawer'
+import { useSetupPeriod } from './setupPeriod'
 import { useDrawerEdit } from './useDrawerBuffer'
 
 const SEX_ITEMS = [
@@ -45,6 +48,8 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
   const [initial] = useState(() => (checkAtOpen === true ? openCheck(model.getSnapshot().draft, ownPersonField(index)) : undefined))
   const edit = useDrawerEdit<PersonForm, PersonField>(seed, open, initial)
   const { form, check, set } = edit
+  const setup = useSetupPeriod()
+  const opened = model.getSnapshot().draft
   // The birth year as typed, before its box commits (milestone 3's review, round 3): the box commits on blur, and a
   // pointer's press on Save blurs it in that same press, so a notice drawn from the committed year alone rendered under
   // the pressed button and closed with the drawer, never read. Drawn from the text as typed (once it is four digits),
@@ -60,7 +65,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read()), ownPersonField(index))
+        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read(), new Date().getFullYear()), ownPersonField(index))
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}
@@ -148,6 +153,18 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           </Fact>
         ) : null}
       </DrawerFields>
+      {/* First-run setup is for a couple: the line waits for the plan. */}
+      {setup === null && canMarkPassed(opened, index) ? (
+        <PassedSection
+          draft={opened}
+          index={index}
+          form={form.passed}
+          marked={seed.passed !== undefined}
+          readOnly={readOnly}
+          errors={check.fields}
+          onChange={(field, passed) => set(field, { passed })}
+        />
+      ) : null}
     </ProfileDrawer>
   )
 }

@@ -8,7 +8,7 @@
  * no row in Settings and nobody would notice until a cold read. This registry
  * makes the omission a BUILD ERROR instead:
  *
- *  - {@link DRAFT_DISPOSITIONS} is a `Record<keyof ScenarioDraft, AssumptionDisposition>`
+ *  - {@link DRAFT_DISPOSITIONS} is a `Record<Exclude<keyof ScenarioDraft, 'forOne'>, AssumptionDisposition>`
  *    (the ScenarioDraft⟷CurrentScenario tie precedent — memoryModel.ts's `_DraftKeysAreV3Keys` /
  *    `_V3KeysAreDraftKeys` / `_draftShapeTied` block, cited by NAME because the old `:133-155`
  *    line cite had drifted onto unrelated prose): a future draft
@@ -112,7 +112,7 @@ export type AssumptionDisposition =
  * work — both are plain object types — and are cheap. They are not shipped here because that
  * is a scope decision to be argued, not a comment to be written.
  */
-export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDisposition> = {
+export const DRAFT_DISPOSITIONS: Record<Exclude<keyof ScenarioDraft, 'forOne'>, AssumptionDisposition> = {
   people: { kind: 'profile', why: 'Names, birth years, work, stop ages, pay and Social Security: Profile → Family and Income.' },
   enteredAccounts: { kind: 'profile', why: 'The accounts, their balances, deposits and mix: Profile → Net Worth and Savings.' },
   incomeStreams: { kind: 'profile', why: 'Pensions and other income: Profile → Income.' },
@@ -136,6 +136,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   socialSecurityCutPct: { kind: 'setting', seats: ['social-security-cut'] },
   // His own growth and inflation, in the drawer the market row opens.
   ownRates: { kind: 'setting', seats: ['market'] },
+  passed: { kind: 'profile', why: 'Which of the two has passed, and what that answers: Profile → Family.' },
   homeKept: { kind: 'profile', why: 'What a home the plan does not sell is worth, which no run reads: Profile → Net Worth.' },
   heirs: { kind: 'profile', why: 'Who gets what is left, and each one’s share, which no run reads: Profile → Family.' },
   pastSpending: { kind: 'internal', why: 'What past months cost, typed on Dashboard → Past Spending, a page and not a setting; no run reads it.' },

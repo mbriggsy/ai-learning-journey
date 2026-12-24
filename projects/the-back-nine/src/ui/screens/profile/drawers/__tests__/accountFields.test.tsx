@@ -55,7 +55,7 @@ const date = DEV_SEEDS.date // Alex 58 working (a 401(k) with a match), Sam 60 r
 /** Alex at 61 (the 60–63 super catch-up band), still working, with no accounts yet: every ceiling is this one account's. */
 const at61: ScenarioDraft = {
   ...date,
-  people: [{ ...date.people[0], currentAge: 61, birthYear: 1965 }, date.people[1]],
+  people: [{ ...date.people[0], currentAge: 61, birthYear: 1965 }, date.people[1]!],
   enteredAccounts: [],
 }
 
@@ -134,7 +134,7 @@ describe('the kind and the owner decide which facts an account can carry', () =>
 
   // Milestone 3's review, X9: "stopped working" only for a person marked retired.
   it('an owner whose work status is blank: no deposit box, and a line saying it is still needed on Family, never "stopped working"', () => {
-    const { workStatus: _w, ...sam } = at61.people[1]
+    const { workStatus: _w, ...sam } = at61.people[1]!
     renderDrawer({ kind: 'new-account', accountKind: '401k', ownerIndex: 1 }, { ...at61, people: [at61.people[0], sam] })
     const d = screen.getByRole('dialog')
     expect(within(d).queryByLabelText(copy.accountContributionLabel)).toBeNull()
@@ -788,7 +788,7 @@ describe('an account on Savings asks what goes in; its balance waits for Net Wor
     }
     expect(helpOf(renderDrawer({ kind: 'new-account', accountKind: 'roth-ira', ownerIndex: 0 }, at61).dialog)).toBeNull()
     cleanup()
-    const retired: ScenarioDraft = { ...at61, people: [{ ...at61.people[0], workStatus: 'retired' }, at61.people[1]] }
+    const retired: ScenarioDraft = { ...at61, people: [{ ...at61.people[0], workStatus: 'retired' }, at61.people[1]!] }
     expect(helpOf(renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, retired).dialog)).toBeNull()
   })
 

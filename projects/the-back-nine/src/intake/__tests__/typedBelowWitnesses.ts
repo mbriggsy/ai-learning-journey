@@ -182,7 +182,7 @@ export const SURVIVOR_GATE_WITNESSES = {
   youngerNonWorker: ((): ScenarioDraft => {
     const s = aWithSamAt(55)
     const [alex, sam] = s.people
-    return { ...s, people: [{ ...alex, currentAge: 62, birthYear: s.startCalendarYear! - 62 }, sam] }
+    return { ...s, people: [{ ...alex, currentAge: 62, birthYear: s.startCalendarYear! - 62 }, sam!] }
   })(),
   /** Both working, Alex 58 and Sam 60: either death leaves a living worker, so the gate loops over ordered pairs. */
   bothWorking: ((): ScenarioDraft => {

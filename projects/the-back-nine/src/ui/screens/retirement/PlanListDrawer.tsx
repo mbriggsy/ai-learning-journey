@@ -175,6 +175,12 @@ export function PlanListDrawer(props: PlanListDrawerProps) {
                     // The name keeps its room (at least 12rem, or the whole row on a narrow phone): the actions drop to a
                     // line of their own when the row can't hold both, never the name squeezed to a letter a line.
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                      {row.notRun !== undefined ? (
+                        <p className="min-w-[min(100%,12rem)] flex-1 py-2 text-body break-words text-stone-900" data-kept-not-run="">
+                          <span data-kept-label="">{row.name}</span>
+                          <span className="block text-label text-stone-600">{row.notRun}</span>
+                        </p>
+                      ) : (
                       <button
                         type="button"
                         className="min-w-[min(100%,12rem)] flex-1 cursor-pointer py-2 text-left text-body break-words text-stone-900 underline-offset-4 hover:underline"
@@ -189,6 +195,7 @@ export function PlanListDrawer(props: PlanListDrawerProps) {
                           </span>
                         ) : null}
                       </button>
+                      )}
                       {view.canWrite ? (
                         <div className="flex shrink-0 items-center gap-1" role="group" aria-label={slots.planListRowActions(row.name)} data-row-actions="">
                           <Button variant="quiet" size="sm" icon={<Copy size={16} strokeWidth={1.5} aria-hidden="true" />} onClick={() => onCopy(row.id)}>

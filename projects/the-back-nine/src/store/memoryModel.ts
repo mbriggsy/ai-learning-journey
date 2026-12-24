@@ -76,6 +76,7 @@ import type {
   TickerClassification,
 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
+import type { ForOne } from '@shared/passed'
 import type { DateSearchInput } from '@engine/dateSearch'
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { fromWire, dateSearchFromWire, solveFromWire } from '@engine/engineWire'
@@ -240,6 +241,8 @@ export interface ScenarioDraft
       // His own growth and inflation rates (schema version 48; ABSENT = B9's own, never filled in by B9). A USER FACT carried
       // via `...draft` at Save.
       | 'ownRates'
+      // One of the two has passed (schema version 49; ABSENT = both are living). A USER FACT carried via `...draft` at Save.
+      | 'passed'
       // The accounts he deleted, kept for Balance Sheet's History, and his notes on the plan (schema version 32; ABSENT =
       // none). Carried via `...draft` at Save, never seeded, never held empty, and read by no params builder.
       | 'deletedAccounts'
@@ -283,18 +286,24 @@ export interface ScenarioDraft
       | 'taxVintage'
       | 'appDefaultVersion'
     > {
-  readonly people: readonly [PersonDraft, PersonDraft]
+  readonly people: readonly [PersonDraft, PersonDraft] | readonly [PersonDraft]
   readonly enteredAccounts: readonly EnteredAccount[]
   readonly incomeStreams: readonly IncomeStream[]
   readonly tickerClassifications: Readonly<Record<string, TickerClassification>>
   readonly health: HealthDraft
+  /** RUN-ONLY, never saved: on the plan for the one left of a couple ({@link ForOne}), which `src/intake/planForOne.ts` alone
+   *  makes from the stored plan of two. `people` is one person exactly where this is present. */
+  readonly forOne?: ForOne
 }
 
+/** The stored plan: always both people, whoever is living. */
+export type PairDraft = Omit<ScenarioDraft, 'people'> & { readonly people: readonly [PersonDraft, PersonDraft] }
+
 // Compile-time: a completed draft's field set IS the v3 field set — no parallel
-// shape can drift in (the single-shape tie). ONE named exception: the draft has
+// shape can drift in (the single-shape tie). TWO named exceptions: the draft has
 // no `schemaVersion` — it is prepended at U8's encrypt/Save step (contract #1e),
-// never carried mid-entry.
-type _DraftKeysAreV3Keys = keyof ScenarioDraft extends keyof CurrentScenario ? true : never
+// never carried mid-entry — and `forOne` rides a run's own plan alone, which `scenarioFromDraft` never encodes.
+type _DraftKeysAreV3Keys = Exclude<keyof ScenarioDraft, 'forOne'> extends keyof CurrentScenario ? true : never
 type _V3KeysAreDraftKeys = keyof CurrentScenario extends keyof ScenarioDraft | 'schemaVersion'
   ? true
   : never
@@ -513,6 +522,9 @@ export function winnerDatesOf(s: Pick<MemoryModelSnapshot, 'answer' | 'refigurin
 // ---------------------------------------------------------------------------
 
 export interface ParamsBuilders {
+  /** The plan a run reads: the stored one, or, where one of the two has passed, the plan for the one left. Injected, because
+   *  the store may not import intake. ABSENT: every draft is its own plan. */
+  readonly planOf?: (draft: ScenarioDraft) => ScenarioDraft
   readonly buildSpineParams: (draft: ScenarioDraft) => SimulationParams | null
   readonly buildDateInput: (draft: ScenarioDraft) => DateSearchInput | null
   /** U15 §S5 — build the on-demand solve request from the draft (the enumerated roster + the
@@ -730,16 +742,19 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     }
   }
 
+  /** The plan every run reads ({@link ParamsBuilders.planOf}). `draft` itself is what is saved and edited. */
+  const plan = (): ScenarioDraft => deps.builders.planOf?.(draft) ?? draft
+
   /** This plan's held final date: judges a solve already made, while a new date may be in the works. Undefined with
    *  none held, or with everyone retired. */
   const heldDate = (): DatesOutcome | undefined =>
-    settledDate !== null && settledDate.seed === draft.seed && draft.people.some((p) => p.workStatus === 'working') ? settledDate.outcome : undefined
+    settledDate !== null && settledDate.seed === draft.seed && plan().people.some((p) => p.workStatus === 'working') ? settledDate.outcome : undefined
 
   /** The held date only where it was figured on the draft's inputs as they stand now: what a NEW solve may run on. */
   const currentDate = (): DatesOutcome | undefined => {
     const held = heldDate()
     if (held === undefined) return undefined
-    const input = deps.builders.buildDateInput(draft)
+    const input = deps.builders.buildDateInput(plan())
     return input !== null && runKey('date', input) === settledDate!.inputKey ? held : undefined
   }
 
@@ -818,7 +833,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     if (planDates === undefined || answer.kind !== 'date' || answer.tier !== 'final' || refiguring) return undefined
     const planKey = answer.inputKey
     if (solveAnswer.winnerDates?.planKey === planKey) return undefined
-    const input = build(draft, solveAnswer.payload.winner)
+    const input = build(plan(), solveAnswer.payload.winner)
     if (input === null) {
       solveAnswer = { ...solveAnswer, winnerDates: { planKey, state: 'failed' } }
       return undefined
@@ -970,7 +985,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   const currentDraftFingerprint = (goal?: RecommendationGoal): SolverRunFingerprint | null => {
     const build = deps.builders.buildSolveDispatch
     if (build === undefined) return null
-    const request = build(goal === undefined ? draft : { ...draft, chosenGoal: goal }, heldDate())
+    const request = build(goal === undefined ? plan() : { ...plan(), chosenGoal: goal }, heldDate())
     return typeof request === 'string' ? null : fingerprintOf(request)
   }
 
@@ -1013,7 +1028,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     // Mirror dispatchSolve's own precedence: a cleared goal is the goal-unset gap (the invite
     // + picker steer — invitable), never a builder reason for a question the builder doesn't own.
     const fresh: SolveRequest | SolvePreconditionGap =
-      draft.chosenGoal === undefined ? 'goal-unset' : build(draft, currentDate())
+      draft.chosenGoal === undefined ? 'goal-unset' : build(plan(), currentDate())
     if (typeof fresh !== 'string') solveAnswer = { kind: 'idle' }
     else if (fresh !== solveAnswer.gap) solveAnswer = { kind: 'blocked', gap: fresh, label: fresh }
   }
@@ -1081,8 +1096,9 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     },
 
     async recompute(tier: DateSearchTier = 'provisional'): Promise<boolean> {
-      const anyWorking = draft.people.some((p) => p.workStatus === 'working')
-      const allStatusesAnswered = draft.people.every((p) => p.workStatus !== undefined)
+      const runs = plan()
+      const anyWorking = runs.people.some((p) => p.workStatus === 'working')
+      const allStatusesAnswered = runs.people.every((p) => p.workStatus !== undefined)
       // Work-status is THE router: unanswered, nothing is built and nothing runs, and the answer is
       // `inputs-incomplete` like any other owed fact (2026-12-19: setup's Complete now opens the plan
       // past a blank one, and `idle` there read as an answer on its way for good).
@@ -1105,8 +1121,8 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // out…" for good beside "Still needed". `inputs-incomplete` is the store
       // recording the intake authority's verdict (the header), whenever it is
       // asked.
-      const input = allStatusesAnswered && anyWorking ? deps.builders.buildDateInput(draft) : null
-      const params = allStatusesAnswered && !anyWorking ? deps.builders.buildSpineParams(draft) : null
+      const input = allStatusesAnswered && anyWorking ? deps.builders.buildDateInput(runs) : null
+      const params = allStatusesAnswered && !anyWorking ? deps.builders.buildSpineParams(runs) : null
       if (anyWorking ? input === null : params === null) {
         const epoch = ++dispatchedEpoch
         // The demotion is the newest dispatch, settled at once and keyless (KTD4), so an older run
@@ -1120,7 +1136,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // W9-R7 — the run's identity, from the BUILT input and before any await (KTD2; insight 030: a
       // value read across an await is a stale view). `builtFrom` is the draft these builders saw,
       // captured before `ensureSeed` swaps the draft object on a first run (KTD1).
-      const builtFrom = draft
+      const builtFrom = runs
       const key = anyWorking ? runKey('date', input!) : runKey('spine', params!)
 
       // THE SAME-INPUT SETTLE (KTD3): the built input is the shown answer's own and the tier is no
@@ -1268,7 +1284,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // With someone still working, the date it stops at must be final AND figured on these very inputs; a held date
       // an edit has moved past is withheld, and the builder refuses without one.
       const dateOutcome = currentDate()
-      const request = build(draft, dateOutcome)
+      const request = build(plan(), dateOutcome)
       if (typeof request === 'string') {
         // Epoch-gated for the same reason as goal-unset above: mint + commit so a stale in-flight
         // resolve is discarded rather than rendered over this blocked state.

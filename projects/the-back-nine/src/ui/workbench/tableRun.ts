@@ -495,14 +495,17 @@ export function firstDeathHalfwayOffset(people: readonly LongevityPerson[]): num
 }
 
 export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number, lastAge: number, splitsFirstYear = false): TablePerson {
-  const entered = draft.people[i]?.name?.trim()
+  // On a plan for the one left, index 1 is the one who passed; on the stored plan the one left is "you", first or second.
+  const one = draft.forOne
+  const entered = one !== undefined && i === 1 ? one.lateName : draft.people[i]?.name?.trim()
+  const unnamedYou = one === undefined && draft.passed !== undefined ? i !== draft.passed.personIndex : i === 0
   const birthMonth = draft.people[i]?.birthMonth
   const years = { currentAge, lastAge, ...(birthMonth !== undefined ? { birthMonth } : {}), ...(splitsFirstYear ? { splitsFirstYear: true as const } : {}) }
   if (entered !== undefined && entered !== '') {
     const possessive = `${entered}’s`
     return { label: entered, mid: entered, possessive, pronoun: possessive, you: false, ...years }
   }
-  return i === 0
+  return unnamedYou
     ? { label: copy.personYou, mid: 'you', possessive: 'your', pronoun: 'yours', you: true, ...years }
     : { label: copy.personSpouse, mid: 'your spouse', possessive: 'your spouse’s', pronoun: 'your spouse’s', you: false, ...years }
 }
@@ -515,11 +518,13 @@ export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number,
  *  Settings would name both alike. Every screen that names an entered account names it here. */
 export function enteredAccountName(draft: ScenarioDraft, a: EnteredAccount): string {
   if (a.name !== undefined) return a.name
-  const possessive = tablePerson(draft, a.ownerIndex, 0, 0).possessive
+  // On a plan for one, an account that was the late one's keeps the name it had.
+  const wasLate = (b: EnteredAccount): boolean => b.id !== undefined && draft.forOne?.lateIds.includes(b.id) === true
+  const possessive = tablePerson(draft, wasLate(a) ? 1 : a.ownerIndex, 0, 0).possessive
   const deathYear = ACCOUNT_NAMING[a.kind] === 'death-year' ? a.inherited?.ownerDeathYear : undefined
   if (deathYear === undefined) return slots.workbenchAccountOf(possessive, accountKindWords(a))
   // A twin the household named reads by its name, so it never needs telling apart.
-  const twins = draft.enteredAccounts.filter((b) => b.name === undefined && ACCOUNT_NAMING[b.kind] === 'death-year' && b.ownerIndex === a.ownerIndex && b.inherited?.ownerDeathYear === deathYear)
+  const twins = draft.enteredAccounts.filter((b) => b.name === undefined && ACCOUNT_NAMING[b.kind] === 'death-year' && b.ownerIndex === a.ownerIndex && wasLate(b) === wasLate(a) && b.inherited?.ownerDeathYear === deathYear)
   const at = twins.findIndex((b) => b === a || (a.id !== undefined && b.id === a.id))
   // An account not yet in the draft (a drawer's new one) comes last.
   const count = at < 0 ? twins.length + 1 : twins.length

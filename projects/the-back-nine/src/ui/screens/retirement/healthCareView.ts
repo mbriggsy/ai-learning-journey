@@ -490,7 +490,7 @@ const splitsFirstYearAt = (draft: ScenarioDraft, at: StopTimes | undefined): rea
   buildControlPreviewParams(draft, at === undefined ? undefined : at.year - draft.startCalendarYear)?.overlay?.medicareMidFirstYear
 
 const withMonth = (people: ScenarioDraft['people'], person: number): ScenarioDraft['people'] =>
-  person === 0 ? [{ ...people[0], birthMonth: 12 }, people[1]] : [people[0], { ...people[1], birthMonth: 12 }]
+  people.map((p: ScenarioDraft['people'][0], i: number) => (i === person ? { ...p, birthMonth: 12 } : p)) as unknown as ScenarioDraft['people']
 
 /** The year each of them turns 65, under the Medicare part. A birth month splits it: each one's months, then once that the bars
  *  hold part of a year. A blank one keeps it whole, and says so where bought cover would have filled its first months. */

@@ -17,6 +17,7 @@ import { slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { incomeCardName } from '../profileView'
 import type { FieldErrors } from './drawerSave'
+import { buildPassed, passedFormFrom, type PassedField, type PassedForm } from './passedFields'
 
 export interface PersonForm {
   readonly name: string | undefined
@@ -26,13 +27,15 @@ export interface PersonForm {
   readonly sex: Sex | undefined
   readonly workStatus: WorkStatus | undefined
   readonly retirementAge: number | undefined
+  /** This person has passed ({@link PassedForm}); undefined, they are living. */
+  readonly passed: PassedForm | undefined
 }
 
-export type PersonField = 'name' | 'birthYear' | 'birthMonth' | 'sex' | 'workStatus' | 'retirementAge'
+export type PersonField = 'name' | 'birthYear' | 'birthMonth' | 'sex' | 'workStatus' | 'retirementAge' | PassedField
 
 export function personFormFrom(d: ScenarioDraft, i: 0 | 1): PersonForm {
-  const p = d.people[i]
-  return { name: p.name, birthYear: p.birthYear, birthMonth: p.birthMonth, sex: p.sex, workStatus: p.workStatus, retirementAge: p.retirementAge }
+  const p = d.people[i]!
+  return { name: p.name, birthYear: p.birthYear, birthMonth: p.birthMonth, sex: p.sex, workStatus: p.workStatus, retirementAge: p.retirementAge, passed: passedFormFrom(d, i) }
 }
 
 const changed = <F>(form: F, seed: F, k: keyof F): boolean => form[k] !== seed[k]
@@ -51,8 +54,9 @@ export function buildPerson(
   i: 0 | 1,
   seed: PersonForm,
   form: PersonForm,
+  thisYear: number = d.startCalendarYear,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PersonField> } {
-  let p: PersonDraft = { ...d.people[i] }
+  let p: PersonDraft = { ...d.people[i]! }
   if (changed(form, seed, 'name')) p = { ...p, name: form.name }
   if (changed(form, seed, 'birthYear')) {
     p = { ...p, birthYear: form.birthYear, currentAge: form.birthYear === undefined ? undefined : d.startCalendarYear - form.birthYear }
@@ -75,7 +79,7 @@ export function buildPerson(
   if (status === 'retired' && (changed(form, seed, 'retirementAge') || changed(form, seed, 'workStatus'))) {
     p = { ...p, retirementAge: form.retirementAge }
   }
-  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]]
+  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]!]
   people[i] = p
   let next: ScenarioDraft = { ...d, people }
   // X5: the move to working re-asks the investment income while working (the one writer, which re-zeroes a retired slot).
@@ -90,7 +94,7 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
-  return { ok: true, draft: next }
+  return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }
 
 /** The plan with no premium taken from person `i`'s pay before tax, on a finished working-year cost or a started one. */
@@ -116,11 +120,12 @@ const payingAt = (s: IncomeStream, age: number): boolean => s.startAge <= age &&
 export function birthYearMoves(d: ScenarioDraft, i: 0 | 1, seed: PersonForm, form: PersonForm): readonly string[] {
   const was = seed.birthYear
   const now = form.birthYear
-  if (was === undefined || now === undefined || was === now) return []
+  // Nothing of someone who has passed is still to come.
+  if (was === undefined || now === undefined || was === now || form.passed !== undefined) return []
   const built = buildPerson(d, i, seed, form)
   const after = built.ok ? built.draft : d // names read from the edit (a name changed in the same Save)
   const lines: string[] = []
-  const claimAge = d.people[i].socialSecurityClaimAge
+  const claimAge = d.people[i]!.socialSecurityClaimAge
   if (claimAge !== undefined) {
     lines.push(slots.profileMoveClaimYear(slots.profileSocialSecurityOf(tablePerson(after, i, 0, 0).possessive), now + claimAge, was + claimAge, claimAge))
   }

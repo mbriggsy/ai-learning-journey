@@ -2341,7 +2341,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
       return [f.futures, f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]
     }
     expect(pair(d)).toEqual([2000, 0, 0, 374, 374])
-    expect(pair(typed.draft)).toEqual([2000, 229, 229, 65, 65])
+    expect(pair(typed.draft as Parameters<typeof pair>[0])).toEqual([2000, 229, 229, 65, 65])
     // Two 2,000-future runs with the rule's pass, given their own budget (the CI red on 6a59bf48f).
   }, 120_000)
 

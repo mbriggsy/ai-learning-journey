@@ -76,7 +76,7 @@ const SALE_DRAWERS: readonly FactDrawerId[] = ['home-sale', 'new-home-sale']
 const LOAN_DRAWERS: readonly FactDrawerId[] = ['loan', 'new-loan']
 const PURCHASE_DRAWERS: readonly FactDrawerId[] = ['purchase', 'new-purchase']
 
-export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
+export const DRAFT_FACTS: Record<Exclude<keyof ScenarioDraft, 'forOne'>, FactDisposition> = {
   people: { kind: 'nested', record: 'person' },
   health: { kind: 'nested', record: 'health' },
   enteredAccounts: { kind: 'nested', record: 'account' },
@@ -143,6 +143,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   socialSecurityCutPct: shown('social-security'),
   // Settings → Return assumptions' drawer.
   ownRates: shown('own-rates'),
+  passed: shown('person'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   homeKept: shown('home-kept'),
   pastSpending: elsewhere('past-spending', 'What past months cost, typed in the month drawers of Dashboard → Past Spending. No run reads it.'),

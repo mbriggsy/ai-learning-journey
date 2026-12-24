@@ -241,7 +241,7 @@ describe('the render-anchor coupling (missing-facts empty ⇒ validateParams acc
     const d = completeSpineDraft()
     const holed: ScenarioDraft = {
       ...d,
-      people: [{ ...d.people[0], currentAge: undefined }, d.people[1]],
+      people: [{ ...d.people[0], currentAge: undefined }, d.people[1]!],
     }
     expect(
       missingRequiredFacts(holed).some((m) => m.labelKey === 'birthYearLabel' && m.personIndex === 0),
@@ -1079,7 +1079,7 @@ describe('medicare extras — resolution, threading, and the disclosure view', (
       ...base65,
       people: [
         { ...base65.people[0], name: undefined as unknown as string },
-        { ...base65.people[1], name: undefined as unknown as string },
+        { ...base65.people[1]!, name: undefined as unknown as string },
       ] as ScenarioDraft['people'],
     }
     expect((medicareExtrasDisclosureView(nameless) ?? []).map((p) => p.who)).toEqual([

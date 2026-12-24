@@ -200,7 +200,7 @@ describe('Past Spending — the ways he can enter Retirement expenses', () => {
   it('a couple still working: a line they have only under Expenses while you work stays in the total, under its own heading', () => {
     const working: ScenarioDraft = {
       ...COUPLE,
-      people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]],
+      people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]!],
       workingYearCost: {
         kind: 'entered',
         stateTaxReading: 'none',
@@ -222,7 +222,7 @@ describe('Past Spending — the ways he can enter Retirement expenses', () => {
 
 describe('Past Spending — the words lead’s two', () => {
   const TRAVEL = line({ id: 'travel', label: 'Travel', annualAmountReal: 12_000 })
-  const works = (d: ScenarioDraft): ScenarioDraft => ({ ...d, people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]] })
+  const works = (d: ScenarioDraft): ScenarioDraft => ({ ...d, people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]!] })
   /** The couple with $12,000 a year of travel, and what they typed for it in each of the twelve months. */
   const travelling = (typedFor: (k: number) => number, months: readonly PastMonth[] = MONTHS): ScenarioDraft =>
     withPast({ ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, TRAVEL] }, [...CATEGORIES, { n: 6, name: 'Travel', lineId: 'travel' }], months.map((m, k) => ({ ...m, spent: [...m.spent, [6, typedFor(k)] as const] })))

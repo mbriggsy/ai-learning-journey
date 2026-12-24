@@ -25,7 +25,7 @@ const couple = (over: Partial<ScenarioDraft> = {}): ScenarioDraft => ({
   ...DEV_SEEDS.date,
   startCalendarYear: 2026,
   retirementState: 'NC',
-  people: [{ ...DEV_SEEDS.date.people[0], currentAge: 58 }, { ...DEV_SEEDS.date.people[1], currentAge: 60 }],
+  people: [{ ...DEV_SEEDS.date.people[0], currentAge: 58 }, { ...DEV_SEEDS.date.people[1]!, currentAge: 60 }],
   health: { ...DEV_SEEDS.date.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: MECKLENBURG },
   ...over,
 })
@@ -44,8 +44,8 @@ describe('marketplaceFigures: a typed price wins, and a blank one beside a picke
 
   it('leaves out whoever is 65, and prices nothing while an age is missing', () => {
     const [a, b] = couple().people
-    expect(marketplaceFigures(couple({ people: [{ ...a, currentAge: 65 }, b] })).b9).toMatchObject({ covers: 1, listBenchmarkMonthly: AT_59 })
-    expect(marketplaceFigures(couple({ people: [{ ...a, currentAge: undefined }, b] }))).toEqual({ enrolled: undefined, slcsp: undefined, b9: null })
+    expect(marketplaceFigures(couple({ people: [{ ...a, currentAge: 65 }, b!] })).b9).toMatchObject({ covers: 1, listBenchmarkMonthly: AT_59 })
+    expect(marketplaceFigures(couple({ people: [{ ...a, currentAge: undefined }, b!] }))).toEqual({ enrolled: undefined, slcsp: undefined, b9: null })
   })
 
   it('a typed price stays his, and the other stays B9’s', () => {

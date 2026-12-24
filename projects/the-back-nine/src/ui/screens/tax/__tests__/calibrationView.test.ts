@@ -359,7 +359,7 @@ describe('calibrationView: the year the plan’s conversions take past the marke
   it('`health` built in 2027: the words’ limit is 2027’s printed $86,560, and the cost is worked by hand from the 2027 figures as printed', () => {
     const h = seed('health')
     // The same couple a year on (the same ages and balances), so every figure of 2027 meets the plan's own dollars.
-    const d: ScenarioDraft = { ...h, startCalendarYear: 2027, people: [{ ...h.people[0], birthYear: h.people[0].birthYear! + 1 }, { ...h.people[1], birthYear: h.people[1].birthYear! + 1 }] }
+    const d: ScenarioDraft = { ...h, startCalendarYear: 2027, people: [{ ...h.people[0], birthYear: h.people[0].birthYear! + 1 }, { ...h.people[1]!, birthYear: h.people[1]!.birthYear! + 1 }] }
     const { plan, without, at, limitOf } = crossingOf(d)
     const p = plan.rows[0]!
     const w = without.rows[0]!

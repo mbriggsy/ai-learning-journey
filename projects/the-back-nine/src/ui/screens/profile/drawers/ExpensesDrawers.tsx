@@ -25,6 +25,8 @@
  * MEDICAL THEY PAY THEMSELVES is one question under the spending (his sit-down's note 18; a card of its own read as a third
  * cost): a part of the one figure, or on top of a budget's lines. A Save with a spending figure and no answer is refused.
  */
+import { savingForOne } from '@intake/applyForOne'
+import { passedNotes } from '../passedNotes'
 import { useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
@@ -267,7 +269,7 @@ export function LivingDrawer({
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildLiving(d, seed, edit.read()), ownLivingField, undefined, periodNow(edit.read()))
+        const res = saveEdit(model, savingForOne('retirement', (d) => buildLiving(d, seed, edit.read())), ownLivingField, undefined, periodNow(edit.read()))
         if (!res.saved) {
           edit.setCheck(res.check)
           setAttempted(lineIdsOf(edit.read().lines))
@@ -279,6 +281,7 @@ export function LivingDrawer({
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       {...(section === 'medical' ? { initialFocus: () => medicalHeading.current } : {})}
+      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'retirement')}
       errors={check.elsewhere}
     >
       {dateRoute ? <p className="text-body text-stone-900">{fromFirst ? copy.livingCoversFirst : copy.livingCoversWorking}</p> : null}

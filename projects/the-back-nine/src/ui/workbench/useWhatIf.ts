@@ -30,7 +30,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { askHomesAgain } from '@intake/netWorth'
-import { applyBundle } from '@intake/whatIf'
+import { applyToStored } from '@intake/applyForOne'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { leversAsOfYear } from '@store/setupDraft'
 import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, type SpendingRuleFacts, type WhatIfLeverV6 } from '@shared/model'
@@ -225,10 +225,19 @@ export function useWhatIf({
     setOwnState(movedOwn)
     setPendingState(movedPending)
   }
+  // One of the two has passed, or that was undone: a what-if made for the other plan names people and figures this one doesn't have.
+  const headsMoved = snapshot.draft.people.length !== lastPlan.people.length
+  if (headsMoved) {
+    ownRef.current = []
+    pendingRef.current = []
+    setOwnState([])
+    setPendingState([])
+  }
   const [mode, setModeState] = useState<'own' | 'recommendation'>('own')
   const modeRef = useRef(mode)
   const [epoch, setEpoch] = useState(0)
   const [source, setSource] = useState<LeftSource>(() => (initialKept !== undefined ? { kind: 'kept', id: initialKept.id } : { kind: 'new' }))
+  if (headsMoved) setSource({ kind: 'new' })
   const recBundle = useMemo(
     () => (recommendation !== undefined && recommendation.current ? recommendationBundle(recommendation.record) : null),
     [recommendation],
@@ -298,10 +307,10 @@ export function useWhatIf({
     // The writers' own checks, on the draft Apply writes (insight 158): a refusal applies nothing. On the date route a line
     // plan's check (gap 6's KTD12) reads the run at the offset the reading's own run was built at (`whatIfRunFor`).
     const planOffset = planRunOffset(answer)
-    const applied = applyBundle(now.draft, bundle, balancesYear, planOffset)
+    const applied = applyToStored(now.draft, bundle, balancesYear, planOffset)
     if (!applied.ok) return not(refusalWords(applied.refusal, now.draft.startCalendarYear))
     model.update((d) => {
-      const again = applyBundle(d, bundle, balancesYear, planOffset)
+      const again = applyToStored(d, bundle, balancesYear, planOffset)
       // A sale left out for good takes a "no other home" ($0) with it, as deleting it in its drawer does.
       return again.ok ? askHomesAgain(d, again.draft) : d
     })

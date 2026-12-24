@@ -40,7 +40,7 @@ const planOf = (year: number, d: ScenarioDraft = COUPLE): ScenarioDraft => ({
   startCalendarYear: year,
   people: [
     { ...d.people[0], currentAge: year - d.people[0].birthYear! },
-    { ...d.people[1], currentAge: year - d.people[1].birthYear! },
+    { ...d.people[1]!, currentAge: year - d.people[1]!.birthYear! },
   ],
   enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, balanceAsOf: ENTERED })),
 })
@@ -209,7 +209,7 @@ describe('Save', () => {
     // Someone still under 65 after the move, on a marketplace price he entered himself.
     const young: ScenarioDraft = {
       ...d,
-      people: [{ ...d.people[0], birthYear: YEAR - 60, currentAge: 59 }, d.people[1]],
+      people: [{ ...d.people[0], birthYear: YEAR - 60, currentAge: 59 }, d.people[1]!],
       health: { ...d.health, enrolledPremiumMonthlyToday: 900, slcspMonthlyToday: 950 },
       enteredAccounts: [listed, ...d.enteredAccounts],
     }

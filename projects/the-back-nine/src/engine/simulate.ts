@@ -1386,7 +1386,7 @@ function everyNumberFinite(x: unknown): boolean {
  * S > W is CLAMPED by the min (W + r·0 is W), never refused — the `budgetlessSurvivorSpending`
  * precedent. PURE, draw-free; the caller has validated W (finite, 0 ≤ W ≤ ENGINE_MAX_DOLLAR).
  */
-export function workingYearCostForYear(params: SimulationParams, workingYearCost: number, allAlive: boolean): number {
+export function workingYearCostForYear(params: Pick<SimulationParams, 'budget' | 'survivorOopMedicalReal' | 'survivorSpendingRatio'>, workingYearCost: number, allAlive: boolean): number {
   if (allAlive) return workingYearCost
   const held = params.budget !== undefined ? typedStickyAtYearZero(params.budget) : (params.survivorOopMedicalReal ?? 0)
   const s = Math.min(workingYearCost, held)
@@ -1680,6 +1680,8 @@ function inheritedIrasRefusal(
       if (l.leftTo === undefined || !(INHERITED_LEFT_TO as readonly string[]).includes(l.leftTo))
         return `${at} leftTo required for a couple (the other member, or someone else)`
     } else if (l.leftTo !== undefined) return `${at} leftTo is for a couple only`
+    if (l.heirBirthYear !== undefined && (params.lateSpouse === undefined || l.heirBirthYear !== params.lateSpouse.birthYear))
+      return `${at} heirBirthYear is the late spouse’s own, on a run that carries their record`
     if (!(INHERITED_PACE_KINDS as readonly string[]).includes(l.pace.kind)) return `${at} pace invalid`
     const heir = params.people[l.heirIndex]!
     const owner: InheritedAccountOwner = {
@@ -1687,7 +1689,7 @@ function inheritedIrasRefusal(
       ...(l.ownerBornFirstHalf !== undefined ? { ownerBornFirstHalf: l.ownerBornFirstHalf } : {}),
       ownerDeathYear: l.ownerDeathYear,
       ...(l.ownerDiedBeforeApril1 !== undefined ? { ownerDiedBeforeApril1: l.ownerDiedBeforeApril1 } : {}),
-      heirBirthYear: o.startCalendarYear - heir.currentAge,
+      heirBirthYear: l.heirBirthYear ?? o.startCalendarYear - heir.currentAge,
     }
     try {
       const last = inheritedLastYear(owner)

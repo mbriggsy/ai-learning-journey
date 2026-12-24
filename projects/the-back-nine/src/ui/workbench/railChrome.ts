@@ -258,7 +258,7 @@ export interface RailOffers {
  *  left could otherwise never be removed). ONE predicate, read by the tray's offers and by Settings' Roth row, so the gear
  *  never opens a tray row the tray does not draw (the review's C1). */
 export function rothDoorOpen(draft: ScenarioDraft): boolean {
-  return draft.filing === 'mfj' && (draftPretaxTotal(draft) > 0 || draft.rothConversion !== undefined)
+  return (draft.filing === 'mfj' || draft.forOne !== undefined) && (draftPretaxTotal(draft) > 0 || draft.rothConversion !== undefined)
 }
 
 /** One kind of account a set withdrawal can come from, and whose, for pre-tax. */
@@ -310,7 +310,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
   const deposits: DepositOffer[] = []
   for (const a of draft.enteredAccounts) {
     // No deposits lever on a kind that takes none (KTD20; `applyBundle` refuses one by name).
-    if (a.id === undefined || !isWorkingOwner(draft, a.ownerIndex) || !takesDeposits(a.kind)) continue
+    if (a.id === undefined || !isWorkingOwner(draft, a.ownerIndex) || !takesDeposits(a.kind) || draft.forOne?.lateIds.includes(a.id) === true) continue
     const field = isEmployerPlanKind(a.kind) ? 'employerMatchAnnual' : a.kind === 'hsa' ? 'hsaEmployerAnnual' : undefined
     const planEmployer = field === undefined ? undefined : (a[field] ?? 0)
     deposits.push({

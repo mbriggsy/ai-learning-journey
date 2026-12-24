@@ -37,9 +37,13 @@ export const isInheritedAccount = (a: EnteredAccount): a is InheritedAccount => 
  *  more than half a percent on every divisor below 200, so this tolerance still refuses each of those. */
 export const CUSTODIAN_FIGURE_TOLERANCE = { share: 0.005, dollars: 1 } as const
 
+/** On a plan for the one left of a couple, an inherited IRA that was the late one's keeps running on the late one's birth year. */
+const lateHeirBirthYear = (d: ScenarioDraft, a: InheritedAccount): number | undefined =>
+  a.id !== undefined && d.forOne?.lateIds.includes(a.id) ? d.forOne.record?.birthYear : undefined
+
 /** The owner and heir as the producer reads them: the heir is the account's owner, at the birth year the engine reads. */
 export function inheritedOwnerOf(d: ScenarioDraft, a: InheritedAccount): InheritedAccountOwner | undefined {
-  const heirBirthYear = d.people[a.ownerIndex]?.birthYear
+  const heirBirthYear = lateHeirBirthYear(d, a) ?? d.people[a.ownerIndex]?.birthYear
   if (heirBirthYear === undefined) return undefined
   const f = a.inherited
   return {
@@ -191,6 +195,7 @@ export function inheritedLedgerParams(d: ScenarioDraft, a: InheritedAccount): In
     ...(f.deathYearUntaken !== undefined && asksDeathYearUntaken(owner, f.askedYear) ? { deathYearUntaken: f.deathYearUntaken } : {}),
     earlierWithdrawals: f.earlierWithdrawals.filter((e) => asked.has(e.calendarYear)),
     pace: f.pace,
+    ...(lateHeirBirthYear(d, a) !== undefined ? { heirBirthYear: owner.heirBirthYear } : {}),
     ...(d.people.length > 1 && f.leftTo !== undefined ? { leftTo: f.leftTo } : {}),
   }
 }

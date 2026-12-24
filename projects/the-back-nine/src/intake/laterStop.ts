@@ -10,12 +10,13 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
 import { workingYearStateTaxReading } from './workingYearQuote'
 
-export const bothWork = (d: Pick<ScenarioDraft, 'people'>): boolean => d.people.every((p) => p.workStatus === 'working')
+export const bothWork = (d: Pick<ScenarioDraft, 'people' | 'passed'>): boolean =>
+  d.passed === undefined && d.people.length === 2 && d.people.every((p) => p.workStatus === 'working')
 
 /** The later stop this plan runs with, or undefined: they stop in the same year. How its pay is shown (`payPeriod`) is the
  *  card's alone, so it never reaches a run. Retirement expenses from the second stop is what an unanswered plan runs, so that
  *  answer is taken off too: the two runs are one, byte for byte. */
-export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'laterStop'>): LaterStop | undefined {
+export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): LaterStop | undefined {
   if (d.laterStop === undefined || !bothWork(d)) return undefined
   if (d.laterStop.payPeriod === undefined && d.laterStop.spendingStarts !== 'second-stop') return d.laterStop
   const { payPeriod: _shown, spendingStarts, ...run } = d.laterStop
@@ -24,11 +25,11 @@ export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'laterStop'>): La
 
 /** Whether this plan's Retirement expenses start at the first of two stops (`LaterStop.spendingStarts`): the one read every
  *  sentence about which years they cover takes. */
-export const spendsFromFirstStop = (d: Pick<ScenarioDraft, 'people' | 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'
+export const spendsFromFirstStop = (d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'
 
 /** The same read for a what-if's copy, by the rule its later-stop lever is applied with (`whatIf.ts`): a lever that says
  *  nothing of when Retirement expenses start leaves the plan's answer standing. No such lever: the plan's own. */
-export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'laterStop'>, levers: readonly WhatIfLeverV6[]): boolean {
+export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>, levers: readonly WhatIfLeverV6[]): boolean {
   const lever = levers.find((l) => l.kind === 'later-stop')
   if (lever?.kind !== 'later-stop') return spendsFromFirstStop(d)
   if (lever.choice.kind === 'together' || !bothWork(d)) return false
@@ -37,7 +38,7 @@ export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'late
 
 /** Years from the first stop to the one a budget's own years count from: 0 where one stop, or spending from the first. For a
  *  page with only a draft; one with a run reads the run's own `retirementSpending`. */
-export function yearsToSpending(d: Pick<ScenarioDraft, 'people' | 'laterStop'>): number {
+export function yearsToSpending(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): number {
   const later = laterStopFor(d)
   return later === undefined || later.spendingStarts === 'first-stop' ? 0 : later.years
 }
@@ -52,7 +53,7 @@ export function withoutLaterStop(d: ScenarioDraft): ScenarioDraft {
 /** The calendar year the 59½ rule opens this person's accounts: the year they turn 60, the run's own line (a whole age under
  *  59½ is held, `retirementHeldAt` in `src/engine/taxOverlay.ts`). Undefined once they are past it, or with no age known. */
 export function retirementOpensIn(d: Pick<ScenarioDraft, 'people' | 'startCalendarYear'>, i: 0 | 1): number | undefined {
-  const age = d.people[i].currentAge
+  const age = d.people[i]?.currentAge
   return age === undefined || age >= 60 ? undefined : d.startCalendarYear + 60 - age
 }
 

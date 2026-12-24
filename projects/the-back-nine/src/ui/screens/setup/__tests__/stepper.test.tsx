@@ -608,7 +608,7 @@ describe('Start a new plan', () => {
     const { onCancelNewPlan } = mount(model, { askNames: true })
     await names('  Jordan ', 'Riley')
     const people = model.getSnapshot().draft.people
-    expect([people[0].name, people[1].name]).toEqual(['Jordan', 'Riley'])
+    expect([people[0].name, people[1]!.name]).toEqual(['Jordan', 'Riley'])
     expect(onCancelNewPlan).not.toHaveBeenCalled()
     cleanup()
     const again = mount(freshModel(), { askNames: true })

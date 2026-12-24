@@ -26,7 +26,7 @@ const aged = (d: ScenarioDraft, ages: readonly [number, number]): ScenarioDraft 
   ...d,
   people: [
     { ...d.people[0], birthYear: 2026 - ages[0], currentAge: ages[0] },
-    { ...d.people[1], birthYear: 2026 - ages[1], currentAge: ages[1] },
+    { ...d.people[1]!, birthYear: 2026 - ages[1], currentAge: ages[1] },
   ],
 })
 const RETIRED = aged(DEV_SEEDS.health, [60, 62])
@@ -90,7 +90,7 @@ describe('a plan moved to a later year reads the marketplace prices it already r
   it('an age still missing reads the premium step alone, and B9’s own price beside a typed one follows by itself', () => {
     const moved = asOfYear(RETIRED, 2027)
     const [a, b] = moved.people
-    expect(marketplaceFigures({ ...moved, people: [{ ...a, currentAge: undefined }, b] }).enrolled).toBeCloseTo(1_600 * (703 / 624), 8)
+    expect(marketplaceFigures({ ...moved, people: [{ ...a, currentAge: undefined }, b!] }).enrolled).toBeCloseTo(1_600 * (703 / 624), 8)
     const beside = asOfYear({ ...RETIRED, retirementState: 'NC', health: { enrolledPremiumMonthlyToday: 1_600, marketplaceArea: '37119' } }, 2027)
     const figures = marketplaceFigures(beside)
     expect(figures.enrolled).toBeCloseTo(marketplaceFigures(moved).enrolled!, 9)
@@ -151,7 +151,7 @@ describe('cover that isn’t all marketplace, in a plan moved to a later year', 
   const on = (d: ScenarioDraft, covers: Covers): ScenarioDraft => ({ ...d, health: { ...d.health, preMedicareCoverByPerson: covers } })
   const stoppedAt = (d: ScenarioDraft, ages: readonly [number, number]): ScenarioDraft => ({
     ...d,
-    people: [{ ...d.people[0], retirementAge: ages[0] }, { ...d.people[1], retirementAge: ages[1] }],
+    people: [{ ...d.people[0], retirementAge: ages[0] }, { ...d.people[1]!, retirementAge: ages[1] }],
   })
   const partsOf = (d: ScenarioDraft) => {
     const seeded = d.people.some((p) => p.currentAge! >= 64) ? { ...d, health: { ...d.health, irmaaMagiSeed: [80_000, 80_000] as const } } : d

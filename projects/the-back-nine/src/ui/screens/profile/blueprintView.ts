@@ -439,7 +439,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     return now === undefined || age === undefined ? null : start + (age - now)
   }
   for (const i of BOTH) {
-    const p = d.people[i]
+    const p = d.people[i]!
     const who = person(d, i)
     // Each person's stop: a retired person's entered age; a working person's is the answer's date.
     const retirement = goalsLegend('retirement')

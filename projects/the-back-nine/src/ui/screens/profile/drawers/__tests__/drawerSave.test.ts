@@ -50,13 +50,13 @@ describe('a refused Save reaches nothing', () => {
 
   // The drawer asked for a year until 2026-12-19, and refused one typed with no birth year. An age needs none.
   it('a claim age typed with no birth year saves as typed', () => {
-    const { birthYear: _b, currentAge: _a, socialSecurityClaimAge: _c, ...sam } = retired.people[1]
+    const { birthYear: _b, currentAge: _a, socialSecurityClaimAge: _c, ...sam } = retired.people[1]!
     const noBirth: ScenarioDraft = { ...retired, people: [retired.people[0], sam] }
     const { model } = profileStore(noBirth)
     const seed = socialSecurityFormFrom(noBirth, 1)
     const res = saveEdit(model, (d) => buildSocialSecurity(d, 1, seed, { ...seed, claimAge: 67 }), ownSocialSecurityField(1))
     expect(res.saved).toBe(true)
-    expect(model.getSnapshot().draft.people[1].socialSecurityClaimAge).toBe(67)
+    expect(model.getSnapshot().draft.people[1]!.socialSecurityClaimAge).toBe(67)
   })
 
   it('a birth year not yet come, and a retired person’s stop age in the future: each under its own field', () => {
@@ -124,7 +124,7 @@ describe('a passed Save', () => {
   })
 
   it('a Social Security figure the box only shows rounded is never written back rounded', () => {
-    const odd: ScenarioDraft = { ...retired, people: [{ ...retired.people[0], pia: 25_001 }, retired.people[1]] }
+    const odd: ScenarioDraft = { ...retired, people: [{ ...retired.people[0], pia: 25_001 }, retired.people[1]!] }
     const { model } = profileStore(odd)
     const seed = socialSecurityFormFrom(odd, 0)
     const res = saveEdit(model, (d) => buildSocialSecurity(d, 0, seed, { ...seed, claimAge: 68 }), ownSocialSecurityField(0))
@@ -176,7 +176,7 @@ describe('the person drawer writes as the walk’s work step writes', () => {
   it('to working: the stop age cleared and the pay re-opened; to retired: the pay zeroed and the stop age kept', () => {
     const seed = personFormFrom(retired, 1)
     const toWorking = buildPerson(retired, 1, seed, { ...seed, workStatus: 'working' })
-    expect(toWorking.ok && toWorking.draft.people[1]).toMatchObject({ workStatus: 'working', retirementAge: undefined, earnedIncomeReal: undefined })
+    expect(toWorking.ok && toWorking.draft.people[1]!).toMatchObject({ workStatus: 'working', retirementAge: undefined, earnedIncomeReal: undefined })
     const wSeed = personFormFrom(working, 0)
     const toRetired = buildPerson(working, 0, wSeed, { ...wSeed, workStatus: 'retired', retirementAge: 57 })
     expect(toRetired.ok && toRetired.draft.people[0]).toMatchObject({ workStatus: 'retired', retirementAge: 57, earnedIncomeReal: 0 })
@@ -194,7 +194,7 @@ describe('the person drawer writes as the walk’s work step writes', () => {
   // typed claim age and stream ages are ages; the draft does not say whether the year was meant), and the drawer names
   // what the move would shift before Save (`birthYearMoves`).
   describe('a birth year moved from one known year to another', () => {
-    const sam = retired.people[1] // born 1961, 65, Social Security at 67
+    const sam = retired.people[1]! // born 1961, 65, Social Security at 67
     const y = retired.startCalendarYear
     const withStreams: ScenarioDraft = {
       ...retired,
@@ -222,8 +222,8 @@ describe('the person drawer writes as the walk’s work step writes', () => {
 
     it('a tray-chosen claim age stays the age it was (never 69 or 71 under a birth-year fix)', () => {
       const at70: ScenarioDraft = { ...retired, people: [retired.people[0], { ...sam, socialSecurityClaimAge: 70 }] }
-      expect(moved(at70, 1960).people[1].socialSecurityClaimAge).toBe(70)
-      expect(moved(at70, 1962).people[1].socialSecurityClaimAge).toBe(70)
+      expect(moved(at70, 1960).people[1]!.socialSecurityClaimAge).toBe(70)
+      expect(moved(at70, 1962).people[1]!.socialSecurityClaimAge).toBe(70)
     })
 
     it('the notice names the claim year and each stream whose "paying now" flips, in the card’s own name', () => {
@@ -259,7 +259,7 @@ describe('the person drawer writes as the walk’s work step writes', () => {
     const w = { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800 } as const
     const flip = (d: ScenarioDraft, i: 0 | 1) => {
       const seed = personFormFrom(d, i)
-      const out = buildPerson(d, i, seed, { ...seed, workStatus: 'retired', retirementAge: d.people[i].currentAge })
+      const out = buildPerson(d, i, seed, { ...seed, workStatus: 'retired', retirementAge: d.people[i]!.currentAge })
       if (!out.ok) throw new Error('[test] refused')
       return out.draft
     }

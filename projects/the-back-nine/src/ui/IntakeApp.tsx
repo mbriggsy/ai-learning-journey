@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { budgetGoverns } from '@budget/budgetModel'
 import { focusHeading } from '@intake/a11y'
 import { missingRequiredFacts } from '@intake/intakeMap'
+import { planForOne, withPlanOf } from '@intake/planForOne'
 import { answerOwed } from '@intake/missingFacts'
 import { periodGateTrips } from '@intake/sanity'
 import { subscribeUnsavedBuffers, unsavedBuffersHeld } from '@intake/unsavedBuffer'
@@ -284,6 +285,12 @@ export default function IntakeApp({
     if (begun !== draft) appModel.update(() => begun)
   })
   const snapshot = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
+  // Where one of the two has passed, every results page reads the plan for the one left; Profile, Save and the plan list read the
+  // stored plan. With no mark this is the store's own snapshot, the same object.
+  const planSnapshot = useMemo(() => {
+    const plan = planForOne(snapshot.draft)
+    return plan === snapshot.draft ? snapshot : { ...snapshot, draft: plan }
+  }, [snapshot])
   // The Save beat appears only when the draft is genuinely persistable (an indeterminate answer
   // can reach the result screen — the gate, not the screen, decides saveability).
   const saveReady = useMemo(() => scenarioFromDraft(snapshot.draft), [snapshot.draft])
@@ -295,7 +302,7 @@ export default function IntakeApp({
   // are the ones the plan held as it moved: one he enters after that is this year's already.
   const [planMoved, setPlanMoved] = useState<{ readonly year: number; readonly figures: readonly MovedFigure[] } | null>(null)
   const sayMoved = useCallback((d: ScenarioDraft) => {
-    setPlanMoved({ year: d.startCalendarYear, figures: figuresToCheck(d, holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
+    setPlanMoved({ year: d.startCalendarYear, figures: figuresToCheck(planForOne(d), holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
   }, [])
   const firstYear = snapshot.draft.startCalendarYear
   const firstYearSeen = useRef(firstYear)
@@ -585,7 +592,7 @@ export default function IntakeApp({
    * (`exposureForDraft`): the search that gave the record its year priced those tables.
    */
   const recordWaiting =
-    phase === 'workspace' && persist.kind !== 'unsaved' && persist.scenario.savedRecommendation !== undefined && firstDateComing(snapshot)
+    phase === 'workspace' && persist.kind !== 'unsaved' && persist.scenario.savedRecommendation !== undefined && firstDateComing(planSnapshot)
   const recordCard = useMemo(():
     | { readonly status: SavedRecommendationStatus; readonly record: SavedRecommendationV3 }
     | undefined => {
@@ -608,7 +615,7 @@ export default function IntakeApp({
         // The HOUSEHOLD basis is today's answer (the clock's exposure gates and budget windows
         // describe the household NOW); only the five era-bearing fields are overlaid from the
         // record, inside the store's own comparator.
-        scenario: saveReady.scenario,
+        scenario: withPlanOf(saveReady.scenario, planSnapshot.draft),
         // The OTHER operand: what the draft would solve now. The record's own `fingerprint` is the
         // COMMITTED run's — the two are equal at the mint and diverge after, and that divergence
         // IS the mechanism (memoryModel.ts's `currentDraftFingerprint` doc).
@@ -622,7 +629,7 @@ export default function IntakeApp({
       }),
     }
     // `heldDate` beside the draft: a final date can move what the record is judged on with no edit behind it.
-  }, [phase, persist, saveReady, snapshot.draft, snapshot.heldDate, recordWaiting])
+  }, [phase, persist, saveReady, snapshot.draft, planSnapshot.draft, snapshot.heldDate, recordWaiting])
   /** The refusal that still stands FOR THE DRAFT ON SCREEN — see the paired state above. A
    *  superseded entry is simply not this draft's, so it cannot render. */
   const recSaveRefusalStanding: RecommendationSaveRefusal | null =
@@ -1025,9 +1032,11 @@ export default function IntakeApp({
         // below and the gate's sentence both read that one value, so `composeReentry`'s throw (a fact
         // with no sentence — the restore-failed face on every reload) is unreachable by construction
         // (obligation (f)). The core is total: the money picture's read catches every producer fault.
-        const leftOverMoved = workingYearLeftOverMoved(hydrated.draft)
-        const report = deriveStaleness(model, currentEpochDay(), exposureForDraft(hydrated.draft), {
-          costStale: isWorkingYearCostStale(hydrated.draft),
+        // Where one of the two has passed, the gate speaks of the plan for the one left.
+        const plan = planForOne(hydrated.draft)
+        const leftOverMoved = workingYearLeftOverMoved(plan)
+        const report = deriveStaleness(withPlanOf(model, plan), currentEpochDay(), exposureForDraft(hydrated.draft), {
+          costStale: isWorkingYearCostStale(plan),
           leftOverStale: leftOverMoved !== null,
         })
         // The gate's KTD21 sentence from the SAME hydrated draft — the W step's own stale sentence,
@@ -1035,8 +1044,8 @@ export default function IntakeApp({
         // waiting on W (R12); the door hint only where this tab can save, the same condition as the
         // answer's door (`Result`'s `onOpen`). The gate's door under its buttons from the same draft
         // (`workingYearCostStaleDoor`'s `gate`, council `wf_22858e04-f7a`); `composeReentry` draws it only where the tab can save.
-        const payCheckStaleLine = workingYearCostStaleLine(hydrated.draft)
-        const payCheckStaleDoor = workingYearCostStaleDoor(hydrated.draft)
+        const payCheckStaleLine = workingYearCostStaleLine(plan)
+        const payCheckStaleDoor = workingYearCostStaleDoor(plan)
         const payCheckStale =
           payCheckStaleLine === null || payCheckStaleDoor === null
             ? null
@@ -1055,11 +1064,11 @@ export default function IntakeApp({
         // Whether the line carries the moved clause is `composeReentry`'s one decision (the walk-9 form council's call
         // (1a)), never this caller's: it hands both forms of the one hydrated draft's line, and both doors.
         const typedBelowLines = {
-          plain: workingYearCostTypedBelowComposed(hydrated.draft, { kind: 'gate', carriesMoved: false }),
-          carryingMoved: workingYearCostTypedBelowComposed(hydrated.draft, { kind: 'gate', carriesMoved: true }),
+          plain: workingYearCostTypedBelowComposed(plan, { kind: 'gate', carriesMoved: false }),
+          carryingMoved: workingYearCostTypedBelowComposed(plan, { kind: 'gate', carriesMoved: true }),
         }
-        const typedBelowDoor = workingYearCostTypedBelowDoor(hydrated.draft, false)
-        const typedBelowDoorMoved = workingYearCostTypedBelowDoor(hydrated.draft, true)
+        const typedBelowDoor = workingYearCostTypedBelowDoor(plan, false)
+        const typedBelowDoorMoved = workingYearCostTypedBelowDoor(plan, true)
         const { plain: typedBelowPlain, carryingMoved: typedBelowCarrying } = typedBelowLines
         const typedBelow =
           typedBelowPlain === null || typedBelowCarrying === null || typedBelowDoor === null || typedBelowDoorMoved === null
@@ -1070,7 +1079,7 @@ export default function IntakeApp({
                 canChange: !readOnly,
               }
         setReentry({
-          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }, missingRequiredFacts(hydrated.draft)),
+          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }, missingRequiredFacts(plan)),
           rulesMoved: report.rulesMoved,
         })
         setPhase('reentry')
@@ -1141,7 +1150,7 @@ export default function IntakeApp({
       <Suspense fallback={null}>
         <SaveFlow
           scenario={saveReady.scenario}
-          answerOwed={answerOwed(snapshot.draft)}
+          answerOwed={answerOwed(planSnapshot.draft)}
           onCancel={() => {
             // U17 §S5 — THE RESTORE RULE, and it is a RESTORE, never a strip. Nothing was written,
             // and R2 forbids a later plan-save carrying to disk a record whose own CTA never named
@@ -1262,7 +1271,8 @@ export default function IntakeApp({
             // Settings' guided re-walk (the old answer page's Review): out to the walk-through.
             onReview: reviewFromShell,
             // The committed answer every page reads, and the draft the facts page reads (U8).
-            snapshot,
+            snapshot: planSnapshot,
+            typedDraft: snapshot.draft,
             // The Display drawer's choices, for the session (held here: the shell unmounts across a save or a backup).
             display,
             onDisplayChange: setDisplay,

@@ -26,6 +26,8 @@
  *  - Focus never falls to the page: a keep that takes the note (and its door) away lands focus on the checked unit, never a
  *    money box (it would pop the phone's keyboard).
  */
+import { savingForOne } from '@intake/applyForOne'
+import { passedNotes } from '../passedNotes'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { CircleAlert } from 'lucide-react'
 import type { SpendEntryPeriod, WorkingYearLeftOverKind } from '@shared/model'
@@ -368,7 +370,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
           <h3 className="text-body font-medium text-stone-900">{copy.workingCostPretaxHeading}</h3>
           <DrawerFields>
             {([0, 1] as const)
-              .filter((i) => draft.people[i].workStatus === 'working')
+              .filter((i) => draft.people[i]!.workStatus === 'working')
               .map((i) => (
                 <MoneyInput
                   key={i}
@@ -617,7 +619,7 @@ export function WorkingCostDrawer({
       onSave={() => {
         // The unit is asked of a figure typed here alone: the answer the plan already holds was asked before it was stored.
         const unitAnswered = periodAnswered.current || edit.read().w === seed.w
-        const res = saveEdit(model, (d) => buildWorkingCost(d, seed, edit.read()), ownWorkingCostField, workingCostTouches(unitAnswered, savesHalf(seed, edit.read())))
+        const res = saveEdit(model, savingForOne('working', (d) => buildWorkingCost(d, seed, edit.read())), ownWorkingCostField, workingCostTouches(unitAnswered, savesHalf(seed, edit.read())))
         if (!res.saved) {
           edit.setCheck(res.check)
           setAttempted(lineIdsOf(edit.read().lines))
@@ -628,6 +630,7 @@ export function WorkingCostDrawer({
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'working')}
       errors={check.elsewhere}
     >
       {pictureOnly ? null : (

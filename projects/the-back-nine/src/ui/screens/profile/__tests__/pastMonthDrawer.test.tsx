@@ -132,7 +132,7 @@ describe('the month drawer', () => {
   it('while anyone works, pay’s taxes and deposits are left out too', () => {
     expect(openMonth(COUPLE).dialog).not.toHaveTextContent(copy.pastSpendLeavePayTaxes)
     cleanup()
-    expect(openMonth({ ...COUPLE, people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]] }).dialog).toHaveTextContent(copy.pastSpendLeavePayTaxes)
+    expect(openMonth({ ...COUPLE, people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]!] }).dialog).toHaveTextContent(copy.pastSpendLeavePayTaxes)
   })
 
   it('a View only tab: the figures, locked, with no Save, no Add and no Hide', () => {

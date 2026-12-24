@@ -88,3 +88,22 @@ Every sentence that says two people gets a form for one (the four maps' tables h
 2. An inherited IRA or gift he answered goes "to someone else" is not counted.
 3. The late one's outside interest and dividends count as the left one's.
 4. `Not built`: a home sold for care by the year after the passing, where the late one had four years in care, still leaves out $500,000 (small, rosy; needs an engine field). COBRA counts 18 months from the left one's own stop; the law allows 36 after a passing, and the Health card says so.
+
+## 10. After the three readers (39 faults, all "after fixes"; the ones checked and taken)
+- **Social Security stress:** it cuts the draft's people and drops the plan's own cut, so it cuts `forOne.record` too, counts it in "no benefit" and in the figures it prints. One test.
+- **"Yes, started" with a start age above the age they reached** is a plan, not a fact. The card asks the age it started (62 to the age reached), saved as `passed.startedAge`. If another card later breaks it, the run takes 62, the lowest. Under 62 at the passing: never started.
+- **A survivor start age before the passing** is refused on the card and held at the passing in the run.
+- **Indexes:** a plan for one says 0 for the left one and 1 for the late one; `storedPerson` and the `…From` lists turn them back at the doors. The stored plan gets stored places.
+- **Cover:** any COBRA or former-employer answer of a left one who had stopped is asked again (B9 never knew whose job it was), but not one entered as cover of their own. COBRA chosen after the mark counts from the year of the passing, or from their own stop where that is later.
+- **Boxes that open on a derived figure** (half the loss, giving at the share, blank prices): Save writes what the box shows, so a Save never turns the couple's figure into one person's.
+- **`savedSince` moves with the plan** (its budget lines, and the year its prices are for).
+- **Dated budget lines** count from the plan's first year where only the late one still worked: the Expenses card says so.
+- **What-ifs made for one** are left out on a plan for two, at the pickers (`runnableWhatIfs`), as well as the other way.
+- **The late one's outside income** is counted where it was typed as the stopped one's, too.
+- **Names:** an unnamed late one is "your spouse" in either seat, an unnamed left one "you". The typed name of the left one stays on the top bar and the printed page.
+- **An account or gift that goes to someone else** says on its own card that B9 leaves it out. The fork goes in the report as a question.
+- **A home sold for care:** where the late one's care home lasted four years or more, the sale leaves out the single amount (one optional engine field).
+- **The 59½ line** shows only where he told B9 to leave the accounts alone. **Undo** says which cards go back. **A passing after this year** is refused.
+- **A passing in the plan's own first year** is the household worked by hand, and has its own arm in the crawl and the pictures. Social Security says that its survivor benefit starts the January after.
+- **The printed page** is on `origin/main` alone: it gets its form for one after the rebase, or the report says it is left.
+- **Existing tests this moves:** the survivor census, Estate's every-seed test, the codec's pins at 48, the three literals in `session` and `scenarioFromDraft`, copyGuard's sample rows, the field walk.

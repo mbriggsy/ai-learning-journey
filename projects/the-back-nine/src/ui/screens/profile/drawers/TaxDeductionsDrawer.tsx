@@ -4,6 +4,8 @@
  * engine does (`src/engine/capitalLoss.ts`, `itemized.ts`, `taxOverlay.ts`), and one shows only where the plan holds what it
  * is about. The pure half is `taxDeductionsFields.ts`.
  */
+import { savingForOne, cardOpenedForOne } from '@intake/applyForOne'
+import { passedNotes } from '../passedNotes'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { capitalLossLimit, homeLoanInterestLimit, medicalDeductionFloor, saltCap } from '@engine/constants'
 import { isPricedState, ncItemizedHomeCostsCap } from '@engine/constants/stateTax'
@@ -93,7 +95,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
   // Read once, at open: a Save closes the drawer, and its words never change on the way out.
   const costsId = useId()
   const [{ draft, seed, year, old }] = useState(() => {
-    const d = model.getSnapshot().draft
+    const d = cardOpenedForOne(model.getSnapshot().draft, 'deductions')
     return { draft: d, seed: taxDeductionsFormFrom(d), year: d.startCalendarYear, old: lossFromAnotherYear(d) ? d.lossCarryover! : null }
   })
   const inNc = draft.retirementState === 'NC'
@@ -139,7 +141,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildTaxDeductions(d, seed, edit.read()), ownTaxDeductionsField)
+        const res = saveEdit(model, savingForOne('deductions', (d) => buildTaxDeductions(d, seed, edit.read())), ownTaxDeductionsField)
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}
@@ -147,6 +149,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'deductions')}
       errors={edit.check.elsewhere}
     >
       <p className="text-body text-stone-900">{inNc ? copy.taxDeductionsLossIntroNC : copy.taxDeductionsLossIntro}</p>

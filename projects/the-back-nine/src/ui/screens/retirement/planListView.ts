@@ -140,8 +140,8 @@ export type KeptEdit = (list: readonly KeptWhatIfV6[], idsInUse: ReadonlySet<str
 
 /** Keep: the changed one in its place under its own id (`replaces`), or a new kept what-if at the end of the list under
  *  `id` (minted by the caller with `freshStableId`; refused if the plan holds that id by the press). */
-export const keepEdit = (id: string, name: string, levers: readonly WhatIfLeverV6[], replaces: boolean): KeptEdit => (list, ids) => {
-  const kept: KeptWhatIfV6 = { id, name: name.trim(), levers }
+export const keepEdit = (id: string, name: string, levers: readonly WhatIfLeverV6[], replaces: boolean, forOne = false): KeptEdit => (list, ids) => {
+  const kept: KeptWhatIfV6 = { id, name: name.trim(), levers, ...(forOne ? { madeForOne: true as const } : {}) }
   if (replaces) return list.some((k) => k.id === id) ? list.map((k) => (k.id === id ? kept : k)) : null
   return ids.has(id) ? null : [...list, kept]
 }
@@ -168,7 +168,7 @@ export const copyEdit = (id: string): KeptEdit => (list, ids) => {
   const names = new Set(list.map((k) => k.name.trim().toLocaleLowerCase()))
   let n = 1
   while (names.has(copyName(from.name.trim(), n).toLocaleLowerCase())) n++
-  const copied: KeptWhatIfV6 = { id: freshStableId(ids), name: copyName(from.name.trim(), n), levers: from.levers }
+  const copied: KeptWhatIfV6 = { id: freshStableId(ids), name: copyName(from.name.trim(), n), levers: from.levers, ...(from.madeForOne === true ? { madeForOne: true as const } : {}) }
   return [...list.slice(0, at + 1), copied, ...list.slice(at + 1)]
 }
 
@@ -197,6 +197,8 @@ export interface PlanListRow {
   /** The row opens on the left side (the one the left picker shows now is marked). */
   readonly shownLeft: boolean
   readonly shownRight: boolean
+  /** Made for the plan as it was before one of them passed, or since undone: it doesn't run, and says why. It can be deleted. */
+  readonly notRun?: string
 }
 
 export interface PlanListView {
@@ -214,6 +216,10 @@ export interface PlanListView {
 }
 
 export interface PlanListInput extends KeepInput {
+  /** The kept ones this plan can run (`runnableWhatIfs`). Absent: every one. */
+  readonly runnable?: readonly KeptWhatIfV6[]
+  /** The plan is for the one left of a couple. */
+  readonly forOne?: boolean
   /** Recommended pinned on top (the left picker can run it). */
   readonly recommendedOffered: boolean
   /** The kept id each picker shows (if any). */
@@ -227,7 +233,7 @@ export function planListView(input: PlanListInput): PlanListView {
   return {
     title: copy.planListTitle,
     pinned,
-    rows: kept.map((k) => ({ id: k.id, name: k.name, shownLeft: k.id === input.leftKept, shownRight: k.id === input.rightKept })),
+    rows: kept.map((k) => ({ id: k.id, name: k.name, shownLeft: k.id === input.leftKept, shownRight: k.id === input.rightKept, ...(input.runnable !== undefined && !input.runnable.some((r) => r.id === k.id) ? { notRun: input.forOne === true ? copy.planListMadeForTwo : copy.planListMadeForOne } : {}) })),
     ...(kept.length === 0 ? { empty: writes.kind === 'hidden' ? copy.planListEmptyViewOnly : copy.planListEmpty } : {}),
     canWrite: writes.kind === 'open',
     ...(writes.kind === 'withheld' ? { withheld: writes.words } : {}),

@@ -212,7 +212,7 @@ describe('a birth year moved (milestone 3’s review, round 2): the drawer names
     type(within(dialog).getByLabelText(copy.birthYearLabel), '1960')
     expect(within(dialog).getByRole('status')).toHaveTextContent(slots.profileMoveClaimYear('Sam’s Social Security', 2027, 2028, 67))
     fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
-    expect(model.getSnapshot().draft.people[1]).toMatchObject({ birthYear: 1960, currentAge: 66, socialSecurityClaimAge: 67 })
+    expect(model.getSnapshot().draft.people[1]!).toMatchObject({ birthYear: 1960, currentAge: 66, socialSecurityClaimAge: 67 })
     expect(recompute).toHaveBeenCalledTimes(1)
   })
 
@@ -229,7 +229,7 @@ describe('a birth year moved (milestone 3’s review, round 2): the drawer names
     expect(within(dialog).queryByRole('status'), 'three digits are no year yet').toBeNull()
     type(box, '1960', true)
     expect(within(dialog).getByRole('status')).toHaveTextContent(slots.profileMoveClaimYear('Sam’s Social Security', 2027, 2028, 67))
-    expect(model.getSnapshot().draft.people[1].birthYear, 'nothing written while typing').toBe(DEV_SEEDS.retired.people[1].birthYear)
+    expect(model.getSnapshot().draft.people[1]!.birthYear, 'nothing written while typing').toBe(DEV_SEEDS.retired.people[1]!.birthYear)
     act(() => box.blur())
     expect(within(dialog).getByRole('status')).toHaveTextContent(slots.profileMoveClaimYear('Sam’s Social Security', 2027, 2028, 67))
   })
@@ -239,7 +239,7 @@ describe('the widow’s number (R40), on the Income card that shows the stream',
   it('a pension with a survivor share reads as what the other one keeps, in words, never a raw share (Act 6 · RC14 gave it this home)', () => {
     const start = {
       ...DEV_SEEDS.retired,
-      people: [{ ...DEV_SEEDS.retired.people[0], name: 'Alex' }, { ...DEV_SEEDS.retired.people[1], name: 'Sam' }] as typeof DEV_SEEDS.retired.people,
+      people: [{ ...DEV_SEEDS.retired.people[0], name: 'Alex' }, { ...DEV_SEEDS.retired.people[1]!, name: 'Sam' }] as typeof DEV_SEEDS.retired.people,
       incomeStreams: [{ ownerIndex: 1 as const, type: 'pension' as const, annualRealToday: 18_000, startAge: 60, colaMode: 'real-flat' as const, survivorPct: 0.5 }],
     }
     const { model } = profileStore(start)

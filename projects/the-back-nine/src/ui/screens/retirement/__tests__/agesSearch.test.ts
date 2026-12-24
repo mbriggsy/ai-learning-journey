@@ -8,6 +8,7 @@ import type { SpawnedEngine } from '@store/engineClient'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { createRunPool } from '@store/runPool'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { planReadingFor } from '../../../workbench/whatIfRun'
 import { agePairs, agesBundle, choosePair, firstLookKeeps, onYourOwn, searchAges, type Ages, type Counted, type Lasting } from '../agesSearch'
 
 const RETIRED = DEV_SEEDS['retired']!
@@ -206,6 +207,39 @@ describe('the search', () => {
     // 70 with 68, 69 and 70 all print $1,300,000: the fewest years from the plan's 67 and 67 is shown.
     expect([got.found, got.aheadOnce, got.mostPaidIs, got.mostPaid?.ages, got.mostPaid?.lifetime]).toEqual([null, false, 'other', [70, 68], 1_300_000])
   })
+
+  it('with one birth month in, the plan’s own pair is counted on the very run Probability reads, and the month moved it', async () => {
+    // Alex's month in, Sam's blank. Every run of the plan's own ages on the plan's own futures is the real engine's.
+    const seed = RETIRED.seed!
+    const draft = couple({ birthMonth: 6 }, {})
+    const params = buildSpineParams(draft)!
+    const lastsIn = (p: SimulationParams): number => {
+      const wire = runEngine(p, seed, {})
+      if (wire.kind !== 'resolved') throw new Error('[test setup] the plan runs')
+      return wire.depletionYears.filter((y) => y === NEVER_DEPLETED).length
+    }
+    const committed = fromWire(runEngine(params, seed, {}))
+    if (!committed.ok) throw new Error('[test setup] the plan runs')
+    const own = { ...answer, draft, result: committed.result } as typeof answer
+    const asked: SimulationParams[] = []
+    const spawn = (): SpawnedEngine => {
+      const stand = worker((_a, _s, paths) => paths)()
+      const run = async (p: SimulationParams, s: number, options?: Parameters<typeof runEngine>[2]): Promise<EngineWire> => {
+        const real = s === seed && options?.ledgerRows !== true && p.people.every((x, i) => x.socialSecurityClaimAge === draft.people[i]!.socialSecurityClaimAge)
+        if (!real) return stand.remote.run(p, s, options)
+        asked.push(p)
+        return runEngine(p, s, options)
+      }
+      return { ...stand, remote: { run } } as unknown as SpawnedEngine
+    }
+    const got = await searchAges({ answer: own, seed, balancesYear: draft.startCalendarYear!, planClockYears: 0 }, createRunPool(spawn, 1), () => {})
+    // The plan's own household to the last field, on more futures: at the ring's 2,000 it is the ring's own count.
+    expect(asked).toEqual([{ ...params, paths: 16_000 }])
+    const ring = planReadingFor(own)
+    expect(ring?.kind === 'headline' && Math.round(ring.survivalFraction! * 2_000)).toBe(lastsIn({ ...asked[0]!, paths: 2_000 }))
+    expect(got.plan.lasting).toBe(lastsIn({ ...params, paths: 16_000 }))
+    expect(got.plan.lasting, 'a blank month counts otherwise').not.toBe(lastsIn({ ...buildSpineParams(RETIRED)!, paths: 16_000 }))
+  }, 90_000)
 
   it('a run with no reading ends it whole', async () => {
     const lost = () => ({ remote: { run: async () => ({ kind: 'calm-error', reason: 'refused' }) }, terminate: () => {}, release: () => {} }) as unknown as SpawnedEngine

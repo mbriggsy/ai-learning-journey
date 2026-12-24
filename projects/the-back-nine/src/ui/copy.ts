@@ -3136,9 +3136,9 @@ export const copy = {
     'Each year of the conversion, B9 moves up to that much from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
   // The same three for a plan of two stretches or more.
   settingsRothPlansInheritedOnly:
-    'These conversions move your own pre-tax money to a Roth account, and you have none today. An inherited IRA can’t be converted. So nothing converts until you have some of your own.',
+    'Each of these conversions moves your own pre-tax money to a Roth account, and you have none today. An inherited IRA can’t be converted. So nothing converts until you have some of your own.',
   settingsRothPlansNoPretax:
-    'These conversions move pre-tax money to a Roth account, and you have none today. So nothing converts until you have some.',
+    'Each of these conversions moves pre-tax money to a Roth account, and you have none today. So nothing converts until you have some.',
   settingsRothPlansLine:
     'Each year of a stretch, B9 moves up to that stretch’s amount or line. The money goes from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
   settingsSurvivorRatioDoor: 'Change it in Retirement expenses',

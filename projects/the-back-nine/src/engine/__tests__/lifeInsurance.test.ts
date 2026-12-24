@@ -5,8 +5,9 @@
 import { describe, it, expect } from 'vitest'
 import { simulate, validateParams, type SimOutput } from '@engine/simulate'
 import { lifePayoutItem } from '@engine/lifeInsurance'
+import { RULE_EVENT } from '@engine/spendingRule'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
-import type { LifePolicyParams, OneTimeInflowParams, OverlayParams, PersonInputs, SimulationParams } from '@shared/model'
+import type { LifePolicyParams, OneTimeInflowParams, OverlayParams, PersonInputs, SimulationParams, SpendingRule } from '@shared/model'
 
 const H = 40
 const START = 2026
@@ -93,6 +94,7 @@ const paramsWith = (over: Partial<SimulationParams> = {}, savings = 1_000_000): 
   overlay: overlayWith(savings),
   ...over,
 })
+const GUARDRAILS: SpendingRule = { style: 'guardrails', cutBeforeAge: 95, raiseBeforeAge: 95, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: false, startingRate: 'calculated', holdFigureReal: 20_000 }
 /** One future with these two first years gone: each score is that year's own survival, which the sampler reads back. */
 const livesOf = (people: readonly PersonInputs[], deaths: readonly [number, number]) => {
   const longevityU = people.map((p, i) => survivalToYear(p, deaths[i]!))
@@ -157,6 +159,26 @@ describe('the whole run (balances added up outside the engine)', () => {
     expect(items([20, 10], 2)).toEqual([7_000, 0])
     // Person 0 first, in the year the sale also falls.
     expect(items([18, 20], 18)).toEqual([0, 500_000 / 1.18, 150_000])
+  })
+
+  it('beside a home sale in the first year alone, with Guardrails starting over there: the share counts neither one', () => {
+    // Two years at $40,000 leave $920,000. That year alone costs 75% of $40,000, so $30,000, and nothing in it is taxed but the sale:
+    // the share Guardrails starts over from is 30,000 ÷ 920,000. Sold for $1,000,000, bought for $200,000 and $500,000 left out of tax:
+    // $300,000 is taxed, so the year itself draws more. The $500,000 policy pays 500,000 ÷ 1.02 at the year's end.
+    const sale: OneTimeInflowParams = { year: 2028, cashReal: 250_000, homeSale: { soldForReal: 1_000_000, paidDollars: 200_000, excludable: true, deflator: 1 } }
+    const plan = paramsWith({ spendingRule: GUARDRAILS, overlay: overlayWith(1_000_000, { oneTimeInflows: [sale] }) })
+    const rows = (p: SimulationParams) => dist(simulate(p, 7, { namedFuture: livesOf(p.people, [2, 20]), ledgerRows: true, ledgerTrack: 'rule' })).ledgerRows!
+    const [paid, unpaid] = [rows(plan), rows(without(plan))]
+    const year = paid[2]!
+    expect(year.oneTimeInByItem).toEqual([250_000, 500_000 / 1.02])
+    expect(year.homeSaleTaxedGain).toBeCloseTo(300_000, 4)
+    expect(year.ruleYear!.events & RULE_EVENT.reset, '[non-vacuity] Guardrails starts over in this year').not.toBe(0)
+    expect(year.ruleYear!.startingShare).toBeCloseTo(30_000 / 920_000, 9)
+    expect(year.ruleYear!.startingShareWithout).toEqual(['homeSale'])
+    expect(year.ruleYear!.watchedRate, '[non-vacuity] the sale’s tax is in the year’s own draw').toBeGreaterThan(30_000 / 920_000 + 0.01)
+    // Without the policy the year reads the same share, and the next one opens with that much less.
+    expect(unpaid[2]!.ruleYear!.startingShare).toBe(year.ruleYear!.startingShare)
+    expect(paid[3]!.start.taxable - unpaid[3]!.start.taxable).toBeCloseTo(500_000 / 1.02, 4)
   })
 
   it('draws nothing: over many sampled futures only the ones where the insured one goes first move', () => {

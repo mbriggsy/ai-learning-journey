@@ -1210,32 +1210,31 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v{N} bump's own literal (birth months). Under a reverted constant ({P}) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT {N}: a plan labeled with the literal {N} decodes as version {N} (the schema-v{N} bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {{
-    const decoded = decodeScenario(asVersion(WITH_V{N}, {N}))
-    expect(decoded.ok, 'a version-{N} save must open in this build and in every later one').toBe(true)
+  // The schema-v36 bump's own literal (birth months). Under a reverted constant (35) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 36: a plan labeled with the literal 36 decodes as version 36 (the schema-v36 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V36, 36))
+    expect(decoded.ok, 'a version-36 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe({N})
+    expect(decoded.scenario.schemaVersion).toBe(36)
     expect(decoded.droppedAtoms).toEqual([])
-    expect(decoded.scenario).toEqual(WITH_V{N})
+    expect(decoded.scenario).toEqual(WITH_V36)
     expect('birthMonth' in decoded.scenario.people[1]!, 'a blank month stays absent').toBe(false)
-  }})
+  })
 
-  it('a plan whose DISK label is {PP} or {P} and that holds a birth month is refused as a writer bug naming the person; a month is a whole number, 1 to 12', () => {{
-    for (const [label, base] of [[{P}, WITH_V{P}], [{PP}, WITH_V{PP}]] as const) {{
-      const second: CurrentScenario = {{ ...base, people: base.people.map((p, i) => (i === 1 ? {{ ...p, birthMonth: 6 }} : p)) }}
-      expect(decodeScenario(asVersion(second, {N})).ok, 'the version-{N} twin opens').toBe(true)
-      expect(decodeScenario(asVersion(second, label)), String(label)).toEqual({{
+  it('a plan whose DISK label is 34 or 35 and that holds a birth month is refused as a writer bug naming the person; a month is a whole number, 1 to 12', () => {
+    for (const [label, base] of [[35, WITH_V35], [34, WITH_V34]] as const) {
+      const second: CurrentScenario = { ...base, people: base.people.map((p, i) => (i === 1 ? { ...p, birthMonth: 6 } : p)) }
+      expect(decodeScenario(asVersion(second, 36)).ok, 'the version-36 twin opens').toBe(true)
+      expect(decodeScenario(asVersion(second, label)), String(label)).toEqual({
         ok: false,
         reason: 'corrupt',
-        detail: `people[1].birthMonth: a plan saved as version ${{label}} cannot carry it — no build that writes version ${{label}} writes it (writer bug)`,
-      }})
-    }}
-    for (const bad of [0, 13, 6.5, null, '6']) expect(refusalOf(mutated(WITH_V{N}, (o) => {{ (o.people as Obj[])[0]!.birthMonth = bad }})), String(bad)).toContain('people[0].birthMonth')
-  }})
+        detail: `people[1].birthMonth: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+    for (const bad of [0, 13, 6.5, null, '6']) expect(refusalOf(mutated(WITH_V36, (o) => { (o.people as Obj[])[0]!.birthMonth = bad })), String(bad)).toContain('people[0].birthMonth')
+  })
 
-  // The schema-v35 bump's own literal (a purchase as a what-if). Under a reverted constant (34) every save fails its round
-  // trip.
+  // The schema-v35 bump's own literal (a purchase as a what-if).
   it('THE ABSOLUTE PIN AT 35: a plan labeled with the literal 35 opens in this build', () => {
     const decoded = decodeScenario(asVersion(WITH_V35, 35))
     expect(decoded.ok, 'a version-35 save must open in this build and in every later one').toBe(true)

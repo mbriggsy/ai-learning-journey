@@ -104,14 +104,14 @@ describe('the legal limit, in the change’s own year', () => {
     // (25,500 + 8,500) ÷ 1.0241 = 33,199.88; without the catch-up 25,500 ÷ 1.0241 = 24,899.91.
     expect(limitsOver(born(1978, [{ fromYear: 2028, annualContribution: 33_200 }]))).toEqual([])
     expect(limitsOver(born(1978, [{ fromYear: 2027, annualContribution: 33_200 }]))).toEqual([
-      [field, 'In 2027, the legal limit at that age is $24,900, in today’s dollars. It covers all of this person’s accounts of this kind together.'],
+      [field, 'In 2027, the deposits are over $24,900, in today’s dollars. That is the legal limit at that age. It covers all of this person’s accounts of this kind together.'],
     ])
     expect(limitsOver(born(1979, [{ fromYear: 2028, annualContribution: 33_200 }])), 'a changed birth year is caught').toHaveLength(1)
   })
 
   it('an IRA’s later limit is under today’s print, in today’s dollars: 8,600 ÷ 1.0241 = 8,397.62', () => {
     expect(limitsOver(born(1970, [{ fromYear: 2030, annualContribution: 8_600 }], 'roth-ira')).map(([, words]) => words)).toEqual([
-      'In 2030, the legal limit at that age is $8,398, in today’s dollars. It covers all of this person’s accounts of this kind together.',
+      'In 2030, the deposits are over $8,398, in today’s dollars. That is the legal limit at that age. It covers all of this person’s accounts of this kind together.',
     ])
     expect(limitsOver(born(1970, [{ fromYear: 2030, annualContribution: 8_398 }], 'roth-ira'))).toEqual([])
   })
@@ -125,7 +125,7 @@ describe('the legal limit, in the change’s own year', () => {
     const matched = (employerMatchAnnual: number) => limitsOver(born(1980, [{ fromYear: 2028, annualContribution: 20_000, employerMatchAnnual }]))
     expect(matched(53_235)).toEqual([])
     expect(matched(53_236)).toEqual([
-      ['enteredAccounts.0.depositSteps.0.employerMatchAnnual', 'In 2028, the deposit and the employer match together are over $73,235, in today’s dollars. That is the legal limit at that age.'],
+      ['enteredAccounts.0.depositSteps.0.employerMatchAnnual', 'In 2028, the deposit and the employer match together are over $73,235, in today’s dollars. That is the legal limit at that age. Enter less in one of them.'],
     ])
   })
 

@@ -1086,7 +1086,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileDepositFromBoth: [slots.profileDepositFromBoth('$9,000', '$500', true), slots.profileDepositFromBoth('$9,000', '$500', false)].join('. '),
     trayDepositUntil: slots.trayDepositUntil(2030),
     workbenchRailRefusedOverLimitIn: slots.workbenchRailRefusedOverLimitIn('2030'),
-    balancesMoveDeposits: slots.balancesMoveDeposits(['Alex’s 401(k)', 'your HSA'], 2027),
+    balancesMoveDeposits: [slots.balancesMoveDeposits(['your HSA'], 2027), slots.balancesMoveDeposits(['Alex’s 401(k)', 'your HSA'], 2027)].join(' '),
     balancesMoveWhatIfs: [slots.balancesMoveWhatIfs(['Save more'], 2030), slots.balancesMoveWhatIfs(['Save more', 'Stop at 60'], 2030)].join(' '),
     errOneTimeYearFrom: slots.errOneTimeYearFrom('2026'),
     // Gap 5's U10: a home sale's kept money above what it sells for, that figure named.

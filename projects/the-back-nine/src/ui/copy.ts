@@ -489,7 +489,7 @@ export const copy = {
   depositStepAddHelp: 'Add one if the deposit goes up, goes down or stops in a later year.',
   depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
   depositStepYearLabel: 'From year',
-  depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year or your plan saves money left over from pay.',
+  depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year. Even if your plan saves money left over from pay, B9 adds no more than your first year’s amount.',
   depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same until each main job ends, in today’s dollars.',
   depositStepBothOnly: 'B9 looks here for short years only while you both work. After the first of you stops, Cash Flows shows them.',
   errDepositStepYear: 'Enter the year this change starts.',
@@ -8772,9 +8772,9 @@ export const slots = {
   /** The same two limits in the year a dated deposit change starts (schema version 45), at that year's age. A later year's limit is
    *  in today's dollars, as the figures typed are. */
   errDepositStepCeiling: (year: string, limitFormatted: string): string =>
-    `In ${year}, the legal limit at that age is $${limitFormatted}, in today’s dollars. It covers all of this person’s accounts of this kind together.`,
+    `In ${year}, the deposits are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age. It covers all of this person’s accounts of this kind together.`,
   errDepositStepAdditions: (year: string, limitFormatted: string): string =>
-    `In ${year}, the deposit and the employer match together are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age.`,
+    `In ${year}, the deposit and the employer match together are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age. Enter less in one of them.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -10889,10 +10889,12 @@ export const slots = {
     `B9 still charges “${name}” in ${year}. If you have paid for it, ${next === null ? 'delete it' : `change its first year to ${next}`} under Profile → Goals.`,
   /** Accounts whose dated deposit change the move makes the plan's own deposit (`depositChangesReachedBy`). */
   balancesMoveDeposits: (names: readonly string[], year: number): string =>
-    `A change you entered has started in ${andList(names)}. From ${year}, B9 uses its deposit, and any employer figure you entered with it.`,
+    names.length === 1
+      ? `A change you entered has started in ${andList(names)}. From ${year}, B9 uses its deposit, and any employer figure you entered with it.`
+      : `Changes you entered have started in ${andList(names)}. From ${year}, B9 uses their deposits, and any employer figures you entered with them.`,
   /** Kept what-ifs whose own deposit held only until a change in the plan, now reached (`keptDepositsPassedBy`). */
   balancesMoveWhatIfs: (names: readonly string[], year: number): string =>
-    `${andList(names.map((n) => `“${n}”`))} tried another deposit, only until a change already in your plan. By ${year}, that change has started. So the what-if${names.length === 1 ? ' uses' : 's use'} your plan’s own deposit.`,
+    `${andList(names.map((n) => `“${n}”`))} tried another deposit for the years before a change in your plan. By ${year}, that change has started. So the what-if${names.length === 1 ? ' uses' : 's use'} your plan’s own deposit.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
     `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. ${names.length === 1 ? 'If it is done, delete it on Expenses' : 'On Expenses, delete each one that is done'}.`,

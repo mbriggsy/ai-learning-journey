@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { validateParams } from '@engine/simulate'
-import { canonicalIdentityToken, CURRENT_SCHEMA_VERSION, type WhatIfLeverV6 } from '@shared/model'
+import { canonicalIdentityToken, CURRENT_SCHEMA_VERSION, type CurrentScenario, type WhatIfLeverV6 } from '@shared/model'
 import { undoPassed } from '@shared/passed'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { PairDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
+import { draftFromScenario } from '@ui/draftFromScenario'
 import { scenarioFromDraft } from '@ui/scenarioFromDraft'
 import { applyToStored, savedForOne } from '../applyForOne'
 import { buildDateInput, buildSpineParams, isDateRoute, missingRequiredFacts } from '../intakeMap'
@@ -37,11 +38,13 @@ function turned(d: PairDraft): PairDraft {
 }
 
 const built = (d: ScenarioDraft) => (isDateRoute(d) ? buildDateInput(d)?.params : buildSpineParams(d))
+/** Every dev seed nobody has marked. */
+const COUPLES = Object.values(DEV_SEEDS).filter((d) => d.passed === undefined)
 const HOUSEHOLDS = ['retired', 'budget', 'health', 'date', 'dip'] as const
 
 describe('planForOne', () => {
   it('hands an unmarked plan back, the very same object, and makes one plan for one marked draft', () => {
-    for (const d of Object.values(DEV_SEEDS)) expect(planForOne(d)).toBe(d)
+    for (const d of COUPLES) expect(planForOne(d)).toBe(d)
     const m = mark(DEV_SEEDS.retired, 1)
     expect(planForOne(m)).toBe(planForOne(m))
     expect(planForOne(planForOne(m))).toBe(planForOne(m))
@@ -141,7 +144,7 @@ describe('planForOne', () => {
 
 describe('mark, save and undo', () => {
   it('undo gives the couple’s plan back to the byte, and the marked plan saves and opens with both people', () => {
-    for (const d of Object.values(DEV_SEEDS)) expect(JSON.stringify(undoPassed(mark(d, 1)))).toBe(JSON.stringify(d))
+    for (const d of COUPLES) expect(JSON.stringify(undoPassed(mark(d, 1)))).toBe(JSON.stringify(d))
     const saved = scenarioFromDraft(mark(DEV_SEEDS.retired, 1))
     expect(saved.ready && saved.scenario.people.length).toBe(2)
     expect(saved.ready && saved.scenario.passed).toEqual({ personIndex: 1, year: 2025, started: true })
@@ -155,6 +158,35 @@ describe('mark, save and undo', () => {
     const again = savedForOne(after, { ...after, annualSpendingReal: 48_000 }, 'retirement')
     expect(canonicalIdentityToken(undoPassed(again))).toBe(canonicalIdentityToken(DEV_SEEDS.retired))
     expect(scenarioFromDraft(again).ready).toBe(true)
+  })
+
+  it('two, then all four cards saved for one, saved and opened again: Undo saves the couple’s own bytes', () => {
+    const text = (x: CurrentScenario): string => new TextDecoder().decode(encodeScenario(x))
+    for (const key of ['health', 'budget', 'dip'] as const) {
+      const d = { ...DEV_SEEDS[key], lossCarryover: { amount: 8_000, year: DEV_SEEDS[key].startCalendarYear } } as ScenarioDraft
+      const scenarioOf = (x: ScenarioDraft): CurrentScenario => {
+        const s = scenarioFromDraft(x)
+        if (!s.ready) throw new Error(`${key}: not ready`)
+        return { ...s.scenario, savedAt: 20_000 }
+      }
+      const bytes = (x: ScenarioDraft): string => text(scenarioOf(x))
+      for (const late of [0, 1] as const) {
+        let m = savedForOne(mark(d, late), { ...mark(d, late), annualSpendingReal: 41_000, budget: undefined, survivorSpendingRatio: 0.7 }, 'retirement')
+        m = savedForOne(m, { ...m, lossCarryover: { amount: 1_000, year: d.startCalendarYear } }, 'deductions')
+        // Saved and opened again, as the couple's own plan is: the same plan back.
+        const opened = (x: ScenarioDraft): ScenarioDraft => {
+          const read = decodeScenario(new TextEncoder().encode(bytes(x)))
+          const draft = read.ok ? draftFromScenario(read.scenario as CurrentScenario) : null
+          if (draft === null || !draft.ok) throw new Error(`${key}: does not open`)
+          return draft.draft
+        }
+        expect(bytes(undoPassed(m)), `${key} ${late}: two cards`).toBe(bytes(d))
+        expect(canonicalIdentityToken(undoPassed(opened(m))), `${key} ${late}: reopened`).toBe(canonicalIdentityToken(opened(d)))
+        m = savedForOne(m, { ...m, workingYearCost: undefined, workingYearLeftOver: undefined }, 'working')
+        m = savedForOne(m, { ...m, health: { ...m.health, enrolledPremiumMonthlyToday: 500, slcspMonthlyToday: 480 } }, 'health')
+        expect(bytes(undoPassed(m)), `${key} ${late}: four cards`).toBe(bytes(d))
+      }
+    }
   })
 
   it('the saved record: a bad value is refused by name, and no version-48 plan can hold one', () => {

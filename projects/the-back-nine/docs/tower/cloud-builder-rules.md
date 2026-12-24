@@ -55,6 +55,9 @@ Nobody can see that you are waiting: the laptop reads a waiting session as "idle
 
 ## Ready (for each item that lands by itself, and at the end)
 1. `git fetch origin && git rebase origin/main` (renumber a shape, ledger or solver step if main's moved).
+   **ONCE (3:15 AM, 12-24). If main moves again while your final checks run, do NOT rebase again and do not start them over: push the ready on
+   the base you have and name that base in the report. The tower's lander rebases, renumbers and checks again anyway. A finished lane that
+   follows main all night never lands.**
 2. Run your test files, `pnpm typecheck`, `pnpm lint`, the e2e typecheck (TODO.md says how), `pnpm build`. If you changed `copy.ts` or another
    file the docs cite by line: `pnpm doc:reanchor <origin/main's sha>` previews and `--apply` writes; commit the docs; then `pnpm verify:doc-stats`.
 3. **Write the ready report as the message of one EMPTY commit on top** (`git commit --allow-empty -m "ready(<lane>-<n>): report" -m "<report>"`).

@@ -14,7 +14,7 @@ import { simulate, steadyFuture } from '@engine/simulate'
 import { capitalGainsBreakpoints, ordinaryBracketsMFJ, ordinaryBracketsSingle, stateRateForYear } from '@engine/constants'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { workingYearLedger } from '@engine/workingYearLedger'
-import { enumerateSolveCandidates } from '@engine/solver/solveAnchor'
+import { committedIncomeForYear, enumerateSolveCandidates } from '@engine/solver/solveAnchor'
 import { applyCandidate } from '@engine/solver/candidates'
 import type { AccountBuckets } from '@engine/sequencing'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
@@ -565,6 +565,64 @@ describe('income a year does not spend, and the years between two stops', () => 
     }
     const picture = workingYearLedger({ params: p, draftEvents: [] }).year0
     expect(picture.cash).toBeCloseTo(rows[0]!.workingYear!.leftOver, 6)
+  })
+})
+
+describe('a birth month and a loss in one claim year', () => {
+  // Alex, 58, works: $140,000 of pay less $20,000 into the 401(k) is $120,000. Sam, 66, is retired and files this year, 12
+  // months early: $3,000 a month less 12 x 5/9% is $2,800. A June birthday is owed from June and paid from July: 6 checks,
+  // $16,800, 85% of it taxed ($14,280). A blank month pays 12: $33,600, $28,560 taxed. Pay alone puts the 85% past its band.
+  // Deductions: $32,200, $1,650 for Sam at 65+, and $6,000 for the senior deduction (income is under $150,000): $39,850.
+  const claimYear = (birthMonth?: number, loss?: number): SimulationParams => {
+    const [alex, sam] = DEV_SEEDS.date.people
+    const { birthMonth: _none, ...samNoMonth } = sam
+    const draft: ScenarioDraft = {
+      ...DEV_SEEDS.date,
+      people: [
+        { ...alex, earnedIncomeReal: 140_000 },
+        { ...samNoMonth, birthYear: 1960, currentAge: 66, pia: 36_000, socialSecurityClaimAge: 66, ...(birthMonth !== undefined ? { birthMonth } : {}) },
+      ],
+      // Savings are Roth money, so Sam's Medicare bill, paid from savings, adds no income.
+      enteredAccounts: DEV_SEEDS.date.enteredAccounts.map((a) => ({ ...a, valueToday: a.kind === '401k' ? 0 : 1_100_000 })),
+      health: { ...DEV_SEEDS.date.health, workingYearInvestmentByPerson: [0, 0], irmaaMagiSeed: [90_000, 90_000] },
+      retirementState: 'FL',
+      ...(loss !== undefined ? { lossCarryover: { amount: loss, year: DEV_SEEDS.date.startCalendarYear } } : {}),
+    }
+    const p = buildCandidateParams(buildDateInput(draft)!, 4, 1)
+    // A working year that costs less than it brings in.
+    return withOverlay(p, { accumulation: { ...p.overlay!.accumulation!, workingYearCostReal: 50_000 } })
+  }
+
+  it('by hand: the checks that arrive set the income, and the loss comes off that income', () => {
+    const at = (birthMonth?: number, loss?: number) => {
+      const row = steadyRows(claimYear(birthMonth, loss))[0]!
+      return { benefit: row.socialSecurity, agi: row.taxParts!.agi, tax: row.taxPaid + row.workingYear!.taxOnOutsideIncome, loss: row.taxParts!.capitalLoss }
+    }
+    // $131,280 less $39,850 is $91,430: $2,480 + 12% of $66,630. Without the loss, 12% of $3,000 more.
+    const june = at(6, 24_000)
+    expect(june.benefit).toBeCloseTo(16_800, 6)
+    expect(june.agi).toBeCloseTo(131_280, 6)
+    expect(june.tax).toBeCloseTo(10_475.6, 6)
+    expect(june.loss).toEqual({ gains: 0, other: 3_000, kept: 0, left: 21_000 })
+    expect(at(6).tax).toBeCloseTo(10_835.6, 6)
+    // With whole years the same couple reaches the 22% bracket, so the same $3,000 is worth $660: $145,560 less $39,850 is
+    // $105,710, $11,600 + 22% of $4,910.
+    expect(at(undefined, 24_000).tax).toBeCloseTo(12_680.2, 6)
+    expect(at(undefined).tax).toBeCloseTo(13_340.2, 6)
+  })
+
+  it('the next year pays all 12 checks and takes the next $3,000; the money picture and the solver’s year read the same two figures', () => {
+    const p = claimYear(6, 24_000)
+    const rows = steadyRows(p)
+    expect(rows[1]!.socialSecurity).toBeCloseTo(33_600, 6)
+    // $21,000 opens the year and $3,000 of it is that year's limit: a seventh, whatever prices did.
+    const second = rows[1]!.taxParts!.capitalLoss!
+    expect((second.gains + second.other + second.left) / second.other).toBeCloseTo(7, 6)
+    const picture = workingYearLedger({ params: p, draftEvents: [] })
+    expect(picture.year0.cash).toBeCloseTo(rows[0]!.workingYear!.leftOver, 6)
+    expect(picture.laterYears.find((y) => y.yearsIn === 1)!.events).toContainEqual({ code: 'claimFullYear', person: 1 })
+    const anchor = committedIncomeForYear(p, 0)
+    expect([anchor.ssBenefit, anchor.committedLossOffset]).toEqual([expect.closeTo(16_800, 6), 3_000])
   })
 })
 

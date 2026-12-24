@@ -1,0 +1,34 @@
+/* The html layer: whatever is pressed, scrolled or focused. The colors and the two faces come from pen.mjs, which puts
+   them in :root. The drawings carry their own text sizes as attributes: a font-size rule here for svg text would beat
+   every one of them. */
+html, body { margin: 0; background: #595C96 }
+body { position: relative; font: 13px var(--face); color: var(--ink) }
+#picture { display: block }
+#touch { position: absolute; inset: 0; pointer-events: none }
+#touch > * { position: absolute; pointer-events: auto; box-sizing: border-box; margin: 0 }
+#touch [hidden] { display: none }
+.lite { font-family: var(--lite) }
+
+.spot { border: 0; padding: 0; background: none; border-radius: 6px; cursor: pointer }
+.spot:focus-visible, #sign:focus-visible { outline: 3px solid var(--taxi); outline-offset: -3px }
+
+button.do { border: 2px solid var(--ink); background: var(--chalk); color: var(--ink); font: 13px var(--face); padding: 0 8px; white-space: nowrap; cursor: pointer; border-radius: 0; box-shadow: 3px 3px 0 var(--ink); transition: transform 120ms cubic-bezier(.23, 1, .32, 1) }
+button.do:active { transform: translate(2px, 2px) }
+button.do:disabled { cursor: default }
+button.do:focus-visible { outline: 3px solid var(--taxi); outline-offset: 3px }
+#said { color: var(--chalk); line-height: 16px; display: flex; align-items: center }
+
+#log { list-style: none; padding: 4px 8px; overflow-y: auto; line-height: 20px; scrollbar-width: thin }
+#log li { display: flex; gap: 8px; box-sizing: border-box; height: 22px; align-items: center; white-space: nowrap; border-bottom: 1px solid rgb(34 26 46 / .35) }
+#log li[data-lit] { background: var(--pist) }
+#log b { font-weight: normal; flex: none; width: 148px; overflow: hidden; text-overflow: ellipsis }
+#log span { flex: 1; overflow: hidden; text-overflow: ellipsis }
+#log i { font-style: normal; font-size: 12px; background: var(--ham); padding: 0 5px; line-height: 16px; flex: none }
+#log time { flex: none; font-size: 12px }
+#log.tall li { flex-wrap: wrap; gap: 0 8px; height: 37px; align-content: center; line-height: 17px }
+#log.tall b { flex: 1; width: auto }
+#log.tall span { order: 4; flex: 0 0 100% }
+#today { color: var(--chalk); line-height: 18px; font-size: 14px }
+#today.ink { color: var(--ink) }
+
+@media (prefers-reduced-motion: reduce) { button.do { transition: none } }

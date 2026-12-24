@@ -104,13 +104,15 @@ Not built, on purpose:
   | Code sets `transform` on the parts that changed | 36% |
 
   An animated part has its own layer. Without one, the big drawing is painted again at each change. So never move a held pose by writing `transform`. The clock gives every animation the page's own time, so a part drawn again lands on the frame it was on (R16).
+
+  Measured in U1: a thing that travels is cheapest as one `animate()` call over its whole trip, on its own layer. Moved from code on every frame, a canister cost more than twice as much while it flew, also with `will-change`. And never set the time of an animation that reduced motion has thrown away: that brings it back (`refit` in `motion.mjs`).
 - KTD4. **Rooms come from a ladder of shapes, not from "whichever draws people largest".** Each rung keeps every room of the rung below, so a growing building moves nobody.
 - KTD5. **The busiest session is marked by its furniture, not by a double room.** It gets a desk with a drawer unit, a small portrait where the pose leaves the wall free, and `busiest lately`. Who is busiest changes during a day, and a double room would then have to move people, which R11 forbids.
 - KTD6. **A room is given the first time a session has anything to do.** Until then it stands or sits in the break room. "Anything to do" is: working, needs him, an unknown state, in today's conversation (`talked`), wrap, an open question, or helpers out. A room once given is kept until the session closes, even when `talked` goes false at midnight. The break room has four places; a fifth person gets a room.
 - KTD7. **Words never wait for a walk.** Count, names and states change with the snapshot; figures follow.
 - KTD8. **The building's size does not depend on the clouds.** The sky keeps its width, and clouds fold instead of pushing the building.
 - KTD9. **`facts.mjs` and `plan.mjs` are pure.** They import nothing and touch no page, so the check runs them in Node.
-- KTD10. **One list of files, `office-files.mjs`, is read by the board, the door and the check.** It also holds the header. Nothing is served by joining a path. The header is the board's own with two changes: `script-src 'self'`, and `style-src 'self' 'unsafe-inline'`, because look A's drawings carry their timing in `style=`.
+- KTD10. **One list of files, `office-files.mjs`, is read by the board, the door and the check.** It exports `OFFICE_FILES`, a `Map` from path to `{ file, type }`, and `OFFICE_POLICY`, the header's text. Nothing is served by joining a path. The header is the board's own with two changes: `script-src 'self'`, and `style-src 'self' 'unsafe-inline'`, for the one `<style>` that carries the drawings' moves. No markup has a `style=`: a drawing writes its timing as `data-s="--d:.36s"`, and `motion.adopt` sets it on the element.
 - KTD11. **The server's "still here" line becomes a named event, `here`.** Today it is a comment, which a page cannot see, so a phone with a dead link would show old facts as live. `index.html` has no listener for it, and `check.mjs` reads only `snapshot` and `sent`.
 
 ### Assumptions
@@ -134,7 +136,7 @@ These were decided here, not by Briggsy or the lead session. Each can be turned 
 ```
 tools/the-tower/
   office-files.mjs     the list of served files and the header (KTD10)
-  office-check.mjs     the one check; also a small server for building (--serve <port>)
+  office-check.mjs     the one check; also a small server for building (--serve <port>) and the cost (--cost)
   office/
     index.html         the shell: one svg, one html layer, one script tag
     office.css         fonts, the html layer, the card
@@ -217,20 +219,25 @@ Picture { key, ids: id[], count, name,          // key is the cloud's id, or 'fo
 Plan  { shape: '2x3@1440x731',                 // changes when anything that fabric draws moves; on the
                                                // phone it holds the rows of clouds too: '1x6+3@390x844'
         w, h, phone, scale, cx,                // h is the page height
-        shaft: { x, w }, risers: [xLeft, xRight], crossY,   // crossY: where the right tube runs under the lift
-        levels: { landing, f0, f1, ..., ground },           // each { y, scale, pipeY }; y is where feet stand
-        roof: { x, y, w, h, at: { sign, count, said, button, man } },
+        shaft: { x, w }, risers: [xLeft, xRight], crossY,   // crossY: where the right tube runs under the lift;
+                                               // on the phone, where both tubes enter the machine
+        trunks: [[x, y][], [x, y][]],          // each riser as points, from the top ceiling pipe into the machine
+        levels: { landing, f0, f1, ..., ground },           // each { y, scale, pipeY }; y is where feet stand;
+                                               // pipeY is null on the landing and on the ground
+        roof: { x, y, w, h, at: { sign: { x, y, px }, count: { x, y, w, px }, said, button: { x, y, w, h }, man: { x, y, scale } } },
         office, landing, rest, mail, log, machine, urn: { x, y, w, h },
         door:  { x, w },
         rooms: [{ key: 'r:0:1:0', f, s, c, x, y, w, h, floor, pipeX, id: null | id }],
         line:  { places: [{ id, x, w }], scale, more: null | { ids, x, w } },
-        chairs: [{ id, x, w }],                // the four places of the break room
+        chairs: [{ id: null | id, x, w }],     // the four places of the break room
         clouds: [{ key, place, right, x, y, w, h, tube: null | [x, y][] }],
         spots: { [id]: Spot }, faces: { [id or cloud key]: 0..23 } }
 
 Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 ```
 
+- **`x` is the left edge of everything that has a `w`.** A spot's `x` and a room's `pipeX` are where feet stand and the pipe hangs. `log` is the sheet of paper, `mail` the room around it. A room's `floor` is the y where feet stand. A spot's `key` is the room's key, `line`, `more` (the bunch), `rest:0` to `rest:3`, or the picture's key; a cloud's `level` is `sky`.
+- The seat is max(53, 52 + 0.3 x (`w` / `scale` - 200)) units in from the room's end away from the shaft. `drawRoom` and `plan.spots` both use this, so a walker arrives at the chair.
 - A room is `f` (floor from the top), `s` (0 left, 1 right) and `c` (place counted outward from the shaft).
 - **Every line a canister runs on comes from the plan, and the drawings follow it.** `pipeX` is 25 units in from the room's shaft end. `pipeY` is the ceiling pipe of that floor. In every room the pipe's mouth is 70 units and the basket 44 units above the floor, at `pipeX`. The stage draws `clouds[].tube` as given.
 - Every member of a folded cloud has a spot with the fold's key. `out` is level `ground`, x `cx`.
@@ -238,22 +245,26 @@ Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 
 **Drawings.** `(0,0)` is where feet stand. Everything faces right; the caller flips and scales. `L` is a face, from `face(n)`.
 
+`drawRoom` draws in units: `(0,0)` is the floor at the end away from the shaft, `x` runs to `w / scale` at the shaft, and its marks are in the same units. The stage flips it for the right side. `drawToLet`, `drawCloud`, `drawMachine`, `drawUrn`, `drawLift` and `drawRest` draw in pixels from the top left corner of their `w` x `h` box and are never flipped. `fabric` and `drawLightsOut` draw in page pixels.
+
 | File | Function | Returns |
 |---|---|---|
 | `pen` | `INK DUSK CHALK HAM PIST TOB TAXI NIGHT`; `seed rnd f at slip line fill dot box wonk sign cels` | look A's pen, same names and arguments |
 | `pen` | `canister typewriter carton cactus lampy zeds cobweb` | things more than one file draws |
-| `pen` | `measure(text, px)`, `fit(wordings, width, px)` | a width; the longest wording that fits, or `''` |
+| `pen` | `measure(text, px, lite)`, `fit(wordings, width, px, lite)` | a width; the longest wording that fits, or `''`. `lite` is the lighter face, class `lite`, which state words use |
+| `pen` | `todo(what, svg)` | marks a state that still borrows another state's drawing. The sheet then shows an empty cell with `what` in it. Take the call away with the real drawing |
 | `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which the flinch moves |
 | `rooms` | `picture(person, room, { out, coming })` | a small plain object of all this drawing depends on. Its text, with the face number, `w`, `h` and `scale`, is the redraw key. `out` gives the empty chair in the dark, whatever the state. `coming` is taken off the basket |
-| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color, painted by the stage under the pipes. `plate` is the empty box for the window figure |
+| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color, painted by the stage under the pipes. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
 | `stand` | `standing(pose, L)`, `walking(L, step, prop)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`. `prop` is `new`, `leaving`, `form`, `ask`, `hat` or `''` |
 | `clouds` | `drawCloud(picture, L, w, h, right)` | `{ svg, marks: { head, belly } }`. It flips only its own figure, so no sign or clock reads backwards |
 | `building` | `fabric(plan, facts)` | `{ sky, walls, pipes, front }`, drawn again only when `plan.shape` or the landing's wall changes |
 | `building` | `drawMachine(mood, total, w, h)`, `drawUrn(week, w, h)`, `drawLift(w, h)`, `drawRest(w, h)`, `drawRoofMan(look)`, `drawLightsOut(plan, heads, time)` | markup. The urn writes `week.lines` itself, since they hold no session's text. `time` is the hour of the last event, printed under the sign: `Last heard from at 5:36 PM` |
 
-Each drawing file also exports `css`, the keyframes and classes of its own moves, in look A's way. The stage puts them in one `<style>`. Rules for all of them:
+Each drawing file also exports `css`, the keyframes and classes of its own moves, in look A's way. `pen` does too, for the ones that several files use: `cel`, `shake`, `rock`, `snore`, `zed`, and `still` (hidden with reduced motion). The stage puts them in one `<style>`. Rules for all of them:
 
 - A move sits on its own `<g>`. An animated `transform` replaces the attribute on the same element; it does not add to it.
+- No `style=`. Timing goes in `data-s`, and `motion.adopt` turns it into style right after each draw. `cels` does this by itself.
 - `rnd()` after `seed(...)`, never `Math.random`. No `Date`. No `id=`, except one in the machine for its round window.
 - Text sizes are attributes in the drawing, never a rule in `office.css`, which would beat them all.
 
@@ -270,6 +281,9 @@ Each drawing file also exports `css`, the keyframes and classes of its own moves
 | `motion.post(msg, plan, facts)`, `motion.coming()`, `motion.walking()` | one canister; canisters on the way, by receiver; the ids walking at this moment |
 | `doors.mount(html, { demo, sound, ring })`, `doors.paint(facts, plan, cardOf)`, `doors.say(text)`, `doors.lightRow(id)`, `doors.off(on)` | `doors` sends `/go` and `/look` itself. In the demo it sends nothing and says so. `off(true)`: no spot, button or card while the lights are out |
 | `sound.play(name)`, `sound.on()`, `sound.toggle()` | `canister drop lift throat switch` |
+| `demo.crowd(now, { n, clouds, line })` | a made-up snapshot in the feed's own shape; with no counts, the crowded day. `--serve` sends it as its feed, so it stays |
+| `demo.start({ apply, sent, lost }, query)` | runs what the address asks for. `&n=`, `&clouds=`, `&line=` and `&mail=<seconds>` give any other crowd, such as `?demo=still&n=20&clouds=40&line=8` |
+| `sheet.mount(body, query)` | the sheet; returns the groups that `main` hands to `adopt`. `&size=146x61`, `&right`, `&grey`, `&only=cloud` |
 
 **The order of work on each snapshot**, in `main.mjs`, and every 15 seconds with the last snapshot so that minutes move on:
 
@@ -318,7 +332,7 @@ The right-hand tube crosses at y 715, under the lift, and runs on behind the mac
 
 On the phone the lift car, 40 wide, runs in front of the tubes and is drawn only while somebody rides.
 
-**Other widths.** Machine, urn, office and door keep their size; log, break room and line take what is left. Under 936 px wide the phone layout is used, centered, with rooms no wider than 219.
+**Other widths.** Machine, urn, office and door keep their size; log, break room and line take what is left. Under 1150 px wide the phone layout is used, centered, with rooms no wider than 219.
 
 ### The seat rule
 
@@ -589,12 +603,12 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Goal:** a running page, with every file and every export of "The interface" in place, showing the crowded day as a still building with moving poses.
 - **Requirements:** R1, R2, R4, R16, R20, R22, R23.
 - **Dependencies:** none.
-- **Files:** everything under "Files". `office-check.mjs` gets only its `--serve <port>` mode.
+- **Files:** everything under "Files". `office-check.mjs` gets only its `--serve <port>` and `--cost` modes.
 - **Approach:**
   1. The four looks are in `C:/Users/brigg/.claude/office-looks/`, outside the repo. Every lane reads them there and U13 deletes them. They carry a real session's name, so the crowded day goes into `demo.mjs` with new ones: `lead-1` for the busiest, `build-1` and up, `notes-1`, `cloud-1` and up.
   2. Write `office-files.mjs`: a `Map` from path (`/office`, `/office/main.mjs`, ...) to file name and type, and the header text.
   3. Write `--serve`: a small server on a spare port that serves `index.html` at `/` and the office files by the list and under the real header. It also answers `/events`: `retry: 2000`, one `snapshot` of the crowded day from `demo.mjs`, then a `here` every 20 seconds. `demo.mjs` touches no page when it is imported, so Node can read it. Every builder uses this server. Modules do not load from a file on disk.
-  4. Move look A's code into the files, one job a file, under the names of "The interface". Its `cels`, its CSS moves and its inline timing go over unchanged.
+  4. Move look A's code into the files, one job a file, under the names of "The interface". Its `cels` and its CSS moves go over unchanged, and so does its inline timing, with `data-s` in place of `style`.
   5. Write `layout` in full from "Sizes" and "The seat rule". `settle` may be a simple deal in name order.
   6. Write the clock of KTD3 and the keyed `paint`. Each room is its own nested `<svg>`, which cuts off anything that would reach a slab.
   7. Write `main.mjs` in full: the feed, "Lost and back", the order of work, the hidden tab.
@@ -726,7 +740,7 @@ Only the owner of a file changes it while the lanes run. `main.mjs`, `pen.mjs`, 
 - **Dependencies:** U1. It works against look A's standing figure until U5 lands.
 - **Files:** `tools/the-tower/office/stage.mjs`, `tools/the-tower/office/motion.mjs`.
 - **Approach:**
-  - **Layers** from the back: sky, tubes, walls, ceiling pipes, canisters, rooms, landing, clouds, walkers, notes, words, roof, lights out. Words are above everything that moves. A room's wall color is painted in the walls layer, so that pipes and canisters pass in front of it.
+  - **Layers** from the back: sky, tubes, walls, ceiling pipes, canisters, lift, rooms, figures, landing, clouds, walkers, notes, words, roof, lights out. Words are above everything that moves; only the window figures lie under the notes. A room's wall color is painted in the walls layer, so that pipes and canisters pass in front of it.
   - **Words on a slab.** Inside width is the room less 8 px, with a gap of 5. Row one: the name at 13 px with the state beside it; if that does not fit, the name at 12 px with the state; if not, the name alone, cut short only if it is wider than the room, and the state starts row two. Extras use row two, joined by ` · `, in the order given. Put in every extra at its shortest, drop from the end until the row fits, then lengthen in order while it still fits.
   - **The window figure in words** (R8), in rooms under 200 px wide, is the stage's to add: `busiest, 48% full` in place of the busiest wording, kept when other extras are dropped. If nobody is busiest, or it does not fit there, the first room where `48% full` fits says it.
   - The words and the picture have separate keys. A new minute changes text only.
@@ -881,7 +895,7 @@ No other file in the folder changes.
 | **Once, and only once.** One `sent` with ten repeated snapshots gives one canister. A fresh load with twelve messages gives none. The same snapshot replaces no room's node. `ask` then `answer` ends with everybody seated and no walker left | replays, restarted poses, a person drawn twice or lost |
 | **The real server.** `board.mjs` on a spare port with `--home <made-up folder>` that holds no cloud task, so its timer has nothing to ask. `/office` loads with a clean console, and `/` has the same bytes as the file | a header that blocks a script, a file missing from the list, a wrong type, a changed board page |
 
-**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, once with no message and once with one every 30 seconds. Target under 15% of one core, up to 20% accepted.
+**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, once with no message and once with one every 30 seconds. `node tools/the-tower/office-check.mjs --cost` does all of this and prints both figures. Target under 15% of one core, up to 20% accepted.
 
 **Also run:** `check.mjs` and `door-check.mjs` after U9; all four before U13. No check runs against `~/.claude`, and none uses port 9009 or 9010.
 

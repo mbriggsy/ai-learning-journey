@@ -15,7 +15,7 @@ const view = (state: AgesSearchState, draft: ScenarioDraft = RETIRED, more: Part
 const RESULT: AgesResult = {
   tried: 30,
   choices: [[66, 67, 68, 69, 70], [65, 66, 67, 68, 69, 70]],
-  leftOut: [],
+  leftOut: null,
   paths: 16_000,
   working: false,
   plan: { ages: [67, 67], lasting: 13_606, lifetime: 1_210_000, alone: [30_000, 30_000] },
@@ -64,10 +64,9 @@ describe('the Every age tab', () => {
   })
 
   it('says what it left out, a plan opened in a later year, the essentials’ odds on Summary and the spending style', () => {
-    const v = resultOf({ leftOut: [{ reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }, { reason: 'spousal-counted-high', personIndex: 1, pairs: 27 }] }, { planClockYears: 1, ruleClause: 'RULE', meta: { ...META, track: 'floor' } })
+    const v = resultOf({ leftOut: { personIndex: 1, pairs: 36 } }, { planClockYears: 1, ruleClause: 'RULE', meta: { ...META, track: 'floor' } })
     expect([...v.notes, ...v.planNotes]).toEqual(expect.arrayContaining([
-      'B9 left out 30 pairs where Sam starts before Alex does, and before full retirement age. B9 counts too small a spousal benefit for Sam then.',
-      'B9 left out 27 pairs where Sam starts after full retirement age. B9 counts too large a spousal benefit for Sam then.',
+      'B9 left out 36 pairs where Sam starts before Alex does. Sam has only a spousal benefit, and that can’t start first.',
       slots.claimsAsOfBuild(2026),
       copy.claimsSearchFullSpending,
       'RULE',
@@ -76,8 +75,8 @@ describe('the Every age tab', () => {
   })
 
   it('at his window: what it left out and what the figures need stay in sight, the rest is in the row, and no sentence is lost between them', () => {
-    const v = resultOf({ leftOut: [{ reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }], mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
-    expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, copy.claimsSearchAloneNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
+    const v = resultOf({ leftOut: { personIndex: 1, pairs: 30 }, mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
+    expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, copy.claimsSearchAloneNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false), 'STATE', 'RULE'])
     const counted = v.wide.counted.flat()
     expect([...v.wide.inSight.filter((s) => s !== 'RULE'), ...counted].sort()).toEqual([...v.notes, ...v.planNotes].sort())
     expect(counted).toEqual(expect.arrayContaining([slots.claimsAsOfBuild(2026), 'RULE and why']))
@@ -123,7 +122,7 @@ describe('the Every age tab', () => {
     expect(view({ kind: 'running', progress: { stage: 'full-count', done: 3, of: 9 } })).toMatchObject({ kind: 'running', short: 'Trying ages: 3 of 9' })
     expect(view({ kind: 'failed' })).toMatchObject({ kind: 'offer', failed: true })
     const spouse = { ...RETIRED, people: [{ ...RETIRED.people[0]!, pia: 36_000, socialSecurityClaimAge: 70 }, { ...RETIRED.people[1]!, pia: 0 }] } as unknown as ScenarioDraft
-    expect(view({ kind: 'idle' }, spouse)).toEqual({ kind: 'words', lines: [slots.claimsSearchBlocked('Sam', false, 'Alex', false, 'spousal-only')] })
+    expect(view({ kind: 'idle' }, spouse)).toEqual({ kind: 'words', lines: [slots.claimsSearchBlocked('Sam', false, 'Alex', false)] })
     const all = { ...RETIRED, socialSecurityCutPct: 100 } as ScenarioDraft
     expect(view({ kind: 'idle' }, all).kind).toBe('none')
   })

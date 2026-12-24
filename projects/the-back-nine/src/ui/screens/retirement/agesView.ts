@@ -63,7 +63,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
   const people = claimPeople(draft)
   if (pairs.kind === 'plan-left-out') {
     const [lower, higher] = [people[pairs.personIndex]!.words, people[1 - pairs.personIndex]!.words]
-    return { kind: 'words', lines: [slots.claimsSearchBlocked(lower.mid, lower.you, higher.mid, higher.you, pairs.reason)] }
+    return { kind: 'words', lines: [slots.claimsSearchBlocked(lower.mid, lower.you, higher.mid, higher.you)] }
   }
   const inPairs = bothChoose(pairs)
   if (state.kind === 'unavailable') return { kind: 'words', lines: [copy.claimsSearchUnavailable] }
@@ -113,10 +113,11 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
     if (r.mostPaidIs === 'found') lines.push(copy.claimsSearchPaysMost)
   }
   const ranges = choosers.map((p) => slots.claimsSearchRange(p.words.mid, r.choices[p.index]![0]!))
-  const leftOut = r.leftOut.map((l) => {
-    const [lower, higher] = [people[l.personIndex]!.words, people[1 - l.personIndex]!.words]
-    return slots.claimsSearchLeftOut(l.pairs, lower.mid, lower.you, higher.mid, higher.you, l.reason)
-  })
+  const leftOut = ((l): readonly string[] => {
+    if (l === null) return []
+    const [spouse, other] = [people[l.personIndex]!.words, people[1 - l.personIndex]!.words]
+    return [slots.claimsSearchLeftOut(l.pairs, spouse.mid, spouse.you, other.mid, other.you)]
+  })(r.leftOut)
   const tried = slots.claimsSearchTried(r.tried, ranges, inPairs)
   const twoSets = slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US'))
   const counted = [twoSets, ...(r.working ? [] : [copy.claimsSearchFewerBars])]

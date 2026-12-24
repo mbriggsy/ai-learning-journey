@@ -73,6 +73,8 @@ export default defineConfig(({ mode }) => ({
         // of them. Keep the dead subsets out of the offline cache; if one is ever
         // genuinely rendered online it still loads + HTTP-caches normally.
         globIgnores: ['**/*-greek*', '**/*-cyrillic*', '**/*-vietnamese*'],
+        // One static route, so the white-page net arrives when the worker is stuck (public/late-page.js).
+        importScripts: ['sw-routes.js'],
         // Offline SPA navigations fall back to the precached shell.
         navigateFallback: 'index.html',
         // Explicit (agent F): the 2 MiB default silently drops larger precache

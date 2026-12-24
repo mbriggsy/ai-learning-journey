@@ -530,6 +530,14 @@ Strict CSP ships via **HTTP response headers** (`vercel.json`), **not** a meta t
 
 A vitest regression guard asserts the directives (`scripts/__tests__/csp-headers.test.ts`). Real browser **enforcement** is CI-gated by `pnpm verify:csp` — `e2e/csp.spec.ts` serves `dist/` through `scripts/serve-dist-with-headers.ts` with `vercel.json`'s exact headers (`vite preview` does **not** apply them) and asserts a real Chromium blocks an injected inline `<script>`, a cross-origin `fetch` exfil (`connect-src`) AND a cross-origin image beacon (`img-src`) — each with a no-CSP control arm proving the assertions aren't vacuous — while the engine worker and, since 2026-10-03 (`225d8da4`), a pooled solve's coordinator + eval workers (§11) still construct and live under `worker-src 'self'`.
 
+### The white-page net (since 2026-12-24)
+
+Once, after "Refresh now", the page stayed white for 30 seconds with no error. The cause is not known: 390 presses on two real builds, many under a busy CPU and with slow, failed and hung answers, never showed it again. So `public/late-page.js` starts first on every load. If the app has not drawn, styles included, in 6 seconds, it says so and offers one button.
+
+- **It leans on nothing the app needs:** a plain `async` script, styled through the CSSOM. `public/sw-routes.js` gives it a static route in the service worker, so the browser asks the server for it too and a stuck worker can't hold it back.
+- **It never clears storage and never reloads by itself.** The button drops the service worker's registration, so the reload reads the server. It does so only once the server has answered: with no server, the worker's copy is the only B9 there is.
+- `e2e/refresh-now.spec.ts` breaks the page four ways (a missing first script, a stuck worker, a stylesheet that never comes, a store that never answers).
+
 ### The Act 6 stack under the header (since RC1, 2026-11-24)
 
 The RightCapital-clone UI's libraries run under the same header, with no header change, by three rules (plan `docs/plans/6-rightcapital-ui-plan.md` §2.1):

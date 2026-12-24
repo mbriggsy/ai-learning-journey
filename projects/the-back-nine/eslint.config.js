@@ -198,6 +198,16 @@ export default tseslint.config(
     },
   },
 
+  // public/*.js — plain scripts the page and the service worker load as they are (the white-page net).
+  {
+    files: ['public/*.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['clearInterval', 'document', 'fetch', 'location', 'navigator', 'NodeFilter', 'performance', 'self', 'setInterval', 'setTimeout'].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+
   // .claude/workflows/** — Workflow-tool orchestration scripts (automation, NOT app source and
   // never bundled). They run in the Workflow runtime, which INJECTS these globals. Declared here
   // so the scripts still lint for REAL bugs (unused vars, typos) instead of every injected name

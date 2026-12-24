@@ -16,3 +16,4 @@ PATHS=2000 scripts/birth-month/run.sh /tmp/birth-copy bothwork 'claim+checks|12,
 - Households: the made-up ones in `measure.ts`, or `seed:<key>` for a dev seed. `AREA=37119` or `AREA=12103` moves `ownprice`.
 - Minus is worse for the household. The odds are at the stop year main finds. The year figures come from the steady market.
 - A birthday is mid-month. Known limits: the widow(er)'s first year at 60 is not split, and nobody 65 in the plan's first year is.
+- `results.txt` holds every run behind the report.

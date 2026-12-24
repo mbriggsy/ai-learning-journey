@@ -158,7 +158,7 @@ export function TopBar({ names, modules, route, onNavigate, onHome, lock, onLock
                         if (!here) onNavigate(module.route)
                       }}
                       className={cn(
-                        'flex items-center px-3 text-nav tracking-nav whitespace-nowrap laptop:px-4',
+                        'flex items-center px-2 text-nav tracking-nav whitespace-nowrap laptop:px-4',
                         here ? 'bg-stone-200 text-stone-900' : 'text-stone-600 hover:text-stone-900',
                       )}
                     >

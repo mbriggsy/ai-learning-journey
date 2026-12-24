@@ -12685,9 +12685,10 @@ export const slots = {
   claimsSearchLooking: (done: number, of: number, pairs: boolean): string => `B9 has tried ${done} of ${of} ${pairs ? 'pairs of ages' : 'ages'}.`,
   claimsSearchCounting: (done: number, of: number, pairs: boolean): string => `B9 is counting the closest ${pairs ? 'pairs' : 'ages'} again, on more futures: ${done} of ${of}.`,
   claimsSearchShort: (done: number, of: number): string => `Trying ages: ${done} of ${of}`,
-  /** The plan's own ages are a pair B9 leaves out (`agesSearch.ts`' `spouseStartsFirst`). */
-  claimsSearchBlocked: (mid: string, you: boolean, otherMid: string, otherYou: boolean): string =>
-    `B9 can’t try every age for the two of you yet. In your plan, ${mid} ${you ? 'start' : 'starts'} Social Security ${spousalStartsFirst(mid, you, otherMid, otherYou)}`,
+  /** The plan's own ages are a pair B9 leaves out (`agesSearch.ts`' `spouseStartsFirst`). `enter`: the age this person reaches
+   *  in the year the other one starts, or null where that is over 70, the last starting age B9 takes. */
+  claimsSearchBlocked: (p: { readonly mid: string; readonly you: boolean; readonly possessive: string }, otherMid: string, otherYou: boolean, enter: number | null): string =>
+    `B9 can’t try every age while ${p.mid} ${p.you ? 'start' : 'starts'} Social Security ${spousalStartsFirst(p.mid, p.you, otherMid, otherYou)} ${enter === null ? 'B9 takes no starting age over 70, so it can’t try them yet.' : `To let B9 try, enter ${enter} as ${p.possessive} starting age under Profile → Income.`}`,
   claimsSearchLeftOut: (n: number, mid: string, you: boolean, otherMid: string, otherYou: boolean): string =>
     `B9 left out ${n === 1 ? 'the pair' : `${n} pairs`} where ${mid} ${you ? 'start' : 'starts'} ${spousalStartsFirst(mid, you, otherMid, otherYou)}`,
   claimsSearchFound: (n: number, pairs: boolean): string => `B9 tried ${n} ${pairs ? 'pairs' : 'ages'}. Your money lasts in the most futures with this one, but others can do about as well.`,

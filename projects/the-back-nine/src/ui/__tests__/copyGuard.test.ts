@@ -2884,7 +2884,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsSearchLooking: [slots.claimsSearchLooking(34, 81, true), slots.claimsSearchLooking(3, 5, false)].join(' '),
     claimsSearchCounting: [slots.claimsSearchCounting(3, 12, true), slots.claimsSearchCounting(2, 4, false)].join(' '),
     claimsSearchShort: slots.claimsSearchShort(34, 81),
-    claimsSearchBlocked: [slots.claimsSearchBlocked('Sam', false, 'you', true), slots.claimsSearchBlocked('you', true, 'Sam', false)].join(' '),
+    claimsSearchBlocked: [slots.claimsSearchBlocked({ mid: 'Sam', you: false, possessive: 'Sam’s' }, 'you', true, 69), slots.claimsSearchBlocked({ mid: 'you', you: true, possessive: 'your' }, 'Sam', false, null)].join(' '),
     claimsSearchLeftOut: [slots.claimsSearchLeftOut(30, 'Sam', false, 'you', true), slots.claimsSearchLeftOut(1, 'you', true, 'Sam', false)].join(' '),
     claimsSearchFound: [slots.claimsSearchFound(81, true), slots.claimsSearchFound(5, false)].join(' '),
     claimsSearchFoundTraded: slots.claimsSearchFoundTraded('Alex at 70, Sam at 68'),

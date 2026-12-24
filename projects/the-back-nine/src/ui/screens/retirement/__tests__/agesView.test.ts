@@ -122,7 +122,11 @@ describe('the Every age tab', () => {
     expect(view({ kind: 'running', progress: { stage: 'full-count', done: 3, of: 9 } })).toMatchObject({ kind: 'running', short: 'Trying ages: 3 of 9' })
     expect(view({ kind: 'failed' })).toMatchObject({ kind: 'offer', failed: true })
     const spouse = { ...RETIRED, people: [{ ...RETIRED.people[0]!, pia: 36_000, socialSecurityClaimAge: 70 }, { ...RETIRED.people[1]!, pia: 0 }] } as unknown as ScenarioDraft
-    expect(view({ kind: 'idle' }, spouse)).toEqual({ kind: 'words', lines: [slots.claimsSearchBlocked('Sam', false, 'Alex', false)] })
+    // Alex is 66 and starts at 70, four years on. Sam is 65, so 69.
+    expect(view({ kind: 'idle' }, spouse)).toEqual({ kind: 'words', lines: [slots.claimsSearchBlocked({ mid: 'Sam', you: false, possessive: 'Sam’s' }, 'Alex', false, 69)] })
+    // Alex is 62 and starts eight years on. Sam is 68, so 76, and B9 takes no age over 70.
+    const older = { ...spouse, people: [{ ...spouse.people[0]!, birthYear: 1964, currentAge: 62 }, { ...spouse.people[1]!, birthYear: 1958, currentAge: 68, socialSecurityClaimAge: 70 }] } as unknown as ScenarioDraft
+    expect(view({ kind: 'idle' }, older)).toEqual({ kind: 'words', lines: [slots.claimsSearchBlocked({ mid: 'Sam', you: false, possessive: 'Sam’s' }, 'Alex', false, null)] })
     const all = { ...RETIRED, socialSecurityCutPct: 100 } as ScenarioDraft
     expect(view({ kind: 'idle' }, all).kind).toBe('none')
   })

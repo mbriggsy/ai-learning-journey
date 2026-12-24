@@ -258,7 +258,7 @@ describe('deriveStaleness — the legacy vault (absent stamps = not-applicable, 
     // `aca` joins at ledger v15 (2026-12-02, the yearly yield: tax-free interest moves the marketplace income), the
     // first row to declare it; this fixture's run prices the marketplace.
     expect(report.pricing).toEqual({
-      namedFamilies: ['tax', 'contributions', 'aca', 'socialSecurity', 'spending', 'medicare'],
+      namedFamilies: ['tax', 'contributions', 'socialSecurity', 'aca', 'spending', 'medicare'],
       hedged: false,
       reconfirmMedicareSpending: true,
       moved: true,

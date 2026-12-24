@@ -26,6 +26,9 @@ export const MARKET_ITEMS = itemsOf<MarketView>(['steady', 'rough', 'strong', 'f
 /** The list where only the two markets every answer runs in are offered (Tax Strategies, a spending rule's chart). */
 export const TWO_MARKET_ITEMS = itemsOf<TableView>(['steady', 'rough'])
 
+/** The history years every pick is made from (the series' first row is the base its first return is taken over). */
+const SERIES = { from: SHILLER_1925_1995[1]!.year, through: SHILLER_1925_1995.at(-1)!.year }
+
 /** The strong pick's first year, ranked once (a bisection over 41 windows). */
 let strongStart: number | undefined
 const strongYears = () => {
@@ -61,12 +64,17 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
       return had.rough()
     case 'strong': {
       const y = strongYears()
-      const stops = [...new Map(working.map((r) => [firstRetiredT(r.meta), r.meta])).keys()].sort((a, b) => a - b)
-      return slots.workbenchStrongWhat({ ...y, from: SHILLER_1925_1995[1]!.year, through: SHILLER_1925_1995.at(-1)!.year, landsOn: first, stops: stops.map((k) => ({ year: first + k, meets: k < y.years ? y.start + k : null })) })
+      const at = runs.map((r) => firstRetiredT(r.meta))
+      const alike = at.every((k) => k === at[0])
+      const stops = (alike ? runs.slice(0, 1) : runs)
+        .map((r) => ({ name: alike ? null : r.name, k: firstRetiredT(r.meta) }))
+        .filter((s) => s.k > 0)
+        .map((s) => ({ name: s.name, year: first + s.k, meets: s.k < y.years ? y.start + s.k : null }))
+      return slots.workbenchStrongWhat({ ...y, ...SERIES, landsOn: first, stops })
     }
     case 'flat':
       return copy.workbenchFlatWhat
     case 'crash':
-      return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })
+      return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, ...SERIES, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })
   }
 }

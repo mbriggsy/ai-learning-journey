@@ -8560,7 +8560,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     for (const m of await rc17Metrics(page)) expect(m, 'retired rough: the metric names the rough market').toContain('in the rough market')
     // The three markets that run only while picked (2026-12-24): the metric and the caption name the one picked, in the frame.
     for (const [market, label, head] of [
-      ['strong', copy.workbenchViewStrong, 'One future, in a strong market'],
+      ['strong', copy.workbenchViewStrong, 'One future in a strong market'],
       ['flat', copy.workbenchViewFlat, 'One future, in a flat market'],
       ['crash', copy.workbenchViewCrash, 'One future, in a crash market'],
     ] as const) {

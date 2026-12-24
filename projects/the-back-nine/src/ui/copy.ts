@@ -3684,7 +3684,7 @@ export const copy = {
   workbenchViewCrash: 'Crash market',
   /** The flat market's caption (`flatFuture`). Cash earns the bonds' return in every run today, so it earns nothing here. */
   /** Under Invested assets in the flat market, whose growth column is blank: a blank there also marks a run-out year. */
-  cashFlowsFlatGrowth: 'In the flat market, growth is $0 in every year.',
+  cashFlowsFlatGrowth: 'In the flat market, stocks and bonds grow by $0 in every year.',
   workbenchFlatWhat: 'One future, in a flat market, with middle lifespans. Stocks, bonds and cash earn nothing after inflation, every year. Markets can do worse. It is never a forecast.',
   workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. Your answer, at the top, counts them all.`,
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
@@ -9542,25 +9542,26 @@ export const slots = {
   /** The strong market's caption (`strongFuture`): the best start by the ORDER of its years, so it says what those years
    *  allowed, in the history B9 holds (later starts beat it), and never that returns are higher: they average no more than the
    *  plan's own, and its bond years average less, so a plan mostly in bonds can end below the steady market. On a plan still working its years
-   *  start with working ones, so the best-start claim is left out and each stop's history year is said instead, as the rough
-   *  market's caption does. */
-  workbenchStrongWhat: (w: { readonly from: number; readonly through: number; readonly start: number; readonly end: number; readonly years: number; readonly landsOn: number; readonly stops: readonly { readonly year: number; readonly meets: number | null }[] }): string =>
+   *  start with working ones, so the best-start claim is left out and the first year with no one working says the history year it
+   *  meets instead, named where the runs shown differ, as the rough market's caption does. */
+  workbenchStrongWhat: (w: { readonly from: number; readonly through: number; readonly start: number; readonly end: number; readonly years: number; readonly landsOn: number; readonly stops: readonly { readonly name: string | null; readonly year: number; readonly meets: number | null }[] }): string =>
     [
-      'One future, in a strong market, with middle lifespans.',
+      'One future in a strong market, with middle lifespans, and never a forecast.',
       `From ${w.landsOn}, the market repeats history’s ${w.start} to ${w.end}, scaled to your plan’s returns.`,
       ...(w.stops.length === 0
-        ? [`In the history B9 uses, ${w.from} to ${w.through}, no other ${w.years} years did better for savings half in stocks.`]
-        : w.stops.map((s) => (s.meets === null ? `Work stops in ${s.year}, after those years.` : `The year work stops, ${s.year}, repeats history’s ${s.meets}.`))),
-      `With few stocks, your plan can end with less here than in the steady market.`,
-      `From ${w.landsOn + w.years}, the market is steady. It is never a forecast.`,
+        ? [`From ${w.from} to ${w.through}, no other ${w.years} years were better to live on savings held half in stocks.`]
+        : w.stops.map((s) => `${s.name === null ? 'The' : `${s.name}: the`} first year with no one working, ${s.year}, ${s.meets === null ? 'comes after those years' : `repeats history’s ${s.meets}`}.`)),
+      'It is strong because of the order its years come in, not because they earn more.',
+      'With few stocks, your plan can end with less here than in the steady market.',
+      `From ${w.landsOn + w.years}, the market is steady.`,
     ].join(' '),
   /** The first-year crash's caption (`crashFuture`). `pct`: what stocks lose that year in the plan's market, off the engine's
    *  own transform. `working`: how many of the runs shown still work that year. */
-  workbenchCrashWhat: (w: { readonly year: number; readonly history: number; readonly pct: number; readonly working: 'none' | 'one' | 'all' }): string =>
+  workbenchCrashWhat: (w: { readonly year: number; readonly history: number; readonly from: number; readonly through: number; readonly pct: number; readonly working: 'none' | 'one' | 'all' }): string =>
     [
-      'One future, in a crash market, with middle lifespans. The crash comes in the first year.',
-      `Stocks lose about ${w.pct}% after inflation in ${w.year}, as in ${w.history}, their worst year in B9’s history.`,
-      ...(w.working === 'none' ? [] : [w.working === 'all' ? 'That year is a working year.' : 'That year is a working year for one of these two plans.']),
+      'One future, in a crash market, with middle lifespans.',
+      `Stocks lose about ${w.pct}% after inflation in ${w.year}, as in ${w.history}, their worst year from ${w.from} to ${w.through}.`,
+      ...(w.working === 'none' ? [] : [w.working === 'all' ? 'That year is a working year.' : 'That year is a working year for only one of these two.']),
       `Bonds earn their middle return. From ${w.year + 1}, the market is steady. Markets can do worse.`,
     ].join(' '),
   /** The rough view's market where history's first year lands while a run shown still works (section R of U10's fix

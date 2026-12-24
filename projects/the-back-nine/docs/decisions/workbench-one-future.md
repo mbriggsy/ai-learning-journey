@@ -66,7 +66,7 @@ lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market doe
   standardized stock years average +0.005 and its bond years −0.141, so a balance nobody draws on grows a little less than
   in the steady market. No words may say its returns are higher. With few stocks it
   ends BELOW the steady market (`retired` at 10% stocks: about $171,000 against $211,000; above it from 20%), and starts
-  after B9's series ends beat it (1982), so its caption says both: "in the history B9 uses", and "with few stocks".
+  after B9's series ends beat it (1982), so its caption says both: "from 1926 to 1995", and "with few stocks".
 - **Flat** (`flatFuture`): the score at which each asset earns exactly 0 after inflation, −μ/σ off the run's own market. It
   is no milder than the rough market (it ended lower on 8 of 37 retired dev plans), so no words rank the two. Cash earns
   the bonds' return in every run today, so it earns 0 here; a build that gives cash its own return changes this caption.
@@ -79,7 +79,7 @@ lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market doe
   lane runs those two alone; a rule chart reached with a new market picked reads the steady one and its picker says so, unless its menu pick
   opens on the rough market (`ruleChartOpensRough`), which moves the shared pick there as it always has.
 - **On a plan still working** the strong market's years and the crash fall on working years (§5, item 2 as amended): the
-  captions say where they land and drop "no other 30 years did better".
+  captions say where they land and drop "no other 30 years were better".
 
 ## §2 — The pick in two frames
 

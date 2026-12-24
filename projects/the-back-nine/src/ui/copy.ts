@@ -490,7 +490,7 @@ export const copy = {
   depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
   depositStepYearLabel: 'From year',
   depositStepSpent: 'If a deposit goes down, B9 counts that money as spent.',
-  depositStepShortWhy: 'B9 takes that money from your savings. B9 keeps your pay the same every year, in today’s dollars.',
+  depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same every year, in today’s dollars.',
   errDepositStepYear: 'Enter the year this change starts.',
   errDepositStepSameYear: 'Another change starts in that year. Enter a different year.',
   errDepositStepAmount: 'Enter the deposit from that year. If it stops, enter 0.',

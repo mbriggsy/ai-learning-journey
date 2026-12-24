@@ -398,6 +398,14 @@ describe('Goals', () => {
 })
 
 describe('Income, Savings, Expenses', () => {
+  it('an account’s later deposits stand on its Savings card, a row each, and under its tile', () => {
+    const d = { ...working, enteredAccounts: working.enteredAccounts.map((a, k) => (k === 0 ? { ...a, depositSteps: [{ fromYear: 2030, annualContribution: 9_000, employerMatchAnnual: 4_000 }, { fromYear: 2032, annualContribution: 0 }] } : a)) }
+    expect(savingsView(d, false).cards[0]!.rows.slice(2, 4)).toEqual([{ label: 'From 2030', value: '$9,000, match $4,000' }, { label: 'From 2032', value: '$0' }])
+    const ise = blueprintView(input(d, { tab: 'ise' })).body
+    if (ise.kind !== 'ise') throw new Error(ise.kind)
+    expect(ise.lanes.find((l) => l.id === 'savings')!.cells![0]!.tiles[0]!.note).toBe('From 2030: $9,000, match $4,000. From 2032: $0')
+  })
+
   it('two people’s columns and the household’s row; every tile is its Profile card, opening the same drawer', () => {
     const v = blueprintView(input(working, { tab: 'ise' }))
     const b = v.body

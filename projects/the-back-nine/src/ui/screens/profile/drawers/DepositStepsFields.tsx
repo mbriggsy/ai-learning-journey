@@ -5,6 +5,7 @@
  * `depositStepFields.ts`'s.
  */
 import { useEffect, useId, useRef } from 'react'
+import { CircleAlert } from 'lucide-react'
 import type { SpendEntryPeriod } from '@shared/model'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { Button, MoneyInput, WholeInput } from '../../../kit'
@@ -124,8 +125,9 @@ export function DepositStepsFields({
         </div>
       )}
       {error !== undefined ? (
-        <p id={errorId} role="alert" className="text-label text-stone-900">
-          {error}
+        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-label text-stone-900">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </p>
       ) : null}
       {readOnly ? null : (

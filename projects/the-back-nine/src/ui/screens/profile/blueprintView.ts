@@ -67,6 +67,7 @@ import {
   netWorthView,
   oneTimeKindWord,
   oneTimeTargetOf,
+  depositChangeRows,
   savingsView,
   treatmentIdOf,
   type AddMenuView,
@@ -635,7 +636,12 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   // The household's own income (a both-people inheritance or gift): a "Both of you" row under the two cells, the Expenses
   // lane's shape (gap 5's U4). Absent while there is none.
   const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, c.id === 'tax-deductions' ? { ...iseLegend('income'), label: copy.taxDeductionsKind } : iseLegend('income')))
-  const savings = savingsView(d, readOnly).cards
+  // A tile prints its card's first row alone, today's deposit, so each later change stands under it.
+  const savings = savingsView(d, readOnly).cards.map((c) => {
+    const account = c.target.kind === 'account' ? d.enteredAccounts[c.target.index] : undefined
+    const changes = account === undefined ? [] : depositChangeRows(account)
+    return changes.length === 0 ? c : { ...c, note: changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ') }
+  })
   const expenses = expensesView(d).cards
   return {
     kind: 'ise',

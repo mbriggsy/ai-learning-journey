@@ -680,6 +680,10 @@ const depositStepValue = (kind: AccountKind, s: DepositStep): string => {
   return employer > 0 ? slots.profileDepositFromBoth(dollars(s.annualContribution), dollars(employer), kind === 'hsa') : dollars(s.annualContribution)
 }
 
+/** One row for each dated deposit change: the Savings card's, and the lines under its Blueprint tile. */
+export const depositChangeRows = (a: EnteredAccount): readonly { readonly label: string; readonly value: string }[] =>
+  (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(a.kind, s) }))
+
 export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView {
   const anyWorking = BOTH.some((i) => working(d, i))
   const cards: CardView[] = []
@@ -689,7 +693,7 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
     const rows: { label: string; value: string }[] = [{ label: copy.accountContributionLabel, value: a.annualContribution === undefined ? copy.profileNone : dollars(a.annualContribution) }]
     if (isEmployerPlanKind(a.kind)) rows.push({ label: copy.accountMatchLabel, value: a.employerMatchAnnual === undefined ? copy.profileNone : dollars(a.employerMatchAnnual) })
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
-    for (const s of a.depositSteps ?? []) rows.push({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(a.kind, s) })
+    rows.push(...depositChangeRows(a))
     rows.push({ label: slots.profileRowLimit(contributionLimitsFor(d.startCalendarYear).year), value: limitRowValue(d, a) })
     cards.push({
       id: `account-${index}`,

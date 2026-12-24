@@ -1510,7 +1510,7 @@ describe('deposits from a later year on', () => {
     fill(dialog, 0, '2030', '34,000')
     expect(row(dialog).getByText(slots.depositStepLimit(2030, '$33,200'))).toBeInTheDocument()
     save(dialog)
-    expect(within(dialog).getByText(slots.errDepositStepCeiling('2030', '33,200'))).toHaveAttribute('role', 'alert')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(slots.errDepositStepCeiling('2030', '33,200'))
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '33,200')
     save(dialog)
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 33_200 }])
@@ -1549,7 +1549,7 @@ describe('deposits from a later year on', () => {
     expect(dialog.querySelector('[data-deposit-step-short]')).toBeNull()
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '200,000')
     const said = dialog.querySelector('[data-deposit-step-short]')!.textContent!
-    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 takes that money from your savings\. B9 keeps your pay the same/)
+    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\. B9 keeps your pay the same/)
     save(dialog)
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toHaveLength(1)
     view.unmount()

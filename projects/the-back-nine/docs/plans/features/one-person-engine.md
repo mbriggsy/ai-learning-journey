@@ -1,6 +1,6 @@
 # Planning on, for the one of a couple who is left: Part 1, the engine
 
-**Built 2026-12-24** (`lane-oneperson`, Part 1). No screen, no saved shape and no intake: nothing in the app writes the key yet. Part 2 is the mark on Family, the pages and the words.
+**Built 2026-12-24** (`lane-oneperson`, Part 1). Part 2, the mark on Family, the saved shape, the pages and the words, is [`one-person-pages.md`](one-person-pages.md).
 
 ## What it does
 A run of ONE person can carry the other's Social Security record beside it (`SimulationParams.lateSpouse`, `src/shared/model.ts`; the code is `src/engine/lateSpouse.ts`). `params.people` stays one person everywhere, so filing, headcounts, ages and lifespans are one person's with no code. Absent key: every run is what it was, to the bit.

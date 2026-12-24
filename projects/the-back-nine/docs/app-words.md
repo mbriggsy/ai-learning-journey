@@ -64,6 +64,8 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | the first of you / the last of you | whose stop it is, where they stop in different years | the second of you |
 | If one of you works longer | the card about the second stop, on Income and on Goals | |
 | passes / on your own | one of the two dying / the one left | dies, widow, survivor (in a sentence), alone |
+| Sam has passed; “you” | a plan for the one who is left: Sam keeps the name typed, the one left is “you”, and a thing that was Sam’s says so | the late, deceased, your spouse, both of you |
+| survivor benefit | Social Security’s own name for the benefit on the other one’s record | widow’s benefit, survivor (alone) |
 | long-term care | help with daily living, at home or in a care home | LTC, nursing care, elder care |
 | the last years of life | when B9 charges long-term care | end of life, final years |
 | net worth | savings and homes, less loans | equity, wealth |

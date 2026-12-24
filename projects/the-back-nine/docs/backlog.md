@@ -7102,7 +7102,8 @@ finishes never learns a figure arrived)
 
 `L` · **pilot** · filed 2× — `A2`, `A21`
 
-- "Just me" single-user (non-couple) household mode
+- "Just me" single-user (non-couple) household mode, from a new plan: OPEN, for someone who was always single.
+- ✅ The one of a couple who is left — BUILT 2026-12-24 (schema version 49): Profile → Family marks who passed, and every run and page then plans for one person (`docs/plans/features/one-person-pages.md`). Undo gives the couple’s plan back.
 - ✅ R37's holdings entry — CLOSED 2026-12-19 (the sit-down's account build, schema version 17): an account lists its funds, stocks and cash, read through the bundled blend table. The single-person half above stays open.
 
 ### The surfaces a friend actually hits have never been cold-read — walked by the pilot only, and no UI harness arm renders the recovery screens

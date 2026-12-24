@@ -268,7 +268,8 @@ describe('SS seam — realized-claim survivor base + spousal-excess gating + own
   it('the Method-C spousal excess: START gate (higher earner must have filed), per-year add, END gate at first death (no double-count)', () => {
     // A genuine dual-earner couple: higher pia $30k (claim 67), lower pia $6k (claim 62) — excess floors
     // ABOVE 0 (6000 < 0.5×30000). Hand-derived (DND/012): lower own = 6000×0.70 = $4,200; lower excess =
-    // (0.5×30000 − 6000)=9000 × 0.65 (spouse 25/36 sched, 60mo early) = $5,850; higher own = $30,000.
+    // (0.5×30000 − 6000)=9000, from the higher’s filing, when the lower is 65: 24 × 25/36 % = 16.6667 % off = $7,500;
+    // higher own = $30,000.
     const lower: PersonInputs = { sex: 'female', currentAge: 62, birthYear: 1964, retirementAge: 62, earnedIncomeReal: 0, pia: 6_000, socialSecurityClaimAge: 62 }
     const higher: PersonInputs = { sex: 'male', currentAge: 64, birthYear: 1962, retirementAge: 64, earnedIncomeReal: 0, pia: 30_000, socialSecurityClaimAge: 67 }
     const { params, offsets, higherClaimOffset } = mk([lower, higher]) // higherClaimOffset = 67−64 = 3
@@ -276,11 +277,11 @@ describe('SS seam — realized-claim survivor base + spousal-excess gating + own
     // START gate — t=1: lower has filed (claim offset 0) but the higher earner has NOT (offset 3) → the
     // spousal excess is NOT yet payable (RS 00202.001 worker-must-be-entitled). ss = lower OWN only.
     expect(Math.round(cashTermsForYear(1, params, offsets, [50, 50], higherClaimOffset).ss * 100), 'pre-higher-filing → own only, no excess').toBe(420_000)
-    // both filed, both alive — t=3: ss = lower own + lower excess + higher own = 4200 + 5850 + 30000.
-    expect(Math.round(cashTermsForYear(3, params, offsets, [50, 50], higherClaimOffset).ss * 100), 'both filed → own + excess + higher own').toBe(4_005_000)
+    // both filed, both alive — t=3: ss = lower own + lower excess + higher own = 4200 + 7500 + 30000.
+    expect(Math.round(cashTermsForYear(3, params, offsets, [50, 50], higherClaimOffset).ss * 100), 'both filed → own + excess + higher own').toBe(4_170_000)
     // END gate — higher (P1) dies at offset 5; at t=6 the lower earner is the survivor. ss = max(own,
     // survivor benefit on the deceased’s record) = max(4200, 30000) = $30,000 — the excess does NOT carry
-    // into widowhood (a double-count regression that added it back would read $35,850).
+    // into widowhood (a double-count regression that added it back would read $37,500).
     expect(Math.round(cashTermsForYear(6, params, offsets, [50, 5], higherClaimOffset).ss * 100), 'widowhood → §202 max, NO excess').toBe(3_000_000)
   })
 

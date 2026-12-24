@@ -145,7 +145,7 @@ export function netWorthTab(
     columns,
     chart: {
       title: copy.netWorthChartTitle,
-      lead: ranOutT === null ? null : slots.netWorthRanOut(start + ranOutT, homes.some((h) => h.worthReal > 0)),
+      lead: ranOutT === null ? null : slots.netWorthRanOut(start + ranOutT, years.some((y) => y.t >= ranOutT && y.homesTotal > 0)),
       description: first === undefined ? copy.netWorthChartTitle : slots.netWorthChartWords(start + first.t, netWorthFigure(first.total!), start + last!.t, netWorthFigure(last!.total!)),
       sources,
       line: { name: copy.netWorthTotal, points: years.map((y) => ({ year: start + y.t, value: y.total })) },

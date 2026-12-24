@@ -4009,16 +4009,16 @@ export const copy = {
   netWorthAskDoor: 'Enter your home',
   netWorthNeverSells: 'B9 sells a home only where you added its sale. If your money ever runs out, it sells none to pay your bills.',
   netWorthOtherHome: 'Do you own a home you don’t plan to sell? It isn’t counted yet. Enter it under Profile → Net Worth.',
-  netWorthCareNever: 'Here your home never sells, because everyone still living is never in a care home. So it counts to the end.',
-  netWorthHeldBlank: 'In the year your money runs out, some of it is shut until 59½. So savings and net worth are blank that year.',
+  netWorthCareNever: 'In this future your home never sells, because no year has everyone still living in a care home. So it counts to the end.',
+  netWorthHeldBlank: 'In the year the money ran out, some of it was in accounts B9 doesn’t draw from until 59½. So savings and net worth are blank that year.',
   netWorthYearEnd: 'Each figure is for the end of the year, in today’s dollars. So the first year won’t match today’s net worth on Balance Sheet.',
-  netWorthHomePrices: 'A home keeps pace with prices, so its worth stays the same in today’s dollars.',
+  netWorthHomePrices: 'B9 raises a home’s worth with prices, so it stays the same in today’s dollars.',
   netWorthLoansOnly: 'Net worth takes off only the loans you added under Profile → Net Worth.',
-  netWorthLoanDollars: 'In later years your lender’s statement will show more than these loan figures. A loan’s dollars stay the same while prices rise.',
+  netWorthLoanDollars: 'These loan figures are in today’s dollars too. So in later years, your lender’s statement will show more.',
   netWorthLoanAfterSale: 'A loan counts until you pay it off, even after its home sells.',
-  netWorthBeforeTax: 'Net worth is before any tax on your accounts, so your heirs would get less.',
+  netWorthBeforeTax: 'Net worth is before any tax on your accounts, so your heirs can get less.',
   netWorthLeavesOut: 'It leaves out cars, land and a business.',
-  netWorthLeavesOutBought: 'It also leaves out anything you buy with a purchase or a new loan, a home included.',
+  netWorthLeavesOutBought: 'It also leaves out anything you buy with a purchase or a new loan, a home included. So net worth can look lower than it really is.',
   cashFlowsColStartingBalance: 'Starting balance',
   cashFlowsColDepositsAll: 'Deposits',
   cashFlowsColLeftOverKept: 'Left over, kept in Taxable',
@@ -5207,15 +5207,15 @@ export const copy = {
   homeKeptKind: 'Home',
   homeKeptTitle: 'A home you don’t plan to sell',
   homeKeptLabel: 'What it’s worth today',
-  homeKeptHelp: 'If you have more than one, add them up. If you own no home, enter 0.',
-  homeKeptLoan: 'Don’t take off a loan on it. Add the loan on Net Worth, and B9 takes it off for you.',
+  homeKeptHelp: 'If you have more than one, add them up. If you have none, enter 0.',
+  homeKeptLoan: 'Don’t take off a loan on it. Add the loan under Profile → Net Worth, and B9 takes it off for you.',
   homeKeptOdds: 'B9 never sells this home to pay for anything, so it doesn’t change your odds.',
   homeKeptPrices: 'B9 raises its worth with prices each year, and no faster.',
   homeKeptSale: 'If you plan to sell a home, add the sale under Profile → Income instead. Net worth then counts that home until it sells.',
   homeKeptSaleHeld: 'Your plan already sells a home, and net worth counts that one. Don’t enter it here too.',
   homeKeptBlank: 'Not entered',
-  homeKeptEmpty: 'No home entered. To add one you don’t plan to sell, choose Home under Add account.',
-  homeKeptEmptyReadOnly: 'No home entered.',
+  homeKeptEmpty: 'Nothing entered here. To add a home you don’t plan to sell, choose Home under Add account.',
+  homeKeptEmptyReadOnly: 'Nothing entered here.',
   homeKeptRowMeta: 'Worth today, before any loan',
   homeKeptRowDetail: 'It never pays for your spending.',
   homeKeptListLabel: 'Your home',
@@ -8645,10 +8645,10 @@ export const slots = {
    *  missing fact: council wf_4e81f0de-84e). No loan: `homeSaleKeptHelp`, unchanged. Names via the list joiner.
    *  PILOT-DRAFTED, shipped flagged for Briggsy's read. */
   /** In a sale's drawer, on a plan that holds a figure for a home with no sale: one home must not be in both. */
-  homeSaleAlsoKept: (figure: string): string => `Net Worth holds $${figure} for a home you don’t plan to sell. If it’s this home, delete that figure under Profile → Net Worth.`,
+  homeSaleAlsoKept: (figure: string): string => `Your plan holds $${figure} for a home you don’t plan to sell. If it’s this home, delete that figure under Profile → Net Worth.`,
   /** What is kept and the next home add to more than the sale pays: something else has to pay the difference. */
-  homeSaleNextOver: (figure: string): string => `The money left to invest and your next home come to $${figure} more than this sale pays. If a loan pays the rest, add it on Net Worth.`,
-  homeSaleNextUnder: (figure: string): string => `$${figure} of this sale goes to neither your savings nor your next home. If it goes to a loan on this home, do two things. Add the loan on Net Worth, then add $${figure} to the money left to invest. B9 then counts the loan once.`,
+  homeSaleNextOver: (figure: string): string => `The money left to invest and your next home come to $${figure} more than this sale pays. If a loan pays the rest, add it under Profile → Net Worth.`,
+  homeSaleNextUnder: (figure: string): string => `$${figure} of this sale goes to neither your savings nor your next home. If it goes to a loan on this home, do two things. Add the loan under Profile → Net Worth, then add $${figure} to the money left to invest. B9 then counts the loan once.`,
   homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null): string => {
     const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
     const head = `Take off the price of your next home, and any other loan on this one. Don’t take off ${quoted(names)}: you entered ${names.length > 1 ? 'them' : 'it'} on Net Worth.`
@@ -10175,24 +10175,24 @@ export const slots = {
   /** Two loans of one name, told apart by their order on Net Worth. */
   /** Balance Sheet's rows for today: a sale dated in a year that has passed. */
   netWorthTodayPassedSale: (sale: string, year: number): string =>
-    `The year of ${sale} (${year}) has passed. First enter today’s balances. Then open the sale under Profile → Income, and say whether it closed. Until then B9 gives no net worth, because it can’t tell whether you still own the home.`,
+    `The year of “${sale}” (${year}) has passed. First enter today’s balances. Then open the sale under Profile → Income, and say whether it closed. Until then B9 gives no net worth, because it can’t tell whether you still own the home.`,
   /** Balance Sheet: two sales of a main home, the later taken as the home the first one buys. */
   netWorthTodayBoughtAfter: (home: string, before: string): string =>
-    `This leaves out ${home}. B9 takes it as the home you buy after ${before}. If you own both today, enter 0 for the next home on ${before}.`,
+    `This leaves out the home in “${home}”. B9 takes it as the one you buy after “${before}”. If you own both today, enter 0 for the next home in “${before}”.`,
   netWorthTodayEntered: (day: string): string => `You entered this home’s worth on ${day}.`,
   /** Net Worth's columns, notes and chart words (`netWorthTab.ts`). */
   netWorthColSale: (name: string): string => `Home until it sells: ${name}`,
   netWorthColNextOf: (sale: string): string => `Next home after ${sale}`,
-  netWorthRanOut: (year: number, home: boolean): string => `Your money runs out in ${year}.${home ? ' A home still counts after that, but B9 sells none to pay your bills.' : ''}`,
-  netWorthBoughtAfter: (home: string, year: number, before: string): string => `B9 counts ${home} from ${year}, as the home you buy after ${before}. If you own both today, enter 0 for the next home on ${before}.`,
-  netWorthSaleLeftOut: (home: string, year: number): string => `Your money runs out by ${year}, so B9 leaves out that year’s sale (${home}). It still counts the home.`,
-  netWorthKeptByWhatIf: (sale: string): string => `This what-if leaves out ${sale}, so you keep that home to the end.`,
+  netWorthRanOut: (year: number, home: boolean): string => `In this future, the money ran out in ${year}.${home ? ' A home still counts after that, but B9 sells none to pay your bills.' : ''}`,
+  netWorthBoughtAfter: (home: string, year: number, before: string): string => `B9 counts the home in “${home}” from ${year}, as the one you buy after “${before}”. If you own both today, enter 0 for the next home in “${before}”.`,
+  netWorthSaleLeftOut: (home: string, year: number): string => `In this future, the money ran out by ${year}. So B9 leaves out that year’s sale (${home}), and still counts the home.`,
+  netWorthKeptByWhatIf: (sale: string): string => `This what-if leaves out “${sale}”, so you keep that home to the end.`,
   netWorthNextMissing: (year: number): string =>
-    `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So net worth can drop too far that year. Enter it on the home sale, under Profile → Income.`,
+    `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So net worth can drop too far that year. Enter that in the home sale, under Profile → Income.`,
   netWorthUnplaced: (year: number, home: string, fig: string, care: boolean): string =>
     `In ${year}, ${fig} of the sale price (${home}) goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. If it goes to a loan, net worth before ${year} is too high. To fix it, add the loan under Profile → Net Worth. Then add ${fig} to the sale’s money left to invest.`,
   netWorthLoanBlank: (loan: string): string => `B9 doesn’t know what you owed on ${loan} before the date of the balance you entered. Net worth is blank until then.`,
-  netWorthLoansUnpaid: (year: number): string => `From ${year}, B9 can’t tell whether your plan makes every loan payment. So net worth is blank from there.`,
+  netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */

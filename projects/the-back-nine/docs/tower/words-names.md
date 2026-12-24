@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-15 since 5:25 PM; b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-19 since 8:27 PM; b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-15`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-19`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -276,9 +276,7 @@ All from the entry drawer's `spendStyle*` keys.
   and the next line says the state's tax on pay isn't in it. Lane 2's second line now calls itself the exception; the clean fix is
   a third key.
 
-- Health Care says "step" for an income in three slots (`irmaaStepNext`, `irmaaStepNextLimitFirst`, `irmaaStepNextDiscountShrinks`):
-  "The next step for 2030's income is at about $N" / "The next Medicare step for 2030's income is…". By item 23 each becomes
-  "The next Medicare surcharge line for 2030's income is…". Not false today, and their tests type the words: a small task.
+- Health Care's three "step" sentences for an income: DONE in `ready/small-words-2b`.
 
 - **16. From my read of lane 1's "ready":**
   - "around" is allowed before a year ("Your date is about 10 years out, around 2036"). "About" stays the word before an amount
@@ -349,15 +347,35 @@ All from the entry drawer's `spendStyle*` keys.
     name on Calibration, in the tray's Roth choices and on Tax Strategies. A **step** is the jump in the bill, on Health Care
     only: "The surcharge goes up in steps". Never "a step here is lower" for an income.
 - **24. Stress Test, from my read of `ready/whatif-stress-1`:** the page "tests" a plan or a what-if; "stress" is the noun for what
-  goes worse. Its picker is "Plan tested" (Cash Flows' is "Plan shown"). The bar beside the stresses is "Your plan" or "This what-if".
+  goes worse. Its picker is "Plan tested" (Cash Flows' is "Plan shown"). Both names are spoken only (`hideLabel`): neither shows on screen. The bar beside the stresses is "Your plan" or "This what-if".
 
 - **25. Lane E's list, from my read of `ready/words2-land2-1`:** `slots.rdRuleOnTop` names what comes on top of spending on the rule charts.
   A purchase joins it with `ruleBills` and `RULE_NEVER_CHANGES` (item 21), if the engine charges it as a bill.
-- **26. Cash (`ready/lane-cash-1`):** "its own return, not as bonds"; the other answer is "with cash grown as bonds, it **would be** 2032",
+- **26. Cash (`ready/lane-cash-1`):** "grows at its own rate, not as bonds" (was "its own return": Asset Allocation bans the word "return"); the other answer is "with cash grown as bonds, it **would be** 2032",
   never "was": B9 works it out on today's plan. "B9 counts that cash too high" says which way it leans.
 
 - **27. A loan "paid off early in 2036"** is the one name, in the tray, on Profile and in the loan drawer. "Ends early in" is withdrawn: it was
   only for a label column that `ready/small-words-1` widens.
+
+- **28. Restoring a plan (`wt-ship2`):** "your recovery word opens your backup file". Whether B9 keeps the plan saved in the browser turns on the FILE:
+  "If your backup file also opens the saved plan". Never "they" there: two plans can share one recovery word, and B9 tries only the file's key
+  (b9-167's review; `backup.ts`, `judgeStoredModel`). After the fact, "Your backup file and your recovery word also opened the plan" is true.
+  Where B9 keeps one of two plans, it says it can't tell which is newer.
+- **29. Income a year with no one working does not spend (`ready/lane-g-2`):** it pays that year's health premiums and taxes first, and B9 doesn't
+  count the rest as saved, unless the card "Income you don’t spend" says he saves it: a sentence on every plan says "If B9 doesn’t count that income as saved". The year is "a year with no one working", never "a year no one works". A sentence that says a conversion's tax leans
+  against converting also says this income leans the other way. SETTLED: `wt-lane-g-lead` charges that tax to savings, so no such sentence is needed.
+- **30. A chart with no year to show (`ready/runout-page-1`):** "This chart shows the years with no one working, until the money runs out. Here there
+  are none." Never "fully paid year": income can pay every year after a run-out. "The years shown stop there" only where a year shows.
+- **31. How sure B9 is of a ranking (`ready/grade-1`):** the line says so first: "B9 is fairly sure which strategy ranks first", "B9 isn’t sure this
+  strategy ranks first", "A close call with the runner-up". A bare "the dollar gap" on Tax Strategies reads as the gap to his plan: say "to the runner-up".
+  Never who won on the odds.
+- **32. When retirement expenses stop for care (`ready/ltc-boxes-1b`):** "once everyone still living is in a care home", in every sentence. Never "when care
+  begins": one of you can be in care while the other is well at home. A care home is assisted living or a nursing home. On Probability: "B9 leaves out
+  the futures where care has stopped your spending." The home sale (`ready/ltc-boxes-2`) follows the same words: "your home sells once everyone still living is in a
+  care home". In the drawer the section's title says it once, for both boxes. To take a tick off is to **clear** the box, named by its label. A plan can hold
+  two home sales on Income, so never "B9 counts one home sale".
+- **33. The full list of what comes on top of spending** (`ready/lane-e-3`): tax, premiums, medical costs, loan payments, long-term care and purchases. A
+  sentence that sets income against "the bills" names them all in ONE sentence. Never "Purchases count too."
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

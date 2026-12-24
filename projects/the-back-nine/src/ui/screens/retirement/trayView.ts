@@ -7,7 +7,7 @@
  * is reused, never re-derived.
  *
  * THE COLUMN GROUPS (ref 2.8's table): left, Financial goals (the stop year: working households only, one calendar year,
- * valid years only), Savings (each working owner's account deposit; the employer's figure as a sub-row only while the
+ * valid years only; then each purchase this what-if adds), Savings (each working owner's account deposit; the employer's figure as a sub-row only while the
  * deposit is lowered below the plan's, D7), Expenses (the one-figure total, or one row per budget line: amount and kind,
  * taken out; a line added only in this what-if wears the green dot with a "+" and words); right, Strategies (Social
  * Security, one indented row per person not yet claimed; the withdrawal order; each inherited IRA's pace, one indented
@@ -34,7 +34,7 @@ import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionL
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
-import type { LaterStopV23, LoanRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall, SpendingStart } from '@shared/model'
+import type { LaterStopV23, LoanRecord, PurchaseRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall, SpendingStart } from '@shared/model'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
@@ -72,6 +72,7 @@ import {
 import { draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
 import { incomeCardName } from '../profile/profileView'
 import { monthYearWords } from '../profile/drawers/loanFields'
+import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFields'
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
@@ -94,6 +95,7 @@ export type TrayControl =
   | { readonly kind: 'added-income'; readonly stream: WhatIfIncomeStreamV24 }
   | { readonly kind: 'added-account'; readonly account: WhatIfAccountV24 }
   | { readonly kind: 'added-loan'; readonly loan: LoanRecord }
+  | { readonly kind: 'added-purchase'; readonly purchase: PurchaseRecord }
   /** One of the plan's loans: its payment and its early payoff year, two boxes over the one lever (`change`: what it holds). */
   | { readonly kind: 'loan'; readonly loan: LoanRecord; readonly change: LoanChange }
   /** A kept what-if's change to a loan the plan no longer holds: only the way back. */
@@ -540,6 +542,12 @@ export function trayView(input: TrayInput): TrayView {
     }
   }
   if (goalItems.length > 0) edit.push({ title: copy.traySectionGoals, items: goalItems })
+  // Each purchase this what-if adds, under the stop rows. A retired couple has no other goal, so the section comes with it.
+  for (const l of pending) {
+    if (l.kind !== 'new-purchase') continue
+    const twin = purchaseTwinWords(draft, l.purchase)
+    goals.push({ id: leverTarget(l), lever: 'new-purchase', label: l.purchase.name, compared: copy.workbenchRailRothNone, changed: true, added: copy.workbenchRailLineNew, notes: twin === null ? [] : [twin], control: { kind: 'added-purchase', purchase: l.purchase } })
+  }
 
   // ── Income: only what this what-if adds ──
   let saidLeftOver = false
@@ -1175,6 +1183,9 @@ export function addedLoanWords(loan: LoanRecord): string {
   const s = loanSchedule(loan, loan.balanceYear, loan.balanceYear)
   return s.lastChargeYear === null ? copy.loanRowNeverPaidOff : slots.trayLoanAdded(formatMoneyCents(loan.monthlyPayment), loan.startsThen === true ? monthYearWords(loan.balanceYear, loan.balanceMonth) : null, s.lastChargeYear, s.payoffLump !== undefined)
 }
+
+/** An added purchase's words on its row: its Goals card's own (`purchaseWords`). */
+export const addedPurchaseWords = (draft: ScenarioDraft, p: PurchaseRecord): string => purchaseWords(p, draft.startCalendarYear)
 
 /** A held change to a loan, in words. */
 export const loanChangeWords = (c: LoanChange): string =>

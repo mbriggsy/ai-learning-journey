@@ -103,6 +103,28 @@ describe('the plan moves to 2027 under a what-if', () => {
     expect(t.asked.at(-1)).toMatchObject({ budget, annualSpendingReal, overlay: { startCalendarYear: 2027, conversions: overlay!.conversions } })
   })
 
+  it('an added purchase keeps its calendar year: one in 2031 runs on the moved plan in 2031, one in 2026 is refused and never asked', () => {
+    const buy = (year: number): WhatIfLeverV6 => ({ kind: 'new-purchase', purchase: { id: `p-${year}`, name: 'New car', year, amount: 40_000 } })
+    const t = open(PLAN)
+    act(() => t.now().setPending([buy(2031)]))
+    act(() => t.now().refresh())
+    expect(t.asked.at(-1)!.purchasesReal!.indexOf(40_000), '[test setup] 2031 less 2026').toBe(5)
+    t.move()
+    expect(t.now().own).toEqual([buy(2031)])
+    t.answered()
+    expect(t.asked.at(-1)!.purchasesReal!.indexOf(40_000), '2031 less 2027').toBe(4)
+
+    const old = open(PLAN)
+    act(() => old.now().setPending([buy(2026)]))
+    act(() => old.now().refresh())
+    const before = old.asked.length
+    expect(before, '[non-vacuity] it ran on the plan of 2026').toBeGreaterThan(0)
+    old.move()
+    old.answered()
+    expect(old.now().own).toEqual([buy(2026)])
+    expect(old.asked.length, 'refused, so nothing is asked').toBe(before)
+  })
+
   it('a later stop, with when Retirement expenses start, counts from the first stop: it moves as it is', () => {
     const later: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true, spendingStarts: 'first-stop' } } }
     const t = open({ ...DEV_SEEDS.datetwostops, startCalendarYear: 2026 })

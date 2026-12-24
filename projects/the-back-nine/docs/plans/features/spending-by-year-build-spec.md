@@ -63,4 +63,5 @@ saves (`purchasesLeftBehind`). A purchase's cost joins the dollar figures the mo
 
 ## Not built
 
-A purchase paid with a loan. A purchase as a what-if: the tray says to change it under Profile → Goals.
+A purchase paid with a loan. A purchase as a what-if is built ([the what-if tray's record](what-if-levers-build-spec.md)); a purchase
+already in the plan is still changed under Profile → Goals, never in the tray.

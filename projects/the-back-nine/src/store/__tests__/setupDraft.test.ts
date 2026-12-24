@@ -402,9 +402,9 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [25, 26, 27, 28, 29, 30, 31, 32, 33]) expect(read(label).kind, String(label)).toBe('unreadable')
   })
 
-  it('a half-typed setup kept at version 23 to 33 opens as typed, an owed balance still owed and never $0', () => {
+  it('a half-typed setup kept at version 23 to 34 opens as typed, an owed balance still owed and never $0', () => {
     const owed = { ...half, enteredAccounts: [{ id: 'acct-1', ownerIndex: 0, kind: 'roth-ira', annualContribution: 1_000 }] }
-    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]) for (const draft of [half, owed]) {
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) for (const draft of [half, owed]) {
       expect(decodeSetupRecord({ schemaVersion: label, token: 't', step: 'savings', completed: false, draft }), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'savings', completed: false } })
     }
   })
@@ -490,5 +490,15 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
     expect(read(own, answered)).toStrictEqual({ kind: 'kept', kept: { draft: answered, step: 'income', completed: false } })
     for (const label of before) expect(read(label, answered).kind, String(label)).toBe('unreadable')
+  })
+
+  // A purchase as a what-if: a setup never saved can hold a kept what-if.
+  it('a half-typed setup whose kept what-if adds a purchase opens as typed, only under version 35; moved to a later year, the purchase keeps its calendar year', () => {
+    const levers = [{ kind: 'new-purchase', purchase: { id: 'p-boat', name: 'Boat', year: 2030, amount: 25_000, everyYears: 5 } }] as const
+    const draft: ScenarioDraft = { ...half, keptWhatIfs: [{ id: 'k1', name: 'A boat', levers }] }
+    const read = (schemaVersion: number) => decodeSetupRecord({ schemaVersion, token: 't', step: 'goals', completed: false, draft })
+    expect(read(35)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
+    expect(read(34).kind).toBe('unreadable')
+    expect(asOfYear(draft, 2028).keptWhatIfs![0]!.levers).toEqual(levers)
   })
 })

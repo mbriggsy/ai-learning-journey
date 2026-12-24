@@ -12,13 +12,13 @@ import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord, type Purc
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
-import { copy } from '../copy'
+import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
-import { slots } from '../copy'
 import { figuresToCheck, movedToYear, type PlanMover } from '../planMove'
 import { agedBalancesYearFor, oldBalancesOf } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
+import { refusalWords } from '../workbench/railChrome'
 
 /**
  * A plan moved to a later year (`planMove.ts`), by each of its two movers. The review of "Fresh balances" (2026-12-23)
@@ -223,6 +223,22 @@ describe('a purchase keeps its calendar year through a move', () => {
     if (!read.ok || read.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('[test setup] the save opens')
     const opened = draftFromScenario(read.scenario)
     expect(opened.ok && opened.draft.purchases).toEqual(moved.purchases)
+  })
+
+  it('a kept what-if that adds one still charges it in 2031; one in 2026, once or every 5 years, is refused by name, never run at no cost', () => {
+    const run = (p: PurchaseRecord) => {
+      const plan: ScenarioDraft = { ...couple([LIVING], 66_000), keptWhatIfs: [{ id: 'k', name: 'Car', levers: [{ kind: 'new-purchase', purchase: p }] }] }
+      expect(applyBundle(plan, plan.keptWhatIfs![0]!.levers, 2026).ok, '[non-vacuity] it runs before the move').toBe(true)
+      return MOVERS.map((by) => {
+        const d = withLookBack(movedToYear(plan, 2027, by))
+        expect(d.keptWhatIfs, `${by}: kept as he made it`).toEqual(plan.keptWhatIfs)
+        const out = applyBundle(d, d.keptWhatIfs![0]!.levers, 2027)
+        return out.ok ? charged(out.draft) : refusalWords(out.refusal, 2027)
+      })
+    }
+    for (const got of run(car({}))) expect(got).toEqual([[2031, 40_000]])
+    for (const got of run(car({ year: 2026 }))) expect(got).toBe(slots.trayRefusedPurchaseBefore('New car', 2026, false))
+    for (const got of run(car({ year: 2026, everyYears: 5 }))) expect(got).toBe(slots.trayRefusedPurchaseBefore('New car', 2026, true))
   })
 })
 

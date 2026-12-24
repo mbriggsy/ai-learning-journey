@@ -136,8 +136,11 @@
  *   · 33 → 34 (the long-term care card's boxes: `careHomeChanges`), LABEL ONLY: it refuses first a plan whose disk label is
  *     3 to 33 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 34, and reads version 33
  *     forever.
+ *   · 34 → 35 (a purchase as a what-if: the `new-purchase` lever in a kept what-if), LABEL ONLY: it refuses first a plan
+ *     whose disk label is 3 to 34 and that carries one (a writer bug, named), then relabels to its LITERAL successor, 35,
+ *     and reads version 34 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 34 carry, plus the fields versions 5 to 34 added).
+ *     field GENERATION, which versions 4 to 35 carry, plus the fields versions 5 to 35 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -1476,6 +1479,9 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
   },
   // Schema version 27: the plan's own loan check, whole.
   'new-loan': (v, p, peopleCount) => `loan:${checkLoanV14(v.loan, peopleCount, `${p}.loan`)}`,
+  // Schema version 35: the plan's own purchase check, whole. Never whether its year is still in the plan's (a kept what-if
+  // may outlive it, §7.3: the apply arm refuses it by name).
+  'new-purchase': (v, p) => `purchase:${checkPurchaseV30(v.purchase, `${p}.purchase`)}`,
 }
 
 /** One kept what-if ({@link KeptWhatIfV6}): a non-empty id (returned, for the caller's uniqueness
@@ -2529,6 +2535,18 @@ const versionThirtyThreeFieldIn = (o: Obj): string | undefined => (o.retiredInco
 /** The path of the field only version 34 writes (the long-term care card's boxes) — `undefined` when the plan doesn't carry it. */
 const versionThirtyFourFieldIn = (o: Obj): string | undefined => (o.careHomeChanges !== undefined ? 'scenario.careHomeChanges' : undefined)
 
+/** The path of the first field only version 35 writes (a kept what-if's new-purchase lever) — `undefined` when the plan
+ *  carries none. */
+function versionThirtyFiveFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l: unknown) => isObj(l) && l.kind === 'new-purchase')
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}]`
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3016,6 +3034,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 34
     version = 34
+  }
+  // 34 → 35, LABEL ONLY (a purchase as a what-if): a version-34 plan is a version-35 plan whose kept what-ifs add no
+  // purchase. Before the relabel, a plan whose DISK label is 3 to 34 and that carries one is refused: no build writing those
+  // labels writes it. The bump is owed by §7.3's rule (b): a version-34 copy refuses a lever kind it does not know. The
+  // LITERAL successor again. Read forever.
+  if (version === 34) {
+    const newer = versionThirtyFiveFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 35
+    version = 35
   }
   return { version, stepDrops }
 }

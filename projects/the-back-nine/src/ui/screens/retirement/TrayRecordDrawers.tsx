@@ -1,15 +1,16 @@
 /**
- * src/ui/screens/retirement/TrayRecordDrawers.tsx: the Action Items tray's record forms, an income, an account and a loan a
- * what-if adds. The Profile drawers save into the plan; these save a LEVER into the pending bundle and touch no plan.
+ * src/ui/screens/retirement/TrayRecordDrawers.tsx: the Action Items tray's record forms, an income, an account, a loan and a
+ * purchase a what-if adds. The Profile drawers save into the plan; these save a LEVER into the pending bundle and touch no plan.
  *
  * The income form is Profile's own boxes and rule (`IncomeBoxes`, `buildOtherIncome`), checked as a Save there is
  * (`checkEdit`) on a copy. The account form is small on purpose: an account a what-if adds opens at $0 and takes deposits
  * only, so it never asks a balance, a cost basis or what it holds. The loan form is Profile's boxes too (`LoanBoxes`,
- * `buildLoan`), with no statement to check a loan not yet taken against. All three keep the id the record was first given, so an edit
+ * `buildLoan`), with no statement to check a loan not yet taken against. The purchase form is Profile's boxes and rule again
+ * (`PurchaseBoxes`, `buildPurchase`), from the plan's first year on. All four keep the id the record was first given, so an edit
  * replaces the same lever and Apply writes the record into the plan under it.
  */
 import { useState } from 'react'
-import { ACCOUNT_KINDS, canonicalIdentityToken, INCOME_TYPES, type AccountKind, type EnteredAccount, type LoanRecord, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
+import { ACCOUNT_KINDS, canonicalIdentityToken, INCOME_TYPES, type AccountKind, type EnteredAccount, type LoanRecord, type PurchaseRecord, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { accountFormFrom, buildAccount, type AccountFormState } from '@intake/accountForm'
 import { kindLabel } from '@intake/accountKinds'
@@ -32,6 +33,8 @@ import { LoanBoxes } from '../profile/drawers/LoanBoxes'
 import { buildLoan, loanCandidate, loanFormFrom, loanReadBacks, nextMonth, storedLoan, wallMonth, type LoanField, type LoanForm } from '../profile/drawers/loanFields'
 import { buildOtherIncome, ownOtherIncomeField, type OtherIncomeField } from '../profile/drawers/otherIncomeFields'
 import { PeriodChoice } from '../profile/drawers/PeriodChoice'
+import { PurchaseBoxes } from '../profile/drawers/PurchaseBoxes'
+import { buildPurchase, purchaseCandidate, purchaseFormFrom, purchaseReadBacks, purchaseTwinWords, storedPurchase, type PurchaseField, type PurchaseForm } from '../profile/drawers/purchaseFields'
 import { useDrawerEdit } from '../profile/drawers/useDrawerBuffer'
 
 /** The ids a new record must avoid: the plan's, and the ones this what-if already adds. */
@@ -334,6 +337,86 @@ export function TrayLoanDrawer({
           <p>{copy.loanVariableRate}</p>
           <p>{copy.loanFixedDollars}</p>
         </div>
+      </div>
+    </Drawer>
+  )
+}
+
+/** The purchase a filled form means, or each box's refusal: Profile's own rule (`buildPurchase`), from the plan's first year
+ *  on. `stored`: the purchase as this what-if holds it. */
+export function buildTrayPurchase(
+  draft: ScenarioDraft,
+  stored: PurchaseRecord | undefined,
+  id: string,
+  seed: PurchaseForm,
+  form: PurchaseForm,
+): { readonly ok: true; readonly purchase: PurchaseRecord } | { readonly ok: false; readonly fields: FieldErrors<PurchaseField> } {
+  const built = buildPurchase(draft, stored, id, seed, form, { fromPlanStart: true })
+  return built.ok ? { ok: true, purchase: storedPurchase(built.draft, id)! } : built
+}
+
+export function TrayPurchaseDrawer({
+  open,
+  editing,
+  draft,
+  pending,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  readonly open: boolean
+  readonly editing: PurchaseRecord | undefined
+  readonly draft: ScenarioDraft
+  readonly pending: readonly WhatIfLeverV6[]
+  readonly onClose: () => void
+  readonly onSave: (purchase: PurchaseRecord) => void
+  readonly onDelete: (purchase: PurchaseRecord) => void
+}) {
+  const [seed] = useState<PurchaseForm>(() => purchaseFormFrom(editing))
+  const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
+  const edit = useDrawerEdit<PurchaseForm, PurchaseField>(seed, open)
+  const twin = purchaseTwinWords(draft, { id, name: edit.form.name })
+  // A year refused at Save says the range under its box, once.
+  const readBacks = edit.check.fields.year !== undefined ? [] : purchaseReadBacks(draft, purchaseCandidate(edit.form, id), { fromPlanStart: true })
+  return (
+    <Drawer
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      title={copy.trayPurchaseTitle}
+      closeLabel={copy.profileDrawerClose}
+      cancelLabel={copy.trayCancel}
+      saveLabel={copy.traySave}
+      onSave={() => {
+        const built = buildTrayPurchase(draft, editing, id, seed, edit.read())
+        if (!built.ok) {
+          edit.setCheck({ fields: built.fields, elsewhere: [] })
+          return false
+        }
+        onSave(built.purchase)
+        onClose()
+        return true
+      }}
+      {...(editing !== undefined ? { deleteLabel: copy.trayLineDelete, onDelete: () => onDelete(editing) } : {})}
+    >
+      <div className="flex flex-col gap-6" data-tray-purchase="">
+        <p className="text-body text-stone-900">{copy.trayPurchaseBorrow}</p>
+        <PurchaseBoxes edit={edit} readOnly={false} fromPlanStart />
+        {twin !== null ? (
+          <p role="status" className="text-body text-stone-900 tabular-nums" data-purchase-twin="">
+            {twin}
+          </p>
+        ) : null}
+        {readBacks.map((line) => (
+          <p key={line} className="text-body text-stone-900 tabular-nums" data-purchase-readback="">
+            {line}
+          </p>
+        ))}
+        <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900">{copy.trayPurchaseNoDoubleCount}</p>
+        <p className="text-label text-stone-600">
+          {copy.purchaseCash} {copy.purchaseKept}
+        </p>
       </div>
     </Drawer>
   )

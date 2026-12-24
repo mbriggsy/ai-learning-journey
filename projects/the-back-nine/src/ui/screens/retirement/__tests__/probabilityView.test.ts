@@ -250,6 +250,20 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(w.sharedNotes).toEqual([spendingBasisLine(sr.spendingBasis, null)])
   })
 
+  it('the first purchase, added by the what-if alone: its half says B9 adds it, and your plan’s never does; a plan with one says it for both', () => {
+    const sr = RETIRED_RUN.survivorReading
+    if (sr === undefined) throw new Error('[test] the retired seed is a couple: its run carries a survivor reading')
+    const plan: WhatIfReading = { kind: 'headline', headline: RETIRED_RUN.headline }
+    const boat = { id: 'p-boat', name: 'Boat', year: RETIRED.startCalendarYear + 4, amount: 25_000 }
+    const seen = (draft: ScenarioDraft) => reads(probabilityView(input(snap(draft, headlineAnswer(draft, RETIRED_RUN)), { whatIf: { pick: 'new', bundle: [{ kind: 'new-purchase', purchase: boat }], view: readyView(plan, plan, headlineExtras(RETIRED_RUN)) } })))
+    const v = seen(RETIRED)
+    const notes = (side: 'alternative' | 'compared') => v.halves[side].rows.find((r) => r.kind === 'survivor')?.notes
+    expect(notes('alternative')).toEqual([copy.purchasesOnTopNote])
+    expect(notes('compared')).toEqual([])
+    expect(v.sharedNotes?.[0]).toBe(spendingBasisLine(sr.spendingBasis, null))
+    expect(seen({ ...RETIRED, purchases: [{ ...boat, id: 'own' }] }).sharedNotes?.[0]).toBe(spendingBasisLine(sr.spendingBasis, null, false, false, true))
+  })
+
   it('the essentials row appears only when the floor reading differs from the headline (the relief gate)', () => {
     const same = reads(probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, { ...RETIRED_RUN, floorReading: RETIRED_RUN.headline })))))
     expect(same.halves.compared.rows.some((r) => r.text.startsWith('Essentials alone'))).toBe(false)

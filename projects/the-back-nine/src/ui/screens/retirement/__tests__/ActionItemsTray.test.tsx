@@ -1167,7 +1167,7 @@ describe('one-time money (the one-time what-if plan’s U4)', () => {
   })
 })
 
-describe('who works longer, an income, an account and the loans in the tray (schema versions 24 and 27)', () => {
+describe('who works longer, an income, an account, the loans and a purchase in the tray (schema versions 24, 27 and 35)', () => {
   const pick = async (label: string, option: string) => {
     fireEvent.click(within(tray()).getByRole('combobox', { name: label }))
     fireEvent.click(await screen.findByRole('option', { name: option }))
@@ -1387,6 +1387,48 @@ describe('who works longer, an income, an account and the loans in the tray (sch
     fireEvent.click(within(tray()).getByRole('button', { name: 'Boat' }))
     await screen.findByRole('dialog', { name: copy.trayLoanTitle })
     expect(form().getByLabelText(copy.trayLoanBorrow)).toHaveValue('25,000')
+  })
+
+  it('Edit adds a purchase for a retired couple: the form says what goes where and names the plan’s own by that name; two run once, the row opens it again, and Apply writes both', async () => {
+    const own = { id: 'own', name: 'Boat', year: 2030, amount: 25_000 }
+    const draft = { ...DEV_SEEDS.retired, purchases: [own] }
+    const l = openTray(draft)
+    expect(within(tray()).queryByText(copy.traySectionGoals), 'no such section before the row').toBeNull()
+    await addNew(copy.traySectionGoals, copy.trayAddPurchase, copy.trayPurchaseTitle)
+    expect(form().getByText(copy.trayPurchaseBorrow)).toBeInTheDocument()
+    save()
+    for (const words of [copy.errPurchaseName, copy.errPurchaseAmount, copy.errPurchaseYear]) expect(await form().findByText(words)).toBeInTheDocument()
+    expect(form().queryByRole('status')).toBeNull()
+    fill(copy.purchaseNameLabel, 'boat')
+    expect(form().getByRole('status')).toHaveTextContent('Your plan already has “Boat”: $25,000 once, in 2030. This what-if adds another one.')
+    fill(copy.purchaseAmountLabel, '40,000')
+    fill(copy.purchaseYearLabel, '2031')
+    fill(copy.budgetRepeatLabel, '5')
+    expect(form().queryByText(copy.purchaseYearHelpRepeat), 'false here: a what-if’s repeat starts in the plan').toBeNull()
+    fill(copy.budgetRepeatLabel, '')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(tray()).getByText(copy.traySectionGoals)).toBeInTheDocument()
+    expect(rowOf('boat')).toHaveTextContent('$40,000 once, in 2031')
+    expect(rowOf('boat'), 'marked as added, in words').toHaveTextContent(copy.workbenchRailLineNew)
+    expect(rowOf('boat'), 'a kept one opened again says it with no form open').toHaveTextContent('This what-if adds another one.')
+    await addNew(copy.traySectionGoals, copy.trayAddPurchase, copy.trayPurchaseTitle)
+    fill(copy.purchaseNameLabel, 'Trip')
+    fill(copy.purchaseAmountLabel, '9,000')
+    fill(copy.purchaseYearLabel, '2031')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    const asked = (l.many.request.mock.calls[0] as unknown as [{ params: { purchasesReal: number[] } }])[0].params.purchasesReal
+    expect([asked[2030 - draft.startCalendarYear], asked[2031 - draft.startCalendarYear]]).toEqual([25_000, 49_000])
+    fireEvent.click(within(tray()).getByRole('button', { name: 'boat' }))
+    await screen.findByRole('dialog', { name: copy.trayPurchaseTitle })
+    expect(form().getByLabelText(copy.purchaseYearLabel)).toHaveValue('2031')
+    fireEvent.click(form().getByRole('button', { name: copy.trayCancel }))
+    await l.settleWhatIf()
+    fireEvent.click(applyButton())
+    expect(draftNow().purchases).toMatchObject([own, { name: 'boat', year: 2031, amount: 40_000 }, { name: 'Trip', year: 2031, amount: 9_000 }])
   })
 })
 

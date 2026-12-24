@@ -84,3 +84,11 @@ export function purchasesLeftBehind(
 
 /** The one-off purchases the plan charges in one calendar year. */
 export const oneOffsInYear = (d: Pick<ScenarioDraft, 'purchases'>, year: number): readonly PurchaseRecord[] => purchasesInYear(d, year).filter((p) => !comesEveryYear(p))
+
+/** The purchases list: set it, or strip the KEY when empty (never `[]`). Profile's drawer and a what-if's added purchase both
+ *  write through it. */
+export function withPurchases(d: ScenarioDraft, list: readonly PurchaseRecord[]): ScenarioDraft {
+  if (list.length > 0) return { ...d, purchases: list }
+  const { purchases: _list, ...rest } = d
+  return rest
+}

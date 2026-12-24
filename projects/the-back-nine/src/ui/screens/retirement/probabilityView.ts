@@ -2177,7 +2177,7 @@ function headlineRows(
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
     // then what the survivor's income does, where it steps down by a figure that prints.
     const stepDown = stepDownLine(s, survivorLine.noBenefit)
-    rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, stepDown, stepDown === null ? null : survivorLine.cutLine]))
+    rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, purchaseAddedNote(basis, survivorLine), stepDown, stepDown === null ? null : survivorLine.cutLine]))
   }
   const relief = floorRelief(headline, extras.floorReading, planClock.yearsSincePlanBuilt)
   if (relief !== null) {
@@ -2196,11 +2196,16 @@ interface SurvivorLineFacts {
   readonly without: { readonly rule: string } | 'either' | null
   readonly care: CareBesideSpending
   readonly purchases: boolean
+  /** The half's what-if adds the only purchase there is: its own line there, so the spending line stays one shared line. */
+  readonly purchaseAdded?: boolean
   /** The household's own Social Security cut (`cutLineOf`): the step-down's two incomes hold the smaller benefit. */
   readonly cutLine: string | null
   /** The plan counts no Social Security at all, so no benefit can end. */
   readonly noBenefit: boolean
 }
+
+/** The purchases line of a half whose what-if adds the only one, beside a spending figure that leaves it out. */
+const purchaseAddedNote = (basis: string | null, line: SurvivorLineFacts): string | null => (basis !== null && line.purchaseAdded === true ? copy.purchasesOnTopNote : null)
 
 /** The survivor row: its count, then the lines that say what the survivor spends and how their income steps down. */
 function survivorRow(count: string, meta: NonNullable<ReadingRow['rule']>['survivor'] | undefined, notes: readonly (string | null)[]): ReadingRow {
@@ -2221,7 +2226,8 @@ function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined
   const count = reading === undefined ? null : countWords({ kind: 'offset', reading, track: ring.track })
   if (count === null) return [...lead]
   const stepDown = stepDownLine(survivor, true)
-  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care, survivorLine.purchases), stepDown, stepDown === null ? null : survivorLine.cutLine]
+  const basis = spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care, survivorLine.purchases)
+  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [basis, purchaseAddedNote(basis, survivorLine), stepDown, stepDown === null ? null : survivorLine.cutLine]
   return [...lead, survivorRow(count, lead.find((r) => r.rule !== undefined)?.rule?.survivor, notes)]
 }
 
@@ -2579,8 +2585,11 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  law is (never from a landing): two different styles on the halves, "either side's spending style"; one style on either
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
-  // No what-if changes a care cost or a purchase, so your plan's answer speaks for both halves.
+  // No what-if changes a care cost, and none takes a purchase off, so your plan's answer speaks for both halves; a what-if
+  // that adds the first purchase says so in its own half ({@link survivorLineOf}).
   const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: careBesideSpending(answer.draft), purchases: purchasesToCome(answer.draft).length > 0, cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
+  /** The same for a half that shows `bundle`'s run. */
+  const survivorLineOf = (bundle: readonly WhatIfLeverV6[]): SurvivorLineFacts => ({ ...survivorLine, purchaseAdded: !survivorLine.purchases && purchasesToCome(copyOf(bundle) ?? answer.draft).length > 0 })
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
     if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)
@@ -2613,8 +2622,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const leadRows = rowsOf(ruleRowFor(side, rule), scope)
     // A landed reading that carries no headline rows (still working: a stop year's odds) keeps the seat's rows, as the
     // loading states below do, so a landing never takes one away, and adds the survivor at its own stop year.
-    const seatRows = (reading: WhatIfReading, survivor: DateSurvivor | undefined): ReadingRow[] =>
-      reading.kind !== 'headline' ? dateRows(halfReading(reading, rule).reading, survivor, leadRows, survivorLine) : []
+    const seatRows = (reading: WhatIfReading, survivor: DateSurvivor | undefined, bundle: readonly WhatIfLeverV6[]): ReadingRow[] =>
+      reading.kind !== 'headline' ? dateRows(halfReading(reading, rule).reading, survivor, leadRows, survivorLineOf(bundle)) : []
     const asPlan = { ring: planHalf.ring, rows: planRowsFor(side), ...(planHalf.barMedian !== undefined ? { barMedian: planHalf.barMedian } : {}) }
     switch (state.kind) {
       case 'empty':
@@ -2628,7 +2637,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         if (landed?.kind === 'plan') return { ...base, ...asPlan, rows: planReadingRows(leadRows), loading: true }
         if (landed?.kind === 'reading') {
           const extras = landed.pair.extras
-          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, notes.planClock, leadRows, survivorLine) : seatRows(landed.pair.whatIf, landed.pair.survivor)
+          const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, notes.planClock, leadRows, survivorLineOf(landed.bundle)) : seatRows(landed.pair.whatIf, landed.pair.survivor, landed.bundle)
           return {
             ...base,
             ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, lastOfBundle(landed.bundle)),
@@ -2645,7 +2654,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       case 'words':
         return { ...base, ring: { kind: 'empty', caption: copy.snapshotRingNoReading }, loading: false, status: state.words, rows: [] }
       case 'ready': {
-        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, notes.planClock, leadRows, survivorLine) : seatRows(state.reading, state.survivor)
+        const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, notes.planClock, leadRows, survivorLineOf(bundleOf(side))) : seatRows(state.reading, state.survivor, bundleOf(side))
         return {
           ...base,
           ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, lastOfBundle(bundleOf(side))),

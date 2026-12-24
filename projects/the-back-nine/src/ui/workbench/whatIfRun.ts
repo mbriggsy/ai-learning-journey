@@ -272,6 +272,8 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balan
   // The run holds the loans as one summed series, with no id, name or place in it, and both arms read the list itself.
   loan: 'draft',
   'new-loan': 'draft',
+  // The run holds one summed series here too, and the arm refuses an id the plan holds.
+  'new-purchase': 'draft',
 }
 
 /** The committed draft's identity token, once per draft object (a slot reads the key every render). */

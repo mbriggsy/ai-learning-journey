@@ -70,6 +70,9 @@
  *  - new loan (schema version 27): the lever's whole loan joins the END of the copy's list (the money picture names a loan
  *    by its place). Its payments are charged; the money borrowed is spent, so no account moves. Refused by name: an id the
  *    copy already holds, a payment that never pays it off, and a loan that starts before the plan's first year.
+ *  - new purchase (schema version 35): the lever's whole purchase joins the END of the copy's list, in its own calendar year.
+ *    Refused by name: an id the copy already holds, and a first year before the plan's first or after its last, for a repeat
+ *    too. He has not made this purchase, so a year the plan never charges would show better odds and say nothing.
  * A lever whose line, account or loan is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -103,6 +106,7 @@ import { singleStockPositions } from './householdMix'
 import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
+import { withPurchases } from './purchases'
 import { accountField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
 
 // ---------------------------------------------------------------------------
@@ -271,6 +275,11 @@ export type WhatIfRefusal =
   | { readonly kind: 'new-loan-unpayable'; readonly loanId: string }
   /** An added loan that starts before the plan's first year, so its first payments would be charged to no year. */
   | { readonly kind: 'new-loan-before-plan'; readonly loanId: string }
+  /** A new-purchase lever whose purchase the plan already holds (Apply wrote it): a second copy would charge it twice. */
+  | { readonly kind: 'purchase-already-there'; readonly purchaseId: string }
+  /** An added purchase whose first year is before the plan's first, or after its last: that payment would be charged to no
+   *  year. `repeats` picks the words (a repeat "starts in" its year). */
+  | { readonly kind: 'new-purchase-before-plan' | 'new-purchase-after-plan'; readonly purchaseId: string; readonly name: string; readonly year: number; readonly repeats: boolean }
 
 /** Why a single stock's fall can't run (U21), each naming the stock. */
 export type StockFallRefusal =
@@ -327,6 +336,7 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'new-account': (l) => `account:${l.account.id}`,
   loan: (l) => `loan:${l.loanId}`,
   'new-loan': (l) => `loan:${l.loan.id}`,
+  'new-purchase': (l) => `purchase:${l.purchase.id}`,
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -696,6 +706,19 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     if (loanProblems(l.loan).length > 0) return { kind: 'new-loan-unpayable', loanId: l.loan.id }
     if (l.loan.balanceYear < w.draft.startCalendarYear) return { kind: 'new-loan-before-plan', loanId: l.loan.id }
     w.draft = withLoans(w.draft, [...list, l.loan])
+    return null
+  },
+  // Schema version 35: the purchase as kept, at the end of the copy's list, in its own calendar year.
+  'new-purchase': (w, l) => {
+    const list = w.draft.purchases ?? []
+    const { id, name, year, everyYears } = l.purchase
+    if (list.some((x) => x.id === id)) return { kind: 'purchase-already-there', purchaseId: id }
+    const { first, last } = oneTimeYearRange(w.draft)
+    const named = { purchaseId: id, name, year, repeats: everyYears !== undefined }
+    if (year < first) return { kind: 'new-purchase-before-plan', ...named }
+    // The last year is unknown while an age is; the missing birth year already holds the run.
+    if (last !== undefined && year > last) return { kind: 'new-purchase-after-plan', ...named }
+    w.draft = withPurchases(w.draft, [...list, l.purchase])
     return null
   },
 }

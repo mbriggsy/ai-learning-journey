@@ -6,7 +6,7 @@
 import { oneTimeYearRange } from '@intake/intakeMap'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { ratedLineFactor } from '@intake/priceFrame'
-import { purchaseYears } from '@intake/purchases'
+import { purchaseYears, withPurchases } from '@intake/purchases'
 import { canonicalIdentityToken, type PurchaseRecord } from '@shared/model'
 import { EVERY_YEARS_MAX, growthRateInRange, purchaseEveryYearsInRange } from '@shared/spendingBounds'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -102,9 +102,13 @@ export function purchaseWords(p: PurchaseRecord, buildYear: number): string {
   return once ? slots.bpLineSameDollarsOnce(value) : slots.bpLineSameDollars(value, n !== 1)
 }
 
-/** Under the fields: the years a repeat is charged, what an own yearly change makes it cost, and why it is never charged. */
-export function purchaseReadBacks(d: ScenarioDraft, candidate: PurchaseRecord | null): readonly string[] {
+/** Under the fields: the years a repeat is charged, what an own yearly change makes it cost, and why it is never charged.
+ *  `fromPlanStart` (a what-if's purchase): a first year outside the plan's is refused at Save and by the run, for a repeat
+ *  too, so it reads back the years it may be in, never that it costs nothing. */
+export function purchaseReadBacks(d: ScenarioDraft, candidate: PurchaseRecord | null, { fromPlanStart = false }: { readonly fromPlanStart?: boolean } = {}): readonly string[] {
   if (candidate === null) return []
+  const { first, last } = oneTimeYearRange(d)
+  if (fromPlanStart && (candidate.year < first || (last !== undefined && candidate.year > last))) return [slots.errPurchaseYearRange(first, last)]
   const never = purchaseNotCharged(d, candidate)
   if (never !== null) return [never]
   const years = chargedYears(d, candidate)
@@ -122,32 +126,39 @@ export function purchaseReadBacks(d: ScenarioDraft, candidate: PurchaseRecord | 
   return lines
 }
 
-export function withPurchases(d: ScenarioDraft, list: readonly PurchaseRecord[]): ScenarioDraft {
-  if (list.length > 0) return { ...d, purchases: list }
-  const { purchases: _list, ...rest } = d
-  return rest
+/** Where the plan holds another purchase by this name (spaces at its ends and capitals aside), the words that say a what-if
+ *  adds a second one: its run charges both, and its form and its row say so. Null with none. The purchase itself, once Apply
+ *  has written it into the plan, is no other one: the arm refuses it by its id. */
+export function purchaseTwinWords(d: ScenarioDraft, p: { readonly id: string; readonly name: string | undefined }): string | null {
+  const as = (n: string) => n.trim().toLowerCase()
+  const typed = as(p.name ?? '')
+  const twin = typed === '' ? undefined : (d.purchases ?? []).find((x) => x.id !== p.id && as(x.name) === typed)
+  return twin === undefined ? null : slots.trayPurchaseTwin(twin.name.trim(), purchaseWords(twin, d.startCalendarYear))
 }
 
 export const deletePurchase = (d: ScenarioDraft, id: string): ScenarioDraft => withPurchases(d, (d.purchases ?? []).filter((p) => p.id !== id))
 
 /** Save: the edited purchase in the list (an edit in its own place, a new one on the end), or every refusal under its
  *  field. A year is judged only when it was typed now: one saved earlier still saves after the plan has moved past it. A
- *  repeat may have begun before the plan (every 8 years since 2024), by one longest repeat at most. */
+ *  repeat may have begun before the plan (every 8 years since 2024), by one longest repeat at most. `fromPlanStart`: a
+ *  what-if's purchase, not made yet, so its first year is the plan's first or later, for a repeat too, and it is judged on
+ *  every Save: a kept one the plan has since moved past can't run. */
 export function buildPurchase(
   d: ScenarioDraft,
   stored: PurchaseRecord | undefined,
   id: string,
   seed: PurchaseForm,
   form: PurchaseForm,
+  { fromPlanStart = false }: { readonly fromPlanStart?: boolean } = {},
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PurchaseField> } {
-  if (stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
+  if (!fromPlanStart && stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
   const fields: FieldErrors<PurchaseField> = {}
   if ((form.name?.trim() ?? '') === '') fields.name = copy.errPurchaseName
   if (!positive(form.amount) || form.amount < 1) fields.amount = copy.errPurchaseAmount
   const { first, last } = oneTimeYearRange(d)
-  const from = form.everyYears === undefined ? first : first - EVERY_YEARS_MAX.value
+  const from = form.everyYears === undefined || fromPlanStart ? first : first - EVERY_YEARS_MAX.value
   if (form.year === undefined || !Number.isInteger(form.year)) fields.year = copy.errPurchaseYear
-  else if (form.year !== stored?.year && (form.year < from || (last !== undefined && form.year > last))) fields.year = slots.errPurchaseYearRange(from, last)
+  else if ((fromPlanStart || form.year !== stored?.year) && (form.year < from || (last !== undefined && form.year > last))) fields.year = slots.errPurchaseYearRange(from, last)
   if (form.everyYears !== undefined && !purchaseEveryYearsInRange(form.everyYears)) fields.everyYears = copy.errPurchaseRepeat
   if (form.everyYears !== undefined && form.throughYear !== undefined && !(Number.isInteger(form.throughYear) && form.throughYear >= (form.year ?? form.throughYear) && form.throughYear <= first + 150)) {
     fields.throughYear = copy.errPurchaseThrough

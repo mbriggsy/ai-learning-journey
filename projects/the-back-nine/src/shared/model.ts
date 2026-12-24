@@ -4530,7 +4530,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33 and 33 → 34), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34 and 34 → 35), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4541,7 +4541,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 34
+export const CURRENT_SCHEMA_VERSION = 35
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4561,7 +4561,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 33 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 34 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4579,7 +4579,7 @@ export interface MixPath {
  *  when Retirement expenses start for a couple who stop in different years, at 30; a Social Security
  *  cut at 31; the accounts he deleted, with their dated balances, and his notes on the plan, at
  *  32; where a retired year's left over income goes at 33;
- *  the long-term care card's boxes at 34 — and relabel at decode).
+ *  the long-term care card's boxes at 34; the new-purchase lever kind at 35 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5314,10 +5314,11 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The seventeen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+/** The eighteen lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
  *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
  *  reacting-spending plan's U5; `stock-fall` at version 19, U21; `later-stop`, `new-income` and `new-account` at version
- *  24, his build menu's what-if pair; `loan` and `new-loan` at version 27): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+ *  24, his build menu's what-if pair; `loan` and `new-loan` at version 27; `new-purchase` at
+ *  version 35): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -5338,6 +5339,7 @@ export const WHAT_IF_LEVER_KINDS = [
   'new-account',
   'loan',
   'new-loan',
+  'new-purchase',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -5428,6 +5430,8 @@ export type WhatIfWithdrawalOrderV6 =
  *    the plan's balance or rate reaches it (insight 167); absent means the plan's own, and one of the two is always there.
  *  - `new-loan` (schema version 27): one lever per added loan, by the loan's own `id`, the plan's own record, so Apply writes
  *    it unchanged. Its payments are charged; the money borrowed is spent and never joins savings.
+ *  - `new-purchase` (schema version 35): one lever per added purchase, by the purchase's own `id`, the plan's own record, so
+ *    Apply writes it unchanged. Its `year` is a CALENDAR year (the frame the record's own uses) and no lever moves it.
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -5457,6 +5461,7 @@ export interface WhatIfLeverFieldsV6 {
   readonly 'new-account': { readonly account: WhatIfAccountV24 }
   readonly loan: { readonly loanId: string; readonly monthlyPayment?: number; readonly payoffYear?: number }
   readonly 'new-loan': { readonly loan: LoanRecord }
+  readonly 'new-purchase': { readonly purchase: PurchaseRecord }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array

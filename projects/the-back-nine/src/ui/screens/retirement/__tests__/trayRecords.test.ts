@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { oneTimeYearRange } from '@intake/intakeMap'
+import type { PurchaseRecord } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
-import { buildTrayAccount, buildTrayLoan, trayLoanFormFrom } from '../TrayRecordDrawers'
+import { buildPurchase, purchaseFormFrom, purchaseReadBacks, purchaseTwinWords, type PurchaseForm } from '../../profile/drawers/purchaseFields'
+import { buildTrayAccount, buildTrayLoan, buildTrayPurchase, trayLoanFormFrom } from '../TrayRecordDrawers'
 
 /** The tray's new-account form: every blank named at once, and an account that opens at $0. */
 const blank = { name: undefined, ownerIndex: 0, kind: undefined, annualContribution: undefined, employerMatchAnnual: undefined, hsaEmployerAnnual: undefined, depositPeriod: 'year', legs: { stock: '', bond: '', cash: '' } } as const
@@ -61,5 +64,41 @@ describe('buildTrayLoan', () => {
     const seed = trayLoanFormFrom(kept as never, may)
     expect(buildTrayLoan(DEV_SEEDS.dip, kept as never, 'loan-new', seed, seed, may)).toEqual({ ok: true, loan: kept })
     expect(buildTrayLoan(DEV_SEEDS.dip, kept as never, 'loan-new', seed, { ...seed, name: 'Sailboat' }, may)).toMatchObject({ ok: true, loan: { name: 'Sailboat', startsThen: true } })
+  })
+})
+
+describe('buildTrayPurchase', () => {
+  const empty = purchaseFormFrom(undefined)
+  const form: PurchaseForm = { ...empty, name: 'Boat', amount: 25_000, year: 2030 }
+  const d = DEV_SEEDS.retired
+  const build = (over: Partial<PurchaseForm>, stored?: PurchaseRecord) => buildTrayPurchase(d, stored, 'p-new', stored === undefined ? empty : purchaseFormFrom(stored), { ...form, ...over })
+  const fields = (over: Partial<PurchaseForm>, stored?: PurchaseRecord) => {
+    const out = build(over, stored)
+    return out.ok ? null : out.fields
+  }
+
+  it('is the plan’s own record; each blank is named in Goals’ own words', () => {
+    expect(build({ everyYears: 5, throughYear: 2045 })).toEqual({ ok: true, purchase: { id: 'p-new', name: 'Boat', year: 2030, amount: 25_000, everyYears: 5, throughYear: 2045 } })
+    expect(fields({ name: undefined, amount: undefined, year: undefined })).toEqual({ name: copy.errPurchaseName, amount: copy.errPurchaseAmount, year: copy.errPurchaseYear })
+  })
+
+  it('its first year is the plan’s first or later, for a repeat too, where Goals lets a repeat begin before it', () => {
+    const { first, last } = oneTimeYearRange(d)
+    const range = { year: slots.errPurchaseYearRange(first, last) }
+    expect(fields({ year: first })).toBeNull()
+    for (const over of [{ year: first - 1 }, { year: first - 1, everyYears: 5 }, { year: last! + 1 }]) expect(fields(over)).toEqual(range)
+    expect(buildPurchase(d, undefined, 'p', empty, { ...form, year: first - 1, everyYears: 5 }).ok, '[control] Goals').toBe(true)
+    // One the plan has moved past is judged again on Save, untouched or not: it can't run.
+    const passed: PurchaseRecord = { id: 'p-new', name: 'Boat', year: first - 1, amount: 25_000 }
+    expect(buildTrayPurchase(d, passed, 'p-new', purchaseFormFrom(passed), purchaseFormFrom(passed))).toEqual({ ok: false, fields: range })
+    expect(purchaseReadBacks(d, { ...passed, everyYears: 5 }, { fromPlanStart: true })).toEqual([slots.errPurchaseYearRange(first, last)])
+  })
+
+  it('names the plan’s own purchase by the name typed, capitals and end spaces aside; never itself once Apply has written it', () => {
+    const plan = { ...d, purchases: [{ id: 'own', name: 'Boat', year: 2030, amount: 25_000 }] }
+    const words = slots.trayPurchaseTwin('Boat', '$25,000 once, in 2030')
+    expect(purchaseTwinWords(plan, { id: 'p-new', name: ' boat ' })).toBe(words)
+    for (const p of [{ id: 'p-new', name: undefined }, { id: 'p-new', name: ' ' }, { id: 'p-new', name: 'Boats' }, { id: 'own', name: 'Boat' }]) expect(purchaseTwinWords(plan, p)).toBeNull()
+    expect(buildTrayPurchase(plan, undefined, 'p-new', empty, form).ok, 'never refused on a name').toBe(true)
   })
 })

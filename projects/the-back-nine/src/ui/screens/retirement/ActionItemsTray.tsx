@@ -17,14 +17,14 @@
  * pulled (invisible and inert), so a commit that pulls a row moves nothing below it.
  *
  * The Edit drawer ("Add or hide rows") chooses the rows that show, and its "Add a row" opens the drawer of
- * a new income, a new account (only where someone works: it takes deposits alone) or a spending line (a budget household
+ * a purchase, a new income, a new account (only where someone works: it takes deposits alone) or a spending line (a budget household
  * only: a line needs a budget to sit in). A record added only in this what-if wears the green "+" dot with words, and its
  * name is a link back to its drawer.
  */
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
+import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type PurchaseRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
 import { bothWork, firstStopSpendingWords } from '@intake/laterStop'
@@ -38,12 +38,13 @@ import { leverTarget, type RailOffers } from '../../workbench/railChrome'
 import type { WhatIf } from '../../workbench/useWhatIf'
 import { tablePerson } from '../../workbench/tableRun'
 import { firstToStop } from '../profile/profileView'
-import { TrayAccountDrawer, TrayIncomeDrawer, TrayLoanDrawer } from './TrayRecordDrawers'
+import { TrayAccountDrawer, TrayIncomeDrawer, TrayLoanDrawer, TrayPurchaseDrawer } from './TrayRecordDrawers'
 import {
   acaCommit,
   addedAccountWords,
   addedIncomeWords,
   addedLoanWords,
+  addedPurchaseWords,
   loanChangeWords,
   loanCommit,
   bucketWords,
@@ -252,6 +253,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
   const [income, setIncome] = useState<{ readonly open: boolean; readonly editing?: WhatIfIncomeStreamV24 }>({ open: false })
   const [account, setAccount] = useState<{ readonly open: boolean; readonly editing?: WhatIfAccountV24 }>({ open: false })
   const [loan, setLoan] = useState<{ readonly open: boolean; readonly editing?: LoanRecord }>({ open: false })
+  const [purchase, setPurchase] = useState<{ readonly open: boolean; readonly editing?: PurchaseRecord }>({ open: false })
   const applyId = useId()
 
   // A focus ask: open at the lever's first row and bring focus to its first control (the panel mounts on open, so the
@@ -301,7 +303,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
   }
 
   const set = whatIf.setLever
-  const rows = (list: readonly TrayRowView[]) => list.map((row) => <Row key={`${row.id}|${whatIf.epoch}`} row={row} {...{ set, draft, anchor, wallCalendarYear, awaiting, onAwaiting, pending: whatIf.pending, onOpenLine: (l: WhatIfBudgetLineV6) => setLine({ open: true, editing: l }), onOpenIncome: (s: WhatIfIncomeStreamV24) => setIncome({ open: true, editing: s }), onOpenAccount: (a: WhatIfAccountV24) => setAccount({ open: true, editing: a }), onOpenLoan: (l: LoanRecord) => setLoan({ open: true, editing: l }) }} />)
+  const rows = (list: readonly TrayRowView[]) => list.map((row) => <Row key={`${row.id}|${whatIf.epoch}`} row={row} {...{ set, draft, anchor, wallCalendarYear, awaiting, onAwaiting, pending: whatIf.pending, onOpenLine: (l: WhatIfBudgetLineV6) => setLine({ open: true, editing: l }), onOpenIncome: (s: WhatIfIncomeStreamV24) => setIncome({ open: true, editing: s }), onOpenAccount: (a: WhatIfAccountV24) => setAccount({ open: true, editing: a }), onOpenLoan: (l: LoanRecord) => setLoan({ open: true, editing: l }), onOpenPurchase: (p: PurchaseRecord) => setPurchase({ open: true, editing: p }) }} />)
 
   // One line of words beside the footer's buttons: what Apply last said, else that the tray's edits wait for Refresh,
   // else why Apply is shut (or the note an open Apply carries).
@@ -411,6 +413,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
         // The new record's drawer replaces the Edit drawer (one modal at a time, RightCapital's "opens its data-entry
         // drawer at once"): the checklist's unsaved ticks go with it.
         adds={[
+          { id: 'goals', label: copy.traySectionGoals, items: [{ id: 'new-purchase', label: copy.trayAddPurchase, onSelect: () => (setEditOpen(false), setPurchase({ open: true })) }] },
           { id: 'income', label: copy.traySectionIncome, items: [{ id: 'new-income', label: copy.trayAddIncome, onSelect: () => (setEditOpen(false), setIncome({ open: true })) }] },
           ...(view.canAddAccount ? [{ id: 'savings', label: copy.traySectionSavings, items: [{ id: 'new-account', label: copy.trayAddAccount, onSelect: () => (setEditOpen(false), setAccount({ open: true })) }] }] : []),
           ...(view.canAddLine ? [{ id: 'expenses', label: copy.traySectionExpenses, items: [{ id: 'line', label: copy.trayEditAddLine, onSelect: () => (setEditOpen(false), setLine({ open: true })) }] }] : []),
@@ -464,6 +467,16 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
         onSave={(l) => set(`new-loan:${l.id}`, { kind: 'new-loan', loan: l })}
         onDelete={(l) => set(`new-loan:${l.id}`, null)}
       />
+      <TrayPurchaseDrawer
+        key={`purchase|${purchase.editing?.id ?? 'new'}|${String(purchase.open)}`}
+        open={purchase.open}
+        editing={purchase.editing}
+        draft={draft}
+        pending={whatIf.pending}
+        onClose={() => setPurchase({ open: false })}
+        onSave={(p) => set(`new-purchase:${p.id}`, { kind: 'new-purchase', purchase: p })}
+        onDelete={(p) => set(`new-purchase:${p.id}`, null)}
+      />
     </HeldWords.Provider>
   )
 }
@@ -483,6 +496,7 @@ interface RowProps {
   readonly onOpenIncome: (stream: WhatIfIncomeStreamV24) => void
   readonly onOpenAccount: (account: WhatIfAccountV24) => void
   readonly onOpenLoan: (loan: LoanRecord) => void
+  readonly onOpenPurchase: (purchase: PurchaseRecord) => void
 }
 
 const TIERS: readonly { readonly value: BudgetTier; readonly label: string }[] = [
@@ -516,7 +530,7 @@ function Notes({ notes, error, refusal }: { readonly notes: readonly string[]; r
   )
 }
 
-function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onAwaiting, onOpenLine, onOpenIncome, onOpenAccount, onOpenLoan }: RowProps) {
+function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onAwaiting, onOpenLine, onOpenIncome, onOpenAccount, onOpenLoan, onOpenPurchase }: RowProps) {
   const [error, setError] = useHeldWords(row.id)
   const c = row.control
   const back = (onBack: () => void) => <Back label={row.label} pulled={row.changed} onBack={onBack} />
@@ -564,6 +578,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
     case 'added-income':
     case 'added-account':
     case 'added-loan':
+    case 'added-purchase':
       return (
         <TrayRow
           back={back(() => set(row.id, null))}
@@ -572,7 +587,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
             <button
               type="button"
               className="cursor-pointer text-left text-body text-blue-ink underline underline-offset-2"
-              onClick={() => (c.kind === 'added-income' ? onOpenIncome(c.stream) : c.kind === 'added-account' ? onOpenAccount(c.account) : onOpenLoan(c.loan))}
+              onClick={() => (c.kind === 'added-income' ? onOpenIncome(c.stream) : c.kind === 'added-account' ? onOpenAccount(c.account) : c.kind === 'added-loan' ? onOpenLoan(c.loan) : onOpenPurchase(c.purchase))}
               data-tray-line-link=""
             >
               {row.label}
@@ -582,7 +597,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
           {...withNotes(notes())}
           // Held to a measure: the control column is as wide as its widest control, and this sentence on one line left every
           // label in the column 90 px.
-          control={<span className="text-body text-stone-900 tabular-nums wide:max-w-52">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : c.kind === 'added-account' ? addedAccountWords(c.account) : addedLoanWords(c.loan)}</span>}
+          control={<span className="text-body text-stone-900 tabular-nums wide:max-w-52">{c.kind === 'added-income' ? addedIncomeWords(draft, c.stream) : c.kind === 'added-account' ? addedAccountWords(c.account) : c.kind === 'added-loan' ? addedLoanWords(c.loan) : addedPurchaseWords(draft, c.purchase)}</span>}
         />
       )
     case 'deposit': {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DEV_SEEDS } from '@ui/devSeeds'
+import { buildPurchase, purchaseFormFrom } from '@ui/screens/profile/drawers/purchaseFields'
 import { buildOtherIncome, otherIncomeFormFrom } from '@ui/screens/profile/drawers/otherIncomeFields'
-import type { EnteredAccount, LoanRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfLeverV6 } from '@shared/model'
+import type { EnteredAccount, LoanRecord, PurchaseRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { buildDateInput, buildSpineParams } from '../intakeMap'
+import { buildDateInput, buildSpineParams, oneTimeYearRange } from '../intakeMap'
 import { applyBundle, loansUnder } from '../whatIf'
 
 /** The what-if tray's version-24 levers: who works past the first stop, a new income and a new account, each written on a copy. */
@@ -196,5 +197,70 @@ describe('new-loan', () => {
     expect(refusal(applied(dip, [add]), [add])).toBe('loan-already-there')
     expect(refusal(dip, [{ kind: 'new-loan', loan: { ...car, monthlyPayment: 100 } }])).toBe('new-loan-unpayable')
     expect(refusal({ ...dip, startCalendarYear: YEAR + 1 }, [{ kind: 'new-loan', loan: car }]), 'started before the plan').toBe('new-loan-before-plan')
+  })
+})
+
+/**
+ * A purchase as a what-if (schema version 35). What settles it: the what-if's built input equals, byte for byte, the plan's
+ * with the same purchase typed on Goals through the drawer's own Save (`buildPurchase`).
+ */
+describe('new-purchase', () => {
+  const BOAT: PurchaseRecord = { id: 'purchase-boat', name: 'Boat', year: 2030, amount: 25_000 }
+  const add = (purchase: PurchaseRecord): WhatIfLeverV6 => ({ kind: 'new-purchase', purchase })
+  const typed = (d: ScenarioDraft, p: PurchaseRecord): ScenarioDraft => {
+    const out = buildPurchase(d, undefined, p.id, purchaseFormFrom(undefined), purchaseFormFrom(p))
+    if (!out.ok) throw new Error(JSON.stringify(out.fields))
+    return out.draft
+  }
+  const built = (d: ScenarioDraft) => JSON.stringify([buildSpineParams(d), buildDateInput(d)])
+  const kinds: readonly (readonly [string, readonly PurchaseRecord[]])[] = [
+    ['once', [BOAT]],
+    ['every 5 years', [{ ...BOAT, everyYears: 5 }]],
+    ['every 5 years with a last year', [{ ...BOAT, everyYears: 5, throughYear: 2041 }]],
+    ['its own yearly change', [{ ...BOAT, everyYears: 5, growthRate: 0.04 }]],
+    ['the same dollars each time', [{ ...BOAT, everyYears: 1, throughYear: 2034, growthRate: 0 }]],
+    ['two in the same year', [BOAT, { id: 'purchase-trip', name: 'Trip', year: 2030, amount: 9_000 }]],
+    ['in the plan’s first year', [{ ...BOAT, year: YEAR }]],
+  ]
+  const plans: readonly (readonly [string, ScenarioDraft])[] = [
+    ['retired', DEV_SEEDS.retired],
+    ['working', dip],
+    ['retired, a purchase of its own', { ...DEV_SEEDS.retired, purchases: [{ id: 'own', name: 'Boat', year: 2030, amount: 40_000 }] }],
+    ['retired, Guardrails', DEV_SEEDS.budgetguardrails],
+    ['retired, income left over saved', { ...DEV_SEEDS.retired, retiredIncomeLeft: 'saved' }],
+  ]
+  for (const [plan, d] of plans) {
+    it.each(kinds)(`${plan}: %s builds the run of the plan with it typed on Goals`, (_what, list) => {
+      const copied = applied(d, list.map(add))
+      const onGoals = list.reduce(typed, d)
+      expect(copied.purchases).toEqual(onGoals.purchases)
+      expect(built(copied)).toBe(built(onGoals))
+      expect(built(copied), '[non-vacuity] the purchase reaches the run').not.toBe(built(d))
+    })
+  }
+
+  it('both are charged where the plan has one by that name, and two in one year add up', () => {
+    const own = plans[2]![1]
+    const paid = (d: ScenarioDraft) => buildSpineParams(d)!.purchasesReal![2030 - YEAR]
+    expect([paid(own), paid(applied(own, [add(BOAT)])), paid(applied(own, [add(BOAT), add({ ...BOAT, id: 'b2', amount: 5_000 })]))]).toEqual([40_000, 65_000, 70_000])
+  })
+
+  it('Apply wrote it, then the kept what-if runs again: refused by its id, even renamed on Goals since', () => {
+    const plan = applied(dip, [add(BOAT)])
+    expect(refusal(plan, [add(BOAT)])).toBe('purchase-already-there')
+    expect(refusal({ ...plan, purchases: [{ ...BOAT, name: 'Sailboat', year: 2032 }] }, [add(BOAT)])).toBe('purchase-already-there')
+  })
+
+  it('a first year outside the plan’s is refused by name, for a repeat too; its first and last years run', () => {
+    const d = DEV_SEEDS.retired
+    const { first, last } = oneTimeYearRange(d)
+    const out = (p: PurchaseRecord) => {
+      const o = applyBundle(d, [add(p)], YEAR)
+      return o.ok ? 'applied' : o.refusal
+    }
+    expect([out({ ...BOAT, year: first }), out({ ...BOAT, year: last! })]).toEqual(['applied', 'applied'])
+    expect(out({ ...BOAT, year: first - 1 })).toEqual({ kind: 'new-purchase-before-plan', purchaseId: BOAT.id, name: 'Boat', year: first - 1, repeats: false })
+    expect(out({ ...BOAT, year: first - 1, everyYears: 5 })).toEqual({ kind: 'new-purchase-before-plan', purchaseId: BOAT.id, name: 'Boat', year: first - 1, repeats: true })
+    expect(out({ ...BOAT, year: last! + 1 })).toEqual({ kind: 'new-purchase-after-plan', purchaseId: BOAT.id, name: 'Boat', year: last! + 1, repeats: false })
   })
 })

@@ -129,6 +129,7 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
       case 'new-account':
       case 'loan':
       case 'new-loan':
+      case 'new-purchase':
         return l
     }
   })

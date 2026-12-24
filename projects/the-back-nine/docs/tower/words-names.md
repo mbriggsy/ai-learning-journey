@@ -397,6 +397,8 @@ All from the entry drawer's `spendStyle*` keys.
   birth month is blank", since one of two can be in. Social Security "starts to pay in January 2034": the month the first payment comes. B9 "counts" a benefit; only Social Security "pays" it.
 - **42. Past losses (`ready/lane-tax-b5-1`):** "past losses" on every results page; the box is "Loss carried into 2026". Only federal tax falls, so a sentence on a page that shows a state tax says "for federal tax"
   first. What is left is "at the end of the year", never "for later years": half goes after one of you passes.
+- **43. A year with a purchase in it (small batch 5):** "This year’s costs include about $38,000 for purchases", never "this year’s spending": a purchase comes on top of your spending. The column label "Spending" keeps its own notes.
+  Where B9 can't know whether his numbers moved, it says so last: "B9 can’t tell whether your numbers have changed too."
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

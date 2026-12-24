@@ -39,7 +39,7 @@ import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
 import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
-import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
+import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
 import { laterYearsNotes, premiumsOf, roughCaption, shownLaterYears, withdrawn, type RoughYears } from './analysisRuns'
@@ -1194,7 +1194,21 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
         const out = ledgerRunOutYearOf(side.after)
         return out !== undefined && out.t === t && out.unpaidBills >= 1 ? [slots.cashFlowsPairedYearNote(year, side.name, copy.cashFlowsBillsUnpaid)] : []
       })
-    const yearNotes = table.rows.flatMap((r) => [...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)), ...unpaidNote(r.t, r.year)])
+    // The purchase behind a jump, as the one run's table says it: once where both sides say the same, else by side.
+    const purchaseNotes = (t: number, year: number): string[] => {
+      const noteOf = (rows: readonly LedgerYearRow[], meta: TableMeta): string | null => {
+        const r = rows.find((x) => x.t === t)
+        return r === undefined ? null : purchaseNote(meta, r)
+      }
+      const mine = input.plan.kind === 'ready' ? noteOf(input.plan.rows, input.plan.meta) : null
+      const theirs = noteOf(other.rows, other.meta)
+      if (mine !== null && mine === theirs) return [slots.cashFlowsYearNote(year, mine)]
+      return [
+        ...(mine === null ? [] : [slots.cashFlowsPairedYearNote(year, copy.workbenchRailPlanLabel, mine)]),
+        ...(theirs === null ? [] : [slots.cashFlowsPairedYearNote(year, whatIfName, theirs)]),
+      ]
+    }
+    const yearNotes = table.rows.flatMap((r) => [...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)), ...purchaseNotes(r.t, r.year), ...unpaidNote(r.t, r.year)])
     return {
       ...base,
       breadcrumb: crumbs(false),

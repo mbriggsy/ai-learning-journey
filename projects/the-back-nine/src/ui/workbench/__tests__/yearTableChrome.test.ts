@@ -318,6 +318,21 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     expect(notesFor({ incomeNotKept: 3_000, leftOverCredit: 0 })).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
   })
 
+  it('a year with a purchase that does not come every year says how much its spending holds for it', () => {
+    const say = (a: string) => slots.workbenchRowPurchases(a, false)
+    const at = (cost: readonly number[], oneOff: readonly number[] | undefined, over: Partial<LedgerYearRow> = {}) => {
+      const rows = cost.map((c, t) => distinctRow(t, { workingYear: undefined, conversion: 0, ...(c > 0 ? { purchaseCost: c } : {}), ...over }))
+      return composeYearTable({ rows, meta: { ...META, ...(oneOff !== undefined ? { oneOffPurchases: oneOff } : {}) }, view: 'steady' }).rows.map((r) => r.notes)
+    }
+    expect(say('38,000')).toBe('This year’s spending holds about $38,000 for purchases.')
+    expect(at([0, 38_000, 0], [0, 38_000, 0]), 'once').toEqual([[], [say('38,000')], []])
+    expect(at([38_000, 0, 0, 38_000], [38_000, 0, 0, 38_000]), 'every third year').toEqual([[say('38,000')], [], [], [say('38,000')]])
+    expect(at([6_000, 6_000], undefined), 'every year: nothing jumps').toEqual([[], []])
+    expect(at([46_000], [5_000]), 'beside one that comes every year').toEqual([['This year’s spending holds about $5,000 for purchases that do not come every year.']])
+    expect(at([38_000], [38_000], { ranOut: true }), 'a retired run-out year may show Spending as paid').toEqual([[copy.workbenchRowRanOut]])
+    expect(at([0], [38_000]), 'a working year that charges none').toEqual([[]])
+  })
+
   it('a left over kept only in part names the cap that binds: the figure the household said, or a smaller first working year', () => {
     // The U7 review's W4: the credit is the smaller of the carried figure and this path's first-year left over
     // (`workingYearCredit`); a credit equal to the carried figure is that figure binding.
@@ -536,6 +551,18 @@ describe('the table on a real run (the engine’s own rows through the composer)
       }
     })
   }
+
+  it('a car every third year: the note stands in the years the run charges it, and in no other', () => {
+    const start = DEV_SEEDS.retired.startCalendarYear
+    const draft = { ...DEV_SEEDS.retired, purchases: [{ id: 'car', name: 'New car', year: start + 5, amount: 38_000, everyYears: 3, throughYear: start + 12 }] }
+    const run = tableRunFor(answerFor(draft))
+    if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('[test setup] a run')
+    const ask = run.views.steady.request
+    const out = simulate(ask.params, ask.seed, ask.options)
+    const rows = out.indeterminate || out.infeasible ? [] : (out.distribution.ledgerRows ?? [])
+    const said = composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows.filter((r) => r.notes.includes(slots.workbenchRowPurchases('38,000', false)))
+    expect(said.map((r) => r.year)).toEqual([start + 5, start + 8, start + 11])
+  })
 
   it('a floor-pass date: both views record the essentials pass, the lifestyle twin the full pass, and a working year 0’s spending prints exactly', () => {
     // The U7 review's T3: the floor pass on each request (the band's own track) was untested end to end.

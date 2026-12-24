@@ -9775,6 +9775,10 @@ export const slots = {
     `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
   /** After that, where past losses came off the year's gains. Federal alone: no state's tax moves with them. */
   mapsHomeSalePastLosses: (amount: string): string => `For federal tax, past losses took about $${amount} off this year’s gains.`,
+  /** A year with a purchase that does not come every year. `besideYearly`: the year also holds one that does, which the
+   *  amount leaves out. */
+  workbenchRowPurchases: (amount: string, besideYearly: boolean): string =>
+    `This year’s spending holds about $${amount} for purchases${besideYearly ? ' that do not come every year' : ''}.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowIncomeSaved: (amount: string): string =>

@@ -339,6 +339,15 @@ interface RowNote {
   readonly leftOver?: { readonly dollars: number; readonly reason: NoCreditReason }
 }
 
+/** Why a year's spending jumps: a purchase that does not come every year. Null in a working year that charges none (its row
+ *  has no `purchaseCost`), and in a retired run-out year, whose Spending may be as paid (`ledgerRowsAsPaid`). */
+export function purchaseNote(meta: TableMeta, r: LedgerYearRow): string | null {
+  const oneOff = meta.oneOffPurchases?.[r.t]
+  if (r.purchaseCost === undefined || oneOff === undefined || !nonZero(oneOff) || (r.ranOut && r.workingYear === undefined)) return null
+  const amount = formatTableDollars(oneOff)
+  return slots.workbenchRowPurchases(amount, formatTableDollars(r.purchaseCost) !== amount)
+}
+
 /** A row's sentences, in reading order. */
 function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undefined): RowNote[] {
   const notes: RowNote[] = []
@@ -355,6 +364,8 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
       say(slots.workbenchRowRolledOver(meta.people[d]!.possessive, survivor.pronoun))
     }
   }
+  const bought = purchaseNote(meta, r)
+  if (bought !== null) say(bought)
   if (nonZero(r.rmdToTaxable)) say(slots.workbenchRowRmdMoved(formatTableDollars(r.rmdToTaxable)))
   // In a year with a conversion that savings helped pay for, the income left is not income less every bill, saved or not.
   const savingsHelped = nonZero(r.conversion) && nonZero(ledgerRowWatchedDollars(r))

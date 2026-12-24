@@ -528,6 +528,18 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       expect(run().footnotes).not.toContain(copy.cashFlowsPurchasesAfterRunOutNote)
     })
 
+    it('beside the what-if, a purchase’s year says so: once where both hold it, else whose it is', () => {
+      const bought = rows.map((r) => (r.t === 0 ? { ...r, purchaseCost: 38_000 } : r))
+      const withCar = ready(bought, { ...META, oneOffPurchases: [38_000] })
+      const pair = (plan: RunRows, other: RunRows) =>
+        run({ plan, offers: { working: null, kept: [], recommended: false, paired: 'Buy a car' }, pick: 'paired', other, otherName: 'Buy a car' }).yearNotes.filter((n) => n.includes('for purchases'))
+      const note = slots.workbenchRowPurchases('38,000', false)
+      const first = META.startCalendarYear
+      expect(pair(withCar, withCar)).toEqual([slots.cashFlowsYearNote(first, note)])
+      expect(pair(ready(rows), withCar)).toEqual([slots.cashFlowsPairedYearNote(first, 'Buy a car', note)])
+      expect(pair(ready(rows), ready(rows))).toEqual([])
+    })
+
     it('a Medicare surcharge in the first two later years names the year whose income set it, and in no later one', () => {
       const [first, second, third] = after.years
       const surcharge = (y: LedgerYearAfterRunOut | undefined, t: number) => {

@@ -1368,6 +1368,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRolledIn: [slots.workbenchRolledIn(2049, 'Sam’s Traditional IRA'), slots.workbenchRolledIn(2049, 'Sam’s Traditional IRA', false)].join('; '),
     workbenchSourceTaxableOf: slots.workbenchSourceTaxableOf('Sam’s Brokerage account'),
     workbenchSourceRothOf: slots.workbenchSourceRothOf('Sam’s Roth IRA'),
+    workbenchRowPurchases: [slots.workbenchRowPurchases('38,000', false), slots.workbenchRowPurchases('5,000', true)].join(' '),
     workbenchRowRmdMoved: slots.workbenchRowRmdMoved('4,210'),
     cashFlowsInheritedLastNote: slots.cashFlowsInheritedLastNote('Sam’s IRA inherited in 2023'),
     cashFlowsInheritedEmptiedNote: slots.cashFlowsInheritedEmptiedNote('Sam’s IRA inherited in 2023'),

@@ -205,6 +205,9 @@ export interface TableMeta {
   /** The sim years this run charges a purchase, ascending: from the run-out on no row says which years hold one, and Cash
    *  Flows' note reads it here. PRESENT only where a year is charged. */
   readonly purchaseYears?: readonly number[]
+  /** What this run charges in each sim year for purchases that do not come every year (its own `oneOffPurchasesReal`): the
+   *  year's note says why its spending jumps. PRESENT only where one is charged. */
+  readonly oneOffPurchases?: readonly number[]
   /** The sim year this run's Retirement expenses start in, where that is the first of two stops
    *  (`AccumulationParams.retirementSpending`): a year with pay from then on charges them, and holds Pennsylvania's tax on
    *  pay. PRESENT only then. */
@@ -679,6 +682,7 @@ export function tableRequestsOn(
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
+      ...(params.oneOffPurchasesReal !== undefined ? { oneOffPurchases: params.oneOffPurchasesReal } : {}),
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),
       ...(params.careHome?.stopLiving !== undefined ? { careStops: true as const, ...careStopsFromOf(params, ages, draft.startCalendarYear) } : {}),

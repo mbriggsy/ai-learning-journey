@@ -58,6 +58,7 @@ const ON_TOP = [
 ]
 const CLOUDS = ['working', 'due', 'late', 'done', 'asksYou', 'asked', 'paused', 'stuck', 'stopped', 'unknown']
 const FOLDS = [['done', 2], ['done', 13], ['done', 40], ['working', 6], ['due', 2], ['asked', 2], ['paused', 4], ['stuck', 2], ['stopped', 6], ['unknown', 3], ['asksYou', 2]]
+export { SEATED, ON_TOP, CLOUDS } // office-check.mjs draws the same states
 const WEEKS = [[0, 10], [38, 34], [60, 80], [92, 97], [95, 80]]
 
 export function mount(body, query) {

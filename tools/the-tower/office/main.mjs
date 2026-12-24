@@ -43,7 +43,7 @@ function work() {
 }
 function paint() {
   stage.paint(facts, plan, { walking: motion.walking(), coming: motion.coming() })
-  doors.paint(facts, plan, (ids) => card(facts, snap ?? NOBODY, ids, { now: Date.now(), away: AWAY }))
+  doors.paint(facts, plan, (ids) => card(facts, snap ?? NOBODY, ids, { now: Date.now(), away: AWAY }), (id) => snap?.cloud?.find((c) => c.id === id)?.link)
 }
 const redo = () => { // a new window, or back from a hidden tab
   if (!snap && !dark) return
@@ -119,7 +119,7 @@ else {
   document.fonts?.ready.then(redo) // measured again once the fonts are there
   setInterval(() => { if (snap && !dark) work() }, 15000) // minutes move on, also when the feed is quiet
   if (DEMO) {
-    window.office = { apply: (s) => { heard = Date.now(); apply(s) }, sent, lost, get facts() { return facts }, get plan() { return plan }, walking: () => [...motion.walking()] }
+    window.office = { apply: (s) => { heard = Date.now(); apply(s) }, sent, lost, get facts() { return facts }, get plan() { return plan }, walking: () => [...motion.walking()], coming: () => Object.fromEntries(motion.coming()) }
     import('./demo.mjs').then((demo) => demo.start(window.office, query))
   } else {
     listen()

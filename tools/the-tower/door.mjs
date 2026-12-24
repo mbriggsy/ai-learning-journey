@@ -8,8 +8,9 @@
 //
 //   - It listens on 127.0.0.1 only. Nothing on the home network or the internet can connect to it; only a program on
 //     this laptop can, and the private network's own program is the one that is meant to.
-//   - It passes on two requests and no others: GET / (the page) and GET /events (the live feed). Every other method
-//     and every other path is refused here and never reaches the board.
+//   - It passes on GET / (the board page), the files of the office page by the same fixed list the board has
+//     (office-files.mjs), and GET /events (the live feed), and nothing else. Every other method and every other path is
+//     refused here and never reaches the board.
 //   - It builds its own request to the board. Nothing the visitor sent is passed on: no header, no query, no body.
 //   - A visitor who comes by name must be the owner: the private network puts the signed-in person's login in the
 //     Tailscale-User-Login header (and strips any copy a visitor sends), and the door compares it with the one login in
@@ -34,6 +35,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { OFFICE_FILES } from './office-files.mjs'
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(name)
@@ -79,13 +81,13 @@ let streams = 0
 // A refusal also ends the connection: the door has not read what the visitor sent, so the line is not reused.
 const refuse = (res, code, text) => res.writeHead(code, { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', Connection: 'close' }).end(text)
 
-// Ask the board for one of the two things, with a request made here from nothing but the path.
+// Ask the board for one of the things it may ask for, with a request made here from nothing but the path.
 function pass(req, res, pathTo, live) {
   let counted = live
   if (live) streams++
   const up = http.request({
     host: '127.0.0.1', port: BOARD, path: pathTo, method: live ? 'GET' : req.method,
-    headers: { Host: `localhost:${BOARD}`, Accept: live ? 'text/event-stream' : 'text/html' },
+    headers: { Host: `localhost:${BOARD}`, Accept: live ? 'text/event-stream' : '*/*' },
   }, (from) => {
     const headers = {}
     for (const k of KEEP) if (from.headers[k] !== undefined) headers[k] = from.headers[k]
@@ -123,6 +125,7 @@ function handle(req, res) {
     if (origin && String(origin).replace(/^https?:\/\//, '').toLowerCase() !== host) return refuse(res, 403, 'This page is not for other sites.')
     const url = (req.url ?? '/').split('?')[0]
     if (url === '/' || url === '/index.html') return pass(req, res, '/', false)
+    if (OFFICE_FILES.has(url)) return pass(req, res, url, false)
     if (url === '/events' && req.method === 'GET') {
       if (streams >= MAX_STREAMS) return refuse(res, 503, 'Too many pages are open on the board. Close one and try again.')
       return pass(req, res, '/events', true)

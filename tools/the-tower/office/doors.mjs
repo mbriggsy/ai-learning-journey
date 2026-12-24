@@ -2,13 +2,15 @@
 // states and summaries with textContent and nothing else. The picture is hidden from screen readers; the spots carry
 // the board's own labels.
 //
-//   mount(html, { demo, sound, ring })   ring(id) shows on the picture that a press has landed
-//   paint(facts, plan, cardOf)           cardOf(ids) gives a card's lines
-//   say(text)  lightRow(id)  off(on)     a note to him; the log row that is lit, or null; no layer while the lights are out
+//   mount(html, { demo, sound, ring })        ring(id) shows on the picture that a press has landed
+//   paint(facts, plan, cardOf, linkOf)        cardOf(ids) gives a card's lines; linkOf(id) a cloud's page, if it has one
+//   say(text)  lightRow(id)  off(on)          a note to him; the log row that is lit, or null; no layer while the lights are out
 //
-// STAND-IN (U8): spots with their labels, the log, Check now's look, the way back to the board. No card, no /go, no
-// /look, no sound button, and say() only fills a status line for screen readers.
+// What he can do. Rest the pointer on somebody: their card, gone again when the pointer leaves. Click, tap or Tab: the
+// card stays, and can be pressed, until Escape or a press elsewhere. Double-click or Enter: go there. On a folded cloud
+// or the bunch at the end of the line, Enter goes to the first name in the card.
 let root, ring, demo, sound
+let facts = null, plan = null, cardOf = () => [], linkOf = () => null
 let lit = null
 const parts = {}, spots = new Map(), rows = new Map()
 
@@ -24,67 +26,382 @@ const text = (e, s) => { if (e.textContent !== s) e.textContent = s }
 export function mount(html, o) {
   root = html
   ;({ demo, sound, ring } = o)
-  parts.sign = el('a', { id: 'sign', href: '/', 'aria-label': 'The Tower, the board of lamps' })
+  parts.people = el('div', { id: 'people' }) // first, so that Tab from the top reaches whoever is at the door
+  parts.sign = el('a', { id: 'sign', href: '/', title: 'To The Tower, the board of lamps', 'aria-label': 'The Tower, the board of lamps' })
   parts.look = el('button', { class: 'do', type: 'button' })
   parts.said = el('p', { id: 'said', role: 'status' })
   parts.log = el('ol', { id: 'log', 'aria-label': 'The latest messages', tabindex: '0' })
-  parts.today = el('p', { id: 'today' })
-  parts.note = el('p', { role: 'status' })
+  parts.none = el('p', { id: 'none' })
+  parts.none.textContent = 'None yet.'
+  parts.slab = el('div', { id: 'today' })
+  parts.today = el('span', {}, parts.slab)
+  parts.more = el('button', { class: 'small', type: 'button' }, parts.slab)
+  parts.sound = el('button', { class: 'small', id: 'sound', type: 'button' }, parts.slab)
+  parts.card = el('div', { id: 'card' })
+  parts.paper = parts.card.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+  parts.paper.setAttribute('aria-hidden', 'true')
+  parts.in = el('div', { class: 'in' }, parts.card)
+  parts.note = el('p', { id: 'note', role: 'status' })
+
+  parts.look.addEventListener('click', lookNow)
+  parts.log.addEventListener('scroll', moreRows, { passive: true })
+  parts.more.addEventListener('click', () => {
+    const { log } = parts, end = rowsBelow() === 0
+    log.scrollTo({ top: end ? 0 : log.scrollTop + log.clientHeight - 8 })
+  })
+  parts.sound.addEventListener('click', () => {
+    if (sound.toggle()) sound.play('canister') // so that he hears what he turned on
+    soundWords()
+  })
+  parts.note.addEventListener('click', () => say(''))
+  soundWords()
+  listen()
 }
 
-export function paint(facts, plan, cardOf) {
+// ---- the picture has changed ----
+export function paint(nextFacts, nextPlan, nextCard, nextLink = linkOf) {
+  facts = nextFacts; plan = nextPlan; cardOf = nextCard; linkOf = nextLink
   const { sign, count, said, button } = plan.roof.at
   put(parts.sign, { x: sign.x - 8, y: sign.y - sign.px - 6, w: Math.min(190, count.x - sign.x), h: sign.px + 14 })
   put(parts.look, button)
   parts.look.hidden = !facts.look.show
-  parts.look.disabled = facts.look.busy
+  parts.look.disabled = facts.look.busy || asking
   text(parts.look, facts.look.button)
   put(parts.said, said)
   text(parts.said, facts.look.words)
+  paintSpots()
+  paintLog()
+  // a note to him lands on his own desk; the phone has no room there, and shows it at the foot of the window
+  parts.note.classList.toggle('foot', plan.phone)
+  Object.assign(parts.note.style, plan.phone ? { left: '', top: '', width: '' } : { left: plan.office.x + 14 + 'px', top: plan.office.y + 12 + 'px', width: plan.office.w - 34 + 'px' })
+  refresh()
+}
 
-  // a spot for each person: the line first, then the rooms, the break room, the clouds, the urn
-  const want = []
-  for (const p of plan.line.places) want.push([p.id, { x: p.x, y: plan.landing.y, w: p.w, h: plan.landing.h + 34 }])
-  for (const r of plan.rooms) if (r.id && plan.spots[r.id]?.kind === 'room') want.push([r.id, { x: r.x, y: r.y, w: r.w, h: r.h + 34 }])
-  for (const c of plan.chairs) if (c.id) want.push([c.id, { x: c.x, y: plan.rest.y, w: c.w, h: plan.rest.h + 34 }])
-  const label = new Map(facts.people.map((p) => [p.id, p.label]))
-  plan.clouds.forEach((c, i) => { want.push([c.key, c]); label.set(c.key, facts.sky[i].label) })
-  if (facts.week) { want.push(['week', plan.urn]); label.set('week', facts.week.label) }
-  for (const [id, e] of spots) if (!want.some(([w]) => w === id)) { e.remove(); spots.delete(id) }
-  for (const [id, box] of want) {
-    let e = spots.get(id)
-    if (!e) { spots.set(id, (e = el('button', { class: 'spot', type: 'button' }))); e.dataset.id = id }
-    put(e, box)
-    if (e.getAttribute('aria-label') !== label.get(id)) e.setAttribute('aria-label', label.get(id))
+// A spot for each person: the line first, then the rooms, the break room, the clouds, the urn. A key is a session's id,
+// a picture's key, `more` (the bunch) or `week`. `room:<id>` is the dark room of somebody in line: for the pointer only.
+function paintSpots() {
+  const { landing, line, rest } = plan, SLAB = 34, want = []
+  const add = (key, ids, box, label) => want.push({ key, ids, box, label })
+  const by = new Map(facts.people.map((p) => [p.id, p])), name = (id) => by.get(id)?.name
+  for (const p of line.places) add(p.id, [p.id], { x: p.x, y: landing.y, w: p.w, h: landing.h + SLAB }, by.get(p.id)?.label)
+  if (line.more) add('more', line.more.ids, { x: line.more.x, y: landing.y, w: line.more.w, h: landing.h + SLAB }, `${line.more.ids.length} more in line: ${line.more.ids.map(name).join(', ')}`)
+  const places = new Set(want.flatMap((s) => s.ids))
+  for (const r of plan.rooms) if (r.id) add(places.has(r.id) ? 'room:' + r.id : r.id, [r.id], { x: r.x, y: r.y, w: r.w, h: r.h + SLAB }, by.get(r.id)?.label)
+  for (const c of plan.chairs) if (c.id && !places.has(c.id)) add(c.id, [c.id], { x: c.x, y: rest.y, w: c.w, h: rest.h + SLAB }, by.get(c.id)?.label)
+  plan.clouds.forEach((c, i) => add(c.key, facts.sky[i].ids, c, facts.sky[i].label))
+  if (facts.week) add('week', ['week'], plan.urn, facts.week.label)
+
+  const keys = new Set(want.map((s) => s.key)), had = document.activeElement
+  for (const [key, s] of spots) if (!keys.has(key)) { s.e.remove(); spots.delete(key) }
+  let next = parts.people.firstElementChild
+  for (const { key, ids, box, label } of want) {
+    let s = spots.get(key)
+    if (!s) {
+      const e = key.startsWith('room:') ? el('div', { class: 'spot' }, parts.people) : el('button', { class: 'spot', type: 'button' }, parts.people)
+      e.dataset.key = key
+      spots.set(key, (s = { e }))
+    }
+    if (s.e === next) next = next.nextElementSibling
+    else parts.people.insertBefore(s.e, next) // the order of Tab is the order in the page
+    s.ids = ids
+    const place = [box.x, box.y, box.w, box.h].map((n) => n.toFixed(1)).join()
+    if (s.place !== place) { s.place = place; s.box = { x: box.x, y: box.y, w: box.w, h: box.h }; put(s.e, box) }
+    if (s.e.tagName === 'BUTTON' && s.e.getAttribute('aria-label') !== label) s.e.setAttribute('aria-label', label ?? '')
   }
+  if (had !== document.activeElement && had?.isConnected) had.focus({ preventScroll: true }) // it was moved, and moving lets go of the keyboard
+}
 
-  // the log
-  const { total, rows: list } = facts.log
-  put(parts.log, plan.log)
-  parts.log.classList.toggle('tall', plan.phone)
+// ---- the log ----
+const ROW = 22
+const rowsBelow = () => Math.max(0, Math.round((parts.log.scrollHeight - parts.log.clientHeight - parts.log.scrollTop) / ROW))
+function moreRows() {
+  const { log, more } = parts, over = log.scrollHeight > log.clientHeight + ROW / 2, n = rowsBelow()
+  more.hidden = !over || plan?.phone
+  text(more, n ? n + ' more' : 'back to the top')
+}
+function paintLog() {
+  const { total, rows: list } = facts.log, { log, slab } = parts, { phone } = plan
+  put(log, plan.log)
+  log.classList.toggle('tall', phone)
   for (const [id, li] of rows) if (!list.some((m) => m.id === id)) { li.remove(); rows.delete(id) }
-  let before = parts.log.firstChild
+  let next = log.firstChild
   for (const m of list) {
     let li = rows.get(m.id)
     if (!li) {
-      li = el('li', {}, parts.log)
+      li = el('li', {}, log)
       for (const tag of ['b', 'span', 'i', 'time']) el(tag, tag === 'span' ? { class: 'lite' } : {}, li)
       rows.set(m.id, li)
-      parts.log.insertBefore(li, before)
-    } else before = li.nextSibling
+    }
+    if (li === next) next = next.nextSibling
+    else log.insertBefore(li, next)
     const [names, words, tag, time] = li.children
     text(names, `${m.from} to ${m.to}`); text(words, m.text); text(tag, m.tag); text(time, m.time)
+    if (words.title !== m.text) words.title = m.text // a long one is cut off on the paper
     tag.hidden = !m.tag
     li.toggleAttribute('data-lit', m.id === lit)
   }
-  put(parts.today, plan.phone ? { x: plan.log.x, y: plan.log.y - 25, w: plan.log.w, h: 20 } : { x: plan.log.x, y: plan.mail.y + plan.mail.h + 8, w: plan.log.w, h: 20 })
-  parts.today.classList.toggle('ink', plan.phone)
+  parts.none.hidden = list.length > 0
+  put(parts.none, { x: plan.log.x + 12, y: plan.log.y + 6, w: plan.log.w - 24, h: 20 })
+  put(slab, { x: plan.log.x, y: phone ? plan.log.y - 28 : plan.mail.y + plan.mail.h + 5, w: plan.log.w, h: 24 })
+  slab.classList.toggle('ink', phone)
   text(parts.today, total === 1 ? '1 message today' : `${total} messages today`)
+  moreRows()
 }
-
-export function say(words) { text(parts.note, words) }
 export function lightRow(id) {
   lit = id
   for (const [key, li] of rows) li.toggleAttribute('data-lit', key === lit)
 }
-export function off(on) { root.hidden = on }
+
+function soundWords() {
+  const on = sound.on()
+  text(parts.sound, on ? 'Sound on' : 'Sound off')
+  parts.sound.toggleAttribute('data-on', on)
+}
+
+// ---- the card ----
+let held = null // the key of the spot whose card is open
+let stays = false // it was opened by a click, a tap or a key: it takes the pointer and does not leave with it
+let under = null // the spot under the pointer
+let openTimer = 0, closeTimer = 0
+const idsOf = (key) => (spots.get(key)?.ids ?? [])
+const asksHim = (key) => facts.sky.some((c) => c.key === key && c.kind === 'asksYou') || facts.people.some((p) => p.look === 'waiting' && idsOf(key).includes(p.id))
+
+function fillCard() {
+  const ids = idsOf(held)
+  if (!ids.length) return false
+  let lines = cardOf(ids)
+  if (!lines.length) return false
+  const page = ids.length === 1 && stays ? linkOf(ids[0]) : null, wide = window.innerWidth
+  if (lines[0].t !== 'h3') lines = [{ t: 'h3', text: held === 'more' ? ids.length + ' more in line' : facts.sky.find((c) => c.key === held)?.name ?? '' }, ...lines]
+  const key = JSON.stringify([held, lines, page, wide, window.innerHeight])
+  if (fillCard.key === key) return true // the feed resends every second; the card is written again only when its words change
+  const same = fillCard.key?.startsWith(JSON.stringify([held]).slice(0, -1)), had = parts.in.contains(document.activeElement) ? document.activeElement.dataset.id : null, top = parts.in.scrollTop
+  fillCard.key = key
+  parts.in.replaceChildren()
+  let list = null
+  const group = (tag) => (list?.localName === tag ? list : (list = el(tag, {}, parts.in)))
+  const press = (id, words, parent) => {
+    const b = el('button', { type: 'button' }, parent)
+    b.dataset.id = id
+    b.textContent = words
+    return b
+  }
+  for (const l of lines) {
+    if (l.t === 'row') {
+      const dl = group('dl')
+      el('dt', {}, dl).textContent = l.label
+      const dd = el('dd', {}, dl)
+      for (const v of [].concat(l.values ?? l.text ?? [])) el('span', {}, dd).textContent = v
+    } else if (l.t === 'item') {
+      const li = el('li', {}, group('ul'))
+      if (l.id) press(l.id, l.text, li)
+      else el('span', {}, li).textContent = l.text
+      if (l.small) el('small', {}, li).textContent = l.small
+    } else {
+      list = null
+      if (l.t === 'gauge') {
+        const g = el('div', { class: 'gauge' }, parts.in), top_ = el('p', {}, g), bar = el('div', { class: 'bar' }, g)
+        if (l.label) el('span', {}, top_).textContent = l.label
+        top_.append(l.text ?? '')
+        bar.toggleAttribute('data-over', l.pct >= 60)
+        el('i', {}, bar).style.width = Math.min(100, Math.max(0, l.pct)).toFixed(1) + '%'
+        el('b', {}, bar)
+      } else {
+        const e = el(l.t === 'h3' || l.t === 'h4' ? l.t : 'p', l.t === 'h3' || l.t === 'h4' ? {} : { class: l.t }, parts.in)
+        if (l.id) press(l.id, l.text, e)
+        else e.textContent = l.text
+      }
+    }
+  }
+  if (page && !parts.in.querySelector(`button[data-id="${CSS.escape(ids[0])}"]`)) press(ids[0], 'Open its page', el('p', { class: 'page' }, parts.in))
+  const { card } = parts
+  card.toggleAttribute('data-taxi', asksHim(held))
+  card.removeAttribute('data-wide')
+  const tall = () => parts.in.scrollHeight > parts.in.clientHeight + 1
+  if (tall() && window.innerWidth >= 760) card.setAttribute('data-wide', '')
+  card.toggleAttribute('data-long', tall())
+  if (same) parts.in.scrollTop = top
+  if (had) (parts.in.querySelector(`button[data-id="${CSS.escape(had)}"]`) ?? spots.get(held)?.e)?.focus({ preventScroll: true })
+  seat.last = null
+  return true
+}
+
+// Beside a spot, or under or over it where there is no room beside. Always inside the window as it is scrolled now, and
+// with a tail that points at the person. It is part of the page, so it scrolls along with whoever it is about.
+function seat() {
+  const { box } = spots.get(held), { card } = parts, w = card.offsetWidth, h = card.offsetHeight, GAP = 18
+  const now = [held, w, h, spots.get(held).place].join()
+  if (seat.last === now) return
+  seat.last = now
+  const left = 8, right = document.documentElement.clientWidth - 10, top = window.scrollY + 8, foot = window.scrollY + window.innerHeight - 10
+  const clamp = (lo, x, hi) => Math.max(lo, Math.min(x, hi)), at = plan.spots[idsOf(held)[0]]
+  const px = held !== 'week' && at && at.x > box.x && at.x < box.x + box.w ? at.x : box.x + box.w / 2, py = box.y + Math.min(box.h * 0.45, 70)
+  let x, y, side
+  if (at?.kind === 'line' && box.y < plan.landing.y + 1 && box.y + box.h + GAP + h <= foot) side = 'top' // under the line, so that it hides nobody who waits
+  else if (box.x + box.w + GAP + w <= right) side = 'left'
+  else if (box.x - GAP - w >= left) side = 'right'
+  else side = box.y + box.h + GAP + h <= foot ? 'top' : box.y - GAP - h >= top ? 'bottom' : ''
+  if (side === 'left' || side === 'right') { x = side === 'left' ? box.x + box.w + GAP - 4 : box.x - GAP + 4 - w; y = clamp(top, py - Math.min(h * 0.35, 90), foot - h) }
+  else { x = clamp(left, px - w / 2, right - w); y = side === 'bottom' ? box.y - GAP + 6 - h : side ? box.y + box.h + 15 : clamp(top, box.y + box.h + 8, foot - h) }
+  Object.assign(card.style, { left: x.toFixed(1) + 'px', top: y.toFixed(1) + 'px', transformOrigin: `${(side === 'left' ? -14 : side === 'right' ? w + 14 : px - x).toFixed(1)}px ${(side === 'top' || !side ? -14 : side === 'bottom' ? h + 14 : py - y).toFixed(1)}px` })
+  paperOf(w, h, side, side === 'left' || side === 'right' ? clamp(26, py - y, h - 26) : clamp(26, px - x, w - 26))
+}
+// The sheet the card is written on: a flat shape and an ink line that do not quite meet, ruled by the same tired
+// draughtsman as everything else here, with its head in one color and its tail towards the person.
+function paperOf(w, h, side, at) {
+  const { paper } = parts, head = parts.in.querySelector('h3')?.offsetHeight ?? 0, T = 15
+  const tail = {
+    top: [[at - 9, 0], [at - 3, -T], [at + 10, 0]], right: [[w, at - 9], [w + T, at + 2], [w, at + 10]],
+    bottom: [[at + 10, h], [at - 3, h + T], [at - 9, h]], left: [[0, at + 10], [-T, at + 2], [0, at - 9]],
+  }
+  const p = [[-1, 1], ...(side === 'top' ? tail.top : []), [w + 1.5, -1.5], ...(side === 'right' ? tail.right : []), [w - 1, h + 1], ...(side === 'bottom' ? tail.bottom : []), [1.5, h - 1], ...(side === 'left' ? tail.left : [])]
+  const d = 'M' + p.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join('L') + 'Z'
+  paper.replaceChildren()
+  const draw = (attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); for (const k in attrs) e.setAttribute(k, attrs[k]); paper.append(e) }
+  draw({ class: 'drop', d, transform: 'translate(4 5)' })
+  draw({ class: 'sheet', d, transform: 'translate(1.4 1)' })
+  draw({ class: 'head', d: `M1,2.4${side === 'top' ? tail.top.map((q) => 'L' + q).join('') : ''}L${w + 1.6},0L${w + 1},${head - 1.4}L.6,${head + 0.8}Z` })
+  draw({ class: 'rule', d: `M0,${head + 1}L${w + 0.6},${head - 1.2}` })
+  draw({ class: 'line', d })
+}
+
+function refresh() {
+  if (!held) return
+  if (!spots.has(held)) { // the same person, in another place now
+    const other = held.startsWith('room:') ? held.slice(5) : 'room:' + held
+    if (!spots.has(other)) return shut(true)
+    held = other
+  }
+  if (!fillCard()) return shut(true)
+  seat()
+}
+// A pointer that rests on somebody opens the card after a moment. Straight from one to the next, by a click, a tap or a
+// key, it is there at once.
+function hold(key, how) {
+  clearTimeout(openTimer); clearTimeout(closeTimer)
+  const { card } = parts, wasOpen = card.hasAttribute('data-open')
+  const show = () => {
+    if (!spots.has(key)) return
+    if (held !== key) parts.in.scrollTop = 0
+    held = key
+    stays = how !== 'mouse'
+    card.toggleAttribute('data-stays', stays)
+    if (!fillCard()) return shut(true)
+    card.toggleAttribute('data-instant', wasOpen || how === 'key')
+    seat()
+    card.setAttribute('data-open', '')
+  }
+  if (wasOpen || how !== 'mouse') show()
+  else openTimer = setTimeout(show, 140)
+}
+function shut(now) {
+  clearTimeout(openTimer); clearTimeout(closeTimer)
+  const close = () => {
+    const { card } = parts, back = card.contains(document.activeElement) ? spots.get(held)?.e : null
+    held = null
+    stays = false
+    card.toggleAttribute('data-instant', Boolean(now))
+    card.removeAttribute('data-open')
+    card.removeAttribute('data-stays')
+    if (back) { quiet = true; back.focus({ preventScroll: true }); quiet = false }
+  }
+  if (now) close()
+  else closeTimer = setTimeout(close, 90)
+}
+let quiet = false // the keyboard goes back to a spot whose card has just been shut: leave it shut
+
+const keyAt = (target) => target?.closest?.('.spot')?.dataset.key ?? null
+function listen() {
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return
+    const key = keyAt(e.target)
+    if (key === under) return
+    under = key
+    if (stays) return
+    if (key) hold(key, 'mouse')
+    else shut()
+  })
+  document.documentElement.addEventListener('pointerleave', () => { under = null; if (!stays) shut() })
+  document.addEventListener('focusin', (e) => { const key = keyAt(e.target); if (key && !quiet && e.target.matches(':focus-visible')) hold(key, 'key') })
+  document.addEventListener('focusout', (e) => {
+    if (!stays || !e.relatedTarget) return // to nowhere: a press on the picture, or another window. The press shuts it by itself
+    if (!keyAt(e.relatedTarget) && !parts.card.contains(e.relatedTarget)) shut(true)
+  })
+  document.addEventListener('click', (e) => {
+    const { target } = e, key = keyAt(target)
+    if (parts.card.contains(target)) return void (target.closest('button') && go(target.closest('button').dataset.id))
+    if (!key) return void (held && shut(true))
+    if (stays && held === key && e.pointerType === 'touch') return shut(true) // a second tap
+    hold(key, 'press')
+  })
+  document.addEventListener('dblclick', (e) => { const ids = idsOf(keyAt(e.target)); if (ids.length === 1) go(ids[0]) })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return void (held && shut(true))
+    const here = document.activeElement, key = keyAt(here), names = [...parts.in.querySelectorAll('button')]
+    if (e.key === 'Enter' && key) {
+      e.preventDefault() // Enter on a button is also a click
+      if (e.repeat) return
+      const ids = idsOf(key)
+      if (ids.length === 1) return go(ids[0])
+      if (held !== key) hold(key, 'key')
+      parts.in.querySelector('button')?.focus()
+    } else if (e.key === 'Tab' && parts.card.contains(here)) { // out of the card is back to its person, and on from there
+      const out = e.shiftKey ? here === names[0] : here === names.at(-1)
+      if (!out) return
+      const spot = spots.get(held)?.e
+      if (!spot || spot.tagName !== 'BUTTON') return
+      if (e.shiftKey) e.preventDefault()
+      spot.focus({ preventScroll: true })
+    }
+  })
+}
+
+// ---- what he can have done ----
+// A note from the building, for seven seconds. A press puts it away.
+export function say(words) {
+  clearTimeout(say.timer)
+  text(parts.note, words)
+  parts.note.toggleAttribute('data-open', Boolean(words))
+  if (words) say.timer = setTimeout(() => say(''), 7000)
+}
+async function post(url) {
+  try {
+    return await (await fetch(url, { method: 'POST' })).json()
+  } catch {
+    return { why: 'The board did not answer.' }
+  }
+}
+// To a session's terminal tab, which the board's server brings to the front, or to a cloud session's page.
+async function go(id) {
+  if (!id || id === 'week') return
+  ring(id) // at once, so that the press is seen to have landed while the terminal comes forward
+  const person = facts.people.find((p) => p.id === id)
+  if (demo) return say(person ? 'This is the demo. No tab was brought forward.' : 'This is the demo. No page was opened.')
+  if (!person) {
+    const page = linkOf(id)
+    if (page) window.open(page, '_blank', 'noopener')
+    else say(`The board knows no page for ${facts.sky.find((c) => c.key === id)?.name ?? 'this one'} yet.`)
+    return
+  }
+  if (facts.away) return say('A session’s terminal tab comes forward at the laptop only.')
+  const r = await post('/go?id=' + encodeURIComponent(id))
+  if (r.ok) return
+  if (r.open) window.open(r.open, '_blank', 'noopener')
+  say(r.why + (r.open ? ' Its page in Claude opened in its place.' : ''))
+}
+let asking = false
+async function lookNow() {
+  if (demo) return say('This is the demo. Nothing was asked.')
+  asking = parts.look.disabled = true
+  const r = await post('/look')
+  asking = false
+  if (r.ok) return // the next snapshot says "Asking the cloud"
+  if (r.why) say(r.why)
+  parts.look.disabled = facts.look.busy // nothing started: the button is his again
+}
+
+export function off(on) {
+  if (on) { shut(true); say('') }
+  under = null
+  root.hidden = on
+}

@@ -12,7 +12,8 @@
 // A cloud session has neither on this disk: see "Cloud sessions" below for what stands in for them.
 // The `<pid>.<hash>.key` files beside the status files are never opened. Message BODIES are never read into memory past
 // the line they sit on, and never sent to the page: the page gets names, states, times and each message's short summary.
-// The server answers on this laptop only (loopback, Host checked): GET, and the two POSTs above.
+// The server answers on this laptop only (loopback, Host checked): GET, and the two POSTs above. /office is a second page
+// over the same feed, the office as a cartoon; its files are served from the fixed list in office-files.mjs and no other way.
 
 import { execFile, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -21,6 +22,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { liveTotal, pctOf, readLatest } from '../../projects/skills/window/core.mjs'
+import { OFFICE_FILES, OFFICE_POLICY } from './office-files.mjs'
 
 // --home points the board at another folder laid out like ~/.claude (used to test it against made-up sessions).
 const homeAt = process.argv.indexOf('--home')
@@ -28,6 +30,7 @@ const HOME = homeAt > -1 && process.argv[homeAt + 1] ? path.resolve(process.argv
 const SESSIONS = path.join(HOME, 'sessions')
 const PROJECTS = path.join(HOME, 'projects')
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.html')
+const OFFICE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'office')
 
 const portAt = process.argv.indexOf('--port')
 const PORT = portAt > -1 ? Number(process.argv[portAt + 1]) : 9010
@@ -1159,7 +1162,7 @@ setInterval(() => {
   }
 }, TICK_MS)
 setInterval(() => {
-  for (const res of clients) res.write(': still here\n\n')
+  for (const res of clients) send(res, 'here', 1) // a named event, so a page can tell a quiet board from a dead link
 }, 20000)
 if (LOOK_EVERY_MS) {
   setInterval(() => {
@@ -1181,6 +1184,7 @@ const SAFE = {
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
+const OFFICE_SAFE = { ...SAFE, 'Content-Security-Policy': OFFICE_POLICY }
 const plain = (res, code, text) => res.writeHead(code, { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8' }).end(text)
 
 // Bring a session's terminal tab to the front (go.ps1 has the how). The session's name and process id go to the script
@@ -1227,6 +1231,12 @@ function handle(req, res) {
     if (url === '/' || url === '/index.html') {
       const page = fs.readFileSync(PAGE)
       res.writeHead(200, { ...SAFE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': page.length })
+      return res.end(req.method === 'HEAD' ? undefined : page)
+    }
+    const office = OFFICE_FILES.get(url)
+    if (office) {
+      const page = fs.readFileSync(path.join(OFFICE, office.file))
+      res.writeHead(200, { ...OFFICE_SAFE, 'Content-Type': office.type, 'Content-Length': page.length })
       return res.end(req.method === 'HEAD' ? undefined : page)
     }
     if (url === '/events' && req.method === 'GET') {

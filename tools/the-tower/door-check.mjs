@@ -11,6 +11,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { OFFICE_FILES } from './office-files.mjs'
 
 const DOOR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'door.mjs')
 const NAME = 'laptop.example.ts.net', SHORT = 'laptop', OWNER = 'owner@example.com'
@@ -86,7 +87,7 @@ try {
   const me = { Host: NAME, 'Tailscale-User-Login': OWNER }
   const here = { Host: `localhost:${testDoor}` }
 
-  // 1. The two things it passes on.
+  // 1. The board page and the files of the office. (The third thing, the live feed, is part 4.)
   let before = seen.length
   let r = await ask(testDoor, { headers: here })
   check('--local: this laptop gets the page', r.status === 200 && r.text === 'STAND-IN PAGE', r.status)
@@ -104,6 +105,12 @@ try {
   check('HEAD / answers with no body', r.status === 200 && r.text === '', r.status)
   check('the owner’s own page may name itself as origin', (await ask(door, { headers: { ...me, Origin: 'https://' + NAME } })).status === 200)
   check('those requests reached the board, and only as GET or HEAD', seen.length === before + 6 && seen.slice(before).every((s) => s.method === 'GET' || s.method === 'HEAD'), seen.length - before)
+  for (const p of OFFICE_FILES.keys()) {
+    before = seen.length
+    r = await ask(door, { path: p + '?demo=still', headers: me })
+    check('the owner gets ' + p, r.status === 200, r.status)
+    check('the board is asked for exactly ' + p, seen.length === before + 1 && seen[before].url === p, seen.slice(before).map((s) => s.url))
+  }
 
   // 2. Who is refused. None of these may reach the board.
   before = seen.length
@@ -136,12 +143,12 @@ try {
   // 3. What is refused, even for the owner. None of these may reach the board either.
   before = seen.length
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
-    for (const p of ['/', '/go?id=anything', '/look', '/events']) {
+    for (const p of ['/', '/office', '/go?id=anything', '/look', '/events']) {
       r = await ask(door, { method, path: p, headers: { ...me, Origin: 'https://' + NAME, 'Content-Type': 'application/json' }, body: method === 'OPTIONS' ? undefined : '{}' })
       check(`refused: ${method} ${p}`, r.status === 405, r.status || r.text)
     }
   }
-  for (const p of ['/go', '/go?id=anything', '/look', '/events/', '/events/more', '//events', '/index.html/', '/%2e%2e/look', '/..%2flook', '/board.mjs', '/favicon.ico', `http://localhost:${boardPort}/look`]) {
+  for (const p of ['/go', '/go?id=anything', '/look', '/events/', '/events/more', '//events', '/index.html/', '/%2e%2e/look', '/..%2flook', '/board.mjs', '/favicon.ico', '/office/', '/office/board.mjs', '/office/../board.mjs', '/office/index.html', '/office-files.mjs', `http://localhost:${boardPort}/look`]) {
     r = await ask(door, { path: p, headers: me })
     check('refused: GET ' + p, r.status === 404, r.status)
   }
@@ -189,9 +196,9 @@ try {
   }
   check('this laptop has a network address to try', mine.length > 0, mine.length)
 
-  // 7. Across the whole run, the board saw nothing but the two things.
+  // 7. Across the whole run, the board saw nothing but the page, the files of the office and the feed.
   check('the board only ever saw GET or HEAD', seen.every((s) => s.method === 'GET' || s.method === 'HEAD'), [...new Set(seen.map((s) => s.method))])
-  check('the board only ever saw / and /events', seen.every((s) => s.url === '/' || s.url === '/events'), [...new Set(seen.map((s) => s.url))])
+  check('the board only ever saw /, /events and the files of the office', seen.every((s) => s.url === '/' || s.url === '/events' || OFFICE_FILES.has(s.url)), [...new Set(seen.map((s) => s.url))])
   check('the board was always asked under its own name', seen.every((s) => s.headers.host === `localhost:${boardPort}`))
 
   if (failed.length) {

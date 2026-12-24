@@ -12,6 +12,7 @@ const LADDER = [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4]] // rooms a side 
 const SLAB = 34
 const FIXED = 64 + 110 + SLAB + 108 + SLAB // a laptop page less its floors
 const NARROWEST = 126 // a room
+const THINNEST = 280 // a window: a browser can say 0 for a moment while it is resized
 const CLOUD_PLACES = 8
 
 const clamp = (lo, x, hi) => Math.min(hi, Math.max(lo, x))
@@ -23,8 +24,8 @@ const hash = (s) => {
 }
 
 // The parts of the building that depend on the window's width alone.
-function frame({ w }) {
-  const phone = w < PHONE, cx = w / 2
+function frame(size) {
+  const w = Math.max(THINNEST, size.w), phone = w < PHONE, cx = w / 2
   if (phone) {
     const room = Math.min(219, (w - 16 - 44) / 2)
     return { phone, cx, shaftW: 44, side: room, most: 1 }
@@ -62,31 +63,56 @@ export function readBook(text) {
 
 const needsRoom = (p) => p.look === 'busy' || p.look === 'waiting' || p.look === 'unknown' || p.talked || p.wrap || p.waits || p.agents + p.helpers > 0
 
-// STAND-IN (U3): a simple deal in name order. It keeps every room, face and place once given and grows when it must.
-// It does not shrink yet (`now` and `wait` are for that), it does not give the busiest the middle floor, and a cloud
-// that asks him does not swap to the top.
+const sizeOf = ([C, F]) => 2 * C * F
+
+// The book after these facts. Everybody and every cloud keeps what it has; only the new ones are given something.
+//
+//   rooms  a room is kept until its session closes. A free one is taken in the order of roomsOf. A lower rung has to be
+//          enough for `wait` ms before the building shrinks, and then only people whose room is gone move.
+//   low    since when a lower rung is enough, and the most rooms needed since then
+//   bare   since when nobody is open. The board says that too while it starts, so the rooms are held for a while.
 export function settle(book, facts, size, now, wait = 300000) {
   const open = new Set(facts.people.map((p) => p.id)), next = newBook()
+  const bare = open.size ? null : book.bare ?? now
+  if (bare && Object.keys(book.rooms).length && now - bare < wait) return { ...book, bare }
+
+  const fresh = !Object.keys(book.rooms).length
   for (const [key, id] of Object.entries(book.rooms)) if (open.has(id)) next.rooms[key] = id
   next.rest = book.rest.map((id) => (open.has(id) ? id : null))
+  const homeless = []
   for (const p of facts.people) {
-    const roomed = Object.values(next.rooms).includes(p.id), seat = next.rest.indexOf(p.id)
-    if (roomed) continue
+    if (Object.values(next.rooms).includes(p.id)) continue
+    const seat = next.rest.indexOf(p.id)
     if (!needsRoom(p)) {
       if (seat > -1) continue
       const free = next.rest.indexOf(null)
       if (free > -1) { next.rest[free] = p.id; continue }
     }
     if (seat > -1) next.rest[seat] = null
-    next.rooms[`new:${p.id}`] = p.id
+    homeless.push(p.id)
   }
-  next.rung = rungFor(Object.keys(next.rooms).length, size, book.rung)
-  const rooms = roomsOf(next.rung), there = new Set(rooms.map((r) => r.key))
-  for (const [key, id] of Object.entries(next.rooms)) {
-    if (there.has(key)) continue
-    delete next.rooms[key]
-    next.rooms[rooms.find((r) => !next.rooms[r.key]).key] = id
+
+  const need = Object.keys(next.rooms).length + homeless.length, enough = rungFor(need, size)
+  next.rung = rungFor(need, size, book.rung)
+  if (sizeOf(enough) < sizeOf(next.rung)) {
+    next.low = { at: book.low?.at ?? now, most: Math.max(need, book.low?.most ?? 0) }
+    if (now - next.low.at >= wait) {
+      next.rung = rungFor(next.low.most, size)
+      if (sizeOf(enough) < sizeOf(next.rung)) next.low = { at: now, most: need }
+      else delete next.low
+    }
   }
+  const rooms = roomsOf(next.rung), there = new Set(rooms.map((r) => r.key)), first = () => rooms.find((r) => !next.rooms[r.key]).key
+  const gone = Object.keys(next.rooms).filter((key) => !there.has(key))
+  homeless.unshift(...gone.map((key) => next.rooms[key])) // they were here before the new ones
+  for (const key of gone) delete next.rooms[key]
+  const star = fresh && facts.people.find((p) => p.busiest && homeless.includes(p.id))
+  if (star) { // a fresh deal: the busiest gets the middle floor, next to the shaft
+    next.rooms[`r:${(next.rung[1] - 1) >> 1}:1:0`] = star.id
+    homeless.splice(homeless.indexOf(star.id), 1)
+  }
+  for (const id of homeless) next.rooms[first()] = id
+
   const taken = new Set()
   for (const p of facts.people) if (p.id in book.faces) taken.add((next.faces[p.id] = book.faces[p.id]))
   for (const p of facts.people) {
@@ -95,12 +121,25 @@ export function settle(book, facts, size, now, wait = 300000) {
     for (let k = 0; k < 24 && taken.has(n); k++) n = (n + 1) % 24
     taken.add((next.faces[p.id] = n))
   }
-  const high = facts.sky.length > 6 ? 8 : 6
+
+  const high = facts.sky.length > 6 ? CLOUD_PLACES : CLOUD_PLACES - 2
   for (const c of facts.sky) if (book.sky[c.key] < high) next.sky[c.key] = book.sky[c.key]
+  const at = (place) => Object.keys(next.sky).find((key) => next.sky[key] === place)
   for (const c of facts.sky) {
     if (c.key in next.sky) continue
-    const used = new Set(Object.values(next.sky))
-    next.sky[c.key] = Array.from({ length: CLOUD_PLACES }, (_, i) => i).find((i) => !used.has(i))
+    let place = 0
+    while (at(place)) place++
+    next.sky[c.key] = place
+  }
+  // the ones that ask him change places with whoever is at the top, beside his window
+  const ask = new Set(facts.sky.filter((c) => c.kind === 'asksYou').map((c) => c.key))
+  for (const key of ask) {
+    if (next.sky[key] < Math.max(2, ask.size)) continue
+    let place = 0
+    while (ask.has(at(place))) place++
+    const other = at(place)
+    if (other) next.sky[other] = next.sky[key]
+    next.sky[key] = place
   }
   return next
 }
@@ -155,11 +194,11 @@ function bend(pts, out = [pts[0]]) {
 
 // ---- the plan ----
 export function layout(book, facts, size, measure) {
-  const { phone, cx, shaftW, side, sky } = frame(size), [C, F] = book.rung, w = size.w
+  const { phone, cx, shaftW, side, sky } = frame(size), [C, F] = book.rung, w = Math.max(THINNEST, size.w)
   const rw = side / C, tw = side * 2 + shaftW, tx = cx - tw / 2
   const fh = phone ? 118 : clamp(95, (size.h - FIXED) / F, 180), ih = fh - SLAB
   const scale = Math.min(rw / 200, ih / 101, 1.45)
-  const rowsOfClouds = facts.sky.length ? Math.max(...facts.sky.map((c) => book.sky[c.key] >> 1)) + 1 : 0
+  const cloudRows = [...new Set(facts.sky.map((c) => book.sky[c.key] >> 1))].sort(), rowsOfClouds = cloudRows.length // the phone leaves out an empty row
   const cloudsH = phone && rowsOfClouds ? 24 + 150 * rowsOfClouds : 0
   const h = phone ? 104 + 144 + 118 * F + 118 + cloudsH + 150 + 502 + 170 : Math.max(size.h, FIXED + F * fh)
   const top = phone ? 0 : h - FIXED - F * fh // sky above a low building
@@ -174,12 +213,13 @@ export function layout(book, facts, size, measure) {
   const waiting = facts.people.filter((p) => p.look === 'waiting').sort((a, b) => a.since - b.since || a.name.localeCompare(b.name))
   const line = queue(waiting, lineX, tx + tw - (phone ? 4 : 6) - lineX, measure)
 
-  // the rooms
+  // the rooms. The book may hold a room for somebody who is not in these facts (settle, `bare`).
+  const open = new Set(facts.people.map((p) => p.id)), here = (id) => (open.has(id) ? id : null)
   const levels = { landing: { y: landY + 110, scale: line.scale, pipeY: null } }
   for (let i = 0; i < F; i++) levels['f' + i] = { y: floorsY + i * fh + ih, scale, pipeY: floorsY + i * fh + 10 }
   const rooms = roomsOf([C, F]).map((r) => {
     const x = r.s ? shaft.x + shaft.w + r.c * rw : shaft.x - (r.c + 1) * rw, y = floorsY + r.f * fh
-    return { ...r, x, y, w: rw, h: ih, floor: y + ih, pipeX: r.s ? x + 25 * scale : x + rw - 25 * scale, id: book.rooms[r.key] ?? null }
+    return { ...r, x, y, w: rw, h: ih, floor: y + ih, pipeX: r.s ? x + 25 * scale : x + rw - 25 * scale, id: here(book.rooms[r.key]) }
   })
 
   // the ground floor; on the phone the break room is one more floor, and the clouds come between it and the mail room
@@ -191,7 +231,7 @@ export function layout(book, facts, size, measure) {
   const mail = phone ? box(tx, deskY, tw, 652) : box(4, groundY, shaft.x - 4, 108)
   const log = phone ? box(tx + 8, deskY + 150 + 32, tw - 16, 458) : box(18, groundY + 6, machine.x - 12 - 18, 96)
   const seatW = phone ? side / 2 : rest.w / 4
-  const chairs = book.rest.map((id, i) => ({ id, x: phone && i > 1 ? shaft.x + shaft.w + (i - 2) * seatW : rest.x + i * seatW, w: seatW }))
+  const chairs = book.rest.map((id, i) => ({ id: here(id), x: phone && i > 1 ? shaft.x + shaft.w + (i - 2) * seatW : rest.x + i * seatW, w: seatW }))
 
   // the tubes: both risers run from the top ceiling pipe down into the machine
   const risers = phone ? [cx - 13, cx + 13] : [shaft.x + 11, shaft.x + shaft.w - 11]
@@ -206,7 +246,7 @@ export function layout(book, facts, size, measure) {
   // the sky: two columns beside the building, or on the phone two a row under it
   const high = facts.sky.length > 6 ? 4 : 3, rowH = phone ? 150 : groundY / high, ch = Math.min(196, rowH), cw = phone ? rw - 5 : sky - 14
   plan.clouds = facts.sky.map((c) => {
-    const place = book.sky[c.key], right = place % 2 === 1, row = place >> 1
+    const place = book.sky[c.key], right = place % 2 === 1, row = phone ? cloudRows.indexOf(place >> 1) : place >> 1
     const x = phone ? (right ? tx + tw + 4 - cw : tx - 4) : right ? w - 4 - cw : 4
     const y = phone ? groundY + 118 + 14 + row * 150 : row * rowH + (rowH - ch) / 2
     const from = [right ? x + 8 : x + cw - 8, y + ch - 42], out = right ? -1 : 1 // out: towards the building

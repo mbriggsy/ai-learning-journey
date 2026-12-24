@@ -1614,8 +1614,9 @@ export default function Shell({
       setAnalysisFuture(f)
     }
     const future = { future: runsMarket, onFuture }
+    const agedFirstYear = answerAnchor.yearsSincePlanBuilt > 0 ? { aged: answerStart } : {}
     if (screen === 'comparisons') {
-      const view = comparisonsView({ ...runsInput, chart: cmpChart })
+      const view = comparisonsView({ ...runsInput, chart: cmpChart, ...agedFirstYear })
       return () => <ComparisonsPanel view={view} onChart={setCmpChart} {...future} />
     }
     if (screen === 'retirement-details' && rdView !== null) {
@@ -1628,7 +1629,7 @@ export default function Shell({
       }
       return () => <RetirementDetailsPanel view={rdView} onChart={onRdChart} {...future} />
     }
-    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date', ...(answerAnchor.yearsSincePlanBuilt > 0 ? { aged: answerStart } : {}) })
+    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date', ...agedFirstYear })
     return () => <SavingsPanel view={view} onChart={setSavChart} {...future} />
   })()
 

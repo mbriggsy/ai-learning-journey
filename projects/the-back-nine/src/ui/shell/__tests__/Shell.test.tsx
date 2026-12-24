@@ -198,6 +198,21 @@ describe('Shell — the answer the table waits on', () => {
     expect(screen.getByText(slots.workbenchAged(BUILD_YEAR))).toBeInTheDocument()
   })
 
+  it('…and Savings names that year too: its deposits are never "this year’s"', async () => {
+    const at = async (tab: string, wallCalendarYear: number): Promise<string> => {
+      const { lanes, settleAll } = heldLanes()
+      render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={lanes} wallCalendarYear={wallCalendarYear} initialRoute={{ module: 'retirement', page: 'analysis', tab }} />)
+      await settleAll('run')
+      const text = document.querySelector('[data-analysis-panel]')?.textContent ?? ''
+      cleanup()
+      return text
+    }
+    expect(await at('savings', BUILD_YEAR), '[control] in its own year').toContain('Deposits this year')
+    const savings = await at('savings', BUILD_YEAR + 1)
+    expect(savings).toContain(`Deposits in ${BUILD_YEAR}`)
+    expect(savings).not.toMatch(/this year/i)
+  })
+
   it('where the run prices no state income tax the heading says so, in the hero’s words; a priced state drops the line (W6)', async () => {
     const unpriced = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), unpriced.lanes)

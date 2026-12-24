@@ -13,7 +13,7 @@
  * door, to Profile → Net Worth, sits at the head's right on a tab that can write. History: the line, the table under it, its
  * notes, then the accounts he deleted, each with a Delete that asks in its row. The chart rides Highcharts' lazy chunk.
  */
-import { lazy, Suspense, useEffect, useRef, useState, type Ref } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Button, PageFrame, Tray, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
@@ -41,7 +41,7 @@ const TABS = [
 const EMPTY_TABS = TABS.filter((t) => t.id !== 'details')
 
 export interface BalanceSheetProps {
-  readonly headingRef: Ref<HTMLHeadingElement>
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
   readonly view: BalanceSheetView
   readonly tab: BalanceTab
   readonly onTab: (tab: BalanceTab) => void
@@ -215,9 +215,8 @@ function DeletedAccountRow({ name, meta, onForget }: { readonly name: string; re
   )
 }
 
-function History({ view, onForget }: { readonly view: BalanceHistoryView; readonly onForget: (index: number) => void }) {
+function History({ view, title, onForget }: { readonly view: BalanceHistoryView; readonly title: RefObject<HTMLHeadingElement | null>; readonly onForget: (index: number) => void }) {
   const wide = useWide()
-  const title = useRef<HTMLHeadingElement>(null)
   if (view.kind === 'none') {
     return (
       <p className="py-12 text-center text-body text-stone-900" data-balance-tab="history">
@@ -303,10 +302,7 @@ function History({ view, onForget }: { readonly view: BalanceHistoryView; readon
                 meta={a.meta}
                 onForget={
                   view.canDelete
-                    ? () => {
-                        onForget(a.index)
-                        title.current?.focus()
-                      }
+                    ? () => onForget(a.index)
                     : null
                 }
               />
@@ -354,7 +350,20 @@ function Breakdown({ view }: { readonly view: KindsView }) {
   )
 }
 
-export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDetailsOpen, accounts, onForget }: BalanceSheetProps) {
+export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDetailsOpen, accounts, onForget: forget }: BalanceSheetProps) {
+  // After History's Delete the pressed row is gone: focus goes to the tab's title, or to the page's where the last deleted
+  // account took the whole tab with it.
+  const historyTitle = useRef<HTMLHeadingElement>(null)
+  const forgot = useRef(false)
+  const onForget = (index: number) => {
+    forgot.current = true
+    forget(index)
+  }
+  useEffect(() => {
+    if (!forgot.current) return
+    forgot.current = false
+    ;(historyTitle.current ?? headingRef.current)?.focus()
+  }, [view, headingRef])
   const door = view.door === null ? undefined : <Door label={view.door.label} accounts={accounts} />
   if (view.kind === 'empty') {
     const tabbed = view.history.kind === 'points'
@@ -363,7 +372,7 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
       <div className="flex w-full flex-1 flex-col bg-bg" data-screen="balance-sheet">
         <PageFrame title={copy.shellPageBalanceSheet} headingRef={headingRef} intro={view.intro} headAction={door} {...(tabbed ? { tabs: { label: copy.balanceSheetTabsLabel, items: EMPTY_TABS, value: past ? 'history' : 'current', onValueChange: onTab } } : {})}>
           {past ? (
-            <History view={view.history} onForget={onForget} />
+            <History view={view.history} title={historyTitle} onForget={onForget} />
           ) : (
           <div className="flex flex-col gap-3 py-12 text-center" data-balance-page="empty">
             <p className="text-body text-stone-900">{view.words}</p>
@@ -403,7 +412,7 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
             }
           : {})}
       >
-        {current ? <Current view={view} /> : tab === 'details' ? <Details view={view} /> : <History view={view.history} onForget={onForget} />}
+        {current ? <Current view={view} /> : tab === 'details' ? <Details view={view} /> : <History view={view.history} title={historyTitle} onForget={onForget} />}
       </PageFrame>
     </div>
   )

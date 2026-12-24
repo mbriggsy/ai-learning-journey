@@ -17,7 +17,10 @@ menu's Notes.
   so the newest point is the Current tab's total wherever every balance has a day.
 - An account first counted later than the first point is named on the row where it joins, with its balance; a deleted one is
   named on the row where it leaves. Both can move a total with no money made or lost.
-- An account that owes its balance is named, never shown as $0. So is one with money and no day (one a what-if added).
+- What the totals leave out is named: an account that has never had a balance, and one with money and no day (one a what-if
+  added; one in a setup kept from before balances had days). An account whose balance he cleared counts at an earlier one,
+  and is named for that.
+- A clock set back never makes an old balance the newest: a replaced one is read as of the day of the one that replaced it.
 - **A deleted account keeps its past** (`deletedAccounts`): without it every earlier total would fall. `deleteAccount` writes it,
   with the name the screens showed, where one of its balances is from an earlier month. It counts $0 from the day it is deleted.
   History lists each, with a Delete for one kept by mistake.
@@ -25,7 +28,8 @@ menu's Notes.
 ## Notes (`planNotes`)
 
 - Plain text, at most `PLAN_NOTES_MAX` characters, never blank. The box and the codec read the one limit; it may only rise.
-- No Save button on the page. The box writes the plan when he leaves it, since moving between pages asks nothing. The plan's
+- No Save button on the page. The box writes the plan when he leaves it or the page, since moving between pages asks
+  nothing. The plan's
   own Save keeps it.
 
 ## Neither field reaches a run
@@ -39,6 +43,8 @@ No params builder reads either, and both pages write with `model.update`, which 
   leaves out.
 - Each total is in the dollars of its own day, and the tab says so. It is never restated.
 - No typing in of totals from before B9.
+- A wrong balance put right in a later month stays in the history. He can delete a deleted account's past, but not one figure
+  of an account he keeps.
 - A deletion is a point of its own. Otherwise the newest point would hold money the Current tab does not.
 
 ## Where the saved-shape number, 31, is typed

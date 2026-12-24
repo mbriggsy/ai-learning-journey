@@ -3,7 +3,7 @@
  * figure, tick and word arrives from the composer (`balanceSheetView.ts`).
  *
  * One line on a linear axis from $0. The x axis is DAYS, not positions, so two points a month apart sit closer than two a
- * year apart. Every point wears a marker: a point is a day he entered a balance, and the line between two is only a guide.
+ * year apart. Every point wears a marker: it is a total B9 knows, and the line between two is only a guide.
  * One series, named by the title over it, so no legend and no colour to read. The newest total is printed in the gutter
  * right of the line, where no fall can run through it; every other figure is in the tooltip and in the table underneath.
  */

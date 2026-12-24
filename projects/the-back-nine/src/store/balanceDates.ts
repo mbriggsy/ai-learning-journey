@@ -97,11 +97,13 @@ const monthOf = (epochDay: number): number => {
   return t.getUTCFullYear() * 12 + t.getUTCMonth()
 }
 
-/** Every balance of an account that has a day, oldest first. The saved order is not trusted (a clock can be set back); of two
- *  on one day the later in the list stands. */
+/** Every balance of an account that has a day, oldest first; of two on one day the later in the list stands. A clock can be set
+ *  back (a flight west, a wrong date put right), so a replaced balance can carry a later day than the one that replaced it.
+ *  It is then read as of the newer one's day: the account's balance today is always its newest. */
 export function datedBalances(a: Pick<EnteredAccount, 'balanceAsOf' | 'valueToday' | 'pastBalances'>): readonly PastBalance[] {
   const now = a.valueToday !== undefined && a.balanceAsOf !== undefined ? [{ asOf: a.balanceAsOf, valueToday: a.valueToday }] : []
-  return [...(a.pastBalances ?? []), ...now].sort((x, y) => x.asOf - y.asOf)
+  const last = now[0]?.asOf ?? Infinity
+  return [...(a.pastBalances ?? []).map((b) => (b.asOf > last ? { ...b, asOf: last } : b)), ...now].sort((x, y) => x.asOf - y.asOf)
 }
 
 /** Whether a deleted account belongs in the history: it held a balance in an earlier month than `today`'s. One entered and

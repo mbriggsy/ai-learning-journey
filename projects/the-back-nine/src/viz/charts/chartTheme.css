@@ -279,7 +279,7 @@
     fill-opacity: 0.12;
   }
 
-  /* ── Balance Sheet → History (`historyOptions.ts`): one ink line, a dot on every day he entered a balance. ── */
+  /* ── Balance Sheet → History (`historyOptions.ts`): one ink line, a dot on each point. ── */
   .b9-history .highcharts-graph {
     stroke: var(--color-stone-900);
     stroke-width: 2;

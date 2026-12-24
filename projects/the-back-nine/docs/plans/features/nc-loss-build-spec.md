@@ -8,16 +8,16 @@ In North Carolina, three things now lower the state's tax: a loss carried in fro
 itemized list. Every other plan keeps its answer to the bit, Pennsylvania's and Florida's included.
 
 ## The law
-The build machine could not open ncleg.gov or ncdor.gov. The tower opened the statute on 2026-12-24; what is marked (search) is a search engine's excerpt of
-the official page, read the same day.
+The tower opened the statute (ncleg.gov) and the state's 2025 Schedule S (ncdor.gov) on 2026-12-24, and the lander read both again before landing. The build
+machine could open neither; the one thing still marked (search) is a search engine's excerpt of the official page, read the same day.
 - G.S. 105-153.4(a), 105-153.3(1): a resident's base is federal adjusted gross income as changed by 105-153.5 and 105-153.6 (tower).
-- Past losses: no addition names a capital loss (tower). The additions the search showed from Schedule S and the 2025 bulletin name none.
+- Past losses: no addition in 105-153.5(c), (c1) or (c2) names a capital loss carried over (tower). Schedule S, Part A has 14 additions, and none is a capital loss
+  or a gift from an IRA (tower).
 - Giving from an IRA: added back for 2014 through 2018 alone, 105-153.5(c2)(3) (tower).
 - The list, 105-153.5(a)(2). Giving as section 170 allows it, and home-loan interest (163(h)) with property tax on real estate (164), $20,000 at most together,
-  joint or single (tower). Medical costs as 213 allows them; income repaid; gambling losses (search). Section 68 does not apply. State income tax is not on it.
+  joint or single (tower). Medical costs as 213 allows them; income repaid; gambling losses (tower). Section 68 does not apply. State income tax is not on it.
 - Section 164's own limit still holds the property tax, $10,000 from 2030, and the property tax has that limit to itself (NCDOR's bulletin and FAQ, search).
 - The state's standard deduction and the $20,000 are fixed dollars: both shrink with prices.
-- **Not read whole: Schedule S, Part A.** All three changes lower a tax, so someone who can open ncdor.gov reads its lines once.
 
 ## As built
 - `stateTax.ts` takes three optional facts, each through a switch on the state's base system: what the loss took this year, the gift, and the year's costs. A state

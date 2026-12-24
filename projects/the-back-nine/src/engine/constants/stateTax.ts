@@ -137,10 +137,10 @@ export const ncItemizedHomeCostsCap = sourced(
   20_000,
   {
     citation:
-      'N.C.G.S. § 105-153.5(a)(2)b. (home-loan interest under Code § 163(h) plus property tax on real estate under § 164, at most $20,000 together), read on ncleg.gov 2026-12-24 · NCDOR Form D-400 Schedule A and its instructions (corroboration, through a search excerpt the same day)',
+      'N.C.G.S. § 105-153.5(a)(2)b. (home-loan interest under Code § 163(h) plus property tax on real estate under § 164, at most $20,000 together), the whole of (a)(2) read on ncleg.gov 2026-12-24 · NCDOR 2025 Form D-400 Schedule S, Part A, all 14 additions read on ncdor.gov the same day',
     directionalUntilPinned: false,
     pinTo: 'ncleg.gov codified G.S. 105-153.5(a)(2)',
-    note: 'The rest of the list: charitable giving as § 170 allows it, medical costs as § 213 allows them, and two facts B9 does not hold (income repaid, gambling losses). State income tax is not on it, and § 68’s cut does not apply. Whether to itemize is chosen for the state alone, whatever the federal return did.',
+    note: 'The rest of the list: charitable giving as § 170 allows it, medical costs as § 213 allows them, and two facts B9 does not hold (income repaid, gambling losses). State income tax is not on it, and § 68’s cut does not apply. Whether to itemize is chosen for the state alone, whatever the federal return did. That property tax has § 164’s limit to itself is NCDOR’s reading, through a search excerpt of its bulletin; the statute does not say. What lowers federal income and is not added back: neither Schedule S, Part A nor § 105-153.5(c) names a capital loss carried over, and (c2)(3) added a gift sent straight from an IRA back for 2014 through 2018 alone.',
   },
 )
 

@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-23 since 2:35 AM on 12-24; b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-24 since about 3:30 AM on 12-24; b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-23`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-24`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -403,6 +403,9 @@ All from the entry drawer's `spendStyle*` keys.
   "lifetime Social Security in the steady market".
 - **45. Roth conversions in several stretches (`wt-lane-roth`):** a "stretch" is one run of years that converts one way; not "window", "phase" or "segment". Two of them are "both stretches". In a new sentence a line "applies" in a year, or doesn't; the tray's
   short values keep "in each year that has it".
+- **46. Health cover before 65 (`ready/lane-health2-b18-1`):** the group is "Cover before Medicare". Its four kinds: marketplace cover, a former employer’s plan, "COBRA, then marketplace cover", another plan at full
+  price. The last three together are "cover outside the marketplace". "The one who has stopped" and "the one still working", never "you" for one of two. A sentence says "discount" only where some year of that plan can
+  get one (`marketplaceDiscountApplies`, `discountWhileWorking`): B9 has the test, so use it, and never cover the case with "any discount" alone.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

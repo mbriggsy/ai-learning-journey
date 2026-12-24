@@ -1324,6 +1324,10 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
         const core = v === null ? '' : `${c.entered ? '' : APPROX}${grouped.format(Math.abs(v))}`
         cells[c.id] = { text: v !== null && v !== 0 && (c.side === 'owe' || v < 0) ? `(${core})` : core, value: v === null ? null : c.side === 'owe' ? -v + 0 : v }
       }
+      // A phone shows that word and none of the figures beside it, so its cell carries net worth under it (`withShortage`'s rule).
+      const mark = cells[SHORT_YEAR.id]
+      const total = cells['net-worth']!.text
+      if (mark !== undefined && mark.text !== '' && total !== '') cells[SHORT_YEAR.id] = { ...mark, under: [copy.netWorthTotal, total] }
       return { key: String(y.t), cells }
     })
     const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null)], pick === 'plan', runs)

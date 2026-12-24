@@ -791,6 +791,8 @@ describe('cashFlowsView — Net Worth', () => {
     expect(v.csv).toContain(slots.netWorthRanOut(2027, true))
     expect(v.netWorth!.ranOut).toEqual({ year: 2027, label: copy.rdRanOutBand })
     expect(tableOf(v).rows.map((r) => r.cells['short-year']!.text)).toEqual(['', copy.cashFlowsShortYear])
+    // On a phone the word's own cell carries the year's net worth.
+    expect(tableOf(v).rows.map((r) => r.cells['short-year']!.under)).toEqual([undefined, [copy.netWorthTotal, '~500,000']])
     expect(v.tableNotes).not.toContain(copy.netWorthOtherHome)
   })
 

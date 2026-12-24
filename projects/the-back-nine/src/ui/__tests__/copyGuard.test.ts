@@ -513,7 +513,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   })
 
   it('a line that names Medicare names the surcharge’s income LEVELS (the lines themselves moved, not only a cost) — and each engine-method line is distinct from every other staleness line', () => {
-    expect(slots.stalenessPricing(copy.stalenessPricingMedicare, true)).toMatch(/income levels where Medicare’s income surcharge starts/)
+    expect(slots.stalenessPricing(copy.stalenessPricingMedicare, true)).toMatch(/Medicare’s income surcharge, and the levels where it starts/)
     // Text-keyed notes (ReEntry.tsx keys each <p> by its text): no engine-method line may equal any other
     // staleness line, or two would collide on the React key.
     const others = entries

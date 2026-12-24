@@ -1016,6 +1016,9 @@ describe('tax by year: what makes up the income, and the income against the gain
       return notesOf(v).includes(copy.calibrationMedicareHsaNote)
     }
     expect([says(0, false), says(4_000, true), says(4_000, false)], 'none, their own, the employer’s alone').toEqual([false, true, false])
+    // What is out of it is said right after what it is, and only where a shown working year took something off.
+    const leftOut = (plan: Ready) => notesOf(at(plan, 'medicare')).includes(copy.taxEstimateDepositsNote)
+    expect([leftOut(deposits), leftOut(rowsOf(seed('datemixed'), 4)), leftOut(rowsOf(seed('health')))], 'deposits, pay with nothing off it, retired').toEqual([true, false, false])
   })
 
   it('investment income entered for a working year: the income chart says which piece holds it', () => {

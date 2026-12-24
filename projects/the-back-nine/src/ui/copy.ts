@@ -2115,7 +2115,7 @@ export const copy = {
   assumptionWorkingYearCheckSelfEmployed:
     'If you’re self-employed, you pay both halves of Social Security and Medicare tax. B9 counts only an employee’s half, so your answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. Then your tax shows too low. B9 can also miss a step of Medicare’s income surcharge. So your answer can look a little better than it really is.',
+    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. Then your tax can show too low, and so can Medicare’s income surcharge. So your answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
@@ -2448,7 +2448,7 @@ export const copy = {
   stalenessMethodAca: 'marketplace cover',
   stalenessMethodSpending: 'the one left’s spending',
   stalenessMethodMedicare: 'Medicare',
-  stalenessPricingMedicareLevels: 'This can include the income levels where Medicare’s income surcharge starts.',
+  stalenessPricingMedicareLevels: 'This can include the income B9 counts for Medicare’s income surcharge, and the levels where it starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.

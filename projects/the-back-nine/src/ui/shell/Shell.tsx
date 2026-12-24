@@ -2191,7 +2191,7 @@ export default function Shell({
             roughYears: roughWindowYears(),
             wallCalendarYear,
             readOnly,
-            cutLine: cfAnswer === null ? null : cutLineOf(cfAnswer.draft),
+            cutLine: cfAnswer === null ? null : ownLinesOf(cfAnswer.draft),
             ruleClause: planRuleScopeAlone(snapshot.answer),
           })
         : null,

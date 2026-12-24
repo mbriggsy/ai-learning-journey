@@ -4,12 +4,13 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { productionMarket } from '@engine/reference/methodology'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { validateParams } from '@engine/simulate'
+import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import type { OwnRates } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams, priceFramedSpendingForRun } from '../intakeMap'
+import { depositLimitIn } from '../sanity'
 import { loanBalancesReal } from '../loanBalances'
 import { afterInflation, beforeInflation, enteredRange, holdsOwnRates, marketFor, priceFrameOf } from '../ownRates'
 import { applyStress, applyStresses, type StressPlanFacts } from '../stress'
@@ -105,6 +106,33 @@ describe('what a run is built with', () => {
   })
 })
 
+describe('what came to B9 beside his rates', () => {
+  it('cash keeps B9’s own return beside his growth: a year of 50/30/20 is worked from both', () => {
+    // His 7% and 4% before inflation, less his 2.5%: 1.07 / 1.025 = 1.0439024 and 1.04 / 1.025 = 1.0146341. A steady year is the
+    // middle one of a lognormal with the swings of B9 (18% and 6%): 1.0439024 / sqrt(1 + (0.18 / 1.0439024)^2) = 1.0287214, and
+    // 1.0146341 / sqrt(1 + (0.06 / 1.0146341)^2) = 1.0128647. Cash: 0.68% after inflation, whatever he enters.
+    // 50% x 2.87214% + 30% x 1.28647% + 20% x 0.68% = 1.95801%.
+    const mix = (d: ScenarioDraft): ScenarioDraft => ({ ...d, enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, manualBlend: { kind: 'exact', stockPct: 50, bondPct: 30, cashPct: 20 } })) as ScenarioDraft['enteredAccounts'] })
+    const growth = (d: ScenarioDraft): number => {
+      const p = spine(mix(d))
+      const o = simulate({ ...p, paths: 1 }, 1, { ledgerRows: true, namedFuture: steadyFuture(p) })
+      if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
+      return o.distribution.ledgerRows![0]!.growthScale
+    }
+    expect(growth(withRates({ stockPct: 7, bondPct: 4, inflationPct: 2.5 }))).toBeCloseTo(1.0195801, 7)
+    // B9's own figures: 50% x 3.49034% + 30% x 0.82225% + 20% x 0.68% = 2.12784%.
+    expect(growth(retired)).toBeCloseTo(1.0212784, 7)
+  })
+
+  it('a later deposit’s legal limit is in his prices: a family HSA and its fixed $1,000 for 2030', () => {
+    // Printed for 2027: $9,000 a family. The $1,000 from 55 never rises. At his 5%: 9,000 / 1.05 + 1,000 / 1.05^4 = 9,394.13.
+    const limit = (d: ScenarioDraft) => depositLimitIn(d, { kind: 'hsa', ownerIndex: 0 }, 2030)
+    expect(limit(withRates({ inflationPct: 5 }, DEV_SEEDS.date))).toBeCloseTo(9_394.13, 2)
+    // On B9's path, 2.41% a year: 9,000 / 1.0241 + 1,000 / 1.0241^4 = 9,697.34.
+    expect(limit(DEV_SEEDS.date)).toBeCloseTo(9_697.34, 2)
+  })
+})
+
 describe('the stresses on top of his rates', () => {
   const facts: StressPlanFacts = { stockWeight: 0.6 } as StressPlanFacts
   const his = withRates({ stockPct: 7, bondPct: 3.5, inflationPct: 2 })
@@ -160,15 +188,67 @@ describe('a saved strategy', () => {
   })
 })
 
+const SRC = fileURLToPath(new URL('../../', import.meta.url))
+const sourcesOf = (dirs: readonly string[]): string[] =>
+  dirs.flatMap((dir) =>
+    (readdirSync(join(SRC, dir), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__')).map((f) => join(dir, f).replaceAll('\\', '/')),
+  )
+const read = (f: string): string => readFileSync(join(SRC, f), 'utf8')
+/** A file with its comments out. */
+const code = (f: string): string => read(f).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+/** The arguments of a call, or the parameters of a signature (`types`: its angle brackets nest), from its open bracket on. */
+function listAt(text: string, open: number, types: boolean): string[] {
+  const out = ['']
+  let depth = 0
+  for (let i = open + 1; i < text.length; i++) {
+    const c = text[i]!
+    const arrow = c === '>' && text[i - 1] === '='
+    if (depth === 0 && c === ')') return out.map((a) => a.trim())
+    if ('([{'.includes(c) || (types && c === '<')) depth++
+    else if (')]}'.includes(c) || (types && c === '>' && !arrow)) depth--
+    if (depth === 0 && c === ',') out.push('')
+    else out[out.length - 1] += c
+  }
+  return []
+}
+
 describe('one reader of the market', () => {
+  const files = sourcesOf(['intake', 'ui', 'budget', 'store'])
+
   it('no file under src/intake, src/ui, src/budget or src/store imports `productionMarket` but the one home', () => {
-    const src = fileURLToPath(new URL('../../', import.meta.url))
-    const files = ['intake', 'ui', 'budget', 'store'].flatMap((dir) =>
-      (readdirSync(join(src, dir), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__')).map((f) => join(dir, f).replaceAll('\\', '/')),
-    )
     expect(files.length).toBeGreaterThan(200)
-    const readers = files.filter((f) => /import[^;]*?\bproductionMarket\b[^;]*?from '@engine/.test(readFileSync(join(src, f), 'utf8')))
+    const readers = files.filter((f) => /import[^;]*?\bproductionMarket\b[^;]*?from '@engine/.test(read(f)))
     expect(readers).toEqual(['intake/ownRates.ts'])
     expect(holdsOwnRates(retired)).toBe(false)
+  })
+
+  it('no page or builder prices a year of the plan on B9’s inflation: a bare 0 where a price frame goes compiles, so it is named here', () => {
+    // Every function that takes a frame, and where in its list. A frame of 0 is B9's own path, whatever he entered.
+    const takes = new Map<string, number>()
+    for (const f of sourcesOf(['engine', 'intake', 'ui'])) {
+      const text = code(f)
+      for (const m of text.matchAll(/\b(?:function|const) (\w+)(?: = )?\(/g)) {
+        const at = listAt(text, m.index + m[0].length - 1, true).findIndex((p) => /^\w+\??: PriceShift\b/.test(p))
+        if (at !== -1) takes.set(m[1]!, at)
+      }
+    }
+    expect([takes.get('cumulativePriceIndex'), takes.get('nominalDeflator'), takes.get('netWorthYears'), takes.get('loanBalancesReal')]).toEqual([1, 2, 6, 3])
+    const bare = files.flatMap((f) => {
+      const text = code(f)
+      const calls = [...text.matchAll(/(?<!function )\b(\w+)\(/g)].flatMap((m) => {
+        const args = () => listAt(text, m.index + m[0].length - 1, false)
+        const at = takes.get(m[1]!)
+        return (at !== undefined && args()[at] === '0') || (m[1] === 'priceShiftFor' && args()[2] === 'undefined') ? [`${f}: ${m[1]}`] : []
+      })
+      return [...calls, ...[...text.matchAll(/\b(?:priceShift|frame): 0\b/g)].map((m) => `${f}: ${m[0]}`)]
+    })
+    // Each of these prices a step into the plan's first year, or that year itself, which his inflation starts after.
+    expect(bare.sort()).toEqual([
+      'intake/intakeMap.ts: cpiGrowth', // the typical Medicare extras, from 2026 to the first year
+      'intake/longTermCare.ts: cpiGrowth', // the surveyed cost of care, to the first year
+      'intake/sanity.ts: priceShiftFor', // the first year's own deposit limits, twice
+      'intake/sanity.ts: priceShiftFor',
+      'ui/screens/profile/drawers/BudgetLines.tsx: frame: 0', // the context's blank, before any plan is in it
+    ])
   })
 })

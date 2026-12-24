@@ -7,10 +7,11 @@ import { setWithdrawalLeftOut, setWithdrawalNever, setWithdrawalOpens, setWithdr
 import { applyCandidate } from '@engine/solver/candidates'
 import { committedIncomeForYear, enumerateSolveCandidates } from '@engine/solver/solveAnchor'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { validateParams } from '@engine/simulate'
+import { simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { twoPartWorkingYearCost } from '@intake/workingYearQuote'
 import { asOfYear } from '@store/setupDraft'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import type { SetWithdrawal, WhatIfLeverV6 } from '@shared/model'
+import type { LedgerYearRow, SetWithdrawal, SimulationParams, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 const RETIRED = DEV_SEEDS.retired
@@ -113,5 +114,71 @@ describe('the what-if', () => {
     const moved = asOfYear({ ...RETIRED, setWithdrawals: [pre(0, Y, 6)] }, Y + 1)
     expect(moved.setWithdrawals).toEqual([pre(0, Y, 6)])
     expect(refusal(moved, pre(0, Y, 6, 25_000))).toBeNull()
+  })
+})
+
+describe('beside what came to B9 with it', () => {
+  const rowsOf = (p: SimulationParams) => {
+    expect(validateParams(p)).toBeNull()
+    const o = simulate({ ...p, paths: 1 }, 1, { namedFuture: steadyFuture(p), ledgerRows: true })
+    if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
+    return o.distribution.ledgerRows!
+  }
+
+  it('two stretches of Roth conversions: each converts in full beside the figure, and the years between draw the figure alone', () => {
+    // Alex 66 and Sam 65 live on $40,000 of rent and Roth money; the IRA pays only what is set, $20,000 a year for four years.
+    // Conversions: $50,000 in 2026, none in 2027 and 2028, $30,000 in 2029.
+    //   2026's return: 40,000 + 20,000 + 50,000 = $110,000, less $32,200 + 2 x $1,650 + 2 x $6,000 = $62,500 taxable.
+    //   10% of $24,800 + 12% of $37,700 = $7,004.
+    const rent = { ownerIndex: 0, type: 'rental', annualRealToday: 40_000, startAge: 50, colaMode: 'real-flat', survivorPct: 1 } as const
+    const [ira] = RETIRED.enteredAccounts
+    const d: ScenarioDraft = {
+      ...RETIRED,
+      people: [{ ...RETIRED.people[0], pia: 0 }, { ...RETIRED.people[1]!, pia: 0 }],
+      enteredAccounts: [{ ...ira!, id: 'ira', valueToday: 500_000 }, { ...ira!, id: 'roth', kind: 'roth-ira', valueToday: 900_000 }],
+      incomeStreams: [rent],
+      drawdownPolicy: 'custom',
+      drawdownOrder: ['roth', 'taxable', 'pretax'],
+      rothConversion: { stretches: [{ annualAmountReal: 50_000, startYearOffset: 0, years: 1 }, { annualAmountReal: 30_000, startYearOffset: 3, years: 1 }] },
+      setWithdrawals: [pre(0, Y, 4)],
+    } as ScenarioDraft
+    const rows = rowsOf(buildSpineParams(d)!).slice(0, 5)
+    expect(rows.map((r) => Math.round(r.conversion))).toEqual([50_000, 0, 0, 30_000, 0])
+    expect(rows.map((r) => Math.round(r.draw.pretax + r.rmdToTaxable))).toEqual([20_000, 20_000, 20_000, 20_000, 0])
+    rows.forEach((r, t) => expect(r.end.pretax / r.growthScale, `t=${t}`).toBeCloseTo(r.start.pretax - r.conversion - (t < 4 ? 20_000 : 0), 4))
+    expect(rows[0]!.taxPaid).toBeCloseTo(7_004, 4)
+  })
+
+  it('while Alex works: his deposits stop, his premium comes out before tax, and the figure is taxed on top of what is left', () => {
+    // $150,000 of pay, $20,000 a year into a 401(k) that stops after 2026, $6,000 of premiums before tax; $8,000 a year is set from
+    // Sam's IRA. The rest of the plan's tax is in the working year's cost, so the row's tax is the figure's own, and from 2027 the tax on
+    // what the kept money pays in interest (22%) and in dividends (15%).
+    //   2026: 150,000 - 20,000 - 6,000 - 32,200 = $91,800 taxable, and $99,800 with the figure: all under $100,800, so 12%: $960.
+    //     The premium after tax instead: $97,800, so $3,000 at 12% and $5,000 at 22%: $1,460.
+    //   2027: no deposit. 144,000 less 33,200 / 1.0241 is $111,581, over 104,050 / 1.0241 = $101,601: all at 22%: $1,760.
+    const at = (pretaxPremium: number): ScenarioDraft => {
+      const date = DEV_SEEDS.date
+      const [k401, roth401] = date.enteredAccounts
+      const plan = {
+        ...date,
+        health: { ...date.health, workingYearInvestmentByPerson: [0, 0] },
+        enteredAccounts: [
+          { ...k401!, depositSteps: [{ fromYear: Y + 1, annualContribution: 0 }] },
+          roth401!,
+          { id: 'sam-ira', ownerIndex: 1, kind: 'traditional-ira', ticker: 'VTI', valueToday: 100_000 },
+        ],
+        setWithdrawals: [pre(1, Y, 2, 8_000)],
+      } as unknown as ScenarioDraft
+      return { ...plan, workingYearCost: { ...twoPartWorkingYearCost(plan, 66_000, 6_000, 'year'), ...(pretaxPremium > 0 ? { pretaxPremiumsByPerson: [pretaxPremium, 0] } : {}) } } as ScenarioDraft
+    }
+    const [before, after] = [6_000, 0].map((x) => rowsOf(buildCandidateParams(buildDateInput(at(x))!, 5, 1)))
+    const onYield = (r: LedgerYearRow) => 0.22 * (r.taxableYield?.ordinary ?? 0) + 0.15 * ((r.taxableYield?.qualified ?? 0) + (r.taxableYield?.capitalGainDistributions ?? 0))
+    expect(before!.slice(0, 2).map((r) => Math.round((r.taxPaid - onYield(r)) * 100) / 100)).toEqual([960, 1_760])
+    expect(before![2]!.setWithdrawals).toBeUndefined()
+    expect(onYield(before![1]!)).toBeLessThan(20)
+    expect(after![0]!.taxPaid).toBeCloseTo(1_460, 4)
+    expect(before!.slice(0, 2).map((r) => r.contribution.pretax), 'his deposit and the match, then none').toEqual([expect.any(Number), 0])
+    // What its tax leaves is kept in Taxable.
+    for (const r of before!.slice(0, 2)) expect(r.rmdToTaxable).toBeCloseTo(8_000 - r.taxPaid, 4)
   })
 })

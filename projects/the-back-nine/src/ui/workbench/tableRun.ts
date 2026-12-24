@@ -18,7 +18,6 @@
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import type { PriceShift } from '@engine/priceIndex'
 import { buildTableBase, hasOtherCover, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'

@@ -57,8 +57,8 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
 import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, movedBySet, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
-import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
-import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
+import { levelAt } from '../../futureDollars'
+import { futureLines } from '../../futureDollarsWords'
 
 export type MapsChoice = 'flow' | 'breakdown'
 

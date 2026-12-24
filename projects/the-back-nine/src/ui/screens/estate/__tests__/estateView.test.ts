@@ -58,6 +58,15 @@ const viewOf = (rows: readonly LedgerYearRow[], draft: Partial<ScenarioDraft>, o
 const parts = (b: EstateBox) => Object.fromEntries(b.lines.map((l) => [l.id, l.value]))
 const adds = (b: EstateBox) => b.lines.reduce((s, l) => s + l.value!, 0)
 
+it('a loan is in the plan’s own prices: at his 4%, $30,000 owed at the end of 2050 is $11,704 today', () => {
+  // 0% interest, $500 a month from January 2026: 300 payments by the end of 2050, so $180,000 has $30,000 left. 1.04^24 = 2.5633042.
+  const owed = { ...loan, balance: 180_000, monthlyPayment: 500 } as LoanRecord
+  const loanLine = (meta: TableMeta) => viewOf(rowsOf(), { ...home, loans: [owed] }, {}, meta).first!.box.lines.find((l) => l.id === 'loan-l' || l.id === 'loans')!.value!
+  expect(Math.abs(loanLine(metaOf({ inflationRate: 0.04 })))).toBeCloseTo(11_704, -0.5)
+  // On B9's own path: 1.0241^9 x 1.024^15 = 1.7685.
+  expect(Math.abs(loanLine(metaOf()))).toBeCloseTo(16_964, -0.5)
+})
+
 describe('the hand case', () => {
   const PAID: Partial<LedgerYearRow> = { oneTimeIn: 100_000, oneTimeInByItem: [100_000] }
   // $30,000 of today's dollars at the end of 2050, on a loan that pays a cent a month and is paid off in 2055. Its schedule and

@@ -37,6 +37,46 @@ const retired = rowsOf(DEV_SEEDS.retired)
 const runsOut = rowsOf(DEV_SEEDS.healthgap, undefined, 'rough')
 const working = rowsOf(DEV_SEEDS.datenc, 4)
 
+const input = (plan: RunRows, over: Partial<CashFlowsInput> = {}): CashFlowsInput => ({
+  tab: 'summary',
+  drill: null,
+  maps: { t: null, choice: 'flow' },
+  readOnly: false,
+  accounts: 'end',
+  future: 'steady',
+  pick: 'plan',
+  offers: { working: null, kept: [], recommended: false, paired: null },
+  plan,
+  roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
+  wallCalendarYear: 2026,
+  stateClause: null,
+  planPrice: null,
+  ...over,
+})
+
+// Two plans no seed holds. His 4% inflation on a loan, a policy and a set withdrawal: 1.04^5 = 1.2166529; the loan pays $500 a month at 0%,
+// from December 2026 on $120,500, so $120,000 is owed at the end of 2026 and $90,000 at the end of 2031.
+const Y = DEV_SEEDS.retired.startCalendarYear
+const [IRA] = DEV_SEEDS.retired.enteredAccounts
+const POLICY = { amount: 500_000, ends: 'never', paysOther: true } as const
+const TOGETHER: ScenarioDraft = {
+  ...DEV_SEEDS.retired,
+  ownRates: { inflationPct: 4 },
+  enteredAccounts: [IRA!, { ...IRA!, id: 'roth', kind: 'roth-ira', valueToday: 400_000 }],
+  loans: [{ id: 'l', name: 'House', owner: 'both', balance: 120_500, balanceYear: Y, balanceMonth: 12, interestRate: 0, monthlyPayment: 500 }],
+  lifeInsuranceByPerson: [POLICY, POLICY],
+  setWithdrawals: [{ pot: 'roth', amountReal: 30_000, firstYear: Y + 5, years: 1 }],
+}
+// More from pre-tax than the years need, and more from Roth than it holds.
+const SETS: ScenarioDraft = {
+  ...DEV_SEEDS.retired,
+  enteredAccounts: [IRA!, { ...IRA!, id: 'roth', kind: 'roth-ira', valueToday: 10_000 }],
+  setWithdrawals: [
+    { pot: 'pretax', personIndex: 0, amountReal: 110_000, firstYear: Y + 1, years: 3 },
+    { pot: 'roth', amountReal: 30_000, firstYear: Y + 5, years: 2 },
+  ],
+}
+
 describe('future dollars: the rows', () => {
   it('a balance ten years out is its today’s-dollars figure times ten years of prices; the first year never moves', () => {
     const up = raisedRun(retired)
@@ -107,22 +147,6 @@ describe('future dollars: the rows', () => {
 })
 
 describe('future dollars: Cash Flows', () => {
-  const input = (plan: RunRows, over: Partial<CashFlowsInput> = {}): CashFlowsInput => ({
-    tab: 'summary',
-    drill: null,
-    maps: { t: null, choice: 'flow' },
-    readOnly: false,
-    accounts: 'end',
-    future: 'steady',
-    pick: 'plan',
-    offers: { working: null, kept: [], recommended: false, paired: null },
-    plan,
-    roughYears: { start: 1966, end: 1995, years: 30, dropStart: 1973 },
-    wallCalendarYear: 2026,
-    stateClause: null,
-    planPrice: null,
-    ...over,
-  })
   const loansOf = (d: ScenarioDraft) => ({ loans: d.loans ?? [] })
   const table = (v: ReturnType<typeof cashFlowsView>) => {
     if (v.body.kind !== 'table') throw new Error('no table')
@@ -163,7 +187,7 @@ describe('future dollars: Cash Flows', () => {
   it('on every seed, a yearly note’s figure moves with the switch after the first year, and no table note still says today’s dollars', () => {
     // A note printed off today's rows with no level (`say`, where `sayFigure` belongs) reads as future dollars and is not.
     let moved = 0
-    for (const [seed, d] of Object.entries(DEV_SEEDS)) {
+    for (const [seed, d] of [...Object.entries(DEV_SEEDS), ['set withdrawals', SETS] as const, ['a policy', TOGETHER] as const]) {
       if (seed === 'datehsas') continue // its table is withheld (the page says why), so there are no rows
       const run = rowsOf(d, isDateRoute(d) ? 4 : undefined)
       const off = cashFlowsView(input(run, loansOf(d)))
@@ -220,6 +244,51 @@ describe('future dollars: Cash Flows', () => {
     expect(futureLines(raisedRun(retired, true).meta, 20, { balances: false, income: true })).toContain(copy.futureIncomeLow)
     expect(futureLines(retired.meta, 20, { balances: true, income: true })).toEqual([])
     expect(futureRateWords(0, 2050)).toBe(slots.futureRate('2.4', false))
+  })
+})
+
+describe('his 4% inflation, on a plan with a loan, a policy and a set withdrawal', () => {
+  const d = TOGETHER
+  const today = rowsOf(d)
+  const turned = raisedRun(today)
+
+  it('the loan’s payment, the set figure and the payout: today’s dollars, then the dollars on each statement', () => {
+    const at = (run: Ready) => run.rows[5]!
+    expect(at(today).loanPayments).toBeCloseTo(4_931.56, 2)
+    expect(at(turned).loanPayments).toBeCloseTo(6_000, 6)
+    expect(at(today).setWithdrawals).toEqual([{ pot: 'roth', asked: 30_000, taken: 30_000 }])
+    expect(at(turned).setWithdrawals![0]!.taken).toBeCloseTo(36_499.59, 2)
+    // The first of them to die, and the payout the other one gets at the end of the first year alone.
+    const alone = today.rows.findIndex((r) => r.alive.filter(Boolean).length === 1)
+    expect(alone).toBeGreaterThan(5)
+    expect(today.rows[alone]!.oneTimeIn).toBeCloseTo(500_000 / 1.04 ** alone, 4)
+    expect(turned.rows[alone]!.oneTimeIn).toBeCloseTo(500_000, 4)
+  })
+
+  it('a set withdrawal that came up short: its figures stay as he set them, and the note says which dollars they are', () => {
+    const run = rowsOf(SETS)
+    const notes = (plan: RunRows) => cashFlowsView(input(plan)).yearNotes.filter((n) => /You set \$/.test(n))
+    const [off, on] = [notes(run), notes(raisedReady(run, false))]
+    // 2031 takes what the $10,000 grew to, and 2032 finds nothing left.
+    expect(off).toHaveLength(2)
+    expect(on).toEqual([`${off[0]} ${copy.setShortFiguresToday}`, `${off[1]} ${copy.setShortFigureToday}`])
+    const moved = (plan: RunRows) => cashFlowsView(input(plan)).yearNotes.filter((n) => /money drawn from pre-tax/.test(n))
+    expect(moved(run).length).toBeGreaterThan(0)
+    expect(moved(raisedReady(run, false))[0]).not.toBe(moved(run)[0])
+  })
+
+  it('the loan’s balance prints the same way on Cash Flows, and the policy’s note is true in both dollars', () => {
+    const view = (plan: RunRows, tab: Partial<CashFlowsInput>) => {
+      const v = cashFlowsView(input(plan, { loans: d.loans!, ...tab }))
+      if (v.body.kind !== 'table') throw new Error('no table')
+      return { rows: v.body.rows, notes: v.footnotes }
+    }
+    const owed = (plan: RunRows) => view(plan, { tab: 'accounts', accounts: 'loans' }).rows[5]!.cells['loan-l']!.text
+    // 90,000 / 1.2166529 = 73,973.
+    expect(owed(today)).toMatch(/73,97[34]$/)
+    expect(owed(raisedReady(today, false))).toMatch(/90,000$/)
+    expect(view(today, {}).notes).toContain(copy.cashFlowsOneTimeNoteLife)
+    expect(view(raisedReady(today, false), {}).notes).toContain(copy.cashFlowsOneTimeNoteLifeEach)
   })
 })
 

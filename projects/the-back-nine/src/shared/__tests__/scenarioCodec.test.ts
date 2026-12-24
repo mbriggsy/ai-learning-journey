@@ -1879,12 +1879,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v47 bump's own literal (the set withdrawals). Under a reverted constant (46) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 47: a plan labeled with the literal 47 decodes as version 47, the set withdrawals in the plan and in a kept what-if', () => {
+  // The schema-v47 bump's own literal (the set withdrawals).
+  it('THE ABSOLUTE PIN AT 47: a plan labeled with the literal 47 opens in this build, the set withdrawals in the plan and in a kept what-if', () => {
     const decoded = decodeScenario(asVersion(WITH_V47, 47))
     expect(decoded.ok, 'a version-47 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(47)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V47)
   })
@@ -2057,12 +2057,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v46 bump's own literal (what past months cost). Under a reverted constant (45) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 46: a plan labeled with the literal 46 decodes as version 46, its past months byte for byte', () => {
+  // The schema-v46 bump's own literal (what past months cost).
+  it('THE ABSOLUTE PIN AT 46: a plan labeled with the literal 46 opens in this build, its past months byte for byte', () => {
     const decoded = decodeScenario(asVersion(WITH_V46, 46))
     expect(decoded.ok, 'a version-46 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(46)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V46)
   })

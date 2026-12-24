@@ -243,6 +243,9 @@ export interface ScenarioDraft
       | 'planNotes'
       // What a home he keeps is worth (schema version 40; ABSENT = not answered). Read by net worth alone.
       | 'homeKept'
+      // What past months cost, by category (schema version 46; ABSENT = nothing typed, never held empty). Read by Dashboard →
+      // Past Spending alone, and by no params builder.
+      | 'pastSpending'
       | 'retiredIncomeLeft'
       // A capital loss carried over from past years (schema version 37; lane tax-b5; ABSENT = not answered, which runs as no
       // loss). A USER FACT carried via `...draft` at Save, with the year he typed it for, never re-stamped with a newer one.

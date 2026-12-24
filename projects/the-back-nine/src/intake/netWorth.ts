@@ -11,7 +11,7 @@
  */
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { ledgerRowEndTotal } from '@engine/sequencing'
-import { countedBalance, owesBalance, type CareHomeChanges, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow } from '@shared/model'
+import { countedBalance, owesBalance, type CareHomeChanges, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow, type PastSpending } from '@shared/model'
 import { careHomeSaleOf } from './longTermCare'
 import { loanBalancesReal, loanOwedNow } from './loanBalances'
 import type { LoanMonth } from './loanSchedule'
@@ -55,12 +55,13 @@ export interface PlanHome {
 export const holdsHomeFigure = (d: Omit<NetWorthDraft, 'startCalendarYear'>): boolean =>
   d.homeKept !== undefined || careHomeSaleOf(d) !== undefined || (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true)
 
-/** The two figures no run reads, taken off a draft for the key of a run: typing one then asks for no run. */
-export function withoutHomeWorth<D extends Omit<NetWorthDraft, 'startCalendarYear'>>(draft: D): D {
+/** What no run reads, taken off a draft for the key of a run: the two home figures, and what past months cost. Typing one then
+ *  asks for no run. */
+export function withoutHomeWorth<D extends Omit<NetWorthDraft, 'startCalendarYear'> & { readonly pastSpending?: PastSpending }>(draft: D): D {
   const inflows = draft.oneTimeInflows
   const datedNext = inflows?.some((i) => i.kind === 'homeSale' && i.nextHomeReal !== undefined) === true
-  if (draft.homeKept === undefined && !datedNext) return draft
-  const { homeKept: _kept, ...rest } = draft
+  if (draft.homeKept === undefined && draft.pastSpending === undefined && !datedNext) return draft
+  const { homeKept: _kept, pastSpending: _past, ...rest } = draft
   const strip = ({ nextHomeReal: _next, ...sale }: OneTimeHomeSale): OneTimeHomeSale => sale
   return {
     ...rest,

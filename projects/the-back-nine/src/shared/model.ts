@@ -1121,7 +1121,7 @@ export type BudgetTier = (typeof BUDGET_TIERS)[number]
  *  window is calendar-planned, so per-candidate expansion is deterministic and CRN-safe).
  *  `endYear` ABSENT = lifelong (the {@link IncomeStream.endAge} absence precedent;
  *  never `null`/`Infinity` — DND/009: a null in a number slot is named corruption).
- *  Forward-looking planning input, never expense tracking. */
+ *  Forward-looking planning input. What a month really cost is its own record, which no run reads ({@link PastSpending}). */
 export interface BudgetLineItem {
   /** The line's stable id (schema version 6, the workbench plan's KTD16): what a kept what-if's
    *  spending lever names it by. Optional — a version-5 plan relabeled to 6 is honest without one —
@@ -4244,6 +4244,38 @@ export interface DeletedAccount {
   readonly balances: readonly PastBalance[]
 }
 
+/** One kind of spending on the Past Spending page (schema version 46). It belongs to a Retirement expenses line, to the
+ *  medical costs they pay themselves, or to neither. */
+export interface PastCategory {
+  /** What a month's amounts name it by, from 1: a new one is one more than the highest kept, so no amount ever changes hands. */
+  readonly n: number
+  /** The name it had at its last Save, never blank: what it goes by once its line is gone. */
+  readonly name: string
+  /** The {@link BudgetLineItem.id} it belongs to. An id no line has any more is legal: deleting a line never damages a plan. */
+  readonly lineId?: string
+  /** `health.oopMedicalAnnual`'s own category, one at most, and never beside {@link lineId}. */
+  readonly medical?: true
+  /** Off the list for new months. Its past stays. */
+  readonly hidden?: true
+}
+
+/** What one calendar month cost (schema version 46), in the dollars they paid. */
+export interface PastMonth {
+  /** The calendar month, '2026-11'. */
+  readonly month: string
+  /** They said this is everything they spent in it. ONLY a finished month is in a total or an average. */
+  readonly finished?: true
+  /** A category's `n`, then whole dollars. A category that is not here has no figure for the month, which is never $0. */
+  readonly spent: readonly (readonly [n: number, dollars: number])[]
+}
+
+/** What past months cost, by category (schema version 46, {@link CurrentScenario.pastSpending}). Pairs and small numbers, not
+ *  ids and names: thirty years of months ride in every save. */
+export interface PastSpending {
+  readonly categories: readonly PastCategory[]
+  readonly months: readonly PastMonth[]
+}
+
 /** An account's balance as a total counts it: one still owed (note 27) or not a finite number counts $0. Only for totals
  *  shown beside the accounts; a run never starts while a balance is owed (`missingRequiredFacts`). */
 export const countedBalance = (a: Pick<EnteredAccount, 'valueToday'>): number =>
@@ -4796,7 +4828,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44 and 44 → 45), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45 and 45 → 46), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4807,7 +4839,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 45
+export const CURRENT_SCHEMA_VERSION = 46
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4867,7 +4899,7 @@ export interface Heir {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 44 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 45 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4894,7 +4926,8 @@ export interface Heir {
  *  what they may deduct on their tax return at 42;
  *  the health premiums taken from pay before tax at 43;
  *  their heirs at 44;
- *  an account's deposits that change in a later year at 45 — and relabel at decode).
+ *  an account's deposits that change in a later year at 45;
+ *  what past months cost at 46 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5200,6 +5233,10 @@ export interface CurrentScenario {
    *  answered, which is not $0 ("we own no home"). Display only: net worth reads it (`src/intake/netWorth.ts`), and no
    *  params builder does. */
   readonly homeKept?: HomeKept
+  /** What past months cost (schema version 46; Dashboard → Past Spending). OPTIONAL and never owed: ABSENT means nothing is
+   *  typed; never held empty. Display only: the page sets it beside Retirement expenses, and no params builder reads it. A
+   *  USER FACT carried through `...draft` at Save. */
+  readonly pastSpending?: PastSpending
   /** Where the income left over in a year nobody works goes (schema version 33). OPTIONAL and never owed: ABSENT means the
    *  household has not said, and the plan runs as `'spent'` does. It says nothing about a working year, whose left over is
    *  `workingYearLeftOver`'s own question. */
@@ -6101,6 +6138,7 @@ export const SCENARIO_V3_FIELDS = [
   'deletedAccounts',
   'planNotes',
   'homeKept',
+  'pastSpending',
   'retiredIncomeLeft',
   'lossCarryover',
   'taxDeductions',

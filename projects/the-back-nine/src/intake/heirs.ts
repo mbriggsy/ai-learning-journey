@@ -4,7 +4,7 @@ import { withoutHomeWorth, type NetWorthDraft } from './netWorth'
 
 type Unread = Omit<NetWorthDraft, 'startCalendarYear'> & { readonly heirs?: readonly Heir[] }
 
-/** The draft less its heirs and its two home figures (`withoutHomeWorth`): typing one then asks for no run. */
+/** The draft less its heirs, its two home figures and its past months (`withoutHomeWorth`): typing one then asks for no run. */
 export function withoutUnread<D extends Unread>(draft: D): D {
   if (draft.heirs === undefined) return withoutHomeWorth(draft)
   const { heirs: _heirs, ...rest } = draft

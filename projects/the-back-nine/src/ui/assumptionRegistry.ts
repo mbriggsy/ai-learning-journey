@@ -136,6 +136,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   socialSecurityCutPct: { kind: 'setting', seats: ['social-security-cut'] },
   homeKept: { kind: 'profile', why: 'What a home the plan does not sell is worth, which no run reads: Profile → Net Worth.' },
   heirs: { kind: 'profile', why: 'Who gets what is left, and each one’s share, which no run reads: Profile → Family.' },
+  pastSpending: { kind: 'internal', why: 'What past months cost, typed on Dashboard → Past Spending, a page and not a setting; no run reads it.' },
   planNotes: { kind: 'profile', why: 'His notes on the plan, which no run reads: Profile → Notes.' },
   deletedAccounts: { kind: 'internal', why: 'Kept at a delete for Balance Sheet’s History, where each has its Delete; no run reads it.' },
   lossCarryover: { kind: 'profile', why: 'The loss from past years still to use on their taxes, and the year it is carried into: Profile → Income.' },

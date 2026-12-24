@@ -33,9 +33,9 @@ import type { DrawerTarget } from '../screens/profile/profileView'
 export type FactDrawerId = DrawerTarget['kind']
 
 /** Where a fact that has no drawer is changed: the Action Items tray (a lever tried beside the plan and applied, U15's
- *  rule, RC4b), Tax Strategies (the recommendation's goal and the heirs' bracket it ranks with, RC8), or Profile's Notes
- *  page. */
-export type FactElsewhereId = 'tray' | 'tax-strategies' | 'notes'
+ *  rule, RC4b), Tax Strategies (the recommendation's goal and the heirs' bracket it ranks with, RC8), Profile's Notes
+ *  page, or Dashboard's Past Spending. */
+export type FactElsewhereId = 'tray' | 'tax-strategies' | 'notes' | 'past-spending'
 
 /** How one field reaches its editing home. */
 export type FactDisposition =
@@ -142,6 +142,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   socialSecurityCutPct: shown('social-security'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   homeKept: shown('home-kept'),
+  pastSpending: elsewhere('past-spending', 'What past months cost, typed in the month drawers of Dashboard → Past Spending. No run reads it.'),
   planNotes: elsewhere('notes', 'His own words, written on Profile’s Notes page, which is a page and not a drawer.'),
   retiredIncomeLeft: shown('retired-income'),
   // Lane tax-b5: Income's Tax deductions card.

@@ -167,8 +167,10 @@
  *   · 44 → 45 (lane savesteps: an account's deposits from a later year on, `depositSteps`), LABEL ONLY: it refuses first a
  *     plan whose disk label is 3 to 44 and that carries any (a writer bug, named), then relabels to its LITERAL successor,
  *     45, and reads version 44 forever.
+ *   · 45 → 46 (what past months cost: `pastSpending`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 45 and
+ *     that carries it (a writer bug, named), then relabels to its LITERAL successor, 46, and reads version 45 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 45 carry, plus the fields versions 5 to 45 added).
+ *     field GENERATION, which versions 4 to 46 carry, plus the fields versions 5 to 46 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -239,7 +241,7 @@ import {
 } from './model'
 import { EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
 import { ALL_SHARES, shareHundredths } from './heirs'
-import { PLAN_NOTES_MAX } from './nameBounds'
+import { PAST_CATEGORIES_MAX, PAST_DOLLARS_MAX, PAST_MONTHS_MAX, PAST_NAME_MAX, PLAN_NOTES_MAX } from './nameBounds'
 import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
 import {
@@ -725,6 +727,67 @@ function checkDeletedAccount(v: unknown, path: string): void {
   needVocab(v, 'kind', ACCOUNT_KINDS, path)
   needEpochDay(v, 'deletedOn', path)
   checkDatedBalances(v.balances, `${path}.balances`)
+}
+
+/** What past months cost (schema version 46, {@link PastSpending}). Every number is checked, and each list has a limit. A
+ *  category's line is NOT checked against the budget: deleting a line leaves its id behind. */
+function checkPastSpending(v: unknown, p: string): void {
+  needObject(v, p)
+  const onlyTrue = (o: Obj, field: string, path: string): void => {
+    if (o[field] !== undefined && o[field] !== true) throw new Corrupt(`${path}.${field}: expected true, or no key`)
+  }
+  const { categories, months } = v
+  needArray(categories, `${p}.categories`)
+  needArray(months, `${p}.months`)
+  if (categories.length > PAST_CATEGORIES_MAX) throw new Corrupt(`${p}.categories: ${categories.length}, over the ${PAST_CATEGORIES_MAX} limit`)
+  if (months.length > PAST_MONTHS_MAX) throw new Corrupt(`${p}.months: ${months.length}, over the ${PAST_MONTHS_MAX} limit`)
+  const numbers = new Set<unknown>()
+  let medical = false
+  categories.forEach((c, i) => {
+    const at = `${p}.categories[${i}]`
+    needObject(c, at)
+    needInteger(c, 'n', at)
+    if ((c.n as number) < 1) throw new Corrupt(`${at}.n: expected 1 or more`)
+    if (numbers.has(c.n)) throw new Corrupt(`${at}.n: ${String(c.n)} is another category's`)
+    numbers.add(c.n)
+    needString(c, 'name', at)
+    const name = c.name as string
+    if (name.trim() === '') throw new Corrupt(`${at}.name: a name is never blank`)
+    if (name.length > PAST_NAME_MAX) throw new Corrupt(`${at}.name: ${name.length} characters, over the ${PAST_NAME_MAX} limit`)
+    onlyTrue(c, 'medical', at)
+    onlyTrue(c, 'hidden', at)
+    if (c.lineId !== undefined) {
+      needId(c, 'lineId', at)
+      if (c.medical === true) throw new Corrupt(`${at}: a category is a line's or the medical costs', never both`)
+    }
+    if (c.medical === true) {
+      if (medical) throw new Corrupt(`${at}.medical: another category holds the medical costs`)
+      medical = true
+    }
+  })
+  const seen = new Set<unknown>()
+  months.forEach((m, i) => {
+    const at = `${p}.months[${i}]`
+    needObject(m, at)
+    needString(m, 'month', at)
+    if (!/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(m.month as string)) throw new Corrupt(`${at}.month: expected a month such as 2026-11`)
+    if (seen.has(m.month)) throw new Corrupt(`${at}.month: ${String(m.month)} is here twice`)
+    seen.add(m.month)
+    onlyTrue(m, 'finished', at)
+    needArray(m.spent, `${at}.spent`)
+    const once = new Set<unknown>()
+    m.spent.forEach((pair, j) => {
+      const here = `${at}.spent[${j}]`
+      if (!Array.isArray(pair) || pair.length !== 2) throw new Corrupt(`${here}: expected a category's number, then its dollars`)
+      const [n, dollars] = pair as readonly unknown[]
+      if (!numbers.has(n)) throw new Corrupt(`${here}: no category has the number ${String(n)}`)
+      if (once.has(n)) throw new Corrupt(`${here}: the category ${String(n)} is in this month twice`)
+      once.add(n)
+      if (!isFiniteNumber(dollars) || !Number.isInteger(dollars) || dollars < 0 || dollars > PAST_DOLLARS_MAX) {
+        throw new Corrupt(`${here}: expected whole dollars from 0 to ${PAST_DOLLARS_MAX}`)
+      }
+    })
+  })
 }
 
 /** The lines an account holds (schema version 17, {@link HoldingV17}): at least one, each a ticker or cash with its dollars
@@ -2353,6 +2416,8 @@ function checkV3Fields(o: Obj): string[] {
   if (o.taxDeductions !== undefined) checkTaxDeductions(o.taxDeductions, 'scenario.taxDeductions')
   // Their heirs (schema version 44), optional.
   if (o.heirs !== undefined) checkHeirs(o.heirs, 'scenario.heirs')
+  // What past months cost (schema version 46), optional.
+  if (o.pastSpending !== undefined) checkPastSpending(o.pastSpending, 'scenario.pastSpending')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2815,6 +2880,9 @@ function versionFortyFiveFieldIn(o: Obj): string | undefined {
   const i = o.enteredAccounts.findIndex((a: unknown) => isObj(a) && a.depositSteps !== undefined)
   return i === -1 ? undefined : `enteredAccounts[${i}].depositSteps`
 }
+
+/** The path of the field only version 46 writes (what past months cost) — `undefined` when the plan doesn't carry it. */
+const versionFortySixFieldIn = (o: Obj): string | undefined => (o.pastSpending !== undefined ? 'scenario.pastSpending' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3448,6 +3516,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 45
     version = 45
+  }
+  // 45 → 46, LABEL ONLY: version 46 adds one optional record, so a version-45 plan is a version-46 plan without it. Refused
+  // first where a plan labeled 3 to 45 carries it. The LITERAL successor again. Read forever.
+  if (version === 45) {
+    const newer = versionFortySixFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 46
+    version = 46
   }
   return { version, stepDrops }
 }

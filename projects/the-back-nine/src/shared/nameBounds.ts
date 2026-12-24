@@ -25,3 +25,10 @@ export const ACCOUNT_NAME_CEILING = 40
 /** The most characters his notes on the plan may hold, in the box and in the saved plan (UTF-16 code units, as maxLength
  *  counts). Unlike the two above, the codec reads this one: once a plan is saved, the limit may only rise. */
 export const PLAN_NOTES_MAX = 20_000
+
+/** Past Spending's limits (schema version 46), read by the page's writer and by the codec, so each may only rise. A category's
+ *  name has room for the longest line name a card could hold; a century of months; and no month costs a billion dollars. */
+export const PAST_CATEGORIES_MAX = 200
+export const PAST_MONTHS_MAX = 1_200
+export const PAST_NAME_MAX = 200
+export const PAST_DOLLARS_MAX = 1_000_000_000

@@ -98,6 +98,12 @@ describe('freshStableId and idsInUse — the Add mint (random)', () => {
     expect([...idsInUse({ enteredAccounts: [], keptWhatIfs: [{ id: 'wi', name: 'Try', levers }] })].sort()).toEqual(['loan-gone', 'loan-new', 'wi'])
   })
 
+  it('idsInUse holds the line a past category belongs to, deleted or not: a new line never takes over its past', () => {
+    const pastSpending = { categories: [{ n: 1, name: 'Groceries', lineId: 'line-0' }, { n: 2, name: 'Lawn care' }], months: [] }
+    expect([...idsInUse({ enteredAccounts: [], pastSpending })]).toEqual(['line-0'])
+    expect(withMissingIds({ enteredAccounts: [], budget: [food], pastSpending }).budget!.map((l) => l.id)).toEqual(['line-0-2'])
+  })
+
   it('idsInUse holds the purchase a kept what-if adds', () => {
     const levers = [{ kind: 'new-purchase', purchase: { id: 'purchase-new', name: 'Boat', year: 2030, amount: 25_000 } }] as const
     expect([...idsInUse({ enteredAccounts: [], keptWhatIfs: [{ id: 'wi', name: 'Try', levers }] })].sort()).toEqual(['purchase-new', 'wi'])

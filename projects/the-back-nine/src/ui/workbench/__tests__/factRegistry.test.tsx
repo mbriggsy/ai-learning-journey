@@ -110,7 +110,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     }
   })
 
-  it('the facts with no drawer are exactly the tray’s five levers, Tax Strategies’ two choices and the Notes page’s text, each saying why', () => {
+  it('the facts with no drawer are exactly the tray’s five levers, Tax Strategies’ two choices, the Notes page’s text and Past Spending’s months, each saying why', () => {
     const elsewhere = elsewhereFacts()
     expect(Object.fromEntries(elsewhere)).toEqual({
       drawdownPolicy: 'tray',
@@ -121,6 +121,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
       chosenGoal: 'tax-strategies',
       heirBracket: 'tax-strategies',
       planNotes: 'notes',
+      pastSpending: 'past-spending',
     })
     for (const key of elsewhere.keys()) {
       const d = key.startsWith('inherited.') ? INHERITED_FACTS[key.slice('inherited.'.length) as keyof typeof INHERITED_FACTS] : DRAFT_FACTS[key as keyof typeof DRAFT_FACTS]

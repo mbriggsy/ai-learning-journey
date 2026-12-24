@@ -409,6 +409,15 @@ describe('Comparisons', () => {
     const one = cmp('at-retirement')
     if (one.kind !== 'bars') throw new Error(one.kind)
     expect(one.metric).toBe(slots.cmpTodayOne('Your plan', formatEnteredDollar(opening)))
+    // Opened in a later year, the entered balance is the first year's: never "today", never "this year".
+    for (const o of [{}, { alternative: side('alternative', ready(RETIRED.rows)) }]) {
+      const v = comparisonsView({ ...input(o), chart: 'at-retirement', aged: START })
+      if (v.kind !== 'bars') throw new Error(v.kind)
+      expect(v.title).toBe(copy.cmpChartStart)
+      expect(v.metric).toContain(`in ${START}`)
+      expect(v.notes).toContain(slots.cmpStartNote(START))
+      expect([v.title, v.metric, slots.cmpStartNote(START)].join(' ')).not.toMatch(/today|this year/i)
+    }
   })
 
   it('as retirement begins: a side whose money runs out says so in the notes (O2), and a side with no opening to show speaks its words, never "~$0" (A7)', () => {

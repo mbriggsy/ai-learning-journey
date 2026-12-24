@@ -103,7 +103,8 @@ export const COMPARISONS_CHARTS: readonly { readonly id: ComparisonsChart; reado
 ]
 
 /** The menu on the all-retired route: the third chart is what each side holds today (X4). */
-const SPINE_CHARTS: typeof COMPARISONS_CHARTS = COMPARISONS_CHARTS.map((c) => (c.id === 'at-retirement' ? { ...c, label: copy.cmpChartToday } : c))
+const spineCharts = (aged: number | undefined): typeof COMPARISONS_CHARTS =>
+  COMPARISONS_CHARTS.map((c) => (c.id === 'at-retirement' ? { ...c, label: aged === undefined ? copy.cmpChartToday : copy.cmpChartStart } : c))
 
 interface Menu {
   readonly charts: typeof COMPARISONS_CHARTS
@@ -176,10 +177,11 @@ const pairOf = (side: ReadySide, pts: readonly YearPoint[], endWord?: readonly s
 const opensOnBasis = (input: AnalysisInput, sides: readonly ReadySide[]): boolean =>
   input.planRule !== undefined && sides.some((s) => s.holds !== undefined) && input.styleOnly === null && ruleScopeLead(input, sides) === undefined && new Set(sides.map((s) => s.meta.track)).size === 1
 
-export function comparisonsView(input: AnalysisInput & { readonly chart: ComparisonsChart }): ComparisonsView {
+/** `aged`: the first year of a plan opened in a later one, whose opening balances are that year's, never today's. */
+export function comparisonsView(input: AnalysisInput & { readonly chart: ComparisonsChart; readonly aged?: number }): ComparisonsView {
   // The all-retired route is the answer's, so every side shares it: read off your plan's rows where they stand.
   const spine = input.compared.rows.kind === 'ready' && input.compared.rows.meta.route === 'spine'
-  const menu: Menu = { charts: spine ? SPINE_CHARTS : COMPARISONS_CHARTS, chart: input.chart }
+  const menu: Menu = { charts: spine ? spineCharts(input.aged) : COMPARISONS_CHARTS, chart: input.chart }
   const gate = gateSides(input)
   if (gate.kind === 'words') return { ...menu, kind: 'words', words: gate.words }
   const sides = gate.sides
@@ -233,11 +235,11 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         return styleOnlyLine(input, alt, cmp, bothGone, { kind: 'gone', year: endOf(gone.s).year, steady }) ?? slots.cmpAtRetirementGone(gone.s.title, endOf(gone.s).year, steady)
       }
       if (spine) {
-        if (single) return slots.cmpTodayOne(cmp.title, formatEnteredDollar(shown[0]!.o.value))
+        if (single) return slots.cmpTodayOne(cmp.title, formatEnteredDollar(shown[0]!.o.value), input.aged)
         const d = direction(shown[0]!.o.value, shown[1]!.o.value, formatEnteredDollar)
         return d.dir === 'same'
-          ? (styleOnlyLine(input, alt, cmp, true, { kind: 'today', fig: formatEnteredDollar(shown[1]!.o.value) }) ?? slots.cmpTodaySame(formatEnteredDollar(shown[1]!.o.value)))
-          : slots.cmpTodayMore(alt!.title, d.fig, d.dir, cmp.mid)
+          ? (styleOnlyLine(input, alt, cmp, true, { kind: 'today', fig: formatEnteredDollar(shown[1]!.o.value), ...(input.aged !== undefined ? { aged: input.aged } : {}) }) ?? slots.cmpTodaySame(formatEnteredDollar(shown[1]!.o.value), input.aged))
+          : slots.cmpTodayMore(alt!.title, d.fig, d.dir, cmp.mid, input.aged)
       }
       if (single) return slots.cmpAtRetirementOne(cmp.title, formatDeltaDollar(shown[0]!.o.value), steady)
       const a = shown[0]!.o.value
@@ -261,7 +263,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       ticks: buildYTicks(lattice, axisDollar),
       metric,
       // Each bar already names its side's stop year, so no stop-year lever line repeats it (`stopNotes`).
-      notes: [...lead, spine ? copy.cmpTodayNote : copy.cmpAtRetirementNote, ...heirsNote(input), ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true, undefined, false)],
+      notes: [...lead, spine ? (input.aged === undefined ? copy.cmpTodayNote : slots.cmpStartNote(input.aged)) : copy.cmpAtRetirementNote, ...heirsNote(input), ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true, undefined, false)],
       ...heirsSplit(input),
       updating: gate.updating,
     }

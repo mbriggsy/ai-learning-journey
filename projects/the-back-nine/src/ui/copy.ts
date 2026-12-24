@@ -3346,6 +3346,8 @@ export const copy = {
   // The same chart on the all-retired route: row one's opening is the balance the household entered, not a retirement
   // start (milestone 4's review, X4).
   cmpChartToday: 'Your savings today',
+  // …and on a plan opened in a later year, whose entered balances are its first year's.
+  cmpChartStart: 'Your savings when your plan starts',
   // These two each ran a near-empty last line ("it here.", "today’s dollars.") on Comparisons' tightest frame; the
   // shorter forms keep every fact and free the line the steady path's low-end sentence needs (`cmpSteadyLow`, b9-42).
   cmpNoWhatIf:
@@ -13046,7 +13048,7 @@ export const slots = {
       | { readonly kind: 'unshown' },
     why:
       | { readonly kind: 'charts'; readonly track: SpendTrack }
-      | { readonly kind: 'today'; readonly fig: string }
+      | { readonly kind: 'today'; readonly fig: string; readonly aged?: number }
       | { readonly kind: 'begin'; readonly fig: string; readonly steady: boolean }
       | { readonly kind: 'gone'; readonly year: number; readonly steady: boolean } = { kind: 'charts', track: 'full' },
   ): string => {
@@ -13055,7 +13057,7 @@ export const slots = {
       why.kind === 'charts'
         ? `These charts show both ${spendingOn(why.track)}, so they look the same.`
         : why.kind === 'today'
-          ? `That changes nothing today: both start with $${why.fig}.`
+          ? `${why.aged === undefined ? 'That changes nothing today' : `That changes nothing in ${why.aged}, when your plan starts`}: both start with $${why.fig}.`
           : why.kind === 'begin'
             ? `A spending style changes nothing in a working year. Both have about $${why.fig} when you stop working, ${market(why.steady)}.`
             : `A spending style changes nothing in a working year. Both ran out of money in one, ${why.year}, ${market(why.steady)}.`
@@ -13247,9 +13249,12 @@ export const slots = {
     `${a} ran out of money in ${year}, a working year, in the ${steady ? 'steady' : 'rough'} market.`,
   /** The all-retired route (milestone 4's review, X4): row one's opening is the balance the household entered, a fact in
    *  every market, so it carries no "~" and names no market. `fig` arrives as `formatEnteredDollar` prints it. */
-  cmpTodayOne: (a: string, fig: string): string => `${a} starts with $${fig} today.`,
-  cmpTodaySame: (fig: string): string => `Both start with $${fig} today. Nothing that differs between them changes that.`,
-  cmpTodayMore: (a: string, fig: string, dir: 'more' | 'less', b: string): string => `${a} starts with $${fig} ${dir} today than ${b}.`,
+  /** `aged` on these three: the plan's first year, where the calendar has passed it, so the balances it starts with are that
+   *  year's and never today's. */
+  cmpTodayOne: (a: string, fig: string, aged?: number): string => `${a} starts with $${fig} ${aged === undefined ? 'today' : `in ${aged}`}.`,
+  cmpTodaySame: (fig: string, aged?: number): string => `Both start with $${fig} ${aged === undefined ? 'today' : `in ${aged}`}. Nothing that differs between them changes that.`,
+  cmpTodayMore: (a: string, fig: string, dir: 'more' | 'less', b: string, aged?: number): string => `${a} starts with $${fig} ${dir} ${aged === undefined ? 'today' : `in ${aged}`} than ${b}.`,
+  cmpStartNote: (year: number): string => `Each bar shows your savings as you entered them, before the withdrawals in ${year}.`,
   cmpEnteredFigure: (fig: string): string => `$${fig}`,
   cmpEnteredPoint: (name: string, fig: string): string => `${name}: $${fig}`,
   /** A bar whose side has no figure to show (its money ran out first): the bar's own words, never "~$0". */

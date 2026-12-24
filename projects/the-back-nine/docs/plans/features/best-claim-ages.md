@@ -46,7 +46,7 @@ counts where another column prints more futures than the first. `agesView.test.t
 
 ## The lane
 
-A search makes workers of its own, half the solve pool's number, and ends them when it finishes. It touches no epoch and never resets the main worker, so it can't cancel a recommendation or a date
+A search makes workers of its own, half the solve pool's number (two at most on a phone or tablet), and ends them when it finishes. It touches no epoch and never resets the main worker, so it can't cancel a recommendation or a date
 search. Cancel, any edit, a new answer and a lost worker each end it with no half answer. It is never saved and never starts by itself. Without workers a press says B9 can't, since it would hold the page still.
 
 ## Proof

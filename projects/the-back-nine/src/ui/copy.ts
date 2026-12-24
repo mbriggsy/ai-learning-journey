@@ -8363,7 +8363,7 @@ export const slots = {
   birthMonthBlank: (ask: string): string => `B9 counts a full first year of Social Security until you add ${ask}, under Profile → Family.`,
   /** The same year with the month in: when the first payment comes, which can be the next January. `whose` opens the sentence. */
   birthMonthFirstPayment: (whose: string, monthYear: string): string => `${whose} Social Security starts to pay in ${monthYear}.`,
-  /** The same where someone still works before full retirement age, so pay can hold it back. */
+  /** The same where someone's pay before full retirement age is over the year's exempt amount, so it can hold it back. */
   birthMonthFirstPaymentHeld: (whose: string, monthYear: string): string =>
     `${whose} Social Security can start to pay in ${monthYear}. Pay from work can hold back some or all of it.`,
   /** The tax line's detail when the run carries working-year investment income (R5 keeps that income

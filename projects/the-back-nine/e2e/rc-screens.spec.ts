@@ -11030,7 +11030,13 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           continue
         }
         const said = stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
-        await assertRuleLineShown(page, page.locator('main.result').getByText(said, { exact: true }), `${seed} ${stop.name}`)
+        const main = page.locator('main.result')
+        if (stop.name === 'Social Security') {
+          // At his window this page runs its notes on as one paragraph (`Notes`), so the line is a sentence inside it: the one
+          // paragraph that holds it, whole, and the only place on the page that does.
+          await assertRuleLineShown(page, main.locator('[data-claims-note]').filter({ hasText: said }), `${seed} ${stop.name}`)
+          expect((await main.textContent())!.split(said).length - 1, `${seed} ${stop.name}: the whole sentence, once`).toBe(1)
+        } else await assertRuleLineShown(page, main.getByText(said, { exact: true }), `${seed} ${stop.name}`)
         // The two pages that count the plan without its style, on the plan whose ring reads it.
         if (stop.name === 'Stress Test') {
           // Baseline's bar first: the chart mounts after the page does, and a poll whose read throws fails at once.

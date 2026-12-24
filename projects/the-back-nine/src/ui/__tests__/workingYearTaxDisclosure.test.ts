@@ -430,7 +430,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
   it('the lead says what comes in, everything that goes out (loan payments among it, gap 4’s U12), and where a short year’s rest comes from', () => {
     const lead = copy.assumptionWorkingYearCheckValue
     expect(lead).toMatch(/adds up your pay, the Social Security you’re paid and any other income\./)
-    expect(lead).toMatch(/takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”\. Purchases come out too\. The income tax is on all that income and your investment income\./)
+    expect(lead).toMatch(/takes out payroll tax, income tax, your deposits, loan payments, long-term care, purchases and “Expenses while you work”\. The income tax is on all that income and your investment income\./)
     expect(lead).toMatch(/comes up short, B9 draws the rest from your savings/)
   })
 

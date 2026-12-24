@@ -262,7 +262,7 @@ export const copy = {
   // loan's payment never rises, so the loan advice is wrong under "Goes up by", which takes the first sentence alone
   // (`budgetDateRouteEndNoteRate`; b9-56, the loan half's review).
   budgetDateRouteEndNote:
-    'If you stop working sooner, this line ends sooner too. For a payment with a set last year, add a loan on Net Worth instead. For another cost, add a purchase under Profile → Goals.',
+    'If you stop working sooner, this line ends sooner too. For a payment with a set last year, add a loan on Net Worth instead. For any other cost with a set last year, add a purchase under Profile → Goals.',
   budgetDateRouteEndNoteRate:
     'If you stop working sooner, this line ends sooner too. A cost with a set last year can end too soon here. Add it as a purchase under Profile → Goals.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
@@ -2006,7 +2006,7 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”. Purchases come out too. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
+    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments, long-term care, purchases and “Expenses while you work”. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
     'When a short year draws from a retirement account before age 59½, B9 leaves out the 10% early-withdrawal penalty. So that year looks better than it really is.',
@@ -3060,7 +3060,7 @@ export const copy = {
    *  way. What the two checks measured on `retired` is in
    *  the record (`m` 9401), not on the page. */
   settingsSpendRuleIncome:
-    'In some years, your income is more than your tax, premiums, medical costs and loan payments. In those years, B9 cuts more often than a check on the share you draw. If savings then pay half your spending, a 10% cut lowers that share by 20%, but B9’s check by 10%. If your spending is above your plan in such a year, B9 can raise more often instead.',
+    'In some years, your income is more than your tax, premiums, medical costs, loan payments, long-term care and purchases. In those years, B9 cuts more often than a check on the share you draw. If savings then pay half your spending, a 10% cut lowers that share by 20%, but B9’s check by 10%. If your spending is above your plan in such a year, B9 can raise more often instead.',
   /** 2.7 (R5b, R5r). */
   settingsSpendRuleStartShare:
     'The starting share is the share of your savings you draw in each future’s first year with no one working.',
@@ -3084,7 +3084,7 @@ export const copy = {
   settingsSpendRuleNeverMadeUpM: 'The other way, measured: making up a skipped raise later. The money lasted in fewer futures, by up to about 12 of 100.',
   /** 2.14 (R5n, R5s, R5t): one paragraph, so they cannot part. */
   settingsSpendRuleCovered:
-    'In a covered year, your income pays all your spending, loan payments, medical costs and long-term care. Purchases count too. In that year and the year before it, Guardrails makes no new cut and skips no raise for inflation. Neither would lower what you draw in the covered year. A raise that lands in a covered year stops at your plan. An earlier cut stands, but B9 counts your spending as at least what your income pays, up to your plan.',
+    'In a covered year, your income pays all your spending, loan payments, medical costs, long-term care and purchases. In that year and the year before it, Guardrails makes no new cut and skips no raise for inflation. Neither would lower what you draw in the covered year. A raise that lands in a covered year stops at your plan. An earlier cut stands, but B9 counts your spending as at least what your income pays, up to your plan.',
   /** 2.17m. Measured: R5f no restart −7.20 to +1.65; the multiplier back to 1, −8.10 to +0.82 (`m` 11424 to 11463). */
   settingsSpendRuleRestartM:
     'The other way, measured: never starting again. On some plans the money lasted in fewer futures, by up to about 7 of 100. On others it lasted in more, by up to about 2 of 100.',
@@ -3514,8 +3514,8 @@ export const copy = {
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
   trayStopsApplyNote: 'Apply puts in your plan how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
-  trayStopsApplySpending: 'Apply puts in your plan when your Retirement expenses start. B9 then finds your date again, so both years can move.',
-  trayStopsApplySpendingToo: 'It also puts in when your Retirement expenses start.',
+  trayStopsApplySpending: 'Apply puts in your plan your choice of when Retirement expenses start. B9 then finds your date again, so both years can move.',
+  trayStopsApplySpendingToo: 'It also puts in your choice of when Retirement expenses start.',
   trayStopsApplyTogether: 'Apply puts in your plan that you both stop working in the same year. B9 then finds your date again, so that year can move.',
   trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
   traySectionIncome: 'Income',
@@ -5224,7 +5224,7 @@ export const copy = {
   purchaseYearLabel: 'Year you pay for it',
   purchaseYearLabelRepeat: 'First year you pay for it',
   purchaseYearHelp: 'Don’t add a purchase you have already paid for.',
-  purchaseYearHelpRepeat: 'This can be a year before your plan starts. B9 charges only the later ones.',
+  purchaseYearHelpRepeat: 'This can be a year before your plan starts. B9 does not charge the ones before then.',
   errPurchaseYear: 'Enter the year you will pay for it.',
   purchaseRepeatBlankHelp: 'If you pay for it once, leave this blank. For every year, enter 1.',
   errPurchaseRepeat: 'Enter a whole number of years, from 1 to 50. If you pay for it once, leave this blank.',
@@ -5412,10 +5412,10 @@ export const copy = {
   setupIntroExpensesWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to start.',
   setupIntroExpensesFirst: 'B9 needs two figures: what you spend while you both work, and what you spend after. Choose a card to start.',
   setupIntroGoals:
-    'This is the last step: retirement, health care and long-term care. B9 counts no long-term care cost until you add one. Choose a card to start, or Add for a purchase. When you’re done, press Complete.',
+    'This is the last step: retirement, health care and long-term care. B9 counts no long-term care cost until you add one. Choose a card to start, or press Add for a purchase. When you’re done, press Complete.',
   // With no Medicare card here (nobody near 65), what B9 does about it: the run charges the typical extras (`intakeMap.ts`).
   setupIntroGoalsTypicalMedicare:
-    'This is the last step: retirement, health care and long-term care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. B9 counts no long-term care cost until you add one. Choose a card to start, or Add for a purchase. When you’re done, press Complete.',
+    'This is the last step: retirement, health care and long-term care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. B9 counts no long-term care cost until you add one. Choose a card to start, or press Add for a purchase. When you’re done, press Complete.',
   setupMissingLead: 'Your answer still needs a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
   // Nothing missing (his sit-down's note 35). Money left over with its question unanswered never holds the answer up, so
@@ -11381,7 +11381,7 @@ export const slots = {
   /** After it, where Retirement expenses start at the first stop: the odds for the essentials alone count all of them until
    *  nobody works, on every page that prints those odds. */
   staleLaterStopSpending: (who: string, years: number, pay: string | null): string =>
-    `${slots.staleLaterStop(who, years, pay)} Your Retirement expenses start that year. Until the last of you stops, the odds for the essentials alone count all of them too.`,
+    `${slots.staleLaterStop(who, years, pay)} Your Retirement expenses start that year. Until the last of you stops, the odds for the essentials alone still count all your Retirement expenses.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers use the balances you entered in ${savedCalendarYear}. Your balances today may differ.`,
   /** The same line where only some balances are old, or their years differ: each account by name, with its year. */

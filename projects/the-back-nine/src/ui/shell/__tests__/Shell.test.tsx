@@ -487,6 +487,7 @@ describe('Shell — the phone menu (plan 3.1, "The phone shape")', () => {
       copy.shellPageExpenses,
       copy.shellPageFamily,
       copy.shellPageBlueprint,
+      copy.shellPageNotes,
     ])
     expect(within(sheet).getByRole('heading', { name: copy.shellModuleDashboard })).toBeInTheDocument()
     expect(within(sheet).getByRole('heading', { name: copy.shellModuleRetirement })).toBeInTheDocument()

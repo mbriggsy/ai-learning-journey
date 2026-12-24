@@ -1723,7 +1723,7 @@ async function shownSpine(
 }
 
 /** Every field a display reads and the engine never does (KTD2's list): the names, the spend's entry
- *  period, the goal, the heirs' bracket, a saved record and W's entry period. */
+ *  period, the goal, the heirs' bracket, a saved record, his notes, the accounts he deleted and W's entry period. */
 const displayOnlyEdit = (d: ScenarioDraft, record: SavedRecommendationV3): ScenarioDraft => {
   const w = d.workingYearCost
   return {
@@ -1736,6 +1736,8 @@ const displayOnlyEdit = (d: ScenarioDraft, record: SavedRecommendationV3): Scena
     chosenGoal: d.chosenGoal === 'leave-more' ? 'pay-less-tax' : 'leave-more',
     heirBracket: 0.32,
     savedRecommendation: record,
+    planNotes: 'Pay stub of March.',
+    deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_900, balances: [{ asOf: 20_810, valueToday: 91_000 }] }],
     ...(w?.kind === 'entered' ? { workingYearCost: { ...w, entryPeriod: w.entryPeriod === 'month' ? 'year' : 'month' } } : {}),
   }
 }

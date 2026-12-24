@@ -428,4 +428,22 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect(read(28, dated).kind).toBe('unreadable')
     }
   })
+
+  // The net worth history and the notes page: a setup kept at 29 crosses with every entry as typed.
+  it('a half-typed setup kept at version 29 opens as entered, its blanks blank; a deleted account or his notes open only under version 30', () => {
+    const entered: ScenarioDraft = {
+      ...half,
+      enteredAccounts: [
+        { id: 'acct-a', ownerIndex: 0, kind: 'brokerage', valueToday: 50_000, balanceAsOf: 20_810, pastBalances: [{ asOf: 20_445, valueToday: 48_000 }] },
+        { id: 'acct-b', ownerIndex: 1, kind: '401k', annualContribution: 6_000 },
+      ],
+    }
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'net-worth', completed: false, draft })
+    for (const draft of [entered, half]) expect(read(29, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'net-worth', completed: false } })
+    for (const added of [{ planNotes: 'Pay stub of March.' }, { deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_900, balances: [{ asOf: 20_810, valueToday: 5 }] }] }]) {
+      const draft = { ...entered, ...added }
+      expect(read(30, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'net-worth', completed: false } })
+      expect(read(29, draft).kind).toBe('unreadable')
+    }
+  })
 })

@@ -21,3 +21,7 @@ export const NAME_CEILING = 20
 /** The most characters an ACCOUNT's name may have when it is typed (his sit-down, note 5): room for a custodian and a
  *  word or two. Typing only, as above: a longer stored name is kept whole. */
 export const ACCOUNT_NAME_CEILING = 40
+
+/** The most characters his notes on the plan may hold, in the box and in the saved plan (UTF-16 code units, as maxLength
+ *  counts). Unlike the two above, the codec reads this one: once a plan is saved, the limit may only rise. */
+export const PLAN_NOTES_MAX = 20_000

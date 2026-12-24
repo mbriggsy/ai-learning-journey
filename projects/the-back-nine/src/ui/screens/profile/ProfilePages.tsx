@@ -1,6 +1,6 @@
 /**
  * src/ui/screens/profile/ProfilePages.tsx: Profile's pages, in RightCapital's order (Net Worth, Goals, Income, Savings,
- * Expenses, Family, Blueprint), and the one drawer open over them (Act 6 · RC13a, RC13b, RC15). The shell mounts this
+ * Expenses, Family, Blueprint, then B9's own Notes), and the one drawer open over them (Act 6 · RC13a, RC13b, RC15). The shell mounts this
  * keyed by the page, so a page change drops a drawer with it (a drawer holding changes cannot be left that way unasked:
  * its buffer holds the leave guard, and the shell's Back ask is asked inside the drawer, `ProfileDrawer.tsx`). The
  * drawer's bookkeeping is `drawerHost.tsx`'s (the shell hosts the same for drawers opened from outside Profile). Every
@@ -13,6 +13,7 @@ import { Blueprint } from './Blueprint'
 import { blueprintView, type BlueprintTab } from './blueprintView'
 import { CardsPage } from './CardsPage'
 import { NetWorth } from './NetWorth'
+import { Notes } from './Notes'
 import { expensesView, familyView, goalsView, incomeView, netWorthView, profilePageTitle, savingsView, type ProfileScreenId } from './profileView'
 import { useDrawerHost } from './drawerHost'
 import type { DrawerLeaveAsk } from './drawers/ProfileDrawer'
@@ -27,6 +28,7 @@ export const PROFILE_SCREENS: readonly ProfileScreenId[] = [
   'profile-expenses',
   'profile-family',
   'profile-blueprint',
+  'profile-notes',
 ]
 export const isProfileScreen = (s: string): s is ProfileScreenId => (PROFILE_SCREENS as readonly string[]).includes(s)
 
@@ -94,7 +96,9 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
 
   return (
     <>
-      {worth !== null ? (
+      {screen === 'profile-notes' ? (
+        <Notes headingRef={headingRef} title={title} draft={draft} model={model} readOnly={readOnly} />
+      ) : worth !== null ? (
         <NetWorth headingRef={headingRef} view={worth} selected={host.selected} onOpen={host.open} />
       ) : blueprint !== null ? (
         <Blueprint

@@ -169,6 +169,7 @@ import { CUSHION_MONTHS, cashCushionView } from '../screens/dashboard/cashCushio
 import { balanceSheetView, type BalanceTab } from '../screens/dashboard/balanceSheetView'
 import { isProfileScreen, ProfilePages } from '../screens/profile/ProfilePages'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
+import { forgetDeletedAccount } from '../screens/profile/drawers/accountFields'
 import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
 import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
 import { snapshotView, steadyStats, type SteadyRows } from '../screens/dashboard/snapshotView'
@@ -2508,6 +2509,8 @@ export default function Shell({
               detailsOpen={balanceDetailsOpen}
               onDetailsOpen={setBalanceDetailsOpen}
               accounts={doorTo('profile-net-worth')}
+              // No run reads the list, so none is asked for: the plan alone changes, and counts as unsaved.
+              onForget={(index) => model.update((d) => forgetDeletedAccount(d, index))}
             />
           </>
         ) : singleStocksPage !== null ? (

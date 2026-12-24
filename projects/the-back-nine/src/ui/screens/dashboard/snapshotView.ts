@@ -334,7 +334,7 @@ export type InvestedKindId = KindBucket
 
 /** Each grouping's row name. Exhaustive, so a grouping added to the engine's vocabulary fails to compile here until it is
  *  named (the Act 5 plan's KTD20; the four hand-typed rows this replaced would have left its accounts out of the total). */
-const INVESTED_LABEL: Readonly<Record<InvestedKindId, CopyKey>> = {
+export const INVESTED_LABEL: Readonly<Record<InvestedKindId, CopyKey>> = {
   taxable: 'snapshotInvestedTaxable',
   pretax: 'snapshotInvestedPretax',
   roth: 'snapshotInvestedRoth',

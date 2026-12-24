@@ -226,6 +226,10 @@ export interface ScenarioDraft
       // A mix that moves to a new one by a year (schema version 26; the shifting mix build; ABSENT = today's mix for life).
       // A USER FACT carried via `...draft` at Save, never seeded and never re-stamped.
       | 'mixPath'
+      // The accounts he deleted, kept for Balance Sheet's History, and his notes on the plan (schema version 30; ABSENT =
+      // none). Carried via `...draft` at Save, never seeded, never held empty, and read by no params builder.
+      | 'deletedAccounts'
+      | 'planNotes'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

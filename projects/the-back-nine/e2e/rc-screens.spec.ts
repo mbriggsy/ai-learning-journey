@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
 import {
+  pinDay,
   answerLivingHold,
   answerLivingMedical,
   armRefiguringWatch,
@@ -8114,6 +8115,84 @@ for (const size of RC12_SIZES) {
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.getByRole('link', { name: copy.balanceSheetChangeAccounts, exact: true }).click()
       await expect(page.locator('main.result[data-shell-screen="profile-net-worth"]'), `${who}: the door opened Profile → Net Worth`).toBeAttached()
+    })
+  })
+}
+
+// Balance Sheet → History, by the real path: balances entered through the drawer in March, June and August 2026 (the page's
+// own clock moved, every step inside the seed's plan year, or the drawer would move the plan), then one account deleted.
+// The line's text and marks, the table with the deleted account's row, and History's own Delete.
+const HISTORY_CHART = '[data-chart="balance-history"]'
+const epochDay = (month: number, day: number): number => Date.UTC(2026, month - 1, day) / 86_400_000
+
+for (const size of RC12_SIZES) {
+  test.describe(`RC16 · Balance Sheet ${size.title}`, () => {
+    test.use(size.use)
+    test('?seed=buckets: History, from one point to three; an account deleted still counts before its last day', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `history ${size.phone ? 'PHONE' : 'REAL'}`
+      const go = async (at: { readonly screen: string; readonly module: string; readonly page: string }) => {
+        if (size.phone) {
+          await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
+          await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: at.page, exact: true }).click()
+          await expect(page.locator(`main.result[data-shell-screen="${at.screen}"]`)).toBeAttached()
+        } else await showPage(page, at)
+        await settleLayout(page)
+      }
+      const worth = { screen: 'profile-net-worth', module: copy.shellModuleProfile, page: copy.shellPageNetWorth }
+      const enter = async (on: number, figures: Readonly<Record<number, string>>) => {
+        await pinDay(page, on)
+        await go(worth)
+        await page.getByRole('button', { name: copy.profileNetWorthBalancesCta }).click()
+        for (const [row, figure] of Object.entries(figures)) {
+          const box = page.locator(`[data-balance-row="${row}"] input`).first()
+          await box.fill(figure)
+          await box.blur()
+        }
+        await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+      }
+      const history = async () => {
+        await go(BALANCE_PAGE)
+        await page.getByRole('tab', { name: copy.balanceSheetTabHistory, exact: true }).click()
+        await expect(page.locator('[data-balance-tab="history"]')).toBeAttached()
+        await settleLayout(page)
+      }
+      const rows = () => page.locator('[data-history-row]').evaluateAll((els) => els.map((el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim()))
+
+      await pinDay(page, epochDay(3, 10))
+      await enterBalance(page, 'buckets', size.phone)
+      await enter(epochDay(3, 10), { 0: '400000', 1: '300000', 2: '100000' })
+      await history()
+      await expect(page.locator('[data-history-only]')).toHaveText(slots.balanceHistoryOnly('March 10, 2026', '$800,000'))
+      await expect(page.locator(HISTORY_CHART)).toHaveCount(0)
+
+      await enter(epochDay(6, 20), { 0: '450000' })
+      await enter(epochDay(8, 5), { 1: '390000' })
+      await page.locator('[data-profile-card="account-2"]').click()
+      const drawer = page.getByRole('dialog')
+      await drawer.getByRole('button', { name: copy.profileDrawerDelete, exact: true }).click()
+      await drawer.getByRole('button', { name: copy.profileDrawerDeleteConfirm, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await history()
+      await expect(page.locator(`${HISTORY_CHART} .highcharts-series-group`), `${who}: the line never drew`).toBeAttached({ timeout: 60_000 })
+      await page.waitForTimeout(300)
+      await settleLayout(page)
+      // By hand: 800,000; 850,000; then 450,000 + 390,000, the third account's 100,000 gone.
+      const shown = await rows()
+      expect(shown.map((r) => r.match(/[\u2212+]?\$[\d,]+/g)?.filter((f) => f !== '$100,000')), `${who}: the table`).toEqual([['$840,000', '\u2212$10,000'], ['$850,000', '+$50,000'], ['$800,000']])
+      expect(shown[0], `${who}: the deleted account named on its row`).toContain('which held $100,000')
+      expect(hcTextFailures(await hcAudit(page, HISTORY_CHART, '[data-history-chart]'), await hcFloorPx(page), { texts: ['Mar 2026', 'Aug 2026', '$840,000'], counts: { 'data-label': 1 } }), `${who}: the chart’s text`).toEqual([])
+      expect(hcMarkFailures(await hcMarks(page, HISTORY_CHART, '[data-history-chart]')), `${who}: the chart’s marks`).toEqual([])
+      await assertChartTextApart(page, HISTORY_CHART, who)
+      expect(await page.locator('[data-history-table]').evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth), `${who}: the table inside its panel`).toBe(true)
+      await noSidewaysScroll(page, who)
+      await assertNoNetWorth(page, who)
+      // History's own Delete: the account's past leaves the earlier totals, and no answer is worked out again.
+      await page.locator('[data-history-deleted] button').click()
+      await page.getByRole('button', { name: copy.planListDeleteGo, exact: true }).click()
+      await expect(page.locator('[data-history-deleted]')).toHaveCount(0)
+      expect((await rows()).map((r) => r.match(/\$[\d,]+/)?.[0]), `${who}: without it`).toEqual(['$840,000', '$750,000', '$700,000'])
     })
   })
 }

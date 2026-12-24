@@ -126,6 +126,8 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   longTermCareByPerson: { kind: 'profile', why: 'What a long-term care need would cost each of them, and for how many years: Profile → Goals.' },
   mixPath: { kind: 'profile', why: 'The mix the savings move to, and by which year: Profile → Goals.' },
+  planNotes: { kind: 'profile', why: 'His notes on the plan, which no run reads: Profile → Notes.' },
+  deletedAccounts: { kind: 'internal', why: 'Kept at a delete for Balance Sheet’s History, where each has its Delete; no run reads it.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

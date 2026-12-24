@@ -9,7 +9,7 @@ import { formatDeltaDollar } from '../../money'
 import { lastingPer100 } from '../../runOutShare'
 import type { TableMeta } from '../../workbench/tableRun'
 import { agePairs, type AgePairs, type Ages, type AgesResult, type AgesShown } from './agesSearch'
-import { claimPeople, runNotes, snapToGrain } from './socialSecurityView'
+import { claimPeople, runNotes, snapToGrain, stopLine } from './socialSecurityView'
 import type { AgesSearchState } from './useAgesSearch'
 
 export interface AgesTable {
@@ -34,7 +34,8 @@ export type AgesView =
       /** About the plan's own run, as the page's other tabs say it. */
       readonly planNotes: readonly string[]
       /** The same notes for his window, where the answer is one frame: what B9 did not try, what the count leaves out and what
-       *  a cell or the odds on Summary can't be read without stay in sight, and the rest is the closed row's paragraphs. Every note above is in one of the two. */
+       *  a figure can't be read without stay in sight, and the rest is the closed row's paragraphs. Every note above is in one
+       *  of the two. */
       readonly wide: { readonly inSight: readonly string[]; readonly counted: readonly (readonly string[])[] }
       /** The pair to try, or null where the plan's own ages stand. */
       readonly found: Ages | null
@@ -117,16 +118,26 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
     return slots.claimsSearchLeftOut(l.pairs, lower.mid, lower.you, higher.mid, higher.you, l.reason)
   })
   const tried = slots.claimsSearchTried(r.tried, ranges, inPairs)
-  const counted = [slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US')), ...(r.working ? [] : [copy.claimsSearchFewerBars])]
-  const reading = [...(input.meta.track === 'floor' ? [copy.claimsSearchFullSpending] : []), ...(shown.some(({ s }) => s.lifetime === null) ? [copy.claimsSearchNoTotalNote] : [])]
-  const rest = [...(r.plan.alone.length > 0 ? [copy.claimsSearchAloneNote] : []), copy.claimsSearchRestStays]
+  const twoSets = slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US'))
+  const counted = [twoSets, ...(r.working ? [] : [copy.claimsSearchFewerBars])]
+  // The first column is the pair the words beside the table speak of: where another prints more futures, the note on the two counts says why.
+  const per100 = shown.map(({ s }) => lastingPer100(r.paths - s.lasting, r.paths))
+  const disagrees = per100.some((n) => n > per100[0]!)
+  const reading = [
+    ...(input.meta.track === 'floor' ? [copy.claimsSearchFullSpending] : []),
+    ...(shown.some(({ s }) => s.lifetime === null) ? [copy.claimsSearchNoTotalNote] : []),
+    ...(r.plan.alone.length > 0 ? [copy.claimsSearchAloneNote] : []),
+  ]
   const state = input.stateClause !== null ? [input.stateClause] : []
   const rule = input.ruleClause !== null ? [input.ruleClause] : []
   // The floor track's own note is about the year figures' essentials pass, which this table's counts don't use.
   const runs = runNotes({ ...input.meta, track: 'full' }, input.planClockYears, people)
+  // Every count is for one stop year: in sight where that year is not the plan's own date.
+  const stop = stopLine(input.meta)
+  const stopShown = stop !== null && !stop.isDate ? [stop.line] : []
   const wide = {
-    inSight: [...reading, ...leftOut, ...state, ...(input.ruleAlone !== null ? [input.ruleAlone] : [])],
-    counted: [[tried, ...counted, ...rest], [...runs, ...rule]],
+    inSight: [...(disagrees ? [twoSets] : []), ...reading, ...leftOut, ...stopShown, ...state, ...(input.ruleAlone !== null ? [input.ruleAlone] : [])],
+    counted: [[tried, ...counted.filter((l) => !(disagrees && l === twoSets)), copy.claimsSearchRestStays], [...runs.filter((l) => !stopShown.includes(l)), ...rule]],
   }
-  return { kind: 'result', hero: r.found === null ? copy.claimsSearchHeroStands : agesWords(r.found.ages), lines, table, notes: [tried, ...leftOut, ...counted, ...reading, ...rest], planNotes: [...runs, ...state, ...rule], wide, found: r.found?.ages ?? null }
+  return { kind: 'result', hero: r.found === null ? copy.claimsSearchHeroStands : agesWords(r.found.ages), lines, table, notes: [tried, ...leftOut, ...counted, ...reading, copy.claimsSearchRestStays], planNotes: [...runs, ...state, ...rule], wide, found: r.found?.ages ?? null }
 }

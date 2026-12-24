@@ -77,11 +77,45 @@ describe('the Every age tab', () => {
 
   it('at his window: what it left out and what the figures need stay in sight, the rest is in the row, and no sentence is lost between them', () => {
     const v = resultOf({ leftOut: [{ reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }], mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
-    expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
+    expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, copy.claimsSearchAloneNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
     const counted = v.wide.counted.flat()
     expect([...v.wide.inSight.filter((s) => s !== 'RULE'), ...counted].sort()).toEqual([...v.notes, ...v.planNotes].sort())
-    expect(counted).toEqual(expect.arrayContaining([copy.claimsSearchAloneNote, slots.claimsAsOfBuild(2026), 'RULE and why']))
-    expect(resultOf({}).wide.inSight).toEqual([])
+    expect(counted).toEqual(expect.arrayContaining([slots.claimsAsOfBuild(2026), 'RULE and why']))
+    expect(resultOf({}).wide.inSight).toEqual([copy.claimsSearchAloneNote])
+  })
+
+  /** Every note the phone prints is in one of the two at his window, once. */
+  const split = (v: ReturnType<typeof resultOf>) => {
+    const [inSight, inRow] = [v.wide.inSight, v.wide.counted.flat()]
+    expect([...inSight, ...inRow].sort()).toEqual([...v.notes, ...v.planNotes].sort())
+    return { inSight, inRow }
+  }
+
+  it('at his window: the stop year is in sight where it is not the plan’s own date, and in the row where it is', () => {
+    const stops = (more: object) => split(resultOf({ working: true }, { meta: { ...META, stopYear: 2031, ...more } as TableMeta }))
+    const noDate = 'B9 found no date for your plan through 2031. So in all these figures, you stop working in 2031, the last year B9 tries.'
+    const styled = 'In all these figures, you stop working in 2031, the date without your Guardrails.'
+    for (const [line, more] of [[noDate, { route: 'no-date' }], [styled, { route: 'dated', enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } }]] as const) {
+      const { inSight, inRow } = stops(more)
+      expect(inSight).toContain(line)
+      expect(inRow).not.toContain(line)
+    }
+    const own = 'In all these figures, you stop working in 2031, which is your date.'
+    const dated = stops({ route: 'dated' })
+    expect(dated.inRow).toContain(own)
+    expect(dated.inSight).not.toContain(own)
+  })
+
+  it('at his window: the note on the two counts is in sight where another column prints more futures than the first', () => {
+    const twoSets = slots.claimsSearchTwoSets('16,000')
+    const beside = (r: Partial<AgesResult>) => split(resultOf({ mostPaidIs: 'other', ...r }))
+    // Found: 14,579 of 16,000, about 91 of 100. The most paid: 93, then 91 again.
+    expect(beside({ mostPaid: { ...RESULT.found!, lasting: 14_900 } }).inSight[0]).toBe(twoSets)
+    const alike = beside({ mostPaid: { ...RESULT.found!, lasting: 14_600 } })
+    expect(alike.inRow).toContain(twoSets)
+    expect(alike.inSight).not.toContain(twoSets)
+    // The plan's ages stand, at about 85 of 100, beside a pair that pays more and prints more.
+    expect(beside({ found: null, mostPaid: RESULT.found }).inSight[0]).toBe(twoSets)
   })
 
   it('before the press, running, stopped short, and a plan it can’t search', () => {

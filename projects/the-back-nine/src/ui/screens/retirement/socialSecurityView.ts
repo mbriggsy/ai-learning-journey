@@ -350,14 +350,22 @@ export function blankMonthLine(people: readonly ClaimPerson[]): string[] {
   return blank.length === 0 ? [] : [slots.birthMonthBlank(birthMonthsOf(blank))]
 }
 
+/** The sentence that says which year the page's runs stop work in, and whether that year is the plan's own date. */
+export function stopLine(meta: TableMeta): { readonly line: string; readonly isDate: boolean } | null {
+  const at = stopTimesOf(meta)
+  if (meta.route === 'spine' || at === undefined) return null
+  // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
+  // own date elsewhere.
+  const stop = enteredStopWords(meta.enteredStop)
+  if (stop !== null) return { line: slots.enteredStop('claims', at, stop), isDate: false }
+  return meta.route === 'no-date' ? { line: slots.claimsWorkStopsNoDate(at), isDate: false } : { line: slots.claimsWorkStops(at), isDate: true }
+}
+
 export function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[]): string[] {
   const out = [lifespansLine(meta.people, false), ...blankMonthLine(people)]
-  const at = stopTimesOf(meta)
-  if (meta.route !== 'spine' && at !== undefined) {
-    // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
-    // own date elsewhere.
-    const stop = enteredStopWords(meta.enteredStop)
-    out.push(stop !== null ? slots.enteredStop('claims', at, stop) : meta.route === 'no-date' ? slots.claimsWorkStopsNoDate(at) : slots.claimsWorkStops(at))
+  const stop = stopLine(meta)
+  if (stop !== null) {
+    out.push(stop.line)
     // Pay can hold a benefit back only where some year here still has someone working: a plan can stop in its first.
     if ((firstRetiredYear(meta) ?? 0) > meta.startCalendarYear) out.push(copy.claimsWhileWorking)
   }

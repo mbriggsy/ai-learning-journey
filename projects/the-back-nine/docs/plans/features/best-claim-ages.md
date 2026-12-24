@@ -45,7 +45,8 @@ The ranking counts full spending on every plan (D1 never ranks on the essentials
 differ a little; the page says so.
 
 **The page is one frame at his window.** What was left out, what the count leaves out, and any sentence a figure can't be read without stay in sight under the table; the rest is
-in one closed row, "How B9 counted these ages". `agesView.test.ts` checks that no sentence is lost between the two. The phone prints every note in one list.
+in one closed row, "How B9 compared these ages". The note under "on their own, each year" is always in sight, the year work stops where it is not the plan's own date, and the note on the two
+counts where another column prints more futures than the first. `agesView.test.ts` checks that no sentence is lost between the two. The phone prints every note in one list.
 
 ## The lane
 

@@ -4975,22 +4975,24 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await expect(notes).toContainText('has already started')
     await expect(notes).toContainText('found no date')
   }
-  const bothTabs = async (page: Page, who: string): Promise<void> => {
+  const everyTab = async (page: Page, who: string): Promise<void> => {
     await settleLayout(page)
     await assertClaimsFrame(page, `${who} Comparison`)
     await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
     await claimsChartDrawn(page, 'claims-summary')
     await expect(page.locator('[data-claims-odds-line]')).toBeVisible()
     await assertClaimsFrame(page, `${who} Summary`)
+    await searchEveryAge(page)
+    await assertAgesFrame(page, who)
   }
   test('one still working, one whose Social Security has started, no date found: each tab one frame to the handle', async ({ page }) => {
-    test.setTimeout(COLD_DATE_FINAL_MS + 600_000)
+    test.setTimeout(COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 600_000)
     await gotoSeedFinal(page, 'date')
     await startedCouple(page, '300000')
-    await bothTabs(page, 'a started couple')
+    await everyTab(page, 'a started couple')
   })
   test('the same couple on a plan opened a year later: each tab one frame to the handle', async ({ page }) => {
-    test.setTimeout(2 * COLD_DATE_FINAL_MS + 600_000)
+    test.setTimeout(2 * COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 600_000)
     // No balance is entered alone in a later year, so this is the seed whose savings are already too low for a date.
     await pinDay(page, Date.UTC(2027, 0, 15) / 86_400_000)
     await page.goto('/?vault=dateborder')
@@ -4998,7 +5000,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await page.getByRole('button', { name: slots.reentryAffirmNewYear(2026), exact: true }).click({ timeout: 30_000 })
     await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
     await startedCouple(page)
-    await bothTabs(page, 'a started couple, a year later')
+    await everyTab(page, 'a started couple, a year later')
   })
 
   test('?seed=healthss (both already claiming): no tabs and no handle; the no-choice-left line, each one’s benefit and the lifetime total, in frame', async ({ page }) => {

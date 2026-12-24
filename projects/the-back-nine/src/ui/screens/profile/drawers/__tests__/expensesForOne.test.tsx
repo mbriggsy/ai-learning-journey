@@ -66,7 +66,7 @@ describe.each([
     // = 32,400, at 75% is 24,300. Together 57,500, where the couple's was 65,600.
     const d = mark(budget, late)
     const v = open(d, { kind: 'living' }, 0.05)
-    expect(v.text('[data-profile-drawer-note]')).toBe(`This card was typed for two people. B9 uses about $57,500 a year for one.${copy.passedSaveLines}`)
+    expect(v.text('[data-profile-drawer-note]')).toBe(`You entered this card for two people. For one, B9 uses about $57,500 a year.${copy.passedSaveLines}`)
     expect(v.text('[data-budget-readout]')).toContain('Until you save, B9 uses about $57,500 a year.')
     expect(v.dialog.textContent).not.toContain('65,600')
     expect(v.q.queryByText(copy.profileLivingSurvivorHeading)).toBeNull()
@@ -96,7 +96,7 @@ describe.each([
   it('one figure: what he types is one person’s, and the couple’s medical hint is not offered', () => {
     const v = open(mark({ ...retired, health: {} }, late), { kind: 'living' })
     // 78,000 × 75% = 58,500.
-    expect(v.text('[data-profile-drawer-note]')).toContain('about $58,500 a year for one.')
+    expect(v.text('[data-profile-drawer-note]')).toContain('For one, B9 uses about $58,500 a year.')
     expect(v.q.queryByText(/for a couple/)).toBeNull()
     expect(v.q.getByText(slots.oopHintOne('3,400'))).toBeInTheDocument()
     expect(forTwoIn(v.dialog.textContent)).toBeNull()
@@ -119,7 +119,7 @@ describe.each([
   it('Expenses while you work: the picture counts the box, a Save keeps the box, and Undo the couple’s yes', () => {
     const d = priced(dip, late)
     const v = open(d, { kind: 'working-cost' })
-    expect(v.text('[data-profile-drawer-note]')).toContain('B9 uses about $32,000 a year for one.')
+    expect(v.text('[data-profile-drawer-note]')).toContain('For one, B9 uses about $32,000 a year.')
     expect(row(v.dialog, copy.workingLedgerCost)).toBe('−$36,000')
     expect(row(v.dialog, bottomLabel(36_000))).toBe(bottom(36_000))
     expect(v.q.getByText(copy.workingPictureOnSaveOne)).toBeInTheDocument()

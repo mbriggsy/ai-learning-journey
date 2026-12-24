@@ -61,7 +61,7 @@ const TWO = /\b(both|each|one|either|neither|first|second|last|other|two) of you
 
 /** What {@link TWO} finds in a page's words, past the share's own sentences, which compare one person with two. */
 const foundIn = (words: readonly string[]): string =>
-  words.flatMap((w) => TWO.exec(w.replace(/75% of what a couple does|share of spending for two|card typed for two/g, ''))?.[0] ?? []).join(' | ')
+  words.flatMap((w) => TWO.exec(w.replace(/75% of what a couple does|share of spending for two|card you entered for two/g, ''))?.[0] ?? []).join(' | ')
 const settingsWords = (d: ScenarioDraft): readonly string[] =>
   SETTINGS_TABS.flatMap((t) => settingsRows(d, false, planClockAnchor(2026, 2026), d)[t]).map((r) => [r.name, ...r.values, ...r.lines.map(lineText), r.door?.label ?? ''].join(' '))
 
@@ -121,7 +121,7 @@ describe.each([0, 1] as const)('a plan for the one left, person %i passed', (lat
     if (page.kind !== 'charts') throw new Error(page.words)
     expect(page.people).toBeUndefined()
     expect(JSON.stringify(page)).not.toMatch(TWO)
-    expect(page.footnotes.join(' ')).toContain('After a passing, Social Security can use a newer year’s income if you ask.')
+    expect(page.footnotes.join(' ')).toContain('After a passing, you can ask Social Security to use a newer year’s income.')
     // A care cost of their own is said as theirs, with nobody else to name.
     const care = marked(late, LEFT, LATE, {}, { longTermCareByPerson: [0, 1].map((i) => (i === late ? { kind: 'none' } : { kind: 'home-aide', years: 3, yearlyToday: 60_000 })) as unknown as NonNullable<ScenarioDraft['longTermCareByPerson']> })
     const said = healthCareView({ answer: { kind: 'headline', draft: planForOne(care), readout, taxAware: undefined, depletionYears: [] }, steady: loading, todayEpochDay: 20_812, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages', estimate: [], conversionCounter: { kind: 'none' } } as unknown as Parameters<typeof healthCareView>[0])
@@ -173,7 +173,7 @@ describe.each([0, 1] as const)('a plan for the one left, person %i passed', (lat
       return { kind: 'ready', rows: res.distribution.ledgerRows ?? [], after: null, meta: run.meta, updating: false, answerKey: 'k' }
     }
     const plan = rowsOf(marked(late, LEFT, LATE, { year: 2026 }))
-    const note = 'Sam passed in 2026, so the law lets you file jointly for that year. B9 doesn’t hold what Sam was paid in it, so it uses one person’s rates. Your real tax can differ.'
+    const note = 'Sam passed in 2026, so the law lets you file jointly for that year. B9 doesn’t know what Sam was paid that year, so it uses one person’s rates. Your real tax can differ.'
     const estimate = (year: number) => {
       const v = taxEstimateView({ chart: 'rate', year, plan, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false })
       if (v.kind !== 'chart') throw new Error(v.words)

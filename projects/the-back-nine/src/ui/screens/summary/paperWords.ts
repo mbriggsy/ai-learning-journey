@@ -25,7 +25,7 @@ const POINTS: readonly RegExp[] = [
   // A column this page does not draw.
   /^“Income tax” includes the tax on it\.$/,
   /^This card has one question for you\.$/,
-  // A card still typed for two, on a plan for the one left: what its Save does, and what to type.
+  // A card still entered for two, on a plan for the one left: what its Save does, and what to type.
   /^When you save this card, /,
   /^Enter (the part that was yours|what you give now)\.$/,
   /^Choose the cover you have now\.$/,
@@ -40,7 +40,7 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/ until you add (.+?), under Profile → Family\./g, ' until you add $1.'],
   [/ counts only as a purchase under Profile → Goals\./g, ' counts only as a purchase you add.'],
   [/To add them, enter your premiums on their own under “Expenses while you work”\./g, 'It counts them only if you enter your premiums on their own.'],
-  [/^This card was typed for two people\.|(?<= )This card was typed for two people\./g, 'This was typed for two people.'],
+  [/^You entered this card for two people\.|(?<= )You entered this card for two people\./g, 'You entered this for two people.'],
   [/Health Care lists (?:more that|what else) B9 leaves out\./g, 'B9 leaves out other costs too.'],
   [/, so the Summary also shows it under Deposits\./g, '.'],
   [/ is B9’s starting figure, and you can change it in Retirement expenses\./g, ' is B9’s starting figure.'],

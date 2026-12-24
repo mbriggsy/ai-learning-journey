@@ -344,7 +344,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               items={
                 ofB9
                   ? [copy.healthQuoteBenchmark, slots.healthPriceChange(draft.startCalendarYear)]
-                  : [quoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, slots.healthQuoteKff(draft.startCalendarYear)]
+                  : [quoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, (one ? slots.healthQuoteKffOne : slots.healthQuoteKff)(draft.startCalendarYear)]
               }
             />
           </div>

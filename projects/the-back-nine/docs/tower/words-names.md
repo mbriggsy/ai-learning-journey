@@ -419,6 +419,8 @@ All from the entry drawer's `spendStyle*` keys.
   alone. A price or a quote for one of two people names that person: "That is for Sam". Never "the one of you under 65", since both can be.
 - **53. The reasons a saved answer moved (`ready/lane-spousal-b22-1`):** each is a phrase after "B9 changed how it works out". The plain "your…" phrases come first, and "the cost of your marketplace cover" after them, or the next one reads as a cost too. The order is
   `PRICING_FAMILY_ORDER`. "Yet" is only for something B9 will learn to do. Where his own entry stops B9, the sentence says which entry to change, and to what.
+- **54. Premiums that leave pay before tax (`ready/lane-pretax-b22-1`):** "health premiums taken from pay before tax"; "your pre-tax health premiums" once they are named. "Section 125" only as what a pay stub can show. A note on an income that counts the whole pay says
+  "your whole pay", never one part of it. B9 never tells him what a box of his already holds: it says what that box must hold.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

@@ -410,6 +410,8 @@ All from the entry drawer's `spendStyle*` keys.
   a sentence after their lines never says "those years". On Medicare both of them match "for the months you both have Medicare", not "when".
 - **48. What Guardrails' starting share leaves out (`ready/lane-share-sale-b22-1`):** "one-time costs" is the short name for the bills a home sale brings, a loan paid off early and purchases that don’t come every year. With the cause known, name it. B9 leaves them out;
   never tell him to "count" or work out a share. On a plan already retired the year is "your plan’s first year", never "this year", since it can be opened later.
+- **49. Net worth over time (`wt-lane-networth-3`):** "net worth" is what you own less what you owe, on Cash Flows → Net worth and Balance Sheet only. History and the invested total never use it. A new sentence sends him to "Profile → Net Worth", the whole way, since two
+  places now have the name. One market’s run-out is "In this future, the money ran out in 2041". A sale is named in “ ”: "the home in “Selling the house”".
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

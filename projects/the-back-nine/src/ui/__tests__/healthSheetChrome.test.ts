@@ -210,7 +210,7 @@ describe('composeHealthSheet', () => {
     // change to either side's window fails HERE rather than shipping a calm sheet beside a
     // refusing recommendation.
     const acaRun = {
-      overlay: { enrolledPremium: 12_000 },
+      overlay: { enrolledPremium: [12_000] },
     } as unknown as Parameters<typeof evaluateAcaFreshnessClause>[0]
 
     for (const today of [FRESH, AT_WINDOW - 1, AT_WINDOW, AT_WINDOW + 1, OVERDUE + 400]) {

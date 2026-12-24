@@ -31,6 +31,7 @@
  */
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
+import { countedPia } from '@intake/benefitCut'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
@@ -126,7 +127,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
   // A committed final answer's draft is complete; a person missing a fact is never offered a choice.
   const facts = people.map((p) =>
     p.pia !== undefined && p.socialSecurityClaimAge !== undefined && p.birthYear !== undefined && p.currentAge !== undefined
-      ? { pia: p.pia, claim: p.socialSecurityClaimAge, birthYear: p.birthYear, age: p.currentAge }
+      ? { pia: countedPia(draft, p.pia), claim: p.socialSecurityClaimAge, birthYear: p.birthYear, age: p.currentAge }
       : null,
   )
   const known = facts.every((f) => f !== null)
@@ -216,7 +217,7 @@ export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
     const other = people[1 - p.index]
     if (!p.claimed) return slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you)
     if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you)
-    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack)
+    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack, draft.socialSecurityCutPct !== undefined)
   }
   const fixed = people.filter((p) => !p.chooser).map(fixedLine)
   return { kind: 'choices', people, strategies: kept, coincide, fixed }
@@ -629,9 +630,9 @@ export interface ClaimsSettledView {
  *  steady lifespans), which no spending rule moves, and the plan's "rule-invariant readers take no line" holds. The
  *  run-out year is a spending outcome: Guardrails with a typed starting share acts on a steady market
  *  (`spendingRule.ts`, the scale set from the typed rate and the test `x = m × steadySavings ÷ savings ÷ scale`). */
-export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null): ClaimsSettledView {
+export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null, cut = false): ClaimsSettledView {
   const each = people.map((p) =>
-    p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit), p.heldBack) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
+    p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit), p.heldBack, cut) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
   )
   const lines = [copy.claimsNoChoiceLeft, ...each]
   if (plan.kind !== 'ready') return { lines: [...lines, plan.kind === 'withheld' ? plan.words : plan.kind === 'error' ? copy.claimsRunsError : copy.claimsRunsWaiting], notes: [] }

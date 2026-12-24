@@ -226,6 +226,17 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(JSON.stringify(flat)).not.toContain('steps down')
   })
 
+  it('with a Social Security cut the step-down is followed by the line that says so; all of it cut, no benefit is said to end', () => {
+    const sr = RETIRED_RUN.survivorReading!
+    const line = stepDownLine(sr.incomeBeforeStepMonthlyReal, sr.incomeAfterStepMonthlyReal)
+    const notes = (pct: number) => {
+      const d = { ...RETIRED, socialSecurityCutPct: pct }
+      return reads(probabilityView(input(snap(d, headlineAnswer(d, RETIRED_RUN))))).sharedNotes
+    }
+    expect(notes(15)).toEqual([spendingBasisLine(sr.spendingBasis, null), line, slots.ssCutOn(15)])
+    expect(notes(100)).toEqual([spendingBasisLine(sr.spendingBasis, null), line.replace(' One Social Security benefit ends then.', ''), slots.ssCutOn(100)])
+  })
+
   it('a what-if that moves the step-down (a claim age): each half keeps its own, the basis they share said once', () => {
     const sr = RETIRED_RUN.survivorReading
     if (sr === undefined) throw new Error('[test] the retired seed is a couple: its run carries a survivor reading')

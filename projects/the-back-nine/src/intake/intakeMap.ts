@@ -75,6 +75,7 @@ import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingI
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
+import { countedPia } from './benefitCut'
 import { liveMixPath, mixPartIn, mixPathShare } from './mixPath'
 import { taxableYieldProfile, yieldChangeBetween } from './taxableYield'
 import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
@@ -796,7 +797,7 @@ function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
     retirementAge:
       p.workStatus === 'working' ? p.currentAge! + PLACEHOLDER_YEARS_AHEAD : p.retirementAge!,
     earnedIncomeReal: p.earnedIncomeReal!,
-    pia: p.pia!,
+    pia: countedPia(d, p.pia!),
     socialSecurityClaimAge: p.socialSecurityClaimAge!,
   }))
 }

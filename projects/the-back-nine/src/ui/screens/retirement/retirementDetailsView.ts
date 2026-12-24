@@ -387,7 +387,7 @@ function ruleView(
   return { ...menu, ...view, title, caption: futureCaption(input, [ran]) }
 }
 
-export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart }): RetirementDetailsView {
+export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart; readonly cutLine?: string | null }): RetirementDetailsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
   const charts = detailsMenu(declared)
   const chart = shownDetailsChart(input.chart, charts)
@@ -397,7 +397,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const sides = gate.sides
   const steady = input.future === 'steady'
   const title = charts.find((c) => c.id === chart)!.label
-  const tail = futureNotes(input, sides)
+  const tail = [...(input.cutLine != null ? [input.cutLine] : []), ...futureNotes(input, sides)]
   const captioned: Menu = { ...menu, caption: futureCaption(input, sides) }
 
   if (chart === 'rule:alternative' || chart === 'rule:compared') return ruleView(input, menu, sides, chart, title, gate.updating)

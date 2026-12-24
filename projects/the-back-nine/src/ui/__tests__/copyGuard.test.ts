@@ -710,6 +710,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
 
   const SLOT_RENDER: Record<keyof typeof slots, string> = {
     ssClaimYear: slots.ssClaimYear(2030),
+    ssCutValue: slots.ssCutValue(15),
+    ssCutOn: slots.ssCutOn(15),
     ssClaimWindow: slots.ssClaimWindow(62, 70),
     fraEcho: slots.fraEcho(803),
     incomeSurvivorNote: slots.incomeSurvivorNote('Your spouse', 'you', 0.5, true),
@@ -2709,10 +2711,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     claimsCoincideOne: slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at full retirement age', 67, 2),
     claimsCoincideMany: slots.claimsCoincideMany('Your plan’s own ages and starting at full retirement age', 'Alex at 67 and Sam at 67'),
     claimsPersonAt: slots.claimsPersonAt('Sam', 67),
-    claimsFixed: [slots.claimsFixed('Sam', false, 'Sam’s', '17,500'), slots.claimsFixed('Sam', false, 'Sam’s', '17,500', true)].join(' '),
+    claimsFixed: ([[false, false], [true, false], [false, true], [true, true]] as const).map((arms) => slots.claimsFixed('Sam', false, 'Sam’s', '17,500', ...arms)).join(' '),
     claimsFixedSpousalPending: slots.claimsFixedSpousalPending('Sam', false, 'Sam’s', 'you', true),
     claimsNoBenefit: slots.claimsNoBenefit('You', true),
-    claimsReceives: [slots.claimsReceives('Alex', false, '17,500'), slots.claimsReceives('Alex', false, '17,500', true)].join(' '),
+    claimsReceives: ([[false, false], [true, false], [false, true], [true, true]] as const).map((arms) => slots.claimsReceives('Alex', false, '17,500', ...arms)).join(' '),
     claimsLifetimeTotal: slots.claimsLifetimeTotal('1,050,000'),
     claimsInSteady: slots.claimsInSteady('Social Security each year'),
     claimsAgeAxis: slots.claimsAgeAxis('Alex’s'),
@@ -2793,6 +2795,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.stressBaseSs(['2,000', '2,000'], ['1,600', '1,600'], false, 20) +
       ' / ' +
       slots.stressBaseSs(['2,415', '1,900'], ['2,053', '1,615'], true, 15),
+    stressBaseSsOnCut:
+      slots.stressBaseSsOnCut(['2,240'], ['1,792'], false, 20, 20) +
+      ' / ' +
+      slots.stressBaseSsOnCut(['1,600', '1,600'], ['1,280', '1,280'], false, 20, 20) +
+      ' / ' +
+      slots.stressBaseSsOnCut(['2,053', '1,615'], ['1,745', '1,373'], true, 15, 15),
     stressMeanAbout: slots.stressMeanAbout('4', false) + ' / ' + slots.stressMeanAbout('0.9', true),
     stressBaseInflation: slots.stressBaseInflation('1', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
     stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),

@@ -27,10 +27,11 @@ export function spendingBasisLine(basis: SurvivorSpendingBasis | undefined, with
 
 /** The income step-down line (B26 of the U11 cold read: both ends, one hedge each), or null where the drop prints as "$0"
  *  (the survivor dying before the steady-state anchor) or its two ends print alike, read through the same formatter the
- *  line prints. */
-export function stepDownLine(reading: Pick<SurvivorReading, 'incomeStepDownMonthlyReal' | 'incomeBeforeStepMonthlyReal' | 'incomeAfterStepMonthlyReal'>, working = false): string | null {
+ *  line prints. `noBenefitEnds`: the line says nothing of a benefit ending, because pay may be what ends (someone still
+ *  works) or the plan counts no Social Security. */
+export function stepDownLine(reading: Pick<SurvivorReading, 'incomeStepDownMonthlyReal' | 'incomeBeforeStepMonthlyReal' | 'incomeAfterStepMonthlyReal'>, noBenefitEnds = false): string | null {
   if (formatPerMonth(reading.incomeStepDownMonthlyReal) === '0') return null
   const before = formatPerMonth(reading.incomeBeforeStepMonthlyReal)
   const after = formatPerMonth(reading.incomeAfterStepMonthlyReal)
-  return before === after ? null : slots.verdictSurvivorStepDown(before, after, working)
+  return before === after ? null : slots.verdictSurvivorStepDown(before, after, noBenefitEnds)
 }

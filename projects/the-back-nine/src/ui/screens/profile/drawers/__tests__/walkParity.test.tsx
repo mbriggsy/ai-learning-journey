@@ -82,7 +82,7 @@ describe('Income', () => {
 
   it('Social Security, the monthly figure and the age it starts: the Social Security step’s writes', () => {
     const { start, walked } = at('socialSecurity')
-    const drawer = buildSocialSecurity(start, 1, socialSecurityFormFrom(start, 1), { monthly: 2_150, claimAge: 68 })
+    const drawer = buildSocialSecurity(start, 1, socialSecurityFormFrom(start, 1), { monthly: 2_150, claimAge: 68, cut: undefined })
     expect(drawer.ok && drawer.draft).toEqual(walked)
   })
 

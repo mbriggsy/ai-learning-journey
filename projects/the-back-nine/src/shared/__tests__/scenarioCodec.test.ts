@@ -523,6 +523,8 @@ const WITH_V29: CurrentScenario = {
   health: { ...WITH_V28.health, marketplaceQuoteYear: 2025 },
   enteredAccounts: WITH_V28.enteredAccounts.map((a, i) => ({ ...a, balanceAsOf: ENTERED_DAY, ...(i === 0 ? { pastBalances: PAST_BALANCES } : {}) })),
 }
+/** Version 30: a Social Security cut in the plan. */
+const WITH_V30: CurrentScenario = { ...WITH_V29, socialSecurityCutPct: 15 }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -724,13 +726,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath', 'socialSecurityCutPct']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath', 'socialSecurityCutPct']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1117,12 +1119,39 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v29 bump's own literal (the yearly update). Under a reverted constant (28) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 29: a plan labeled with the literal 29 decodes as version 29 (the schema-v29 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  // The schema-v30 bump's own literal (a Social Security cut). Under a reverted constant (29) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 30: a plan labeled with the literal 30 decodes as version 30, a Social Security cut included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V30, 30))
+    expect(decoded.ok, 'a version-30 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(30)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V30)
+    for (const pct of [1, 100]) expect(decodeScenario(asVersion({ ...WITH_V30, socialSecurityCutPct: pct }, 30)).ok, String(pct)).toBe(true)
+    // No cut is written as absence, so a 0 is a writer's bug.
+    for (const bad of [0, -5, 101, 12.5, '15', null]) {
+      expect(refusalOf(mutated(WITH_V30, (o) => { o.socialSecurityCutPct = bad })), String(bad)).toContain('scenario.socialSecurityCutPct: expected')
+    }
+  })
+
+  it('a plan whose DISK label is 23 to 29 and that holds a Social Security cut is refused as a writer bug naming it; one without opens with none', () => {
+    for (const label of [23, 24, 25, 26, 27, 28, 29]) {
+      expect(decodeScenario(asVersion({ ...WITH_V23, socialSecurityCutPct: 15 }, label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `scenario.socialSecurityCutPct: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+    const opened = decodeScenario(asVersion(WITH_V29, 29))
+    expect(opened.ok && 'socialSecurityCutPct' in opened.scenario, 'the step writes no cut').toBe(false)
+  })
+
+  // The schema-v29 bump's own literal (the yearly update).
+  it('THE ABSOLUTE PIN AT 29: a plan labeled with the literal 29 opens in this build', () => {
     const decoded = decodeScenario(asVersion(WITH_V29, 29))
     expect(decoded.ok, 'a version-29 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(29)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 29 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V29)
   })
@@ -1824,7 +1853,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

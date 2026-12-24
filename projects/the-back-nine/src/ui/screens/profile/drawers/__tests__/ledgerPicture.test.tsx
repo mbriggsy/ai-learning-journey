@@ -168,6 +168,26 @@ describe('the money picture — year 0 (R16)', () => {
     expect(details).not.toContain(copy.workingLedgerHeldBackNote)
   })
 
+  it('a plan with a Social Security cut says so inside the row, so the smaller figure is never read as the check paid today', () => {
+    const paid = year0({ comingIn: { pay: amt(60_000), socialSecurity: amt(12_000), otherIncome: amt(0) } })
+    renderPicture({ year0: paid, laterYears: [] }, draft({ socialSecurityCutPct: 15 }))
+    expect(screen.getByText(slots.ssCutOn(15))).toBeInTheDocument()
+    cleanup()
+    renderPicture({ year0: paid, laterYears: [] })
+    expect(screen.queryByText(slots.ssCutOn(15))).toBeNull()
+  })
+
+  it('a 100% cut on a benefit that has started keeps the row at $0 with the cut under it; nobody started, no row', () => {
+    const d = draft({ socialSecurityCutPct: 100 })
+    const at = (claim: number) => ({ ...d, people: [d.people[0], { ...d.people[1], currentAge: 66, socialSecurityClaimAge: claim }] }) as ScenarioDraft
+    renderPicture({ year0: year0(), laterYears: [] }, at(66))
+    expect(screen.getByText(slots.ssCutOn(100))).toBeInTheDocument()
+    cleanup()
+    const waits = at(70)
+    renderPicture({ year0: year0(), laterYears: [] }, { ...waits, people: [{ ...waits.people[0], socialSecurityClaimAge: 70 }, waits.people[1]] })
+    expect(screen.queryByText(slots.ssCutOn(100))).toBeNull()
+  })
+
   it('a benefit held back IN FULL still shows its row ($0 paid) with the held-back words', () => {
     renderPicture({ year0: year0({ socialSecurityHeldBack: amt(15_120) }), laterYears: [] })
     expect(valueOf(copy.workingLedgerSocialSecurity)).toBe('$0')

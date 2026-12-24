@@ -55,10 +55,11 @@ function rowStrings(): readonly string[] {
 const BANNED = HAWK_BAN
 
 describe('the working-year tax disclosure row (R13 — the working-year tax floor, 2026-10-20)', () => {
-  it('CENSUS — six methodology rows, in order, each on its own seat, and the R7 seat walk demands the new one', () => {
+  it('CENSUS — seven methodology rows, in order, each on its own seat, and the R7 seat walk demands the new one', () => {
     expect(METHODOLOGY_DISCLOSURES.map((m) => m.id)).toEqual([
       'market',
       'longevity',
+      'social-security-cut',
       'survivor-ss',
       'outlive-order',
       'conversion-tax',

@@ -51,6 +51,8 @@ export interface Form1040Input {
   readonly plan: RunRows
   readonly stateClause: string | null
   readonly ruleClause?: string | null
+  /** The household's own Social Security cut (`cutLineOf`), which line 6a's figure counts; null or absent with none. */
+  readonly cutLine?: string | null
 }
 
 const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x), 0)
@@ -162,6 +164,7 @@ export function form1040View(input: Form1040Input): Form1040View {
     heading: scrubber.years[scrubber.index]!.text,
     sections: formSections(row, plan.meta.statePriced),
     notes: [
+      ...(input.cutLine != null ? [input.cutLine] : []),
       ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
       ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []),
       ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading), // line 23 says the early draw's

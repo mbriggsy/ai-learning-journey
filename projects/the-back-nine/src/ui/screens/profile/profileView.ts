@@ -424,6 +424,8 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
         { label: copy.profileRowStarts, value: claimYear === undefined || p.socialSecurityClaimAge === undefined ? copy.profileNotAnswered : slots.profileStartsAt(p.socialSecurityClaimAge, claimYear) },
         // Worked out from the start age, and no box asks it: drawn only when it has started, never "Not answered yet".
         ...(started ? [{ label: copy.profileRowClaiming, value: copy.profileYes }] : []),
+        // The figure above stays as entered; the household's own cut to both people's benefits is its own row, only while on.
+        ...(d.socialSecurityCutPct !== undefined ? [{ label: copy.ssCutRow, value: slots.ssCutValue(d.socialSecurityCutPct) }] : []),
       ],
       target: { kind: 'social-security', index: i },
     })

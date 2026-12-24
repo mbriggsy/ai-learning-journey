@@ -401,7 +401,16 @@ export function settingsRows(
   ]
 
   // ── Other assumptions: the non-parameter methodology, disclosed (council supersession #1) ──
-  const other: SettingsRow[] = [disclosureRow(d, 'longevity'), disclosureRow(d, 'survivor-ss'), disclosureRow(d, 'outlive-order')]
+  const other: SettingsRow[] = [
+    disclosureRow(d, 'longevity'),
+    // The household's own cut, or that none is entered: one editor, the Social Security drawer (either person's holds the box).
+    {
+      ...disclosureRow(d, 'social-security-cut', [d.socialSecurityCutPct === undefined ? copy.ssCutNone : slots.ssCutValue(d.socialSecurityCutPct)]),
+      ...door(true, { kind: 'drawer', target: { kind: 'social-security', index: 0 }, label: copy.settingsSsCutDoor } as const),
+    },
+    disclosureRow(d, 'survivor-ss'),
+    disclosureRow(d, 'outlive-order'),
+  ]
 
   return { methodology, returns, tax, health, other }
 }

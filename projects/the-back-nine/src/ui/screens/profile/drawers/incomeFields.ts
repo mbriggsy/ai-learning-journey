@@ -51,19 +51,28 @@ export interface SocialSecurityForm {
   readonly monthly: number | undefined
   /** The age it starts, 62 to 70 (the stored `socialSecurityClaimAge`). */
   readonly claimAge: number | undefined
+  /** How much less Social Security pays, a whole percent (the stored `socialSecurityCutPct`): one figure for both people,
+   *  in either one's drawer. Blank, or a typed 0, is no cut. */
+  readonly cut: number | undefined
 }
-export type SocialSecurityField = 'monthly' | 'claimAge'
+export type SocialSecurityField = 'monthly' | 'claimAge' | 'cut'
 
 export function socialSecurityFormFrom(d: ScenarioDraft, i: 0 | 1): SocialSecurityForm {
   const p = d.people[i]
   return {
     monthly: p.pia === undefined ? undefined : p.pia / 12,
     claimAge: p.socialSecurityClaimAge,
+    cut: d.socialSecurityCutPct,
   }
 }
 
 export function buildSocialSecurity(d: ScenarioDraft, i: 0 | 1, seed: SocialSecurityForm, form: SocialSecurityForm): Built<SocialSecurityField> {
+  if (form.cut !== undefined && (!Number.isInteger(form.cut) || form.cut < 0 || form.cut > 100)) return { ok: false, fields: { cut: copy.errSsCutRange } }
   let next = d
+  if (form.cut !== seed.cut) {
+    const { socialSecurityCutPct: _was, ...rest } = next
+    next = form.cut === undefined || form.cut === 0 ? rest : { ...rest, socialSecurityCutPct: form.cut }
+  }
   if (form.monthly !== seed.monthly) next = withPerson(next, i, { pia: form.monthly === undefined ? undefined : form.monthly * 12 })
   if (form.claimAge !== seed.claimAge) next = withPerson(next, i, { socialSecurityClaimAge: form.claimAge })
   return { ok: true, draft: next }

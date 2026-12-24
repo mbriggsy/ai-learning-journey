@@ -185,6 +185,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
               </div>
             ) : null}
             {ring.stateClause !== null ? <p className="text-label text-stone-600">{ring.stateClause}</p> : null}
+            {ring.cutClause !== null ? (
+              <p className="text-label text-stone-600" data-ss-cut="">
+                {ring.cutClause}
+              </p>
+            ) : null}
             {ring.ruleClause !== null ? (
               <p className="text-label text-stone-600" data-rule-scope="">
                 {ring.ruleClause}

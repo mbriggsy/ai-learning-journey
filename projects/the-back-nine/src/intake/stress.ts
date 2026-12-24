@@ -5,7 +5,7 @@
  * store, no write path; a writer never touches the draft it is handed.
  *
  * ONE WRITER PER STRESS, each editing only its own input (the unit's test compares the copy field by field):
- *  - SOCIAL SECURITY pays X% less than the statements say, from the start: every person's statement figure (`pia`, the
+ *  - SOCIAL SECURITY pays X% less than the plan counts (the statements, less the plan's own cut, `benefitCut.ts`), from the start: every person's statement figure (`pia`, the
  *    benefit at full retirement age) scaled. The trace (RC11, 2026-11-25): `pia` is the ONLY entered input to a benefit.
  *    The engine derives every benefit from it (`socialSecurityBenefit.ts`): the own benefit (claim-age factor on `pia`),
  *    the spousal excess (0.5 of the higher `pia` less the lower), the survivor benefit (§202 off the deceased's `pia`)
@@ -110,6 +110,7 @@ import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
+import { countedPia, cutBenefit } from './benefitCut'
 import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
@@ -187,9 +188,12 @@ export interface StressBases {
   readonly stockMean: number
   readonly bondMean: number
   readonly inflation: number
-  /** Each statement figure the Social Security writer scales, AS STORED: a year's benefit at full retirement age (the
-   *  intake asks the monthly figure and stores it times 12), those above $0, in the plan's order. */
+  /** Each figure the Social Security writer scales, as the plan counts it (`countedPia`: the statement's, less the plan's
+   *  own cut): a year's benefit at full retirement age (the intake asks the monthly figure and stores it times 12), those
+   *  above $0, in the plan's order. */
   readonly statementFigures: readonly number[]
+  /** The plan's own Social Security cut, where it has one: the figures above are then no longer the ones entered. */
+  readonly planCutPct?: number
   /** The out-of-pocket figure the medical writer raises, where the plan has one. */
   readonly outOfPocket: number | undefined
   /** The medical rise also lands on a working year's figure: the RUN carries W (the built params', never the draft's: an
@@ -261,7 +265,9 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   stockMean: params.market.stock.mean,
   bondMean: params.market.bond.mean,
   inflation: params.market.inflation.mean,
-  statementFigures: draft.people.flatMap((p) => (p.pia !== undefined && p.pia > 0 ? [p.pia] : [])),
+  // As the plan counts them: a stress on a plan with a cut of its own is a cut on top of a cut.
+  statementFigures: draft.people.map((p) => countedPia(draft, p.pia ?? 0)).filter((pia) => pia > 0),
+  ...(draft.socialSecurityCutPct !== undefined ? { planCutPct: draft.socialSecurityCutPct } : {}),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
   raisesWorkingYear: params.overlay?.accumulation?.workingYearCostReal !== undefined,
   ...(stopYearSavings !== undefined ? { stopYearSavings } : {}),
@@ -362,8 +368,6 @@ const cents = (x: number): number => Math.round(x * 100) / 100
 
 /** Each size's arithmetic, one home: the writers below run it, and the tray's line under each row prints it
  *  (`stressView.ts`' `sizeBase`), so the words can never name a figure the run did not use. */
-/** A statement figure with Social Security paying `size`% less. */
-export const cutBenefit = (pia: number, size: number): number => cents(pia * ((100 - size) / 100))
 /** An out-of-pocket figure running `size`% higher. */
 export const raisedOutOfPocket = (was: number, size: number): number => cents(was * (1 + size / 100))
 /** An average return after inflation with `points` percentage points taken off it. */
@@ -413,7 +417,7 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       if (facts.stopOffsetYears === undefined) return { kind: 'no-work-years' }
       return facts.stopOffsetYears > 0 ? null : { kind: 'stops-this-year' }
     case 'social-security':
-      return draft.people.some((p) => (p.pia ?? 0) > 0) ? null : { kind: 'no-benefit' }
+      return draft.people.some((p) => countedPia(draft, p.pia ?? 0) > 0) ? null : { kind: 'no-benefit' }
     case 'out-of-pocket': {
       // A blank card and an answered $0 are different refusals: one is a number the tool lacks, the other the household's
       // own answer (insight 172's second extension: a missing figure never shares words with "doesn't apply").
@@ -476,8 +480,11 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
     }
     case 'social-security': {
       const size = choice.size
-      const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cutBenefit(p.pia, size) }))
-      return { ok: true, draft: { ...draft, people: people as unknown as ScenarioDraft['people'] } }
+      // From the figure the plan counts. A plan with a cut of its own hands it over in that figure (the copy carries no cut
+      // of its own), so the run is the tray's after-figure to the cent.
+      const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cutBenefit(countedPia(draft, p.pia), size) }))
+      const { socialSecurityCutPct: _counted, ...rest } = draft
+      return { ok: true, draft: { ...rest, people: people as unknown as ScenarioDraft['people'] } }
     }
     case 'out-of-pocket': {
       const was = draft.health.oopMedicalAnnual!

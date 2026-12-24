@@ -265,6 +265,16 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     }
   })
 
+  it('a Social Security cut is said over the tables, on Maps and in the downloaded file; with none, nowhere', () => {
+    const cutLine = slots.ssCutOn(15)
+    const plan = ready([distinctRow(0), distinctRow(1)])
+    const page = cashFlowsView(input({ plan, cutLine }))
+    expect(page.lines).toContain(cutLine)
+    expect(page.csv).toContain(cutLine)
+    expect(cashFlowsView(input({ plan, cutLine, tab: 'maps' })).lines).toContain(cutLine)
+    expect(cashFlowsView(input({ plan, cutLine: null })).csv).not.toContain('You told B9')
+  })
+
   // R23 (the yearly yield build's U5, KTD17): the year's yield is income with no money moved, its tax inside Income tax,
   // on the home sale's taxed-gain pattern. AE5's year: ordinary $3,600, qualified $6,000, distributions $1,200 and
   // tax-free $1,800; the line counts the taxed $10,800 (tax-free interest is in no tax the column holds).

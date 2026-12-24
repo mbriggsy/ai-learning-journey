@@ -197,6 +197,8 @@ export const FULL: ScenarioDraft = {
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 300 }, { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage }],
   // Each person's long-term care cost (schema version 25): one with a cost, so the field walk sees the drawer's fields.
   longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }],
+  // The household's own Social Security cut (schema version 30): one box in each person's drawer.
+  socialSecurityCutPct: 15,
   retirementState: 'NC',
   drawdownPolicy: 'custom',
   drawdownOrder: ['taxable', 'pretax', 'roth'],

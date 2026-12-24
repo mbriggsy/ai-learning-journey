@@ -374,6 +374,15 @@ describe('calibrationView: the year the plan’s conversions take past the marke
     }
   })
 
+  it('the income chart says the Social Security cut its benefit counts, and nothing with none', () => {
+    const at = (cutLine: string | null) => {
+      const v = calibrationView({ chart: 'pieces', year: null, plan: rowsOf(seed('homesale')), without: null, rothPlan: undefined, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false, cutLine })
+      return v.kind === 'pieces' ? v.chartNotes : null
+    }
+    expect(at('the cut')).toContain('the cut')
+    expect(at(null)).not.toContain('the cut')
+  })
+
   it('a year past the limit without its conversions too says nothing more (over anyway is true there), and neither does a plan with no without run', () => {
     const d = seed('health')
     const { plan, without, limitOf } = crossingOf(d)

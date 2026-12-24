@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **374 open items** (541 entries, 167 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **373 open items** (541 entries, 168 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1870,7 +1870,14 @@ The quote's help now says which years the prices cover.
   - Never cure it with a "Medicare isn't counted" sentence: that is the D7 gap, not the fix.
   - Keep the disclosure reading the BUILT params (`spineMedicarePriced`), never the age predicate (the 2026-07-10 fold's finding).
 
-### Social Security is paid in full for the whole plan, and nothing says future law could cut it
+### ✅ CLOSED 2026-12-23 — Social Security is paid in full for the whole plan, and nothing says future law could cut it
+
+**✅ CLOSED 2026-12-23 (lane-ss).** The household can now put a cut in the plan itself: one optional percent in either person's Social
+Security drawer, for both of them, every year from the plan's first (`socialSecurityCutPct`, saved shape 30; `src/intake/benefitCut.ts`).
+Blank is full benefits, byte for byte as before. B9 names no cut size and no year. The plain line now shows in the drawer and in Settings:
+"B9 counts full benefits unless you say Social Security pays less. Nobody can know what Congress will do." The Trustees Report was not read,
+so no sentence says why a cut could come. Not built: a cut that starts in a chosen year. The record is
+[social-security-cut.md](plans/features/social-security-cut.md).
 
 `S` · **pilot** (read the Trustees Report) → **briggsy** (the words, and whether a payable-share what-if ships) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the inputs and engine sweeps)
 

@@ -156,6 +156,13 @@ describe('composeReentry — the read-back', () => {
     expect(view.benefitRows[1]!.label).toBe(p1!.name)
   })
 
+  it('a plan with a Social Security cut keeps the entered figures and reads the cut back beside them', () => {
+    const s = freshSave()
+    const entered = composeReentry(s, reportFor(s), NO_SENTENCES).benefitRows
+    const cut = { ...s, socialSecurityCutPct: 15 }
+    expect(composeReentry(cut, reportFor(cut), NO_SENTENCES).benefitRows).toEqual([...entered, { label: copy.ssCutRow, value: '15% less' }])
+  })
+
   it('a fresh save composes NO note lines and NO elapsed line (nothing moved, saved today)', () => {
     const s = freshSave()
     const view = composeReentry(s, reportFor(s), NO_SENTENCES)

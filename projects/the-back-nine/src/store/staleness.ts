@@ -336,6 +336,9 @@ export interface StalenessExposure {
    *  plan's non-goal): v15 carries no reach qualifier, so the yield's reach is told through v15 itself, and v12's reach
    *  stays the floor's as it shipped. */
   readonly workingYearTax: ExposureRead
+  /** Does THIS plan split its first year at a 65th birthday (`firstYearSplitForRun`)? The ledger's `reach: 'first-year-65'` read
+   *  (v33). On the date route, at some stop B9 tries: it may over-read a stop the answer does not use, never under-read. */
+  readonly firstYear65: ExposureRead
   /** Does THIS run carry the pay check's W (`workingYearCostForRun` — the date route's window-top
    *  candidate lands `workingYearCostReal` on its rebuilt construct)? The working-years table
    *  (payroll tax, the earnings test) has exactly one reader, the W-keyed check (KTD1: a run without
@@ -405,6 +408,7 @@ const PRICING_FAMILY_READS: Readonly<
 const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) => ExposureRead>> = {
   'working-years': (e) => e.workingYearTax,
   'spousal-part': (e) => e.spousalPart,
+  'first-year-65': (e) => e.firstYear65,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A

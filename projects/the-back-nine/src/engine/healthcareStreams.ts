@@ -102,6 +102,14 @@ export interface PersonCoverInput {
   readonly own?: { readonly discount: boolean }
 }
 
+/** What B9 knows of the months before the birthday of someone who turns 65 in the plan's first year. `priced`: what their own cover
+ *  costs in them is in the price lists. `atWork`: a plan at work covers them ($0) for as long as that cover lasts. Neither: B9
+ *  can't price those months, so the year stays whole on Medicare. */
+export interface FirstYearCover {
+  readonly priced: boolean
+  readonly atWork: boolean
+}
+
 /** The two price lists a run charges, and who holds what in them. */
 export interface ComposedCover {
   readonly enrolledPremium: readonly number[]
@@ -207,6 +215,9 @@ export interface EnteredHealthSchedules {
   /** Each person's cover before Medicare, where anyone's is not the plain marketplace answer ({@link PersonCoverInput}): the two
    *  price lists are then composed from it, and `enrolledPremium` and `slcsp` above are not read. */
   readonly coverByPerson?: readonly PersonCoverInput[]
+  /** What B9 knows of the first year's months, people-aligned, where someone turns 65 in it. Which of the two counts turns on the
+   *  tested stop, so it is settled here for each. */
+  readonly firstYearCover?: readonly FirstYearCover[]
   /** Per-person conservatively-high working-year IRMAA-MAGI figures (real $, from entered
    *  working-year income), aligned by index to the builder's `people`. A figure that changes once
    *  is a person whose smaller job follows the main one: each year records that year's own pay. */
@@ -224,6 +235,8 @@ export interface BuiltHealthStreams {
   /** Per-person Medicare-enrollment onset (sim-year terms), people-aligned — ALWAYS built
    *  (the absent-signal biological default is the engine's, not this builder's). */
   readonly medicareOnsetSimYear: readonly number[]
+  /** `OverlayParams.medicareMidFirstYear` for this stop; absent where it splits nobody's first year. */
+  readonly medicareMidFirstYear?: readonly boolean[]
   /** The working-year additive IRMAA-MAGI override, covering exactly `[0, windowStart)`.
    *  Absent when no one works or no figures were supplied. */
   readonly irmaaMagiOverride?: readonly number[]
@@ -291,6 +304,11 @@ export function buildHealthcareStreams(
   const coverEnds = Math.max(0, ...people.map((p) => p.coverOffset))
 
   const medicareOnsetSimYear = people.map((p) => medicareOnsetForPerson(p.currentAge, p.coverOffset))
+  // A plan at work still runs in the first year, and covers everyone but whoever has cover of their own: then only `atWork` prices
+  // the months. Someone whose own cover at work runs past it has a later onset, and no part year.
+  const splitsFirst = (entered.firstYearCover ?? []).map(
+    (c, i) => people[i]?.currentAge === 65 && medicareOnsetSimYear[i] === 0 && (coverEnds > 0 && entered.coverByPerson?.[i]?.own === undefined ? c.atWork : c.priced),
+  )
 
   // The override: per working year, the sum of the still-working members' figures (each
   // member's window is their OWN `[0, retireOffset_i)` — a retired member contributes never).
@@ -315,6 +333,7 @@ export function buildHealthcareStreams(
         }),
     ...(entered.oopMedical ? { oopMedical: windowGate(entered.oopMedical, windowStart) } : {}),
     medicareOnsetSimYear,
+    ...(splitsFirst.some(Boolean) ? { medicareMidFirstYear: splitsFirst } : {}),
     ...(irmaaMagiOverride ? { irmaaMagiOverride } : {}),
   }
 }

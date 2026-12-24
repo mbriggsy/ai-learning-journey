@@ -6,7 +6,7 @@
  * age have one home, `familyFields.ts`).
  */
 import { showsAsZero, type FieldPath } from '@intake/sanity'
-import { carriedCover, carriedPrices, coverKindOf, marketplaceAreaOf, needsMarketplacePrice } from '@intake/marketplaceFigures'
+import { asks65, carriedCover, carriedPrices, coverKindOf, marketplaceAreaOf, monthsBefore65ThisYear, needsMarketplacePrice, onAskedQuote } from '@intake/marketplaceFigures'
 import type { PreMedicareCoverKind } from '@shared/model'
 import { intakeStepIds, writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick, writeOwnCoverFacts, writePreMedicareCover } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -47,12 +47,27 @@ const coverFrom = (d: ScenarioDraft, i: number): HealthCover => ({
   price: carriedCover(d, i)?.now ?? d.health.preMedicareCoverByPerson?.[i]?.premiumMonthlyToday,
 })
 
+const withCovers = (d: ScenarioDraft, covers: HealthForm['covers']): ScenarioDraft => ({ ...d, health: { ...d.health, preMedicareCoverByPerson: covers.map(saved) } })
+
+/** Are the drawer's two prices asked for whoever turns 65 in the plan's first year too: the plan's own answer
+ *  (`marketplaceFigures.asks65`), under the covers on screen. A place picked now empties a price typed for the others alone, and
+ *  B9's prices hold them, so one typed over those is for them too. */
+const formAsks65 = (d: ScenarioDraft, form: Pick<HealthForm, 'covers'> & { readonly area?: string | undefined }): boolean => {
+  const on = withCovers(d, form.covers)
+  if (asks65(on)) return true
+  return form.area !== undefined && form.area !== marketplaceAreaOf(d) && d.people.some((p, i) => monthsBefore65ThisYear(p) > 0 && needsMarketplacePrice(form.covers[i]!.kind))
+}
+/** The plan's own year, written beside prices asked for them too, so no reader takes them for the others' alone. */
+const markOf = (d: ScenarioDraft, form: Pick<HealthForm, 'covers' | 'area' | 'enrolled' | 'slcsp'>): { readonly marketplaceQuoteYear?: number } =>
+  (form.enrolled !== undefined || form.slcsp !== undefined) && formAsks65(d, form) ? { marketplaceQuoteYear: d.startCalendarYear } : {}
+
 /** The plan with the form's answers in it, for every question the drawer asks of what is on screen (whose price is needed,
  *  who has cover of their own, B9's own prices), so the drawer and the saved plan can never judge them two ways. The boxes
- *  hold this year's prices, so the earlier year the saved ones were for goes: with it, B9 would raise them twice. */
+ *  hold this year's prices, so the earlier year the saved ones were for goes: with it, B9 would raise them twice. The mark goes on
+ *  last ({@link markOf}): the writers judge it by the plan before the form. */
 export const withHealthForm = (d: ScenarioDraft, form: HealthForm): ScenarioDraft => {
   const { marketplaceQuoteYear: _earlier, ...health } = d.health
-  return writeOwnCoverFacts(
+  const written = writeOwnCoverFacts(
     writePreMedicareCover(
       {
         ...d,
@@ -68,12 +83,20 @@ export const withHealthForm = (d: ScenarioDraft, form: HealthForm): ScenarioDraf
     ),
     form,
   )
+  return marked(written, markOf(d, form))
+}
+const marked = (d: ScenarioDraft, mark: { readonly marketplaceQuoteYear?: number }): ScenarioDraft => {
+  const { marketplaceQuoteYear: _was, ...health } = d.health
+  return { ...d, health: { ...health, ...mark } }
 }
 const saved = ({ kind, price }: HealthCover) => ({ kind, ...(price !== undefined ? { premiumMonthlyToday: price } : {}) })
 
 /** Whom the two marketplace prices are for: they are one quote, so a change here empties a typed one. */
-export const quotedPeople = (d: ScenarioDraft, form: Pick<HealthForm, 'covers'>): string =>
-  d.people.flatMap((p, i) => ((p.currentAge === undefined || p.currentAge < 65) && needsMarketplacePrice(form.covers[i]!.kind) ? [i] : [])).join()
+export const quotedPeople = (d: ScenarioDraft, form: Pick<HealthForm, 'covers'> & { readonly area?: string | undefined }): string => {
+  const on = withCovers(d, form.covers)
+  const too = formAsks65(d, form)
+  return d.people.flatMap((p, i) => (onAskedQuote(on, i) || (too && p.currentAge === 65 && needsMarketplacePrice(form.covers[i]!.kind)) ? [i] : [])).join()
+}
 
 export const healthFormFrom = (d: ScenarioDraft): HealthForm => {
   const { enrolled, slcsp } = carriedPrices(d) ?? { enrolled: d.health.enrolledPremiumMonthlyToday, slcsp: d.health.slcspMonthlyToday }
@@ -104,6 +127,8 @@ export function buildHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm
   // A coverage answer is a pick, never cleared (the step offers no "not sure" arm).
   if (form.covered !== undefined && form.covered !== seed.covered) next = writeEmployerCoverage(next, form.covered)
   if (form.covers.some((c, i) => c.kind !== seed.covers[i]!.kind || c.price !== seed.covers[i]!.price)) next = writePreMedicareCover(next, [saved(form.covers[0]), saved(form.covers[1])])
+  // A price or a plan changed: every price is now this year's, and says whom it was asked for.
+  if (next.health.marketplaceQuoteYear !== d.health.marketplaceQuoteYear || form.enrolled !== seed.enrolled || form.slcsp !== seed.slcsp) next = marked(next, markOf(d, form))
   if (form.couldJoin !== seed.couldJoin || form.stoppedIncome !== seed.stoppedIncome) next = writeOwnCoverFacts(next, form)
   return { ok: true, draft: next }
 }

@@ -8,9 +8,10 @@
  * year whose people are covered for different months is priced in STRETCHES, months in which the same people hold cover,
  * never netted whole.
  *
- * WHEN. Only where Medicare starts at 65 itself (cover at work that ends later moves the start, and the year stays whole)
- * and only after the plan's first year: nobody asked for a marketplace price for someone who is 65 as the plan starts, so
- * that year stays whole on Medicare. January has no months before it. A birthday on the 1st starts Medicare a month sooner
+ * WHEN. Only where Medicare starts at 65 itself (cover at work that ends later moves the start, and the year stays whole).
+ * In the plan's FIRST year, only where the run says B9 holds what those months cost (`OverlayParams.medicareMidFirstYear`):
+ * a year split with no price would charge $0 for them beside fewer months of Medicare. Without it that year stays whole on
+ * Medicare. January has no months before it. A birthday on the 1st starts Medicare a month sooner
  * by law; the day is never asked.
  *
  * A BLANK MONTH makes no part year, and every reader then runs its whole-year expression. Every count of people (`count65`,
@@ -40,17 +41,19 @@ export interface PartYear {
 /**
  * Every part year of a run, by sim year (`undefined` in a whole one), or undefined where the run has none. Worked out once
  * per run (`simulate.overlayHouseholdFor`), so a year reads it by array index. `onset`: when each one's Medicare starts, as
- * a sim year (`OverlayParams.medicareOnsetSimYear`); absent, at 65. `cover`: who holds which cover
+ * a sim year (`OverlayParams.medicareOnsetSimYear`); absent, at 65. `firstYear`: whose months B9 can price in sim year 0
+ * (`OverlayParams.medicareMidFirstYear`); REQUIRED, so no caller can price a first year another leaves out. `cover`: who holds which cover
  * (`OverlayParams.preMedicareCover`); absent, everyone under 65 is on the marketplace. The discount is for whoever is on it
  * alone, so a former employer's plan or COBRA makes no stretch.
  */
 export function partYearsFor(
   people: readonly { readonly currentAge: number; readonly birthMonth?: number }[],
   onset: readonly number[] | undefined,
+  firstYear: readonly boolean[] | undefined,
   cover?: readonly PersonCoverParts[],
 ): readonly (PartYear | undefined)[] | undefined {
   const starts = people.map((p, i) => onset?.[i] ?? MEDICARE_AGE - p.currentAge)
-  const before = people.map((p, i) => (starts[i] === MEDICARE_AGE - p.currentAge && starts[i]! > 0 ? monthsBeforeMedicare(p.birthMonth) : 0))
+  const before = people.map((p, i) => (starts[i] === MEDICARE_AGE - p.currentAge && (starts[i]! > 0 || (starts[i] === 0 && firstYear?.[i] === true)) ? monthsBeforeMedicare(p.birthMonth) : 0))
   const years = starts.filter((_, i) => before[i]! > 0)
   if (years.length === 0) return undefined
   return Array.from({ length: Math.max(...years) + 1 }, (_, t): PartYear | undefined => {

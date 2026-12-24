@@ -25,7 +25,8 @@ import { formatMoney } from '@intake/moneyFormat'
 import { accountKindWords, kindLabel } from '@intake/accountKinds'
 import { accountMix, isSingleStock } from '@intake/householdMix'
 import {
-  anyPre65OrUnknown,
+  firstYearCoverOf,
+  showsCoverBeforeMedicare,
   anyRetiredPre65WhileAnotherWorks,
   cobraIsOver,
   blendOf,
@@ -44,7 +45,7 @@ import {
 import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
-import { carriedCover, carriedPrices, coverKindOf, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
+import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -825,7 +826,8 @@ function coverWords(d: ScenarioDraft, i: 0 | 1): string {
  *  prices and, in a household where one works on, who covers the other. Where somebody has another plan, or the one who
  *  stopped has cover of their own, it also says who has what; the two prices show only while someone needs them. */
 function healthRows(d: ScenarioDraft): CardView['rows'] {
-  const { enrolled, slcsp, b9 } = marketplaceFigures(d)
+  const { b9 } = marketplaceFigures(d)
+  const { enrolled, slcsp } = cardPrices(d)
   const covered = d.health.employerPlanCoversRetiredMember
   const own = ownCoverPerson(d)
   const asked = ownMarketplaceCover(d)
@@ -851,9 +853,9 @@ function healthRows(d: ScenarioDraft): CardView['rows'] {
           : []),
       ]
   return [
-    ...BOTH.filter((i) => (d.people[i].currentAge ?? 0) < 65 && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
+    ...BOTH.filter((i) => (d.people[i].currentAge === undefined || coverPriced(d, i)) && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
     ...quote,
-    ...(anyRetiredPre65WhileAnotherWorks(d)
+    ...(anyRetiredPre65WhileAnotherWorks(d) || (covered !== undefined && firstYearCoverOf(d) !== undefined)
       ? [{ label: copy.profileRowCoverage, value: covered === undefined ? copy.profileNotAnswered : covered ? copy.employerCoverageCovered : copy.employerCoverageOwn, ...(own !== null ? { words: true as const } : {}) }]
       : []),
     ...(asked !== null ? [{ label: copy.profileRowCouldJoin, value: couldJoin === undefined ? copy.profileNotAnswered : couldJoin ? copy.healthCouldJoinYes : copy.healthCouldJoinNo, words: true as const }] : []),
@@ -1040,12 +1042,13 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
   }
   // The mix that shifts, once there are savings to mix; a saved one stays in view.
   if (d.enteredAccounts.length > 0 || d.mixPath !== undefined) cards.push(mixPathCard(d))
-  // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`).
-  if (anyPre65OrUnknown(d)) {
+  // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`), and in view while the plan
+  // holds a price for the months before a birthday in its first year.
+  if (showsCoverBeforeMedicare(d)) {
     const overdue = overdueMarketplaceYear(d, todayEpochDay)
     const carried = nobodyOnMarketplace(d) ? null : carriedPrices(d)
     const covers = BOTH.flatMap((i) => {
-      const c = (d.people[i].currentAge ?? 0) < 65 ? carriedCover(d, i) : null
+      const c = d.people[i].currentAge === undefined || coverPriced(d, i) ? carriedCover(d, i) : null
       return c === null ? [] : [{ from: c.from, possessive: person(d, i).possessive, price: formatMoney(c.typed) }]
     })
     const notes = [
@@ -1053,7 +1056,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
       // The rows hold what B9 works out from prices he typed for an earlier year: say so, with his own, or they read as his.
       ...(carried !== null
         ? [
-            slots.profilePricesCarried({
+            carried.part === true ? slots.profilePricesCarriedPart(carried.from, d.startCalendarYear, d.health.enrolledPremiumMonthlyToday === undefined ? 'benchmark' : d.health.slcspMonthlyToday === undefined ? 'plan' : 'both') : slots.profilePricesCarried({
               from: carried.from,
               to: d.startCalendarYear,
               plan: d.health.enrolledPremiumMonthlyToday === undefined ? null : formatMoney(d.health.enrolledPremiumMonthlyToday),

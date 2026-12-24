@@ -189,13 +189,13 @@ describe('the year someone turns 65 with cover off the marketplace: that plan fo
   it('the discount’s stretches hold whoever is on the marketplace alone; with everyone on it, they are the plain ones', () => {
     const people = [{ currentAge: 64, birthMonth: 6 }, { currentAge: 60 }]
     const parts = (marketplace: readonly number[]) => ({ marketplace, other: [] })
-    expect(partYearsFor(people, undefined, [parts([0, 0]), parts([10, 12])])![1]!.stretches).toEqual([{ months: 12, share: 1 }])
-    expect(partYearsFor(people, undefined, [parts([0, 0]), parts([0, 0])])![1]!.stretches).toEqual([])
+    expect(partYearsFor(people, undefined, undefined, [parts([0, 0]), parts([10, 12])])![1]!.stretches).toEqual([{ months: 12, share: 1 }])
+    expect(partYearsFor(people, undefined, undefined, [parts([0, 0]), parts([0, 0])])![1]!.stretches).toEqual([])
     // Prices for the months held, by the age on January 1: 63 then 64 (2.952, 3.000), and 59 then 60 (2.603, 2.714). The year
     // of the birthday is 5 x 3 = 15 and 12 x 2.714 = 32.568.
-    const both = partYearsFor(people, undefined, [parts([35.424, 15]), parts([31.236, 32.568])])![1]!.stretches
+    const both = partYearsFor(people, undefined, undefined, [parts([35.424, 15]), parts([31.236, 32.568])])![1]!.stretches
     expect(both.map((s) => s.months)).toEqual([5, 7])
-    partYearsFor(people, undefined)![1]!.stretches.forEach((s, i) => expect(both[i]!.share).toBeCloseTo(s.share, 12))
+    partYearsFor(people, undefined, undefined)![1]!.stretches.forEach((s, i) => expect(both[i]!.share).toBeCloseTo(s.share, 12))
   })
 })
 

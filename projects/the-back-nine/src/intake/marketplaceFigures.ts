@@ -15,6 +15,12 @@
  * (`__tests__/marketplaceQuoteYear.test.ts`). The price of a plan off the marketplace (`preMedicareCoverByPerson`) is dated by
  * the same year and takes the first step, and the second where that plan is priced by age: {@link otherCoverPrice}.
  *
+ * SOMEONE WHO TURNS 65 IN THE PLAN'S FIRST YEAR has months of cover before their birthday month. They are priced only where B9
+ * holds what those months cost ({@link pricedAt65}); a price it does not hold would read as $0 beside fewer months of Medicare.
+ * A price typed for an earlier year holds them (they were under 65 in it), and so does B9's own. One typed for the plan's own year
+ * was asked for everyone "still under 65 at the end of" it, and does not, unless it is MARKED: `marketplaceQuoteYear` at the
+ * plan's own year says the drawer asked for them too ({@link asks65}), at the age on January 1.
+ *
  * THE ONE HOME of both figures: the run, the missing facts, the cards and the drawer read {@link marketplaceFigures}, never
  * `enrolledPremiumMonthlyToday` or `slcspMonthlyToday`. A place that no longer fits the state prices nothing, so both
  * figures are asked again rather than read from the wrong county.
@@ -29,17 +35,25 @@ import {
   type MarketplaceQuote,
 } from '@engine/constants'
 import { marketplaceAge, marketplaceAgeFactor, quoteForwardToPlanYear, quoteInPlanYear } from '@engine/healthOverlay'
+import { monthsBeforeMedicare } from '@engine/turning65'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import type { HealthIntakeV3, PreMedicareCoverKind, RetirementState } from '@shared/model'
 
 /** What the prices are worked out from: a draft, or a saved plan. */
 export interface MarketplaceInputs {
-  readonly people: ReadonlyArray<{ readonly currentAge?: number }>
+  readonly people: ReadonlyArray<{ readonly currentAge?: number; readonly birthMonth?: number; readonly workStatus?: 'working' | 'retired' }>
   readonly retirementState?: RetirementState
   readonly startCalendarYear: number
   readonly health: Pick<
     HealthIntakeV3,
-    'enrolledPremiumMonthlyToday' | 'slcspMonthlyToday' | 'marketplaceArea' | 'marketplaceQuoteYear' | 'preMedicareCoverByPerson'
+    | 'enrolledPremiumMonthlyToday'
+    | 'slcspMonthlyToday'
+    | 'marketplaceArea'
+    | 'marketplaceQuoteYear'
+    | 'preMedicareCoverByPerson'
+    | 'employerPlanCoversRetiredMember'
+    | 'couldJoinPlanAtWork'
+    | 'stoppedInvestmentIncome'
   >
 }
 
@@ -82,16 +96,76 @@ export function marketplaceAreaOf(d: MarketplaceInputs): string | undefined {
 /** Is someone who reaches this age in the plan's first year still under the 21 B9's lists start at, on January 1? */
 export const tooYoungForList = (ageReached: number): boolean => marketplaceAge(ageReached) < 21
 
+/** The months of cover before Medicare someone who turns 65 in the plan's first year needs in it: the ones before their birthday
+ *  month. 0 for anyone else, for January, and while the month is blank. */
+export const monthsBefore65ThisYear = (p: MarketplaceInputs['people'][number] | undefined): number => (p?.currentAge === 65 ? monthsBeforeMedicare(p.birthMonth) : 0)
+
+/** A typed marketplace price, and whether it is marked as asked for someone who turns 65 in the plan's first year too. */
+const quoteTyped = (h: MarketplaceInputs['health']): boolean => h.enrolledPremiumMonthlyToday !== undefined || h.slcspMonthlyToday !== undefined
+const quoteMarked = (d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health'>): boolean =>
+  quoteTyped(d.health) && d.health.marketplaceQuoteYear !== undefined && d.health.marketplaceQuoteYear >= d.startCalendarYear
+
+/** Is a marketplace price entered now asked for whoever turns 65 in the plan's first year too: someone on the marketplace has
+ *  months before their birthday in it, and no price in the plan was typed for the others alone. A marked one stays so. */
+export const asks65 = (d: MarketplaceInputs): boolean =>
+  quoteMarked(d) ||
+  (d.people.some((p, i) => monthsBefore65ThisYear(p) > 0 && needsMarketplacePrice(coverKindOf(d.health, i))) && (!quoteTyped(d.health) || d.health.marketplaceQuoteYear !== undefined))
+
+/** Do both marketplace figures hold someone who turns 65 in the plan's first year: each one typed for a year that held them, or
+ *  B9's own (which needs every age it prices, 21 and up)? */
+function quoteHolds65(d: MarketplaceInputs): boolean {
+  const { enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp, marketplaceQuoteYear: year } = d.health
+  if (quoteTyped(d.health) && year === undefined) return false
+  if (enrolled !== undefined && slcsp !== undefined) return true
+  return (
+    marketplaceAreaOf(d) !== undefined &&
+    d.people.every((p, i) => !needsMarketplacePrice(coverKindOf(d.health, i)) || (p.currentAge !== undefined && Number.isInteger(p.currentAge) && !tooYoungForList(p.currentAge)))
+  )
+}
+
+/** Does B9 hold what this person's own cover costs in the months before Medicare of the plan's first year, the year they turn 65?
+ *  COBRA needs both its own price and the marketplace's, since a year that is part COBRA takes the dearer. Someone with cover of
+ *  their own while the other works needs the two facts their discount turns on. Never owed: without them that year stays whole. */
+export function pricedAt65(d: MarketplaceInputs, person: number): boolean {
+  const p = d.people[person]
+  if (monthsBefore65ThisYear(p) === 0) return false
+  const kind = coverKindOf(d.health, person)
+  if (kind !== 'marketplace' && d.health.preMedicareCoverByPerson?.[person]?.premiumMonthlyToday === undefined) return false
+  if (!needsMarketplacePrice(kind)) return true
+  if (!quoteHolds65(d)) return false
+  const own = p?.workStatus === 'retired' && d.health.employerPlanCoversRetiredMember === false && d.people.some((o) => o.workStatus === 'working')
+  return !own || d.health.couldJoinPlanAtWork === true || (d.health.couldJoinPlanAtWork === false && d.health.stoppedInvestmentIncome !== undefined)
+}
+
+/** Does this person's cover before Medicare have a price in the run: under 65, or 65 in the plan's first year with the months before
+ *  the birthday priced ({@link pricedAt65})? False while the age is unknown. */
+export const coverPriced = (d: MarketplaceInputs, person: number): boolean => {
+  const age = d.people[person]?.currentAge
+  return age !== undefined && (age < 65 || pricedAt65(d, person))
+}
+
+/** Does the plan hold anything about cover before Medicare for someone who turns 65 in its first year: a price, a place or a plan of
+ *  their own? Then its card stays in view with nobody under 65, so what B9 prices can be seen and changed. */
+export const holds65Cover = (d: MarketplaceInputs): boolean =>
+  d.people.some((p, i) => monthsBefore65ThisYear(p) > 0 && (quoteTyped(d.health) || d.health.marketplaceArea !== undefined || coverKindOf(d.health, i) !== 'marketplace'))
+
+/** Whom the two marketplace prices of the run are for, and whom a price entered now is asked for ({@link asks65}). */
+export const onRunQuote = (d: MarketplaceInputs, person: number): boolean => needsMarketplacePrice(coverKindOf(d.health, person)) && coverPriced(d, person)
+export const onAskedQuote = (d: MarketplaceInputs, person: number): boolean => {
+  const age = d.people[person]?.currentAge
+  return needsMarketplacePrice(coverKindOf(d.health, person)) && (age === undefined || age < 65 || (age === 65 && asks65(d)))
+}
+
 /** The ages B9's lists price: the age on January 1 of the plan's first year (`marketplaceAge`), for everyone who will be on the
- *  marketplace, now or once COBRA runs out, and doesn't reach 65 in it (the run's own rule, `intakeMap.marketplaceSharesByYear`).
+ *  marketplace, now or once COBRA runs out, and has months before Medicare in it that B9 prices ({@link coverPriced}).
  *  Null while an age is unknown, is under the 21 the lists start at, or nobody needs a price. For the two lists alone:
  *  `escalateQuote`, `marketplaceSharesByYear` and `marketplaceAgeFactor` take the age reached. */
-export function marketplaceAges(d: Pick<MarketplaceInputs, 'people'> & { readonly health: Pick<HealthIntakeV3, 'preMedicareCoverByPerson'> }): readonly number[] | null {
+export function marketplaceAges(d: MarketplaceInputs): readonly number[] | null {
   const ages: number[] = []
   for (const [i, { currentAge }] of d.people.entries()) {
     if (!needsMarketplacePrice(coverKindOf(d.health, i))) continue
     if (currentAge === undefined || !Number.isInteger(currentAge) || tooYoungForList(currentAge)) return null
-    if (currentAge < 65) ages.push(marketplaceAge(currentAge))
+    if (coverPriced(d, i)) ages.push(marketplaceAge(currentAge))
   }
   return ages.length > 0 ? ages : null
 }
@@ -143,17 +217,18 @@ export function b9Prices(d: MarketplaceInputs): B9Prices | null {
 }
 
 /** The age curve's step for the people the two prices are for ({@link needsMarketplacePrice}) from `gap` years ago to now, each
- *  year by the age on January 1: everyone who hadn't reached 65 then, against everyone who hasn't now. Someone who turned 65
- *  between leaves the price, as they leave the run's own list (`escalateQuote`); someone on another plan was never in it. 1
- *  while an age is missing (it is owed, and nothing runs) or nobody it is for is under 65 now (nothing reads the price). */
-function ageStep(d: MarketplaceInputs, gap: number): number {
+ *  year by the age on January 1: everyone who hadn't reached 65 then, against everyone the price is read `for` now. Someone who
+ *  turned 65 between leaves the price, as they leave the run's own list (`escalateQuote`); someone on another plan was never in it.
+ *  `gap` 0 is a marked price ({@link asks65}): it held everyone who hadn't passed 65. 1 while an age is missing (it is owed, and
+ *  nothing runs) or nobody it is for has months to price now (nothing reads the price). */
+function ageStep(d: MarketplaceInputs, gap: number, isFor: (d: MarketplaceInputs, person: number) => boolean): number {
   let then = 0
   let now = 0
   for (const [i, { currentAge }] of d.people.entries()) {
     if (!needsMarketplacePrice(coverKindOf(d.health, i))) continue
     if (currentAge === undefined || !Number.isFinite(currentAge)) return 1
-    if (currentAge - gap < 65) then += marketplaceAgeFactor(currentAge - gap)
-    if (currentAge < 65) now += marketplaceAgeFactor(currentAge)
+    if (gap === 0 ? currentAge <= 65 : currentAge - gap < 65) then += marketplaceAgeFactor(currentAge - gap)
+    if (isFor(d, i)) now += marketplaceAgeFactor(currentAge)
   }
   return then > 0 && now > 0 ? now / then : 1
 }
@@ -167,23 +242,41 @@ const typedForYear = (d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health'>
 /** To the cent: a box and a card hold no more. */
 const cents = (x: number): number => Math.round(x * 100) / 100
 
-/** The typed prices as the plan's own year reads them, undefined where one is blank. `from`: {@link typedForYear}. */
-function typedPrices(d: MarketplaceInputs): { readonly from: number | null; readonly enrolled: number | undefined; readonly slcsp: number | undefined } {
+/** The typed prices as the plan's own year reads them, undefined where one is blank, for the people `isFor` names. `from`:
+ *  {@link typedForYear}. */
+function typedPrices(d: MarketplaceInputs, isFor: (d: MarketplaceInputs, person: number) => boolean): { readonly from: number | null; readonly enrolled: number | undefined; readonly slcsp: number | undefined } {
   const { enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp } = d.health
   const year = typedForYear(d)
-  if (year === null) return { from: null, enrolled, slcsp }
-  const ages = ageStep(d, d.startCalendarYear - year)
+  if (year === null) {
+    if (!quoteMarked(d)) return { from: null, enrolled, slcsp }
+    const part = ageStep(d, 0, isFor)
+    return { from: null, enrolled: enrolled === undefined ? undefined : enrolled * part, slcsp: slcsp === undefined ? undefined : slcsp * part }
+  }
+  const ages = ageStep(d, d.startCalendarYear - year, isFor)
   const inPlanYear = (typed: number | undefined): number | undefined =>
     typed === undefined ? undefined : quoteForwardToPlanYear(typed, year, d.startCalendarYear) * ages
   return { from: year, enrolled: inPlanYear(enrolled), slcsp: inPlanYear(slcsp) }
 }
 
-/** The prices he typed for an earlier year, as the plan reads them now, to the cent (a box and a card hold no more), and that
- *  year. Null where no typed price is from an earlier year. */
-export function carriedPrices(d: MarketplaceInputs): { readonly from: number; readonly enrolled: number | undefined; readonly slcsp: number | undefined } | null {
-  const { from, enrolled, slcsp } = typedPrices(d)
+/** The prices he typed for an earlier year, as the drawer's boxes read them now, to the cent (a box and a card hold no more), for
+ *  whomever they ask about ({@link onAskedQuote}), and that year. `part`: someone on the marketplace turned 65 in that year, so the
+ *  stored price can be the others' part of the one he typed ({@link withoutTurned65}), and no page may quote it as his figure.
+ *  Null where no typed price is from an earlier year. */
+export function carriedPrices(d: MarketplaceInputs): { readonly from: number; readonly enrolled: number | undefined; readonly slcsp: number | undefined; readonly part?: true } | null {
+  const { from, enrolled, slcsp } = typedPrices(d, onAskedQuote)
   if (from === null || (enrolled === undefined && slcsp === undefined)) return null
-  return { from, enrolled: enrolled === undefined ? undefined : cents(enrolled), slcsp: slcsp === undefined ? undefined : cents(slcsp) }
+  const part = d.people.some((p, i) => (p.currentAge ?? 0) - (d.startCalendarYear - from) === 65 && monthsBeforeMedicare(p.birthMonth) > 0 && needsMarketplacePrice(coverKindOf(d.health, i)))
+  return { ...(part ? { part: true as const } : {}), from, enrolled: enrolled === undefined ? undefined : cents(enrolled), slcsp: slcsp === undefined ? undefined : cents(slcsp) }
+}
+
+/** The plan as it leaves its first year: a marked price ({@link asks65}) loses the part of whoever turned 65 in it. Moved as it
+ *  stands, it would read as a price for the others alone, too high for them. The one mover asks for this (`planMove.movedToYear`). */
+export function withoutTurned65<D extends MarketplaceInputs>(d: D): D {
+  if (!quoteMarked(d)) return d
+  const part = ageStep(d, 0, (_, i) => (d.people[i]?.currentAge ?? 0) < 65)
+  if (part === 1) return d
+  const { enrolledPremiumMonthlyToday: enrolled, slcspMonthlyToday: slcsp } = d.health
+  return { ...d, health: { ...d.health, ...(enrolled !== undefined ? { enrolledPremiumMonthlyToday: enrolled * part } : {}), ...(slcsp !== undefined ? { slcspMonthlyToday: slcsp * part } : {}) } }
 }
 
 /** What a person's plan off the marketplace costs a month in the plan's own year, undefined while its price is owed. THE read of
@@ -214,9 +307,27 @@ export interface MarketplaceFigures {
 }
 
 export function marketplaceFigures(d: MarketplaceInputs): MarketplaceFigures {
-  const { enrolled, slcsp } = typedPrices(d)
+  const { enrolled, slcsp } = typedPrices(d, onRunQuote)
   const b9 = enrolled !== undefined && slcsp !== undefined ? null : b9Prices(d)
   return { enrolled: enrolled ?? b9?.planMonthly, slcsp: slcsp ?? b9?.benchmarkMonthly, b9 }
+}
+
+/** The plan he'd buy as his card shows it, a month: a price he entered is for everyone it was asked of ({@link onAskedQuote}), though
+ *  the run can read it for fewer. */
+export const cardPrices = (d: MarketplaceInputs): Pick<MarketplaceFigures, 'enrolled' | 'slcsp'> => {
+  const typed = typedPrices(d, onAskedQuote)
+  const run = marketplaceFigures(d)
+  return { enrolled: typed.enrolled ?? run.enrolled, slcsp: typed.slcsp ?? run.slcsp }
+}
+
+/** What the run's price holds for whoever is still under 65 at the end of the plan's first year: what is left to charge once cover
+ *  at work ends in a later year. */
+export function enrolledUnder65(d: MarketplaceInputs): number | undefined {
+  const { enrolled } = marketplaceFigures(d)
+  const sum = (isFor: (age: number) => boolean): number =>
+    d.people.reduce((s, { currentAge }, i) => (currentAge !== undefined && onRunQuote(d, i) && isFor(currentAge) ? s + marketplaceAgeFactor(currentAge) : s), 0)
+  if (enrolled === undefined || !d.people.some((p, i) => p.currentAge === 65 && onRunQuote(d, i))) return enrolled
+  return (enrolled * sum((a) => a < 65)) / sum(() => true)
 }
 
 /** The year of the price list this plan reads, once the next one is due (his ruling, 2026-12-21: B9 never runs on

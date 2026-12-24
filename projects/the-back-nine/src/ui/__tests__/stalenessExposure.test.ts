@@ -57,6 +57,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       spending: 'unpriced',
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
+      firstYear65: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
       socialSecurity: 'priced',
@@ -164,6 +165,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       spending: 'unpriced',
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
+      firstYear65: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'unpriced', // nothing built, so nothing reads the table
       socialSecurity: 'priced',
@@ -303,6 +305,7 @@ describe('exposureForDraft — no run at all', () => {
       spending: 'unknown',
       ratedSpending: 'unknown',
       workingYearTax: 'unknown',
+      firstYear65: 'unknown',
       workingYearCost: 'unknown',
       yieldTable: 'unknown',
       socialSecurity: 'unknown',

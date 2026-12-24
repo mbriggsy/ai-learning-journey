@@ -57,7 +57,7 @@ function year2027(
   },
 ): HealthYearSink {
   const [owner, spouse] = people.map((p) => ({ birthYear: 2026 - p.currentAge }))
-  const partYears = partYearsFor(people, over.onset)
+  const partYears = partYearsFor(people, over.onset, undefined)
   const household: Household = {
     startCalendarYear: 2026,
     filing: people.length === 2 ? 'mfj' : 'single',
@@ -86,7 +86,7 @@ function year2027(
 
 describe('the months of the 65th year', () => {
   it('a July birthday: six months of marketplace cover, then six of Medicare; the other one keeps all twelve', () => {
-    const years = partYearsFor([{ currentAge: 64, birthMonth: 7 }, { currentAge: 60, birthMonth: 3 }], undefined)!
+    const years = partYearsFor([{ currentAge: 64, birthMonth: 7 }, { currentAge: 60, birthMonth: 3 }], undefined, undefined)!
     // The one of 60 turns 65 in 2031 (sim year 5), in March: two months before it, with the first on Medicare all year.
     expect(years.map((y) => y !== undefined)).toEqual([false, true, false, false, false, true])
     expect(years[1]).toEqual({
@@ -103,18 +103,18 @@ describe('the months of the 65th year', () => {
   })
 
   it('both turning 65 in one year, in April and October: three months for two, six for one, then nobody', () => {
-    const years = partYearsFor([{ currentAge: 64, birthMonth: 4 }, { currentAge: 64, birthMonth: 10 }], undefined)!
+    const years = partYearsFor([{ currentAge: 64, birthMonth: 4 }, { currentAge: 64, birthMonth: 10 }], undefined, undefined)!
     // Equal prices: 3 months for two and 6 for one are 6 and 6 of 12 person-months.
     expect(years[1]).toEqual({ marketplaceMonths: [3, 9], medicareMonths: [9, 3], stretches: [{ months: 3, share: 0.5 }, { months: 6, share: 0.5 }] })
   })
 
   it('no split: a blank month, January, 65 in the plan’s first year or before, and cover at work that lasts past 65', () => {
-    expect(partYearsFor([{ currentAge: 64 }, { currentAge: 60 }], undefined)).toBeUndefined()
-    expect(partYearsFor([{ currentAge: 64, birthMonth: 1 }], undefined)).toBeUndefined()
-    expect(partYearsFor([{ currentAge: 65, birthMonth: 9 }, { currentAge: 70, birthMonth: 9 }], undefined)).toBeUndefined()
-    expect(partYearsFor([{ currentAge: 64, birthMonth: 9 }], [2])).toBeUndefined()
+    expect(partYearsFor([{ currentAge: 64 }, { currentAge: 60 }], undefined, undefined)).toBeUndefined()
+    expect(partYearsFor([{ currentAge: 64, birthMonth: 1 }], undefined, undefined)).toBeUndefined()
+    expect(partYearsFor([{ currentAge: 65, birthMonth: 9 }, { currentAge: 70, birthMonth: 9 }], undefined, undefined)).toBeUndefined()
+    expect(partYearsFor([{ currentAge: 64, birthMonth: 9 }], [2], undefined)).toBeUndefined()
     // The job ends in the very year they turn 65: the marketplace until the birthday month.
-    expect(partYearsFor([{ currentAge: 64, birthMonth: 9 }], [1])![1]!.marketplaceMonths).toEqual([8])
+    expect(partYearsFor([{ currentAge: 64, birthMonth: 9 }], [1], undefined)![1]!.marketplaceMonths).toEqual([8])
   })
 })
 
@@ -323,7 +323,7 @@ describe('on the marketplace while the other one works', () => {
 describe('the bill of one year on its own', () => {
   it('a December birthday is one month of Medicare, still billed on the income two years before', () => {
     const people = [{ currentAge: 64, birthMonth: 12 }]
-    const partYears = partYearsFor(people, undefined)!
+    const partYears = partYearsFor(people, undefined, undefined)!
     const household: Household = { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1962 }, partYears }
     const bill = medicareChargeForYear({
       household, householdYears: [], t: 1, priceShift: 0, year: { medicareEnrolledCount: 1, medicareEnrolledIndices: [0] },

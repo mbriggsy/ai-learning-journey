@@ -900,6 +900,11 @@ export interface OverlayParams {
    *  `pre65` denominator stay BIOLOGICAL (a 65+ worker still gets the age-65 deduction and is still
    *  not a marketplace member). The HSA contribution zeroing keys off the contributing OWNER's onset. */
   readonly medicareOnsetSimYear?: readonly number[]
+  /** Who turns 65 in the plan's FIRST year with the months before their birthday priced, aligned by index to `people`: their year is
+   *  split into those months and then Medicare, as any later one is (`turning65.partYearsFor`). `true` only where B9 holds what
+   *  the months cost (a price in the two lists above, or an explicit 0 for cover at work): intake decides it, and on the date route
+   *  each tested stop does (`healthcareStreams.ts`). ABSENT ⇒ the first year is whole, byte for byte. */
+  readonly medicareMidFirstYear?: readonly boolean[]
   /** Per-year ADDITIVE working-year IRMAA-MAGI override (real $, C3 §3b), indexed by ABSOLUTE year:
    *  the overlay records `irmaaMagiHistory[t] = override[t] + computed irmaaMagi` — ADDITIVE, never
    *  replacement (a working-year Roth conversion, claimed-while-working SS, or a 73+ worker's RMD
@@ -4367,10 +4372,12 @@ export interface HealthIntakeV3 {
    *  a price that is absent is B9's own, worked out each time it is read and never stored; a price that is present was
    *  typed, and wins. Read both through `marketplaceFigures` (`src/intake/marketplaceFigures.ts`), never raw. */
   readonly marketplaceArea?: string
-  /** The calendar year the typed prices above are for (schema version 29). Written in one place, where a plan holding a
-   *  typed price moves to a later year (`asOfYear`, `src/store/setupDraft.ts`), and ABSENT everywhere else: a typed price
-   *  is for the plan's own first year. Before that year, `marketplaceFigures` works out the plan's year from it at every
-   *  read, so the price he typed is never written over. A new price drops it (`writeHealthQuote`). Since schema version 39 it
+  /** The calendar year the typed prices above are for (schema version 29). Written where a plan holding a typed price
+   *  moves to a later year (`asOfYear`, `src/store/setupDraft.ts`), and by the health drawer at the plan's OWN year, a mark: those
+   *  prices were asked for whoever turns 65 in it too (`marketplaceFigures.asks65`). ABSENT everywhere else: a typed price is for
+   *  the plan's own first year, for everyone still under 65 at the end of it. Before that year, `marketplaceFigures` works out the
+   *  plan's year from it at every read, so the price he typed is not written over; a marked price alone loses the part of whoever
+   *  turned 65 as the plan leaves its year (`withoutTurned65`). Any other new price drops it (`writeHealthQuote`). Since schema version 39 it
    *  dates every typed health price, a plan's off the marketplace too ({@link PreMedicareCoverV39}, `otherCoverPrice`). */
   readonly marketplaceQuoteYear?: number
   /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake once there is spending

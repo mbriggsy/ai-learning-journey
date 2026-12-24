@@ -369,5 +369,9 @@
  * VERSION 37 (2026-12-24): a spousal part is cut by the age it starts, and the lower earner's delayed credits come off it
  * (`socialSecurityBenefit.householdBenefits`). A SCORED pricing change on a couple of that shape: every candidate's Social
  * Security moves, and with it the draws, the tax and the odds. It appends `ENGINE_PRICING_LEDGER` row v32 recording this version.
+ *
+ * VERSION 38 (2026-12-24): a plan's first year is split at a 65th birthday where B9 holds what the months before it cost
+ * (`OverlayParams.medicareMidFirstYear`). A SCORED pricing change: on such a plan every candidate pays another premium that year, and
+ * the marketplace limit applies to a first-year conversion. It appends `ENGINE_PRICING_LEDGER` row v33 recording this version.
  */
-export const SOLVER_CODE_VERSION = 37
+export const SOLVER_CODE_VERSION = 38

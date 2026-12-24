@@ -11,10 +11,10 @@ import type { TableMeta, TablePerson } from './workbench/tableRun'
 
 /** The months line for one person in sim year `t`, or null in any other year. `year` opens the sentence; null where the line
  *  already sits under its year. */
-export function turning65Line(person: Pick<TablePerson, 'mid' | 'currentAge' | 'birthMonth'>, t: number, cover: PremiumCover, year: number | null): string | null {
+export function turning65Line(person: Pick<TablePerson, 'mid' | 'currentAge' | 'birthMonth' | 'splitsFirstYear'>, t: number, cover: PremiumCover, year: number | null): string | null {
   const before = monthsBeforeMedicare(person.birthMonth)
-  // The plan's first year stays whole: no marketplace price was asked for someone 65 in it.
-  if (t === 0 || person.currentAge + t !== 65 || before === 0) return null
+  // The plan's first year stays whole unless the run priced the months before the birthday.
+  if ((t === 0 && person.splitsFirstYear !== true) || person.currentAge + t !== 65 || before === 0) return null
   if (endsOnMedicare(cover)) return slots.healthTurning65Both(year, person.mid, before, cover === 'other-then-medicare')
   // Cover at work held them until then, or their price is $0: B9 adds the Medicare alone.
   return cover === 'medicare' ? slots.healthTurning65Medicare(year, person.mid, 12 - before) : null
@@ -32,6 +32,20 @@ export function turning65BlankLine(
 ): string | null {
   if (t === 0 || person.currentAge + t !== 65 || person.birthMonth !== undefined || cover !== 'medicare' || !bought) return null
   return slots.healthTurning65Blank(person.possessive, person.mid, year)
+}
+
+/** The plan's first year, where someone turns 65 in it and the run counts them on Medicare for all of it, for Health Care: what that
+ *  can miss. `monthSplits`: with their birth month in, B9 could price the months before it, so a blank month's own line says to
+ *  add it. Null in any other year, where the run splits it, in January (no months before it), and while cover at work holds them. */
+export function firstYear65Line(
+  person: Pick<TablePerson, 'mid' | 'possessive' | 'currentAge' | 'birthMonth' | 'splitsFirstYear'>,
+  t: number,
+  cover: PremiumCover,
+  year: number,
+  monthSplits: boolean,
+): string | null {
+  if (t !== 0 || person.currentAge !== 65 || person.splitsFirstYear === true || person.birthMonth === 1 || cover !== 'medicare') return null
+  return person.birthMonth === undefined && monthSplits ? slots.healthTurning65Blank(person.possessive, person.mid, year) : slots.healthTurning65Whole(person.mid, year)
 }
 
 /** A year table's own notes for one of its rows. */

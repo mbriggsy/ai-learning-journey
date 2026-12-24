@@ -60,7 +60,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from '@intake/marketplaceFigures'
-import { hasOtherCover, healthcarePriced, marketplaceDiscountApplies, medicareExtrasDisclosureView, nobodyOnMarketplace, ownCoverPerson, pricedStateForRun } from '@intake/intakeMap'
+import { buildControlPreviewParams, hasOtherCover, healthcarePriced, marketplaceDiscountApplies, medicareExtrasDisclosureView, nobodyOnMarketplace, ownCoverPerson, pricedStateForRun } from '@intake/intakeMap'
 import { hasCareCost } from '@intake/longTermCare'
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots, type StopTimes } from '../../copy'
@@ -75,7 +75,7 @@ import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type Rule
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
-import { turning65BlankLine, turning65Line } from '../../turning65Words'
+import { firstYear65Line, turning65BlankLine, turning65Line } from '../../turning65Words'
 import type { RunRows } from './cashFlowsView'
 import { coverOf, peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
 import { lastIndexOf } from './socialSecurityView'
@@ -485,6 +485,13 @@ function coverFrom(draft: ScenarioDraft, person: number, at: StopTimes | undefin
   return laterStopFor(draft)?.coversBoth === false ? at.year : workEndsIn(at)
 }
 
+/** Whose first year the run splits at their 65th birthday, off the params that run is built from. `at`: when work stops in it. */
+const splitsFirstYearAt = (draft: ScenarioDraft, at: StopTimes | undefined): readonly boolean[] | undefined =>
+  buildControlPreviewParams(draft, at === undefined ? undefined : at.year - draft.startCalendarYear)?.overlay?.medicareMidFirstYear
+
+const withMonth = (people: ScenarioDraft['people'], person: number): ScenarioDraft['people'] =>
+  person === 0 ? [{ ...people[0], birthMonth: 12 }, people[1]] : [people[0], { ...people[1], birthMonth: 12 }]
+
 /** The year each of them turns 65, under the Medicare part. A birth month splits it: each one's months, then once that the bars
  *  hold part of a year. A blank one keeps it whole, and says so where bought cover would have filled its first months. */
 function turning65Block(
@@ -497,7 +504,10 @@ function turning65Block(
   const lines = (of: (p: TablePerson, t: number, cover: PremiumCover, year: number, i: number) => string | null): string[] =>
     years.flatMap((y) => people.flatMap((p, i) => of(p, y.t, y.covers[i] ?? 'none', draft.startCalendarYear + y.t, i) ?? []))
   const split = lines(turning65Line)
+  // Would a birth month alone split the plan's first year, at this run's own stop? Any month after January answers alike.
+  const monthSplits = people.map((p, i) => p.currentAge === 65 && p.birthMonth === undefined && splitsFirstYearAt({ ...draft, people: withMonth(draft.people, i) }, at)?.[i] === true)
   return [
+    ...lines((p, t, cover, year, i) => firstYear65Line(p, t, cover, year, monthSplits[i] === true)),
     ...split,
     ...(split.length > 0 ? [copy.healthTurning65Bars] : []),
     ...lines((p, t, cover, year, i) => turning65BlankLine(p, t, cover, year, from[i] !== undefined && year >= from[i])),
@@ -546,7 +556,8 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   const oneLeft = medicareOneLeftYear(charted)
   const oneLeftLine =
     oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
-  const persons = draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0))
+  const splits = splitsFirstYearAt(draft, futures.route === 'date' ? futures.stop : undefined)
+  const persons = draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0, splits?.[i] === true))
   const turning65 = turning65Block(
     draft,
     persons,

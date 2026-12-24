@@ -1227,12 +1227,15 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // v31 (a marketplace plan priced by the age on January 1, 2026-12-24): `aca` alone. No grid changed; the age factor under its
   // `escalateQuote` and grown-price probes did, so its pin AND the earlier `aca` slices an arm compares with a run
   // (`PRE_YIELD_PINS`, `PRE_KEYED_ACA_PIN`, `PRE_AIM_PINS`) were recomputed on it.
+  // v33 (a first year split at a 65th birthday, 2026-12-24): `aca` and `medicare` re-stamped, grids and digests unchanged. No pricer
+  // moved: intake hands the first year its months, and the year loop's own part-year expressions price them, which these grids cannot
+  // reach. `src/intake/__tests__/turning65FirstYear.test.ts` pins it, by hand and against the unmoved plan's second year.
   tax: { atVersion: 30, digest: 1_625_704_897 },
   stateTax: { atVersion: 30, digest: 2_203_913_764 },
   // v26 (the extras and out-of-pocket medical grow, 2026-12-19): the `medicare` and `spending` grids GREW (the grown slices);
   // every earlier probe is unmoved, so the earlier-slice pins hold. `tax`, `stateTax` and `aca` are re-stamped, digests unchanged.
-  medicare: { atVersion: 30, digest: 843_639_101 },
-  aca: { atVersion: 31, digest: 4_156_205_526 },
+  medicare: { atVersion: 33, digest: 843_639_101 },
+  aca: { atVersion: 33, digest: 4_156_205_526 },
   contributions: { atVersion: 30, digest: 2_612_961_831 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 26, digest: 616_035_958 },
@@ -1574,7 +1577,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
     // The newest row declaring each family: v15 for two, v16 for `aca` (the marketplace limit by coverage year), v17 for
     // `medicare` (the surcharge lines in the statute's form).
-    const newest = { tax: /v30 declares/, stateTax: /v30 declares/, medicare: /v30 declares/, aca: /v31 declares/ } as const
+    const newest = { tax: /v30 declares/, stateTax: /v30 declares/, medicare: /v33 declares/, aca: /v33 declares/ } as const
     for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
       const pin = PRE_YIELD_PINS[family]
       const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
@@ -1611,7 +1614,7 @@ describe('the keyed probes (ledger v16, gap 6’s U12) — coverage 2026 unmoved
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v31 declares/)
+    expect(v.message).toMatch(/v33 declares/)
   })
 })
 
@@ -1621,7 +1624,7 @@ describe('the statute-form lines (ledger v17, gap 6’s U5 step (2)) — the mov
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v30 declares/)
+    expect(v.message).toMatch(/v33 declares/)
   })
 
   it('the grid sees the move: MAGI 2025’s tier-3 line is CMS’s printed $177,000 single / $354,000 joint (the compounded form read $176,000)', () => {
@@ -1673,7 +1676,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(family === 'aca' ? /v31 declares/ : /v30 declares/)
+      expect(v.message, family).toMatch(family === 'aca' || family === 'medicare' ? /v33 declares/ : /v30 declares/)
     }
   })
 })
@@ -1750,7 +1753,7 @@ describe('checkWitness — planted failures, both ways (the checker itself is un
     // `aca` was declared by no row before v15 (the yearly yield): the ledger as it stood then reads 0.
     const beforeV15 = ENGINE_PRICING_LEDGER.filter((r) => r.version < 15)
     expect(latestVersionDeclaring('aca', beforeV15)).toBe(0)
-    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(31) // v31: a marketplace plan priced by the age on January 1 (v30: the printed 2027 figures, keyed by year (v29: a retired year's income above its spending pays its own bills (v28: a couple's draw comes from each required withdrawal first (v27: the brackets and the deduction rise slower than prices (v26: the extras and out-of-pocket medical grow (v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum))
+    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(33) // v33: a first year split at a 65th birthday (v31: a marketplace plan priced by the age on January 1 (v30: the printed 2027 figures, keyed by year (v29: a retired year's income above its spending pays its own bills (v28: a couple's draw comes from each required withdrawal first (v27: the brackets and the deduction rise slower than prices (v26: the extras and out-of-pocket medical grow (v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum))
     expect(latestVersionDeclaring('aca', withNewRow('aca'))).toBe(ENGINE_PRICING_LEDGER.length + 1)
     expect(latestVersionDeclaring('tax', withNewRow('aca'))).toBe(latest)
   })

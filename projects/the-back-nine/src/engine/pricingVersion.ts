@@ -94,8 +94,9 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  family: the noun it gates ("your taxes") is already shipped and true for every household it names
  *  (the 2026-10-20 plan's KTD8 — a new family would be a new phrase for the same noun).
  *  `'spousal-part'` (row 32, 2026-12-24): the change reaches only a couple whose spousal part turns on when it starts or on
- *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`). */
-export type PricingReach = 'working-years' | 'spousal-part'
+ *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`). `'first-year-65'` (row v33,
+ *  2026-12-24): only a plan that splits its first year at a 65th birthday (`intakeMap.firstYearSplitForRun`). */
+export type PricingReach = 'working-years' | 'spousal-part' | 'first-year-65'
 
 export interface PricingLedgerRow {
   /** 1, 2, 3 … — strictly increasing, no gaps (shape-tested). */
@@ -436,6 +437,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 37,
     commits: ['(a spousal part is cut by the age it starts, and delayed credits come off it)'],
     what: 'Two faults on a couple whose lower full benefit is under half the other’s (42 U.S.C. §402(q)(1), (q)(3)(B)(ii), (q)(6), (k)(3)(A), (w)(1)). The spousal part was cut by the lower earner’s own claim age; the law cuts it by the age it starts, the later of the two claims, and not at all from full retirement age: $3,000 a month at 70 beside $800 at 62, both born 1964, pays $700, not $455 (rosier). And past full retirement age it was paid whole beside the lower earner’s own delayed credits; the law takes each credit dollar off it: $36,000 and $14,400 a year, the lower one at 70, pays $18,000 in all, not $21,456 (harsher). What pay holds back and gives back later follows the new amounts. The first row under `socialSecurity`: no other family names what moved, and folding it into `tax` would name the wrong thing.',
+  }),
+  row({
+    version: 33,
+    kind: 'reprice',
+    families: ['aca', 'medicare'],
+    reach: 'first-year-65',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 38,
+    commits: ['(a plan’s first year keeps the months before Medicare, lane-move-65)'],
+    what: 'A plan’s first year is now split at a 65th birthday, as every later year already was (the register’s *Ages are whole years from the birth year alone…*): the months before the birthday month are charged at the cost of cover before Medicare, then Medicare starts. Before, that whole year was on Medicare. Only where the birth month is in and B9 holds what those months cost (`marketplaceFigures.pricedAt65`, `intakeMap.firstYearCoverOf`): a price typed for an earlier year, B9’s own price, the person’s own plan with its price, or the plan at work, $0. It reaches a plan moved into the year someone turns 65, and one begun in it on B9’s prices. Harsher at full price; at work, rosier by the months of Medicare no longer charged. The year’s draw, and so its tax, moves with it. No pricer moved.',
   }),
 ])
 

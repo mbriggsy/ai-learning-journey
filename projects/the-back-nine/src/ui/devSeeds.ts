@@ -2360,6 +2360,17 @@ const dateTwoStopsSeed: ScenarioDraft = { ...dateDipSeed, laterStop: { personInd
  *  holds a month, so each keeps its blank reading. */
 const birthMonthSeed: ScenarioDraft = { ...stillWorking, people: [{ ...stillWorking.people[0], birthMonth: 6 }, { ...stillWorking.people[1], birthMonth: 12 }] }
 const birthMonthHealthSeed: ScenarioDraft = { ...retiredHealth, people: [{ ...retiredHealth.people[0], birthMonth: 6 }, { ...retiredHealth.people[1], birthMonth: 10 }] }
+/** `health`'s household moved from 2026 to 2027, the year Alex turns 65, in October (made up): the marketplace prices are 2026's, so
+ *  the first year keeps the nine months before Alex's Medicare (`turning65FirstYear.test.ts`). As `asOfYear` writes a move. */
+const moved65Seed: ScenarioDraft = {
+  ...retiredHealth,
+  startCalendarYear: 2027,
+  people: [
+    { ...retiredHealth.people[0], birthYear: 1962, currentAge: 65, birthMonth: 10 },
+    { ...retiredHealth.people[1], birthYear: 1966, currentAge: 61 },
+  ],
+  health: { ...retiredHealth.health, marketplaceQuoteYear: 2026, irmaaMagiSeed: [80_000, 80_000] },
+}
 
 export const DEV_SEEDS = {
   retired: retiredOnTrack,
@@ -2460,6 +2471,7 @@ export const DEV_SEEDS = {
   datetwostops: withConfirmedW(dateTwoStopsSeed),
   birthmonth: withConfirmedW(birthMonthSeed),
   birthmonthhealth: birthMonthHealthSeed,
+  moved65: moved65Seed,
   // Map gap 9's U5: the rule seeds (the block above `budgetGuardrails`).
   budgetguardrails: budgetGuardrails,
   floorceiling: floorCeilingRetired,

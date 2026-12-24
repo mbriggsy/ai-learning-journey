@@ -72,6 +72,7 @@ import {
   spousalPartForRun,
   survivorMedicalLeanForRun,
   workingYearCostForRun,
+  firstYearSplitForRun,
   workingYearTaxForRun,
   yieldTableReadForRun,
 } from '@intake/intakeMap'
@@ -175,6 +176,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
       spending: 'unknown',
       ratedSpending: 'unknown',
       workingYearTax: 'unknown',
+      firstYear65: 'unknown',
       workingYearCost: 'unknown',
       yieldTable: 'unknown',
       socialSecurity: 'unknown',
@@ -193,6 +195,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
     spending: read(survivorMedicalLeanForRun(d)),
     ratedSpending: read(priceFramedSpendingForRun(d)),
     workingYearTax: workingYearTaxForRun(d),
+    firstYear65: firstYearSplitForRun(d),
     workingYearCost: workingYearCostForRun(d),
     yieldTable: yieldTableReadForRun(d),
     socialSecurity: read(socialSecurityForRun(d)),

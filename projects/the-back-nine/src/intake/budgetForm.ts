@@ -17,7 +17,7 @@ import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
 import { planCountsCare } from './longTermCare'
 import { purchasesAhead } from './purchases'
-import { anyPre65OrUnknown, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
+import { anyPre65OrUnknown, healthcarePriced, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
 import { ratedLineFactor } from './priceFrame'
 
 /** A fresh line: `other` + essentials (the neutral unclassified pick — errs STICKY, insight 055's
@@ -349,7 +349,7 @@ export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): 
     lead: copy.spendLeaveOutLead,
     items: [
       copy.spendLeaveOutMedicare,
-      ...(anyPre65OrUnknown(draft) ? [copy.spendLeaveOutPre65] : []),
+      ...(anyPre65OrUnknown(draft) || healthcarePriced(draft) ? [copy.spendLeaveOutPre65] : []),
       ...(face === 'budget' ? [copy.spendLeaveOutMedical] : []),
       statePriced ? copy.spendLeaveOutFederalState : copy.spendLeaveOutFederal,
       ...(loans.length > 0 ? [slots.spendLoansLeftOut(loans)] : []),

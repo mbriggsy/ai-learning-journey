@@ -17,7 +17,7 @@ import { DEV_SEEDS } from '../devSeeds'
 import { acaAnchor, composeHealthSheet, marketplaceLineFillFor, medicareAnchor, medicareEraYear, mixedYears } from '../healthSheetChrome'
 import { healthCareView, type HealthCareView } from '../screens/retirement/healthCareView'
 import { peopleFromReadout, peopleFromRows } from '../screens/retirement/healthPeopleView'
-import { turning65Line, turning65Notes } from '../turning65Words'
+import { firstYear65Line, turning65Line, turning65Notes } from '../turning65Words'
 import { tablePerson, type TableMeta } from '../workbench/tableRun'
 
 const START = 2026
@@ -183,6 +183,24 @@ describe('the months in words', () => {
     expect(turning65Line({ ...sam, birthMonth: 1 }, 6, 'medicare', 2032)).toBeNull()
     expect(turning65Line({ mid: 'Sam', currentAge: 59 }, 6, 'medicare', 2032)).toBeNull()
     expect(turning65Line({ ...sam, currentAge: 65 }, 0, 'medicare', 2026)).toBeNull()
+  })
+
+  it('in the plan’s first year, says the months only where the run split it, and otherwise what a whole year can miss', () => {
+    const alex = { mid: 'Alex', possessive: 'Alex’s', currentAge: 65, birthMonth: 10 }
+    const { birthMonth: _m, ...blankAlex } = alex
+    expect(turning65Line({ ...alex, splitsFirstYear: true }, 0, 'marketplace-then-medicare', 2027)).toBe('In 2027, B9 counts 9 months of marketplace cover for Alex, then 3 months of Medicare.')
+    expect(turning65Line({ ...alex, splitsFirstYear: true }, 0, 'medicare', 2027)).toBe('In 2027, B9 counts 3 months of Medicare for Alex.')
+    const whole = 'B9 counts Alex on Medicare for all of 2027. The months before the birthday can cost more or less than that.'
+    expect(firstYear65Line(alex, 0, 'medicare', 2027, false)).toBe(whole)
+    // A blank month: add it, where it alone would split the year; else it would change nothing.
+    expect(firstYear65Line(blankAlex, 0, 'medicare', 2027, true)).toBe(slots.healthTurning65Blank('Alex’s', 'Alex', 2027))
+    expect(firstYear65Line(blankAlex, 0, 'medicare', 2027, false)).toBe(whole)
+    // Split, January, still on cover at work, another year, another age: nothing to say.
+    expect(firstYear65Line({ ...alex, splitsFirstYear: true }, 0, 'medicare', 2027, true)).toBeNull()
+    expect(firstYear65Line({ ...alex, birthMonth: 1 }, 0, 'medicare', 2027, false)).toBeNull()
+    expect(firstYear65Line(alex, 0, 'none', 2027, false)).toBeNull()
+    expect(firstYear65Line({ ...alex, currentAge: 64 }, 1, 'medicare', 2028, false)).toBeNull()
+    expect(firstYear65Line({ ...alex, currentAge: 66 }, 0, 'medicare', 2027, false)).toBeNull()
   })
 
   it('Cash Flows’ and Maps’ notes by year read the row’s own cover', () => {

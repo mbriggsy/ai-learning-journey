@@ -196,7 +196,8 @@ export function evaluateAcaFreshnessClause(
   // The clock is validated BEFORE the domain gate on purpose: a malformed injected today is a
   // caller defect and must fail loud even for a household this clause would not fire for.
   const ageDays = acaCheckAgeDays(todayEpochDay)
-  if (params.overlay?.enrolledPremium === undefined) return null
+  // No list, or one that charges no year ($0 throughout: nobody buys cover, `intakeMap.buildOverlay`): no discount to check.
+  if (params.overlay?.enrolledPremium?.some((p) => p > 0) !== true) return null
   // A plan with nobody on the marketplace (`acaRegimeReachable`): no discount to check.
   if (params.overlay.preMedicareCover !== undefined && !acaRegimeReachable(params.overlay)) return null
   if (!acaCheckOverdue(todayEpochDay)) return null

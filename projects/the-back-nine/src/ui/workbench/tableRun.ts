@@ -60,6 +60,8 @@ export interface TablePerson {
   readonly lastAge: number
   /** Their birth month, where it is in. */
   readonly birthMonth?: number
+  /** The run splits the plan's first year at this person's 65th birthday (`OverlayParams.medicareMidFirstYear`). */
+  readonly splitsFirstYear?: true
 }
 
 /** One inherited IRA as its run names it (the Act 5 plan's U13), in `OverlayParams.inheritedIras`' order, which is the
@@ -475,10 +477,10 @@ export function firstDeathHalfwayOffset(people: readonly LongevityPerson[]): num
   return undefined
 }
 
-export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number, lastAge: number): TablePerson {
+export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number, lastAge: number, splitsFirstYear = false): TablePerson {
   const entered = draft.people[i]?.name?.trim()
   const birthMonth = draft.people[i]?.birthMonth
-  const years = { currentAge, lastAge, ...(birthMonth !== undefined ? { birthMonth } : {}) }
+  const years = { currentAge, lastAge, ...(birthMonth !== undefined ? { birthMonth } : {}), ...(splitsFirstYear ? { splitsFirstYear: true as const } : {}) }
   if (entered !== undefined && entered !== '') {
     const possessive = `${entered}’s`
     return { label: entered, mid: entered, possessive, pronoun: possessive, you: false, ...years }
@@ -748,7 +750,7 @@ export function tableRequestsOn(
       track: base.track,
       route: base.route,
       startCalendarYear: draft.startCalendarYear,
-      people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge)),
+      people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge, params.overlay?.medicareMidFirstYear?.[i] === true)),
       ...(() => {
         const claims = claimsAhead(params.people, draft.startCalendarYear)
         return claims.length === 0 ? {} : { claims }

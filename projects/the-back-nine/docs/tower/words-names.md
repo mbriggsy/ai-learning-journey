@@ -415,6 +415,8 @@ All from the entry drawer's `spendStyle*` keys.
 - **50. Itemizing and giving (`wt-lane-tax-b5-3c`):** a sentence on which deduction a year uses starts "For federal tax in 2031", since those pages show a state tax too. "Giving from an IRA" is the one name (not QCD, not a charitable distribution). Where B9 leaves out a deduction the law
   allows, it says the tax "can look too high".
 - **51. Life insurance (`wt-lane-life-2`):** the money is a "payout", and it comes "at the end of the first year one of you is on your own". Beside a gift or a home sale the column is "One-time money".
+- **52. The two ages in a health sentence (`ready/lane-mkt-age-b18-1`):** a marketplace price goes by "the age on January 1, 2026", with the year said; Medicare starts "in the year" someone turns 65. Never "your age that year", "at today’s age" or "their age"
+  alone. A price or a quote for one of two people names that person: "That is for Sam". Never "the one of you under 65", since both can be.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

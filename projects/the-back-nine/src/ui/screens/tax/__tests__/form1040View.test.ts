@@ -155,10 +155,10 @@ describe('form1040View', () => {
     const none = at(15_000, undefined)
     expect([none.of('7a').amount, none.of('7a').why, none.of('9').amount]).toEqual(['$6,000', undefined, '$66,000'])
     const gainsOnly = at(15_000, { gains: 8_000, other: 0, kept: 0, left: 0 })
-    expect([gainsOnly.of('7a').amount, gainsOnly.of('7a').why, gainsOnly.of('9').amount]).toEqual(['$6,000', `In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains.`, '$66,000'])
+    expect([gainsOnly.of('7a').amount, gainsOnly.of('7a').why, gainsOnly.of('9').amount]).toEqual(['$6,000', `For federal tax in ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains.`, '$66,000'])
     const both = at(9_000, { gains: 8_000, other: 3_000, kept: 0, left: 13_000 })
     expect([both.of('7a').amount, both.of('9').amount, both.of('11a').amount]).toEqual(['($3,000)', '$57,000', '$57,000'])
-    expect(both.of('7a').why).toBe(`In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains and $3,000 off the rest of your income. That leaves $13,000 for later years.`)
+    expect(both.of('7a').why).toBe(`For federal tax in ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains and $3,000 off the rest of your income. That leaves $13,000 at the end of the year.`)
     expect(both.of('3a').amount, 'qualified dividends keep their line').toBe('$9,000')
     // A year that lives on Roth money: the losses take the whole year under $0, and line 15 stops at $0 as the form says.
     const under = at(0, { gains: 0, other: 2_900, kept: 0, left: 21_000 }, { qualifiedDividends: 0, interest: 400, pretaxTaxed: 0, agi: -2_500 })

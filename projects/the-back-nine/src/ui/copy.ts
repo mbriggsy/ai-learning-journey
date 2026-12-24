@@ -2038,10 +2038,10 @@ export const copy = {
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
-    'In the year your Social Security starts, B9 counts 12 months of it. It really starts to pay after your birthday. To count only those, add any birth month still blank under Profile → Family. Until then, your answer can look better than it really is.',
+    'While your birth month is blank, B9 counts 12 months of your Social Security in the year it starts. It really starts to pay after your birthday. So your answer can look better than it really is. Add the month under Profile → Family.',
   // What stays with every month in: the month of a death can't be known (`benefitYear.ts`).
   assumptionWorkingYearCheckSurvivorYear:
-    'In the first year one of you is on your own, B9 pays the survivor benefit from January. So that year can look a little better than it really is.',
+    'B9 can’t know the month one of you passes. So in the first year one of you is on your own, it counts a survivor benefit from January. That year can look a little better than it really is.',
   // K7 by the W answer's state reading (the whole-file review, 2026-10-30; `methodologyLines` picks ONE of
   // the three per household). A state with no income tax charges a working year none, the least any
   // state can — so working somewhere that taxes pay can only flatter the answer through a short year: the
@@ -2132,7 +2132,7 @@ export const copy = {
     'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.',
   // Leans a little worse than real (K10–K13, K15).
   assumptionWorkingYearCheckBirthMonth:
-    'In the year you reach full retirement age, B9 holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. To count the real months, add any birth month still blank under Profile → Family.',
+    'In the year you reach full retirement age, your pay can still hold back Social Security. While your birth month is blank, B9 holds back the most the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. Add the month under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
     'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. So your tax looks a little high, and your answer a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
@@ -4198,7 +4198,7 @@ export const copy = {
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
   taxEstimateTitleGains: 'The federal long-term gains rate for your next dollar of gains',
-  taxEstimateGainCovered: 'Past losses would cover your next dollar of long-term gains.',
+  taxEstimateGainCovered: 'Past losses would cover your next dollar of long-term gains, so it adds no federal tax.',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
   taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
   // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.
@@ -4338,7 +4338,7 @@ export const copy = {
   /** The row of what past losses take off other income (`LedgerTaxParts.capitalLoss`). */
   calibrationPiecesPastLosses: 'Past losses',
   /** On the charts against a line, where a shown year used past losses. */
-  calibrationPastLossesNote: 'B9 has already taken past losses off this income.',
+  calibrationPastLossesNote: 'B9 has already taken past losses off the income in this chart.',
   calibrationPiecesPayNote: 'Pay is what is left after your pre-tax deposits to a 401(k) or an IRA.',
   calibrationPiecesRanOut: 'Your money runs out this year. The withdrawals here are only what you could still draw.',
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
@@ -4938,11 +4938,11 @@ export const copy = {
   taxDeductionsName: 'Tax deductions',
   /** The card's row while the box is blank. Never "Not answered yet": nobody owes this one. */
   taxDeductionsNone: 'None entered',
-  taxDeductionsLossIntro: 'If you sold investments at a loss in past years, part of that loss may still lower your tax.',
-  taxDeductionsLossLead: 'What B9 does with it:',
+  taxDeductionsLossIntro: 'If you sold investments at a loss in past years, part of that loss may still lower your federal tax.',
+  taxDeductionsLossLead: 'What B9 does with the loss, for federal tax only:',
   taxDeductionsLossGains: 'B9 takes it off each year’s gains first, from investments or a home sale.',
   taxDeductionsLossPasses: 'After one of you passes, B9 assumes half of what is left stays.',
-  taxDeductionsLossStates: 'B9 does not lower North Carolina or Pennsylvania tax with it.',
+  taxDeductionsLossStates: 'B9 lowers no state tax with it. So any state tax in your plan can look too high.',
   taxDeductionsLossOwnSales: 'If B9 sells an investment at a loss in your plan, that loss lowers no tax.',
   // --- AN INHERITANCE OR GIFT ON INCOME (gap 5's U4; `profileView.ts`'s card, `drawers/OneTimeDrawer.tsx`, the fields'
   //     pure half `drawers/oneTimeFields.ts`; R1 to R3, R11, R14, R15, R17). The drawer's refusals are U3's `errOneTime*`
@@ -7966,7 +7966,7 @@ export const slots = {
   workingLedgerSsHeldBackAtMost: (heldFormatted: string, ask: string): string => `Social Security can hold back up to $${heldFormatted} this year because of pay. B9 counts the most until you add ${ask}.`,
   /** Held-back months the run credits nothing only because a birth month is blank. `ask`: {@link slots.birthMonthAsk}. */
   workingLedgerHeldBackNoteUntilBirthMonth: (ask: string): string =>
-    `Some of those months are in the year someone reaches full retirement age. B9 counts no raise for them until you add ${ask}.`,
+    `Months held back in the year someone reaches full retirement age can raise the benefit later. B9 counts no such raise until you add ${ask}.`,
   /** A later year in the full-retirement-age year (KTD11's stopgap, K10): its bottom line reads the most it can hold back. */
   workingLedgerLaterAtMost: (ask: string): string => `B9 counts the most Social Security can hold back that year, until you add ${ask}.`,
   /** The birth month still blank, by whose it is: "Alex’s birth month", or "both birth months". */
@@ -11805,7 +11805,7 @@ export const slots = {
    *  off the gains, what came off other income, the part of that the deductions had already covered, and what is left, each null
    *  for none. */
   taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null): string =>
-    `In ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that, so B9 keeps it.` : ''}${left !== null ? ` That leaves ${left} for later years.` : ''}`,
+    `For federal tax in ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
   taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains falls in the federal ${pct} rate.`,

@@ -650,6 +650,28 @@ test.describe('CSP — real browser enforcement', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
 
+    // Summary, the page he prints, from the lock menu: its button opens the browser's own print window once, paper holds the
+    // sheet and nothing around it, and the browser makes a real PDF of it.
+    await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()
+    await page.getByRole('menuitem', { name: copy.lockMenuSummary, exact: true }).click()
+    const sheet = page.locator('[data-paper]')
+    await expect(sheet, 'a finished answer has a sheet').toBeVisible({ timeout: 60_000 })
+    await page.evaluate(() => {
+      const w = window as Window & { printed?: number }
+      w.printed = 0
+      w.print = () => void (w.printed! += 1)
+    })
+    await page.getByRole('button', { name: copy.paperPrint, exact: true }).click()
+    expect(await page.evaluate(() => (window as Window & { printed?: number }).printed), 'the button opens the print window').toBe(1)
+    await page.emulateMedia({ media: 'print' })
+    await expect(sheet.getByRole('table'), 'the years print').toBeVisible()
+    await expect(page.locator('main h1'), 'the bar over the sheet does not').toBeHidden()
+    await expect(page.locator('header.rc-root'), 'nor does the top bar').toBeHidden()
+    expect(await sheet.evaluate((e) => e.scrollWidth <= e.clientWidth), 'nothing on the sheet is wider than it').toBe(true)
+    await page.emulateMedia({ media: null })
+    expect((await page.pdf({ format: 'Letter' })).subarray(0, 5).toString(), 'a PDF').toBe('%PDF-')
+    expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Summary injected a <style> element').toBe(0)
+
     // Profile (RC13a): the Profile word lands on Net Worth; one Profile drawer (a portaled, animated dialog, the kit's Select
     // and its popup inside it), opened from an account row, its mix picker opened and shut, then closed by Cancel with
     // nothing changed; focus back on the row.

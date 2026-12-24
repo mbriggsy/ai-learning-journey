@@ -1171,7 +1171,8 @@ export interface RulePass {
  * Guardrails sets its starting share in its first year and again at a first death. Where that year holds a one-off purchase,
  * the share is what the SAME year would have drawn without it. `run` (the future's own year loop) finds it: the same future,
  * with the purchase taken out of that one year, run through that year and stopped. Up to that year the two runs are one, so
- * it opens on the same savings at the same multiplier. The first year's share is found first, since the run to a later first
+ * it opens on the same savings at the same multiplier (but for a move that lands in a first death's year, which the year
+ * before decides on that year's need). The first year's share is found first, since the run to a later first
  * death starts from it.
  *
  * A run of its own on purpose, and never a second settle inside the loop: every plan runs that loop, and the few lines a

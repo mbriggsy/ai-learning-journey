@@ -448,6 +448,13 @@ const settingPct = (fraction: number): string => formatPercent(fraction)
  *  printed figure (5.44 to 4.35, printed 4.4), so a reader's sum checks. */
 const pctFine = (fraction: number): string => String(Math.round(fraction * 10_000) / 100)
 
+/** The share a sentence quotes for this year leaves out a purchase that does not come every year: only where the two print
+ *  apart, since income that paid for it leaves them the same. `print` is the sentence's own formatter. */
+const leavesOutPurchase = (r: LedgerYearRow, print: (x: number) => string): boolean => {
+  const { startingShare, watchedRate } = ry(r)
+  return startingShare !== undefined && print(startingShare) !== print(watchedRate)
+}
+
 /** A drawn checked or at-essentials row's living figure, which the rows carry from the rule's start year on (`model.ts`,
  *  `LedgerRuleYear`): a row without it is a defect, thrown, never a printed $0 (U11's B5). */
 function livingOf(r: LedgerYearRow, k: 'livingTaken' | 'livingEntered'): number {
@@ -1320,7 +1327,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const sits: RuleStartSits = start?.sits ?? 'between'
   const typed =
     typedShare !== null && startRow !== undefined
-      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits)
+      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits, leavesOutPurchase(startRow, pctWords))
       : null
   const explainer = [copy.rdRuleExplainerLead, typed ?? copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')
   // The first death's restart (the reset flag): from it the bars rest at 100% whatever the start (`centreScale = m`).
@@ -1374,10 +1381,10 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const [segment, level] = key.split('|') as ['start' | 'restart', string]
     const anchor =
       segment === 'restart'
-        ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).startingShare ?? ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self }
+        ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).startingShare ?? ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self, ...(leavesOutPurchase(resetRow!, pctFine) ? { purchase: true as const } : {}) }
         : typedShare !== null
           ? { kind: 'typed' as const, pct: settingPct(typedShare) }
-          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self }
+          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self, ...(startRow !== undefined && leavesOutPurchase(startRow, pctFine) ? { purchase: true as const } : {}) }
     return slots.rdRuleBlocked(
       rows.map((r) => ({ year: yearOf(meta, r), pct: pctWords(ry(r).watchedRate), value: ry(r).watchedRate })),
       level,

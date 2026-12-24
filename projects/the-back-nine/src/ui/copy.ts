@@ -6613,6 +6613,9 @@ export interface RulePlanNothing {
   readonly care?: true
 }
 
+/** After a starting share worked out without the year's one-off purchases, naming the figure just printed. */
+const shareLeavesOutPurchases = (pct: string): string => ` The ${pct}% leaves out any purchase that does not come every year.`
+
 /** What cures an added purchase whose year the plan never charges. It names the purchase, since the what-if has a year and a
  *  Delete of its own, and the way there: a refusal prints on pages whose what-if is not the one open in the tray. */
 const FIX_ADDED_PURCHASE = 'In Action items, change that purchase’s year, or delete the purchase. If this what-if isn’t open there, first open it on Probability.'
@@ -13386,12 +13389,14 @@ export const slots = {
    *  U11 cold read): over the cut line with a cut still open, a cut is due whatever the market does (`offtrack` at 4%
    *  against an 11% draw cut every year from 2026 to 2030 in the steady future); under the raise line with a raise open,
    *  a raise is (`dateborder` at 6%). The rule's first check reads the bar before any market move, so the market can't
-   *  stop it; never "only the markets fire a cut". */
-  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between'): string => {
-    if (drew === null) return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew nothing from savings. So your ${typed}% sets only when a raise can come, and 100% means the two match.`
+   *  stop it; never "only the markets fire a cut". `purchase`: that year also drew for a purchase that does not come every
+   *  year, and the share leaves it out. */
+  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between', purchase = false): string => {
+    if (drew === null)
+      return `You entered a starting share of ${typed}%. In ${startYear} ${self} ${purchase ? 'drew from savings only for a purchase that does not come every year' : 'drew nothing from savings'}. So your ${typed}% sets only when a raise can come, and 100% means the two match.`
     const further = Number(level) < 100 ? ' Savings must fall further behind before a bar reaches the cut line.' : ''
     const due = sits === 'cut' ? ' That is over the cut line: a cut is due whatever the market does.' : sits === 'raise' ? ' That is under the raise line: a raise is due whatever the market does.' : ''
-    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings. So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
+    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings.${purchase ? shareLeavesOutPurchases(drew) : ''} So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
   },
   /** Always after the explainer, in the same lead paragraph (the red team's first attack: a bar near 100% while both have
    *  fallen; the council of 2026-12-13, wf_94381d87-c55, in place of "100% is not on plan."). `level` is the resting level
@@ -13581,18 +13586,19 @@ export const slots = {
    *  comes from (U10's B-W4: the raise trigger's share of the starting share, `guardrailsDue`'s `(1 − raiseTriggerShare) ×
    *  startingRate`, the anchor read from its own row: the start year's drawn share, the typed share, or the restart year's
    *  drawn share), and the watched rate in words, each year's where three or fewer, else the lowest and the highest with
-   *  their years. `part`: the trigger's share in words ("four fifths"). */
+   *  their years. `part`: the trigger's share in words ("four fifths"). `purchase`: the anchor's year also drew for a
+   *  purchase that does not come every year, and its share leaves it out. */
   rdRuleBlocked: (
     years: readonly { readonly year: number; readonly pct: string; readonly value: number }[],
     level: string,
     part: string,
-    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string } | { readonly kind: 'typed'; readonly pct: string },
+    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string; readonly purchase?: true } | { readonly kind: 'typed'; readonly pct: string },
   ): string => {
     const from =
       anchor.kind === 'typed'
         ? `the ${anchor.pct}% you entered as the starting share`
         : `the ${anchor.pct}% ${anchor.self} drew in ${anchor.year}, ${anchor.kind === 'start' ? `its first year with ${copy.spendStyleGuardrails}` : `when B9 started ${copy.spendStyleGuardrails} again`}`
-    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.`
+    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind !== 'typed' && anchor.purchase === true ? shareLeavesOutPurchases(anchor.pct) : ''}`
     if (years.length <= 3) return `${head} You drew ${andList(years.map((y) => `${y.pct}% in ${y.year}`))}.`
     const low = years.reduce((m, y) => (y.value < m.value ? y : m))
     const high = years.reduce((m, y) => (y.value > m.value ? y : m))

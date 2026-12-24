@@ -65,7 +65,7 @@ const pathOf = (people: PersonInputs[], deathOffsets: number[], horizonYears: nu
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
   const startCalendarYear = people[0]!.birthYear + people[0]!.currentAge
   if (people.some((p) => p.birthYear + p.currentAge !== startCalendarYear)) throw new Error('fixture: the ages disagree on the first year')
-  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears, priceShift: priceShiftFor(undefined, startCalendarYear), startCalendarYear }
+  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears, priceShift: priceShiftFor(undefined, startCalendarYear), startCalendarYear, pretaxPremium: undefined }
 }
 
 const tested = (path: EarningsTestPath): EarningsTestYears => {
@@ -220,6 +220,24 @@ describe('the dual-earner spouse and the 404.439 cap (both born 1964, both claim
       { own: 4, spousal: 6, widow: 0 },
       { own: 6, spousal: 0, widow: 0 },
     ])
+  })
+})
+
+describe('health premiums taken from pay before tax are not wages (42 U.S.C. §§403(f)(5), 409(a)(4)(I))', () => {
+  // One worker of 62 on $40,000, PIA $2,000 a month → $1,400 at 62; the 2026 exempt amount is $24,480.
+  const worker = person({ currentAge: 62, birthYear: 1964, retirementAge: 65, earnedIncomeReal: 40_000, pia: 24_000, socialSecurityClaimAge: 62 })
+  const with6000 = (deaths: number[], over: { survivorShare?: number; wholeFrom?: number } = {}) => ({
+    ...pathOf(deaths.length === 1 ? [worker] : [worker, person({ sex: 'female', currentAge: 62, birthYear: 1964 })], deaths, 1),
+    pretaxPremium: { byPerson: [[6_000]], survivorShare: 0.75, wholeFrom: Infinity, ...over },
+  })
+  it('by hand: (40,000 − 6,000 − 24,480) ÷ 2 = $4,760 held back in 4 months, where full pay holds back $7,760 in 6', () => {
+    const full = tested(pathOf([worker], [50], 1))
+    const less = tested(with6000([50]))
+    expect([full, less].map((s) => [cents(s.withheld[0]!), s.creditMonths[0]!.own])).toEqual([[776_000, 6], [476_000, 4]])
+  })
+  it('a year after a death takes the share of it the cost still holds: 40,000 − 4,500, unless that year holds the premiums whole', () => {
+    expect(cents(tested(with6000([50, 0])).withheld[0]!)).toBe(551_000)
+    expect(cents(tested(with6000([50, 0], { wholeFrom: 0 })).withheld[0]!)).toBe(476_000)
   })
 })
 
@@ -1097,7 +1115,7 @@ describe('errors fail loud', () => {
     for (const w of [Number.NaN, Number.POSITIVE_INFINITY, -1, 2e12]) {
       const p = good()
       const offsets = [{ ...p.offsets[0]!, earnedIncomeReal: w }]
-      expect(() => earningsTestSchedule({ ...p, offsets }), `wage ${w}`).toThrow(/wages must be finite/)
+      expect(() => earningsTestSchedule({ ...p, offsets, pretaxPremium: undefined }), `wage ${w}`).toThrow(/wages must be finite/)
     }
   })
 
@@ -1112,15 +1130,15 @@ describe('errors fail loud', () => {
 
   it('misaligned inputs, a fractional death offset and a bad horizon throw', () => {
     const p = good()
-    expect(() => earningsTestSchedule({ ...p, deathOffsets: [50, 50] })).toThrow(/index-aligned/)
-    expect(() => earningsTestSchedule({ ...p, deathOffsets: [2.5] })).toThrow(/whole year/)
-    expect(() => earningsTestSchedule({ ...p, horizonYears: -1 })).toThrow(/horizonYears/)
-    expect(() => earningsTestSchedule({ ...p, horizonYears: 1.5 })).toThrow(/horizonYears/)
+    expect(() => earningsTestSchedule({ ...p, deathOffsets: [50, 50], pretaxPremium: undefined })).toThrow(/index-aligned/)
+    expect(() => earningsTestSchedule({ ...p, deathOffsets: [2.5], pretaxPremium: undefined })).toThrow(/whole year/)
+    expect(() => earningsTestSchedule({ ...p, horizonYears: -1, pretaxPremium: undefined })).toThrow(/horizonYears/)
+    expect(() => earningsTestSchedule({ ...p, horizonYears: 1.5, pretaxPremium: undefined })).toThrow(/horizonYears/)
   })
 
   it('a first year that is not a whole calendar year throws, never the oldest amounts', () => {
     for (const startCalendarYear of [Number.NaN, 2026.5]) {
-      expect(() => earningsTestSchedule({ ...good(), startCalendarYear }), `${startCalendarYear}`).toThrow(/integer calendar year/)
+      expect(() => earningsTestSchedule({ ...good(), startCalendarYear, pretaxPremium: undefined }), `${startCalendarYear}`).toThrow(/integer calendar year/)
     }
   })
 })

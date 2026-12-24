@@ -192,6 +192,12 @@ describe('each line follows its value', () => {
     expect(owed[0], 'never “your plan has no working year” beside someone working').toBe(copy.assumptionWorkingYearCheckValue)
     expect(owed.join(' ')).not.toContain('your plan has no working year')
     expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('your plan has no working year')
+    // Premiums entered as taken before tax: the line that says B9 taxes them gives way to the one that says it doesn't.
+    const premiums = { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800 } as const
+    const says = (w: ScenarioDraft['workingYearCost']) =>
+      row({ ...SAVED, workingYearCost: w }, 'working-year-tax').lines.filter((l) => l === copy.assumptionWorkingYearCheckPreTaxBenefits || l === copy.assumptionWorkingYearCheckPreTaxBenefitsEntered)
+    expect(says(premiums)).toEqual([copy.assumptionWorkingYearCheckPreTaxBenefits])
+    expect(says({ ...premiums, pretaxPremiumsByPerson: [6_000, 0] })).toEqual([copy.assumptionWorkingYearCheckPreTaxBenefitsEntered])
     expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
   })
 

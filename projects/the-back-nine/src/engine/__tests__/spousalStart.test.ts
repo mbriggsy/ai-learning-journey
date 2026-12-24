@@ -151,7 +151,7 @@ describe('in the run', () => {
     const people = [{ ...he, socialSecurityClaimAge: 64 }, { ...she, retirementAge: 65, earnedIncomeReal: 100_000 }]
     const { offsets, higherClaimOffset } = personOffsetsFor(people)
     expect(offsets[1]!.spousalExcessAnnual).toBe(6_300)
-    const s = earningsTestSchedule({ people, offsets, deathOffsets: [50, 50], higherClaimOffset, horizonYears: 10, priceShift: 0, startCalendarYear: undefined })
+    const s = earningsTestSchedule({ people, offsets, deathOffsets: [50, 50], higherClaimOffset, horizonYears: 10, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined })
     if (!s.tested) throw new Error('expected a tested path')
     expect(s.creditMonths[1]).toEqual({ own: 36, spousal: 12, widow: 0 })
     // His at 64: 36 months, 20% off $3,000, $2,400.

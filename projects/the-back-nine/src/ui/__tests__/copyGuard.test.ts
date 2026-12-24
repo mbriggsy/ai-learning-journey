@@ -1171,6 +1171,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthPriceBehindCost: [true, false].flatMap((average) => [true, false].map((other) => slots.healthPriceBehindCost('Pennsylvania', average, other))).join(' '),
     healthQuoteWhoOnly: [{ mid: 'Alex', possessive: 'Alex’s' }, { mid: 'you', possessive: 'your' }].map((p) => slots.healthQuoteWhoOnly(p, 2026)).join(' '),
     healthCoverHeadingOf: slots.healthCoverHeadingOf('Alex'),
+    workingCostPretaxLabel: [slots.workingCostPretaxLabel('Alex', true), slots.workingCostPretaxLabel('Alex', false)].join(' '),
     profileCoverOf: [slots.profileCoverOf('Sam’s', false), slots.profileCoverOf('your', true)].join(' '),
     profileCoverPriced: [copy.healthCoverFormer, copy.healthCoverFull].map((plan) => slots.profileCoverPriced(plan, slots.workbenchFactPerMonth('420'))).join(' '),
     profileCoverCobraOver: slots.profileCoverCobraOver('$950 a month'),

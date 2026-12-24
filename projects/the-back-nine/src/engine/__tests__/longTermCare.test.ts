@@ -80,7 +80,7 @@ const workingOverlay = (W?: number): OverlayParams =>
   }) as unknown as OverlayParams
 const wTermsAt = (t: number, params: SimulationParams, deaths: readonly number[]) => {
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
-  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026 })
+  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
   return cashTermsForYear(t, params, offsets, deaths, higherClaimOffset, schedule)
 }
 

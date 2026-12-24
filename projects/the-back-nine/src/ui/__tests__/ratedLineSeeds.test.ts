@@ -27,7 +27,7 @@ function spendAt(draft: ScenarioDraft, stop: number, t: number): number {
   const { offsets, higherClaimOffset } = personOffsetsFor(candidate.people)
   const horizon = candidate.maxHorizonYears
   const deaths = candidate.people.map(() => horizon)
-  const schedule = earningsTestSchedule({ people: candidate.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: draft.startCalendarYear })
+  const schedule = earningsTestSchedule({ people: candidate.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: draft.startCalendarYear, pretaxPremium: undefined })
   return cashTermsForYear(t, candidate, offsets, deaths, higherClaimOffset, schedule).spendingReal
 }
 

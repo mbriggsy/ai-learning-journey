@@ -130,6 +130,9 @@ export interface DateSearchInput {
   /** The employer's share of each person's `hsa` stream, per person per absolute sim-year (KTD6);
    *  truncated to [0, Y) per candidate like the streams it is a share of. Rides only with W. */
   readonly employerHsaByPerson?: readonly (readonly number[])[]
+  /** Each worker's health premiums taken from pay before tax, per person per absolute sim-year; cut per candidate where the
+   *  main job ends, or where its cover ends if that is sooner. Rides only with W. */
+  readonly pretaxPremiumByPerson?: readonly (readonly number[])[]
   /** Build 2 (KTD2): the year-0 Left over a "saved" answer recorded, which intake writes here only while W is
    *  carried and fresh (R7). Y-INVARIANT; `buildCandidateParams` lands it beside W on every candidate's rebuilt
    *  construct (`AccumulationParams.workingYearLeftOverSavedReal`). Absent ⇒ every candidate is byte-identical
@@ -328,6 +331,9 @@ export function buildCandidateParams(
   // misaligned vector rather than this transform silently re-indexing it.
   const workingYearCost = input.workingYearCostReal
   const employerHsa = input.employerHsaByPerson?.map((s, i) => s.slice(0, depositsEnd(i)))
+  // A later job that is the same one goes on taking the premium, but only while its plan does: where it covers nobody else
+  // from `Y`, both of them buy marketplace cover, and that premium is never pre-tax (26 U.S.C. §125(f)(3)).
+  const pretaxPremium = input.pretaxPremiumByPerson?.map((s, i) => s.slice(0, Math.max(0, Math.min(depositsEnd(i), coverEndsAt(i)))))
   // Build 2 (KTD2): the saved left over rides the construct as entered, beside W (Y-invariant; the engine reads
   // it only in a clamped year, so the candidate's own window decides which years it can credit — none at Y = 0).
   const savedLeftOver = input.workingYearLeftOverSavedReal
@@ -340,6 +346,7 @@ export function buildCandidateParams(
       ...(input.stoppedInvestmentByPerson !== undefined ? { stoppedInvestmentByPerson: input.stoppedInvestmentByPerson } : {}),
       ...(workingYearCost !== undefined ? { workingYearCostReal: workingYearCost } : {}),
       ...(employerHsa ? { employerHsaByPerson: employerHsa } : {}),
+      ...(pretaxPremium ? { pretaxPremiumByPerson: pretaxPremium } : {}),
       ...(savedLeftOver !== undefined ? { workingYearLeftOverSavedReal: savedLeftOver } : {}),
       // Retirement spending from the tested first stop. Where the later job covers them both, its premiums still come out
       // of pay; where it does not, marketplace cover or Medicare is charged from the first stop, so they are not added.

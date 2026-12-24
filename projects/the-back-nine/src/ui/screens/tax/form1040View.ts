@@ -118,7 +118,7 @@ export function formSections(r: SplitRow, year: number, { statePriced, deducts }
       id: 'income',
       title: copy.form1040Income,
       lines: [
-        line('1a', copy.form1040Wages, wages),
+        line('1a', (r.pretaxPremium ?? 0) > 0 ? copy.form1040WagesPremiums : copy.form1040Wages, wages),
         line('2a', copy.form1040TaxFree, p.taxFreeInterest, { role: 'part' }),
         line('3a', copy.form1040Qualified, qualified, { role: 'part' }),
         line('2b, 3b', copy.form1040Dividends, dividends, { why: copy.form1040DividendsWhy }),

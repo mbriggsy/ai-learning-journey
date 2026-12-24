@@ -186,6 +186,14 @@ describe('taxEstimateView', () => {
     expect(rowsOf(employerOnly, 4).rows[0]!.contribution.hsa).toBeGreaterThan(0)
     expect(notesOf(employerOnly)).not.toContain(copy.taxEstimateHsaNote)
     for (const n of [copy.taxEstimateDepositsNote, copy.taxEstimateHsaNote]) expect(viewOf(retired).notes).not.toContain(n)
+    // A plan with premiums taken before tax names them in the same place, and only there.
+    const off = (upTo: number) => ({ ...date, rows: date.rows.map((r) => (r.t < upTo && r.workingYear !== undefined ? { ...r, pretaxPremium: 6_000 } : r)) })
+    const withPremiums = viewOf(off(99)).notes
+    // A later working year with none (a smaller job, or cover that ended): the page says they stop.
+    expect(viewOf(off(2)).notes).toContain(copy.taxBeforeTaxPremiumsStop)
+    expect(withPremiums).not.toContain(copy.taxBeforeTaxPremiumsStop)
+    expect(withPremiums).toEqual(viewOf(date).notes.map((n) => (n === copy.taxEstimateDepositsNote ? copy.taxEstimateBeforeTaxNote : n)))
+    expect(withPremiums).toContain(copy.taxEstimateBeforeTaxNote)
     const none = { ...date, rows: date.rows.map((r) => ({ ...r, payTaxableByPerson: r.payByPerson })) }
     expect(viewOf(none).notes).not.toContain(copy.taxEstimateDepositsNote)
   })

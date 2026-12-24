@@ -90,7 +90,7 @@ const workingOverlay = (W?: number): OverlayParams =>
 /** A W run's cash terms: W needs the path's earnings-test schedule (here neither member has a benefit to test). */
 const wTermsAt = (t: number, params: SimulationParams, deaths: readonly number[] = ALIVE) => {
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
-  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026 })
+  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
   return cashTermsForYear(t, params, offsets, deaths, higherClaimOffset, schedule)
 }
 

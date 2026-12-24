@@ -8,7 +8,7 @@
  * RECORD — their own, the spousal excess on the higher earner's record, or, once a spouse has died,
  * the survivor year read from `survivorYearBenefit` (the one home of the §202 year; insight 081) —
  * then charges each working person's EXCESS EARNINGS against them, month by month:
- *  - Excess: $1 for every $2 of the year's gross wages above the lower exempt amount in a year wholly
+ *  - Excess: $1 for every $2 of the year's wages (gross pay, less {@link EarningsTestPath.pretaxPremium}) above the lower exempt amount in a year wholly
  *    before the full-retirement-age (FRA) year; in that year, $1 for every $3 of the pre-FRA months'
  *    wages above the higher amount (42 U.S.C. §403(f)(3)), floored to the dollar. Wages only — never
  *    pensions, investment income or Social Security (§403(f)(5)).
@@ -92,6 +92,7 @@ import {
 } from '@engine/constants'
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
+import { pretaxPremiumInYear, type PretaxPremiumTerms } from '@engine/pretaxPremium'
 import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { firstMonthOwed, type ClaimStart } from '@engine/birthMonth'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -119,6 +120,9 @@ export interface EarningsTestPath {
   /** The calendar year of sim year 0: each year reads the exempt amounts printed for it. REQUIRED, so typecheck lists every
    *  caller; `undefined` only for a run with no calendar (no tax overlay), which reads the oldest printed row. */
   readonly startCalendarYear: number | undefined
+  /** Health premiums taken from pay before tax: out of the wages the test counts (42 U.S.C. §§403(f)(5), 409(a)(4)(I)). Counting
+   *  them holds back months the law pays, each one credited for life. REQUIRED, so typecheck lists every caller; `undefined` where nobody entered one. */
+  readonly pretaxPremium: PretaxPremiumTerms | undefined
 }
 
 /** One person's crediting months on each benefit, over the whole path. */
@@ -375,6 +379,11 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     }
     return exemptCents
   }
+  /** Person i's wages in year t, as the test counts them. */
+  const testedWages = (i: number, t: number): number => {
+    const pay = payInYear(offsets[i]!.earnedIncomeReal, t)
+    return path.pretaxPremium === undefined ? pay : Math.max(0, pay - pretaxPremiumInYear(path.pretaxPremium, i, t, deathOffsets.every((d) => t < d)))
+  }
   // An own claim made early. It also marks a spousal excess that starts in the payee's FRA year as one that can start before
   // their birthday, by the other spouse's filing (the header's FRA-year rule).
   const claimedEarly = people.map((p, i) => p.socialSecurityClaimAge * MONTHS < frames[i]!.fraMonths)
@@ -630,7 +639,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           const january = offsets[i]!.ownStart!.owed >= MONTHS * t ? widow : fullOwn[i]![0]! + fullAux[i]![0]!
           // (Someone turning 60 this January has no check for the December before it.)
           if (january > 0 && people[i]!.currentAge + t > 60 && earnerKind(i, t - 1) === 'before') {
-            const unpaid = MONTHS * january - excessDollars(payInYear(offsets[i]!.earnedIncomeReal, t - 1), 'before', 0, exemptIn(t - 1)) * 100
+            const unpaid = MONTHS * january - excessDollars(testedWages(i, t - 1), 'before', 0, exemptIn(t - 1)) * 100
             if (unpaid < january) withheldCents += january - (unpaid <= 0 ? 0 : floorToDollarCents(unpaid))
           }
           carryOwn[i] = noCarry
@@ -671,7 +680,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
-        const excessFullCents = excessDollars(payInYear(offsets[e]!.earnedIncomeReal, t), kind, preFraMonths, exemptIn(t)) * 100
+        const excessFullCents = excessDollars(testedWages(e, t), kind, preFraMonths, exemptIn(t)) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
         // Only a charge certainly before the earner's FRA credits anything (KTD11): any charged month where the month is in.

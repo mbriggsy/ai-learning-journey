@@ -159,8 +159,11 @@
  *   · 41 → 42 (lane tax-b5: what the household may deduct on their tax return, `taxDeductions`), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 41 and that carries it (a writer bug, named), then relabels to its LITERAL
  *     successor, 42, and reads version 41 forever.
+ *   · 42 → 43 (the health premiums taken from pay before tax, `pretaxPremiumsByPerson` on a working year's cost, finished or
+ *     started), LABEL ONLY: it refuses first a plan whose disk label is 3 to 42 and that carries it (a writer bug, named),
+ *     then relabels to its LITERAL successor, 43, and reads version 42 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 42 carry, plus the fields versions 5 to 42 added).
+ *     field GENERATION, which versions 4 to 43 carry, plus the fields versions 5 to 43 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -229,7 +232,7 @@ import {
   type WhatIfOneTimeOp,
 } from './model'
 import { PLAN_NOTES_MAX } from './nameBounds'
-import { itemizedWorkingCostReal, sameYearlyTotal } from './workingCostParts'
+import { itemizedWorkingCostReal, pretaxOver, sameYearlyTotal } from './workingCostParts'
 import { COLA_PCT_MAX, COLA_PCT_MIN, LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, colaRateInRange, laterStopYearsInRange } from './incomeBounds'
 import {
   EVERY_YEARS_MAX,
@@ -1080,6 +1083,20 @@ function needNonNegativeDollar(o: Obj, field: string, path: string): void {
     throw new Corrupt(`${path}.${field}: expected a non-negative real-$ amount (corruption)`)
   }
   needAtMostMaxDollar(o, field, path)
+}
+
+/** The health premiums taken from pay before tax, by person (schema version 43), on a finished working-year cost or a started
+ *  one: each a dollar figure, together at most the premiums they are part of (to half a cent: a month's figure times 12
+ *  leaves dust), and never without them. Never checked against who works: that would make a plan impossible to save. */
+function checkPretaxPremiums(o: Obj, path: string): void {
+  const parts = o.pretaxPremiumsByPerson
+  if (parts === undefined) return
+  const at = `${path}.pretaxPremiumsByPerson`
+  checkFiniteArray(parts, at)
+  const figures = parts as readonly number[]
+  if (figures.some((x) => x < 0)) throw new Corrupt(`${at}: must be ≥ 0`)
+  if (o.premiumsReal === undefined) throw new Corrupt(`${at}: never without premiumsReal (the premiums they are part of)`)
+  if (pretaxOver(figures, o.premiumsReal as number)) throw new Corrupt(`${at}: together at most premiumsReal`)
 }
 
 /** The household health entry ({@link HealthIntakeV3}) — every field optional (its absence is a
@@ -2042,6 +2059,9 @@ function checkV3Fields(o: Obj): string[] {
       if (w.premiumsReal !== undefined) {
         throw new Corrupt(`${p}.premiumsReal: only meaningful when kind is 'entered' (writer bug)`)
       }
+      if (w.pretaxPremiumsByPerson !== undefined) {
+        throw new Corrupt(`${p}.pretaxPremiumsByPerson: only meaningful when kind is 'entered' (writer bug)`)
+      }
       if (w.itemized !== undefined) {
         throw new Corrupt(`${p}.itemized: only meaningful when kind is 'entered' (writer bug)`)
       }
@@ -2068,6 +2088,7 @@ function checkV3Fields(o: Obj): string[] {
           throw new Corrupt(`${p}.premiumsReal: never beside keptOverQuoteReal (a figure kept from a yes has no parts)`)
         }
       }
+      checkPretaxPremiums(w, p)
       // The spending line by line (schema version 22). The engine reads the total alone, so nothing after this would ever
       // see a bad line: each part is checked here, and the parts must come to the total.
       if (w.itemized !== undefined) {
@@ -2098,6 +2119,7 @@ function checkV3Fields(o: Obj): string[] {
     needVocab(s, 'entryPeriod', SPEND_ENTRY_PERIODS, p)
     const figures = ['spendingReal', 'medicalReal', 'premiumsReal'].filter((f) => s[f] !== undefined)
     for (const f of figures) needDollar(s, f, p)
+    checkPretaxPremiums(s, p)
     if (s.lines !== undefined) {
       if (!Array.isArray(s.lines) || s.lines.length === 0) throw new Corrupt(`${p}.lines: expected at least one line (none is written as absence)`)
       s.lines.forEach((line: unknown, i) => {
@@ -2721,6 +2743,13 @@ const versionFortyOneFieldIn = (o: Obj): string | undefined => (o.lifeInsuranceB
 /** The path of the field only version 42 writes (what they may deduct) — `undefined` when the plan doesn't carry it. */
 const versionFortyTwoFieldIn = (o: Obj): string | undefined => (o.taxDeductions !== undefined ? 'scenario.taxDeductions' : undefined)
 
+/** The path of the field only version 43 writes (the premiums taken from pay before tax) — `undefined` when the plan doesn't
+ *  carry it. Read by the 42 → 43 step BEFORE any field is checked, so every access is guarded. */
+function versionFortyThreeFieldIn(o: Obj): string | undefined {
+  const at = ['workingYearCost', 'workingYearCostStarted'].find((f) => isObj(o[f]) && (o[f] as Obj).pretaxPremiumsByPerson !== undefined)
+  return at === undefined ? undefined : `scenario.${at}.pretaxPremiumsByPerson`
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3315,6 +3344,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 42
     version = 42
+  }
+  // 42 → 43, LABEL ONLY (the health premiums taken from pay before tax): version 43 adds one optional part to a working year's
+  // cost, so a version-42 plan is a version-43 plan that never answered it, and the step writes nothing into it. Before the
+  // relabel, a plan whose DISK label is 3 to 42 and that carries it is refused. The bump is owed by §7.3's rules (a) and (c): a
+  // version-42 copy would tax that pay, and its next edit of the cost would drop the part. The LITERAL successor again.
+  if (version === 42) {
+    const newer = versionFortyThreeFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 43
+    version = 43
   }
   return { version, stepDrops }
 }

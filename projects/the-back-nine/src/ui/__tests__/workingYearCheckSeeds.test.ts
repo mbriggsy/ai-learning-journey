@@ -47,7 +47,7 @@ describe('a working widow(er) on `datemixed` (Y = 8): her whole widow(er) benefi
   const { offsets, higherClaimOffset } = personOffsetsFor(candidate.people)
   const horizon = candidate.maxHorizonYears
   const deaths = [horizon, 7] // Alex lives on; Sam dies at the end of year 6
-  const schedule = earningsTestSchedule({ people: candidate.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: 2026 })
+  const schedule = earningsTestSchedule({ people: candidate.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
 
   it('the premises: the draft’s order, ages, pay, budget and its own W are the ones the hand derivation reads', () => {
     expect(input.workingYearCostReal, 'the seed’s own confirmed W: its year-0 lines plus its medical').toBe(98_000)

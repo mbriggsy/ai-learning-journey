@@ -13,7 +13,7 @@ import { applyStress, applyStresses, planFacts, stressBases, stressOffer, STRESS
 import { acaApplicablePercentage } from '@engine/constants'
 import { slidingScalePtc } from '@engine/healthOverlay'
 import { isWorkingYearCostStale, itemizedWorkingYearCost } from '../workingYearQuote'
-import { itemizedWorkingCostReal } from '@shared/workingCostParts'
+import { itemizedWorkingCostReal, pretaxOver } from '@shared/workingCostParts'
 
 /**
  * Act 6 · RC11's stress writers (plan RC11, "Test scenarios"): each changes ONLY its own input on a copy of the plan's
@@ -191,6 +191,13 @@ describe('the health premiums stress: every premium the run charges, and nothing
         expect(itemizedWorkingCostReal(w.itemized, w.premiumsReal!)).toBeCloseTo(w.amountReal, 6)
         expect(w.itemized.medicalReal, 'medical costs are not premiums').toBe(6_000)
       }
+    }
+    // The part taken from pay before tax rises by the same share, all of the premiums included: it never passes them.
+    for (const [parts, at] of [[[6_000, 0], [9_000, 0]], [[4_500, 4_500], [6_750, 6_750]]] as const) {
+      const w = copyOf({ ...datesplit, workingYearCost: { ...itemized, pretaxPremiumsByPerson: parts } as typeof itemized }, { id: 'health-premiums', size: 50 }, workingFacts(5)).workingYearCost
+      if (w?.kind !== 'entered') throw new Error('[test setup] an entered answer')
+      w.pretaxPremiumsByPerson!.forEach((x, i) => expect(x).toBeCloseTo(at[i]!, 6))
+      expect(pretaxOver(w.pretaxPremiumsByPerson!, w.premiumsReal!)).toBe(false)
     }
     // Both health stresses at once: each moves its own part.
     const both = applyStresses({ ...datesplit, workingYearCost: itemized }, [{ id: 'health-premiums', size: 50 }, { id: 'out-of-pocket', size: 50 }], workingFacts(5))

@@ -92,7 +92,7 @@ import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
 import { stopYearsOf, type StopYearWhich } from './stopYears'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
 // leaf imports no intake module, so neither edge closes a loop.
-import { isWorkingYearCostStale, workingYearCostFigure } from './workingYearQuote'
+import { isWorkingYearCostStale, pretaxPremiumsOf, workingYearCostFigure } from './workingYearQuote'
 import { LEFT_OVER_CARRIES, leftOverShownState, type LeftOverShownState } from './workingYearLeftOverState'
 import { copy, type CopyKey } from '@ui/copy'
 
@@ -2060,6 +2060,10 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
           employerHsaByPerson: d.people.map(
             (_, i) => contributionChannelsFor(d, i, params.maxHorizonYears, priceShift).employerHsa,
           ),
+          // Only a worker's, and only where one is above $0: an answer of 0 is the run without it.
+          ...(pretaxPremiumsOf(d).some((x) => x > 0)
+            ? { pretaxPremiumByPerson: pretaxPremiumsOf(d).map((x) => new Array<number>(params.maxHorizonYears).fill(x)) }
+            : {}),
         }
       : {}),
   }

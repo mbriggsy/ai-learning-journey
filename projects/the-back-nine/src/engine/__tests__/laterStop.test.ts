@@ -130,7 +130,7 @@ describe('the years between, in the run', () => {
     const c = buildCandidateParams(inputWith(SMALLER), 3, 2)
     const { offsets, higherClaimOffset } = personOffsetsFor(c.people)
     const deaths = [5, H] // Alex dies at year 5, two years into the smaller job
-    const schedule = earningsTestSchedule({ people: c.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026 })
+    const schedule = earningsTestSchedule({ people: c.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     const netAt = (t: number) => cashTermsForYear(t, c, offsets, deaths, higherClaimOffset, schedule).net
     expect(netAt(4)).toBe(0)
     expect(netAt(5)).toBe(45_000) // 0.75 × 60,000, with no pay and no Social Security

@@ -124,7 +124,7 @@ describe('a smaller job after the main one, in the run', () => {
     const heldBack = (p: PersonInputs): number[] => {
       const people = [p]
       const { offsets, higherClaimOffset } = personOffsetsFor(people)
-      const s = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 4, priceShift: 0, startCalendarYear: 2026 })
+      const s = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 4, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
       if (!s.tested) throw new Error('the earnings test never ran')
       return [0, 1, 2].map((t) => cents(s.withheld[t]!))
     }

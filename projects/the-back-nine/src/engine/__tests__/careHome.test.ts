@@ -67,7 +67,7 @@ const paramsWith = (over: Partial<SimulationParams> = {}): SimulationParams => (
 const termsAt = (t: number, params: SimulationParams, deaths: readonly number[]) => {
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
   const W = params.overlay?.accumulation?.workingYearCostReal !== undefined
-  const schedule = W ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: params.overlay?.startCalendarYear }) : undefined
+  const schedule = W ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: undefined }) : undefined
   return cashTermsForYear(t, params, offsets, deaths, higherClaimOffset, schedule)
 }
 const spendAt = (t: number, params: SimulationParams, deaths: readonly number[]): number => termsAt(t, params, deaths).spendingReal

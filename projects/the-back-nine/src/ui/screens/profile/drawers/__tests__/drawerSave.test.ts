@@ -255,6 +255,22 @@ describe('the person drawer writes as the walk’s work step writes', () => {
     })
   })
 
+  it('premiums taken from someone’s pay before tax go when they start or stop working; the other’s stay, on a finished card or a started one', () => {
+    const w = { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800 } as const
+    const flip = (d: ScenarioDraft, i: 0 | 1) => {
+      const seed = personFormFrom(d, i)
+      const out = buildPerson(d, i, seed, { ...seed, workStatus: 'retired', retirementAge: d.people[i].currentAge })
+      if (!out.ok) throw new Error('[test] refused')
+      return out.draft
+    }
+    const both: ScenarioDraft = { ...DEV_SEEDS.datetwostops, workingYearCost: { ...w, pretaxPremiumsByPerson: [6_000, 1_200] } }
+    expect(flip(both, 0).workingYearCost).toStrictEqual({ ...w, pretaxPremiumsByPerson: [0, 1_200] })
+    expect(flip({ ...both, workingYearCost: { ...w, pretaxPremiumsByPerson: [6_000, 0] } }, 0).workingYearCost, 'none left: no field').toStrictEqual(w)
+    const { workingYearCost: _w, ...rest } = both
+    const half = { entryPeriod: 'month', premiumsReal: 10_800, pretaxPremiumsByPerson: [0, 1_200] } as const
+    expect(flip({ ...rest, workingYearCostStarted: half }, 1).workingYearCostStarted).toStrictEqual({ entryPeriod: 'month', premiumsReal: 10_800 })
+  })
+
   it('the rule fields it owns are its own; another person’s are not', () => {
     expect(ownPersonField(0)(personField(0, 'birthYear'))).toBe('birthYear')
     expect(ownPersonField(0)(personField(1, 'birthYear'))).toBeNull()

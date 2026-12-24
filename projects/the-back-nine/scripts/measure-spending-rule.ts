@@ -86,6 +86,7 @@ import { buildDraws, cashTermsForYear, personOffsetsFor, priceShiftOfRun, ruleFu
 import { RULE_EVENT, reduceRuleFacts, ruleDelta, ruleLivingRatio, ruleRailAge, ruleYearCovered, type RuleFutureFacts } from '@engine/spendingRule'
 import { toCents } from '@engine/moneyGrain'
 import { earningsTestSchedule } from '@engine/earningsTest'
+import { pretaxPremiumTermsOf } from '@engine/pretaxPremium'
 import { ledgerRowOpeningSavings, ledgerRowWatchedDollars, watchedRate } from '@engine/sequencing'
 import { quantizeSurvival, xOfTenClamp } from '@engine/confidence'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -3512,7 +3513,7 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
     for (const a of tiltAcc) if (sy + a.k < horizon) a.living++
 
     lastAge.push(params.people[0]!.currentAge + horizon - 1)
-    const schedule = workingYearCost !== undefined ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear }) : undefined
+    const schedule = workingYearCost !== undefined ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }) : undefined
     const termsArr: (SpendingRuleYearTerms | undefined)[] = []
     const cashArr: YearCashTerms[] = []
     for (let t = 0; t < horizon; t++) {

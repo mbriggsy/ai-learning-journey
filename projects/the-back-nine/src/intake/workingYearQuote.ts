@@ -193,6 +193,14 @@ export function workingYearStateTaxReading(d: ScenarioDraft): WorkingYearStateTa
     : 'unpriced'
 }
 
+/** Each person's health premiums taken from pay before tax, a year (0 for anyone not working, and for a blank). */
+export const pretaxPremiumsOf = (d: Pick<ScenarioDraft, 'people' | 'workingYearCost'>): readonly number[] =>
+  d.people.map((p, i) => (p.workStatus === 'working' && d.workingYearCost?.kind === 'entered' ? (d.workingYearCost.pretaxPremiumsByPerson?.[i] ?? 0) : 0))
+
+/** The parts as an answer stores them: absent where none is above $0, so a blank and a 0 are the plan it always was. */
+export const pretaxPart = (byPerson: readonly (number | undefined)[]): { readonly pretaxPremiumsByPerson?: readonly number[] } =>
+  byPerson.some((x) => (x ?? 0) > 0) ? { pretaxPremiumsByPerson: byPerson.map((x) => x ?? 0) } : {}
+
 /** A `confirmed` answer minted from the draft's CURRENT quote and reading — the "Yes" tap, and the
  *  dev seeds' `withConfirmedW`. `null` when there is nothing to confirm (a $0 quote): the codec
  *  refuses a confirmed $0, and the step asks for a figure instead. */
@@ -289,6 +297,7 @@ export function writeKeptWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
         ...enteredWorkingYearCost(d, w.amountReal, w.entryPeriod),
         ...(w.keptOverQuoteReal !== undefined ? { keptOverQuoteReal: w.keptOverQuoteReal } : {}),
         ...(w.premiumsReal !== undefined ? { premiumsReal: w.premiumsReal } : {}),
+        ...(w.pretaxPremiumsByPerson !== undefined ? { pretaxPremiumsByPerson: w.pretaxPremiumsByPerson } : {}),
         ...(w.itemized !== undefined ? { itemized: w.itemized } : {}),
       },
     }

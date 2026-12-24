@@ -731,6 +731,12 @@ export const copy = {
   errWorkingCostUnanswered: 'Enter what you spend now and your health premiums.',
   errWorkingCostSpendRequired: 'Enter what you spend now.',
   errWorkingCostBlankOverLines: 'Enter what you spend now, or choose “Line by line” to keep what you typed there.',
+  // The part of the premiums that leaves pay before tax: 26 U.S.C. §§106, 125 and 3121(a)(5)(G).
+  workingCostPretaxHeading: 'Premiums taken from pay before tax',
+  workingCostPretaxHelp:
+    'These are part of the health premiums above, so B9 doesn’t add them again. Your pay stub can show them as “pre-tax” or “Section 125”. B9 takes no income tax or payroll tax on that part of your pay. If you aren’t sure, leave this blank. B9 then taxes that pay, so your answer can look a little worse than it really is.',
+  workingCostPretaxStops: 'B9 does this only until the first of you stops working. After that, it taxes all the pay from the later job.',
+  errWorkingCostPretaxOver: 'These come to more than your health premiums. Enter only the part taken before tax.',
   errWorkingCostPremiumsRequired: 'Enter your health premiums. If you have none, enter 0.',
   // `errSpendZero`'s mirror (KTD17).
   errWorkingCostZero: 'A working year can’t cost $0. Enter what you spend now.',
@@ -2192,7 +2198,9 @@ export const copy = {
   assumptionWorkingYearCheckBirthMonth:
     'In the year you reach full retirement age, your pay can still hold back Social Security. While your birth month is blank, B9 holds back the most the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. Add the month under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
-    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. So your tax looks a little high, and your answer a little worse than it really is.',
+    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Enter the premiums under “Expenses while you work”. Until then, your tax looks a little high, and your answer a little worse than it really is.',
+  assumptionWorkingYearCheckPreTaxBenefitsEntered:
+    'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. That lasts until the main job or its health cover ends. B9 still counts them as pay for Medicare’s income surcharge. HSA money taken from your pay is still taxed. So your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
     'Some jobs, like some government jobs, don’t pay into Social Security. B9 still takes that tax out, so your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckEarlierHeldBack:
@@ -4360,6 +4368,10 @@ export const copy = {
   taxEstimateGainBandsTitle: 'Rates on long-term gains',
   taxEstimateIncomeNote:
     'Income here is your income for tax before deductions. It leaves out Roth withdrawals, tax-free interest and the untaxed part of Social Security.',
+  taxEstimateBeforeTaxNote:
+    'While you work, income here also leaves out what comes out of your pay before tax. That is your pre-tax health premiums and any pre-tax deposits to a 401(k) or an IRA.',
+  /** Tax Estimate and Calibration, where a later working year has no premium taken before tax. */
+  taxBeforeTaxPremiumsStop: 'The premiums come out only until the main job or its health cover ends.',
   taxEstimateDepositsNote: 'While you work, income here also leaves out your pre-tax deposits to a 401(k) or an IRA.',
   taxEstimateHsaNote: 'B9 doesn’t take HSA deposits off your pay. So your income and tax here can show a little high while you work.',
   // The plan's only date is the essentials' one: its rows spend the essentials alone once work stops (`meta.track`).
@@ -4386,6 +4398,7 @@ export const copy = {
   form1040Tax: 'Tax',
   form1040OffForm: 'Taxes that aren’t on this form',
   form1040Wages: 'Pay, after your pre-tax 401(k) and IRA deposits',
+  form1040WagesPremiums: 'Pay, after your pre-tax health premiums, 401(k) and IRA deposits',
   form1040TaxFree: 'Tax-free interest (not added)',
   form1040Qualified: 'Qualified dividends (also in line 3b)',
   form1040Dividends: 'Interest and dividends',
@@ -4488,6 +4501,8 @@ export const copy = {
   calibrationPiecesPastLosses: 'Past losses',
   /** On the charts against a line, where a shown year used past losses. */
   calibrationPastLossesNote: 'B9 has already taken past losses off the income in this chart.',
+  calibrationPiecesBeforeTaxNote:
+    'Pay is what is left after what comes out before tax. That is your pre-tax health premiums and any pre-tax deposits to a 401(k) or an IRA.',
   calibrationPiecesPayNote: 'Pay is what is left after your pre-tax deposits to a 401(k) or an IRA.',
   calibrationPiecesRanOut: 'Your money runs out this year. The withdrawals here are only what you could still draw.',
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
@@ -8637,6 +8652,7 @@ export const slots = {
   profileCoverPriced: (plan: string, price: string): string => `${plan}: ${price}`,
   profileCoverCobraOver: (price: string): string => `COBRA: ${price}. It is over by now, so B9 charges marketplace cover.`,
   profileCoverCobra: (price: string): string => `COBRA: ${price}. Then marketplace cover.`,
+  workingCostPretaxLabel: (name: string, month: boolean): string => `${name}, before tax, a ${month ? 'month' : 'year'}`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>

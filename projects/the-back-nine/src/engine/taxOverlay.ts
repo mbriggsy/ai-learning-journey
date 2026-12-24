@@ -2319,10 +2319,15 @@ export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels
  *  Social Security field). */
 export interface WorkingYearCheckTerms {
   /** Each person's GROSS pay this year (aligned to the household's people), 0 for anyone not alive and
-   *  working — the payroll-tax wages (deferrals stay in, KTD9) and the pay line. */
+   *  working — the pay line, and the payroll-tax wages (deferrals stay in, KTD9) unless
+   *  {@link payrollWagesByPerson} is there. */
   readonly wagesByPerson: readonly number[]
   /** The year's ongoing other-income GROSS (pensions and the like, R40's select) — money in. */
   readonly ongoingGross: number
+  /** The wages payroll tax is figured on, by person: gross pay less the health premiums taken from it before tax (26 U.S.C.
+   *  §3121(a)(5)(G)), taken off BEFORE the wage base caps them. PRESENT only in a year such a premium is taken; absent, the
+   *  gross wages above. The cash in is always the gross: the premium is money out inside {@link workingYearCost}. */
+  readonly payrollWagesByPerson?: readonly number[]
   /** The household's OWN deposits this year (`simulate.ownDepositsForYear`): the match and the employer's
    *  HSA dollar taken out (R7). */
   readonly ownDeposits: number
@@ -2351,7 +2356,7 @@ export interface WorkingYearCheckTerms {
   readonly ongoingTaxable: number
   readonly investmentIncome: number
   /** The living workers' GROSS pay, where the state taxes pay as a class of its own (PA: gross, a worker's own 401(k) deposits
-   *  included) AND the year's cost does not hold that tax: a year between two stops that charges retirement spending in
+   *  included, a health premium taken through the plan at work left out: 61 Pa. Code §101.6(c)(6)) AND the year's cost does not hold that tax: a year between two stops that charges retirement spending in
    *  place of W. ABSENT in every other year, whose W holds it. */
   readonly stateTaxedPay?: number
   /** Everyone in the household is alive this year — `cashTermsForYear`'s own local, the same boolean W_t reads
@@ -2457,7 +2462,7 @@ function stateTaxOnOutsideIncome(
 export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: PreparedWorkingYearFloor): WorkingYearCashLines {
   let pay = 0
   for (const wages of terms.wagesByPerson) pay += wages
-  const payroll = payrollTaxForYear(terms.wagesByPerson, floor.filing, floor.calendarYear, floor.priceShift, floor.taxRateFactor)
+  const payroll = payrollTaxForYear(terms.payrollWagesByPerson ?? terms.wagesByPerson, floor.filing, floor.calendarYear, floor.priceShift, floor.taxRateFactor)
   const federalOnOutside = costliestReading(floor).baseTax - floor.zeroTax
   const stateOnOutside = stateTaxOnOutsideIncome(terms, floor)
   // Written as "not at or above the floor" so a NaN fails loud too (the pre-A7 −∞ seed threw on it).
@@ -3643,6 +3648,15 @@ export function runTaxAwareDecumulation(
   // Build 2's KTD5: `allAlive` is carried, never re-derived — a present entry carries it as a boolean, so a
   // direct caller can neither omit it (silently dropping every credit) nor pass a truthy stand-in (crediting a
   // survivor year).
+  if (
+    !workingYearCheck.every(
+      (e) =>
+        e?.payrollWagesByPerson === undefined ||
+        (e.payrollWagesByPerson.length === e.wagesByPerson.length && e.payrollWagesByPerson.every((w, i) => Number.isFinite(w) && w >= 0 && w <= e.wagesByPerson[i]!)),
+    )
+  ) {
+    throw new Error('[taxOverlay] workingYearCheck payrollWagesByPerson must be finite, ≥ 0 and never above that person’s pay')
+  }
   if (!workingYearCheck.every((e) => e === undefined || typeof e.allAlive === 'boolean')) {
     throw new Error('[taxOverlay] workingYearCheck entries carry `allAlive` as a boolean (build 2 KTD5: the left-over credit runs only in a year everyone is alive)')
   }

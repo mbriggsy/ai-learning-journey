@@ -492,7 +492,7 @@ describe('byte-identity: a W-present run with nothing short, nothing withheld an
       },
     })
     const { offsets, higherClaimOffset } = personOffsetsFor(base().people)
-    expect(earningsTestSchedule({ people: base().people, offsets, deathOffsets: [20, 20], higherClaimOffset, horizonYears: 20, priceShift: 0, startCalendarYear: 2026 })).toBe(NO_EARNINGS_TEST)
+    expect(earningsTestSchedule({ people: base().people, offsets, deathOffsets: [20, 20], higherClaimOffset, horizonYears: 20, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })).toBe(NO_EARNINGS_TEST)
     // The presence companion (insight 029): this W does run the check — and composes a surplus, never a shortfall.
     // No left-over figure rides here, so the surplus is credited nowhere; a carried one would credit up to it in
     // each year everyone is alive (build 2's R8).
@@ -529,7 +529,7 @@ describe('byte-identity: a W-present run with nothing short, nothing withheld an
       },
     })
     const { offsets, higherClaimOffset } = personOffsetsFor(base().people)
-    const schedule = earningsTestSchedule({ people: base().people, offsets, deathOffsets: [15], higherClaimOffset, horizonYears: 15, priceShift: 0, startCalendarYear: 2026 })
+    const schedule = earningsTestSchedule({ people: base().people, offsets, deathOffsets: [15], higherClaimOffset, horizonYears: 15, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     expect(schedule.tested, 'the companion: the years at 62 and 63 ARE tested').toBe(true)
     if (schedule.tested) expect([...schedule.withheld].every((x) => x === 0)).toBe(true)
     objectIsEverywhere(simulate(base(5_000), 5), simulate(base(), 5))
@@ -629,7 +629,7 @@ describe('W_t on a survivor path (R9) — the sticky part held whole, the rest s
     }
     const { offsets, higherClaimOffset } = personOffsetsFor(couple.people)
     const at = (deaths: number[]) =>
-      cashTermsForYear(1, couple, offsets, deaths, higherClaimOffset, earningsTestSchedule({ people: couple.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 }))
+      cashTermsForYear(1, couple, offsets, deaths, higherClaimOffset, earningsTestSchedule({ people: couple.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined }))
     expect(at([3, 3]).workingYearCheck?.workingYearCost).toBe(36_000)
     expect(at([1, 3]).workingYearCheck?.workingYearCost, 'the first died at the end of year 0').toBe(32_000)
     expect(at([1, 3]).workingYearCheck?.wagesByPerson).toEqual([0, 40_000])
@@ -802,8 +802,8 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     expect(seed, 'a seed with that path exists').toBeGreaterThan(0)
     const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
     const horizon = Math.min(Math.max(...deaths), 8)
-    const own = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: 2026 })
-    const noDeath = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
+    const own = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
+    const noDeath = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     if (!own.tested || !noDeath.tested) throw new Error('expected both schedules tested')
     // The companion: after his death the path's own schedule pays her widow(er) benefit, never the couple's two.
     expect(own.paid[4]).not.toBe(noDeath.paid[4])
@@ -844,7 +844,7 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
   it('`net` reads the one paid figure too (R11): the credited retired years draw $40,000 − $32,302.80, never $40,000 − $26,356.80', () => {
     const p = couple(50_000)
     const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
-    const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
+    const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     for (const t of [5, 6, 7]) {
       expect(cents(cashTermsForYear(t, p, offsets, [8, 8], higherClaimOffset, schedule).net), `year ${t}`).toBe(769_720)
       expect(cents(cashTermsForYear(t, couple(), offsets, [8, 8], higherClaimOffset).net), `W-absent year ${t}`).toBe(1_364_320)
@@ -855,7 +855,7 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
     const pW = couple(50_000)
     const p0 = couple()
     const { offsets, higherClaimOffset } = personOffsetsFor(pW.people)
-    const noDeath = earningsTestSchedule({ people: pW.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026 })
+    const noDeath = earningsTestSchedule({ people: pW.people, offsets, deathOffsets: [8, 8], higherClaimOffset, horizonYears: 8, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     if (!noDeath.tested) throw new Error('expected a tested schedule')
     expect(noDeath.withheld[0], 'the companion: the schedule holds money back').toBeGreaterThan(0)
     // By hand: budgetless, survivor ratio 0.75 on $40,000 — $2,500 a month alone, $3,333.33 together, every year.
@@ -875,7 +875,7 @@ describe('every cashTermsForYear caller under W holds a schedule (KTD10)', () =>
   const params = earnerParams({ W: 35_000 })
   const absent = earnerParams()
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
-  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: [3], higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 })
+  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: [3], higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
 
   it('cashTermsForYear refuses W without a schedule, and a schedule without W', () => {
     expect(() => cashTermsForYear(0, params, offsets, [3], higherClaimOffset)).toThrow(/needs the path’s earnings-test schedule/)
@@ -898,7 +898,7 @@ describe('every cashTermsForYear caller under W holds a schedule (KTD10)', () =>
     const early: PersonInputs = { sex: 'female', currentAge: 62, birthYear: 1964, retirementAge: 65, earnedIncomeReal: 60_000, pia: 24_000, socialSecurityClaimAge: 62 }
     const p: SimulationParams = { ...params, people: [early] }
     const o = personOffsetsFor([early])
-    const tested = earningsTestSchedule({ people: [early], offsets: o.offsets, deathOffsets: [10], higherClaimOffset: o.higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026 })
+    const tested = earningsTestSchedule({ people: [early], offsets: o.offsets, deathOffsets: [10], higherClaimOffset: o.higherClaimOffset, horizonYears: 3, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
     expect(tested.tested).toBe(true)
     expect(() => cashTermsForYear(2, p, o.offsets, [10], o.higherClaimOffset, tested)).not.toThrow()
     expect(() => cashTermsForYear(3, p, o.offsets, [10], o.higherClaimOffset, tested)).toThrow(/year 3 is outside the schedule's horizon/)

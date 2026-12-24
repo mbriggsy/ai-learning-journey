@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { earningsTestSchedule } from '@engine/earningsTest'
+import { pretaxPremiumTermsOf } from '@engine/pretaxPremium'
 import { cashTermsForYear, personOffsetsFor, priceShiftOfRun, simulate, steadyFuture, validateParams } from '@engine/simulate'
 import { ledgerRowCashIn, ledgerRowCashOut } from '@engine/sequencing'
 import type { WorkingYearCashLines } from '@engine/taxOverlay'
@@ -71,7 +72,7 @@ const checks = (p: SimulationParams): ReadonlyMap<number, WorkingYearCashLines> 
 }
 const cashAt = (p: SimulationParams, t: number, deaths: readonly number[] = [H, H]) => {
   const { offsets, higherClaimOffset } = personOffsetsFor(p.people)
-  const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: priceShiftOfRun(p), startCalendarYear: p.overlay?.startCalendarYear })
+  const schedule = earningsTestSchedule({ people: p.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: priceShiftOfRun(p), startCalendarYear: p.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(p) })
   return cashTermsForYear(t, p, offsets, deaths, higherClaimOffset, schedule)
 }
 const inPA = { ...base.overlay!, retirementState: 'PA' as const }
@@ -191,6 +192,34 @@ describe('Pennsylvania’s tax on pay', () => {
       const overlay = { ...base.overlay!, retirementState: state }
       expect(checks(candidate(FIRST, { overlay })).get(4)!.taxOnOutsideIncome, state).toBe(checks(candidate(UNANSWERED, { overlay })).get(4)!.taxOnOutsideIncome)
     }
+  })
+})
+
+/** Alex's plan at work takes $6,000 of the premiums from each year's pay before tax (26 U.S.C. §§106, 125, 3121(a)(5)(G)). */
+describe('health premiums taken from pay before tax', () => {
+  const { payReal: _pay, ...same } = FIRST
+  const { spendingStarts: _ask, ...sameUnanswered } = same
+  const withPart = (later: LaterStop, over: Partial<SimulationParams> = {}): SimulationParams => {
+    const c = buildCandidateParams({ ...inputWith(later, over, 6_000), pretaxPremiumByPerson: [flat(H, 6_000), flat(H, 0)] }, 3, 1)
+    expect(validateParams(c)).toBeNull()
+    return c
+  }
+  const taxedPay = (p: SimulationParams, t: number, deaths?: readonly number[]) => {
+    const y = cashAt(p, t, deaths)
+    return { base: cents(y.workingYearOutside!.ordinaryBase), payroll: y.workingYearCheck!.payrollWagesByPerson!.map(cents), pay: y.workingYearCheck!.wagesByPerson, cost: y.workingYearCheck!.workingYearCost }
+  }
+  it('a year after one of them dies charges 0.75 of the cost, so 0.75 of the premium, and spares that much pay: 75,000 − 8,000 − 4,500', () => {
+    expect(taxedPay(withPart(sameUnanswered), 1, [H, 1])).toEqual({ base: 6_250_000, payroll: [7_050_000, 0], pay: [75_000, 0], cost: 45_000 })
+  })
+  it('a year between two stops holds the premiums whole after a death, so the part too: 75,000 − 8,000 − 6,000 beside 0.75 × 70,000 + 6,000', () => {
+    expect(taxedPay(withPart(same), 5, [H, 5])).toEqual({ base: 6_100_000, payroll: [6_900_000, 0], pay: [75_000, 0], cost: 58_500 })
+  })
+  it('Pennsylvania leaves it out too: 3.07% × 69,000 = 2,118.30', () => {
+    expect(cents(checks(withPart(same, { overlay: inPA })).get(4)!.taxOnOutsideIncomeParts.state)).toBe(211_830)
+  })
+  it('a smaller job after the main one takes none: its $20,000 owes $1,530 of payroll tax and $614 to Pennsylvania', () => {
+    const y = checks(withPart(FIRST, { overlay: inPA })).get(4)!
+    expect([cents(y.payroll.total), cents(y.taxOnOutsideIncomeParts.state)]).toEqual([153_000, 61_400])
   })
 })
 

@@ -44,6 +44,19 @@ describe('form1040View', () => {
     expect(formOf(rowsOf(DEV_SEEDS.healthnc)).notes).not.toContain('the cut')
   })
 
+  it('line 1a says premiums taken before tax are out of it, in a year they came off and in no other', () => {
+    const w = DEV_SEEDS.date.workingYearCost!
+    if (w.kind !== 'confirmed') throw new Error('[test setup] a yes')
+    const cost = { kind: 'entered', amountReal: w.quotedReal, entryPeriod: 'year', stateTaxReading: w.stateTaxReading, premiumsReal: 6_000 } as const
+    const [without, plan] = [cost, { ...cost, pretaxPremiumsByPerson: [6_000, 0] }].map((workingYearCost) => rowsOf({ ...DEV_SEEDS.date, workingYearCost }, 4))
+    const label = (p: RunRows) => linesOf(p).of('1a').label
+    expect([label(without!), label(plan!)]).toEqual([copy.form1040Wages, copy.form1040WagesPremiums])
+    expect(linesOf(without!).n('1a') - linesOf(plan!).n('1a')).toBe(6_000)
+    if (plan!.kind !== 'ready') throw new Error('no rows')
+    const later = { ...plan!, rows: plan!.rows.map(({ pretaxPremium: _off, ...r }) => r) }
+    expect(label(later)).toBe(copy.form1040Wages)
+  })
+
   it('every year of eight plans, three with past losses: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
     const plans = [rowsOf(DEV_SEEDS.healthnc), rowsOf(DEV_SEEDS.homesale), rowsOf(DEV_SEEDS.inherited), rowsOf(DEV_SEEDS.failing), rowsOf(DEV_SEEDS.tablewidest, 4),
       rowsOf(withLoss(DEV_SEEDS.healthnc, 40_000)), rowsOf(withLoss(DEV_SEEDS.homesale, 200_000)), rowsOf(withLoss(DEV_SEEDS.tablewidest, 30_000), 4)]

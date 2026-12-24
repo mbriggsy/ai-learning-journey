@@ -265,7 +265,7 @@ const eventsOf = (ledger: WorkingYearLedger): { yearsIn: number; events: readonl
 const scheduleOf = (params: SimulationParams): EarningsTestYears => {
   const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
   const deathOffsets = params.people.map(() => params.maxHorizonYears)
-  const s = earningsTestSchedule({ people: params.people, offsets, deathOffsets, higherClaimOffset, horizonYears: WINDOW, priceShift: 0, startCalendarYear: START })
+  const s = earningsTestSchedule({ people: params.people, offsets, deathOffsets, higherClaimOffset, horizonYears: WINDOW, priceShift: 0, startCalendarYear: START, pretaxPremium: undefined })
   if (!s.tested) throw new Error('the construct never reaches the earnings test')
   return s
 }
@@ -1716,6 +1716,7 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
   // year loop builds it: the picture of a stress copy reads its lines in the copy's frame.
   '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun', 'itemizedYearSteady'],
   '@engine/earningsTest': 'any',
+  '@engine/pretaxPremium': 'any',
   '@engine/payrollTax': 'any',
   '@engine/taxOverlay': [
     'prepareWorkingYearFloor',

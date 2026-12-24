@@ -523,7 +523,9 @@ function raisedW(w: WorkingYearCostV3, dollars: number): WorkingYearCostV3 {
 function raisedPremiums(w: WorkingYearCostV3, size: number): WorkingYearCostV3 {
   if (w.kind !== 'entered' || w.premiumsReal === undefined) return w
   const now = raisedPremium(w.premiumsReal, size)
-  return { ...w, premiumsReal: now, amountReal: cents(w.amountReal + now - w.premiumsReal) }
+  // The part taken from pay before tax rises with the premiums it is part of. No rounding: it may never pass them.
+  const pretax = w.pretaxPremiumsByPerson?.map((x) => (w.premiumsReal! > 0 ? (x * now) / w.premiumsReal! : x))
+  return { ...w, premiumsReal: now, amountReal: cents(w.amountReal + now - w.premiumsReal), ...(pretax !== undefined ? { pretaxPremiumsByPerson: pretax } : {}) }
 }
 
 /** The run with every premium it is handed, and the ones the engine prices, `factor` times what they were. */

@@ -37,6 +37,7 @@ import {
   type WorkingYearProbe,
   type YearContribution,
 } from '@engine/taxOverlay'
+import { pretaxPremiumInYear, pretaxPremiumTermsOf } from '@engine/pretaxPremium'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { medicareExtrasGrowth } from '@engine/healthOverlay'
 import { portfolioTotal } from '@engine/sequencing'
@@ -487,6 +488,8 @@ export interface YearIncomeByPerson {
   /** The part of pay in the year's tax base (pay less the person's own pre-tax deferral, in a clamped
    *  working year; 0 in any other year, where the run taxes no pay). */
   readonly payTaxable: number[]
+  /** What the year took off pay as health premiums before tax, summed; ABSENT in a year none was. */
+  pretaxPremium?: number
   readonly otherGross: number[]
   readonly otherTaxable: number[]
 }
@@ -885,6 +888,7 @@ export function cashTermsForYear(
   }
 
   if (incomeOut) {
+    delete incomeOut.pretaxPremium
     for (const xs of [incomeOut.pay, incomeOut.payTaxable, incomeOut.otherGross, incomeOut.otherTaxable]) {
       xs.length = offsets.length
       xs.fill(0)
@@ -1048,6 +1052,10 @@ export function cashTermsForYear(
     const accumulation = params.overlay?.accumulation
     const deferrals = accumulation?.contributionsByPerson
     const investment = accumulation?.workingYearInvestmentByPerson
+    const pretaxPremium = pretaxPremiumTermsOf(params)
+    // The wages payroll tax is figured on, only where a premium leaves them: `wagesByPerson` is the year's cash in too, and
+    // the premium is already money out, inside the year's cost.
+    let payrollWagesByPerson: number[] | undefined
     const wagesByPerson: number[] | undefined = workingYearCost !== undefined ? new Array<number>(offsets.length).fill(0) : undefined
     let taxablePay = 0
     let investmentIncome = 0
@@ -1056,11 +1064,20 @@ export function cashTermsForYear(
       if (o === undefined) continue
       if (t < (deathOffsets[i] ?? 0) && t < o.retire) {
         const pay = payInYear(o.earnedIncomeReal, t)
-        const personTaxablePay = Math.max(0, pay - (deferrals?.[i]?.pretax?.[t] ?? 0))
+        const premium = pretaxPremium === undefined ? 0 : pretaxPremiumInYear(pretaxPremium, i, t, allAlive)
+        const personTaxablePay = Math.max(0, premium > 0 ? pay - (deferrals?.[i]?.pretax?.[t] ?? 0) - premium : pay - (deferrals?.[i]?.pretax?.[t] ?? 0))
         taxablePay += personTaxablePay
-        if (incomeOut) incomeOut.payTaxable[i] = personTaxablePay
+        if (incomeOut) {
+          incomeOut.payTaxable[i] = personTaxablePay
+          if (premium > 0) incomeOut.pretaxPremium = (incomeOut.pretaxPremium ?? 0) + premium
+        }
         investmentIncome += investment?.[i] ?? 0
         if (wagesByPerson !== undefined) wagesByPerson[i] = pay
+        if (payrollWagesByPerson !== undefined) payrollWagesByPerson[i] = pay
+        if (premium > 0 && wagesByPerson !== undefined) {
+          payrollWagesByPerson ??= [...wagesByPerson]
+          payrollWagesByPerson[i] = Math.max(0, pay - premium)
+        }
       }
     }
     // The surtax build's KTD5: B's investment part is the clamped ongoing investment income (pay is never
@@ -1084,12 +1101,13 @@ export function cashTermsForYear(
       if (purchaseDue > 0) purchaseReal = purchaseDue
       workingYearCheck = {
         wagesByPerson,
+        ...(payrollWagesByPerson !== undefined ? { payrollWagesByPerson } : {}),
         ongoingGross: sel.gross,
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
         // A year between charges the full retirement spending on both tracks, as every working year charges its whole cost
         // (R10): the essentials-only date reads late, the careful side. The premiums are held whole after a death.
         workingYearCost: between ? spending + (early.premiumsReal ?? 0) : workingYearCostForYear(params, workingYearCost, allAlive),
-        ...(between && taxesPayByClass(params.overlay?.retirementState) ? { stateTaxedPay: wagesByPerson.reduce((sum, pay) => sum + pay, 0) } : {}),
+        ...(between && taxesPayByClass(params.overlay?.retirementState) ? { stateTaxedPay: (payrollWagesByPerson ?? wagesByPerson).reduce((sum, pay) => sum + pay, 0) } : {}),
         ...(loan > 0 ? { loanPayments: loan } : {}),
         ...(careDue > 0 ? { careCost: careDue } : {}),
         ...(purchaseDue > 0 ? { purchaseCost: purchaseDue } : {}),
@@ -1185,6 +1203,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
     ...row,
     payByPerson: cash.income.pay,
     payTaxableByPerson: cash.income.payTaxable,
+    ...(cash.income.pretaxPremium !== undefined ? { pretaxPremium: cash.income.pretaxPremium } : {}),
     otherIncomeByPerson: otherIncomeByPerson(cash),
     socialSecurity: cash.ss,
     ...(spending !== undefined ? { spending } : {}),
@@ -2223,6 +2242,19 @@ export function validateParams(params: SimulationParams): string | null {
           }
         }
       }
+      const pretaxPremium = acc.pretaxPremiumByPerson
+      if (pretaxPremium !== undefined) {
+        if (workingYearCost === undefined) return 'overlay accumulation pretaxPremiumByPerson rides only with workingYearCostReal'
+        if (pretaxPremium.length !== params.people.length) return 'overlay accumulation pretaxPremiumByPerson length must match people'
+        for (let i = 0; i < pretaxPremium.length; i++) {
+          const stream = pretaxPremium[i]
+          if (stream === undefined) return 'overlay accumulation pretaxPremiumByPerson invalid (each entry finite ≥ 0, no holes)'
+          for (let t = 0; t < stream.length; t++) {
+            const x = stream[t]
+            if (x === undefined || !finiteNonNeg(x)) return 'overlay accumulation pretaxPremiumByPerson invalid (each entry finite ≥ 0, no holes)'
+          }
+        }
+      }
       // The zero-balance start (C2 §2): stepYear's depletion predicate (`afterWithdrawal <= 0`)
       // would mark a $0-start run depleted at t = 0 and the depleted branch would silently swallow
       // every later contribution — reject as indeterminate (calm: "enter at least one account
@@ -3015,7 +3047,7 @@ export function survivorIncomeStepMonthlyReal(
     const bothAlive = deaths.map((d) => (d <= tStar ? tStar + 1 : d))
     const scheduleFor = (timeline: readonly number[]): EarningsTestSchedule | undefined =>
       withEarningsTest
-        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
+        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
         : undefined
     const incomeBothAlive = cashTermsForYear(tStar, params, offsets, bothAlive, higherClaimOffset, scheduleFor(bothAlive)).nonPortfolioIncomeReal
     const incomeSurvivor = cashTermsForYear(tStar, params, offsets, deaths, higherClaimOffset, scheduleFor(deaths)).nonPortfolioIncomeReal
@@ -3440,7 +3472,7 @@ export function simulate(
     // no schedule, an empty stream that is never forwarded: the pre-check run bit for bit.
     const schedule =
       workingYearCost !== undefined
-        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
+        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
     // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
@@ -4161,7 +4193,7 @@ export function simulate(
             higherClaimOffset,
             maxHorizon,
             workingYearCost !== undefined
-              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
+              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
               : undefined,
           ),
         }
@@ -4188,7 +4220,7 @@ export function simulate(
                 higherClaimOffset,
                 maxHorizon,
                 workingYearCost !== undefined
-                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear })
+                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
                   : undefined,
               ),
             ),

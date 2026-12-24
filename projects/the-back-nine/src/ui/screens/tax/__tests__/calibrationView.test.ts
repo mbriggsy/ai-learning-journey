@@ -996,6 +996,11 @@ describe('tax by year: what makes up the income, and the income against the gain
     const noDeposits = rowsOf(seed('datemixed'), 4)
     expect(noDeposits.rows[0]!.payByPerson.some((x) => x > 0)).toBe(true)
     expect(notesOf(at(noDeposits, 'pieces'))).not.toContain(copy.calibrationPiecesPayNote)
+    // Premiums taken before tax come off the pay too, and the same line names both.
+    const plain = rowsOf(date, 4)
+    const withPremiums = at({ ...plain, rows: plain.rows.map((r) => (r.workingYear !== undefined ? { ...r, pretaxPremium: 6_000 } : r)) }, 'pieces')
+    expect(notesOf(withPremiums)).toContain(copy.calibrationPiecesBeforeTaxNote)
+    expect(notesOf(withPremiums)).not.toContain(copy.calibrationPiecesPayNote)
     const retired = notesOf(at(rowsOf(seed('healthnc')), 'pieces'))
     for (const n of [copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]) expect(retired).not.toContain(n)
   })

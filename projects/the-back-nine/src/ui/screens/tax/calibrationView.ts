@@ -63,7 +63,7 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, deductionWords, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
+import { beforeTaxNotes, chosenYear, deductionWords, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
 import { axisPastNote, comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
@@ -665,7 +665,7 @@ function piecesView(
       ...deductionWords(row, year, plan.meta),
       ...(drawn.some((r) => pastLossesOf(r) > 0) ? [slots.calibrationPiecesPastLossesChart(formatEnteredDollar(capitalLossLimit.value))] : []),
       ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
-      ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),
+      ...(makesPretaxDeposits(rows) ? beforeTaxNotes(rows, copy.calibrationPiecesBeforeTaxNote, copy.calibrationPiecesPayNote) : []),
       ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
       ...(rows.some((r) => r.taxParts.enteredInvestment >= 1) ? [copy.calibrationPiecesEntered] : []),
       ...(row.ranOut ? [`${copy.calibrationPiecesRanOut}${stillHeld(row)}`] : []),

@@ -42,7 +42,7 @@ export const oasdiRate = sourced(0.062, {
   directionalUntilPinned: false,
   pinTo: '26 U.S.C. §3101(a)',
   legalBasis: '26 U.S.C. §3101(a)',
-  note: 'The employee share only: the employer’s matching 6.2 % is never the household’s money out. Wages are FICA wages (§3121(a)): elective deferrals stay IN them — 401(k) by §3121(v)(1)(A); 403(b) by the salary-reduction carve-out in §3121(a)(5)(D); 457(b) because a §457(a) plan is not an exempt governmental plan (§3121(v)(3)(A)) and its deferrals count when the work is done (§3121(v)(2)(A), (C)); Pub 15 (2026) §15 rows 2, 4, 8 — so the consumer passes gross pay. Gross pay over-reads FICA wages by any §125 cafeteria-plan amounts (pre-tax health premiums, a cafeteria-plan HSA: §3121(a)(5)(G)); charging them errs gloomy, the plan’s K11, disclosed until intake asks.',
+  note: 'The employee share only: the employer’s matching 6.2 % is never the household’s money out. Wages are FICA wages (§3121(a)): elective deferrals stay IN them — 401(k) by §3121(v)(1)(A); 403(b) by the salary-reduction carve-out in §3121(a)(5)(D); 457(b) because a §457(a) plan is not an exempt governmental plan (§3121(v)(3)(A)) and its deferrals count when the work is done (§3121(v)(2)(A), (C)); Pub 15 (2026) §15 rows 2, 4, 8 — so the consumer passes gross pay, less the health premiums the household enters as taken before tax (§3121(a)(5)(G)). Any other §125 cafeteria-plan amount (a cafeteria-plan HSA) is still counted; charging it errs gloomy, disclosed.',
 })
 
 /** The 2026 OASDI contribution and benefit base: the most of each person's wages the 6.2 % reaches. */

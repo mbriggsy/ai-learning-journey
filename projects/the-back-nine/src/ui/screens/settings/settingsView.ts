@@ -37,7 +37,7 @@ import { liveMixPath } from '@intake/mixPath'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { LEFT_OVER_FACE, leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
-import { workingYearStateTaxReading } from '@intake/workingYearQuote'
+import { workingYearStateTaxReading, pretaxPremiumsOf } from '@intake/workingYearQuote'
 import { composeMedicareExtrasTypicalNote } from '../../healthSheetChrome'
 import { medicareExtrasDisclosureView } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
@@ -174,7 +174,7 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in')
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in', pretaxPremiumsOf(d).some((x) => x > 0))
   return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
 }
 

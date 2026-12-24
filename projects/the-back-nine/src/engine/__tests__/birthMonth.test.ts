@@ -37,7 +37,7 @@ const years = (people: readonly PersonInputs[], i: number, ts: readonly number[]
 }
 const tested = (people: readonly PersonInputs[], deaths = never(people.length)): EarningsTestYears => {
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
-  const s = earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: undefined })
+  const s = earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined })
   if (!s.tested) throw new Error('expected a tested path')
   return s
 }
@@ -170,7 +170,7 @@ describe('the checks held back while working', () => {
   it('a claim at 67 in the FRA year is never tested', () => {
     const people = [worker({ currentAge: 66, socialSecurityClaimAge: 67, birthMonth: 6 })]
     const { offsets, higherClaimOffset } = personOffsetsFor(people)
-    expect(earningsTestSchedule({ people, offsets, deathOffsets: [60], higherClaimOffset, horizonYears: 10, priceShift: 0, startCalendarYear: undefined }).tested).toBe(false)
+    expect(earningsTestSchedule({ people, offsets, deathOffsets: [60], higherClaimOffset, horizonYears: 10, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined }).tested).toBe(false)
   })
 
   it('a December claim is tested on its one month, though no check comes that year', () => {
@@ -211,7 +211,7 @@ describe('the checks held back while working', () => {
       const people = [one(), one()]
       const deaths = [1 + next(25), 1 + next(25)]
       const { offsets, higherClaimOffset } = personOffsetsFor(people)
-      const s = earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: undefined })
+      const s = earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined })
       if (!s.tested) continue
       reached++
       for (let t = 0; t < 30; t++) {

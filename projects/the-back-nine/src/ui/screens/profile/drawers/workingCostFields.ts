@@ -30,10 +30,12 @@ import { validateBudgetItems } from '@budget/budgetModel'
 import { plainLine, savedWorkingLine } from '@intake/copyLines'
 import { annualOf, shownIn } from '@intake/entryPeriod'
 import { WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, WORKING_COST_PERIOD_FIELD, showsAsZero, type FieldPath } from '@intake/sanity'
+import { pretaxOver } from '@shared/workingCostParts'
 import {
   heldYesBelowQuote,
   isWorkingYearCostStale,
   itemizedWorkingYearCost,
+  pretaxPart,
   twoPartWorkingYearCost,
   workingYearQuote,
   workingYearSpendingPart,
@@ -53,20 +55,28 @@ export interface WorkingCostForm {
   readonly spending: number | undefined
   readonly medical: number | undefined
   readonly premiums: number | undefined
+  /** How much of the premiums comes out of each one's pay before tax, in the same unit; a blank is never owed. */
+  readonly pretax: readonly [number | undefined, number | undefined]
   readonly period: SpendEntryPeriod
   /** The list as staged, each line in its own unit (`plainLine`: the kind and the years it carries are never saved). */
   readonly lines: readonly BudgetLineItem[]
 }
 export type WorkingCostApproach = 'one' | 'lines'
 /** `answer`: the gate's refusal, which the face puts at the box still to answer. */
-export type WorkingCostField = 'answer' | 'spending' | 'lines' | 'medical' | 'premiums'
-export type WorkingCostBoxes = Pick<WorkingCostForm, 'approach' | 'spending' | 'medical' | 'premiums' | 'period' | 'lines'>
+export type WorkingCostField = 'answer' | 'spending' | 'lines' | 'medical' | 'premiums' | 'pretax'
+export type WorkingCostBoxes = Pick<WorkingCostForm, 'approach' | 'spending' | 'medical' | 'premiums' | 'pretax' | 'period' | 'lines'>
+
+/** The saved parts as the boxes show them; a saved 0 is the other one's blank. */
+const pretaxIn = (parts: readonly number[] | undefined, period: SpendEntryPeriod): WorkingCostForm['pretax'] => {
+  const box = (i: number) => ((parts?.[i] ?? 0) > 0 ? shownIn(parts![i]!, period) : undefined)
+  return [box(0), box(1)]
+}
 
 /** The boxes a held answer opens with, and their unit: the one it was typed in; a fresh yes's, the quote's own; a stale
  *  yes's, a year, the unit its note names it in. A blank card starts by the month. */
 function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
   const w = d.workingYearCost
-  const none = { approach: 'one', medical: undefined, lines: [] } as const
+  const none = { approach: 'one', medical: undefined, lines: [], pretax: [undefined, undefined] } as const
   const half = startedWorkingCost(d)
   if (half !== undefined) {
     const shown = (v: number | undefined) => (v === undefined ? undefined : shownIn(v, half.entryPeriod))
@@ -75,6 +85,7 @@ function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
       spending: shown(half.spendingReal),
       medical: shown(half.medicalReal),
       premiums: shown(half.premiumsReal),
+      pretax: pretaxIn(half.pretaxPremiumsByPerson, half.entryPeriod),
       period: half.entryPeriod,
       lines: (half.lines ?? []).map((l, i) => plainLine(l, `work-line-${i + 1}`)),
     }
@@ -87,6 +98,7 @@ function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
     // Beside a list, what one figure would hold: the lines and the medical costs together.
     spending: shownIn(workingYearSpendingPart(w), period),
     premiums: w.kind === 'entered' && w.premiumsReal !== undefined ? shownIn(w.premiumsReal, period) : undefined,
+    pretax: w.kind === 'entered' ? pretaxIn(w.pretaxPremiumsByPerson, period) : none.pretax,
     period,
     ...(itemized !== undefined
       ? { approach: 'lines', medical: shownIn(itemized.medicalReal, period), lines: itemized.lines.map((l, i) => plainLine(l, `work-line-${i + 1}`)) }
@@ -126,7 +138,7 @@ export function withBoxes(d: ScenarioDraft, seed: WorkingCostForm, form: Working
   return { ...next, w: sameFace(next, seed) ? seed.w : answerFrom(d, next) }
 }
 
-const BOX_KEYS = ['approach', 'spending', 'medical', 'premiums', 'period', 'lines'] as const satisfies readonly (keyof WorkingCostBoxes)[]
+const BOX_KEYS = ['approach', 'spending', 'medical', 'premiums', 'pretax', 'period', 'lines'] as const satisfies readonly (keyof WorkingCostBoxes)[]
 
 /** The same money in the other unit's digits. */
 const moneyIn = (v: number | undefined, from: SpendEntryPeriod, to: SpendEntryPeriod): number | undefined =>
@@ -136,6 +148,7 @@ const moneyIn = (v: number | undefined, from: SpendEntryPeriod, to: SpendEntryPe
 const sameFace = (form: WorkingCostForm, seed: WorkingCostForm): boolean =>
   form.approach === seed.approach &&
   form.premiums === seed.premiums &&
+  form.pretax.every((x, i) => x === seed.pretax[i]) &&
   form.period === seed.period &&
   (form.approach === 'one' ? form.spending === seed.spending : form.medical === seed.medical && !bufferMoved(form.lines, seed.lines))
 
@@ -145,8 +158,18 @@ export function listedSpending(form: Pick<WorkingCostForm, 'lines' | 'medical' |
   return form.lines.reduce((sum, l) => sum + l.annualAmountReal, 0) + annualOf(form.medical, form.period)
 }
 
-/** The parts typed wrong on the face on screen: a line in error, or spending that shows as $0. Never saved, half or whole. */
+const pretaxYears = (form: WorkingCostForm) => form.pretax.map((x) => (x === undefined ? undefined : annualOf(x, form.period)))
+const overPremiums = (form: WorkingCostForm): boolean => form.premiums !== undefined && pretaxOver(pretaxYears(form), annualOf(form.premiums, form.period))
+
+/** A part of the premiums with the premiums themselves cleared: a half can't keep it, so a Save asks for them. */
+const pretaxAlone = (form: WorkingCostForm): boolean => form.premiums === undefined && form.pretax.some((x) => (x ?? 0) > 0)
+
+/** The parts typed wrong on the face on screen: a line in error, spending that shows as $0, or premiums taken before tax that
+ *  the premiums don't hold. Never saved, half or whole. */
 function wrongParts(form: WorkingCostForm): FieldErrors<WorkingCostField> {
+  return { ...wrongSpending(form), ...(overPremiums(form) ? { pretax: copy.errWorkingCostPretaxOver } : {}), ...(pretaxAlone(form) ? { premiums: copy.errWorkingCostPremiumsRequired } : {}) }
+}
+function wrongSpending(form: WorkingCostForm): FieldErrors<WorkingCostField> {
   if (form.approach === 'one') return form.spending !== undefined && showsAsZero(form.spending) ? { spending: copy.errWorkingCostZero } : {}
   if (form.lines.length === 0) return {}
   if (validateBudgetItems(form.lines).errors.length > 0) return { lines: copy.errWorkingCostLine }
@@ -167,15 +190,22 @@ const blankParts = (form: WorkingCostForm): FieldErrors<WorkingCostField> => ({
 /** The answer the face on screen makes, or undefined until every part of it is in. */
 function answerFrom(d: ScenarioDraft, form: WorkingCostForm): WorkingCostForm['w'] {
   const { premiums, period } = form
-  if (premiums === undefined) return undefined
+  // Over the premiums they are part of, there is no answer yet: a Save says so at the box.
+  if (premiums === undefined || overPremiums(form)) return undefined
+  const pretax = pretaxPart(pretaxYears(form))
   if (form.approach === 'lines') {
     const listed = listedSpending(form)
     if (listed === undefined || showsAsZero(listed)) return undefined
-    return itemizedWorkingYearCost(d, { lines: form.lines.map(savedWorkingLine), medicalReal: annualOf(form.medical!, period) }, annualOf(premiums, period), period)
+    return { ...itemizedWorkingYearCost(d, { lines: form.lines.map(savedWorkingLine), medicalReal: annualOf(form.medical!, period) }, annualOf(premiums, period), period), ...pretax }
   }
   const { spending } = form
-  return spending !== undefined && !showsAsZero(spending) ? twoPartWorkingYearCost(d, annualOf(spending, period), annualOf(premiums, period), period) : undefined
+  return spending !== undefined && !showsAsZero(spending) ? { ...twoPartWorkingYearCost(d, annualOf(spending, period), annualOf(premiums, period), period), ...pretax } : undefined
 }
+
+/** What the boxes on screen come to, for the total line. A part before tax that is over the premiums makes no answer, but it
+ *  never changes the sum it is inside, so the line still says it. */
+export const shownWorkingCost = (d: ScenarioDraft, form: WorkingCostForm): WorkingCostForm['w'] =>
+  form.w ?? (overPremiums(form) ? answerFrom(d, { ...form, pretax: [undefined, undefined] }) : undefined)
 
 /** The stale note's Keep: the answer it names, as it stands, under today's state reading, and its boxes again. A list
  *  staged beside a kept figure stays staged. */
@@ -199,7 +229,7 @@ function startedFrom(form: WorkingCostForm): WorkingYearCostStartedV23 | undefin
     ...(spendingReal !== undefined ? { spendingReal } : {}),
     ...(lines !== undefined ? { lines } : {}),
     ...(medicalReal !== undefined ? { medicalReal } : {}),
-    ...(premiumsReal !== undefined ? { premiumsReal } : {}),
+    ...(premiumsReal !== undefined ? { premiumsReal, ...pretaxPart(pretaxYears(form)) } : {}),
   }
 }
 

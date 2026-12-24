@@ -613,6 +613,9 @@ const WITH_V42: CurrentScenario = {
     care: true,
   },
 }
+/** Version 43 (health premiums taken from pay before tax): the part of the premiums each one's pay loses before tax. */
+const PRETAX_W = { ...TWO_PART_W, pretaxPremiumsByPerson: [6_000, 1_200] } as const
+const WITH_V43: CurrentScenario = { ...WITH_V42, workingYearCost: PRETAX_W }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1616,6 +1619,53 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
+  // The schema-v43 bump's own literal (health premiums taken from pay before tax). Under a reverted constant every save fails.
+  it('THE ABSOLUTE PIN AT 43: a plan labeled with the literal 43 decodes as version 43, the premiums taken before tax included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V43, 43))
+    expect(decoded.ok, 'a version-43 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(43)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V43)
+  })
+
+  it('a version-42 plan opens under the current label with every field as it was: the 42 → 43 step writes no part', () => {
+    const base = { ...WITH_V42, workingYearCost: TWO_PART_W }
+    const decoded = decodeScenario(asVersion(base, 42))
+    expect(decoded.ok && decoded.scenario).toEqual({ ...base, schemaVersion: CURRENT_SCHEMA_VERSION })
+  })
+
+  it('a plan whose DISK label is 23 to 42 and that holds premiums taken before tax, on a finished card or a started one, is refused as a writer bug naming it; its version-43 twin opens (insight 152)', () => {
+    const started = { entryPeriod: 'month', premiumsReal: 10_800, pretaxPremiumsByPerson: [6_000, 0] } as const
+    const { workingYearCost: _none, ...bare } = CURRENT
+    for (const [field, plan] of [['workingYearCost', { ...CURRENT, workingYearCost: PRETAX_W }], ['workingYearCostStarted', { ...bare, workingYearCostStarted: started }]] as const) {
+      expect(decodeScenario(asVersion(plan as CurrentScenario, 43)).ok, `${field}: the version-43 twin opens`).toBe(true)
+      // 23 is the first label that writes both cards; an older one is refused for them already.
+      for (let label = 23; label <= 42; label++) {
+        expect(decodeScenario(asVersion(plan as CurrentScenario, label)), `${label} ${field}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `scenario.${field}.pretaxPremiumsByPerson: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
+  it('premiums taken before tax: dollars at or above 0, never more than the premiums together, never without them, and only on a figure typed in', () => {
+    const AT = 'scenario.workingYearCost.pretaxPremiumsByPerson'
+    const w = (mutate: (w: Obj) => void) => mutated(WITH_V43, (o) => mutate(o.workingYearCost as Obj))
+    // All of the premiums is allowed, float dust of a month's figure times 12 included.
+    for (const good of [[10_800, 0], [5_400, 5_400], [10_800.004, 0]]) expect(decodeScenario(w((x) => { x.pretaxPremiumsByPerson = good })).ok, String(good)).toBe(true)
+    for (const bad of [[-1, 0], [null, 0], 6_000, ['6000', 0]]) expect(refusalOf(w((x) => { x.pretaxPremiumsByPerson = bad })), JSON.stringify(bad)).toContain(AT)
+    expect(refusalOf(w((x) => { x.pretaxPremiumsByPerson = [6_000, 4_801] }))).toContain('together at most premiumsReal')
+    expect(refusalOf(w((x) => { delete x.premiumsReal }))).toContain('never without premiumsReal')
+    expect(refusalOf(mutated(WITH_V43, (o) => { o.workingYearCost = { kind: 'confirmed', quotedReal: 84_000, stateTaxReading: 'unpriced', pretaxPremiumsByPerson: [6_000, 0] } }))).toContain(`${AT}: only meaningful when kind is 'entered'`)
+    const half = (parts: unknown, premiumsReal?: number) => mutated(WITH_V43, (o) => { o.workingYearCostStarted = { entryPeriod: 'year', spendingReal: 5, ...(premiumsReal !== undefined ? { premiumsReal } : {}), pretaxPremiumsByPerson: parts } })
+    expect(decodeScenario(half([6_000, 0], 10_800)).ok).toBe(true)
+    expect(refusalOf(half([6_000, 0], 5_000))).toContain('workingYearCostStarted.pretaxPremiumsByPerson: together at most premiumsReal')
+    expect(refusalOf(half([6_000, 0]))).toContain('workingYearCostStarted.pretaxPremiumsByPerson: never without premiumsReal')
+  })
+
   it('each person’s cover is one of four kinds, and a price belongs only to a plan off the marketplace: $0 is an answer, one still owed is absent', () => {
     const covers = (v: unknown) => mutated(WITH_V39, (o) => { (o.health as Obj).preMedicareCoverByPerson = v })
     for (const kind of PRE_MEDICARE_COVER_KINDS) {
@@ -1740,7 +1790,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
       const decoded = decodeScenario(asVersion(plan, 42))
       expect(decoded.ok, 'a version-42 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(42)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.droppedAtoms).toEqual([])
       expect(decoded.scenario).toEqual(plan)
     }
@@ -2419,7 +2469,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

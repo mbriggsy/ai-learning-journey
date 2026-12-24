@@ -11,3 +11,9 @@ export const itemizedWorkingCostReal = (itemized: WorkingCostItemizedV22, premiu
 /** Whether two yearly totals are the same money. A month's figure times 12 leaves dust in the last bits (insight 146), so
  *  they are compared to half a cent, never with `===`. */
 export const sameYearlyTotal = (a: number, b: number): boolean => Math.abs(a - b) < 0.005
+
+/** Whether the premiums taken from pay before tax come to more than the premiums they are part of, on the same half cent. */
+export const pretaxOver = (byPerson: readonly (number | undefined)[], premiumsReal: number): boolean => {
+  const sum = byPerson.reduce<number>((a, x) => a + (x ?? 0), 0)
+  return sum > premiumsReal && !sameYearlyTotal(sum, premiumsReal)
+}

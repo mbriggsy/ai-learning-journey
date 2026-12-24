@@ -344,8 +344,7 @@ export async function recomputeSpike(): Promise<RecomputeSpikeReport> {
     higherClaimOffset,
     horizonYears: top.maxHorizonYears,
     priceShift: priceShiftOfRun(top),
-    startCalendarYear: top.overlay?.startCalendarYear,
-  })
+    startCalendarYear: top.overlay?.startCalendarYear, pretaxPremium: undefined })
   return {
     finalSingleSimulateMs: final.singleSimulateMs,
     finalSweepMs: final.sweepMs,

@@ -294,11 +294,19 @@ export const stateClauseIn = (row: SplitRow, stateReading: string, clause: strin
 export const makesPretaxDeposits = (rows: readonly SplitRow[]): boolean =>
   rows.some((r) => r.workingYear !== undefined && dollars(r.payByPerson.reduce((a, b) => a + b, 0) - r.payTaxableByPerson.reduce((a, b) => a + b, 0)) > 0)
 
+/** What comes off pay before tax, in the words for a plan with health premiums among it or the words for one without; and where
+ *  a working year has none left (a smaller job, or cover that ended), that they stop. */
+export function beforeTaxNotes(rows: readonly SplitRow[], withPremiums: string, deposits: string): string[] {
+  if (!rows.some((r) => (r.pretaxPremium ?? 0) > 0)) return [deposits]
+  const stops = rows.some((r) => r.workingYear !== undefined && r.pretaxPremium === undefined)
+  return [withPremiums, ...(stops ? [copy.taxBeforeTaxPremiumsStop] : [])]
+}
+
 /** What the page's income leaves out, or can't, in the plan's working years: read off the rows, so never said of a plan
  *  that makes no such deposit. */
 function depositNotes(rows: readonly SplitRow[], ownHsaDeposits: boolean): string[] {
   return [
-    ...(makesPretaxDeposits(rows) ? [copy.taxEstimateDepositsNote] : []),
+    ...(makesPretaxDeposits(rows) ? beforeTaxNotes(rows, copy.taxEstimateBeforeTaxNote, copy.taxEstimateDepositsNote) : []),
     ...(ownHsaDeposits && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
   ]
 }

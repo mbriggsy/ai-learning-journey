@@ -591,4 +591,23 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(own, deducting)).toStrictEqual({ kind: 'kept', kept: { draft: deducting, step: 'income', completed: false } })
     for (const label of before) expect(read(label, deducting).kind, String(label)).toBe('unreadable')
   })
+
+  // Health premiums taken from pay before tax: a half-filled working year and a finished one.
+  it('a half-typed setup kept at any version from 23 opens as typed at 43; premiums taken before tax open only under version 43, and the yearly move keeps them', () => {
+    const before = Array.from({ length: 43 - 23 }, (_, i) => 23 + i)
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'expenses', completed: false, draft })
+    const kept = (draft: unknown) => ({ kind: 'kept', kept: { draft, step: 'expenses', completed: false } })
+    const started: ScenarioDraft = { ...half, workingYearCostStarted: { entryPeriod: 'month', premiumsReal: 10_800 } }
+    for (const label of [...before, 43]) for (const draft of [half, started]) expect(read(label, draft), String(label)).toStrictEqual(kept(draft))
+    const parts: ScenarioDraft[] = [
+      { ...half, workingYearCostStarted: { entryPeriod: 'month', premiumsReal: 10_800, pretaxPremiumsByPerson: [6_000, 0] } },
+      { ...half, workingYearCost: { kind: 'entered', amountReal: 94_800, entryPeriod: 'month', stateTaxReading: 'unpriced', premiumsReal: 10_800, pretaxPremiumsByPerson: [6_000, 0] } },
+    ]
+    for (const draft of parts) {
+      expect(read(43, draft)).toStrictEqual(kept(draft))
+      for (const label of before) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+      const moved = asOfYear(draft, draft.startCalendarYear + 1)
+      expect([moved.workingYearCost, moved.workingYearCostStarted]).toStrictEqual([draft.workingYearCost, draft.workingYearCostStarted])
+    }
+  })
 })

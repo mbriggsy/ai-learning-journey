@@ -9,6 +9,7 @@
  */
 import { personField, type FieldPath } from '@intake/sanity'
 import { withoutLaterStop } from '@intake/laterStop'
+import { pretaxPart } from '@intake/workingYearQuote'
 import { writeOwnCoverFacts, writeWorkingYearInvestment } from '@intake/steps'
 import type { IncomeStream, RetirementState, Sex, WorkStatus } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
@@ -85,9 +86,24 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus') && (d.health.couldJoinPlanAtWork !== undefined || d.health.stoppedInvestmentIncome !== undefined)) {
     next = writeOwnCoverFacts(next, { couldJoin: undefined, stoppedIncome: undefined })
   }
+  // Premiums taken from this person's pay are asked again with the pay.
+  if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
   return { ok: true, draft: next }
+}
+
+/** The plan with no premium taken from person `i`'s pay before tax, on a finished working-year cost or a started one. */
+function withoutPretaxPremiums(d: ScenarioDraft, i: 0 | 1): ScenarioDraft {
+  const drop = <T extends { readonly pretaxPremiumsByPerson?: readonly number[] }>(w: T): T => {
+    const { pretaxPremiumsByPerson: parts, ...rest } = w
+    return parts === undefined ? w : ({ ...rest, ...pretaxPart(parts.map((x, j) => (j === i ? 0 : x))) } as T)
+  }
+  return {
+    ...d,
+    ...(d.workingYearCost?.kind === 'entered' ? { workingYearCost: drop(d.workingYearCost) } : {}),
+    ...(d.workingYearCostStarted !== undefined ? { workingYearCostStarted: drop(d.workingYearCostStarted) } : {}),
+  }
 }
 
 /** Is a stream paying at the owner's `age`: started, and not past its last paying age (`endAge`). */

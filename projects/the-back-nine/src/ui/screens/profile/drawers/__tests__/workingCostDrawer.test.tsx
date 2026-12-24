@@ -11,6 +11,7 @@ import { itemizedWorkingYearCost, writeEnteredWorkingYearCost } from '@intake/wo
 import { formatMoney } from '@intake/moneyFormat'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
+import { tablePerson } from '../../../../workbench/tableRun'
 import { setupPage, stepWalkIds } from '../../../setup/stepperView'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
@@ -363,6 +364,100 @@ describe('the W question — what they spend now and their health premiums, adde
 })
 
 // His sit-down's note 30: "why can't I itemize?"
+describe('health premiums taken from pay before tax', () => {
+  /** `date` has one worker; `datetwostops` two. */
+  const pretaxBoxes = () => [...document.querySelectorAll<HTMLInputElement>('[data-working-cost-pretax] input')]
+  const twoWorkers = (): ScenarioDraft => {
+    const { workingYearCost: _w, ...rest } = DEV_SEEDS.datetwostops
+    return rest
+  }
+
+  it('asked once there are premiums, one box a worker, as part of them: 900 a month with 500 before tax is still $94,800 a year', () => {
+    const { model, onClose } = openW(dateNoW())
+    typeInto(spendBox(), '7000')
+    expect(pretaxBoxes(), 'no premiums yet').toHaveLength(0)
+    typeInto(premiumBox(), '0')
+    expect(pretaxBoxes(), 'none to split').toHaveLength(0)
+    typeInto(premiumBox(), '900')
+    expect(pretaxBoxes()).toHaveLength(1)
+    expect(document.querySelector('[data-working-cost-pretax]')).toHaveTextContent('These are part of the health premiums above, so B9 doesn’t add them again.')
+    typeInto(pretaxBoxes()[0]!, '500')
+    expect(total(), 'never counted twice').toHaveTextContent('Total: $7,900 a month, or $94,800 a year.')
+    save()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(stored(model)).toStrictEqual({ ...twoPart(94_800, 10_800, 'month'), pretaxPremiumsByPerson: [6_000, 0] })
+    cleanup()
+    mount(model, true)
+    expect(pretaxBoxes().map((b) => b.value)).toEqual(['500'])
+    // A blank or a 0 is the answer without it, field for field.
+    typeInto(pretaxBoxes()[0]!, '0')
+    save()
+    expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month'))
+  })
+
+  it('says it ends at the first stop only where the later job takes none: a smaller job, or a plan that does not cover them both', () => {
+    const base = twoWorkers()
+    const { payReal: _pay, ...same } = base.laterStop!
+    for (const [laterStop, says] of [[base.laterStop!, true], [{ ...same, coversBoth: false }, true], [{ ...same, coversBoth: true }, false]] as const) {
+      openW({ ...base, laterStop })
+      typeInto(premiumBox(), '900')
+      expect(screen.queryByText(copy.workingCostPretaxStops) !== null, JSON.stringify(laterStop)).toBe(says)
+      cleanup()
+    }
+  })
+
+  it('two workers, by the year: each has a named box, and more than the premiums together is refused at the last one filled', () => {
+    const start = twoWorkers()
+    const { model } = openW(start)
+    const [a, b] = ([0, 1] as const).map((i) => slots.workingCostPretaxLabel(tablePerson(start, i, 0, 0).label, false))
+    fireEvent.click(screen.getByRole('radio', { name: copy.periodYear }))
+    typeInto(spendBox(), '70000')
+    typeInto(premiumBox(), '9000')
+    typeInto(screen.getByLabelText(a!), '5000')
+    typeInto(screen.getByLabelText(b!), '4001')
+    save()
+    expectRefused(model, start, copy.errWorkingCostPretaxOver)
+    expect(total(), 'both figures are in, so it never asks for them').toHaveTextContent('$79,000 a year')
+    expect(pretaxBoxes().map((x) => x.getAttribute('aria-invalid') === 'true')).toEqual([false, true])
+    typeInto(screen.getByLabelText(b!), '4000')
+    expect(screen.queryByRole('alert')).toBeNull()
+    save()
+    expect(stored(model)).toMatchObject({ amountReal: 79_000, premiumsReal: 9_000, entryPeriod: 'year', pretaxPremiumsByPerson: [5_000, 4_000] })
+  })
+
+  it('a card saved half filled keeps them; with the premiums cleared under them, a Save asks for the premiums and nothing is lost', () => {
+    const { model } = openW(dateNoW())
+    typeInto(premiumBox(), '900')
+    typeInto(pretaxBoxes()[0]!, '500')
+    save()
+    expect(model.getSnapshot().draft.workingYearCostStarted).toStrictEqual({ entryPeriod: 'month', premiumsReal: 10_800, pretaxPremiumsByPerson: [6_000, 0] })
+    cleanup()
+    mount(model, true)
+    expect(pretaxBoxes().map((b) => b.value)).toEqual(['500'])
+    const before = model.getSnapshot().draft
+    typeInto(premiumBox(), '')
+    save()
+    expectRefused(model, before, copy.errWorkingCostPremiumsRequired)
+    expect(pretaxBoxes().map((b) => b.value), 'still on screen').toEqual(['500'])
+    typeInto(pretaxBoxes()[0]!, '')
+    expect(screen.queryByRole('alert'), 'nothing left to ask for').toBeNull()
+  })
+
+  it('line by line keeps them too, and Keep over a stale answer carries them', () => {
+    const w = { ...itemizedWorkingYearCost(dateNoW(), { lines: [{ category: 'food', label: '', annualAmountReal: 60_000 }], medicalReal: 3_600 }, 10_800, 'month'), pretaxPremiumsByPerson: [6_000, 0] }
+    const { model } = openW({ ...dateNoW(), workingYearCost: w })
+    typeInto(premiumBox(), '1000')
+    save()
+    expect(stored(model)).toStrictEqual({ ...w, amountReal: 75_600, premiumsReal: 12_000 })
+    cleanup()
+    const stale = { ...twoPart(94_800, 10_800, 'month', 'agi-derived'), pretaxPremiumsByPerson: [6_000, 0] }
+    const kept = openW({ ...dateNoW(), retirementState: 'PA', workingYearCost: stale })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep $7,900 a month' }))
+    save()
+    expect(stored(kept.model)).toStrictEqual({ ...stale, stateTaxReading: 'class-based' })
+  })
+})
+
 describe('the W question, line by line (note 30)', () => {
   const byLine = () => act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachBudget })))
   const byOne = () => act(() => fireEvent.click(screen.getByRole('radio', { name: copy.profileLivingApproachOne })))

@@ -94,6 +94,7 @@ import {
   withWorkingCostForm,
   workingCostFormFrom,
   savesHalf,
+  shownWorkingCost,
   workingCostTouches,
   type WorkingCostApproach,
   type WorkingCostBoxes,
@@ -134,6 +135,7 @@ interface FaceProps {
   readonly onLines: (lines: WorkingCostForm['lines']) => void
   readonly onMedical: (v: number | undefined) => void
   readonly onPremiums: (v: number | undefined) => void
+  readonly onPretax: (i: 0 | 1, v: number | undefined) => void
   /** Copies the retirement card's lines in, and hands back what to say; absent where that card has none to copy. */
   readonly onCopy: (() => CopySaid) | undefined
   readonly onPeriod: (p: SpendEntryPeriod) => void
@@ -142,12 +144,13 @@ interface FaceProps {
 }
 
 /** The W question over the buffered draft (the header). */
-function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempted, onApproach, onSpending, onLines, onMedical, onPremiums, onCopy, onPeriod, onKeep }: FaceProps) {
+function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempted, onApproach, onSpending, onLines, onMedical, onPremiums, onPretax, onCopy, onPeriod, onKeep }: FaceProps) {
   const id = useId()
   const staleId = `${id}-stale`
   const keepConditionId = `${id}-keep-condition`
   const spendHelpId = `${id}-spend`
   const premiumHelpId = `${id}-premiums`
+  const pretaxHelpId = `${id}-pretax`
   const leaveOutId = `${id}-leave-out`
   const medicalHelpId = `${id}-medical`
   const keepTapped = useRef(false)
@@ -197,7 +200,14 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
   const spendError = errors.spending ?? (premiumOwed || listed ? undefined : errors.answer)
   const linesError = errors.lines ?? (premiumOwed ? undefined : errors.answer)
   const premiumError = errors.premiums ?? (premiumOwed ? errors.answer : undefined)
-  const figure = w === undefined ? undefined : workingYearCostFigure(w)
+  // Held through a press: the section opening on the premiums box's blur would move the left-over choices under it (insight 035).
+  const pretaxShown = useGestureHold(rootRef, (form.premiums ?? 0) > 0 || form.pretax.some((x) => x !== undefined))
+  // A smaller later job, or one whose plan doesn't cover them both, takes none (`dateSearch.buildCandidateParams`).
+  const pretaxStops = draft.laterStop !== undefined && (draft.laterStop.payReal !== undefined || !draft.laterStop.coversBoth)
+  // Two boxes that come to too much are one refusal: said once, at the last one filled.
+  const lastPretax = form.pretax[1] !== undefined ? 1 : 0
+  const summed = shownWorkingCost(draft, form)
+  const figure = summed === undefined ? undefined : workingYearCostFigure(summed)
   // The same three parts on either face: the unit, what else to count, and the one list of what to leave out.
   const unit = (
     <ChoiceGroup<SpendEntryPeriod>
@@ -340,6 +350,30 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
           </p>
         ))}
       </div>
+      {/* Part of the premiums above, so asked once those are in; one box a worker. */}
+      {pretaxShown ? (
+        <section className="flex flex-col gap-3" data-working-cost-pretax="">
+          <h3 className="text-body font-medium text-stone-900">{copy.workingCostPretaxHeading}</h3>
+          <DrawerFields>
+            {([0, 1] as const)
+              .filter((i) => draft.people[i].workStatus === 'working')
+              .map((i) => (
+                <MoneyInput
+                  key={i}
+                  label={slots.workingCostPretaxLabel(tablePerson(draft, i, 0, 0).label, form.period === 'month')}
+                  describedByIds={pretaxHelpId}
+                  {...box(form.pretax[i])}
+                  {...(errors.pretax !== undefined && i === lastPretax ? { error: errors.pretax } : {})}
+                  onCommit={(v) => onPretax(i, v)}
+                />
+              ))}
+          </DrawerFields>
+          <div id={pretaxHelpId} className="flex flex-col gap-2">
+            <p className="text-label text-stone-600">{copy.workingCostPretaxHelp}</p>
+            {pretaxStops ? <p className="text-label text-stone-600">{copy.workingCostPretaxStops}</p> : null}
+          </div>
+        </section>
+      ) : null}
       {/* Always one line, so the sum arriving on a blur moves nothing under the press that caused it (insight 035). */}
       <p role="status" className="rounded-card bg-stone-100 p-4 text-body text-stone-900 tabular-nums" data-working-cost-total="">
         {figure === undefined
@@ -616,7 +650,16 @@ export function WorkingCostDrawer({
               if (reset) periodAnswered.current = false
               boxes('spending', reset ? { spending, period: 'month' } : { spending })
             }}
-            onPremiums={(premiums) => boxes('premiums', { premiums })}
+            onPremiums={(premiums) => {
+              boxes('premiums', { premiums })
+              set('pretax', {})
+            }}
+            onPretax={(i, v) => {
+              const was = edit.read().pretax
+              boxes('pretax', { pretax: i === 0 ? [v, was[1]] : [was[0], v] })
+              // A Save that asked for premiums under these may no longer need them.
+              set('premiums', {})
+            }}
             onPeriod={(period) => {
               // A tap on the unit, the one already checked included (the kit reports it), answers it.
               periodTapped.current = true

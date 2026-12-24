@@ -129,7 +129,7 @@ describe('whether pay can hold back a first payment', () => {
           for (const retirementAge of [socialSecurityClaimAge, socialSecurityClaimAge + 1, 72]) {
             const people = [{ ...base[0]!, birthYear, currentAge, birthMonth, socialSecurityClaimAge, retirementAge, pia: 36_000, earnedIncomeReal: 1_500_000 }]
             const { offsets, higherClaimOffset } = personOffsetsFor(people)
-            const run = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: 2026 })
+            const run = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
             const heldBack = run.tested && run.withheld[firstCheckYear(offsets[0]!.ownStart!)]! > 0
             expect(claimsAhead(people, 2026)[0]!.start!.payCanHold, `${birthYear}-${birthMonth}, claims at ${socialSecurityClaimAge}, stops at ${retirementAge}`).toBe(heldBack)
             if (heldBack) can++

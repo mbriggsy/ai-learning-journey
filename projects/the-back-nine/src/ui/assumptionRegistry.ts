@@ -333,6 +333,8 @@ export function methodologyLines(
   spendsFirst: boolean | 'no-premiums' = false,
   /** Is someone's birth month still blank? With every month in, the two lines that ask for one are out. */
   birthMonths: 'blank' | 'in' = 'blank',
+  /** The plan holds health premiums taken from pay before tax: the line on them says what B9 does with them. */
+  pretaxPremiums = false,
 ): readonly CopyKey[] {
   const workState = (spendsFirst !== false ? FIRST_STOP_WORK_STATE_KEY[stateReading] : undefined) ?? WORK_STATE_KEY[stateReading]
   const keys = arm === 'workingCost' && m.workingCostLineKeys !== undefined ? m.workingCostLineKeys : m.lineKeys
@@ -344,7 +346,8 @@ export function methodologyLines(
       (!WORK_STATE_FAMILY.has(k) || k === workState) &&
       (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)) &&
       (!BIRTH_MONTH_KEYS.has(k) || birthMonths === 'blank') &&
-      (k !== EARLY_DRAW_KEY || earlyDraws === 'free'),
+      (k !== EARLY_DRAW_KEY || earlyDraws === 'free') &&
+      k !== (pretaxPremiums ? 'assumptionWorkingYearCheckPreTaxBenefits' : 'assumptionWorkingYearCheckPreTaxBenefitsEntered'),
   )
 }
 
@@ -446,6 +449,7 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
       'assumptionWorkingYearCheckLeftOverNotSure',
       'assumptionWorkingYearCheckBirthMonth',
       'assumptionWorkingYearCheckPreTaxBenefits',
+      'assumptionWorkingYearCheckPreTaxBenefitsEntered',
       'assumptionWorkingYearCheckNoSocialSecurityJob',
       'assumptionWorkingYearCheckEarlierHeldBack',
       'assumptionWorkingYearCheckSpouseMedicare',

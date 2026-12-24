@@ -466,6 +466,12 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       expect(copy[k], k).toMatch(/a little worse than (it|they) really (is|are)|look a little low/)
       expect(copy[k], k).not.toMatch(/better than/)
     }
+    // A plan that entered its premiums taken before tax reads its own line in the same place, on the same side.
+    const entered = 'assumptionWorkingYearCheckPreTaxBenefitsEntered'
+    expect(methodologyLines(row(), 'workingCost', 'agi-derived', 'absent', 'update', 'free', false, 'blank', true)).toEqual(
+      methodologyLines(row(), 'workingCost', 'agi-derived', 'absent', 'update', 'free').map((k) => (k === 'assumptionWorkingYearCheckPreTaxBenefits' ? entered : k)),
+    )
+    expect(copy[entered]).toMatch(/a little worse than it really is/)
     // Every gap key of the arm is in exactly one group, or the left-over family (which names no lean).
     const grouped = new Set<string>([
       ...better,

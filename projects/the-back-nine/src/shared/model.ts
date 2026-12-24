@@ -612,6 +612,10 @@ export interface AccumulationParams {
    *  counts in the marketplace discount's income alone (`taxOverlay.marketplaceOutsideIncome`), never in the working year's tax,
    *  and only while that person lives. Asked where the one who stopped buys their own cover. ABSENT ⇒ byte-identical. */
   readonly stoppedInvestmentByPerson?: readonly number[]
+  /** Each worker's health premiums taken from pay before tax, per ABSOLUTE sim year (real $): off that worker's taxable pay and
+   *  payroll-tax wages, never off the year's cash in (W already holds the premium as money out). Rides only with
+   *  `workingYearCostReal`; the date route cuts it where the main job, or its cover, ends. ABSENT ⇒ byte-identical. */
+  readonly pretaxPremiumByPerson?: readonly (readonly number[])[]
   /** The working-year pay check (2026-10-21, `docs/plans/features/working-year-pay-check-build-spec.md`):
    *  W, the household's answer to what a year costs while anyone still works (annual real $, finite,
    *  0 ≤ W ≤ `ENGINE_MAX_DOLLAR` — validated, R19). Its PRESENCE keys every new working-year term (the
@@ -1725,6 +1729,9 @@ export interface LedgerYearRow extends LedgerLoopRow {
   /** The part of each person's pay in the year's tax base: pay less their own pre-tax deferral. Pay is
    *  taxed only in a working year the run holds to salary; a retired person has none. */
   readonly payTaxableByPerson: readonly number[]
+  /** The health premiums the year took off pay before tax, both people's. ABSENT in a year none came off, so a page that says
+   *  they did reads it here. */
+  readonly pretaxPremium?: number
   /** Each person's other income, gross and taxable. A dead owner's survivor stream is the survivor's. */
   readonly otherIncomeByPerson: readonly { readonly gross: number; readonly taxable: number }[]
   /** Social Security paid to the household: the one paid figure the year's tax and cash read. */
@@ -4769,7 +4776,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41 and 41 → 42), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42 and 42 → 43), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4780,7 +4787,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 42
+export const CURRENT_SCHEMA_VERSION = 43
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4831,7 +4838,7 @@ export interface TaxDeductions {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 41 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 42 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4855,7 +4862,8 @@ export interface TaxDeductions {
  *  each person's cover before Medicare, and the two answers about the cover of the one who stopped, at 39;
  *  what a home he keeps and a dated sale's next home are worth at 40;
  *  life insurance at 41;
- *  what they may deduct on their tax return at 42 — and relabel at decode).
+ *  what they may deduct on their tax return at 42;
+ *  the health premiums taken from pay before tax at 43 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5537,6 +5545,8 @@ export interface WorkingYearCostStartedV23 {
   readonly lines?: readonly WorkingCostLineV22[]
   readonly medicalReal?: number
   readonly premiumsReal?: number
+  /** Schema version 43, as the finished answer's own; never without `premiumsReal`. */
+  readonly pretaxPremiumsByPerson?: readonly number[]
 }
 
 /** The persisted W answer (KTD4), discriminated on `kind`. Both figures are ANNUAL real dollars,
@@ -5563,6 +5573,11 @@ export type WorkingYearCostV3 =
        *  `amountReal` (the spending part is above $0; codec-enforced), and never beside `keptOverQuoteReal`: an answer
        *  given in two parts was typed, not kept from a yes. */
       readonly premiumsReal?: number
+      /** How much of {@link premiumsReal} comes out of each person's pay before tax, by person (annual real $; schema version
+       *  43): taken off that worker's pay for income tax and payroll tax (26 U.S.C. §§106, 125, 3121(a)(5)(G)), and never off
+       *  `amountReal`, which holds the premium as money out. Together at most `premiumsReal` (codec-enforced, to half a cent),
+       *  and never without it. ABSENT = not answered: B9 taxes that pay, as it always did. A part above $0 is on file. */
+      readonly pretaxPremiumsByPerson?: readonly number[]
       /** The spending inside {@link amountReal}, line by line (schema version 22, his sit-down's note 30). The engine reads
        *  `amountReal` alone, and the lines, the medical costs and `premiumsReal` add up to it (codec-enforced; the one sum
        *  is `workingCostParts.ts`), so every writer that moves the total moves a part with it or drops this. ABSENT = one

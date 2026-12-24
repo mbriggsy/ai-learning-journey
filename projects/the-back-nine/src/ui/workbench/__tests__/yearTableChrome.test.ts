@@ -328,7 +328,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     expect(at([0, 38_000, 0], [0, 38_000, 0]), 'once').toEqual([[], [say('38,000')], []])
     expect(at([38_000, 0, 0, 38_000], [38_000, 0, 0, 38_000]), 'every third year').toEqual([[say('38,000')], [], [], [say('38,000')]])
     expect(at([6_000, 6_000], undefined), 'every year: nothing jumps').toEqual([[], []])
-    expect(at([46_000], [5_000]), 'beside one that comes every year').toEqual([['This year’s spending holds about $5,000 for purchases that do not come every year.']])
+    expect(at([46_000], [5_000]), 'beside one that comes every year').toEqual([['This year’s spending holds about $5,000 for purchases, on top of those that come every year.']])
     expect(at([38_000], [38_000], { ranOut: true }), 'a retired run-out year may show Spending as paid').toEqual([[copy.workbenchRowRanOut]])
     expect(at([0], [38_000]), 'a working year that charges none').toEqual([[]])
   })

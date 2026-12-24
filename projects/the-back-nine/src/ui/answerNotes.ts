@@ -95,7 +95,8 @@ export interface AnswerNotes {
   readonly medicarePricedNote: boolean
   /** That affirmation and residual, as the heroes word them; null where `medicarePricedNote` is false. */
   readonly medicarePriced: { readonly affirmation: string; readonly residual: string } | null
-  /** The standalone state clause (Card 4), or null where the residual carries it (or no answer is shown). */
+  /** The standalone state clause (Card 4), or null where the residual carries it, no answer is shown, or no state tax was run and a
+   *  care cost is counted. */
   readonly stateNote: string | null
   /** The ask-for-Medicare-extras on-typical appendix (F5), or undefined (entered or affirmed households, unpriced runs). */
   readonly medicareExtrasTypicalNote: string | undefined

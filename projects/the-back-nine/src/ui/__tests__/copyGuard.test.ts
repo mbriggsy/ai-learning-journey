@@ -472,7 +472,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   const RULES_REGISTER = /\brules?\b/i
   const REFERENCE_DATA = /reference data/i
   const IMPROVEMENT = /\b(improv|refin|correct)/i
-  const EITHER_WAY = 'better or worse than the one you last saw'
+  const EITHER_WAY = 'better or worse than it was when you saved'
   const DIRECTION = /\b(better|worse|rosier|harsher|higher|lower|more|less)\b/i
 
   it('the engine-method lines never speak the rules register, "reference data", an improvement, or one direction', () => {

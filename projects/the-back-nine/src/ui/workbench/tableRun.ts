@@ -609,7 +609,7 @@ export function withEnteredStop(meta: TableMeta, answer: ModelAnswer): TableMeta
  * (`leftOverPlanKeepsNone`, round 2): the plan's table passes one draft twice, so its meta never gains the key.
  *
  * The weekly identity recorder (`scripts/engine-sweep/record.ts`) reads this meta whole: a fact that is only a page's words
- * goes on it after, in {@link withEnteredStop}.
+ * goes on it after, in {@link withEnteredStop}. (`oneOffPurchases` is the run's own input, so it stays here.)
  */
 export function tableRequestsOn(
   draft: ScenarioDraft,

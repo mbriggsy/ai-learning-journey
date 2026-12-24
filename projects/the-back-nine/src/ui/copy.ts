@@ -2358,7 +2358,7 @@ export const copy = {
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.
   stalenessPricingHedged:
-    'B9 changed how it works out some figures around the time you saved. It can’t tell whether that affects your own numbers. If it does, your answer can be better or worse than the one you last saw.',
+    'B9 changed how it works out some figures around the time you saved. It can’t tell whether that affects your own numbers. If it does, your answer can be better or worse than it was when you saved.',
   // The INPUT re-confirm (the ledger's `reconfirm-input` rows — the 2026-07-10 / -11 Medicare flips):
   // a vault saved before the plan priced these premiums itself may still carry them inside its typed
   // spending, a double count (conservative). Conditional, never a directive; it mirrors the intake's
@@ -9417,7 +9417,7 @@ export const slots = {
     [
       ...groups.map((g, i) => (i === 0 ? `After you saved, B9 changed how it works out ${g}.` : `It did the same for ${g}.`)),
       ...(medicare ? [copy.stalenessPricingMedicareLevels] : []),
-      'B9 now uses the new method, so your answer can be better or worse than the one you last saw.',
+      'B9 now uses the new method, so your answer can be better or worse than it was when you saved.',
       'B9 doesn’t keep old answers, so it can’t say which.',
     ].join(' '),
   /** The date hero's ANCHORED framing (U13): the relative years re-derived against wall
@@ -9778,7 +9778,7 @@ export const slots = {
   /** A year with a purchase that does not come every year. `besideYearly`: the year also holds one that does, which the
    *  amount leaves out. */
   workbenchRowPurchases: (amount: string, besideYearly: boolean): string =>
-    `This year’s spending holds about $${amount} for purchases${besideYearly ? ' that do not come every year' : ''}.`,
+    `This year’s spending holds about $${amount} for purchases${besideYearly ? ', on top of those that come every year' : ''}.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowIncomeSaved: (amount: string): string =>

@@ -262,8 +262,8 @@ substitution
 `Get-CimInstance Win32_Process` for the COMMAND LINE (`playwright test --config …`, `vite --port …`) and read the gate's own log / `.last-run.json`
 before saying "running" (his "I don't see anything running" was Earth)
 - **(2026-09-12)** a Playwright run stopped by TaskStop on Windows leaves its worker AND its
-Vite alive as orphans (the `gracefulShutdown` signal is ignored here); a second run on the same port then REUSES that Vite and races the orphan
-for cores — kill by PID (`Stop-Process`) before relaunching, and treat a "timeout while setting up page" artefact in `test-results/` as the orphan's,
+Vite alive as orphans (the `gracefulShutdown` signal is ignored here); a second run on the same port then stops with "is already used" (since 2026-12-24; before, it REUSED that Vite and raced the orphan
+for cores) — kill by PID (`Stop-Process`) before relaunching, and treat a "timeout while setting up page" artefact in `test-results/` as the orphan's,
 never the passing run's (`.last-run.json` carries the truth)
 - **(2026-09-12)** a `tsx` probe outside the repo: CJS needs bare `C:/…` import paths; an `.mts` (top-level
 await) needs `file:///C:/…` URLs, and `--tsconfig tsconfig.json` from the repo dir for the path aliases inside src

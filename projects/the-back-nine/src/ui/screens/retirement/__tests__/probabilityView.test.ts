@@ -1049,6 +1049,14 @@ describe('The state clause names the state the run priced', () => {
     const v = reads(probabilityView(input(snap(d, headlineAnswer(d, realRun(d))))))
     expect([...v.metrics.lines, ...v.footnotes].join(' ')).toContain(copy.verdictStateUnpricedNote)
   })
+
+  it('a North Carolina couple with no accounts: no tax to work out, and never "B9 doesn’t work out your state’s income tax"', () => {
+    const d: ScenarioDraft = { ...DEV_SEEDS.nc, enteredAccounts: [], incomeStreams: [] }
+    const v = reads(probabilityView(input(snap(d, headlineAnswer(d, realRun(d))))))
+    const said = [...v.metrics.lines, ...v.footnotes].join(' ')
+    expect(said).toContain(copy.careVerdictNone)
+    expect(said).not.toContain(copy.verdictStateUnpricedNote)
+  })
 })
 
 describe('RC5: the two-up over kept what-ifs', () => {

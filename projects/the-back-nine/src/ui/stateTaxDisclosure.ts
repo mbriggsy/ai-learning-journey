@@ -4,7 +4,7 @@
  * PURE chrome (insight 048): the honesty decision — which state clause a household reads — lives
  * HERE and is tested HERE, never in a render path. Every consumer (the verdict hero, the Roth
  * lever, the Health Care page, the recommendation's R7 disclosure rail) reads a
- * boolean/`PricedState` off the ONE producer's-output predicate (`pricedStateForRun`, intakeMap)
+ * boolean/`PricedState` off the ONE producer's-output predicate (`pricedStateForRun`, intakeMap; `stateTaxForRun` adds "not run" to it)
  * and calls a compose function below — so the disclosure homes swap their state clause by the SAME
  * rule (insight 078 — a defect-class sweep by meaning, not by string), each gated independently at
  * its own home.

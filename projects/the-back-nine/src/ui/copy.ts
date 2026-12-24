@@ -8146,11 +8146,11 @@ export const slots = {
   /** The C1 contribution ceiling, with the actual age-dependent limit named in-sentence (the
    *  dont-make-users-think law — a reader who knows the limit dollar can ACT on it). */
   errContributionCeiling: (limitFormatted: string): string =>
-    `That is over the legal limit of $${limitFormatted} at this age, in your plan’s first year. The limit covers all of this person’s accounts of this kind together.`,
+    `That is over the legal limit of $${limitFormatted} at this age, in the year your plan starts. The limit covers all of this person’s accounts of this kind together.`,
   /** The §415(c) annual-additions ceiling, limit named (the catch-up band sits ON TOP of the
    *  bare cap — annualAdditionsCeilingFor owns that composition, never this template). */
   errAdditionsCeiling: (limitFormatted: string): string =>
-    `The deposit and the employer match together are over $${limitFormatted}. That is the legal limit at this age, in your plan’s first year. Enter less in one of them.`,
+    `The deposit and the employer match together are over $${limitFormatted}. That is the legal limit at this age, in the year your plan starts. Enter less in one of them.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which

@@ -90,19 +90,19 @@ describe('SetRecoveryWord — the word step', () => {
 
 describe('SetRecoveryWord — the write’s refusals', () => {
   it.each([
-    { result: { reason: 'quota' }, says: copy.saveErrorQuota, retry: true },
-    { result: { reason: 'write-failed', detail: '' }, says: copy.saveErrorFailed, retry: true },
-    { result: { reason: 'plan-changed' }, says: copy.resetRecoveryPlanChanged, retry: false },
-    { result: { reason: 'open-in-another-tab' }, says: copy.saveErrorBusy, retry: false },
-    { result: { reason: 'no-session-key' }, says: copy.saveErrorFailed, retry: false },
-    { result: { reason: 'op-in-flight' }, says: copy.saveErrorFailed, retry: false },
-  ])('$result.reason: its sentence, and one button (a retry: $retry)', async ({ result, says, retry }) => {
+    { result: { reason: 'quota' }, says: copy.saveErrorQuota, retry: true, reload: false },
+    { result: { reason: 'write-failed', detail: '' }, says: copy.saveErrorFailed, retry: true, reload: true },
+    { result: { reason: 'plan-changed' }, says: copy.resetRecoveryPlanChanged, retry: false, reload: true },
+    { result: { reason: 'open-in-another-tab' }, says: copy.saveErrorBusy, retry: false, reload: true },
+    { result: { reason: 'no-session-key' }, says: copy.saveErrorFailed, retry: false, reload: true },
+    { result: { reason: 'op-in-flight' }, says: copy.saveErrorFailed, retry: false, reload: true },
+  ])('$result.reason: its sentence, and only the buttons that can help (a retry: $retry, a reload: $reload)', async ({ result, says, retry, reload }) => {
     setNewRecoveryWord.mockResolvedValue({ ok: false, ...result })
     const { onDone } = mount()
     submit(WORD)
     expect((await alert()).textContent).toBe(says)
     expect(button(copy.exportRetry) !== null).toBe(retry)
-    expect(button(copy.restoreRetry) !== null).toBe(!retry)
+    expect(button(copy.restoreRetry) !== null).toBe(reload)
     expect(button(copy.flowBack)).toBeNull()
     expect(onDone).not.toHaveBeenCalled()
     expect(await readyToApplyUpdate(idleGate), 'a failed write never holds an update for good').toBe(true)

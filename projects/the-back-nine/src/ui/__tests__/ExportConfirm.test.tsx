@@ -81,11 +81,23 @@ describe('ExportConfirm — every confirmed channel records the backup sentinel 
   })
 })
 
+describe('ExportConfirm — a file that may be older than the saved plan', () => {
+  it('says so only where the store says so', async () => {
+    await renderReady()
+    expect(screen.queryByText(copy.backupViewOnlyLead)).toBeNull()
+    cleanup()
+    exportSpy.mockResolvedValueOnce({ ok: true, file: '{"stub":"backup"}', asOpenedHere: true })
+    await renderReady()
+    expect(screen.getByText(copy.backupViewOnlyLead)).toBeInTheDocument()
+  })
+})
+
 describe('ExportConfirm — no file could be made', () => {
   it('PLANTED-FAIL: a tab that holds no recovery word says where the file CAN be made, and offers no retry: none can work', async () => {
     exportSpy.mockResolvedValueOnce({ ok: false, reason: 'damaged', detail: '' })
     render(<ExportConfirm announcer={announcer} onFinish={vi.fn()} onCancel={vi.fn()} />)
     expect((await screen.findByRole('alert')).textContent).toBe(copy.exportNoRecoveryWord)
+    expect(screen.queryByRole('button', { name: copy.exportFinish }), 'Finish would name ways to save a file there is none of').toBeNull()
     expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
     expect(screen.queryByRole('link', { name: copy.exportDownload })).toBeNull()
     expect(screen.getByRole('button', { name: copy.backupNotNow }), 'the way out stays').toBeInTheDocument()

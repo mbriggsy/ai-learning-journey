@@ -62,7 +62,9 @@ import {
 } from './db'
 
 export type ExportResult =
-  | { readonly ok: true; readonly file: string }
+  /** `asOpenedHere`: a view-only tab could not read the plan stored now, so the file holds the plan as that tab opened it,
+   *  and the other tab may have saved since. Present ONLY then. */
+  | { readonly ok: true; readonly file: string; readonly asOpenedHere?: true }
   | { readonly ok: false; readonly reason: 'no-vault' }
   | { readonly ok: false; readonly reason: 'damaged'; readonly detail: string }
 

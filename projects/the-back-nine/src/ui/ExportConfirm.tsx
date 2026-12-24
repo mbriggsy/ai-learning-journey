@@ -49,6 +49,8 @@ export function ExportConfirm({
   const [showText, setShowText] = useState(false)
   const [confirmKey, setConfirmKey] = useState<'exportDownloaded' | 'exportCopied' | null>(null)
   const [exportError, setExportError] = useState<'failed' | 'no-recovery-word' | null>(null)
+  // The store's own word that this file may be older than the plan saved now (backup.ts `ExportResult`).
+  const [asOpenedHere, setAsOpenedHere] = useState(false)
 
   // Build the backup file from the plan the open session holds (`exportVaultFile`; since 2026-12-23 it no longer
   // trusts a read of the stored plan). A failure here is RARE, but it MUST surface: the {ok:false} arm OR a rejected
@@ -69,8 +71,10 @@ export function ExportConfirm({
     void exportVaultFile()
       .then((r) => {
         if (!mounted.current) return
-        if (r.ok) setFileText(r.file)
-        else setExportError(r.reason === 'damaged' ? 'no-recovery-word' : 'failed')
+        if (r.ok) {
+          setFileText(r.file)
+          setAsOpenedHere(r.asOpenedHere === true)
+        } else setExportError(r.reason === 'damaged' ? 'no-recovery-word' : 'failed')
       })
       .catch(() => {
         if (mounted.current) setExportError('failed')
@@ -126,6 +130,7 @@ export function ExportConfirm({
       <div className="flex flex-col gap-2">
         <VaultHeading ref={headingRef}>{copy.exportHeading}</VaultHeading>
         {lead !== undefined && <p className="text-body text-stone-600">{lead}</p>}
+        {asOpenedHere && <p className="text-body font-medium text-stone-900">{copy.backupViewOnlyLead}</p>}
         <p className="text-body text-stone-600">{copy.exportIntro}</p>
         {/* Council-mandated substance (2026-06-30): the entropy downgrade + the estate handoff. */}
         <p className="text-body text-stone-600">{copy.exportEntropyNote}</p>
@@ -190,9 +195,12 @@ export function ExportConfirm({
       )}
 
       <div className={VAULT_ACTIONS}>
-        <Button variant="primary" aria-disabled={!exported} onClick={handleFinish}>
-          {copy.exportFinish}
-        </Button>
+        {/* Finish names the ways to save the file, so it goes where no file can be made and "Not now" is the way out. */}
+        {(exportError !== 'no-recovery-word' || onCancel === undefined) && (
+          <Button variant="primary" aria-disabled={!exported} onClick={handleFinish}>
+            {copy.exportFinish}
+          </Button>
+        )}
         {onCancel && (
           <Button variant="neutral" onClick={onCancel}>
             {copy.backupNotNow}

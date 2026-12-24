@@ -7388,8 +7388,8 @@ re-clear it from this list.
   - A frozen tab is not heard before the delete. The ask tells him to look there first, and when it wakes it can still save a
     backup file of its plan (`saveErrorPlanChanged`).
   - A view-only tab is not heard either. ✅ **Its backup is BUILT 2026-12-23 (b9-168):** its lock menu offers "Save a backup file",
-    made from the plan the tab holds, and the tab still writes nothing to the disk, not even the backup note
-    (`recordBackupMade`). The ask (`startNewWarn`) sends him there first.
+    made from the plan saved now, or from the plan the tab holds where the saved one can't be read (the step then says the file
+    may be older). The tab still writes nothing to the disk, not even the backup note (`recordBackupMade`). The ask (`startNewWarn`) sends him there first.
   - A tab standing at the recovery card's new-passphrase step answers the probe, but has no "Save a backup file" until that step
     is done.
 - ✅ **(f) BUILT 2026-12-23 (b9-168): a stored plan that is whole beside ONE missing or malformed wrap opens by the credential that
@@ -7400,12 +7400,12 @@ re-clear it from this list.
   here. **What is left:**
   - Dead ends still: the passphrase wrap lost and the recovery word forgotten; and either case with the model rotted too and no
     backup file. Nothing opens those plans, and the delete rightly refuses a whole model record.
-  - A second record that goes bad inside the recovery flow, between the word and the new passphrase, is refused `plan-changed`.
-    The tab holds the plan and offers only Reload.
+  - A second record that goes bad inside either flow, between the unlock and the new passphrase or the new recovery word, is
+    refused `plan-changed`. The tab holds the plan and offers only Reload.
   - A full disk keeps a plan whose recovery wrap was lost shut until space is freed: the word can't be written, and the plan never
     opens without one.
-  - The passphrase wrap lost while another tab has the plan open: the recovery card says to close that tab, and that tab's own Save
-    is refused (`no-vault`), so its unsaved changes go. Its "Save a backup file" holds the plan as last saved.
+  - The passphrase wrap MISSING while another tab has the plan open: the recovery card says to close that tab, and that tab's own
+    Save is refused (`no-vault`), so its unsaved changes go. (Beside a malformed one its Save lands.) Its "Save a backup file" holds the plan as last saved.
   - A whole model beside TWO bad wraps is still replaced from the startup restore with no ask, though an older backup of the same
     first Save could open it (that restore keeps the stored plan; a file from another first Save replaces it).
 

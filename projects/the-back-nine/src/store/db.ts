@@ -392,9 +392,11 @@ export async function readBackupNote(db: VaultDb): Promise<number> {
 /** Record that an off-device backup was saved from this device: increment the sibling note
  *  (absent ⇒ 1) inside ONE readwrite transaction. REFUSES `no-vault` when the three vault
  *  records are not all present — a note without a vault is meaningless (mirrors rewriteModel's
- *  guard). Callers serialize this through `serializeVaultWrite`, exactly like the other mutators. */
-export async function markBackupMade(db: VaultDb): Promise<VaultWrite> {
-  return inWriteTransaction(db, async (store) => {
+ *  guard). With `known` it also refuses `plan-changed` beside a recovery wrap that is not the caller's: a tab that slept
+ *  through a new recovery word can still save a file, and the note would vouch for a file the new word does not open.
+ *  Callers serialize this through `serializeVaultWrite`, exactly like the other mutators. */
+export async function markBackupMade(db: VaultDb, known?: KnownWraps): Promise<VaultWrite | PlanChangedRefusal> {
+  return inWriteTransaction<PlanChangedRefusal>(db, async (store) => {
     // All four reads in ONE Promise.all (the proven rewriteModel/replacePassphraseWrap read-then-put
     // pattern) — no sequential get to risk the transaction auto-closing between awaits.
     const [model, pw, rw, existing] = await Promise.all([
@@ -404,6 +406,9 @@ export async function markBackupMade(db: VaultDb): Promise<VaultWrite> {
       store.get(BACKUP_NOTE_KEY),
     ])
     if (model === undefined || pw === undefined || rw === undefined) return { ok: false, reason: 'no-vault' }
+    if (known !== undefined && judgeWraps({ passphraseWrap: pw, recoveryWrap: rw }, known) !== 'same') {
+      return { ok: false, reason: 'plan-changed' }
+    }
     const prior = isBackupNoteShape(existing) ? existing.exportedCount : 0
     const next: BackupNoteRecord = { exportedCount: (prior > 0 ? prior : 0) + 1 }
     void store.put(next, BACKUP_NOTE_KEY).catch(() => undefined)

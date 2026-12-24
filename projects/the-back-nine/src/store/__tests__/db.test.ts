@@ -426,6 +426,17 @@ describe('the backup-made sentinel (U8-tail — a plaintext sibling note, OUTSID
     expect(await loadVault(db)).toEqual({ kind: 'no-vault' })
   })
 
+  it('PLANTED-FAIL: beside a recovery wrap that is not the caller’s, markBackupMade writes nothing: that word does not open the file', async () => {
+    const db = await openVaultDb()
+    const { passphraseWrap, recoveryWrap } = fixtureVault()
+    await writeVault(db, fixtureVault())
+    const slept: KnownWraps = { passphraseWrap, recoveryWrap: { ...recoveryWrap, iv: bytes(99, 98) } }
+    expect(await markBackupMade(db, slept)).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await readBackupNote(db)).toBe(0)
+    expect((await markBackupMade(db, { passphraseWrap, recoveryWrap })).ok, '[non-vacuity] its own wrap').toBe(true)
+    expect(await readBackupNote(db)).toBe(1)
+  })
+
   it('the note lives OUTSIDE VAULT_KEYS — a fourth stored key that never flips loadVault off "vault"', async () => {
     const db = await openVaultDb()
     await writeVault(db, fixtureVault())

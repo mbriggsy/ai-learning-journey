@@ -34,23 +34,27 @@ type DrawnReason = Exclude<Extract<SetRecoveryResult, { readonly ok: false }>['r
 
 interface Refusal {
   readonly key: 'saveErrorQuota' | 'saveErrorBusy' | 'saveErrorFailed' | 'resetRecoveryPlanChanged'
-  /** Whether another try can work. Where it can't, the one button is the reload. */
+  /** Whether another try can work, and whether a reload can help. A write that failed gets both: where the browser closed
+   *  the connection every try fails until the page is loaded again. */
   readonly retry: boolean
+  readonly reload: boolean
 }
+
+const WRITE_FAILED: Refusal = { key: 'saveErrorFailed', retry: true, reload: true }
 
 function refusalOf(reason: DrawnReason): Refusal {
   switch (reason) {
     case 'quota':
-      return { key: 'saveErrorQuota', retry: true }
+      return { key: 'saveErrorQuota', retry: true, reload: false }
     case 'write-failed':
-      return { key: 'saveErrorFailed', retry: true }
+      return WRITE_FAILED
     case 'plan-changed':
-      return { key: 'resetRecoveryPlanChanged', retry: false }
+      return { key: 'resetRecoveryPlanChanged', retry: false, reload: true }
     case 'open-in-another-tab':
-      return { key: 'saveErrorBusy', retry: false }
+      return { key: 'saveErrorBusy', retry: false, reload: true }
     case 'no-session-key':
     case 'op-in-flight':
-      return { key: 'saveErrorFailed', retry: false }
+      return { key: 'saveErrorFailed', retry: false, reload: true }
     default: {
       const _exhaustive: never = reason
       throw new Error(`SetRecoveryWord: unmapped reason ${String(_exhaustive)}`)
@@ -69,7 +73,7 @@ export function SetRecoveryWord({
 }) {
   const [step, setStep] = useState<Step>('word')
   const [wordError, setWordError] = useState<string | null>(null)
-  const [refusal, setRefusal] = useState<Refusal>({ key: 'saveErrorFailed', retry: true })
+  const [refusal, setRefusal] = useState<Refusal>(WRITE_FAILED)
   const errorHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const announcer = useLiveAnnouncer()
 
@@ -110,7 +114,7 @@ export function SetRecoveryWord({
       setStep('error')
     } catch {
       // The session maps its own failures; a throw here is the dynamic import failing.
-      setRefusal({ key: 'saveErrorFailed', retry: true })
+      setRefusal(WRITE_FAILED)
       setStep('error')
     }
   }
@@ -157,9 +161,16 @@ export function SetRecoveryWord({
             <VaultHeading ref={errorHeadingRef}>{copy.resetRecoveryHeading}</VaultHeading>
             <FieldNote>{copy[refusal.key]}</FieldNote>
             <div className={VAULT_ACTIONS}>
-              <Button variant="primary" onClick={() => (refusal.retry ? setStep('word') : window.location.reload())}>
-                {refusal.retry ? copy.exportRetry : copy.restoreRetry}
-              </Button>
+              {refusal.retry && (
+                <Button variant="primary" onClick={() => setStep('word')}>
+                  {copy.exportRetry}
+                </Button>
+              )}
+              {refusal.reload && (
+                <Button variant={refusal.retry ? 'neutral' : 'primary'} onClick={() => window.location.reload()}>
+                  {copy.restoreRetry}
+                </Button>
+              )}
             </div>
           </section>
         )}

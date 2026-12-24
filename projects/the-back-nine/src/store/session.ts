@@ -76,7 +76,8 @@
  * - the PASSPHRASE wrap is lost: the recovery word opens the plan, and the mandatory `setNewPassphrase` writes a new one;
  * - the RECOVERY wrap is lost: the passphrase opens the plan, `unlock` answers `needsRecoveryWord`, and
  *   `setNewRecoveryWord` writes a new one. No screen may show the plan as saved before that. Beside a tab that has the
- *   plan open it opens view-only and asks nothing: that tab holds the good wrap, and its next Save puts it back.
+ *   plan open it opens view-only and asks nothing: that tab holds the good wrap, and its next Save puts it back (or it
+ *   opened after the loss too, and is at the word step itself).
  * Nothing is written before the model has decrypted AND decoded under the opened key. A model that fails there sets no
  * proof: the store has no three whole records to prove, and a restore over it needs none.
  *
@@ -535,6 +536,19 @@ export function createSession(db: VaultDb): VaultSession {
     await writeModel(target, model, dataKey, { recoveryWrap, passphraseWrap }, epoch)
   }
 
+  /** Whether this key opens that record as a plan this build can read. Anything else, a throw included, is a no. */
+  async function opensUnder(dk: CryptoKey, record: ModelRecord): Promise<boolean> {
+    try {
+      const plaintext = await decrypt(dk, {
+        iv: record.iv as Uint8Array<ArrayBuffer>,
+        ciphertext: record.ciphertext as Uint8Array<ArrayBuffer>,
+      })
+      return decodeScenario(plaintext).ok
+    } catch {
+      return false
+    }
+  }
+
   /** What the credential of `mine` can try over the stored records, or the answer where it can try nothing. */
   const openableBy = (
     mine: 'passphraseWrap' | 'recoveryWrap',
@@ -943,6 +957,16 @@ export function createSession(db: VaultDb): VaultSession {
       if (recoveryWrap === null) return { ok: false, reason: 'damaged', detail: 'this session holds no recovery wrap' }
       const gen = epoch
       const held = { model: modelRecord, recoveryWrap }
+      const dk = dataKey
+      if (secondTab && dk !== null) {
+        // A view-only tab read the plan once, at its unlock, and the other tab may have saved since. The stored plan goes in
+        // the file where this tab's own key still opens it. Otherwise this tab may hold the last good copy, and says so.
+        const stored = await readStoredModel(target).catch(() => null)
+        if (stored !== null && (sameModel(stored, held.model) || (await opensUnder(dk, stored)))) {
+          return { ok: true, file: backupFileOf({ ...held, model: stored }) }
+        }
+        return { ok: true, file: backupFileOf(held), asOpenedHere: true }
+      }
       try {
         await enqueueWrite(() => repairStoredModel(target))
       } catch {
@@ -983,7 +1007,7 @@ export function createSession(db: VaultDb): VaultSession {
         // HONESTY ARM: the file the user JUST RESTORED FROM is itself the off-device artifact —
         // recoveryWrap + model rode in from it — so a post-restore re-offer would be FALSE. (In the
         // KEPT case only the recovery wrap rode in: the kept plan may be in no file. The note is still
-        // made, because "You haven't saved a backup file from here yet" would be false of a file he
+        // made, because "B9 has no record of a backup file for this plan" would be false of a file he
         // has just used; the kept step's own words say which plan the file holds.) Record
         // the note NOW, serialized AFTER restoreVault's own committed write (its FIFO step already
         // drained; no nesting, no deadlock). A failed note write degrades to a spurious re-offer
@@ -1040,8 +1064,10 @@ export function createSession(db: VaultDb): VaultSession {
 
     recordBackupMade: async () => {
       if (secondTab) return
+      // The file opens with the recovery word this session knows, so the note is made only beside that word's own wrap.
+      const known: KnownWraps = { recoveryWrap, passphraseWrap }
       try {
-        await serializeVaultWrite(() => markBackupMade(db))
+        await serializeVaultWrite(() => markBackupMade(db, known))
       } catch {
         // Advisory metadata — a failed note write degrades to a spurious re-offer (safe), never a throw.
       }

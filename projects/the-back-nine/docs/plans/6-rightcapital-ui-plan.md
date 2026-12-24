@@ -464,7 +464,7 @@ Icons: `lucide-react` at 1.5 px stroke, always beside a word (ref 3.8).
   `IntakeApp`'s state and the hash. *(the pilot's call, 2026-11-24, b9-4 (Briggsy pre-approved all changes))*
 - **No gear and no Lock item yet.** The gear opens nothing until RC18's settings, and the app has no in-session lock, so
   neither is drawn (no dead control). The lock menu holds the save state's sentence and the state's actions (Keep,
-  Save your changes, Try again or Reload, and Back up where a vault exists in the session and the tab can write).
+  Save your changes, Try again or Reload, and Back up where a vault exists in the session; since 2026-12-23 in a view-only tab too, which may hold the last good copy).
   *(the pilot's call, 2026-11-24, b9-4 (Briggsy pre-approved all changes))*
 - **The lock carries the save state in words on the bar** ("Saved", "Unsaved changes", "Saving…", "Not saved",
   "View only"), beside the icon (ref 3.8: an icon never stands alone), so the state is never hidden inside a menu; a

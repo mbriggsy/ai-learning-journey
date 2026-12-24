@@ -19,7 +19,7 @@
  * the step's own "Not now": the invited offer declines in one press and records nothing, so every close is that, UNTIL a
  * channel is confirmed. From then the backup IS made (ExportConfirm's channel already recorded the note), so the X,
  * Escape, the scrim and "Not now" all finish the step: a decline there would keep "B9 has no record of a backup file
- * that your recovery word opens." in the lock menu for the session (milestone 4's review, V2).
+ * for this plan." in the lock menu for the session (milestone 4's review, V2).
  */
 import { useRef } from 'react'
 import { Download } from 'lucide-react'

@@ -898,16 +898,33 @@ describe('exportBackup — the file always holds the plan this tab has open', ()
     expect(await planIn(file)).toEqual(SAVED)
   })
 
+  it('PLANTED-FAIL: a view-only tab after the other tab saved: the file holds the plan as saved now, not as this tab opened it', async () => {
+    const { db, session: tabA } = await openTab()
+    const tabB = createSession(db)
+    expect(await tabB.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
+    const newer = { ...MODEL, annualSpendingReal: 57_500 }
+    expect((await tabA.save(newer)).ok).toBe(true)
+    expect(tabB.currentModel(), '[non-vacuity] this tab still shows the older plan').toEqual(SAVED)
+    const before = await rawStore(db)
+    const exported = await tabB.exportBackup(db)
+    if (!exported.ok) throw new Error('export failed')
+    expect(exported.asOpenedHere).toBeUndefined()
+    expect(await planIn(exported.file)).toEqual(newer)
+    expect(await rawStore(db)).toEqual(before)
+  })
+
   it('PLANTED-FAIL: a view-only tab over a rotted model: a good file, and nothing written, not even the backup note', async () => {
     const { db } = await openTab()
     const tabB = createSession(db)
     expect(await tabB.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
     await rotModel(db)
     const before = await rawStore(db)
-    const file = await fileFrom(tabB, db)
+    const exported = await tabB.exportBackup(db)
+    if (!exported.ok) throw new Error('export failed')
+    expect(exported.asOpenedHere, 'the file may be older than the other tab’s last Save, and says so').toBe(true)
     await tabB.recordBackupMade()
     expect(await rawStore(db)).toEqual(before)
-    expect(await planIn(file)).toEqual(SAVED)
+    expect(await planIn(exported.file)).toEqual(SAVED)
   })
 
   it('PLANTED-FAIL: the browser closed the session’s own connection: a fresh one passed in gives the file and the repair', async () => {
@@ -1043,6 +1060,20 @@ describe('a whole plan beside ONE lost wrap opens by the credential that is left
     expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
   })
 
+  it('PLANTED-FAIL: a busy tab that answers after half a second is still heard, so no new word is asked for', async () => {
+    const { db, session } = await lockedPlan()
+    await deleteRecord(db, 'recoveryWrap')
+    const busyTab = new BroadcastChannel('the-back-nine-vault-session')
+    busyTab.onmessage = (e: MessageEvent) => {
+      if (e.data?.t === 'query') setTimeout(() => busyTab.postMessage({ t: 'active' }), 500)
+    }
+    try {
+      expect(await session.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
+    } finally {
+      busyTab.close()
+    }
+  })
+
   it('the same recovery word may be set again: an older backup file still opens with it', async () => {
     const { db, session } = await lockedPlan()
     const older = await exportVault(db)
@@ -1117,6 +1148,9 @@ describe('a whole plan beside ONE lost wrap opens by the credential that is left
     expect(await tabB.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
     const before = await rawStore(db)
     expect(await tabA.save(EDITED)).toEqual({ ok: false, reason: 'plan-changed' })
+    // It can still save a file of its plan, which needs the OLD word: no note may say a backup exists.
+    expect((await tabA.exportBackup(db)).ok).toBe(true)
+    await tabA.recordBackupMade()
     expect(await rawStore(db)).toEqual(before)
     await tabB.lock()
     expect((await tabB.recoveryUnlock(NEW_WORD)).ok).toBe(true)

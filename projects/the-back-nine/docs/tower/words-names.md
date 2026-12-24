@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-24 since about 3:30 AM on 12-24; b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-25 since about 4:08 AM on 12-24; b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-24`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-25`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what

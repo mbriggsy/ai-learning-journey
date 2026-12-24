@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-25 since about 4:08 AM on 12-24; b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-28 since about 12:10 PM on 12-24; b9-sitdown-25, b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-25`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-28`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -421,6 +421,8 @@ All from the entry drawer's `spendStyle*` keys.
   `PRICING_FAMILY_ORDER`. "Yet" is only for something B9 will learn to do. Where his own entry stops B9, the sentence says which entry to change, and to what.
 - **54. Premiums that leave pay before tax (`ready/lane-pretax-b22-1`):** "health premiums taken from pay before tax"; "your pre-tax health premiums" once they are named. "Section 125" only as what a pay stub can show. A note on an income that counts the whole pay says
   "your whole pay", never one part of it. B9 never tells him what a box of his already holds: it says what that box must hold.
+- **55. What the heirs get (`ready/lane-estate-b27-1`):** "Estate" is the menu's word alone; a sentence says "what your heirs get". The figure says which it is where it stands: "before any tax they pay" on Estate → Flowchart, "after taxes" on Tax Strategies.
+  "The one left" is whoever lives on. The form an account names its heirs on is its "beneficiary form". The heirs "don’t change your answer", never "your odds".
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

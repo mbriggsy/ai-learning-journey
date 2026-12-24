@@ -356,8 +356,8 @@ before any code was written (v1 five P0s, v2 two P0s, four lenses all `holds=fal
 
 **The survivor case was a hard constraint**, and it is what shaped the refusal set: the recovery-unlocked
 session cannot persist, and a gesture whose commit cannot persist is a lie. **`writable()` is not the seam**
-— it is a module-PRIVATE closure (`session.ts:365`) absent from the `VaultSession` interface, so the UI
-cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:725`) is a last-resort
+— it is a module-PRIVATE closure (`session.ts:420`) absent from the `VaultSession` interface, so the UI
+cannot call it, and `save()`'s `{ ok:false, reason:'not-writable' }` (`session.ts:784`) is a last-resort
 backstop rather than a gate. The two non-writable states are detected separately:
 
 - **recovery-unlocked survivor** → `session.status() === 'recovery-unlocked'` (`IntakeApp.tsx:684-692`).
@@ -597,7 +597,7 @@ review those as their own unit.
 
 **Who:** red team, conceded by honesty-hawk, architect, craftsman and fiduciary-advisor; **opposed** by the
 security engineer on survivor-stranding grounds — `writable()` is false for the recovery-unlocked session
-(`session.ts:365`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
+(`session.ts:420`), so withholding her answer until she re-confirms strands the reader R17/R18 exist to
 protect.
 
 **What would flip it:** the `?vault=datearrived` walk showing a reader treat the aged fan as priced on

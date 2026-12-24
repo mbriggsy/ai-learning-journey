@@ -487,11 +487,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:331-332`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
     PRESCRIBED: `model.ts:3682-3684` mints synthetic entered accounts from the old aggregates "so the ladder
-    stays total"; the write primitive exists (`db.ts:305 rewriteModel`, pinned `db.test.ts:182`); today's
+    stays total"; the write primitive exists (`db.ts:319 rewriteModel`, pinned `db.test.ts:211`); today's
     ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:2856-2863`, the v1/v2 arms), and a v1 vault survives
     every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:867`.
-    Two new defects ride with it: `session.ts:578-586` claims the writer and UNLOCKS before the version is
-    judged (the recovery path claims unconditionally, `:539`), and `backup.ts:278-293` LANDS a legacy backup
+    Two new defects ride with it: `session.ts:646-654` claims the writer and UNLOCKS before the version is
+    judged (the recovery path claims unconditionally, `:539`), and `backup.ts:278-292` LANDS a legacy backup
     on a clean device and only then dead-ends. Size M–L, not S. His word narrows to the TERMINAL arm's
     sentence (v1, or a genuinely unmigratable shape) — and "legacy" already means "a v3 vault missing
     additive-optional fields" (`staleness.ts:27`, `resultSave.ts:154`), so the new reason must not reuse it.

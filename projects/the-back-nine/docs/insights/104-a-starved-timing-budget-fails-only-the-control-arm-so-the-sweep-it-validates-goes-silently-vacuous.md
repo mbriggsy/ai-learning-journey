@@ -58,7 +58,7 @@ because every round pays a full `act()` at ~8ms.
 > MODULE; it opens nothing. Proof, all read end to end: `vaultSession.ts:19-20` declares
 > `dbPromise`/`sessionPromise` as bare uninitialized bindings and the open lives in `getDb()` (`:23-25`);
 > `db.ts`'s module scope holds only a string const, an arrow and `realmWriteChain = Promise.resolve()`;
-> `session.ts`'s `new BroadcastChannel` is inside `createSession` (`:321`); `backup.ts` declares only
+> `session.ts`'s `new BroadcastChannel` is inside `createSession` (`:376`); `backup.ts` declares only
 > functions. The test file already depended on this before the repair — it imports `openVaultDb`
 > statically and its planted control asserts an EMPTY database list *before* calling it.
 >

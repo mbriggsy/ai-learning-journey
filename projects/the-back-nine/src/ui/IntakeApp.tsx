@@ -767,13 +767,13 @@ export default function IntakeApp({
       // A mount-time status read would open the DB on every one of those routes.
       //
       // A RECOVERY-UNLOCKED SESSION CANNOT PERSIST AT ALL, and no existing parameter covers it:
-      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:663) which `writable()`
+      // `recoveryUnlock` clears `passphraseWrapCurrent` (session.ts:722) which `writable()`
       // requires (:305), and `RecoveryUnlockResult` carries no `readOnly` bit for
       // `deriveResultSave`'s parameter to have been threaded from. Refuse ALOUD here rather than
       // mint a record and discover it at the write. Never reachable on the no-vault path — a fresh
-      // session initialises 'locked' (session.ts:276) — so R1's ceremony route stays live.
+      // session initialises 'locked' (session.ts:331) — so R1's ceremony route stays live.
       // THE DB OPEN CAN REJECT, AND A GESTURE THAT PROMISED AN AFFORDANCE OWES A RENDERED OUTCOME
-      // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:64-72) REJECTS
+      // (insight 100). `getVaultSession()` → `openVaultDb()` → idb's `openDB()` (db.ts:66-74) REJECTS
       // on a blocked / unavailable / version-errored IndexedDB — a storage policy, Firefox private
       // browsing, a corrupt DB. Left bare, that rejection escapes the `void saveRecommendation(…)`
       // call site as an unhandled promise rejection and the household sees NOTHING happen: the one

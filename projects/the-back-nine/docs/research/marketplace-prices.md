@@ -50,7 +50,9 @@ Read first-hand 2026-12-21. The code: `src/engine/constants/marketplacePrices.ts
   2027, the cautious side, `marketplaceCostTrend`'s known lean). The drawer says which year's price to type (`listYearAhead`); it goes quiet once the plan starts
   in the list's year.
 - **Out of date:** from `MARKETPLACE_PRICES_DUE_ON`, a plan that reads a B9 price says so on the answer and on its health care card (`overdueMarketplaceYear`).
-- **Ages past today:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT would be right today and drift as the
+- **The age priced is the one on January 1** (45 CFR 147.102(a)(1)(iii): the age “as of the date of policy issuance or renewal”), a year under the age reached in the year:
+  `marketplaceAges` hands the lists that age for the plan's first year, and `escalateQuote` reads it for every later one. Someone still 20 on January 1 gets no B9 price: the lists start at 21.
+- **Ages past the first year:** `escalateQuote` (`intakeMap.ts`) uses the federal curve in every state, so UT, DC, MA, NY and VT would be right today and drift as the
   couple ages. None of them is offered.
 
 ## When CMS posts the next list

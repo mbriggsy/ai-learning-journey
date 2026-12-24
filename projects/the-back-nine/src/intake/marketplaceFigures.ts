@@ -28,7 +28,7 @@ import {
   type MarketplaceCounty,
   type MarketplaceQuote,
 } from '@engine/constants'
-import { marketplaceAgeFactor, quoteForwardToPlanYear, quoteInPlanYear } from '@engine/healthOverlay'
+import { marketplaceAge, marketplaceAgeFactor, quoteForwardToPlanYear, quoteInPlanYear } from '@engine/healthOverlay'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import type { HealthIntakeV3, PreMedicareCoverKind, RetirementState } from '@shared/model'
 
@@ -71,15 +71,19 @@ export function marketplaceAreaOf(d: MarketplaceInputs): string | undefined {
   return fits ? area : undefined
 }
 
-/** The ages the two prices are for: everyone under 65 who will be on the marketplace, now or once COBRA runs out (the run's own
- *  rule, `intakeMap.marketplaceSharesByYear`). Null while an age is unknown, is under the 21 the lists start at, or nobody
- *  needs a price. */
+/** Is someone who reaches this age in the plan's first year still under the 21 B9's lists start at, on January 1? */
+export const tooYoungForList = (ageReached: number): boolean => marketplaceAge(ageReached) < 21
+
+/** The ages B9's lists price: the age on January 1 of the plan's first year (`marketplaceAge`), for everyone who will be on the
+ *  marketplace, now or once COBRA runs out, and doesn't reach 65 in it (the run's own rule, `intakeMap.marketplaceSharesByYear`).
+ *  Null while an age is unknown, is under the 21 the lists start at, or nobody needs a price. For the two lists alone:
+ *  `escalateQuote`, `marketplaceSharesByYear` and `marketplaceAgeFactor` take the age reached. */
 export function marketplaceAges(d: Pick<MarketplaceInputs, 'people'> & { readonly health: Pick<HealthIntakeV3, 'preMedicareCoverByPerson'> }): readonly number[] | null {
   const ages: number[] = []
   for (const [i, { currentAge }] of d.people.entries()) {
     if (!needsMarketplacePrice(coverKindOf(d.health, i))) continue
-    if (currentAge === undefined || !Number.isInteger(currentAge) || currentAge < 21) return null
-    if (currentAge < 65) ages.push(currentAge)
+    if (currentAge === undefined || !Number.isInteger(currentAge) || tooYoungForList(currentAge)) return null
+    if (currentAge < 65) ages.push(marketplaceAge(currentAge))
   }
   return ages.length > 0 ? ages : null
 }
@@ -95,7 +99,8 @@ export const listYearAhead = (d: Pick<MarketplaceInputs, 'startCalendarYear'>): 
 export interface B9Prices {
   /** The county's name, or null for the state's average. */
   readonly county: string | null
-  /** The year the list is for, and the benchmark it gives for the ages in the plan's own year, before it is taken back. */
+  /** The year the list is for, and the benchmark it gives for the ages on January 1 of the plan's own year, before it is
+   *  taken back. */
   readonly coverageYear: number
   readonly listBenchmarkMonthly: number
   /** How many people it prices. */
@@ -129,10 +134,10 @@ export function b9Prices(d: MarketplaceInputs): B9Prices | null {
   }
 }
 
-/** The age curve's step for the people the two prices are for ({@link needsMarketplacePrice}) from `gap` years ago to now:
- *  everyone under 65 then, against everyone under 65 now. Someone who turned 65 between leaves the price, as they leave the
- *  run's own list (`escalateQuote`); someone on another plan was never in it. 1 while an age is missing (it is owed, and
- *  nothing runs) or nobody it is for is under 65 now (nothing reads the price). */
+/** The age curve's step for the people the two prices are for ({@link needsMarketplacePrice}) from `gap` years ago to now, each
+ *  year by the age on January 1: everyone who hadn't reached 65 then, against everyone who hasn't now. Someone who turned 65
+ *  between leaves the price, as they leave the run's own list (`escalateQuote`); someone on another plan was never in it. 1
+ *  while an age is missing (it is owed, and nothing runs) or nobody it is for is under 65 now (nothing reads the price). */
 function ageStep(d: MarketplaceInputs, gap: number): number {
   let then = 0
   let now = 0

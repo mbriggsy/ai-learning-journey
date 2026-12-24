@@ -360,5 +360,9 @@
  * `contributionLimitsByYear`). A SCORED pricing change: every year from 2027 reads the 2027 brackets, deduction and gains lines
  * (about 1% wider than 2026's, shrunk), so every candidate pays a little less tax and the bracket tops a fill or a conversion
  * aims at move. It appends `ENGINE_PRICING_LEDGER` row v30 recording this version.
+ *
+ * VERSION 36 (2026-12-24): a marketplace plan is priced by each person's age on January 1, not the age reached in the year
+ * (`healthOverlay.marketplaceAge`). A SCORED pricing change: a retired plan with someone under 65 pays another premium in
+ * those years, and the discount's benchmark moves with it. It appends `ENGINE_PRICING_LEDGER` row v31 recording this version.
  */
-export const SOLVER_CODE_VERSION = 35
+export const SOLVER_CODE_VERSION = 36

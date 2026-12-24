@@ -287,10 +287,11 @@ export interface FederalPovertyGuidelines {
 
 /** The federal default age-rating curve for ACA individual-market premiums (45 CFR
  *  147.102(e) — the standard 3:1 adult curve most states use). D1's today's-quote →
- *  per-age premium escalator consumes it: an entered ACA quote at the current age is
- *  scaled along the curve to price the retired pre-65 window at each age. Ages 0–14
+ *  per-age premium escalator consumes it: an entered ACA quote at the ages on
+ *  January 1 is scaled along the curve to price the retired pre-65 window at each year's
+ *  January 1 age (`healthOverlay.marketplaceAge`). Ages 0–14
  *  share one child factor; 15..64 are single-year factors; 65+ is Medicare territory
- *  (the curve is never read there). Age 21 is the reference (factor 1.000); age 64
+ *  (the 64 row prices anyone older). Age 21 is the reference (factor 1.000); age 64
  *  carries the 3.000 cap. */
 export interface AcaAgeRatingCurve {
   /** The single factor for ages 0–14 (the post-2018 child band). */

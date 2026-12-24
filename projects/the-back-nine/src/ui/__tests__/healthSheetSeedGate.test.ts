@@ -421,11 +421,12 @@ describe('the conversions that take their years past the line, through the real 
   // discount (each rounded once, the cost their sum); 2026's share.
   for (const [label, draftOf, m] of [
     // Re-measured 2026-12-23 on the 2027 tax tables (ledger v30): the tax moved by under $50 over the four years, inside the
-    // $100 grain, so every figure of 2026-12-19 stands (the first household spends more, so its 2026 is its own).
-    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '60,900', tax: '11,500', discount: '49,400', first: '13,200' }],
+    // $100 grain, so every figure of 2026-12-19 stood (the first household spends more, so its 2026 is its own). And
+    // 2026-12-24 on the age on January 1 (ledger v31): a typed price keeps 2026's figures and moves the later years.
+    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '61,000', tax: '11,500', discount: '49,500', first: '13,200' }],
     ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,800', tax: '15,400', discount: '49,400', first: '14,300' }],
-    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '63,900', tax: '15,300', discount: '48,600', first: '14,300' }],
-    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,400', tax: '11,500', discount: '47,900', first: '12,800' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '64,300', tax: '15,300', discount: '49,000', first: '14,300' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,500', tax: '11,500', discount: '48,000', first: '12,800' }],
   ] as const) {
     it(`${label}: the four years' conversions priced together, the income named past the line, the coverage line its full price`, () => {
       const d = draftOf()
@@ -495,7 +496,7 @@ describe('the conversions that take their years past the line, through the real 
     }, 180_000)
   }
 
-  it('the measured figures, so a drift that moves both surfaces together still reds (2026-12-03; re-measured 2026-12-23, the $79,250 household)', () => {
+  it('the measured figures, so a drift that moves both surfaces together still reds (2026-12-03; re-measured 2026-12-24, the $79,250 household)', () => {
     const d = HEALTH_79250
     const wire = runEngine(buildSpineParams(d)!, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
     if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
@@ -504,11 +505,11 @@ describe('the conversions that take their years past the line, through the real 
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_999)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_232)
-    // The four years on the ledger (2026-12-23, ledger v30): $11,478 of tax and $49,599 of discount, each year past its own line (gap 6's U12: 2027
+    // The four years on the ledger (2026-12-24, ledger v31): $11,483 of tax and $49,677 of discount, each year past its own line (gap 6's U12: 2027
     // to 2029 meet their own, lower one). The first year's two figures above are 2026's.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
-    expect(Math.round(four((r) => r.taxPaid))).toBe(11_478)
-    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_599)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_483)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_677)
   }, 180_000)
 })
 
@@ -753,11 +754,11 @@ describe('the conversion tile on a plan that fills to a line, through the real e
   }, 180_000)
 })
 
-/** The figures the two arms above read, as measured through the app's own calls (LINE measured 2026-12-19 on the 2.41 % price
- *  path and with premium growth, unmoved since; BRACKET re-measured 2026-12-23, ledger v30). LINE by hand: 16,800 × the federal age factors (64 and 62 in 2029: 5.873; 64 alone in 2031: 3.000) ÷ 5.413 ×
+/** The figures the two arms above read, as measured through the app's own calls (both 2026-12-24, on the age on January 1, ledger v31). LINE by hand: 16,800 × the federal age factors at the ages on January 1
+ *  (63 and 61 in 2029: 5.762; 63 alone in 2031: 2.952) ÷ 5.262 (60 and 58 in 2026) ×
  *  premium growth (703 ÷ 624 ÷ 1.0241 × 1.022 a year past 2027: 1.14903 and 1.20014), less the share, 10.22 % × 1.0094 a year
- *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,143 and 2,207. BRACKET: the 12 % fill stops
+ *  past 2027 (10.413 % and 10.610 %), × 84,523 = 12,337 and 2,343. BRACKET: the 12 % fill stops
  *  at the deduction and the 12 % top together, 32,200 + 100,800 = 133,000 in 2026, and from 2027 (33,200 + 104,050) ÷ 1.0241 =
  *  134,020, then 133,645 and 133,271 (0.28 % less a year). The steady rows' ordinary income sits within $1 of each. */
-const LINE_MEASURED = { low: '2,200', high: '12,100' } as const
-const BRACKET_MEASURED = { cost: '93,900', converted: '314,000', tax: '44,200', discount: '49,700', first: '21,000' } as const
+const LINE_MEASURED = { low: '2,300', high: '12,300' } as const
+const BRACKET_MEASURED = { cost: '94,000', converted: '314,000', tax: '44,200', discount: '49,800', first: '21,000' } as const

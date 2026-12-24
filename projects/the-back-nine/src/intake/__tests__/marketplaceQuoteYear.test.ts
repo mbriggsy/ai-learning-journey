@@ -19,7 +19,7 @@ import { carriedCover, carriedPrices, marketplaceFigures, otherCoverPrice } from
 import { writeHealthQuote, writePreMedicareCover } from '../steps'
 
 /** The federal curve's factors this file needs, typed from 45 CFR 147.102. */
-const CURVE: Readonly<Record<number, number>> = { 60: 2.714, 61: 2.81, 62: 2.873, 63: 2.952, 64: 3 }
+const CURVE: Readonly<Record<number, number>> = { 59: 2.603, 60: 2.714, 61: 2.81, 62: 2.873 }
 
 /** The seed's own household with its birth years moved, so each is a chosen age in 2026. */
 const aged = (d: ScenarioDraft, ages: readonly [number, number]): ScenarioDraft => ({
@@ -71,9 +71,9 @@ describe('a plan moved to a later year reads the marketplace prices it already r
     }
   })
 
-  it('by hand: $1,600 a month at 60 and 62 in 2026 is the published step times a year on the curve in 2027', () => {
+  it('by hand: $1,600 a month for a couple reaching 60 and 62 in 2026 is the published step times a year on the curve in 2027, by the age on January 1', () => {
     const moved = asOfYear(RETIRED, 2027)
-    const byHand = 1_600 * (703 / 624) * ((CURVE[61]! + CURVE[63]!) / (CURVE[60]! + CURVE[62]!))
+    const byHand = 1_600 * (703 / 624) * ((CURVE[60]! + CURVE[62]!) / (CURVE[59]! + CURVE[61]!))
     expect(RETIRED.health.enrolledPremiumMonthlyToday, '[test setup]').toBe(1_600)
     expect(marketplaceFigures(moved).enrolled).toBeCloseTo(byHand, 8)
     expect(byHand, 'what the plan read before this: a year’s rise and a birthday lower').toBeGreaterThan(1_600 * 1.15)
@@ -183,7 +183,7 @@ describe('cover that isn’t all marketplace, in a plan moved to a later year', 
     expect(otherCoverPrice(moved, 0)).toBeCloseTo(420 * (703 / 624), 9)
     expect(carriedCover(moved, 0)).toEqual({ from: 2026, typed: 420, now: 473.17 })
     expect(carriedCover(moved, 1), 'marketplace cover has no price of its own').toBeNull()
-    expect(marketplaceFigures(moved).enrolled, 'the one of 62 alone').toBeCloseTo(1_600 * (703 / 624) * (CURVE[63]! / CURVE[62]!), 8)
+    expect(marketplaceFigures(moved).enrolled, 'the one reaching 63 alone, 62 on January 1, and 61 the year before').toBeCloseTo(1_600 * (703 / 624) * (CURVE[62]! / CURVE[61]!), 8)
     expect(partsOf(moved)[0]!.other[0]).toBeCloseTo(12 * 420 * (703 / 624), 6)
   })
 

@@ -636,7 +636,7 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     expect(year0.acaPricedFraction, 'year 0 prices the marketplace for (nearly) every path').toBeGreaterThan(0.9)
     expect(year0.acaNetPremiumP50, 'a real premium was paid').toBeGreaterThan(0)
     expect(year0.overCliffFraction, 'the yield puts year 0 over the cliff on (nearly) every path').toBeGreaterThan(0.9)
-    expect(year0.acaNetPremiumP50, 'past the cliff the whole enrolled premium is paid').toBe(1_600 * 12)
+    expect(year0.acaNetPremiumP50, 'past the cliff the whole enrolled premium is paid').toBeCloseTo(1_600 * 12, 6)
     expect(year0.acaMagiP50, 'the shadow-rate anchor is live').toBeGreaterThan(0)
     // `healthss` keeps the subsidy under the cliff (its re-tune, 2026-12-02): a real subsidy retained.
     const ss = runEngine(buildSpineParams(DEV_SEEDS.healthss)!, DEV_SEEDS.healthss.seed!, { healthReadout: true })
@@ -680,8 +680,8 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     expect(solo.odds).toHaveLength(DATE_OFFSET_WINDOW_TOP + 1)
     expect(solo.odds[0], 'nobody works: the two households are one').toBe(both.odds[0])
     for (let y = 1; y <= DATE_OFFSET_WINDOW_TOP; y++) expect(solo.odds[y]!, `stop in ${y}`).toBeLessThan(both.odds[y]!)
-    // Pinned as found (2,000 futures): 85.15% at the last stop tested, against `date`'s 86.3%.
-    expect([solo.odds.at(-1), both.odds.at(-1)]).toEqual([0.852, 0.8635])
+    // Pinned as found (2,000 futures): 85.15% at the last stop tested, against `date`'s 86.35%. Sam's price typed, then priced by the age on January 1.
+    expect([solo.odds.at(-1), both.odds.at(-1)]).toEqual([0.8515, 0.8635])
   }, 240_000)
 
   it("'healthcobra' lands a resolved spine answer: both off the marketplace for two years, at full price; then Alex on it with a discount, Sam's own price beside it", () => {

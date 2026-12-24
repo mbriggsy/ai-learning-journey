@@ -9,7 +9,7 @@ import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { cobraIsOver, anyRetiredPre65WhileAnotherWorks, hasOtherCover, isDateRoute, ownCoverPerson, ownMarketplaceCover, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
+import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces, tooYoungForList } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -89,7 +89,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const needsQuote = quoted !== ''
   // One of the two on another plan: the quote is for the other alone.
   const everyone = quotedPeople(draft, { covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
-  const quoteWho = quoted === everyone ? copy.healthQuoteWho : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).mid)
+  const quoteWho = quoted === everyone ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).mid)
   const own = ownCoverPerson(shown)
   const ownMarketplace = ownMarketplaceCover(shown)
   const priced = marketplaceAges(shown) !== null
@@ -160,7 +160,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // Quotes are already for the next year while the plan starts in this one, so the help says which year's price to type.
   const ahead = listYearAhead(draft)
   const yearHelp = ahead === null ? [] : [slots.healthQuoteYear(draft.startCalendarYear, ahead)]
-  const tooYoung = draft.people.some((p) => p.currentAge !== undefined && p.currentAge < 21)
+  const tooYoung = draft.people.some((p) => p.currentAge !== undefined && tooYoungForList(p.currentAge))
   const priceHelp = (typed: number | undefined) => (ofB9 ? { description: typed === undefined ? copy.healthPriceB9 : copy.healthPriceYours } : {})
   // Note 26a: the discount's limit in today's dollars, from the engine's own table (none under the enhanced what-if).
   const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, priceShiftFor(undefined, draft.startCalendarYear)))
@@ -311,7 +311,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         </div>
       ) : (
         <p className="text-label text-stone-600" data-health-places="">
-          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : tooYoung ? copy.healthPricesTooYoung : copy.healthPricesNeedFamily}
+          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : tooYoung ? slots.healthPricesTooYoung(draft.startCalendarYear) : copy.healthPricesNeedFamily}
         </p>
       )}
       {choosing ? null : (
@@ -324,7 +324,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               items={
                 ofB9
                   ? [copy.healthQuoteBenchmark, slots.healthPriceChange(draft.startCalendarYear)]
-                  : [quoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, copy.healthQuoteKff]
+                  : [quoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, slots.healthQuoteKff(draft.startCalendarYear)]
               }
             />
           </div>

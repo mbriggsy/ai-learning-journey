@@ -610,7 +610,9 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const m = viewOf(d, 'marketplace', { year: 2039 })
     expect(m.readout.conversion).toBe(slots.calibrationConvertsNothing(2039))
     expect(m.readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, null, cost, discount, true))
-    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions take 2039’s income over that limit\. Without them, it would stay under\. So in 2039 they cost about \$18,000: the year’s whole discount, about \$7,700, plus more income tax\.$/)
+    // $7,700 before 2026-12-24. By hand: the one still under 65 is 52 on January 1, 2039, priced off 60 and 39 in 2026: 1.952 ÷
+    // (2.714 + 1.262) of the benchmark, 0.4909, where the age reached gave 2.040 ÷ (2.810 + 1.278), 0.4990.
+    expect(m.readout.crossing).toMatch(/^Your plan’s earlier conversions take 2039’s income over that limit\. Without them, it would stay under\. So in 2039 they cost about \$18,000: the year’s whole discount, about \$7,500, plus more income tax\.$/)
     expect(viewOf(d, 'brackets', { year: 2039 }).readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, '84,523', cost, discount, true))
   })
 

@@ -505,11 +505,12 @@ export const magiDefinitions = sourced(
 /** The federal default age-rating curve for ACA individual-market premiums (45 CFR
  *  147.102(d)-(e) — the standard 3:1 adult curve, effective for plan years ≥ 2018).
  *  D1's today's-quote → per-age-schedule escalator consumes it: an entered ACA quote
- *  at the household's current age scales along the curve to price the retired pre-65
- *  window at each age (the C1 entry shape for plan §3b's age-anchored streams).
- *  Age 21 is the reference (1.000); 64 carries the 3.000 cap; 65+ is Medicare
- *  territory (never read). This is the federal DEFAULT — some states rate on their
- *  own curves (AL, DC, MA, MN, MS, OR, UT) and NY/VT community-rate (no age factor):
+ *  at the household's ages on January 1 of the plan's first year scales along the curve
+ *  to price the retired pre-65 window at each year's January 1 age
+ *  (`healthOverlay.marketplaceAge`, the law's age, a year under the age reached).
+ *  Age 21 is the reference (1.000); 64 carries the 3.000 cap. The 64 row prices the
+ *  months before a 65th birthday (`turning65.ts`: with a birth month in; a blank month leaves that year wholly on Medicare).
+ *  This is the federal DEFAULT — some states rate on their own curves (AL, DC, MA, MN, MS, OR, UT) and NY/VT community-rate (no age factor):
  *  OUT-but-disclosed, same class as the AK/HI FPL tables. */
 export const acaAgeRatingCurve = sourced<AcaAgeRatingCurve>(
   {
@@ -572,7 +573,7 @@ export const acaAgeRatingCurve = sourced<AcaAgeRatingCurve>(
       'CMS/CCIIO Insurance Standards Bulletin "Guidance Regarding Age Curves and State Reporting" (2016-12-16), Appendix I "Federal default standard age curve" (cms.gov PDF, fetched + parsed 2026-06-10; adult curve traceable to 77 FR 70584 at 70595, child bands to 81 FR 61456 at 61462) — cross-verified CELL-FOR-CELL against an independently-typeset secondary (ValuePenguin/LendingTree age-ratio table), zero disagreement; pdftotext column misalignment caught + realigned, proven by column parity AND the independent secondary',
     directionalUntilPinned: false,
     pinTo: 'CMS CCIIO age-curve guidance Appendix I (45 CFR 147.102) — confirm still the operative default for the coverage year',
-    note: 'Factors are premium ratios to the age-21 base (3:1 adult cap, ACA §1201/PHS Act §2701). The 2018-effective curve remains operative (CMS has issued no superseding curve; 2026 state rate filings still apply it). Consumer = D1 quote escalator only — the engine prices off the constructed per-year premium streams, never this curve directly.',
+    note: 'Factors are premium ratios to the age-21 base (3:1 adult cap, ACA §1201/PHS Act §2701). The 2018-effective curve remains operative (CMS has issued no superseding curve; 2026 state rate filings still apply it). Bands (45 CFR 147.102(d)): one for 0 to 14, one a year from 15 to 20 and 21 to 63, one for 64 and older. Read at the age on January 1 through `healthOverlay.marketplaceAgeFactor` (the quote escalator, a moved plan’s price, the split by person) and by B9’s own price lists (`marketplacePrices.ts`).',
   },
 )
 

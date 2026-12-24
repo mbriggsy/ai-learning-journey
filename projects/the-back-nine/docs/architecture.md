@@ -532,7 +532,7 @@ A vitest regression guard asserts the directives (`scripts/__tests__/csp-headers
 
 ### The white-page net (since 2026-12-24)
 
-Once, after "Refresh now", the page stayed white for 30 seconds with no error. The cause is not known: 390 presses on two real builds, many under a busy CPU and with slow, failed and hung answers, never showed it again. So `public/late-page.js` starts first on every load. Whenever the app has shown nothing for 6 seconds, it says so and offers one button.
+Once, after "Refresh now", the page stayed white for 30 seconds with no error. The cause is not known: 430 presses on two real builds, many under a busy CPU and with slow, failed and hung answers, never showed it again. So `public/late-page.js` starts first on every load. Whenever the app has shown nothing for 6 seconds, it says so and offers one button.
 
 - **It leans on nothing the app needs:** a plain `async` script, styled through the CSSOM. `public/sw-routes.js` gives it a static route in the service worker, so the browser asks the server for it too and a stuck worker can't hold it back.
 - **It never touches IndexedDB (the saved plan, the kept setup) and never reloads by itself.** The button drops the service worker and Cache Storage (the app's own files), so the reload reads the server. It does so only once the server has answered: with no server, that copy is the only B9 there is. If the app draws first, the reload is off.

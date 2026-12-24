@@ -10,6 +10,7 @@ import type { IncomeType } from '@shared/model'
 import { incomeTypeLabel } from '@intake/otherIncome'
 import type { IncomeFormState } from '@intake/incomeForm'
 import { slots } from '../../../copy'
+import { lateIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { incomeCardName } from '../profileView'
 import { buildOtherIncome, deleteOtherIncome, otherIncomeFormFrom, ownOtherIncomeField, type OtherIncomeField } from './otherIncomeFields'
@@ -29,7 +30,7 @@ export function OtherIncomeDrawer({
   onClosed,
   finalFocus,
 }: DrawerBodyProps & { readonly at: { readonly index: number } | { readonly type: IncomeType } }) {
-  const [opened] = useState(() => model.getSnapshot().draft)
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
   const [seed] = useState<IncomeFormState>(() => otherIncomeFormFrom(opened, at))
   const index = 'index' in at ? at.index : ('new' as const)
   const edit = useDrawerEdit<IncomeFormState, OtherIncomeField>(seed, open)
@@ -69,7 +70,7 @@ export function OtherIncomeDrawer({
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <IncomeBoxes edit={edit} opened={opened} readOnly={readOnly} />
+      <IncomeBoxes edit={edit} opened={opened} readOnly={readOnly} wasLates={stream !== undefined && stream.ownerIndex === lateIn(opened)} />
     </ProfileDrawer>
   )
 }

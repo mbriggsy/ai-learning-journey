@@ -15,7 +15,7 @@ import { budgetlessSurvivorSpending, workingYearCostForYear } from '@engine/simu
 import { compileBudget, budgetDraftPatch } from '@budget/budgetToSpending'
 import { isSurvivorSticky } from '@budget/budgetModel'
 import type { EnteredAccount, IncomeStream, KeptWhatIfV6, LateSpouseParams, LongTermCareEntryV25, OneTimeInflow, PassedRecordV49, SetWithdrawal, WorkingYearCostV3 } from '@shared/model'
-import type { ForOne } from '@shared/passed'
+import { undoPassed, type ForOne } from '@shared/passed'
 import type { PairDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { coverKindOf, needsMarketplacePrice, onAskedQuote } from './marketplaceFigures'
 import { inCareHome } from './longTermCare'
@@ -231,7 +231,8 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
   const { health, priceWasForTwo } = healthForOne(d, left, late, !forTwo.health)
   const works = leftOne.workStatus !== 'retired'
   // A figure that no longer matches B9's own carries no left over on the couple's plan, and carries none here.
-  const staleCost = works && d.workingYearCost !== undefined && workingYearCostStaleness(d) !== null
+  // Until its own card is saved for one, it is held against the couple's other figures, not against ones since saved for one.
+  const staleCost = works && d.workingYearCost !== undefined && workingYearCostStaleness(since.working === undefined ? undoPassed(d) : d) !== null
 
   const {
     passed: _mark,

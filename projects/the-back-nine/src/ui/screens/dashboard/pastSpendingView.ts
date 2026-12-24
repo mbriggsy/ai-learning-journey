@@ -17,6 +17,8 @@ import { formatMoney } from '@intake/moneyFormat'
 import { comparePast, linesAside, linesThatEnd, monthIndex, monthOfDay, monthOfIndex, pastSpendingOf, sameName, type PastCompare, type PastRow } from '@intake/pastSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
+import { stillForTwo } from '@intake/applyForOne'
+import { tablePerson } from '../../workbench/tableRun'
 import { monthYearWords } from '../profile/drawers/loanFields'
 
 /** How many times "Show 12 earlier months" adds a year. */
@@ -182,6 +184,19 @@ function monthRows(d: ScenarioDraft, now: string, yearsBack: number): readonly P
   })
 }
 
+/** Where one of the two has passed, how many people each side of the comparison is for: the page reads the stored plan, so
+ *  Retirement expenses stay the couple's until their card is saved again, and a month up to the year of the passing can hold
+ *  what two people spent. */
+function forTwo(d: ScenarioDraft, c: PastCompare): readonly string[] {
+  if (d.passed === undefined) return []
+  const { year, personIndex } = d.passed
+  const monthsForTwo = c.finished.some((m) => Number(m.slice(0, 4)) <= year)
+  return [
+    ...(c.face !== 'blank' && stillForTwo(d, 'retirement') ? [copy.pastSpendCardForTwo] : []),
+    ...(monthsForTwo ? [slots.pastSpendMonthsForTwo(year, tablePerson(d, personIndex, 0, 0).mid)] : []),
+  ]
+}
+
 /** The page. `today` is a local epoch day; `yearsBack` how many earlier years of months he asked for. */
 export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: number): PastSpendingView {
   const now = monthOfDay(today)
@@ -199,7 +214,7 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
   if (!c.year) {
     return {
       lead: slots.pastSpendSoFar(c.finished.length, pastMonthWords(c.to)),
-      answer: [slots.pastSpendMissing(c.missing.length, named(c.missing)), copy.pastSpendWhyYear, ...old],
+      answer: [slots.pastSpendMissing(c.missing.length, named(c.missing)), copy.pastSpendWhyYear, ...forTwo(d, c), ...old],
       table,
       notes: [...(c.rows.some((r) => r.budget !== undefined && r.period === 'year') ? [copy.pastSpendYearlySoFar] : []), ...later],
       ...list,
@@ -223,7 +238,7 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
   const ends = c.face === 'lines' ? linesThatEnd(d).map(lineDisplayName) : []
   return {
     lead: slots.pastSpendLead(money(c.spent), pastMonthWords(c.from), pastMonthWords(c.to)),
-    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...left, ...costsLess, ...old],
+    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...left, ...costsLess, ...forTwo(d, c), ...old],
     table,
     notes: [...later, ...(c.face === 'blank' ? [] : [slots.pastSpendLeaveOut((d.loans ?? []).length > 0), copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
     ...list,

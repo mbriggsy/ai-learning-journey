@@ -12,6 +12,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, runsOn, speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { firstToStop } from '../profileView'
 import { saveEdit } from './drawerSave'
@@ -171,6 +172,7 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
 /** What "No: leave them alone" means for this household: when each account opens, what pays until then and what stays open.
  *  The Roth line only where there is Roth money, or a planned conversion that makes some. */
 function holdShutLines(draft: ScenarioDraft): readonly string[] {
+  if (speaksToOne(draft)) return holdShutLinesForOne(draft)
   const opens = ([0, 1] as const).flatMap((i) => {
     const year = retirementOpensIn(draft, i)
     return year === undefined ? [] : [{ name: tablePerson(draft, i, 0, 0).label, year }]
@@ -181,6 +183,24 @@ function holdShutLines(draft: ScenarioDraft): readonly string[] {
     copy.retirementHoldShutBills,
     ...(roth ? [copy.retirementHoldShutRoth] : []),
     copy.retirementHoldShutStillOpen,
+  ]
+}
+
+/** For the one left: the late one's accounts are theirs in the run, so every account opens in the year they turn 60. */
+function holdShutLinesForOne(typed: ScenarioDraft): readonly string[] {
+  const draft = runsOn(typed)
+  const opens = retirementOpensIn(draft, 0)
+  if (opens === undefined && draft.people[0]?.currentAge !== undefined) return [copy.retirementHoldOpenNowOne]
+  const held = (a: ScenarioDraft['enteredAccounts'][number]): boolean => KIND_TO_BUCKET[a.kind] === 'pretax' || KIND_TO_BUCKET[a.kind] === 'roth'
+  const late = lateIn(typed)
+  const heldOf = late !== null && typed.enteredAccounts.some((a) => a.ownerIndex === late && held(a)) ? tablePerson(typed, late, 0, 0).possessive : null
+  const roth = draft.rothConversion !== undefined || draft.enteredAccounts.some((a) => KIND_TO_BUCKET[a.kind] === 'roth')
+  return [
+    slots.retirementHoldShutHelpOne(opens),
+    copy.retirementHoldShutBills,
+    ...(roth ? [copy.retirementHoldShutRothOne] : []),
+    copy.retirementHoldShutStillOpen,
+    ...(heldOf !== null ? [slots.retirementHoldLateOne(heldOf)] : []),
   ]
 }
 

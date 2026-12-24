@@ -10,6 +10,7 @@ import { ChoiceGroup, DrawerFields, WholeInput } from '../../../kit'
 import { cashReturnWords } from '../../../cashReturn'
 import { copy, slots } from '../../../copy'
 import { mixPercents } from '../../investment/investmentView'
+import { runsOn } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -37,7 +38,8 @@ export function MixPathDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
   const edit = useDrawerEdit<MixPathForm, MixPathField>(seed, open)
   const { form, check, set } = edit
   const mixErrorId = useId()
-  const today = blendedMix(draft.enteredAccounts, draft.tickerClassifications)
+  // The accounts the run holds: an inherited IRA of the late one's that goes to someone else is not among them.
+  const today = blendedMix(runsOn(draft).enteredAccounts, draft.tickerClassifications)
   const now = today === null ? null : mixPercents(today.mix)
   return (
     <ProfileDrawer

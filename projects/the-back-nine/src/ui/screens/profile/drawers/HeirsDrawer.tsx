@@ -10,6 +10,7 @@ import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { idsInUse } from '@shared/stableIds'
 import { Button, PercentInput, TextInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
+import { speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { idMinter } from './CopyLines'
 import { saveEdit } from './drawerSave'
@@ -65,7 +66,7 @@ export function HeirsDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <p className="text-body text-stone-900">{copy.heirsIntro}</p>
+      <p className="text-body text-stone-900">{speaksToOne(opened) ? copy.heirsIntroOne : copy.heirsIntro}</p>
       {rows.length > 0 && !readOnly ? <p className="text-body text-stone-900">{copy.heirsShareHelp}</p> : null}
       <Fact stamp="heirs">
         <div className="flex flex-col gap-5" data-heirs-list="">

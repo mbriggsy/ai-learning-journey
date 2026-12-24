@@ -13,8 +13,9 @@ import { oneTimeInflowFormFrom, asksArrivedBySave, type OneTimeInflowForm } from
 import { ChoiceGroup, DrawerFields, MoneyInput, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { buildOneTime, deleteOneTime, oneTimeContext, oneTimeFlagWords, oneTimeLeftToWords, oneTimeReadBack, storedGiftAt, type OneTimeField } from './oneTimeFields'
+import { asksWhose, buildOneTime, deleteOneTime, goneElsewhere, oneTimeContext, oneTimeFlagWords, oneTimeLeftToWords, oneTimeReadBack, storedGiftAt, type OneTimeField } from './oneTimeFields'
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -37,7 +38,7 @@ export function OneTimeDrawer({
   finalFocus,
   balancesYear,
 }: DrawerBodyProps & { readonly at: { readonly index: number } | 'new' }) {
-  const [opened] = useState(() => model.getSnapshot().draft)
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
   const index = at === 'new' ? ('new' as const) : at.index
   const stored = storedGiftAt(opened, index)
   const ctx = oneTimeContext(opened, balancesYear)
@@ -51,10 +52,14 @@ export function OneTimeDrawer({
   const title = stored !== undefined ? stored.name : copy.oneTimeNewTitle
   // R15 over the year as it stands (a new item, or a year moved before the save year, is flagged before Save). A year IN
   // the save year draws R17's question instead, which asks exactly what that flag says, and refuses a yes.
-  const flag = form.year !== undefined && form.year < ctx.saveYear ? oneTimeFlagWords(form.year, ctx.saveYear, ctx.balancesNow) : null
+  // One that went to someone else is in no total, so it can't be counted twice.
+  const gone = goneElsewhere(opened, form)
+  const flag = !gone && form.year !== undefined && form.year < ctx.saveYear ? oneTimeFlagWords(form.year, ctx.saveYear, ctx.balancesNow) : null
   const readBack = oneTimeReadBack(opened, form, ctx)
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
-  const heir = form.whose === 0 || form.whose === 1 ? form.whose : null
+  const late = lateIn(opened)
+  // With one of them passed, only theirs can still go to someone else.
+  const heir = (form.whose === 0 || form.whose === 1) && (late === null || form.whose === late) ? form.whose : null
   const leftTo = heir === null ? null : oneTimeLeftToWords(opened, heir)
   return (
     <ProfileDrawer
@@ -144,7 +149,7 @@ export function OneTimeDrawer({
             </div>
           </div>
         </Fact>
-        {ctx.couple ? (
+        {asksWhose(opened, stored) ? (
           <Fact stamp="inflow.heirIndex">
             <ChoiceGroup<'0' | '1' | 'both'>
               legend={copy.oneTimeWhoseLegend}
@@ -152,7 +157,7 @@ export function OneTimeDrawer({
               items={[
                 { value: '0', label: people[0]!.label },
                 { value: '1', label: people[1]!.label },
-                { value: 'both', label: copy.blueprintBothOfYou },
+                ...(late === null ? [{ value: 'both' as const, label: copy.blueprintBothOfYou }] : []),
               ]}
               value={form.whose === undefined ? null : form.whose === 'both' ? 'both' : (String(form.whose) as '0' | '1')}
               disabled={readOnly}
@@ -171,11 +176,11 @@ export function OneTimeDrawer({
           <Fact stamp="inflow.leftTo">
             <ChoiceGroup<InheritedLeftTo>
               legend={leftTo.legend}
-              description={leftTo.help}
+              {...(leftTo.help !== undefined ? { description: leftTo.help } : {})}
               name="one-time-leftTo"
               items={[
                 { value: 'other-member', label: leftTo.yes },
-                { value: 'someone-else', label: copy.oneTimeLeftToNo },
+                { value: 'someone-else', label: leftTo.no },
               ]}
               value={form.leftTo ?? null}
               // The full row past the phone tier: in one column its legend wrapped beside an empty one (the U4 look).
@@ -188,6 +193,7 @@ export function OneTimeDrawer({
           </Fact>
         ) : null}
       </DrawerFields>
+      {gone ? <p className="text-body text-stone-900">{slots.leftElsewhere(people[late!]!.mid)}</p> : null}
       {flag !== null ? (
         <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-one-time-flag="">
           {flag}

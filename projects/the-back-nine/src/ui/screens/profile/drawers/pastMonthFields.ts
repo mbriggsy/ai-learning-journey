@@ -15,6 +15,7 @@ import { monthIndex, monthOfDay, monthOfIndex, monthRecord, pastBoxes, pastSpend
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { pastMonthWords } from '../../dashboard/pastSpendingView'
+import { runsOn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 
 export interface MonthBox extends PastBox {
@@ -155,7 +156,7 @@ export function buildMonth(d: ScenarioDraft, month: string, form: MonthForm): { 
 /** What to leave out of a month and what to count: the Retirement expenses card's own list, so the two sides hold the same
  *  costs. While anyone works, also what comes off pay. */
 export function monthLeaveOut(d: ScenarioDraft): { readonly lead: string; readonly items: readonly string[]; readonly countHere: readonly string[] } {
-  const { items: onCard, countHere } = spendLeaveOutFor(d, 'one')
+  const { items: onCard, countHere } = spendLeaveOutFor(runsOn(d), 'one')
   // “Purchases” alone would take out everything he bought that month.
   const items = onCard.map((l) => (l === copy.spendLeaveOutPurchases ? copy.pastSpendLeavePurchases : l))
   return { lead: copy.pastSpendLeaveOutLead, items: isDateRoute(d) ? [...items, copy.pastSpendLeavePayTaxes, copy.workingCostLeaveOutSavings] : items, countHere }

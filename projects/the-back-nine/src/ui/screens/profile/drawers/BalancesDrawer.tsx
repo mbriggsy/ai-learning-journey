@@ -21,6 +21,8 @@ import { depositChangesReachedBy, keptDepositsPassedBy, linesPassedBy } from '@s
 import { MoneyInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { currentEpochDay } from '../../../scenarioFromDraft'
+import { capFirst, tablePerson } from '../../../workbench/tableRun'
+import { lateIn, runsOn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { balanceRows, balancesNotes, buildBalancesEdit, formatEpochDay, moveChecks, movesToYear, type BalanceBox, type BalanceBoxId, type BalanceRow, type BalancesForm } from './balancesFields'
 import { figuresToCheck } from '../../../planMove'
@@ -41,7 +43,8 @@ const wasWords = (row: BalanceRow): string =>
   row.was === undefined ? copy.profileNotAnswered : slots.balancesRowWas(formatMoney(row.was), row.asOf === undefined ? null : formatEpochDay(row.asOf))
 
 export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, balancesYear }: DrawerBodyProps) {
-  const [opened] = useState(() => model.getSnapshot().draft)
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
+  const late = lateIn(opened)
   const [today] = useState(() => currentEpochDay())
   const [rows] = useState(() => balanceRows(opened))
   const edit = useDrawerEdit<BalancesForm, BalanceBoxId>(BLANK, open)
@@ -99,7 +102,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       {moveTo === null || move === null ? null : (
         <div className="flex flex-col gap-2 border-l-4 border-plum pl-4 text-body text-stone-900" data-balances-move="">
           <p>{slots.balancesMoveIntro(opened.startCalendarYear, moveTo)}</p>
-          <p>{slots.balancesMoveCheck(moveTo, figuresToCheck(opened, false))}</p>
+          <p>{slots.balancesMoveCheck(moveTo, figuresToCheck(runsOn(opened), false))}</p>
           {move.checks.map((line) => (
             <p key={line} data-balances-check="">
               {line}
@@ -135,12 +138,13 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
                 >
                   <div className="flex min-w-0 flex-col gap-1">
                     <h3 id={`${ids}-name-${row.index}`} className="text-body font-semibold break-words text-stone-900">
-                      {row.name}
+                      {late === null ? row.name : capFirst(row.name)}
                     </h3>
                     <p id={`${ids}-was-${row.index}`} className="text-label text-stone-600 tabular-nums" data-balance-was="">
                       {wasWords(row)}
                     </p>
-                    {moveTo !== null && row.yearlyFor !== undefined && row.yearlyFor < moveTo ? (
+                    {row.gone === true && late !== null ? <p className="text-label text-stone-600">{slots.leftElsewhere(tablePerson(opened, late, 0, 0).mid)}</p> : null}
+                    {moveTo !== null && row.gone !== true && row.yearlyFor !== undefined && row.yearlyFor < moveTo ? (
                       <p className="text-label text-stone-600" data-balance-yearly="">
                         {copy.balancesYearlyAfterMove}
                       </p>

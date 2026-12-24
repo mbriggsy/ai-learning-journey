@@ -23,10 +23,14 @@
  *    keeps the figure it NAMES. Below the face, the money picture and the left-over seat are drawn from the whole buffered
  *    draft the press saw, ONE hold over the face and the seat (build 2's KTD8), so a commit from either never moves the
  *    other's controls mid-gesture.
+ *  - ONE OF THE TWO HAS PASSED: the boxes hold the stored plan's figures and ask the one left alone; everything B9 works out
+ *    beside them (the notes, the picture, the left over) reads the plan for one as a Save here would leave it
+ *    (`pictureDraft`), so no figure on the drawer mixes the couple's with one person's.
  *  - Focus never falls to the page: a keep that takes the note (and its door) away lands focus on the checked unit, never a
  *    money box (it would pop the phone's keyboard).
  */
-import { savingForOne } from '@intake/applyForOne'
+import { savingForOne, stillForTwo } from '@intake/applyForOne'
+import { livingIn, runsOn, speaksToOne, spoken } from '../forOne'
 import { passedNotes } from '../passedNotes'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { CircleAlert } from 'lucide-react'
@@ -44,6 +48,7 @@ import {
   workingYearCostKeepable,
   workingYearCostKeepLabel,
   workingYearCostStaleness,
+  workingYearCostTypedBelowQuote,
   workingYearSpendingPart,
 } from '@intake/workingYearQuote'
 import {
@@ -87,14 +92,16 @@ import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 import {
+  buildPictureForOne,
   buildWorkingCost,
   keptForm,
   listedSpending,
   ownWorkingCostField,
+  pictureDraft,
   withBoxes,
   withLeftOverWrite,
-  withWorkingCostForm,
   workingCostFormFrom,
+  workingCostOpened,
   savesHalf,
   shownWorkingCost,
   workingCostTouches,
@@ -123,8 +130,12 @@ function NoteMark() {
 }
 
 interface FaceProps {
-  /** The buffered draft: the plan with the answer the two boxes make. */
+  /** The buffered draft: the plan with the answer the two boxes make. For the one left, the plan for one. */
   readonly draft: ScenarioDraft
+  /** It asks one person: the other has passed. */
+  readonly one: boolean
+  /** Whose premiums it asks for: each one still working, by their place in the stored plan. */
+  readonly workers: readonly { readonly index: 0 | 1; readonly label: string }[]
   readonly seed: WorkingCostForm
   readonly form: WorkingCostForm
   readonly rootRef: RefObject<HTMLDivElement | null>
@@ -146,7 +157,7 @@ interface FaceProps {
 }
 
 /** The W question over the buffered draft (the header). */
-function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempted, onApproach, onSpending, onLines, onMedical, onPremiums, onPretax, onCopy, onPeriod, onKeep }: FaceProps) {
+function WorkingCostFace({ draft, one, workers, seed, form, rootRef, readOnly, errors, attempted, onApproach, onSpending, onLines, onMedical, onPremiums, onPretax, onCopy, onPeriod, onKeep }: FaceProps) {
   const id = useId()
   const staleId = `${id}-stale`
   const keepConditionId = `${id}-keep-condition`
@@ -185,7 +196,15 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
   const medical = draft.health.oopMedicalAnnual
   const keepable = workingYearCostKeepable(noteDraft)
   const keepCondition = keepable ? workingYearCostKeepCondition(noteDraft) : null
-  const typedBelowNote = workingYearCostTypedBelowNote(withWorkingYearCost(draft, noteW))
+  const typedBelow = one ? workingYearCostTypedBelowQuote(noteDraft) : null
+  // Not beside B9's share of Retirement expenses, which nobody entered. The couple's sentence for lines that come to no one
+  // year's total says “you both stop”.
+  const typedBelowNote =
+    draft.forOne?.forTwo.retirement === true
+      ? null
+      : typedBelow?.source === 'budget' && typedBelow.averaged
+        ? slots.workingCostBelowBudgetOne(typedBelow.typed, typedBelow.quote)
+        : workingYearCostTypedBelowNote(noteDraft)
   const listed = form.approach === 'lines'
   const validation = useMemo(() => validateBudgetItems(form.lines), [form.lines])
   /** `blank`: under an empty box where 0 is an answer. */
@@ -223,7 +242,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
   // The same three parts on either face: the unit, what else to count, and the one list of what to leave out.
   const unit = (
     <ChoiceGroup<SpendEntryPeriod>
-      legend={copy.periodLegendBoth}
+      legend={one ? copy.periodLegendBothOne : copy.periodLegendBoth}
       name="working-cost-period"
       items={PERIOD_ITEMS}
       value={form.period}
@@ -244,7 +263,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef} data-working-cost-face="">
-      <p className="text-body text-stone-900">{spendsFromFirstStop(draft) ? copy.workingCostCoversFirst : copy.workingCostCovers}</p>
+      <p className="text-body text-stone-900">{one ? copy.workingCostCoversOne : spendsFromFirstStop(draft) ? copy.workingCostCoversFirst : copy.workingCostCovers}</p>
       {noteW !== undefined && noteText !== null ? (
         <div role="note" className="flex flex-col gap-3 rounded-card border border-stone-300 bg-stone-100 p-4" data-working-cost-note="">
           <p className="flex items-start gap-2 text-body text-stone-900">
@@ -336,7 +355,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
             {unit}
           </DrawerFields>
           <div id={spendHelpId} className="flex flex-col gap-2">
-            <p className="text-label text-stone-600">{copy.workingCostSpendHelp}</p>
+            <p className="text-label text-stone-600">{one ? copy.spendCountOne : copy.workingCostSpendHelp}</p>
             {also}
           </div>
           {leaveOut}
@@ -358,7 +377,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
         {premiumsNotAsked ? (
           <p className="text-label text-stone-900">{ownCoverPerson(draft) === null ? copy.workingCostPremiumsNotAsked : copy.workingCostPremiumsNotAskedOwn}</p>
         ) : null}
-        {premiumHelpLines(draft, seed.w !== undefined && !premiumsNotAsked).map((line) => (
+        {premiumHelpLines(draft, seed.w !== undefined && !premiumsNotAsked).map((l) => (one && l === copy.workingCostPremiumsHelp ? copy.workingCostPremiumsHelpOne : l)).map((line) => (
           <p key={line} className="text-label text-stone-600 tabular-nums">
             {line}
           </p>
@@ -369,18 +388,16 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
         <section ref={pretaxRef} className="flex flex-col gap-3" data-working-cost-pretax="">
           <h3 className="text-body font-medium text-stone-900">{copy.workingCostPretaxHeading}</h3>
           <DrawerFields>
-            {([0, 1] as const)
-              .filter((i) => draft.people[i]!.workStatus === 'working')
-              .map((i) => (
-                <MoneyInput
-                  key={i}
-                  label={slots.workingCostPretaxLabel(tablePerson(draft, i, 0, 0).label, form.period === 'month')}
-                  describedByIds={pretaxHelpId}
-                  {...box(form.pretax[i])}
-                  {...(errors.pretax !== undefined && i === lastPretax ? { error: errors.pretax } : {})}
-                  onCommit={(v) => onPretax(i, v)}
-                />
-              ))}
+            {workers.map(({ index, label }) => (
+              <MoneyInput
+                key={index}
+                label={slots.workingCostPretaxLabel(label, form.period === 'month')}
+                describedByIds={pretaxHelpId}
+                {...box(form.pretax[index])}
+                {...(errors.pretax !== undefined && index === lastPretax ? { error: errors.pretax } : {})}
+                onCommit={(v) => onPretax(index, v)}
+              />
+            ))}
           </DrawerFields>
           <div id={pretaxHelpId} className="flex flex-col gap-2">
             <p className="text-label text-stone-600">{copy.workingCostPretaxHelp}</p>
@@ -449,8 +466,9 @@ export function LedgerPicture({ picture }: { readonly picture: ReturnType<typeof
 /** The money picture of the shown draft: its groups, the one calm line where none can be drawn, nothing while W does not
  *  carry (absent or a typed $0: on the date route that W is still a missing fact, which the picture's calm line would
  *  only echo back at the question above it) or is stale (the panel's own rule: the picture reads a W the household
- *  stands by). The carriage rule is `buildDateInput`'s own (`carriesWorkingYearCost`). */
-function MoneyPicture({ shown, aged }: { readonly shown: ScenarioDraft; readonly aged: boolean }) {
+ *  stands by). The carriage rule is `buildDateInput`'s own (`carriesWorkingYearCost`). `onSave`: it counts a figure the run
+ *  takes whole only after a Save, so it says so. */
+function MoneyPicture({ shown, aged, onSave }: { readonly shown: ScenarioDraft; readonly aged: boolean; readonly onSave: boolean }) {
   const carries = useMemo(() => carriesWorkingYearCost(shown), [shown])
   const stale = useMemo(() => workingYearCostStaleness(shown) !== null, [shown])
   const ledger = useMemo(() => (carries && !stale ? workingYearLedgerForRun(shown) : null), [shown, carries, stale])
@@ -461,6 +479,7 @@ function MoneyPicture({ shown, aged }: { readonly shown: ScenarioDraft; readonly
   return (
     <section className="flex flex-col gap-4 border-t border-stone-300 pt-6 first:border-t-0 first:pt-0" data-money-picture="">
       <h3 className="text-body font-medium text-stone-900">{copy.profileWorkingPictureHeading}</h3>
+      {onSave && picture !== null ? <p className="text-label text-stone-600">{copy.workingPictureOnSaveOne}</p> : null}
       {picture === null ? (
         ledgerUnknownLines(shown).map((line) => (
           <p key={line} className="text-label text-stone-600">
@@ -561,7 +580,12 @@ export function WorkingCostDrawer({
   readonly pictureOnly?: boolean
 }) {
   const storeDraft = model.getSnapshot().draft
-  const [seed] = useState<WorkingCostForm>(() => workingCostFormFrom(storeDraft))
+  const one = speaksToOne(storeDraft)
+  // The card opened on what two people spend, and one of them has passed. `share`: with no box to save, the picture counts the
+  // run's share of it.
+  const [forTwo] = useState(() => stillForTwo(storeDraft, 'working'))
+  const share = forTwo && (pictureOnly || readOnly)
+  const [seed] = useState<WorkingCostForm>(() => workingCostFormFrom(workingCostOpened(storeDraft)))
   // Ruling 38's mark (the header), never part of the buffer: answering a unit changes no fact. A figure the drawer opened
   // with has its unit answered; a list never asked it, so one figure typed after a list is asked, and neither did a card
   // saved half filled.
@@ -570,12 +594,18 @@ export function WorkingCostDrawer({
   const spendTyped = useRef(false)
   // Opened at the gate (the stepper's Next): the gate's refusal. The plan's own answer had its unit answered.
   const [initial] = useState(() =>
-    checkAtOpen === true ? openCheck(storeDraft, ownWorkingCostField, workingCostTouches(true)) : undefined,
+    checkAtOpen === true ? openCheck(workingCostOpened(storeDraft), ownWorkingCostField, workingCostTouches(true)) : undefined,
   )
   const edit = useDrawerEdit<WorkingCostForm, WorkingCostField>(seed, open, initial)
   const { form, check, set } = edit
   const [attempted, setAttempted] = useState<ReadonlySet<string>>(() => new Set())
-  const buffered = useMemo(() => withWorkingCostForm(storeDraft, form), [storeDraft, form])
+  const buffered = useMemo(() => pictureDraft(storeDraft, seed, form, share), [storeDraft, seed, form, share])
+  const workers = useMemo(() => {
+    const named = spoken(storeDraft)
+    return livingIn(storeDraft)
+      .filter((i) => storeDraft.people[i]!.workStatus === 'working')
+      .map((index) => ({ index, label: tablePerson(named, index, 0, 0).label }))
+  }, [storeDraft])
   const faceRef = useRef<HTMLDivElement | null>(null)
   const seatRef = useRef<HTMLElement | null>(null)
   // THE ONE HOLD over the face and the seat (KTD8): the picture and the seat draw the buffered draft the press saw.
@@ -584,14 +614,19 @@ export function WorkingCostDrawer({
   // What the boxes go back to: the answer the drawer opened with, or the one Keep confirmed since (the build's review).
   const base = useRef(seed)
   const live = () => model.getSnapshot().draft
+  /** The left-over question's reply. For the one left it is given on the plan its figure was worked out on. */
+  const leftOverWritten = (write: (d: ScenarioDraft) => ScenarioDraft): WorkingCostForm => {
+    const now = edit.read()
+    return one ? { ...now, leftOver: write(pictureDraft(live(), seed, now, share)).workingYearLeftOver } : withLeftOverWrite(live(), now, write)
+  }
   /** A box, a line or the unit changed: its own refusal and the gate's are forgiven until the next Save. */
   const boxes = (field: Exclude<WorkingCostField, 'answer'>, change: Partial<WorkingCostBoxes>) => {
     set(field, withBoxes(live(), base.current, edit.read(), change))
     set('answer', {})
   }
   // The retirement card's saved lines, offered here on either face (his sit-down's note 30), where a working year can carry
-  // any of them.
-  const retirement = budgetGoverns(storeDraft.budget) ? storeDraft.budget! : []
+  // any of them. Not while they are lines for two and this card is being made one person's.
+  const retirement = budgetGoverns(storeDraft.budget) && !stillForTwo(storeDraft, 'retirement') ? storeDraft.budget! : []
   const copies = retirementLinesForWork(retirement, () => '').lines.length > 0
   const copyIn = (): CopySaid => {
     const held = edit.read()
@@ -609,6 +644,10 @@ export function WorkingCostDrawer({
       ]),
     }
   }
+  const shared = share ? runsOn(storeDraft).workingYearCost : undefined
+  const asks = share && !readOnly && LEFT_OVER_FACE[workingYearLeftOverShownState(shown)] === 'question'
+  const pictureNote = shared?.kind === 'entered' ? [slots.passedPictureNow(slots.workbenchFactDollars(formatMoney(Math.round(shared.amountReal))), asks)] : []
+  const cardNote = passedNotes(storeDraft, 'working')
   return (
     <ProfileDrawer
       open={open}
@@ -619,7 +658,9 @@ export function WorkingCostDrawer({
       onSave={() => {
         // The unit is asked of a figure typed here alone: the answer the plan already holds was asked before it was stored.
         const unitAnswered = periodAnswered.current || edit.read().w === seed.w
-        const res = saveEdit(model, savingForOne('working', (d) => buildWorkingCost(d, seed, edit.read())), ownWorkingCostField, workingCostTouches(unitAnswered, savesHalf(seed, edit.read())))
+        // The picture alone, over a cost card still for two, has only the left-over answer to save.
+        const build = share ? (d: ScenarioDraft) => buildPictureForOne(d, seed, edit.read()) : savingForOne('working', (d) => buildWorkingCost(d, seed, edit.read()))
+        const res = saveEdit(model, build, ownWorkingCostField, workingCostTouches(unitAnswered, share || savesHalf(seed, edit.read())))
         if (!res.saved) {
           edit.setCheck(res.check)
           setAttempted(lineIdsOf(edit.read().lines))
@@ -630,13 +671,16 @@ export function WorkingCostDrawer({
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
-      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'working')}
+      // With nothing to save, what a Save does goes unsaid.
+      note={pictureOnly ? pictureNote : readOnly ? cardNote.slice(0, 1) : cardNote}
       errors={check.elsewhere}
     >
       {pictureOnly ? null : (
         <Fact stamp="workingYearCost workingYearCostStarted">
           <WorkingCostFace
             draft={buffered}
+            one={one}
+            workers={workers}
             seed={seed}
             form={form}
             rootRef={faceRef}
@@ -691,9 +735,9 @@ export function WorkingCostDrawer({
       )}
       {costOnly ? null : (
         <>
-          <MoneyPicture shown={shown} aged={aged} />
+          <MoneyPicture shown={shown} aged={aged} onSave={forTwo && !share} />
           <Fact stamp="workingYearLeftOver">
-            <LeftOverSeat shown={shown} seatRef={seatRef} readOnly={readOnly} onWrite={(write) => edit.patch(withLeftOverWrite(live(), edit.read(), write))} />
+            <LeftOverSeat shown={shown} seatRef={seatRef} readOnly={readOnly} onWrite={(write) => edit.patch(leftOverWritten(write))} />
           </Fact>
         </>
       )}

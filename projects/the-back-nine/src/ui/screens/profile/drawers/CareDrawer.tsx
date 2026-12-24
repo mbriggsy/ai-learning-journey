@@ -14,9 +14,11 @@ import { copy, slots } from '../../../copy'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tablePerson } from '../../../workbench/tableRun'
+import { livingIn, runsOn, speaksToOne, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import {
   CARE_YEARS,
+  boxesOfLate,
   buildCare,
   careBoxesShown,
   careFormFrom,
@@ -53,13 +55,15 @@ const GROWTH_PERCENT = (longTermCareTrend.value.overPrices * 100).toFixed(2)
 
 export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
   const draft = model.getSnapshot().draft
+  const living = livingIn(draft)
+  const one = speaksToOne(draft)
   const [seed] = useState<CareForm>(() => careFormFrom(draft, readOnly))
   // The default is on screen and counts nothing yet: say so, once, until the first Save.
   const [showsDefault] = useState(() => careNeverAnswered(draft) && !readOnly)
   const hasHsa = draft.enteredAccounts.some((a) => a.kind === 'hsa')
   // The yes on the Tax deductions card is about these same costs, so it stands while the kind and the cost are being typed.
   const careDeducted = draft.taxDeductions?.medical === true && draft.taxDeductions.care === true
-  const stillWorks = draft.people.some((p) => p.workStatus === 'working')
+  const stillWorks = living.some((i) => draft.people[i]?.workStatus === 'working')
   const boxesTitleId = useId()
   const edit = useDrawerEdit<CareForm, CareField>(seed, open)
   const { form, check, set } = edit
@@ -67,9 +71,9 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
   const boxes = careBoxesShown(form)
   const stops = boxes && form.stopsLiving
   const sells = boxes && form.sellsHome && !sellsHomeOnIncome(draft)
-  const anyKind = (kind: CarePick): boolean => form.people.some((p) => p.kind === kind)
+  const anyKind = (kind: CarePick): boolean => living.some((i) => form.people[i].kind === kind)
   // A box that was on goes with the last care home: said before Save, never found after it.
-  const dropped = boxes || readOnly ? [] : [...(form.sellsHome ? [copy.careSaleDropped] : []), ...(form.stopsLiving ? [copy.careStopDropped] : [])]
+  const dropped = boxes || readOnly || boxesOfLate(draft) ? [] : [...(form.sellsHome ? [copy.careSaleDropped] : []), ...(form.stopsLiving ? [copy.careStopDropped] : [])]
   // Why a kind on screen starts no box, beside the boxes or in their place.
   const kindNotes = [...(anyKind('home') ? [copy.careBoxesHomeCare] : []), ...(anyKind('own') ? [copy.careBoxesOwn] : [])]
   return (
@@ -90,19 +94,19 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <p className="text-body text-stone-900">{`${copy.careIntro} ${stops ? copy.careExpensesStop : copy.careExpensesGoOn}`}</p>
+      <p className="text-body text-stone-900">{`${one ? copy.careIntroOne : copy.careIntro} ${!stops ? copy.careExpensesGoOn : one ? copy.careExpensesStopOne : copy.careExpensesStop}`}</p>
       {showsDefault ? (
         <p className="text-body text-stone-900" data-care-default="">
           {copy.careDefaultNote}
         </p>
       ) : null}
       <Fact stamp="longTermCareByPerson">
-        {([0, 1] as const).map((i) => {
+        {living.map((i) => {
           const field = i === 0 ? 'cost0' : 'cost1'
           const person = form.people[i]
           return (
             <section key={i} className="flex flex-col gap-3" data-care-person={i}>
-              <h3 className="text-body font-medium text-stone-900">{tablePerson(draft, i, 0, 0).label}</h3>
+              <h3 className="text-body font-medium text-stone-900">{tablePerson(spoken(draft), i, 0, 0).label}</h3>
               <DrawerFields>
                 <Select<CarePick>
                   label={copy.careKindLabel}
@@ -137,7 +141,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
       </Fact>
       {boxes ? (
         <section className="flex flex-col gap-3 border-t border-stone-300 pt-6" data-care-boxes="" role="group" aria-labelledby={boxesTitleId}>
-          <h3 id={boxesTitleId} className="text-body font-medium text-stone-900">{copy.careBoxesTitle}</h3>
+          <h3 id={boxesTitleId} className="text-body font-medium text-stone-900">{one ? copy.careBoxesTitleOne : copy.careBoxesTitle}</h3>
           <Fact stamp="careHomeChanges">
             <Checkbox
               label={copy.careStopLabel}
@@ -152,7 +156,8 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
             ) : (
               <Checkbox
                 label={copy.careSaleLabel}
-                description={copy.careSaleHelp}
+                // For one these boxes are drawn only where that one is in a care home, so the home always sells.
+                {...(one ? {} : { description: copy.careSaleHelp })}
                 checked={form.sellsHome}
                 disabled={readOnly}
                 onCheckedChange={(sellsHome) => set('sellsHome', { sellsHome })}
@@ -161,7 +166,7 @@ export function CareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed,
             )}
             {sells ? <CareSaleFields draft={draft} sale={form.sale} readOnly={readOnly} errors={check.fields} onSet={(field, p) => set(field, { sale: { ...form.sale, ...p } })} /> : null}
           </Fact>
-          {[...(sells ? [copy.careSaleLate, ...(stops ? [] : [copy.careSaleGoesOn])] : []), ...(stops ? [...(sells ? [] : [copy.careStopLean]), ...(stillWorks ? [spendsFromFirstStop(draft) ? copy.careStopWorkingFirst : copy.careStopWorking] : [])] : []), ...kindNotes].map((line) => (
+          {[...(sells ? [copy.careSaleLate, ...(stops ? [] : [copy.careSaleGoesOn])] : []), ...(stops ? [...(sells ? [] : [copy.careStopLean]), ...(stillWorks ? [one ? copy.careStopWorkingOne : spendsFromFirstStop(draft) ? copy.careStopWorkingFirst : copy.careStopWorking] : [])] : []), ...kindNotes].map((line) => (
             <p key={line} className="text-label text-stone-600">
               {line}
             </p>
@@ -195,6 +200,17 @@ const YES_NO = [
 ] as const
 const yesNo = (v: boolean | undefined): YesNo | null => (v === undefined ? null : v ? 'yes' : 'no')
 
+/** What a main home's sale leaves out of tax. For the one left it is the couple's amount through the year after the passing
+ *  (`homeSaleDeathOffsets`), and one person's after it, or in every year where the late one had four years or more in a care home. */
+function careSaleLeftOut(draft: ScenarioDraft): string {
+  const joint = formatMoney(homeSaleExclusion.value.joint)
+  const single = formatMoney(homeSaleExclusion.value.single)
+  if (!speaksToOne(draft)) return slots.careSaleMain(joint, single)
+  const passed = runsOn(draft).forOne
+  const through = passed === undefined || passed.lateLongInCare || passed.year + 1 < draft.startCalendarYear ? null : passed.year + 1
+  return slots.careSaleMainOne(joint, single, through)
+}
+
 /** The sale's own questions, the home sale drawer's less the name and the year, in its refusals' order. */
 function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
   readonly draft: ScenarioDraft
@@ -222,7 +238,7 @@ function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
         </div>
       </div>
       <ChoiceGroup<YesNo>
-        legend={copy.careSaleMainHomeLegend}
+        legend={speaksToOne(draft) ? copy.careSaleMainHomeLegendOne : copy.careSaleMainHomeLegend}
         name="care-sale-main-home"
         items={YES_NO}
         value={yesNo(sale.mainHome)}
@@ -245,7 +261,7 @@ function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
       />
       {sale.mainHome === undefined ? null : (
         <p className="text-label text-stone-600 wide:col-span-2">
-          {`${sale.mainHome ? slots.careSaleMain(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)) : copy.careSaleNotMain} ${careSaleStateLine(draft, sale.mainHome)}`}
+          {`${sale.mainHome ? careSaleLeftOut(draft) : copy.careSaleNotMain} ${careSaleStateLine(draft, sale.mainHome)}`}
         </p>
       )}
     </DrawerFields>

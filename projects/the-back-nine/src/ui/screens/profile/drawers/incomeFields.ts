@@ -8,8 +8,9 @@ import { personField, type FieldPath } from '@intake/sanity'
 import { writeWorkingYearInvestment } from '@intake/steps'
 import type { SpendEntryPeriod } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
+import { lateIn, runsOn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
 
@@ -66,8 +67,29 @@ export function socialSecurityFormFrom(d: ScenarioDraft, i: 0 | 1): SocialSecuri
   }
 }
 
+/** The age the one who passed reached in that year, where person `i` is that one and their birth year is known. */
+const lateReached = (d: ScenarioDraft, i: 0 | 1): number | undefined => {
+  const born = d.people[i]!.birthYear
+  return d.passed === undefined || i !== lateIn(d) || born === undefined ? undefined : d.passed.year - born
+}
+
+/** Does this person's drawer ask the start age. The living's always does. In the record of the one who passed it is the age they
+ *  started, asked only where the mark says they had and holds no age of its own: Family asks the rest (`asksStartedAge`). */
+export function asksStartAge(d: ScenarioDraft, i: 0 | 1): boolean {
+  if (d.passed === undefined || i !== lateIn(d)) return true
+  if (!d.passed.started || d.passed.startedAge !== undefined) return false
+  const typed = d.people[i]!.socialSecurityClaimAge
+  const reached = lateReached(d, i)
+  return typed === undefined || reached === undefined || typed <= reached
+}
+
 export function buildSocialSecurity(d: ScenarioDraft, i: 0 | 1, seed: SocialSecurityForm, form: SocialSecurityForm): Built<SocialSecurityField> {
   if (form.cut !== undefined && (!Number.isInteger(form.cut) || form.cut < 0 || form.cut > 100)) return { ok: false, fields: { cut: copy.errSsCutRange } }
+  // An age they never reached is no record: the run would take 62 in its place.
+  const reached = lateReached(d, i)
+  if (reached !== undefined && reached >= 62 && form.claimAge !== undefined && form.claimAge !== seed.claimAge && form.claimAge > reached) {
+    return { ok: false, fields: { claimAge: slots.passedStartedAgeRange(Math.min(70, reached)) } }
+  }
   let next = d
   if (form.cut !== seed.cut) {
     const { socialSecurityCutPct: _was, ...rest } = next
@@ -78,9 +100,10 @@ export function buildSocialSecurity(d: ScenarioDraft, i: 0 | 1, seed: SocialSecu
   return { ok: true, draft: next }
 }
 
-/** The rules this drawer owns: the statement figure's 12× guard (`pia-over-ceiling`) and the claim window. */
-export function ownSocialSecurityField(i: 0 | 1): (field: FieldPath) => SocialSecurityField | null {
-  return (field) => (field === personField(i, 'pia') ? 'monthly' : field === personField(i, 'socialSecurityClaimAge') ? 'claimAge' : null)
+/** The rules this drawer owns: the statement figure's 12× guard (`pia-over-ceiling`) and the claim window, where the drawer asks
+ *  the age ({@link asksStartAge}). */
+export function ownSocialSecurityField(i: 0 | 1, asksAge = true): (field: FieldPath) => SocialSecurityField | null {
+  return (field) => (field === personField(i, 'pia') ? 'monthly' : asksAge && field === personField(i, 'socialSecurityClaimAge') ? 'claimAge' : null)
 }
 
 // ── Investment income while working: the working-income step's one write (`writeWorkingYearInvestment`) ──────────────
@@ -105,10 +128,27 @@ export const workInvestFormFrom = (d: ScenarioDraft, i: 0 | 1): WorkInvestForm =
   return { amount, pick: workInvestPickOf(amount), period: d.people[i]!.workInvestPeriod ?? 'year' }
 }
 
+/** What the run adds to person `i`'s own figure each year: the one stored for the one who passed (`planForOne.ts`). $0 for a couple. */
+export function lateWorkInvest(d: ScenarioDraft, i: 0 | 1): number {
+  const invest = d.health.workingYearInvestmentByPerson
+  if (lateIn(d) === null || invest === undefined) return 0
+  const noneOfOwn = { ...d, health: { ...d.health, workingYearInvestmentByPerson: invest.map((v, j) => (j === i ? 0 : v)) } }
+  return runsOn(noneOfOwn).health.workingYearInvestmentByPerson?.[0] ?? 0
+}
+
+/** The one writer zeroes a stopped person's figure. The one who passed keeps theirs as stored: the run still counts it. */
+export function writeOwnWorkInvest(d: ScenarioDraft, i: 0 | 1, amount: number | undefined): ScenarioDraft {
+  const next = writeWorkingYearInvestment(d, i, amount)
+  const late = lateIn(d)
+  const was = d.health.workingYearInvestmentByPerson
+  if (late === null || late === i || was === undefined) return next
+  return { ...next, health: { ...next.health, workingYearInvestmentByPerson: next.health.workingYearInvestmentByPerson!.map((v, j) => (j === late ? was[late] : v)) } }
+}
+
 /** Yes with no amount is refused on the box: written through, a blank would quietly un-answer a saved No. */
 export function buildWorkInvest(d: ScenarioDraft, i: 0 | 1, seed: WorkInvestForm, form: WorkInvestForm): Built<WorkInvestField> {
   if (form.pick === 'yes' && form.amount === undefined) return { ok: false, fields: { amount: copy.errWorkInvestYesBlank } }
   if (form.amount === seed.amount && form.period === seed.period) return { ok: true, draft: d }
-  const next = form.amount === seed.amount ? d : writeWorkingYearInvestment(d, i, form.amount)
+  const next = form.amount === seed.amount ? d : writeOwnWorkInvest(d, i, form.amount)
   return { ok: true, draft: withShown(next, i, 'workInvestPeriod', form.period, form.amount !== undefined && form.amount > 0) }
 }

@@ -57,6 +57,7 @@ const STYLE_ITEMS = [
 const shown = (v: number): number | undefined => (Number.isFinite(v) ? v : undefined)
 
 export interface SpendStyleSectionProps {
+  /** The plan as the runs read it: where one of the two has passed, the plan for the one left, so the ages are theirs. */
   readonly draft: ScenarioDraft
   readonly form: LivingForm
   readonly fields: Partial<Record<LivingField, string>>
@@ -301,12 +302,14 @@ function GuardrailsFields({
   const second = tablePerson(draft, 1, 0, 0)
   const ageNow = draft.people[0]?.currentAge
   const otherAge = draft.people[1]?.currentAge
+  const couple = draft.people.length > 1
   /** The age clause's read-back where the first person is already at or past the age (R5g; the plan's U6), naming the
    *  move, and where the second person's own age is past it too, that it never comes at all (U11 round 2, S1; Settings'
-   *  words). Each person's own age against the box's: the view never works out who is left. */
+   *  words). Each person's own age against the box's: the view never works out who is left. With one person the move never
+   *  comes, and that is all there is to say. */
   const pastLine = (move: 'cut' | 'raise', age: number): { description: string } | Record<string, never> =>
     ageNow !== undefined && Number.isFinite(age) && ageNow >= age
-      ? { description: slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null) }
+      ? { description: !couple ? slots.spendStyleAgePastOne(move, ageNow) : slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null) }
       : {}
   const typedId = useId()
   const levelLineId = useId()
@@ -358,7 +361,6 @@ function GuardrailsFields({
     : {}
   // A cut's dollars from the full lines on a level budget (A-W1 fork (a)), and the extras where it would take more; a
   // raise's on the same basis (U10's small read, L-W2).
-  const couple = draft.people.length > 1
   const raiseDollars =
     level !== null && Number.isFinite(g.raiseSize) && g.raiseSize > 0
       ? { description: slots.spendStyleRaiseDollars(formatMoney(Math.round(level.lines)), formatMoney(Math.round(g.raiseSize * level.lines)), couple) }
@@ -377,7 +379,7 @@ function GuardrailsFields({
   return (
     <fieldset className="flex min-w-0 flex-col gap-6" data-spend-style-settings="guardrails">
       <legend className="mb-2 text-body font-medium text-stone-900">{copy.spendStyleGuardrailsLegend}</legend>
-      <StyleHelp help={copy.spendStyleGuardrailsHelp} essentials={essentials} budget={budget} tail={slots.spendStyleAgesWhose(first.pronoun, second.mid, second.possessive)} />
+      <StyleHelp help={copy.spendStyleGuardrailsHelp} essentials={essentials} budget={budget} {...(couple ? { tail: slots.spendStyleAgesWhose(first.pronoun, second.mid, second.possessive) } : {})} />
       <div className="grid grid-cols-1 gap-x-6 gap-y-6 wide:grid-cols-2">
         <fieldset className="flex min-w-0 flex-col gap-4" data-spend-style-group="cut">
           <legend className="mb-2 text-body font-medium text-stone-900">{copy.spendStyleCutLegend}</legend>
@@ -478,7 +480,7 @@ function GuardrailsFields({
           <PercentInput
             id={typedId}
             label={copy.spendStyleStartOwnLabel}
-            description={copy.spendStyleStartOwnHelp}
+            description={couple ? copy.spendStyleStartOwnHelp : copy.spendStyleStartOwnHelpOne}
             value={shown(g.typedRate)}
             invalidMessage={copy.profileInvalidPercent}
             readOnly={readOnly}

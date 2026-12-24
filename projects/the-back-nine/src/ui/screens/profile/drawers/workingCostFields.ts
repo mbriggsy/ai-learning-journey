@@ -17,6 +17,11 @@
  * Save, so a switch and back loses nothing. The unit belongs to the boxes on screen: a tap changes what THEIR digits mean,
  * and the box on the other side keeps its money.
  *
+ * ONE OF THE TWO HAS PASSED. The plan stays the couple's until this card is saved again: the boxes open on the figures for
+ * two, and a Save makes what they hold one person's, whole. A "yes" to B9's own figure opens as a figure of its own, as the
+ * run takes it (`workingCostOpened`), so spending saved for one never makes it old. The late one's part before tax is asked
+ * nowhere and written back as stored (`WorkingCostForm.late`). `pictureDraft` is what the money picture reads.
+ *
  * HALF FILLED, IT SAVES (note 34), while the plan holds no finished answer: what is typed is kept apart
  * (`workingYearCostStarted`), `w` stays absent, so no answer runs, and the card names the boxes still owed. A wrong line or a
  * $0 is still refused, and over a finished answer so is a blank: a good answer is never swapped for a half.
@@ -26,6 +31,7 @@
  * answered (ruling 38; `TouchedAdjust`).
  */
 import { copy } from '@ui/copy'
+import { savedForOne } from '@intake/applyForOne'
 import { validateBudgetItems } from '@budget/budgetModel'
 import { plainLine, savedWorkingLine } from '@intake/copyLines'
 import { annualOf, shownIn } from '@intake/entryPeriod'
@@ -45,6 +51,7 @@ import { bufferMoved } from '@intake/unsavedBuffer'
 import { startedByLine, startedWorkingCost } from '@intake/workingCostStarted'
 import type { BudgetLineItem, SpendEntryPeriod, WorkingYearCostStartedV23 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { lateIn, runsOn } from '../forOne'
 import type { FieldErrors, TouchedAdjust } from './drawerSave'
 
 export interface WorkingCostForm {
@@ -60,6 +67,9 @@ export interface WorkingCostForm {
   readonly period: SpendEntryPeriod
   /** The list as staged, each line in its own unit (`plainLine`: the kind and the years it carries are never saved). */
   readonly lines: readonly BudgetLineItem[]
+  /** Where one of the two has passed: their place in the plan, and their part before tax as stored, a year (0 for none). No
+   *  box asks for it, so theirs in `pretax` is blank. */
+  readonly late?: { readonly index: 0 | 1; readonly pretaxReal: number }
 }
 export type WorkingCostApproach = 'one' | 'lines'
 /** `answer`: the gate's refusal, which the face puts at the box still to answer. */
@@ -106,16 +116,35 @@ function boxesFrom(d: ScenarioDraft): WorkingCostBoxes {
   }
 }
 
-export const workingCostFormFrom = (d: ScenarioDraft): WorkingCostForm => ({ w: d.workingYearCost, leftOver: d.workingYearLeftOver, ...boxesFrom(d) })
+/** The stored plan as this card opens on it. Itself, but where one of the two has passed and its answer is a yes to B9's own
+ *  figure or one kept from it: the figure alone, as `planForOne` takes it. */
+export function workingCostOpened(d: ScenarioDraft): ScenarioDraft {
+  const w = d.workingYearCost
+  if (lateIn(d) === null || w === undefined) return d
+  if (w.kind === 'confirmed') return { ...d, workingYearCost: { kind: 'entered', amountReal: w.quotedReal, entryPeriod: 'year', stateTaxReading: w.stateTaxReading } }
+  if (w.keptOverQuoteReal === undefined) return d
+  const { keptOverQuoteReal: _over, ...typed } = w
+  return { ...d, workingYearCost: typed }
+}
+
+export function workingCostFormFrom(d: ScenarioDraft): WorkingCostForm {
+  const form = { w: d.workingYearCost, leftOver: d.workingYearLeftOver, ...boxesFrom(d) }
+  const index = lateIn(d)
+  if (index === null) return form
+  const parts = (d.workingYearCost?.kind === 'entered' ? d.workingYearCost : startedWorkingCost(d))?.pretaxPremiumsByPerson
+  return { ...form, pretax: index === 0 ? [undefined, form.pretax[1]] : [form.pretax[0], undefined], late: { index, pretaxReal: parts?.[index] ?? 0 } }
+}
 
 /** `d` with the form's W and left-over answer (an absent one stripped, never an undefined-valued key: DND 009). THE one
- *  write that lands a finished answer in the store, so it drops a half beside it (note 34). */
+ *  write that lands a finished answer in the store, so it drops a half beside it (note 34). Not the couple's, where one of
+ *  them has passed: the answer wins over it, and Undo, which takes the answer away, gives it back. */
 export function withWorkingCostForm(d: ScenarioDraft, form: Pick<WorkingCostForm, 'w' | 'leftOver'>): ScenarioDraft {
   if (d.workingYearCost === form.w && d.workingYearLeftOver === form.leftOver) return d
   const { workingYearCost: _w, workingYearLeftOver: _l, workingYearCostStarted: half, ...rest } = d
   return {
     ...rest,
-    ...(form.w !== undefined ? { workingYearCost: form.w } : half !== undefined ? { workingYearCostStarted: half } : {}),
+    ...(form.w !== undefined ? { workingYearCost: form.w } : {}),
+    ...(half !== undefined && (form.w === undefined || lateIn(d) !== null) ? { workingYearCostStarted: half } : {}),
     ...(form.leftOver !== undefined ? { workingYearLeftOver: form.leftOver } : {}),
   }
 }
@@ -159,6 +188,15 @@ export function listedSpending(form: Pick<WorkingCostForm, 'lines' | 'medical' |
 }
 
 const pretaxYears = (form: WorkingCostForm) => form.pretax.map((x) => (x === undefined ? undefined : annualOf(x, form.period)))
+/** The parts as an answer stores them, by their place in the plan. The late one's stays as stored while the premiums still hold
+ *  both, which a saved plan must; past that it goes, and the couple's own answer is kept beside the mark for Undo. */
+const pretaxSaved = (form: WorkingCostForm, premiumsReal: number) => {
+  const asked = pretaxYears(form)
+  const { late } = form
+  if (late === undefined) return pretaxPart(asked)
+  const both = asked.map((x, i) => (i === late.index ? late.pretaxReal : x))
+  return pretaxPart(pretaxOver(both, premiumsReal) ? asked : both)
+}
 const overPremiums = (form: WorkingCostForm): boolean => form.premiums !== undefined && pretaxOver(pretaxYears(form), annualOf(form.premiums, form.period))
 
 /** A part of the premiums with the premiums themselves cleared: a half can't keep it, so a Save asks for them. */
@@ -192,7 +230,7 @@ function answerFrom(d: ScenarioDraft, form: WorkingCostForm): WorkingCostForm['w
   const { premiums, period } = form
   // Over the premiums they are part of, there is no answer yet: a Save says so at the box.
   if (premiums === undefined || overPremiums(form)) return undefined
-  const pretax = pretaxPart(pretaxYears(form))
+  const pretax = pretaxSaved(form, annualOf(premiums, period))
   if (form.approach === 'lines') {
     const listed = listedSpending(form)
     if (listed === undefined || showsAsZero(listed)) return undefined
@@ -229,7 +267,7 @@ function startedFrom(form: WorkingCostForm): WorkingYearCostStartedV23 | undefin
     ...(spendingReal !== undefined ? { spendingReal } : {}),
     ...(lines !== undefined ? { lines } : {}),
     ...(medicalReal !== undefined ? { medicalReal } : {}),
-    ...(premiumsReal !== undefined ? { premiumsReal, ...pretaxPart(pretaxYears(form)) } : {}),
+    ...(premiumsReal !== undefined ? { premiumsReal, ...pretaxSaved(form, premiumsReal) } : {}),
   }
 }
 
@@ -263,8 +301,37 @@ export function buildWorkingCost(
     }
     return { ok: false, fields: blankParts(form) }
   }
-  if (form.w === seed.w && form.leftOver === seed.leftOver) return { ok: true, draft: d }
+  if (form.w === seed.w && form.leftOver === seed.leftOver) return { ok: true, draft: workingCostOpened(d) }
   return { ok: true, draft: withWorkingCostForm(d, form) }
+}
+
+/** The run's own figure for a working year, one person's share of the couple's, as the stored plan holds one. */
+function sharedCost(d: ScenarioDraft): ScenarioDraft['workingYearCost'] {
+  const w = runsOn(d).workingYearCost
+  if (w?.kind !== 'entered' || w.pretaxPremiumsByPerson === undefined) return w
+  const { pretaxPremiumsByPerson, ...rest } = w
+  const mine = pretaxPremiumsByPerson[0] ?? 0
+  const late = lateIn(d)!
+  const stored = d.workingYearCost?.kind === 'entered' ? (d.workingYearCost.pretaxPremiumsByPerson?.[late] ?? 0) : 0
+  const theirs = pretaxOver([mine, stored], w.premiumsReal ?? 0) ? 0 : stored
+  return { ...rest, ...pretaxPart(late === 0 ? [theirs, mine] : [mine, theirs]) }
+}
+
+/** A Save on the money picture alone (Goals), where one of the two has passed and the cost card still holds the couple's
+ *  figures: the boxes are not on screen, so the answer is about the share the picture shows, and that share becomes the
+ *  card's figure. With no answer changed, nothing. */
+export function buildPictureForOne(d: ScenarioDraft, seed: WorkingCostForm, form: WorkingCostForm): { readonly ok: true; readonly draft: ScenarioDraft } {
+  if (form.leftOver === seed.leftOver) return { ok: true, draft: d }
+  return { ok: true, draft: savedForOne(d, withWorkingCostForm(d, { w: sharedCost(d), leftOver: form.leftOver }), 'working') }
+}
+
+/** What the money picture and the left-over question read: the plan with the answer on screen. Where one of the two has passed,
+ *  the plan the runs would read after a Save here: the boxes' figure whole, or, where `share` (a card still for two, with no
+ *  boxes on screen), the run's share. */
+export function pictureDraft(d: ScenarioDraft, seed: WorkingCostForm, form: WorkingCostForm, share: boolean): ScenarioDraft {
+  if (lateIn(d) === null) return withWorkingCostForm(d, form)
+  if (share) return runsOn(buildPictureForOne(d, seed, form).draft)
+  return runsOn(savedForOne(d, withWorkingCostForm(workingCostOpened(d), form), 'working'))
 }
 
 export const ownWorkingCostField = (field: FieldPath): WorkingCostField | null =>

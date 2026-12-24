@@ -5444,6 +5444,75 @@ export const copy = {
   passedCancel: 'Never mind',
   passedUndoOnSave: 'When you save, B9 plans for two people again.',
   profileFamilyIntroOne: 'You, and the facts B9 still uses for Social Security.',
+  // ── lane-op-c: Profile and Past Spending, for the one of a couple who is left ──
+  // The cards.
+  profileSavingsNoneWorkingOne: 'You have stopped working, so there are no deposits to enter.',
+  profileLimitHsaFamilyOne: 'That is the limit for a family health plan. If your plan covers only you, your limit is lower.',
+  profileSavingsIntroOne: 'What goes into each account while you work at your main job. Choose a card to change it.',
+  profileSavingsIntroNoCardsOne: 'What goes into each account while you work at your main job.',
+  retiredIncomeLegendOne: 'In years you don’t work, where does the income left over go?',
+  retiredIncomeRowOne: 'In years you don’t work',
+  profileExpensesIntroOne: 'What you spend. Choose the card to change it.',
+  profileExpensesIntroWorkingOne: 'B9 needs two figures: what you spend while you work, and what you spend after. Choose a card to change it.',
+  profileLivingWhenOne: 'Once you stop working.',
+  profileWorkingWhenOne: 'Until you stop working.',
+  ssLateRowStarted: 'Had started',
+  ssLateRowSurvivor: 'Your survivor benefit starts',
+  ssLateEarliest: 'As early as it can',
+  ssLateNote: 'B9 uses this record to work out your survivor benefit.',
+  // Past Spending.
+  pastSpendCardForTwo: 'Retirement expenses here are still the ones you entered for two people.',
+  // The cards, life insurance.
+  errSaleBesideCareOne: 'Your plan already sells your home once you are in a care home. To add this sale, first clear “Count the sale of your home” on Long-term care, under Profile → Goals.',
+  lifeOwnNotCounted: 'Your own policy pays after you pass, so B9 doesn’t count it.',
+  // [lane-op-c: goals drawers]
+  healthQuoteLeadOne: 'B9 uses these prices until Medicare starts, in the year you turn 65.',
+  healthQuoteLeadWorkingOne: 'When cover at work ends, B9 uses these prices until Medicare starts, in the year you turn 65.',
+  healthPricesHelpOne: 'Choose your county. B9 then enters both prices for your age. You can change either one.',
+  healthPricesAverageHelpOne: 'Choose the average. B9 then enters both prices for your age. Prices in your own county can be higher or lower.',
+  healthPricesNeedFamilyOne: 'To have B9 enter the prices, first enter your state and birth year on Family.',
+  // 29 U.S.C. §1162(2)(A)(i) and (iv): 18 months after a job ends, 36 after a passing. The run counts 18 from the later of the two.
+  healthCoverCobraHelpOne:
+    'COBRA is an old job’s plan. It can last 18 months after the job ends, or 36 months after a passing. B9 counts 18 months, in whole years. In a year that can be part COBRA, B9 charges COBRA or marketplace cover, whichever costs more. COBRA itself gets no discount. If the employer has fewer than 20 workers, COBRA can end sooner.',
+  healthCoverCobraOverOne: 'COBRA lasts 36 months at most, so yours has ended. B9 charges marketplace cover instead.',
+  medicareExtrasIntroOne:
+    'B9 adds your Part B premium, and the extra charge for a high income. Enter what you pay beyond that: a drug plan (Part D), Medigap or Medicare Advantage. Leave these premiums out of “Retirement expenses”, or B9 counts them twice.',
+  careIntroOne:
+    'Long-term care is help with daily living, at home, in assisted living or in a nursing home. B9 adds its cost in the last years of your life.',
+  careExpensesStopOne: 'Your retirement expenses continue until you are in a care home.',
+  careBoxesTitleOne: 'Once you are in a care home',
+  careStopWorkingOne: 'In a year when you still work, “Expenses while you work” stays as it is.',
+  careSaleMainHomeLegendOne: 'Will it be your main home until you move to a care home? Will you own it for 2 of the 5 years before the sale? Choose Yes only if both are true.',
+  lifeNoneOne: 'A policy of your own pays after you pass, so B9 doesn’t ask for one.',
+  lifeStillToComeOne: 'If money from a policy is still to come, add it under Profile → Income as an inheritance or gift.',
+  retirementHoldShutRothOne: 'Roth money waits too. That includes money you convert.',
+  retirementHoldOpenNowOne: 'You are 60 or older in every year of your plan, so this rule holds nothing back.',
+  heirsIntroOne: 'Your heirs get what is left when you pass.',
+  purchaseKeptOne: 'It counts as an essential, so a spending style never cuts it.',
+  // [lane-op-c: money drawers]
+  sexHelpOne: 'B9 uses this to estimate how long you may live.',
+  ssCutHelpOne: 'Enter a whole percent. It’s one figure for all your Social Security, your survivor benefit too. If you leave it blank, B9 counts the benefits you entered.',
+  ssSpousalNoteOne: 'B9 works out your survivor benefit. You don’t enter it.',
+  ssLateAmountHelp: 'Use the statement’s figure for full retirement age, not the one for 62 or 70.',
+  workInvestmentJointOne: 'Enter it in today’s dollars.',
+  incomeSurvivorLabelOne: 'How much of it goes on to you?',
+  oneTimeLeftToLegendOne: 'Does it still come to you?',
+  oneTimeLeftToNoOne: 'No, it goes to someone else',
+  // [lane-op-c: expenses drawers]
+  spendCountOne: 'Count everything you spend: housing, food, fun, and the medical costs you pay yourself.',
+  livingCoversWorkingOne: 'This is what you spend after you stop working.',
+  // The couple's twin without the start again after a first death, which one person's plan never has.
+  spendStyleStartOwnHelpOne:
+    'If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner. When B9 compares the two, it leaves out one-time costs.',
+  workingCostCoversOne: 'This covers every year from now until you stop working.',
+  workingCostPremiumsHelpOne: 'Count your health premiums, whether they come from your pay or you pay them yourself.',
+  periodLegendBothOne: 'How often, for both figures?',
+  workingPictureOnSaveOne: 'This counts your figure above in full, as B9 will once you save.',
+  // The working years' card, started for two and not finished: no run reads it yet, and the figures on it are the couple's.
+  passedStartedForTwo: 'You entered these figures for two people. Change them to yours before you finish this card.',
+  // [lane-op-c: blueprint]
+  blueprintLinesForOne: 'You entered your spending lines for two people. Each amount here is what B9 uses for one person.',
+  // ── end lane-op-c ──
   profileYes: 'Yes',
   profileNo: 'No',
   profileNone: 'None',
@@ -6305,7 +6374,6 @@ export const copy = {
   netWorthCareNeverOne: 'In this future your home never sells, because you are never in a care home. So it counts to the end.',
   afterRunOutClaimNoteOne: 'Social Security starts in the year your plan counts it from. It does not start sooner because your money ran out.',
   trayLoanOwedOne: 'If you still owe on a loan when you pass, B9 doesn’t take it off your savings.',
-  purchaseKeptOne: 'It counts as an essential, so a spending style never cuts it.',
   trayRefusedAccountOwnerOne: 'This what-if adds an account, but you have stopped working. It would take no deposits, so B9 can’t run it.',
   stressTrayLongerLifeOne: 'You live longer than B9 estimates',
   survivorBenefitReplacesOwn: 'The survivor benefit from Social Security starts. It takes the place of your own benefit.',
@@ -13930,10 +13998,70 @@ export const slots = {
   // What a birth year moved would shift, named in the person drawer before Save (milestone 3's review, round 2): the
   // typed ages stay, so their calendar years move. `thing` is the card's own name ("Sam’s pension").
   passedLine: (label: string): string => `${label} has passed`,
-  passedSpendingNow: (figure: string): string => `This card was typed for two people. B9 uses about ${figure} a year for one.`,
+  // ── lane-op-c: Profile and Past Spending, for the one of a couple who is left ──
+  // The cards.
+  ssLateStartedAt: (age: number): string => `Yes, at ${age}`,
+  ssLateInYear: (year: number): string => `In ${year}`,
+  ssLateAtAge: (age: number): string => `At ${age}`,
+  /** Other income of the one who passed: the share that goes on, or that none does. */
+  incomeLateKept: (possessive: string, share: number, figure: string): string =>
+    Math.round(share * 100) >= 100 ? `This was ${possessive}. B9 counts all of it as yours.` : `This was ${possessive}. B9 counts ${Math.round(share * 100)}% of it as yours, ${figure} a year.`,
+  incomeLateEnded: (mid: string): string => `This ended when ${mid} passed, so B9 doesn’t count it.`,
+  /** An inheritance or an inherited IRA of the one who passed, answered as going to someone else. */
+  leftElsewhere: (mid: string): string => `You said this goes to someone else once ${mid} passes. B9 doesn’t count it.`,
+  workInvestLate: (figure: string, mid: string): string => `B9 also counts the ${figure} a year you entered for ${mid}. That money counts as yours now.`,
+  netWorthLateAccounts: (possessive: string): string => `Accounts in ${possessive} name count as yours now.`,
+  pastSpendMonthsForTwo: (year: number, mid: string): string => `Months up to ${year} can hold what you and ${mid} both spent.`,
+  lifeLateNotCounted: (possessive: string): string => `B9 doesn’t count ${possessive} policy. If its money is still to come, add it under Profile → Income as an inheritance or gift.`,
+  // [lane-op-c: goals drawers]
+  healthPricesTooYoungOne: (planYear: number): string => `B9’s prices start at age 21. You were under 21 on January 1, ${planYear}. Enter your own prices below.`,
+  /** What a home sold for care leaves out of tax for the one left. `through`: the last year of the couple's amount, or null where
+   *  the plan never uses it (`homeSaleDeathOffsets`, `singleOnly`). */
+  careSaleMainOne: (joint: string, single: string, through: number | null): string =>
+    through === null ? `B9 leaves up to $${single} of the gain out of tax.` : `If the home sells by the end of ${through}, B9 leaves up to $${joint} of the gain out of tax. After that, it leaves out up to $${single}.`,
+  /** The 59½ rule for the one left: every account is theirs now, so all open in one year (undefined with no birth year). */
+  retirementHoldShutHelpOne: (year: number | undefined): string => `B9 leaves each 401(k) and IRA alone until ${year === undefined ? '' : `${year}, `}the year you turn 60.`,
+  /** 26 U.S.C. §72(t)(2)(A)(ii): no 10% tax on money paid from the account of someone who has passed. */
+  retirementHoldLateOne: (possessive: string): string => `The law lets you take money left in ${possessive} name without the 10% tax. B9 doesn’t count that, so your answer can look worse than it is.`,
+  // [lane-op-c: money drawers]
+  /** The start age in the Social Security record of the one who passed, where Family says they had started. */
+  ssLateStartedAge: (possessive: string): string => `Age ${possessive} Social Security started`,
+  ssLateFullAge: (possessive: string, fraMonths: number): string => {
+    const years = Math.floor(fraMonths / 12)
+    const months = fraMonths % 12
+    return `${upperFirst(possessive)} full retirement age was ${months === 0 ? years : `${years} years, ${months} months`}.`
+  },
+  /** Other income of the one who passed: its figure and its ages are theirs, and the run takes the share of it. */
+  incomeLateAmount: (mid: string): string => `Enter the whole amount, as ${mid} had it. B9 takes your share of it.`,
+  incomeLateAge: (mid: string): string => `Enter the age ${mid} would be that year.`,
+  profileDepositsLate: (mid: string): string => `Deposits stopped when ${mid} passed, so there are none to enter.`,
+  /** A brokerage account's cost basis: the part that was theirs takes its value on the day they passed (26 U.S.C. §1014). */
+  accountBasisLate: (mid: string): string => `Part of the cost basis may reset to the value on the day ${mid} passed. Ask your broker, and enter the new figure.`,
+  inheritedLeftToLegendOne: (mid: string): string => `Who gets it now that ${mid} has passed?`,
+  /** A home sold in the second year after: 26 U.S.C. §121(b)(4) counts 2 years from the day, B9 whole years. */
+  homeSaleLateTwoYears: (joint: string, mid: string, through: number): string =>
+    `The law can leave out up to $${joint} for 2 years after ${mid} passed. B9 does that only through ${through}, so this tax can be too high.`,
+  // [lane-op-c: expenses drawers]
+  /** Beside a blank medical box. B9's typical figure is a couple's, so one person reads the national average alone. */
+  oopHintOne: (averageFormatted: string): string => `The national average was about $${averageFormatted} a household in 2023.`,
+  /** Under Guardrails' two age boxes, where the one left is at or past the move's age: ages only rise, so it never comes. */
+  spendStyleAgePastOne: (move: 'cut' | 'raise', age: number): string => `You are already ${age}, so this ${move} never comes.`,
+  /** `workingCostBelowBudget` for one, where the lines come to no one year's total. */
+  workingCostBelowBudgetOne: (typedFormatted: string, quoteFormatted: string): string =>
+    `You entered $${typedFormatted} a year for a working year. Your spending after you stop working counts here as $${quoteFormatted} a year, which is more. Both can be right, so check them.`,
+  /** The money picture opened on its own, its cost card still for two: the figure it counts, and, where it asks about the money
+   *  left over (`asks`), what a Save makes of that figure. */
+  passedPictureNow: (figure: string, asks: boolean): string =>
+    `You entered “Expenses while you work” for two people. B9 uses about ${figure} a year for one.${asks ? ' If you save an answer here, that becomes your figure.' : ''}`,
+  // [lane-op-c: blueprint]
+  /** Blueprint's tile for the Social Security record of the one who passed: the one thing it still pays. */
+  bpSurvivorStart: (year: number, started: boolean): string => `Your survivor benefit ${started ? 'started' : 'starts'} in ${year}`,
+  // ── end lane-op-c ──
+  /** `firstYear`: a line charged only every few years falls in the first year, so the figure is that year's alone. */
+  passedSpendingNow: (figure: string, firstYear = false): string => `This card was typed for two people. B9 uses about ${figure} ${firstYear ? 'in your first year' : 'a year'} for one.`,
   passedLineYears: (year: number): string => `Lines with years now count from ${year}.`,
   passedLossHalf: (figure: string): string => `B9 counts half of the past loss, about ${figure}. Enter the part that was yours.`,
-  passedGivingNow: (figure: string): string => `B9 counts about ${figure} a year of giving for one person. Enter what you give now.`,
+  passedGivingNow: (figure: string): string => `One person’s share of the giving is about ${figure} a year. Enter what you give now.`,
   passedIn: (year: number): string => `Passed in ${year}`,
   passedYearMoveFirst: (first: number, thisYear: number): string =>
     `Your plan starts in ${first}. Move it to ${thisYear} first: under Net Worth, enter this year’s balances.`,

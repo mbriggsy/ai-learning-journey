@@ -8,6 +8,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { speaksToOne } from '../forOne'
 import { Fact } from './Fact'
 import { MONTH_ITEMS, type LoanField, type LoanForm } from './loanFields'
 import type { DrawerEdit } from './useDrawerBuffer'
@@ -18,6 +19,7 @@ export function LoanBoxes({
   readOnly,
   balanceHelp,
   asksWhen = false,
+  wasLates = false,
 }: {
   readonly edit: DrawerEdit<LoanForm, LoanField>
   /** The plan as the drawer opened over it: it names the people. */
@@ -26,10 +28,12 @@ export function LoanBoxes({
   readonly balanceHelp?: string
   /** Ask whether he has the loan now: a loan new to the plan. A saved one keeps its answer. */
   readonly asksWhen?: boolean
+  /** The loan is saved under the one who passed: it keeps the question of whose it is, which a plan for one asks of no other. */
+  readonly wasLates?: boolean
 }) {
   const { form, check, set } = edit
   const err = (k: LoanField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
-  const couple = opened.people.length > 1
+  const couple = !speaksToOne(opened)
   const later = form.later === true
   // The month and the year are one date: a change to either takes both boxes' refusals.
   const startEdit = (p: Partial<LoanForm>) => {
@@ -50,7 +54,7 @@ export function LoanBoxes({
           onCommit={(name) => set('name', { name })}
         />
       </Fact>
-      {couple ? (
+      {couple || wasLates ? (
         <Fact stamp="loan.owner">
           <ChoiceGroup<LoanOwner>
             legend={copy.loanOwnerLegend}
@@ -58,7 +62,7 @@ export function LoanBoxes({
             items={[
               { value: 'first', label: people[0]!.label },
               { value: 'second', label: people[1]!.label },
-              { value: 'both', label: copy.blueprintBothOfYou },
+              ...(couple ? [{ value: 'both' as const, label: copy.blueprintBothOfYou }] : []),
             ]}
             value={form.owner ?? null}
             disabled={readOnly}

@@ -78,6 +78,18 @@ export function lifeCardNotes(d: ScenarioDraft): readonly string[] {
   return each.every((e) => e.ages) ? [copy.lifeCardBefore65Both] : [copy.lifeCardBefore65, ...each.flatMap((e) => e.after65)]
 }
 
+/** With one of the two passed no policy pays anyone in the run, so the drawer asks nothing: what it says in place of the boxes, in
+ *  the card's own words. The policies stay stored. */
+export function lifeLinesForOne(d: ScenarioDraft, late: 0 | 1): readonly string[] {
+  const lates = d.lifeInsuranceByPerson?.[late] != null
+  const own = d.lifeInsuranceByPerson?.[late === 0 ? 1 : 0] != null
+  return [
+    ...(lates ? [slots.lifeLateNotCounted(tablePerson(d, late, 0, 0).possessive)] : []),
+    ...(own ? [copy.lifeOwnNotCounted] : lates ? [] : [copy.lifeNoneOne]),
+    ...(lates ? [] : [copy.lifeStillToComeOne]),
+  ]
+}
+
 /** Whether a smaller job follows this person's main one: cover from a job ends with the main one. */
 function smallerJobAfter(d: ScenarioDraft, i: 0 | 1): boolean {
   const later = laterStopFor(d)

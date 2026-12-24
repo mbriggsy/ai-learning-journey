@@ -13,13 +13,14 @@
  */
 import { useId, useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
-import { careHomeSaleOf } from '@intake/longTermCare'
 import { asksSaleClosedBySave, homeSaleFormFrom, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { ChoiceGroup, DrawerFields, MoneyInput, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
+import { speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import {
   buildSale,
+  countedCareSale,
   deleteOneTime,
   homeAlsoKept,
   homeSaleDrawerFlag,
@@ -107,7 +108,7 @@ export function HomeSaleDrawer({
       errors={check.elsewhere}
     >
       {/* The care card's box already sells the home: said before he fills in a sale Save would refuse. */}
-      {careHomeSaleOf(opened) !== undefined ? <p className="text-body text-stone-900">{copy.errSaleBesideCare}</p> : null}
+      {countedCareSale(opened) ? <p className="text-body text-stone-900">{speaksToOne(opened) ? copy.errSaleBesideCareOne : copy.errSaleBesideCare}</p> : null}
       {homeAlsoKept(opened).map((line) => (
         <p key={line} className="text-body text-stone-900" data-home-sale-also-kept="">
           {line}
@@ -215,7 +216,7 @@ export function HomeSaleDrawer({
         </Fact>
         <Fact stamp="inflow.mainHome">
           <ChoiceGroup<YesNo>
-            legend={opened.people.length >= 2 ? copy.homeSaleMainHomeLegendCouple : copy.homeSaleMainHomeLegend}
+            legend={speaksToOne(opened) ? copy.homeSaleMainHomeLegend : copy.homeSaleMainHomeLegendCouple}
             description={copy.homeSaleMainHomeHelp}
             name="home-sale-main-home"
             items={[

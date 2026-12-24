@@ -18,6 +18,7 @@ import { countedDeductions } from '@intake/taxDeductions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Checkbox, ChoiceGroup, DrawerFields, MoneyInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
+import { runsOn, speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { stateLabel } from '../profileView'
 import { saveEdit } from './drawerSave'
@@ -50,13 +51,14 @@ function costFacts(d: ScenarioDraft, form: TaxDeductionsForm, asks: TaxDeduction
   const fromIra = asks.fromIra && form.fromIra && asks.hasIra
   const { homeUntil } = countedDeductions(d)
   const saltNow = saltCapPrinted(d.startCalendarYear)
+  const run = runsOn(d)
   return [
     ...(taxedBy !== null ? [copy.taxDeductionsFactStateTax] : []),
     slots.taxDeductionsFactSaltCap(formatMoney(saltNow.cap), saltNow.year, formatMoney(salt.capAfter), salt.lastRisingYear + 1),
     ...(form.homeLoanIds.length > 0 ? [slots.taxDeductionsFactLoans(formatMoney(homeLoanInterestLimit.value))] : []),
     ...(homeUntil !== undefined ? [slots.taxDeductionsFactHomeSold(homeUntil)] : []),
-    ...(careHomeSaleOf(d)?.mainHome === true ? [copy.taxDeductionsFactCareSale] : []),
-    ...(careStopsLiving(d) ? [copy.taxDeductionsFactCareStops] : []),
+    ...(careHomeSaleOf(run)?.mainHome === true ? [copy.taxDeductionsFactCareSale] : []),
+    ...(careStopsLiving(run) ?[copy.taxDeductionsFactCareStops] : []),
     ...(form.medical ? [slots.taxDeductionsFactMedical(String(medicalDeductionFloor.value * 100)), copy.taxDeductionsFactMedicalOut] : []),
     ...(fromIra ? [copy.taxDeductionsFactFromIra, copy.taxDeductionsFactFromIraNone, copy.taxDeductionsFactWorkplace] : []),
     ...(taxedBy === 'PA' ? [slots.taxDeductionsFactState(stateLabel(taxedBy))] : []),
@@ -95,8 +97,10 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
   // Read once, at open: a Save closes the drawer, and its words never change on the way out.
   const costsId = useId()
   const [{ draft, seed, year, old }] = useState(() => {
-    const d = cardOpenedForOne(model.getSnapshot().draft, 'deductions')
-    return { draft: d, seed: taxDeductionsFormFrom(d), year: d.startCalendarYear, old: lossFromAnotherYear(d) ? d.lossCarryover! : null }
+    const typed = model.getSnapshot().draft
+    const d = cardOpenedForOne(typed, 'deductions')
+    // The old year's figure is quoted as he typed it, never the half.
+    return { draft: d, seed: taxDeductionsFormFrom(d), year: d.startCalendarYear, old: lossFromAnotherYear(typed) ? typed.lossCarryover! : null }
   })
   const inNc = draft.retirementState === 'NC'
   const edit = useDrawerEdit<TaxDeductionsForm, TaxDeductionsField>(seed, open)
@@ -178,7 +182,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
           items={[
             copy.taxDeductionsLossGains,
             slots.taxDeductionsLossOther(formatMoney(capitalLossLimit.value)),
-            copy.taxDeductionsLossPasses,
+            ...(speaksToOne(draft) ? [] : [copy.taxDeductionsLossPasses]),
             // North Carolina's lead names its tax already, and B9 charges no other state's.
             ...(draft.retirementState === 'PA' ? [copy.taxDeductionsLossStates] : []),
             copy.taxDeductionsLossOwnSales,

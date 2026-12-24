@@ -6,6 +6,7 @@
  * cards open the Family person drawer (one home per fact).
  */
 import { savingForOne, cardOpenedForOne } from '@intake/applyForOne'
+import { livingIn, runsOn, speaksToOne, spoken } from '../forOne'
 import { passedNotes } from '../passedNotes'
 import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
@@ -74,8 +75,11 @@ const JOIN_ITEMS = [
 const OWN_PRICES = 'own'
 
 export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
-  const draft = model.getSnapshot().draft
-  const [seed] = useState<HealthForm>(() => healthFormFrom(cardOpenedForOne(draft, 'health')))
+  // With one of the two passed, all of it is asked of the plan for the one left, the one the run prices (`buildHealth` writes the
+  // answers back on the stored plan). With no mark, the plan itself.
+  const draft = runsOn(cardOpenedForOne(model.getSnapshot().draft, 'health'))
+  const one = speaksToOne(draft)
+  const [seed] = useState<HealthForm>(() => healthFormFrom(draft))
   const edit = useDrawerEdit<HealthForm, HealthField>(seed, open)
   const { form, check, set } = edit
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
@@ -96,7 +100,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // The quote holds someone who turns 65 this year too, for the months before their Medicare.
   const with65 = quoted.split(',').some((i) => i !== '' && draft.people[Number(i)]?.currentAge === 65)
   const quoteWho =
-    with65 && quoted.includes(',') ? slots.healthQuoteWhoBoth(draft.startCalendarYear) : quoted === everyone && !with65 ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0), draft.startCalendarYear)
+    with65 && quoted.includes(',') ? slots.healthQuoteWhoBoth(draft.startCalendarYear) : quoted === everyone && !with65 && !one ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0), draft.startCalendarYear)
   // Their own cover's two questions come before B9 can price it, so they are asked on the covers alone.
   const own65 = isDateRoute(draft) && form.covered === false ? draft.people.findIndex((p, i) => p.workStatus === 'retired' && months65(i)) : -1
   const own = own65 >= 0 ? own65 : ownCoverPerson(shown)
@@ -248,8 +252,8 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               />
               {cover.kind !== 'marketplace' ? (
                 <div className="mt-3 flex flex-col gap-3">
-                  <p className="text-label text-stone-600">{COVER_HELP[cover.kind]}</p>
-                  {cobraIsOver(shown, i) ? <p className="text-label text-stone-900">{copy.healthCoverCobraOver}</p> : null}
+                  <p className="text-label text-stone-600">{one && cover.kind === 'cobra' ? copy.healthCoverCobraHelpOne : COVER_HELP[cover.kind]}</p>
+                  {cobraIsOver(shown, i) ? <p className="text-label text-stone-900">{one ? copy.healthCoverCobraOverOne : copy.healthCoverCobraOver}</p> : null}
                   <DrawerFields>
                     <MoneyInput
                       label={copy.healthOtherPriceLabel}
@@ -321,13 +325,13 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           </DrawerFields>
           {placeHelp ? (
             <p id={placesHelpId} className="text-label text-stone-600">
-              {places.kind === 'average' ? copy.healthPricesAverageHelp : copy.healthPricesHelp}
+              {places.kind === 'average' ? (one ? copy.healthPricesAverageHelpOne : copy.healthPricesAverageHelp) : one ? copy.healthPricesHelpOne : copy.healthPricesHelp}
             </p>
           ) : null}
         </div>
       ) : (
         <p className="text-label text-stone-600" data-health-places="">
-          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : tooYoung ? slots.healthPricesTooYoung(draft.startCalendarYear) : copy.healthPricesNeedFamily}
+          {draft.retirementState !== undefined && places === null ? copy.healthPricesElsewhere : tooYoung ? (one ? slots.healthPricesTooYoungOne : slots.healthPricesTooYoung)(draft.startCalendarYear) : one ? copy.healthPricesNeedFamilyOne : copy.healthPricesNeedFamily}
         </p>
       )}
       {choosing ? null : (
@@ -336,7 +340,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               in the boxes there is no quote to get, so the steps for getting one go. */}
           <div id={quoteHelpId} data-health-quote-help="">
             <HelpList
-              lead={own !== null || hasOtherCover(shown) ? copy.healthQuoteLeadOtherCover : isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
+              lead={own !== null || hasOtherCover(shown) ? copy.healthQuoteLeadOtherCover : isDateRoute(draft) ? (one ? copy.healthQuoteLeadWorkingOne : copy.healthQuoteLeadWorking) : one ? copy.healthQuoteLeadOne : copy.healthQuoteLead}
               items={
                 ofB9
                   ? [copy.healthQuoteBenchmark, slots.healthPriceChange(draft.startCalendarYear)]
@@ -455,8 +459,8 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
   const [initial] = useState(() => (checkAtOpen === true ? openCheck(draft, ownMedicareField) : undefined))
   const edit = useDrawerEdit<MedicareForm, MedicareField>(seed, open, initial)
   const { form, check, set } = edit
-  // The look-back income is asked where the walk asks it (anyone 64 or older); the extras of every household.
-  const asksSeed = intakeStepIds(draft).includes('irmaa-seed')
+  // The look-back income is asked where the walk asks it (anyone living 64 or older); the extras of every household.
+  const asksSeed = intakeStepIds(runsOn(draft)).includes('irmaa-seed')
   const inSetup = useSetupPeriod() !== null
   const typical = formatMoney(Math.round(typicalExtrasMonthlyFor(draft.startCalendarYear)))
   const extrasItems = [
@@ -484,14 +488,14 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       {...(section === 'income' && asksSeed ? { initialFocus: () => incomeHeading.current } : {})}
       errors={check.elsewhere}
     >
-      <p className="text-body text-stone-900">{copy.medicareExtrasIntro}</p>
+      <p className="text-body text-stone-900">{speaksToOne(draft) ? copy.medicareExtrasIntroOne : copy.medicareExtrasIntro}</p>
       <Fact stamp="medicareExtrasByPerson">
-        {([0, 1] as const).map((i) => {
+        {livingIn(draft).map((i) => {
           const field = i === 0 ? 'extras0' : 'extras1'
           const pick = form.picks[i]
           return (
             <section key={i} className="flex flex-col gap-3" data-extras-person={i}>
-              <h3 className="text-body font-medium text-stone-900">{tablePerson(draft, i, 0, 0).label}</h3>
+              <h3 className="text-body font-medium text-stone-900">{tablePerson(spoken(draft), i, 0, 0).label}</h3>
               <ChoiceGroup<ExtrasPick>
                 legend={copy.medicareExtrasForkLegend}
                 name={`medicare-extras-${i}`}

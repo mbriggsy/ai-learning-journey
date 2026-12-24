@@ -8,15 +8,19 @@
 import { useId, useState } from 'react'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
+import { formatMoney } from '@intake/moneyFormat'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, speaksToOne, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import {
+  asksStartAge,
   buildSalary,
   buildSocialSecurity,
   buildWorkInvest,
+  lateWorkInvest,
   ownSocialSecurityField,
   salaryFormFrom,
   socialSecurityFormFrom,
@@ -49,7 +53,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
   return (
     <ProfileDrawer
       open={open}
-      title={slots.profileSalaryOf(tablePerson(model.getSnapshot().draft, index, 0, 0).possessive)}
+      title={slots.profileSalaryOf(tablePerson(spoken(model.getSnapshot().draft), index, 0, 0).possessive)}
       icon={<ProfileIcon icon="salary" />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
@@ -102,13 +106,17 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
 
 export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<SocialSecurityForm>(() => socialSecurityFormFrom(model.getSnapshot().draft, index))
-  const [initial] = useState(() => (checkAtOpen === true ? openCheck(model.getSnapshot().draft, ownSocialSecurityField(index)) : undefined))
+  const [asksAge] = useState(() => asksStartAge(model.getSnapshot().draft, index))
+  const [initial] = useState(() => (checkAtOpen === true ? openCheck(model.getSnapshot().draft, ownSocialSecurityField(index, asksAge)) : undefined))
   const edit = useDrawerEdit<SocialSecurityForm, SocialSecurityField>(seed, open, initial)
   const { form, check } = edit
   // Setup never asks for a cut; one already saved still shows there.
   const inSetup = useSetupPeriod() !== null
   const asksCut = !inSetup || seed.cut !== undefined
-  const draft = model.getSnapshot().draft
+  const draft = spoken(model.getSnapshot().draft)
+  const person = tablePerson(draft, index, 0, 0)
+  // The one who passed: this is their record, which the one left's survivor benefit is worked out from.
+  const late = lateIn(draft) === index
   const birthYear = draft.people[index]!.birthYear
   // Full retirement age is a fact of the birth year (the SSA table), echoed so the figure copied is the at-FRA one; the
   // engine's function throws out of its domain, so a bad birth year shows no echo (the walk's own guard).
@@ -120,12 +128,12 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
   return (
     <ProfileDrawer
       open={open}
-      title={slots.profileSocialSecurityOf(tablePerson(draft, index, 0, 0).possessive)}
+      title={slots.profileSocialSecurityOf(person.possessive)}
       icon={<ProfileIcon icon="social-security" />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildSocialSecurity(d, index, seed, edit.read()), ownSocialSecurityField(index))
+        const res = saveEdit(model, (d) => buildSocialSecurity(d, index, seed, edit.read()), ownSocialSecurityField(index, asksAge))
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}
@@ -139,7 +147,7 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
         <Fact stamp="person.pia">
         <MoneyInput
           label={copy.ssAmountLabel}
-          description={fraMonths === undefined ? copy.ssAmountHelp : `${copy.ssAmountHelp} ${slots.fraEcho(fraMonths)}`}
+          description={[late ? copy.ssLateAmountHelp : copy.ssAmountHelp, ...(fraMonths === undefined ? [] : [late ? slots.ssLateFullAge(person.possessive, fraMonths) : slots.fraEcho(fraMonths)])].join(' ')}
           value={form.monthly}
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}
@@ -147,9 +155,10 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
           onCommit={(monthly) => edit.set('monthly', { monthly })}
         />
         </Fact>
+        {asksAge ? (
         <Fact stamp="person.socialSecurityClaimAge">
         <WholeInput
-          label={copy.ssClaimLabel}
+          label={late ? slots.ssLateStartedAge(person.possessive) : copy.ssClaimLabel}
           description={claimYear === undefined ? slots.ssClaimWindow(SS_CLAIM_MIN, SS_CLAIM_MAX) : slots.ssClaimYear(claimYear)}
           value={form.claimAge}
           invalidMessage={copy.profileInvalidAge}
@@ -158,11 +167,12 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
           onCommit={(claimAge) => edit.set('claimAge', { claimAge })}
         />
         </Fact>
+        ) : null}
         {asksCut ? (
           <Fact stamp="socialSecurityCutPct">
             <WholeInput
               label={copy.ssCutLabel}
-              description={copy.ssCutHelp}
+              description={speaksToOne(draft) ? copy.ssCutHelpOne : copy.ssCutHelp}
               suffix="%"
               value={form.cut}
               invalidMessage={copy.errSsCutRange}
@@ -179,11 +189,15 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
           <p className="text-label text-stone-600">{copy.ssCutNobodyKnows}</p>
         </>
       ) : null}
-      <p className="text-label text-stone-600">{copy.ssSpousalNote}</p>
-      <p className="text-label text-stone-600">{copy.ssStopEarlyNote}</p>
-      <p className="text-label text-stone-600">
-        <OutLink href={EXTERNAL_LINKS.ssaMyAccount}>{copy.linkFindSsStatement}</OutLink>
-      </p>
+      <p className="text-label text-stone-600">{late ? copy.ssLateNote : speaksToOne(draft) ? copy.ssSpousalNoteOne : copy.ssSpousalNote}</p>
+      {late ? null : (
+        <>
+          <p className="text-label text-stone-600">{copy.ssStopEarlyNote}</p>
+          <p className="text-label text-stone-600">
+            <OutLink href={EXTERNAL_LINKS.ssaMyAccount}>{copy.linkFindSsStatement}</OutLink>
+          </p>
+        </>
+      )}
     </ProfileDrawer>
   )
 }
@@ -191,8 +205,12 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
 export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<WorkInvestForm>(() => workInvestFormFrom(model.getSnapshot().draft, index))
   const edit = useDrawerEdit<WorkInvestForm, WorkInvestField>(seed, open)
-  const person = tablePerson(model.getSnapshot().draft, index, 0, 0)
-  const pick = edit.form.pick ?? null
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
+  const person = tablePerson(opened, index, 0, 0)
+  // Money outside these accounts that was the one who passed's is the one left's now, and the run counts what it pays.
+  const [lates] = useState(() => lateWorkInvest(opened, index))
+  const late = lateIn(opened)
+  const pick =edit.form.pick ?? null
   const { amount, period } = edit.form
   const helpId = useId()
   // No stores 0; Yes keeps a figure already above 0 and otherwise opens the box blank (a 0 typed there reopens on No).
@@ -259,10 +277,11 @@ export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClo
                   />
                 </DrawerFields>
                 <p id={helpId} className="text-label text-stone-600">
-                  {copy.workInvestmentJoint} {slots.workInvestOnlyWhileWorks(person.mid, person.you)}
+                  {late === null ? copy.workInvestmentJoint : copy.workInvestmentJointOne} {slots.workInvestOnlyWhileWorks(person.mid, person.you)}
                 </p>
               </>
             ) : null}
+            {late !== null && lates > 0 ? <p className="text-label text-stone-600">{slots.workInvestLate(`$${formatMoney(Math.round(lates))}`, tablePerson(opened, late, 0, 0).mid)}</p> : null}
           </div>
         </Fact>
       </DrawerFields>

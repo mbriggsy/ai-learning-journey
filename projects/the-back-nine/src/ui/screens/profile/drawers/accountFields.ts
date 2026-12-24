@@ -74,6 +74,7 @@ import { rereadIn } from '@intake/entryPeriod'
 import { formatMoney } from '@intake/moneyFormat'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { lateIn, runsOn, speaksToOne, spoken } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { copy, slots, type AccountDrop } from '../../../copy'
@@ -452,8 +453,10 @@ export const starterBlank = (form: AccountDrawerForm, seed: AccountDrawerForm): 
   [form.name, form.valueToday, form.annualContribution, form.employerMatchAnnual, form.hsaEmployerAnnual].every((v) => v === undefined)
 
 /** Does the other person already have an HSA, and is this account one too? B9 can price only one (the gate's
- *  `kindHsaBothSpouses`), so the drawer says so before he fills it in (note 36). */
+ *  `kindHsaBothSpouses`), so the drawer says so before he fills it in (note 36). With one of them passed, every HSA is the one
+ *  left's, and B9 prices them all. */
 export const otherHasHsa = (d: ScenarioDraft, index: number | 'new', form: Pick<AccountDrawerForm, 'kind' | 'ownerIndex'>): boolean =>
+  !speaksToOne(d) &&
   form.kind === 'hsa' && d.enteredAccounts.some((a, i) => i !== index && a.kind === 'hsa' && a.ownerIndex !== form.ownerIndex)
 
 /** The form for the account at `index`, or a new account of `kind`. `wallCalendarYear`: today's year, which a new
@@ -531,6 +534,9 @@ export function inheritedContextOf(
 
 /** The other member, by name: who gets the account if the heir dies first. */
 export const otherMemberLabel = (d: ScenarioDraft, heirIndex: 0 | 1): string => tablePerson(d, heirIndex === 0 ? 1 : 0, 0, 0).label
+/** …inside a sentence. */
+export const otherMemberMid = (d: ScenarioDraft, heirIndex: 0 | 1): string =>
+  heirIndex === lateIn(d) ? tablePerson(d, heirIndex === 0 ? 1 : 0, 0, 0).mid : otherMemberLabel(d, heirIndex)
 
 /** Each refusal's words (KTD17, KTD25), from the walk's own years and figures. */
 const REFUSAL_WORDS: Readonly<Record<InheritedRefusal, (d: ScenarioDraft, heir: 0 | 1, w: InheritedWalk['words']) => string>> = {
@@ -550,7 +556,7 @@ const REFUSAL_WORDS: Readonly<Record<InheritedRefusal, (d: ScenarioDraft, heir: 
   shared: (_d, _h, w) => slots.inheritedRefuseShared(w.sharedBy ?? w.askedYear - 1, w.askedYear),
   'missed-minimum': () => copy.inheritedRefuseMissedMinimum,
   'death-year-late': () => copy.inheritedRefuseDeathYearLate,
-  split: (d, h) => slots.inheritedRefuseSplit(otherMemberLabel(d, h)),
+  split: (d, h) => slots.inheritedRefuseSplit(otherMemberMid(d, h)),
 }
 
 /** Each impossible figure's words. */
@@ -567,14 +573,25 @@ const INVALID_WORDS: Readonly<Record<InheritedInvalid, (form: AccountDrawerForm,
  *  given, and what Save refuses with. */
 export function inheritedFieldErrors(d: ScenarioDraft, form: AccountDrawerForm, walk: InheritedWalk): FieldErrors<AccountField> {
   const out: Partial<Record<AccountField, string>> = {}
-  if (walk.refusal !== null) out[walk.refusal.at] = REFUSAL_WORDS[walk.refusal.why](d, form.ownerIndex, walk.words)
+  if (walk.refusal !== null) out[walk.refusal.at] = REFUSAL_WORDS[walk.refusal.why](spoken(d), form.ownerIndex, walk.words)
   if (walk.invalid !== null) out[walk.invalid.at] = INVALID_WORDS[walk.invalid.why](form, walk.words)
   return out
 }
 
+/** Is who gets an inherited IRA after its heir asked. Of a couple, always. Once one of them has passed, only of theirs: it says
+ *  whether B9 counts the account. */
+export const asksLeftTo = (d: ScenarioDraft, heirIndex: 0 | 1): boolean => lateIn(d) === null || heirIndex === lateIn(d)
+
+/** The answers with the one the drawer doesn't ask: a saved answer as it is, a blank as "someone else", the lower figure if Undo
+ *  brings back two. */
+function withUnaskedLeftTo(d: ScenarioDraft, form: AccountDrawerForm): InheritedAnswers {
+  const key = String(form.ownerIndex)
+  return asksLeftTo(d, form.ownerIndex) || form.inherited.leftTo?.key === key ? form.inherited : { ...form.inherited, leftTo: { value: 'someone-else', key } }
+}
+
 /** The inherited IRA's walk over this form. */
 export const inheritedWalkOf = (d: ScenarioDraft, form: AccountDrawerForm): InheritedWalk =>
-  walkInheritedQuestions(form.inherited, inheritedContextOf(d, { ...form, valueToday: accountBalanceOf(form) }))
+  walkInheritedQuestions(withUnaskedLeftTo(d, form), inheritedContextOf(d, { ...form, valueToday: accountBalanceOf(form) }))
 
 /** The fund the bundled table knows for a typed ticker, or undefined. */
 export function knownFund(ticker: string): TickerBlendRow | undefined {
@@ -590,6 +607,26 @@ function legsRefusal(legs: Legs): string | null {
   // Three plain numbers here (`classifyLegs` found the range good); a blank box counts as 0, as it does there.
   const sum = [legs.stock, legs.bond, legs.cash].reduce((s, leg) => s + Number(leg.replace(/[%\s]/g, '')), 0)
   return slots.errClassifierSum(String(Number(sum.toFixed(3))))
+}
+
+/** An account's deposits, every key as stored. */
+function depositsAsStored(a: EnteredAccount): Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'depositPeriod' | 'depositSteps'> {
+  const { annualContribution, employerMatchAnnual, hsaEmployerAnnual, depositPeriod, depositSteps } = a
+  return {
+    ...(annualContribution !== undefined ? { annualContribution } : {}),
+    ...(employerMatchAnnual !== undefined ? { employerMatchAnnual } : {}),
+    ...(hsaEmployerAnnual !== undefined ? { hsaEmployerAnnual } : {}),
+    ...(depositPeriod !== undefined ? { depositPeriod } : {}),
+    ...(depositSteps !== undefined ? { depositSteps } : {}),
+  }
+}
+
+/** No deposits: what the form holds once an account of the one who passed is made the one left's. Theirs came from their pay. */
+export const NO_DEPOSITS: Pick<AccountDrawerForm, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'steps'> = {
+  annualContribution: undefined,
+  employerMatchAnnual: undefined,
+  hsaEmployerAnnual: undefined,
+  steps: [],
 }
 
 /** Save's one rule for the account drawer. `balanceMayWait`: an account still owing its balance saves without one, and the
@@ -624,15 +661,18 @@ export function buildAccountEdit(
   const heldRefused: FieldErrors<AccountField> =
     held === null || held.refusal === null ? {} : form.bank === true ? { value: copy.errAccountValueRequired } : { holdings: held.refusal }
   const refuse = (fields: FieldErrors<AccountField>) => ({ ok: false as const, fields: { ...yieldRefused, ...heldRefused, ...fields } })
+  // Nothing goes into an account of the one who passed any more (`planForOne`), so the drawer asks no deposit of it and no limit
+  // refuses one. The ones entered stay as stored, for Undo; an account made another kind keeps none.
+  const lates = form.ownerIndex === lateIn(d)
   const state: AccountFormState = {
     name: form.name,
     ownerIndex: form.ownerIndex,
     kind: form.kind,
     valueToday: balance,
     basis,
-    annualContribution: form.annualContribution,
-    employerMatchAnnual: form.employerMatchAnnual,
-    hsaEmployerAnnual: form.hsaEmployerAnnual,
+    annualContribution: lates ? undefined : form.annualContribution,
+    employerMatchAnnual: lates ? undefined : form.employerMatchAnnual,
+    hsaEmployerAnnual: lates ? undefined : form.hsaEmployerAnnual,
     depositPeriod: form.depositPeriod,
     depositSteps: undefined,
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
@@ -652,7 +692,7 @@ export function buildAccountEdit(
     const stopped = inheritedFieldErrors(d, form, walk)
     if (Object.keys(stopped).length > 0) return { ok: false, fields: stopped }
     if (walk.needsHeirBirthYear) {
-      return { ok: false, fields: { owner: slots.inheritedNeedsHeirBirthYear(tablePerson(d, form.ownerIndex, 0, 0).possessive) } }
+      return { ok: false, fields: { owner: slots.inheritedNeedsHeirBirthYear(tablePerson(spoken(d), form.ownerIndex, 0, 0).possessive) } }
     }
     const facts = walk.facts ?? (yearlyMayWait ? initial?.inherited : undefined)
     if (facts === undefined) {
@@ -669,7 +709,7 @@ export function buildAccountEdit(
   const dropsHeld: FieldErrors<AccountField> =
     hand?.kind === 'blank' && !leftBank && (initial?.holdings !== undefined || initial?.ticker !== undefined) ? { mix: copy.errAccountMixRequired } : {}
   // The later deposits are read only where the drawer asks them: for an owner still working.
-  if (d.people[form.ownerIndex]?.workStatus === 'working') {
+  if (!lates && d.people[form.ownerIndex]?.workStatus === 'working') {
     const refused = depositStepRefusal(d, form)
     if (refused !== null) return refuse({ steps: refused })
     state.depositSteps = depositStepsOf(form)
@@ -686,7 +726,7 @@ export function buildAccountEdit(
     if (b.messageKey === 'errAdditionsCeiling') return refuse({ match: words })
     return refuse(form.kind === 'hsa' ? { deposit: words, hsaEmployer: words } : { deposit: words })
   }
-  const account = built.account
+  const account = lates && initial?.kind === built.account.kind ? { ...built.account, ...depositsAsStored(initial) } : built.account
   let classifications = d.tickerClassifications
   if (fund) {
     const ticker = normalTicker(form.ticker)
@@ -737,16 +777,18 @@ export function depositStepShortYears(
   seed: AccountDrawerForm,
   form: AccountDrawerForm,
 ): { readonly first: number; readonly last: number; readonly count: number; readonly worst: number } | null {
-  if (form.steps.length === 0) return null
+  if (form.steps.length === 0 || form.ownerIndex === lateIn(d)) return null
   const built = buildAccountEdit(d, index, seed, form, { balanceMayWait: true })
   if (!built.ok) return null
   const from = built.draft.enteredAccounts[index === 'new' ? built.draft.enteredAccounts.length - 1 : index]?.depositSteps?.[0]?.fromYear
-  if (from === undefined || !carriesWorkingYearCost(built.draft) || workingYearCostStaleness(built.draft) !== null) return null
+  // The run's own picture: with one of them passed, one pay and one person's costs.
+  const run = runsOn(built.draft)
+  if (from === undefined || !carriesWorkingYearCost(run) || workingYearCostStaleness(run) !== null) return null
   // A figure over its year's limit is refused at Save, and the run would trim it: no year is read off it.
   const at = index === 'new' ? built.draft.enteredAccounts.length - 1 : index
   const own = ownAccountField(at)
   if (validateDraft(built.draft, new Set(allRuleFields(built.draft)), { periodConfirmed: true }).some((v) => own(v.field) === 'steps')) return null
-  const ledger = workingYearLedgerForRun(built.draft)
+  const ledger = workingYearLedgerForRun(run)
   if (ledger === 'unknown') return null
   const short = ledger.workingYears.filter((y) => y.calendarYear >= from && y.bottomLine < 0)
   if (short.length === 0) return null
@@ -775,7 +817,8 @@ function accountYieldWords(d: ScenarioDraft, index: number | 'new', seed: Accoun
   // block it, and the estimate never reads a form.
   const asBlank: AccountDrawerForm = read.kind === 'blank' ? form : { ...form, yieldForm: { taxYear: form.yieldForm.taxYear, boxes: BLANK_BOXES } }
   const built = buildAccountEdit(d, index, seed, asBlank)
-  const est = built.ok ? estimateDollars(built.draft, today) : null
+  // The mix of the accounts the run counts: one that went to someone else is out of it.
+  const est = built.ok ? estimateDollars(runsOn(built.draft), today) : null
   if (read.kind === 'refused') {
     // A refused Save writes nothing: a saved form stays in the plan until this one is complete and saved.
     const saved = index === 'new' ? undefined : d.enteredAccounts[index]?.yieldForm

@@ -39,6 +39,7 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { priceFrameOf } from '@intake/ownRates'
 import { loanSchedule } from '@intake/loanSchedule'
 import { countedLoss } from '@intake/lossCarryover'
+import { homeSaleExclusion } from '@engine/constants'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
@@ -49,6 +50,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, livingIn, runsOn, speaksToOne } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 
 export type OneTimeField = OneTimeInflowField
@@ -83,6 +85,23 @@ export function oneTimeContext(d: ScenarioDraft, handed: BalancesYear | undefine
   return { range: oneTimeYearRange(d), couple: d.people.length > 1, saveYear: oneTimeSaveYear(d, handed), balancesNow: oneTimeBalancesNow(handed) }
 }
 
+/** Whether the drawer asks who gets it: of a couple, and once one of them has passed only of an item saved as theirs. */
+export const asksWhose = (d: ScenarioDraft, stored: OneTimeGift | undefined): boolean =>
+  d.people.length > 1 && (lateIn(d) === null || (stored?.heirIndex !== undefined && stored.heirIndex === lateIn(d)))
+
+/** What the drawer doesn't ask once one of the two has passed: a new item is the one left's. Whether it would still come to the
+ *  other has no answer now, so a blank saves as no, the lower figure if Undo brings back two. A saved answer stays. */
+function withUnasked(d: ScenarioDraft, form: OneTimeInflowForm): OneTimeInflowForm {
+  if (lateIn(d) === null) return form
+  const left = livingIn(d)[0]!
+  const whose = form.whose ?? left
+  return { ...form, whose, ...(whose === left && form.leftTo === undefined ? { leftTo: 'someone-else' as const } : {}) }
+}
+
+/** Has this item gone to someone else, as answered for the one who passed: B9 counts none of it (`planForOne`). */
+export const goneElsewhere = (d: ScenarioDraft, form: Pick<OneTimeInflowForm, 'whose' | 'leftTo'>): boolean =>
+  lateIn(d) !== null && form.whose === lateIn(d) && form.leftTo === 'someone-else'
+
 /** Every refusal in words, under its own field. */
 const refusedFields = <K extends string>(refusals: OneTimeRefusals<K>): FieldErrors<K> =>
   Object.fromEntries(refusals.map((r) => [r.field, fieldErrorText(r.message)])) as FieldErrors<K>
@@ -99,7 +118,7 @@ export function buildOneTime(
   ctx: OneTimeInflowContext,
   id: string,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<OneTimeField> } {
-  const built = buildOneTimeInflow(form, ctx, id)
+  const built = buildOneTimeInflow(withUnasked(d, form), ctx, id)
   if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   // Nothing changed past R17's answer (never saved): the stored item stands as it was.
   if (index !== 'new' && canonicalIdentityToken({ ...form, arrivedBySave: undefined }) === canonicalIdentityToken({ ...seed, arrivedBySave: undefined })) {
@@ -143,9 +162,12 @@ export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, bala
 /** The other person of a couple's (who an item left to the other goes to). */
 const otherOf = (i: 0 | 1): 0 | 1 => (i === 0 ? 1 : 0)
 
-/** A plan nobody works in, with $0 saved: it runs out in its first year. Never while a balance is still owed (note 27). */
-const nothingSaved = (d: ScenarioDraft): boolean =>
-  !isDateRoute(d) && !d.enteredAccounts.some(owesBalance) && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0
+/** A plan nobody works in, with $0 saved: it runs out in its first year. Never while a balance is still owed (note 27). Read on
+ *  the plan the run reads: an account that went to someone else is no savings. */
+const nothingSaved = (typed: ScenarioDraft): boolean => {
+  const d = runsOn(typed)
+  return !isDateRoute(d) && !d.enteredAccounts.some(owesBalance) && d.enteredAccounts.reduce((s, a) => s + countedBalance(a), 0) <= 0
+}
 
 /**
  * R11's read-back over the form as it stands: the amount added at the end of its year, in today's dollars and that
@@ -156,7 +178,7 @@ const nothingSaved = (d: ScenarioDraft): boolean =>
 export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: OneTimeInflowContext): string | null {
   const { year, amountReal } = form
   if (year === undefined || amountReal === undefined || !(amountReal > 0)) return null
-  if (!inOneTimeYearRange(year, ctx.range)) return null
+  if (!inOneTimeYearRange(year, ctx.range) || goneElsewhere(d, form)) return null
   if (nothingSaved(d)) return copy.oneTimeNoSavings
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, priceFrameOf(d))
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
@@ -164,14 +186,16 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   return slots.oneTimeReadBack(formatMoney(Math.round(amountReal)), year, nominal)
 }
 
-/** The leftTo question's words for the heir `i` (KTD12). */
-export function oneTimeLeftToWords(d: ScenarioDraft, i: 0 | 1): { readonly legend: string; readonly help: string; readonly yes: string } {
+/** The leftTo question's words for the heir `i` (KTD12). For the one who has passed it asks what happens now. */
+export function oneTimeLeftToWords(d: ScenarioDraft, i: 0 | 1): { readonly legend: string; readonly help?: string; readonly yes: string; readonly no: string } {
   const heir = tablePerson(d, i, 0, 0)
   const other = tablePerson(d, otherOf(i), 0, 0)
+  if (i === lateIn(d)) return { legend: copy.oneTimeLeftToLegendOne, yes: slots.oneTimeLeftToYes(other.mid), no: copy.oneTimeLeftToNoOne }
   return {
     legend: slots.oneTimeLeftToLegend(heir.mid, heir.you, other.mid),
     help: slots.oneTimeLeftToHelp(heir.mid, heir.you),
     yes: slots.oneTimeLeftToYes(other.label),
+    no: copy.oneTimeLeftToNo,
   }
 }
 
@@ -225,6 +249,18 @@ export function storedSaleAt(d: ScenarioDraft, index: number | 'new'): OneTimeHo
   }
 }
 
+/** The care card's own home sale, where the plan the run reads still counts it. */
+export const countedCareSale = (d: ScenarioDraft): boolean => careHomeSaleOf(runsOn(d)) !== undefined
+
+/** A care sale that only the late one's care home counted sells nothing now, and its box is gone from the card. A plan holds one
+ *  home sale (the codec), so a dated one takes its place. */
+function withoutLateCareSale(d: ScenarioDraft): ScenarioDraft {
+  if (lateIn(d) === null || careHomeSaleOf(d) === undefined) return d
+  const { careHomeChanges, ...rest } = d
+  const { homeSale: _sold, ...boxes } = careHomeChanges!
+  return Object.keys(boxes).length > 0 ? { ...rest, careHomeChanges: boxes } : rest
+}
+
 /**
  * Save a sale: built by intake's one tree (`buildHomeSale`), an edit in its own place, a new one on the list's end. A
  * Save whose built item equals the stored one writes nothing (R17's "no" on an open sale saves nothing new).
@@ -236,7 +272,7 @@ export function buildSale(
   ctx: OneTimeInflowContext,
   id: string,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<HomeSaleDrawerField> } {
-  if (careHomeSaleOf(d) !== undefined) return { ok: false, fields: { name: copy.errSaleBesideCare } }
+  if (countedCareSale(d)) return { ok: false, fields: { name: speaksToOne(d) ? copy.errSaleBesideCareOne : copy.errSaleBesideCare } }
   const built = buildHomeSale(form, ctx, id)
   if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
@@ -244,7 +280,7 @@ export function buildSale(
   const list = [...(d.oneTimeInflows ?? [])]
   if (index === 'new') list.push(built.item)
   else list[index] = built.item
-  return { ok: true, draft: askHomesAgain(d, { ...d, oneTimeInflows: list }) }
+  return { ok: true, draft: askHomesAgain(d, { ...withoutLateCareSale(d), oneTimeInflows: list }) }
 }
 
 /** Has the live form's sale closed by the save (R17): asked for its year and answered yes. */
@@ -337,7 +373,9 @@ export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): P
   }
 }
 
-export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): HomeSaleReadBackLines {
+export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): HomeSaleReadBackLines {
+  // Every line says what the run does, so each reads the plan the run reads.
+  const d = runsOn(typed)
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
   const housing = slots.homeSaleHousingLine(dateRoute)
@@ -385,6 +423,11 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
     // A survivor on their own by the year before the sale (KTD6's single amount; `homeSaleReadBack`'s survivor case: the
     // partner's first year not living is the year before the sale's, the first year on one's own the sale's own is joint).
     if (rb.survivorGain !== undefined) gain.push(slots.homeSaleSurvivorLine(year - 1, formatMoney(excludedShown(rb.survivorGain)), formatMoney(taxedShown(rb.survivorGain))))
+    // The law's 2 years after a passing run from the day; the run counts the year after it and no more.
+    const passed = d.forOne
+    if (passed !== undefined && year === passed.year + 2 && rb.gain.taxedReal > 0) {
+      gain.push(slots.homeSaleLateTwoYears(formatMoney(homeSaleExclusion.value.joint), tablePerson(d, 1, 0, 0).mid, passed.year + 1))
+    }
   }
   // The state speaks only where some part is taxed (a gain all left out is taxed by none of the priced states).
   const anyTaxed = rb.gain.taxedReal > 0 || (rb.survivorGain?.taxedReal ?? 0) > 0

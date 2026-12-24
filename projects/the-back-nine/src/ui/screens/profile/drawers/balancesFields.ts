@@ -42,6 +42,7 @@ import { movedToYear } from '../../../planMove'
 import type { BalancesYear } from '../../../resultSave'
 import { copy, slots } from '../../../copy'
 import { accountName } from '../../investment/investmentView'
+import { placeOf, runsOn } from '../forOne'
 import { accountFormFromDraft, buildAccountEdit, type AccountDrawerForm, type AccountField } from './accountFields'
 import { problemsBroughtIn, type FieldErrors } from './drawerSave'
 
@@ -68,6 +69,8 @@ export interface BalanceRow {
   readonly boxes: readonly BalanceBox[]
   /** An inherited IRA's: the year its yearly figures are for. A move past it asks for them again, in the account's own drawer. */
   readonly yearlyFor?: number
+  /** It went to someone else when one of the two passed: no run counts it, so a move owes no balance for it. */
+  readonly gone?: true
 }
 
 /** What he has entered: a figure for each box he filled. A box left blank is absent or undefined. */
@@ -76,7 +79,7 @@ export type BalancesForm = Readonly<Partial<Record<BalanceBoxId, number | undefi
 /** The drawer's rows, in the plan's order. */
 export function balanceRows(d: ScenarioDraft): readonly BalanceRow[] {
   return d.enteredAccounts.map((a, index): BalanceRow => {
-    const row = { index, name: accountName(d, a), was: a.valueToday, asOf: a.balanceAsOf, ...(a.inherited !== undefined ? { yearlyFor: a.inherited.askedYear } : {}) }
+    const row = { index, name: accountName(d, a), was: a.valueToday, asOf: a.balanceAsOf, ...(a.inherited !== undefined ? { yearlyFor: a.inherited.askedYear } : {}), ...(placeOf(d, 'accountFrom', index) < 0 ? { gone: true as const } : {}) }
     if (isBankAccount(a)) return { ...row, how: 'one', boxes: [{ id: `${index}:cash`, label: copy.balancesBoxBalance, was: a.valueToday }] }
     if (a.holdings === undefined) return { ...row, how: 'one', boxes: [{ id: `${index}:value`, label: copy.balancesBoxBalance, was: a.valueToday }] }
     const funds = a.holdings.filter((h) => h.kind === 'fund')
@@ -116,15 +119,17 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  */
 export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year, 'drawer')
-  const other = moved.people.flatMap((p, i) => (p.currentAge === undefined || coverPriced(moved, i) ? (carriedCover(moved, i) ?? []) : []))[0]
-  const prices = other ?? (showsCoverBeforeMedicare(moved) && !nobodyOnMarketplace(moved) ? carriedPrices(moved) : null)
+  // The new year's prices and problems are the run's: with one of them passed, nothing of theirs is asked again.
+  const run = runsOn(moved)
+  const other = run.people.flatMap((p, i) => (p.currentAge === undefined || coverPriced(run, i) ? (carriedCover(run, i) ?? []) : []))[0]
+  const prices = other ?? (showsCoverBeforeMedicare(run) && !nobodyOnMarketplace(run) ? carriedPrices(run) : null)
   return [
     ...(prices !== null ? [slots.balancesMoveCheckPrices(prices.from, year, other !== undefined)] : []),
     ...(d.mixPath === undefined
       ? []
       : [mixPathPassed(moved) ? slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(d.mixPath.byYear, year)) : slots.balancesMoveCheckMix(year)]),
     ...purchasesLeftBehind(d, year).map((p) => slots.balancesMovePurchase(p.purchase.name, p.years, p.later, p.purchase.everyYears !== undefined)),
-    ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
+    ...problemsBroughtIn(runsOn(d), run).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }
 
@@ -176,7 +181,7 @@ export function buildBalancesEdit(d: ScenarioDraft, form: BalancesForm, today: n
     const filled = row.boxes.filter((b) => form[b.id] !== undefined)
     // A cash box on an account that held no cash is the one box never owed.
     const owes = (b: BalanceBox): boolean => form[b.id] === undefined && (b.was !== undefined || row.how === 'one')
-    const owed = year !== null ? row.boxes.filter(owes) : row.how === 'lines' && filled.length > 0 ? row.boxes.filter(owes) : []
+    const owed = year !== null && row.gone !== true ? row.boxes.filter(owes) : row.how === 'lines' && filled.length > 0 ? row.boxes.filter(owes) : []
     for (const b of owed) fields[b.id] = year !== null ? copy.errBalancesEveryBalance : copy.errBalancesEveryLine
     if (filled.length === 0 || owed.length > 0) continue
     if ((row.how === 'lines' || isBankAccount(d.enteredAccounts[row.index]!)) && filled.every((b) => form[b.id] === 0)) {

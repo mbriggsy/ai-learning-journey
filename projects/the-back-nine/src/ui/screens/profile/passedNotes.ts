@@ -5,14 +5,18 @@
  */
 import { formatMoney } from '@intake/moneyFormat'
 import { stillForTwo } from '@intake/applyForOne'
+import { firstYearRepeatOf } from '@intake/budgetForm'
 import { isDateRoute } from '@intake/intakeMap'
+import { countedLoss } from '@intake/lossCarryover'
+import { coverKindOf, needsMarketplacePrice } from '@intake/marketplaceFigures'
 import { planForOne } from '@intake/planForOne'
+import { startedWorkingCost } from '@intake/workingCostStarted'
 import type { PassedCard } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import type { CardView } from './profileView'
 
-const dollars = (x: number): string => formatMoney(Math.round(x))
+const dollars = (x: number): string => slots.workbenchFactDollars(formatMoney(Math.round(x)))
 
 export function passedNotes(d: ScenarioDraft, card: PassedCard): readonly string[] {
   if (!stillForTwo(d, card)) return []
@@ -23,22 +27,28 @@ export function passedNotes(d: ScenarioDraft, card: PassedCard): readonly string
       const dated = d.budget?.some((l) => l.startYear > 0 || l.endYear !== undefined) === true
       const nowCountsFromFirstYear = dated && d.people.some((p) => p.workStatus === 'working') && !isDateRoute(d)
       return [
-        slots.passedSpendingNow(dollars(plan.annualSpendingReal)),
+        slots.passedSpendingNow(dollars(plan.annualSpendingReal), firstYearRepeatOf(plan.budget) !== null),
         d.budget !== undefined ? copy.passedSaveLines : copy.passedSaveFigure,
         ...(nowCountsFromFirstYear ? [slots.passedLineYears(d.startCalendarYear)] : []),
       ]
     }
     case 'working':
+      // Started and not finished, no run reads it, and what is typed there is the couple's.
+      if (startedWorkingCost(d) !== undefined) return [copy.passedStartedForTwo]
       return plan.workingYearCost?.kind === 'entered' ? [slots.passedSpendingNow(dollars(plan.workingYearCost.amountReal)), copy.passedSaveFigure] : []
     case 'deductions': {
-      const loss = plan.lossCarryover?.amount ?? 0
+      // A loss for another year counts for nobody, and the card says so.
+      const loss = countedLoss(plan) ?? 0
       const giving = plan.taxDeductions?.giving?.amount ?? 0
       return [...(loss > 0 ? [slots.passedLossHalf(dollars(loss))] : []), ...(giving > 0 ? [slots.passedGivingNow(dollars(giving))] : [])]
     }
     case 'health': {
-      const cover = d.health.preMedicareCoverByPerson?.[plan.forOne!.leftIndex]
+      const left = plan.forOne!.leftIndex
+      const cover = d.health.preMedicareCoverByPerson?.[left]
       const asked = cover !== undefined && cover.kind !== 'marketplace' && plan.health.preMedicareCoverByPerson === undefined
-      return [...(plan.forOne!.priceWasForTwo ? [copy.passedPricesForTwo] : []), ...(asked ? [copy.passedCoverAgain] : [])]
+      // Where the one left has a plan of another kind the prices were the late one's alone, and nobody needs them now.
+      const pricesForTwo = plan.forOne!.priceWasForTwo && needsMarketplacePrice(coverKindOf(d.health, left))
+      return [...(pricesForTwo ? [copy.passedPricesForTwo] : []), ...(asked ? [copy.passedCoverAgain] : [])]
     }
   }
 }

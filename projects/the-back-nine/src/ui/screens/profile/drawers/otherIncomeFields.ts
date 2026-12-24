@@ -14,6 +14,7 @@ import { incomeField, type FieldPath } from '@intake/sanity'
 import type { CopyKey } from '@ui/copy'
 import { canonicalIdentityToken, type IncomeType } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { lateIn, livingIn, speaksToOne, spoken } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
@@ -56,7 +57,7 @@ const ERROR_FIELD: Readonly<Partial<Record<CopyKey, OtherIncomeField>>> = {
 /** The form for a stream at `index` (an edit), or a new stream of `type` for `ownerIndex` (from the Add menu). */
 export function otherIncomeFormFrom(d: ScenarioDraft, at: { readonly index: number } | { readonly type: IncomeType }): IncomeFormState {
   if ('index' in at) return incomeFormFrom(d.incomeStreams[at.index], d)
-  return { ...incomeFormFrom(undefined, d), type: at.type }
+  return { ...incomeFormFrom(undefined, d), ownerIndex: livingIn(d)[0]!, type: at.type }
 }
 
 export function buildOtherIncome(
@@ -66,13 +67,15 @@ export function buildOtherIncome(
   form: IncomeFormState,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<OtherIncomeField> } {
   if (index !== 'new' && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
-  const built = buildIncomeStream(form, d)
+  // What keeps paying after the one left passes is not asked: a blank saves as none of it, the lower figure if Undo brings back two.
+  const unasked = form.survivorPct === undefined && speaksToOne(d) && form.ownerIndex !== lateIn(d)
+  const built = buildIncomeStream(unasked ? { ...form, survivorPct: 0 } : form, d)
   if (!built.ok) {
     const fields: { -readonly [K in OtherIncomeField]?: string } = {}
     for (const error of built.errors) {
       // "Paying now" with no birth year: the start age box isn't drawn, so the refusal goes under the timing it came from,
       // naming the birth year it needs (milestone 3's review, X7).
-      if (error === 'errIncomeStartAgeRequired' && form.receivingNow === true) fields.timing = slots.profileBirthYearFirst(tablePerson(d, form.ownerIndex, 0, 0).possessive)
+      if (error === 'errIncomeStartAgeRequired' && form.receivingNow === true) fields.timing = slots.profileBirthYearFirst(tablePerson(spoken(d), form.ownerIndex, 0, 0).possessive)
       else fields[ERROR_FIELD[error] ?? 'type'] = copy[error]
     }
     return { ok: false, fields }

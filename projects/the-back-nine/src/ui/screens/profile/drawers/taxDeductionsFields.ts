@@ -11,6 +11,7 @@ import { planCountsCare } from '@intake/longTermCare'
 import type { DeductibleCost, LoanRecord, TaxDeductions } from '@shared/model'
 import { bufferMoved } from '@intake/unsavedBuffer'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { runsOn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 
 export interface TaxDeductionsForm {
@@ -63,14 +64,16 @@ export const holdsIra = (d: ScenarioDraft): boolean => iraShares(accountSources(
 
 export function taxDeductionsAsks(d: ScenarioDraft, form: TaxDeductionsForm): TaxDeductionsAsks {
   const giving = (form.giving ?? 0) > 0
+  // What the plan holds is what the run reads: with one of them passed, only the one left can need care.
+  const run = runsOn(d)
   return {
     propertyTaxIn: (form.propertyTax ?? 0) > 0,
     givingIn: giving,
     loans: d.loans ?? [],
-    care: form.medical && planCountsCare(d.longTermCareByPerson),
+    care: form.medical && planCountsCare(run.longTermCareByPerson),
     fromIra: giving,
-    hasIra: holdsIra(d),
-    hasHsa: accountSources(d).hsa.length > 0,
+    hasIra: holdsIra(run),
+    hasHsa: accountSources(run).hsa.length > 0,
   }
 }
 

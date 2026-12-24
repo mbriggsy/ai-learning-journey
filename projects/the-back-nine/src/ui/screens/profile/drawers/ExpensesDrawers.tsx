@@ -25,7 +25,8 @@
  * MEDICAL THEY PAY THEMSELVES is one question under the spending (his sit-down's note 18; a card of its own read as a third
  * cost): a part of the one figure, or on top of a budget's lines. A Save with a spending figure and no answer is refused.
  */
-import { savingForOne } from '@intake/applyForOne'
+import { savingForOne, stillForTwo } from '@intake/applyForOne'
+import { runsOn, speaksToOne } from '../forOne'
 import { passedNotes } from '../passedNotes'
 import { useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
@@ -142,12 +143,19 @@ function MedicalQuestion({
           {/* A grounded, below-average anchor (`referenceData.ts`), only while the box is empty. */}
           {form.oop === undefined && !readOnly ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-label text-stone-600">
-                {slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))}
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => onCommit(typical)}>
-                {slots.oopUseTypical(formatMoney(typical), month)}
-              </Button>
+              {speaksToOne(draft) ? (
+                // The typical figure is a couple's, so one person is not offered it.
+                <p className="text-label text-stone-600">{slots.oopHintOne(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))}</p>
+              ) : (
+                <>
+                  <p className="text-label text-stone-600">
+                    {slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))}
+                  </p>
+                  <Button variant="secondary" size="sm" onClick={() => onCommit(typical)}>
+                    {slots.oopUseTypical(formatMoney(typical), month)}
+                  </Button>
+                </>
+              )}
             </div>
           ) : null}
         </DrawerFields>
@@ -217,7 +225,12 @@ export function LivingDrawer({
   // figure the Save is about to replace.
   const medicalNow = stagedMedical(form)
   const staged = useMemo<ScenarioDraft>(() => ({ ...draft, health: { ...draft.health, oopMedicalAnnual: medicalNow } }), [draft, medicalNow])
-  const readout = useMemo(() => budgetReadout(staged, form.lines, validation), [staged, form.lines, validation])
+  // One of the two has passed: the plan the runs read, for who is asked and what is left out, and whether this card's figures
+  // are still the couple's. The figure in use until a Save is then the run's own, one person's share.
+  const one = speaksToOne(draft)
+  const run = runsOn(draft)
+  const forTwo = stillForTwo(draft, 'retirement')
+  const readout = useMemo(() => budgetReadout(forTwo ? { ...staged, annualSpendingReal: run.annualSpendingReal } : staged, form.lines, validation), [forTwo, run, staged, form.lines, validation])
   /** THE ADD'S AND THE COPY'S STABLE IDS (schema version 6): never one the plan or a staged line already holds. */
   const mintFor = (lines: readonly BudgetLineItem[]) => idMinter(new Set([...idsInUse(draft), ...lines.flatMap((it) => (it.id !== undefined ? [it.id] : []))]))
   const setLines = (lines: readonly BudgetLineItem[]) => set('lines', { lines })
@@ -225,8 +238,9 @@ export function LivingDrawer({
   const spendHelpId = useId()
   const now = spendingNowFor(draft, form)
   // The working-years card's own list, offered here on either face (his sit-down's note 30): his card may hold one figure.
+  // Not while they are lines for two and this card is being made one person's.
   const half = startedWorkingCost(draft)
-  const working = !dateRoute
+  const working = !dateRoute || stillForTwo(draft, 'working')
     ? undefined
     : draft.workingYearCost?.kind === 'entered'
       ? draft.workingYearCost.itemized
@@ -281,10 +295,11 @@ export function LivingDrawer({
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       {...(section === 'medical' ? { initialFocus: () => medicalHeading.current } : {})}
-      note={readOnly ? [] : passedNotes(model.getSnapshot().draft, 'retirement')}
+      // With nothing to save, what a Save does goes unsaid.
+      note={passedNotes(draft, 'retirement').slice(0, readOnly ? 1 : undefined)}
       errors={check.elsewhere}
     >
-      {dateRoute ? <p className="text-body text-stone-900">{fromFirst ? copy.livingCoversFirst : copy.livingCoversWorking}</p> : null}
+      {dateRoute ? <p className="text-body text-stone-900">{one ? copy.livingCoversWorkingOne : fromFirst ? copy.livingCoversFirst : copy.livingCoversWorking}</p> : null}
       <ChoiceGroup<LivingApproach>
         legend={copy.profileLivingApproachLegend}
         name="living-approach"
@@ -389,8 +404,8 @@ export function LivingDrawer({
           ) : null}
           {/* Under both boxes and across the drawer, never inside the box's own column (his sit-down's note 15). */}
           <div id={spendHelpId} className="flex flex-col gap-3">
-            <p className="text-label text-stone-600">{copy.spendCount}</p>
-            <LeaveOut draft={draft} face="one" />
+            <p className="text-label text-stone-600">{one ? copy.spendCountOne : copy.spendCount}</p>
+            <LeaveOut draft={run} face="one" />
           </div>
           {medicalQuestion}
         </Fact>
@@ -399,7 +414,7 @@ export function LivingDrawer({
           <section className="flex flex-col gap-4" aria-label={copy.profileLivingBudgetHeading} data-budget-worksheet="">
             <h3 className="text-body font-medium text-stone-900">{copy.profileLivingBudgetHeading}</h3>
             <p className="text-label text-stone-600">{copy.budgetSheetIntro}</p>
-            <LeaveOut draft={draft} face="budget" />
+            <LeaveOut draft={run} face="budget" />
             {form.lines.length === 0 && seed.approach === 'budget' && seedDeparts ? (
               // Every line removed over a budget whose lines repeat or change at their own rate: the Save goes back to one
               // figure, the same as the switch above, so it says the same (the review of gap 4's line half; insight 180).
@@ -435,30 +450,34 @@ export function LivingDrawer({
         </Fact>
       )}
       <SpendStyleSection
-        draft={staged}
+        draft={runsOn(staged)}
         form={form}
         fields={check.fields}
         readOnly={readOnly}
         set={set}
         // This year's share is the SAVED spending's: with a spending edit staged it is held back, and the section prints
-        // its no-figure forms until the Save's answer lands (U11's H1).
-        {...(startRateNow !== undefined && !livingSpendingStaged(seed, form) ? { startRateNow } : {})}
+        // its no-figure forms until the Save's answer lands (U11's H1). So is one worked out on one person's share of the
+        // couple's figures on screen.
+        {...(startRateNow !== undefined && !forTwo && !livingSpendingStaged(seed, form) ? { startRateNow } : {})}
         {...(oneTimeNow !== undefined ? { oneTimeNow } : {})}
       />
-      <Fact stamp="survivorSpendingRatio">
-        <section className="flex flex-col gap-2 border-t border-stone-300 pt-6">
-          <h3 className="text-body font-medium text-stone-900">{copy.profileLivingSurvivorHeading}</h3>
-          <PercentInput
-            label={copy.assumptionSurvivorRatioLabel}
-            description={copy.assumptionSurvivorRatioHelp}
-            value={form.survivor}
-            invalidMessage={copy.profileInvalidPercent}
-            readOnly={readOnly}
-            {...(check.fields.survivor !== undefined ? { error: check.fields.survivor } : {})}
-            onCommit={(survivor) => set('survivor', { survivor })}
-          />
-        </section>
-      </Fact>
+      {/* One person has no share to step down to. The one saved stays: until this card is saved again the run uses it. */}
+      {one ? null : (
+        <Fact stamp="survivorSpendingRatio">
+          <section className="flex flex-col gap-2 border-t border-stone-300 pt-6">
+            <h3 className="text-body font-medium text-stone-900">{copy.profileLivingSurvivorHeading}</h3>
+            <PercentInput
+              label={copy.assumptionSurvivorRatioLabel}
+              description={copy.assumptionSurvivorRatioHelp}
+              value={form.survivor}
+              invalidMessage={copy.profileInvalidPercent}
+              readOnly={readOnly}
+              {...(check.fields.survivor !== undefined ? { error: check.fields.survivor } : {})}
+              onCommit={(survivor) => set('survivor', { survivor })}
+            />
+          </section>
+        </Fact>
+      )}
     </ProfileDrawer>
   )
 }

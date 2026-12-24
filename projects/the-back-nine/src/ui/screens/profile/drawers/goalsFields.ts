@@ -11,6 +11,7 @@ import type { PreMedicareCoverKind } from '@shared/model'
 import { intakeStepIds, writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick, writeOwnCoverFacts, writePreMedicareCover } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
+import { lateIn, runsOn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 
 /** `fields` beside a draft: refusals of its own, shown with the save check's (`saveEdit`). */
@@ -116,7 +117,36 @@ export const healthFormFrom = (d: ScenarioDraft): HealthForm => {
 export const healthPriceReadsLow = (typed: number | undefined, benchmark: number | undefined): boolean =>
   typed !== undefined && benchmark !== undefined && !showsAsZero(typed) && typed < benchmark / 2
 
+/** Save. With one of the two passed the form was asked of the plan for the one left, so its answers are built on that plan and
+ *  then written in their own places: the prices, and the cover of the one left. The late one's cover stays as it was stored, and
+ *  so do the answers about a plan at work that covers someone who stopped. */
 export function buildHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm): Built<HealthField> {
+  const late = lateIn(d)
+  if (late === null) return builtHealth(d, seed, form)
+  const plan = runsOn(d)
+  const built = builtHealth(plan, seed, form)
+  if (!built.ok) return built
+  if (built.draft === plan) return { ok: true, draft: d }
+  const { enrolledPremiumMonthlyToday, slcspMonthlyToday, marketplaceArea, marketplaceQuoteYear, preMedicareCoverByPerson: own } = built.draft.health
+  const { marketplaceQuoteYear: _year, preMedicareCoverByPerson: stored, ...health } = d.health
+  const covers = ([0, 1] as const).map((i) => (i === late ? stored?.[late] : own?.[0]) ?? { kind: 'marketplace' as const })
+  return {
+    ok: true,
+    draft: {
+      ...d,
+      health: {
+        ...health,
+        enrolledPremiumMonthlyToday,
+        slcspMonthlyToday,
+        marketplaceArea,
+        ...(marketplaceQuoteYear !== undefined ? { marketplaceQuoteYear } : {}),
+        ...(covers.every((c) => c.kind === 'marketplace') ? {} : { preMedicareCoverByPerson: covers }),
+      },
+    },
+  }
+}
+
+function builtHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm): Built<HealthField> {
   // healthcare.gov can show a plan at $0 after its discount, and the run reads 0 as no cost for cover at all (his sit-down's
   // note 39). A $0 benchmark may stay: it means no discount, the cautious side.
   if (form.enrolled !== undefined && showsAsZero(form.enrolled)) return { ok: false, fields: { enrolled: copy.errHealthPriceZero } }
@@ -179,7 +209,7 @@ export function buildMedicare(d: ScenarioDraft, seed: MedicareForm, form: Medica
   for (const i of [0, 1] as const) if (form.seed[i] !== seed.seed[i]) next = writeIrmaaSeed(next, i, form.seed[i])
   // The later year alone would save as [null, figure], which the save check refuses: ask for the older, and keep what he typed.
   // Only where the drawer shows the two boxes.
-  if (form.seed[0] === undefined && form.seed[1] !== undefined && intakeStepIds(d).includes('irmaa-seed'))
+  if (form.seed[0] === undefined && form.seed[1] !== undefined && intakeStepIds(runsOn(d)).includes('irmaa-seed'))
     return { ok: true, draft: next, fields: { seed0: slots.errIrmaaSeedOlderBlank(d.startCalendarYear - 2, d.startCalendarYear - 1) } }
   return { ok: true, draft: next }
 }

@@ -13,6 +13,7 @@ import type { RetirementState, Sex, WorkStatus } from '@shared/model'
 import { DrawerFields, Select, TextInput, WholeInput } from '../../../kit'
 import { copy } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, runsOn, speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { stateLabel } from '../profileView'
 import { birthYearMoves, buildPerson, buildState, ownNothing, ownPersonField, personFormFrom, stateFormFrom, type PersonField, type PersonForm, type StateForm } from './familyFields'
@@ -127,7 +128,8 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
             onValueChange={(sex) => set('sex', { sex })}
           />
           </Fact>
-          <p className="text-label text-stone-600">{copy.sexHelp}</p>
+          {/* The lifespans are the living's: with one of them passed, only the one left has one. */}
+          {lateIn(opened) === index ? null : <p className="text-label text-stone-600">{speaksToOne(opened) ? copy.sexHelpOne : copy.sexHelp}</p>}
         </div>
         <Fact stamp="person.workStatus">
         <Select<WorkStatus>
@@ -172,7 +174,8 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
 export function StateDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps) {
   const [seed] = useState<StateForm>(() => stateFormFrom(model.getSnapshot().draft))
   const edit = useDrawerEdit<StateForm, 'state'>(seed, open)
-  const draft = model.getSnapshot().draft
+  // The pay the run counts: with one of them passed, only the one left can work.
+  const draft = runsOn(model.getSnapshot().draft)
   const state = edit.form.state
   const payTaxException =
     state !== undefined && isPricedState(state) && draft.people.some((p) => p.workStatus === 'working') && stateTaxBelongsInW({ ...draft, retirementState: state })

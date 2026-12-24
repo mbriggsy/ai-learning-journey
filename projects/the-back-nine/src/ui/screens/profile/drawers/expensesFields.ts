@@ -12,6 +12,7 @@
  * rest of the edit (`saveEdit`).
  */
 import type { FieldPath } from '@intake/sanity'
+import { stillForTwo } from '@intake/applyForOne'
 import { budgetApplyFor } from '@intake/budgetForm'
 import { annualOf, shownIn } from '@intake/entryPeriod'
 import { isDateRoute } from '@intake/intakeMap'
@@ -184,10 +185,11 @@ export function livingFormFrom(d: ScenarioDraft): LivingForm {
 /** What the working-years card says they spend now, for this drawer's "Use the same amount" (his sit-down's note 20), or
  *  null where nothing can be offered: only an answer in two parts says it apart from the premiums, and only while it still
  *  stands. In the unit it was typed in, or this drawer's own once the medical or the hold figure is typed here: those share
- *  the unit, so the offer must never change what their digits mean. */
+ *  the unit, so the offer must never change what their digits mean. Nothing while that card still holds what two people
+ *  spent and one of them has passed. */
 export function spendingNowFor(d: ScenarioDraft, form: Pick<LivingForm, 'oop' | 'hold' | 'period'>): { readonly entered: number; readonly period: SpendEntryPeriod } | null {
   const w = d.workingYearCost
-  if (!isDateRoute(d) || w?.kind !== 'entered' || w.premiumsReal === undefined || isWorkingYearCostStale(d)) return null
+  if (!isDateRoute(d) || w?.kind !== 'entered' || w.premiumsReal === undefined || isWorkingYearCostStale(d) || stillForTwo(d, 'working')) return null
   const period = form.oop === undefined && form.hold === undefined ? w.entryPeriod : shownPeriod(form.period)
   return { entered: shownIn(workingYearSpendingPart(w), period), period }
 }

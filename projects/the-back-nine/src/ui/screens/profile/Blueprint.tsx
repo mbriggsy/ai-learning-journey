@@ -13,6 +13,8 @@
  *   working household's stop and its budget lines wait in "After work stops" until the answer names the year.
  * - Income, Savings, Expenses: swim lanes (rows Income, Savings, Expenses, labelled up the left side at his window;
  *   columns the two people); the household's spending is one row under both, said in words.
+ * - One of the two has passed: one person over one column, a line straight down to it, and each swim lane's tiles two across,
+ *   centred under the one person (a lone tile never sits to one side).
  *
  * Every tile: a 4 px coloured edge, a pale tint of the colour, its CATEGORY word in small caps above its name (the colour
  * is never the only signal), its value; one button that opens the same drawer as its Profile card. While a drawer is
@@ -137,7 +139,11 @@ function PersonHead({ person, className }: { readonly person: BlueprintPerson; r
 
 type TileHandlers = Omit<TileProps, 'tile' | 'edge'>
 
+/** A lane's tiles for one person at his window: two across, a lone one centred. */
+const LANE_FOR_ONE = 'laptop:flex-row laptop:flex-wrap laptop:justify-center laptop:gap-x-10 laptop:[&>li]:w-[calc(50%-1.25rem)]'
+
 function NetWorthBody({ body, ...h }: { readonly body: Extract<BlueprintView['body'], { kind: 'net-worth' }> } & TileHandlers) {
+  const one = body.columns.length === 1
   return (
     <div className="flex flex-col" data-bp-networth="">
       {/* His window: the two people side by side, a line out and down to each one's column (decoration: each column
@@ -148,16 +154,25 @@ function NetWorthBody({ body, ...h }: { readonly body: Extract<BlueprintView['bo
             <PersonHead key={i} person={c.person} />
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-2">
-          <span className="ml-[50%] h-10 rounded-tl-card border-t-2 border-l-2 border-plum" />
-          <span className="mr-[50%] h-10 rounded-tr-card border-t-2 border-r-2 border-plum" />
-        </div>
-        <div className="grid grid-cols-2">
-          <ArrowDown size={20} strokeWidth={2} className="-mt-2 justify-self-center text-plum" />
-          <ArrowDown size={20} strokeWidth={2} className="-mt-2 justify-self-center text-plum" />
-        </div>
+        {one ? (
+          <div className="mt-4 flex flex-col items-center">
+            <span className="h-10 border-l-2 border-plum" />
+            <ArrowDown size={20} strokeWidth={2} className="-mt-2 text-plum" />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-2">
+              <span className="ml-[50%] h-10 rounded-tl-card border-t-2 border-l-2 border-plum" />
+              <span className="mr-[50%] h-10 rounded-tr-card border-t-2 border-r-2 border-plum" />
+            </div>
+            <div className="grid grid-cols-2">
+              <ArrowDown size={20} strokeWidth={2} className="-mt-2 justify-self-center text-plum" />
+              <ArrowDown size={20} strokeWidth={2} className="-mt-2 justify-self-center text-plum" />
+            </div>
+          </>
+        )}
       </div>
-      <div className="mt-2 grid grid-cols-1 gap-8 laptop:grid-cols-2 laptop:gap-0">
+      <div className={cn('mt-2 grid grid-cols-1 gap-8', one ? 'laptop:mx-auto laptop:w-1/2' : 'laptop:grid-cols-2 laptop:gap-0')}>
         {body.columns.map((c, i) => (
           <section key={i} className="flex min-w-0 flex-col gap-3 laptop:px-10" data-bp-column={i}>
             <h3 className="laptop:sr-only">
@@ -242,10 +257,12 @@ function GoalsBody({ body, ...h }: { readonly body: Extract<BlueprintView['body'
 }
 
 function IseBody({ body, ...h }: { readonly body: Extract<BlueprintView['body'], { kind: 'ise' }> } & TileHandlers) {
+  const one = body.people.length === 1
+  const columns = one ? 'laptop:grid-cols-[4rem_minmax(0,1fr)]' : 'laptop:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)]'
   return (
     <div className="flex flex-col" data-bp-ise="">
       {/* His window: the people over their columns (decoration: each cell names its person for a reader). */}
-      <div aria-hidden="true" className="hidden laptop:grid laptop:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] laptop:pb-4">
+      <div aria-hidden="true" className={cn('hidden laptop:grid laptop:pb-4', columns)}>
         <span />
         {body.people.map((p, i) => (
           <PersonHead key={i} person={p} />
@@ -254,7 +271,7 @@ function IseBody({ body, ...h }: { readonly body: Extract<BlueprintView['body'],
       {body.lanes.map((lane) => (
         <section
           key={lane.id}
-          className="flex flex-col gap-4 border-t border-dashed border-stone-400 py-6 laptop:grid laptop:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] laptop:gap-x-10"
+          className={cn('flex flex-col gap-4 border-t border-dashed border-stone-400 py-6 laptop:grid laptop:gap-x-10', columns)}
           data-bp-lane={lane.id}
         >
           <h3
@@ -270,8 +287,8 @@ function IseBody({ body, ...h }: { readonly body: Extract<BlueprintView['body'],
           {lane.cells !== null
             ? lane.cells.map((cell, i) => (
                 <div key={i} className="flex min-w-0 flex-col gap-3" data-bp-cell={i}>
-                  <h4 className="text-body font-semibold text-stone-900 laptop:sr-only">{body.people[i]?.name}</h4>
-                  {cell.tiles.length > 0 ? <Tiles tiles={cell.tiles} {...h} /> : null}
+                  {one ? null : <h4 className="text-body font-semibold text-stone-900 laptop:sr-only">{body.people[i]?.name}</h4>}
+                  {cell.tiles.length > 0 ? <Tiles tiles={cell.tiles} {...(one ? { className: LANE_FOR_ONE } : {})} {...h} /> : null}
                   {cell.empty !== null ? (
                     <p className="text-body text-stone-600 laptop:text-center" data-bp-empty="">
                       {cell.empty}

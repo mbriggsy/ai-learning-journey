@@ -32,10 +32,14 @@
  *   (from 65, or from the stop if later), never as an enrollment asserted from an age;
  * - every timeline year prints both people's ages beside it, on the engine's own clock (age = current age + years from
  *   the plan's first year), so a distance is never read without its calendar year (insight 134).
+ * - ONE OF THE TWO HAS PASSED (`draft.passed`): one column, "You", holding what the plan for one counts (`planForOne`). The
+ *   late one's accounts and income keep their names in it and open their own stored records; what went to someone else says
+ *   so and is in no total. No stop, claim, age or Medicare of theirs: their Social Security record is a tile only where the
+ *   run pays a survivor benefit on it.
  *
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu; its drawers open with no Save (the drawers read it).
  */
-import type { BudgetLineItem, DateTrackOutcome, LoanRecord } from '@shared/model'
+import type { BudgetLineItem, DateTrackOutcome, LoanRecord, PersonInputs, SimulationParams } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -48,6 +52,9 @@ import { loanSchedule } from '@intake/loanSchedule'
 import { purchaseYears } from '@intake/purchases'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
+import { stillForTwo } from '@intake/applyForOne'
+import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
+import { personOffsetsFor } from '@engine/simulate'
 import { copy, slots, type StopTimes } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
@@ -57,6 +64,7 @@ import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
 import { draftStopTimes, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { loanEndWords, loanOwedNow, monthYearWords, wallMonth } from './drawers/loanFields'
+import { lateIn, livingIn, placeOf, runsOn, speaksToOne, spoken } from './forOne'
 import {
   accountCardName,
   expensesView,
@@ -126,7 +134,8 @@ export interface TimelineGroup {
   readonly key: string
   /** The year ("2031") or the years-after-the-stop words. */
   readonly label: string
-  /** Both people's ages that year ("Alex 63 · Sam 65"); null in the after-the-stop groups (no calendar year). */
+  /** Both people's ages that year ("Alex 63 · Sam 65"), or the one left's ("Age 63"); null in the after-the-stop groups (no
+   *  calendar year). */
   readonly ages: string | null
   readonly tiles: readonly BlueprintTile[]
 }
@@ -134,7 +143,8 @@ export interface TimelineGroup {
 export interface IseLane {
   readonly id: 'income' | 'savings' | 'expenses'
   readonly label: string
-  /** One cell per person; null for the household's own row (`shared`). */
+  /** One cell per person; null for the household's own row (`shared`). For one person every tile of the lane is in the one
+   *  cell, and there is no such row. */
   readonly cells: readonly { readonly tiles: readonly BlueprintTile[]; readonly empty: string | null }[] | null
   readonly shared?: { readonly label: string; readonly tiles: readonly BlueprintTile[] }
 }
@@ -203,7 +213,6 @@ export interface BlueprintInput {
 
 // ── Shared ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const BOTH = [0, 1] as const
 const dollars = (v: number): string => slots.workbenchFactDollars(formatMoney(Math.round(v)))
 const person = (d: ScenarioDraft, i: number) => tablePerson(d, i, 0, 0)
 
@@ -250,6 +259,50 @@ function ownerOf(d: ScenarioDraft, target: DrawerTarget): number | null {
   }
 }
 
+/** The year the survivor benefit starts on the record of the one who passed, by the run's own rules (`lateSpouse.ts`): null with
+ *  a fact of either record still owed, or where one's own benefit is never the smaller. A passing in the plan's first year pays
+ *  from the next one. */
+function survivorStartYear(d: ScenarioDraft): number | null {
+  const run = runsOn(d)
+  const late = run.forOne?.record
+  const { currentAge, birthYear, birthMonth, pia, socialSecurityClaimAge } = run.people[0]
+  if (late === undefined || currentAge === undefined || birthYear === undefined || pia === undefined || socialSecurityClaimAge === undefined) return null
+  const start = d.startCalendarYear
+  // A benefit reads no sex, stop or pay, so each stands blank here.
+  const people: readonly PersonInputs[] = [{ sex: 'female', currentAge, birthYear, ...(birthMonth !== undefined ? { birthMonth } : {}), retirementAge: currentAge, earnedIncomeReal: 0, pia, socialSecurityClaimAge }]
+  const years = 120 - currentAge
+  // Of a run, `withLateSpouse` reads the record and the first calendar year alone.
+  const params = { people, lateSpouse: late, overlay: { startCalendarYear: start } } as unknown as SimulationParams
+  const pair = withLateSpouse(params, { people, offsets: personOffsetsFor(people).offsets, deathOffsets: [years] })
+  for (let t = 0; t < years; t++) {
+    const y = lateSpouseYear(t, pair).survivorYear
+    if (y === undefined || !y.survivorEligible || !(y.survivorStream > y.ownStream)) continue
+    if (t > 0) return start + t
+    // Paid from the plan's first year: it started then or before.
+    const yearAt = (age: number): number => start + age - currentAge
+    return Math.min(start, late.survivorStartAge === undefined ? Math.max(late.passedYear + 1, yearAt(60)) : yearAt(late.survivorStartAge))
+  }
+  return null
+}
+
+/** The late one's Social Security record as a tile, at the year above. */
+function survivorTile(d: ScenarioDraft, legend: LegendItem): { readonly tile: BlueprintTile; readonly year: number } | null {
+  const late = lateIn(d)
+  if (late === null) return null
+  const year = survivorStartYear(d)
+  if (year === null) return null
+  const tile: BlueprintTile = {
+    id: `ss-${late}`,
+    legend: legend.id,
+    category: legend.label,
+    tone: legend.tone,
+    name: slots.profileSocialSecurityOf(person(d, late).possessive),
+    value: slots.bpSurvivorStart(year, year < d.startCalendarYear),
+    target: { kind: 'social-security', index: late },
+  }
+  return { tile, year }
+}
+
 // ── Net Worth ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** B9's four tax treatments and the inherited IRA's own, in the Investment pages' colours (pre-tax orange, Roth green,
@@ -287,14 +340,16 @@ function loanTile(l: LoanRecord): BlueprintTile {
 
 function netWorthBody(d: ScenarioDraft): BlueprintBody {
   const loans = d.loans ?? []
-  const shared = loans.filter((l) => l.owner === 'both').map(loanTile)
+  const one = speaksToOne(d)
+  const late = lateIn(d)
+  const shared = one ? [] : loans.filter((l) => l.owner === 'both').map(loanTile)
   return {
     kind: 'net-worth',
     ...(shared.length > 0 ? { shared: { label: copy.blueprintBothOfYou, tiles: shared } } : {}),
-    columns: BOTH.map((i) => {
+    columns: livingIn(d).map((i) => {
       const tiles: BlueprintTile[] = []
       d.enteredAccounts.forEach((a, index) => {
-        if (a.ownerIndex !== i) return
+        if (!one && a.ownerIndex !== i) return
         const legend = TREATMENT_LEGEND[treatmentIdOf(a.kind)]
         tiles.push({
           id: `account-${index}`,
@@ -303,13 +358,14 @@ function netWorthBody(d: ScenarioDraft): BlueprintBody {
           tone: legend.tone,
           name: accountCardName(d, a),
           value: a.valueToday === undefined ? copy.profileNotAnswered : dollars(a.valueToday),
+          ...(late !== null && placeOf(d, 'accountFrom', index) < 0 ? { note: slots.leftElsewhere(person(d, late).mid) } : {}),
           // The Net Worth page's own target: the account's drawer on what it holds.
           target: { kind: 'account', index, facet: 'holdings' },
         })
       })
       // The column's empty words count its accounts alone: a loan below them is not an account in this person's name.
       const accounts = tiles.length
-      for (const l of loans) if (l.owner === (i === 0 ? 'first' : 'second')) tiles.push(loanTile(l))
+      for (const l of loans) if (one || l.owner === (i === 0 ? 'first' : 'second')) tiles.push(loanTile(l))
       return { person: personOf(d, i), tiles, empty: accounts === 0 ? slots.bpNoAccounts(person(d, i).possessive) : null }
     }),
   }
@@ -428,6 +484,8 @@ function lineTile(line: BudgetLineItem, index: number, stop: StopAnchor, buildYe
 function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; lines: string[] } {
   const start = d.startCalendarYear
   const placed: Placed[] = []
+  const living = livingIn(d)
+  const run = runsOn(d)
   // One of two workers who keeps on past the first stop: their tile sits at the last one, and the date's on the other's.
   const later = laterStopFor(d)
   // A budget's years count from the last stop, or from the first where Retirement expenses start there.
@@ -438,7 +496,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     const now = d.people[i]?.currentAge
     return now === undefined || age === undefined ? null : start + (age - now)
   }
-  for (const i of BOTH) {
+  for (const i of living) {
     const p = d.people[i]!
     const who = person(d, i)
     // Each person's stop: a retired person's entered age; a working person's is the answer's date.
@@ -453,7 +511,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         )
       } else if (stop.kind === 'calendar') {
         // Everyone else still working stops in the one year, so the price stands once, on the first of them.
-        const first = d.people.findIndex((q, j) => q.workStatus === 'working' && j !== later?.personIndex) === i
+        const first = living.find((j) => d.people[j]!.workStatus === 'working' && j !== later?.personIndex) === i
         placed.push({
           tile: {
             ...stopBase,
@@ -514,14 +572,19 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
       rank: 2,
     })
   }
+  const survivor = survivorTile(d, goalsLegend('social-security'))
+  if (survivor !== null) placed.push({ tile: survivor.tile, at: { kind: 'year', year: survivor.year }, rank: 1 })
   const lines: string[] = []
-  if (budgetGoverns(d.budget) && d.budget !== undefined) d.budget.forEach((line, k) => placed.push(lineTile(line, k, budgetStop, start)))
+  // The lines the run reads: with one of them passed, each at one person's share until its card is saved again.
+  if (budgetGoverns(run.budget) && run.budget !== undefined) run.budget.forEach((line, k) => placed.push(lineTile(line, k, budgetStop, start)))
   else lines.push(copy.blueprintSpendingOneFigure)
   // Each inheritance or gift and each home sale at its own calendar year (KTD1: never a year counted from the work stop),
   // on both routes; its own kind's word and its own drawer (gap 5's U11). A sale's value is the money it keeps, or, closed
   // by the save (R17), that it closed and its tax still counts: never "$0".
   const oneTime = goalsLegend('one-time')
-  ;(d.oneTimeInflows ?? []).forEach((item, k) =>
+  ;(d.oneTimeInflows ?? []).forEach((item, k) => {
+    // One that went to someone else never comes: its card and its Income tile say so.
+    if (placeOf(d, 'oneTimeFrom', k) < 0) return
     placed.push({
       tile: {
         id: `one-time-${k}`,
@@ -535,8 +598,8 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
       },
       at: { kind: 'year', year: item.year },
       rank: 4,
-    }),
-  )
+    })
+  })
 
   // Each loan's last payment at its own calendar year (gap 4's U13): the walk's last-charge year, an early payoff's
   // included, in Net Worth's own words. A payment that never ends (refused by the drawer) has no year to sit at, and is
@@ -576,9 +639,10 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
 
   const byRank = (a: Placed, b: Placed) => a.rank - b.rank
   const agesIn = (year: number): string | null => {
-    const parts = BOTH.flatMap((i) => {
+    const parts = living.flatMap((i) => {
       const now = d.people[i]?.currentAge
-      return now === undefined ? [] : [slots.bpAgeOf(person(d, i).label, now + (year - start))]
+      if (now === undefined) return []
+      return [living.length === 1 ? slots.bpAge(now + (year - start)) : slots.bpAgeOf(person(d, i).label, now + (year - start))]
     })
     return parts.length === 0 ? null : slots.bpAges(parts)
   }
@@ -620,9 +684,12 @@ const ISE_LEGEND: readonly LegendItem[] = [
 const iseLegend = (id: IseLane['id']): LegendItem => ISE_LEGEND.find((l) => l.id === id)!
 
 function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | undefined): BlueprintBody {
+  const living = livingIn(d)
+  const one = speaksToOne(d)
+  const late = lateIn(d)
   const perPerson = (cards: readonly CardView[], legend: LegendItem, empty: (i: number) => string | null) =>
-    BOTH.map((i) => {
-      const tiles = cards.filter((c) => ownerOf(d, c.target) === i).map((c) => tileOf(c, legend))
+    living.map((i) => {
+      const tiles = cards.filter((c) => one || ownerOf(d, c.target) === i).map((c) => tileOf(c, legend))
       return { tiles, empty: tiles.length === 0 ? empty(i) : null }
     })
   // Where left over income goes, and Tax deductions, are tiles only once answered: they owe nothing, and blank would add a row
@@ -635,7 +702,13 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   })
   // The household's own income (a both-people inheritance or gift): a "Both of you" row under the two cells, the Expenses
   // lane's shape (gap 5's U4). Absent while there is none.
-  const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, c.id === 'tax-deductions' ? { ...iseLegend('income'), label: copy.taxDeductionsKind } : iseLegend('income')))
+  const incomeTile = (c: CardView): BlueprintTile => tileOf(c, c.id === 'tax-deductions' ? { ...iseLegend('income'), label: copy.taxDeductionsKind } : iseLegend('income'))
+  const sharedIncome = one ? [] : income.filter((c) => ownerOf(d, c.target) === null).map(incomeTile)
+  // One person's own cell holds the household's too, and the late one's record as what it still pays.
+  const oneIncome = (): readonly BlueprintTile[] => {
+    const survivor = survivorTile(d, iseLegend('income'))
+    return income.flatMap((c) => (late === null || c.id !== `ss-${late}` ? [incomeTile(c)] : survivor === null ? [] : [survivor.tile]))
+  }
   // A tile prints its card's first row alone, today's deposit, so each later change stands under it.
   const savings = savingsView(d, readOnly).cards.map((c) => {
     const account = c.target.kind === 'account' ? d.enteredAccounts[c.target.index] : undefined
@@ -645,12 +718,12 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   const expenses = expensesView(d).cards
   return {
     kind: 'ise',
-    people: BOTH.map((i) => personOf(d, i)),
+    people: living.map((i) => personOf(d, i)),
     lanes: [
       {
         id: 'income',
         label: iseLegend('income').label,
-        cells: perPerson(income, iseLegend('income'), () => null),
+        cells: one ? [{ tiles: oneIncome(), empty: null }] : perPerson(income, iseLegend('income'), () => null),
         ...(sharedIncome.length > 0 ? { shared: { label: copy.blueprintBothOfYou, tiles: sharedIncome } } : {}),
       },
       {
@@ -669,8 +742,9 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
       {
         id: 'expenses',
         label: iseLegend('expenses').label,
-        cells: null,
-        shared: { label: copy.blueprintBothOfYou, tiles: expenses.map((c) => tileOf(c, iseLegend('expenses'))) },
+        ...(one
+          ? { cells: perPerson(expenses, iseLegend('expenses'), () => null) }
+          : { cells: null, shared: { label: copy.blueprintBothOfYou, tiles: expenses.map((c) => tileOf(c, iseLegend('expenses'))) } }),
       },
     ],
   }
@@ -737,11 +811,13 @@ function hide(body: BlueprintBody, hidden: ReadonlySet<string>): BlueprintBody {
 }
 
 export function blueprintView(input: BlueprintInput): BlueprintView {
-  const { draft: d, tab, readOnly, agedBalancesYear, answer, refiguring, anchor } = input
+  const { tab, readOnly, agedBalancesYear, answer, refiguring, anchor } = input
+  // With one of them passed, the one left is "you" on this page. No Save reads it: a tile hands its drawer an index alone.
+  const d = spoken(input.draft)
   const hidden = input.hidden ?? new Set<string>()
   // Goals names one-time money only on a plan that holds some (an entry with no tile would be a category of nothing), and
   // by the kinds it holds (gap 5's U11): an inheritance or gift, a home sale, or both.
-  const mix = oneTimeMixOf((d.oneTimeInflows ?? []).map((item) => item.kind))
+  const mix = oneTimeMixOf((d.oneTimeInflows ?? []).filter((_, k) => placeOf(d, 'oneTimeFrom', k) >= 0).map((item) => item.kind))
   const oneTimeLabel = mix === 'sale' ? copy.homeSaleKind : mix === 'both' ? copy.blueprintCatOneTimeBoth : copy.oneTimeKind
   // Loans are named on Net Worth and Goals only on a plan that holds one (gap 4's U13).
   const hasLoans = (d.loans ?? []).length > 0
@@ -774,6 +850,8 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
     body = goals.body
     lines = goals.lines
     if (dateRoute && answerShown && stop.ruled !== true && input.ruleClause != null) notes = [input.ruleClause]
+    // The tiles hold one person's share of each line, and the card still holds the couple's.
+    if (budgetGoverns(d.budget) && stillForTwo(d, 'retirement') && !hidden.has('spending')) notes.push(copy.blueprintLinesForOne)
   } else {
     headline = copy.blueprintTabIse
     body = iseBody(d, readOnly, input.balancesYear)

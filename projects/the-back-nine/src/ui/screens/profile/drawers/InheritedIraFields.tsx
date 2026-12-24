@@ -20,7 +20,8 @@ import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { FactStamp } from '../../../workbench/factRegistry'
-import { otherMemberLabel } from './accountFields'
+import { lateIn } from '../forOne'
+import { asksLeftTo, otherMemberLabel, otherMemberMid } from './accountFields'
 import { Fact } from './Fact'
 
 const YES_NO = [
@@ -62,6 +63,8 @@ export function InheritedIraFields({
 }) {
   const heir = tablePerson(draft, heirIndex, 0, 0)
   const other = otherMemberLabel(draft, heirIndex)
+  // The heir has passed: who got it is known now, and says whether B9 counts it.
+  const late = heirIndex === lateIn(draft)
   const w = walk.words
   const keyOf = (id: InheritedQuestionId): string => walk.asked.find((q) => q.id === id)?.key ?? ''
   const err = (id: InheritedQuestionId) => {
@@ -256,12 +259,13 @@ export function InheritedIraFields({
       stamped(
         'inherited.leftTo',
         <ChoiceGroup<InheritedLeftTo | 'split'>
-          legend={slots.inheritedLeftToLegend(heir.mid, heir.you)}
+          legend={late ? slots.inheritedLeftToLegendOne(heir.mid) : slots.inheritedLeftToLegend(heir.mid, heir.you)}
+          {...(late && choiceValue('leftTo') === 'someone-else' ? { description: slots.leftElsewhere(heir.mid) } : {})}
           name="inherited-leftTo"
           items={[
             { value: 'other-member', label: other },
             { value: 'someone-else', label: copy.inheritedSomeoneElse },
-            { value: 'split', label: slots.inheritedSplitLabel(other) },
+            { value: 'split', label: slots.inheritedSplitLabel(otherMemberMid(draft, heirIndex)) },
           ]}
           value={choiceValue('leftTo')}
           vertical
@@ -310,7 +314,7 @@ export function InheritedIraFields({
           {slots.inheritedNeedsHeirBirthYear(heir.possessive)}
         </p>
       ) : null}
-      {walk.asked.map((q) => (
+      {walk.asked.filter((q) => q.id !== 'leftTo' || asksLeftTo(draft, heirIndex)).map((q) => (
         <Fragment key={q.id}>{q.id === 'ownerBirthYear' ? dates : q.id === 'ownerDeathYear' ? null : QUESTION[q.id]()}</Fragment>
       ))}
       {walk.refusal !== null && isNew ? (

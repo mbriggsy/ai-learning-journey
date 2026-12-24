@@ -5,6 +5,7 @@
  */
 import { PASSED_CARDS, type CoupleFiguresV49, type PassedCard, type SetWithdrawal, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { countedLoss } from './lossCarryover'
 import { planForOne } from './planForOne'
 import { applyBundle, type AppliedBundle } from './whatIf'
 
@@ -97,7 +98,8 @@ export function cardOpenedForOne(d: ScenarioDraft, card: PassedCard): ScenarioDr
   if (!stillForTwo(d, card) || card === 'retirement' || card === 'working') return d
   const plan = planForOne(d)
   if (card === 'deductions') {
-    return { ...d, ...(plan.lossCarryover !== undefined ? { lossCarryover: plan.lossCarryover } : {}), ...(plan.taxDeductions !== undefined ? { taxDeductions: plan.taxDeductions } : {}) }
+    // A loss for another year counts for nobody, so nothing halves it: it stays as typed.
+    return { ...d, ...(plan.lossCarryover !== undefined && countedLoss(d) !== undefined ? { lossCarryover: plan.lossCarryover } : {}), ...(plan.taxDeductions !== undefined ? { taxDeductions: plan.taxDeductions } : {}) }
   }
   const left = plan.forOne!.leftIndex
   const { enrolledPremiumMonthlyToday, slcspMonthlyToday, preMedicareCoverByPerson, ...rest } = d.health

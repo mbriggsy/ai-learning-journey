@@ -25,11 +25,12 @@ import { workingYearCostFigure } from '@intake/workingYearQuote'
 import { canonicalIdentityToken, type LoanOwner, type LoanRecord } from '@shared/model'
 import { INTEREST_RATE_MAX, INTEREST_RATE_MIN, interestRateInRange } from '@shared/spendingBounds'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { livingIn, runsOn, speaksToOne } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 
-export type LoanField = 'name' | 'owner' | 'balance' | 'interestRate' | 'monthlyPayment' | 'payoffYear' | 'start' | 'startYear'
+export type LoanField= 'name' | 'owner' | 'balance' | 'interestRate' | 'monthlyPayment' | 'payoffYear' | 'start' | 'startYear'
 
 /** The drawer's buffered fields, each blank until typed (never a default: a loan's figures come off its statement). */
 export interface LoanForm {
@@ -61,9 +62,9 @@ export function wallMonth(at: Date = new Date()): LoanMonth {
   return { year: at.getFullYear(), month: at.getMonth() + 1 }
 }
 
-/** Whose a loan is, in the household's words ("Alex", "Sam", "Both of you"). */
+/** Whose a loan is, in the household's words ("Alex", "Sam", "Both of you"; one person's, "You"). */
 export function loanOwnerWords(d: ScenarioDraft, owner: LoanOwner): string {
-  if (owner === 'both') return copy.blueprintBothOfYou
+  if (owner === 'both') return speaksToOne(d) ? copy.personYou : copy.blueprintBothOfYou
   return tablePerson(d, owner === 'first' ? 0 : 1, 0, 0).label
 }
 
@@ -186,8 +187,10 @@ export function buildLoan(
   if (stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
   const fields: FieldErrors<LoanField> = {}
   const name = form.name?.trim() ?? ''
+  // On a plan for one, whose it is isn't asked: a new loan is theirs, by where they stand in the plan.
+  const owner = form.owner ?? (speaksToOne(d) ? (livingIn(d)[0] === 0 ? 'first' : 'second') : undefined)
   if (name === '') fields.name = copy.errLoanName
-  if (form.owner === undefined) fields.owner = copy.errLoanOwner
+  if (owner === undefined) fields.owner = copy.errLoanOwner
   if (!positive(form.balance)) fields.balance = form.later === true ? copy.trayLoanBorrowNeeded : copy.errLoanBalance
   if (!rateOk(form.interestRate)) fields.interestRate = slots.errLoanRate(percentWords(INTEREST_RATE_MIN.value), percentWords(INTEREST_RATE_MAX.value))
   if (!positive(form.monthlyPayment)) fields.monthlyPayment = copy.errLoanPayment
@@ -205,11 +208,11 @@ export function buildLoan(
     const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now)
     if (form.payoffYear < floor) fields.payoffYear = form.later === true && read.year > now.year ? slots.errLoanPayoffBeforeStart(floor) : slots.errLoanPayoffPast(floor)
   }
-  if (Object.keys(fields).length > 0 || read === null || form.owner === undefined) return { ok: false, fields }
+  if (Object.keys(fields).length > 0 || read === null || owner === undefined) return { ok: false, fields }
   const loan: LoanRecord = {
     id,
     name,
-    owner: form.owner,
+    owner,
     balance: form.balance!,
     balanceYear: read.year,
     balanceMonth: read.month,
@@ -292,7 +295,8 @@ export function loanReadBacks(candidate: LoanRecord | null, stored: LoanRecord |
  * a figure typed before the loan was entered never goes stale on its own. No sum is changed for them.
  */
 export function loanLeaveOutWords(d: ScenarioDraft, payment: number | undefined): readonly string[] {
-  const working = d.people.some((p) => p.workStatus === 'working')
+  // The run's people: with one of them passed, their job's expense card is gone.
+  const working = runsOn(d).people.some((p) => p.workStatus === 'working')
   const out: string[] = [working ? copy.loanLeaveOutWorking : copy.loanLeaveOutRetired]
   const w = d.workingYearCost === undefined ? 0 : workingYearCostFigure(d.workingYearCost)
   if (working && w > 0 && positive(payment)) {

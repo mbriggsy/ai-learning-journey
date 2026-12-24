@@ -44,6 +44,7 @@ import { accountName } from '../../investment/investmentView'
 import { tablePerson } from '../../../workbench/tableRun'
 import { incomeTypeLabel } from '@intake/otherIncome'
 import { recomputeAfterEdit } from '../../../recompute'
+import { spoken } from '../forOne'
 import { copy, slots } from '../../../copy'
 
 /** A refusal's words for each field of a drawer, by the drawer's own field names. */
@@ -90,7 +91,8 @@ export type TouchedAdjust = (touched: Set<FieldPath>) => void
 const violationKey = (v: SanityViolation): string => `${v.rule}|${v.field}`
 
 /** Where a field lives, in the household's words ("Alex’s 401(k)", "Sam", "Sam’s pension"). */
-export function placeOf(d: ScenarioDraft, field: FieldPath): string {
+export function placeOf(typed: ScenarioDraft, field: FieldPath): string {
+  const d = spoken(typed)
   const [head, at] = field.split('.')
   const i = Number(at)
   if (head === 'people' && Number.isInteger(i)) return tablePerson(d, i, 0, 0).label

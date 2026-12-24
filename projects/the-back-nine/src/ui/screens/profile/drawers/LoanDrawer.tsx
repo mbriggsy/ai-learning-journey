@@ -15,6 +15,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { copy, slots } from '../../../copy'
+import { lateIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import {
   buildLoan,
@@ -41,7 +42,7 @@ import { useDrawerEdit } from './useDrawerBuffer'
 const NO_RULE_FIELD = () => null
 
 export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly at: { readonly id: string } | 'new' }) {
-  const [opened] = useState(() => model.getSnapshot().draft)
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
   const stored = at === 'new' ? undefined : storedLoan(opened, at.id)
   // A new loan's id, minted once per open (never one the plan holds or a kept what-if names).
   const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
@@ -50,7 +51,8 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
   const [seed] = useState<LoanForm>(() => loanFormFrom(stored))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
   const { form, check } = edit
-  const couple = opened.people.length > 1
+  const late = lateIn(opened)
+  const wasLates = late !== null && stored?.owner === (late === 0 ? 'first' : 'second')
   const readIn = loanBalanceReadIn(stored, form, now)
   const candidate = loanCandidate(form, stored, id, now, opened.startCalendarYear)
   const readBacks = loanReadBacks(candidate, stored, now)
@@ -85,7 +87,7 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
       isDirty={edit.isDirty}
       {...(held !== null && held === statementCheck ? { note: [copy.loanSaveCheckPrompt, held] } : {})}
       onSave={() => {
-        const build = (d: typeof opened) => buildLoan(d, storedLoan(d, id), id, seed, { ...edit.read(), ...(couple ? {} : { owner: 'first' as const }) }, now)
+        const build = (d: typeof opened) => buildLoan(d, storedLoan(d, id), id, seed, edit.read(), now)
         const before = model.getSnapshot().draft
         const pre = build(before)
         const saving = pre.ok ? storedLoan(pre.draft, id) : undefined
@@ -117,7 +119,7 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
-      <LoanBoxes edit={edit} opened={opened} readOnly={readOnly} asksWhen={stored === undefined} balanceHelp={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)} />
+      <LoanBoxes edit={edit} opened={opened} readOnly={readOnly} asksWhen={stored === undefined} wasLates={wasLates} balanceHelp={readIn === null ? copy.loanBalanceHelp : slots.loanBalanceReadIn(readIn)} />
       {form.later === true ? <p className="text-body text-stone-900">{copy.trayLoanSpent}</p> : null}
       {readBacks.map((line) => (
         <p key={line} className="text-body text-stone-900 tabular-nums" data-loan-readback="">

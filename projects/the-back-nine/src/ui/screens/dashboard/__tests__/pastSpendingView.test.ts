@@ -325,3 +325,19 @@ describe('Past Spending — the months', () => {
     expect(viewOf(bare)).toMatchObject({ lead: 'Enter what a month cost, one line at a time.', table: null, more: true })
   })
 })
+
+describe('Past Spending — once one of the two has passed', () => {
+  const marked = (personIndex: 0 | 1, savedSince?: object): ScenarioDraft => ({ ...COUPLE, passed: { personIndex, year: 2026, started: false, ...(savedSince !== undefined ? { savedSince } : {}) } })
+  it('compares with the figures on the card, the couple’s until it is saved again, and says whose they are', () => {
+    for (const late of [0, 1] as const) {
+      const v = viewOf(marked(late))
+      // $20,240 spent against the card's $19,200, never against one person's share of it.
+      expect(rows(v)).toEqual(rows(viewOf(COUPLE)))
+      expect(v.answer).toContain(slots.pastSpendAgainst('more', '$1,040', '$19,200', true))
+      expect(v.answer).toContain(copy.pastSpendCardForTwo)
+      expect(v.answer).toContain(slots.pastSpendMonthsForTwo(2026, late === 0 ? COUPLE.people[0]!.name! : COUPLE.people[1]!.name!))
+      expect(viewOf(marked(late, { retirement: {} })).answer).not.toContain(copy.pastSpendCardForTwo)
+    }
+    expect(viewOf(COUPLE).answer).not.toContain(copy.pastSpendCardForTwo)
+  })
+})

@@ -7,8 +7,9 @@ import { useState } from 'react'
 import { ChoiceGroup, DrawerFields, MoneyInput, Select, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { buildLife, lifeFormFrom, lifePicks, lifePolicyNotes, type LifeField, type LifeForm, type LifePick, type LifePolicyForm } from './lifeInsuranceFields'
+import { buildLife, lifeFormFrom, lifeLinesForOne, lifePicks, lifePolicyNotes, type LifeField, type LifeForm, type LifePick, type LifePolicyForm } from './lifeInsuranceFields'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -31,6 +32,19 @@ export function LifeInsuranceDrawer({ model, open, readOnly, leaveAsk, onClose, 
   const put = (i: 0 | 1, field: LifeField, change: Partial<LifePolicyForm>): void => {
     const next = { ...form.people[i], ...change }
     set(field, { people: i === 0 ? [next, form.people[1]] : [form.people[0], next] })
+  }
+  const late = lateIn(draft)
+  if (late !== null) {
+    // Nothing is asked, so there is nothing to save: the frame has no Save, as on a view-only tab.
+    return (
+      <ProfileDrawer open={open} title={copy.lifeName} icon={<ProfileIcon icon="life-insurance" />} readOnly isDirty={() => false} onSave={() => true} onClose={() => onClose()} onClosed={onClosed} finalFocus={finalFocus} {...(leaveAsk !== undefined ? { leaveAsk } : {})}>
+        {lifeLinesForOne(draft, late).map((line) => (
+          <p key={line} className="text-body text-stone-900" data-life-note="">
+            {line}
+          </p>
+        ))}
+      </ProfileDrawer>
+    )
   }
   const err = (field: LifeField) => (check.fields[field] !== undefined ? { error: check.fields[field] } : {})
   return (

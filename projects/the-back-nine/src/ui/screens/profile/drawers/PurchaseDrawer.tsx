@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { copy } from '../../../copy'
+import { speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -74,7 +75,7 @@ export function PurchaseDrawer({ at, model, open, readOnly, leaveAsk, onClose, o
       <p className="text-body text-stone-900">{copy.purchaseBorrow}</p>
       <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900">{copy.purchaseNoDoubleCount}</p>
       <p className="text-label text-stone-600">
-        {copy.purchaseCash} {copy.purchaseKept}
+        {copy.purchaseCash} {speaksToOne(opened) ? copy.purchaseKeptOne : copy.purchaseKept}
       </p>
     </ProfileDrawer>
   )

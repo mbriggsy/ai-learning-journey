@@ -7,6 +7,7 @@ import { useId, useState } from 'react'
 import type { RetiredIncomeLeftKind } from '@shared/model'
 import { Button, ChoiceGroup } from '../../../kit'
 import { copy } from '../../../copy'
+import { speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -46,7 +47,7 @@ export function RetiredIncomeDrawer({ model, open, readOnly, leaveAsk, onClose, 
     >
       <Fact stamp="retiredIncomeLeft">
         <ChoiceGroup<RetiredIncomeLeftKind>
-          legend={copy.retiredIncomeLegend}
+          legend={speaksToOne(model.getSnapshot().draft) ? copy.retiredIncomeLegendOne : copy.retiredIncomeLegend}
           name="retired-income"
           vertical
           items={ITEMS}

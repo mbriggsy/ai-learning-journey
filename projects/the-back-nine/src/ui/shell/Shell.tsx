@@ -2214,7 +2214,7 @@ export default function Shell({
   // Dashboard → Past Spending: how far back its months go is the page's own state, never saved; held here so a page move
   // keeps it. A month's drawer writes with `model.update` alone: no run reads one.
   const [pastYearsBack, setPastYearsBack] = useState(0)
-  const pastPage = useMemo(() => (screen === 'past-spending' ? pastSpendingView(draft, todayEpochDay, pastYearsBack) : null), [screen, draft, todayEpochDay, pastYearsBack])
+  const pastPage = useMemo(() => (screen === 'past-spending' ? pastSpendingView(typedDraft, todayEpochDay, pastYearsBack) : null), [screen, typedDraft, todayEpochDay, pastYearsBack])
 
   // ── The StaleBanner (RC4): the old answer page's staleness note, aged-balances line and standing line ──────────────
   // Every page that prints figures run from the saved balances and pay carries the lines that say those figures may read

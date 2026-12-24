@@ -5,13 +5,14 @@
  * always whole. "No care cost" for both is saved too, as their answer; it runs as a blank card does.
  */
 import { CARE_YEARS_MAX, CARE_YEARS_MIN, type CareHomeChanges, type CareHomeSale, type LongTermCareEntryV25, type LongTermCareKind } from '@shared/model'
-import { hasCareCost, isCareHomeKind, typicalCareCostFor } from '@intake/longTermCare'
+import { hasCareCost, inCareHome, isCareHomeKind, typicalCareCostFor } from '@intake/longTermCare'
 import { askHomesAgain } from '@intake/netWorth'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { buildHomeSale, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { LONG_TERM_CARE_TYPICAL } from '@intake/referenceData'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '../../../copy'
+import { lateIn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
 
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
@@ -80,14 +81,17 @@ export function careNeverAnswered(d: ScenarioDraft): boolean {
   return d.longTermCareByPerson === undefined
 }
 
-/** `readOnly`: a view-only tab has no Save, so a never-answered plan opens on what it counts, no cost, never the default. */
+/** `readOnly`: a view-only tab has no Save, so a never-answered plan opens on what it counts, no cost, never the default. Someone
+ *  who has passed has no care to come: their part of the form is empty, and {@link buildCare} keeps what is stored for them. */
 export function careFormFrom(d: ScenarioDraft, readOnly = false): CareForm {
   const saved = d.longTermCareByPerson
+  const late = lateIn(d)
   if (saved === undefined) {
     const opened = readOnly ? NO_COST : defaultPerson(d.startCalendarYear)
-    return { people: [opened, opened], stopsLiving: false, sellsHome: false, sale: NO_SALE }
+    return { people: [late === 0 ? NO_COST : opened, late === 1 ? NO_COST : opened], stopsLiving: false, sellsHome: false, sale: NO_SALE }
   }
   const person = (i: 0 | 1): CarePersonForm => {
+    if (i === late) return NO_COST
     const entry = saved[i]
     return hasCareCost(entry) ? { kind: entry.kind, yearlyCost: entry.yearlyCost, years: entry.years } : NO_COST
   }
@@ -107,9 +111,18 @@ export function withCareKind(person: CarePersonForm, kind: CarePick, startCalend
   return { ...person, kind, yearlyCost: typicalCareCost(kind, startCalendarYear) ?? person.yearlyCost }
 }
 
+/** Do the stored boxes rest on the care home of the one who passed? No run reads them now (`planForOne`), and a Save where the
+ *  one left has no care home leaves them as they are, so Undo finds them (`buildSale` puts a dated sale in that sale's place). */
+export const boxesOfLate = (d: ScenarioDraft): boolean => {
+  const late = lateIn(d)
+  return late !== null && inCareHome(d.longTermCareByPerson?.[late])
+}
+
 export function buildCare(d: ScenarioDraft, form: CareForm): Built<CareField> {
   const fields: { -readonly [K in CareField]?: string } = {}
+  const late = lateIn(d)
   const entries = form.people.map((p, i): LongTermCareEntryV25 => {
+    if (i === late) return d.longTermCareByPerson?.[late] ?? { kind: 'none' }
     if (p.kind === 'none') return { kind: 'none' }
     if (p.yearlyCost === undefined || !(p.yearlyCost > 0)) {
       fields[i === 0 ? 'cost0' : 'cost1'] = copy.careCostNeeded
@@ -123,8 +136,9 @@ export function buildCare(d: ScenarioDraft, form: CareForm): Built<CareField> {
   if (Object.keys(fields).length > 0) return { ok: false, fields }
   const changes: CareHomeChanges = { ...(boxes && form.stopsLiving ? { stopsLiving: true as const } : {}), ...(sale?.ok === true ? { homeSale: sale.sale } : {}) }
   // "No care cost" for both is their answer, and it is saved: reopened, the drawer shows it, never the default again.
-  const { careHomeChanges: _before, ...rest } = d
-  return { ok: true, draft: askHomesAgain(d, { ...rest, longTermCareByPerson: entries, ...(Object.keys(changes).length > 0 ? { careHomeChanges: changes } : {}) }) }
+  const { careHomeChanges: before, ...rest } = d
+  const kept = !boxes && boxesOfLate(d) ? before : Object.keys(changes).length > 0 ? changes : undefined
+  return { ok: true, draft: askHomesAgain(d, { ...rest, longTermCareByPerson: entries, ...(kept !== undefined ? { careHomeChanges: kept } : {}) }) }
 }
 
 /** No walk rule names this card's fields: every refusal is the build's own. */

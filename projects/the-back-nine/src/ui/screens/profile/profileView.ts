@@ -64,6 +64,7 @@ import { copy, slots } from '../../copy'
 import { currentEpochDay } from '../../scenarioFromDraft'
 import { planRuleName } from '../../spendingStyleName'
 import { forOneCards } from './passedNotes'
+import { costHeldAgainst, lateIn, livingIn, placeOf, runsOn, speaksToOne, spoken } from './forOne'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
@@ -225,6 +226,8 @@ export interface NetWorthRowView {
   readonly detail: string
   /** A fact the answer waits for that the line above doesn't say, on a line of its own. */
   readonly owed?: string
+  /** Why B9 leaves this one out of the total: it went to someone else when one of the two passed. */
+  readonly leftOut?: string
   /** The day an account's balance was entered, where it carries one. */
   readonly entered?: string
   readonly balance: string
@@ -339,7 +342,7 @@ function workValue(d: ScenarioDraft, i: number): string {
 }
 
 /** "1960 (age 66)", or with the month in "June 1960 (66 in 2026)": the age is the one reached that year. */
-function bornValue(p: ScenarioDraft['people'][number]): string {
+function bornValue(p: Pick<ScenarioDraft['people'][number], 'birthYear' | 'birthMonth'> & { readonly currentAge?: number | undefined }): string {
   if (p.birthYear === undefined) return copy.profileNotAnswered
   if (p.birthMonth === undefined) return slots.profileBornIn(p.birthYear, p.currentAge)
   return slots.profileBornInMonth(monthYearWords(p.birthYear, p.birthMonth), p.currentAge, p.birthYear + (p.currentAge ?? 0))
@@ -369,7 +372,8 @@ export function familyView(d: ScenarioDraft): CardsPageView {
       icon: 'person',
       name: person(d, i).label,
       rows: [
-        { label: copy.profileRowBorn, value: bornValue(p) },
+        // Someone who has passed has a birth date and no age.
+        { label: copy.profileRowBorn, value: bornValue(d.passed?.personIndex === i ? { ...p, currentAge: undefined } : p) },
         { label: copy.sexLegend, value: p.sex === undefined ? copy.profileNotAnswered : p.sex === 'male' ? copy.sexMale : copy.sexFemale },
         ...(d.passed?.personIndex === i ? [] : [{ label: copy.profileRowWork, value: workValue(d, i) }]),
       ],
@@ -443,9 +447,9 @@ export const oneTimeKindWord = (item: OneTimeInflow): string => ONE_TIME_CARD[it
 function taxDeductionsCard(d: ScenarioDraft): CardView {
   const loss = d.lossCarryover
   const said = d.taxDeductions
-  const counted = countedDeductions(d)
+  const counted = countedDeductions(runsOn(d))
   const yearly = (amount: number | undefined): string => (amount === undefined ? copy.taxDeductionsNone : slots.taxDeductionsRowYearly(dollars(amount)))
-  const noIra = counted.fromIra && !holdsIra(d)
+  const noIra = counted.fromIra && !holdsIra(runsOn(d))
   const waiting = [waitsForExpenses(said?.propertyTax), waitsForExpenses(said?.giving)]
   const notes = [
     ...(lossFromAnotherYear(d) ? [slots.taxDeductionsLossOldCard(loss!.year, d.startCalendarYear)] : []),
@@ -471,9 +475,40 @@ function taxDeductionsCard(d: ScenarioDraft): CardView {
   }
 }
 
+/** The Social Security record of the one who passed: what the survivor benefit rests on, and what the mark said of it. */
+function lateSocialSecurityCard(d: ScenarioDraft, late: 0 | 1): CardView {
+  const p = d.people[late]!
+  const passed = d.passed!
+  const said = passed.startedAge ?? p.socialSecurityClaimAge
+  const reached = p.birthYear === undefined ? undefined : passed.year - p.birthYear
+  // An age another card has broken since is not the one the run takes (`recordOf`): the card shows the run's.
+  const startedAt = said !== undefined && reached !== undefined && said <= reached ? said : runsOn(d).forOne?.record?.startedAge
+  // The run pays it from the year after the passing at the earliest (`lateSpouse.ts`).
+  const start = passed.survivorStartAge
+  const born = d.people[late === 0 ? 1 : 0]?.birthYear
+  return {
+    id: `ss-${late}`,
+    kind: copy.profileKindSocialSecurity,
+    icon: 'social-security',
+    name: slots.profileSocialSecurityOf(person(d, late).possessive),
+    rows: [
+      { label: copy.profileRowMonthlyAtFra, value: p.pia === undefined ? copy.profileNotAnswered : dollars(p.pia / 12) },
+      { label: copy.ssLateRowStarted, value: !passed.started ? copy.profileNo : startedAt === undefined ? copy.profileYes : slots.ssLateStartedAt(startedAt) },
+      { label: copy.ssLateRowSurvivor, value: start === undefined ? copy.ssLateEarliest : born === undefined ? slots.ssLateAtAge(start) : born + start <= passed.year ? slots.ssLateInYear(passed.year + 1) : slots.profileStartsAt(start, born + start) },
+      ...(d.socialSecurityCutPct !== undefined ? [{ label: copy.ssCutRow, value: slots.ssCutValue(d.socialSecurityCutPct) }] : []),
+    ],
+    note: copy.ssLateNote,
+    target: { kind: 'social-security', index: late },
+  }
+}
+
 /** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
  *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
-export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: BalancesYear): CardsPageView {
+export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: BalancesYear): CardsPageView {
+  const d = spoken(typed)
+  const run = runsOn(d)
+  const late = lateIn(d)
+  const lateWho = late === null ? null : person(d, late)
   const cards: CardView[] = []
   for (const i of BOTH) {
     if (!working(d, i)) continue
@@ -508,6 +543,10 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
     })
   }
   for (const i of BOTH) {
+    if (i === late) {
+      cards.push(lateSocialSecurityCard(d, i))
+      continue
+    }
     const p = d.people[i]!
     const claimYear = p.birthYear !== undefined && p.socialSecurityClaimAge !== undefined ? p.birthYear + p.socialSecurityClaimAge : undefined
     const started = p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge >= p.socialSecurityClaimAge
@@ -530,16 +569,21 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
   for (const i of BOTH) {
     if (!working(d, i)) continue
     const v = d.health.workingYearInvestmentByPerson?.[i]
+    // The late one's money outside these accounts is the one left's now, and the run counts what it pays (`planForOne`).
+    const lates = late === null || v === undefined ? 0 : (run.health.workingYearInvestmentByPerson?.[0] ?? v) - v
     cards.push({
       id: `invest-${i}`,
       kind: copy.profileKindWorkInvest,
       icon: 'work-invest',
       name: slots.profileWorkInvestOf(person(d, i).possessive),
       rows: [{ label: copy.profileRowWhileWorking, value: v === undefined ? copy.profileNotAnswered : dollars(v) }],
+      ...(lates > 0 ? { note: slots.workInvestLate(dollars(lates), lateWho!.mid) } : {}),
       target: { kind: 'work-invest', index: i },
     })
   }
   d.incomeStreams.forEach((s, index) => {
+    // A stream of the one who passed pays at the ages of the one left (`incomeForOne`), or has ended.
+    const goesOn = late === null ? s : run.incomeStreams[placeOf(d, 'incomeFrom', index)]
     cards.push({
       id: `income-${index}`,
       kind: incomeTypeLabel(s.type),
@@ -547,12 +591,12 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       name: incomeCardName(d, s),
       rows: [
         { label: copy.profileRowEachYear, value: dollars(s.annualRealToday) },
-        { label: copy.profileRowPays, value: paysValue(d, s) },
+        ...(goesOn === undefined ? [] : [{ label: copy.profileRowPays, value: paysValue(late === null ? d : run, goesOn) }]),
         { label: copy.profileRowAgainstInflation, value: raiseValue(s) },
       ],
       // The widow's number in plain words, never a raw survivor share (R40): what the other keeps if the owner dies.
       // The walk's other-income list printed it under each stream; Act 6 · RC14 deleted that list and gave it this home.
-      note: survivorNoteFor(d, s),
+      ...(lateWho === null ? { note: survivorNoteFor(d, s) } : s.ownerIndex !== late ? {} : { note: goesOn === undefined ? slots.incomeLateEnded(lateWho.mid) : slots.incomeLateKept(lateWho.possessive, s.survivorPct, dollars(goesOn.annualRealToday)) }),
       target: { kind: 'income', index },
     })
   })
@@ -563,13 +607,14 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
   ;(d.oneTimeInflows ?? []).forEach((item, index) => {
     const flag = oneTimeCardFlagWords(item, balancesYear, balancesNow)
     const look = ONE_TIME_CARD[item.kind]
+    const gone = placeOf(d, 'oneTimeFrom', index) < 0
     cards.push({
       id: `one-time-${index}`,
       kind: look.kind,
       icon: look.icon,
       name: item.name,
-      rows: oneTimeCardRows(d, item),
-      ...(flag !== null ? { note: flag } : {}),
+      rows: oneTimeCardRows(run, item),
+      ...(gone ? { note: slots.leftElsewhere(lateWho!.mid) } : flag !== null ? { note: flag } : {}),
       target: look.target(index),
     })
   })
@@ -579,7 +624,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
     kind: incomeTypeLabel('other'),
     icon: 'other',
     name: copy.retiredIncomeName,
-    rows: [{ label: copy.retiredIncomeRow, value: left === undefined ? copy.retiredIncomeNotAnswered : left === 'saved' ? copy.retiredIncomeSaved : copy.retiredIncomeSpent }],
+    rows: [{ label: late === null ? copy.retiredIncomeRow : copy.retiredIncomeRowOne, value: left === undefined ? copy.retiredIncomeNotAnswered : left === 'saved' ? copy.retiredIncomeSaved : copy.retiredIncomeSpent }],
     target: { kind: 'retired-income' },
   })
   cards.push(taxDeductionsCard(d))
@@ -669,7 +714,7 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   if (limit === null) return []
   const line = slots.profileLimitShared(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[ceiling](), contributionLimitsFor(d.startCalendarYear).year)
   // The table's HSA limit is the family plan's, asked nowhere, so the line says so (words-1's finding 9).
-  if (ceiling === 'hsa') return [line, copy.profileLimitHsaFamily]
+  if (ceiling === 'hsa') return [line, speaksToOne(d) ? copy.profileLimitHsaFamilyOne : copy.profileLimitHsaFamily]
   return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
 }
 
@@ -698,12 +743,14 @@ const depositStepValue = (s: DepositStep): string => {
 export const depositChangeRows = (a: EnteredAccount): readonly { readonly label: string; readonly value: string }[] =>
   (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(s) }))
 
-export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView {
-  const anyWorking = BOTH.some((i) => working(d, i))
+export function savingsView(typed: ScenarioDraft, readOnly: boolean): CardsPageView {
+  const d = spoken(typed)
+  const living = livingIn(d)
+  const anyWorking = living.some((i) => working(d, i))
   const cards: CardView[] = []
   d.enteredAccounts.forEach((a, index) => {
     // The deposits page: a working owner's accounts that take deposits (KTD20).
-    if (!working(d, a.ownerIndex) || !takesDeposits(a.kind)) return
+    if (!living.some((i) => i === a.ownerIndex) || !working(d, a.ownerIndex) || !takesDeposits(a.kind)) return
     const rows: { label: string; value: string }[] = [{ label: copy.accountContributionLabel, value: a.annualContribution === undefined ? copy.profileNone : dollars(a.annualContribution) }]
     if (isEmployerPlanKind(a.kind)) rows.push({ label: copy.accountMatchLabel, value: a.employerMatchAnnual === undefined ? copy.profileNone : dollars(a.employerMatchAnnual) })
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
@@ -722,14 +769,14 @@ export function savingsView(d: ScenarioDraft, readOnly: boolean): CardsPageView 
   const noAccounts = readOnly ? copy.profileSavingsNoAccountsReadOnly : copy.profileSavingsNoAccounts
   // Nobody working: "neither of you is working" only where both said retired; an unanswered work status is still needed,
   // on Family, never read as stopped (milestone 3's review, round 2).
-  const unanswered = BOTH.filter((i) => d.people[i]?.workStatus === undefined)
+  const unanswered = living.filter((i) => d.people[i]?.workStatus === undefined)
   const lines = !anyWorking
-    ? [unanswered.length === 0 ? copy.profileSavingsNoneWorking : slots.profileWorkUnanswered(unanswered.map((i) => person(d, i).possessive).join(' and '))]
+    ? [unanswered.length === 0 ? (living.length === 1 ? copy.profileSavingsNoneWorkingOne : copy.profileSavingsNoneWorking) : slots.profileWorkUnanswered(unanswered.map((i) => person(d, i).possessive).join(' and '))]
     : cards.length === 0
       ? [noAccounts]
       : [copy.profileSavingsLimitsNote]
   return {
-    intro: cards.length > 0 ? copy.profileSavingsIntro : copy.profileSavingsIntroNoCards,
+    intro: living.length === 1 ? (cards.length > 0 ? copy.profileSavingsIntroOne : copy.profileSavingsIntroNoCardsOne) : cards.length > 0 ? copy.profileSavingsIntro : copy.profileSavingsIntroNoCards,
     cards: forOneCards(d, cards),
     // Deposits go only into a working person's account: with nobody working there is nothing to add here.
     add: readOnly || !anyWorking ? null : { label: copy.profileAddSaving, items: accountAddItems('savings') },
@@ -792,19 +839,21 @@ export function medicalRow(d: ScenarioDraft): CardView['rows'][number] {
 function workingCardValue(d: ScenarioDraft): string {
   const w = d.workingYearCost
   if (w === undefined) return startedWords(d) ?? copy.profileNotAnswered
-  if (w.kind !== 'entered' || w.keptOverQuoteReal !== undefined || workingYearCostStaleness(d) !== null) return workingCostValueLine(d)
+  if (w.kind !== 'entered' || w.keptOverQuoteReal !== undefined || workingYearCostStaleness(costHeldAgainst(d)) !== null) return workingCostValueLine(costHeldAgainst(d))
   const year = workingYearCostFigure(w)
   return slots.workbenchFactPerMonthAndYear(formatMoney(Math.round(year / 12)), formatMoney(Math.round(year)))
 }
 
-export function expensesView(d: ScenarioDraft): CardsPageView {
+export function expensesView(typed: ScenarioDraft): CardsPageView {
+  const d = spoken(typed)
+  const one = speaksToOne(d)
   const governs = budgetGoverns(d.budget)
   const split = governs ? budgetTierSplitAtZero(d.budget) : null
   // A repeat charged in the first year: the split is that year's, and the repeat inside it is named (gap 4's U8).
   const repeatNote = governs && d.budget !== undefined ? firstYearRepeatNote(d.budget) : null
   const splitWords = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
   const livingNote = [
-    ...(isDateRoute(d) ? [spendsFromFirstStop(d) ? copy.profileLivingWhenFirst : copy.profileLivingWhenWorking] : []),
+    ...(isDateRoute(d) ? [one ? copy.profileLivingWhenOne : spendsFromFirstStop(d) ? copy.profileLivingWhenFirst : copy.profileLivingWhenWorking] : []),
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
@@ -821,7 +870,8 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
         // The spending style the plan holds, by name (the reacting-spending plan's U6, R17): keeps pace with inflation where
         // the plan holds none (R3).
         { label: copy.profileRowSpendStyle, value: planRuleName(d) ?? copy.spendStyleNone },
-        { label: copy.profileRowSurvivor, value: slots.workbenchFactPercent(formatPercent(d.survivorSpendingRatio)) },
+        // One person has no share to step down to; until the card is saved for one, its note gives the figure.
+        ...(one ? [] : [{ label: copy.profileRowSurvivor, value: slots.workbenchFactPercent(formatPercent(d.survivorSpendingRatio)) }]),
       ],
       ...(livingNote.length > 0 ? { note: livingNote.join(' ') } : {}),
       target: { kind: 'living' },
@@ -842,11 +892,12 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
         // Goals asks where the money left over goes, and says so there: no row here until it has asked (note 33).
         ...(workingYearLeftOverShownState(d) === 'not-asked' ? [] : [{ label: copy.profileRowLeftOver, value: leftOverValue(d) }]),
       ],
-      note: spendsFromFirstStop(d) ? copy.profileWorkingWhenFirst : copy.profileWorkingWhen,
+      note: one ? copy.profileWorkingWhenOne : spendsFromFirstStop(d) ? copy.profileWorkingWhenFirst : copy.profileWorkingWhen,
       target: { kind: 'working-cost' },
     })
   }
-  return { intro: !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards: forOneCards(d, cards), add: null, lines: [] }
+  const introOne = isDateRoute(d) ? copy.profileExpensesIntroWorkingOne : copy.profileExpensesIntroOne
+  return { intro: one ? introOne : !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards: forOneCards(d, cards), add: null, lines: [] }
 }
 
 // ── Goals (RC13b) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -896,7 +947,7 @@ function healthRows(d: ScenarioDraft): CardView['rows'] {
           : []),
       ]
   return [
-    ...BOTH.filter((i) => (d.people[i]!.currentAge === undefined || coverPriced(d, i)) && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
+    ...livingIn(d).filter((i) => (d.people[i]!.currentAge === undefined || coverPriced(d, i)) && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
     ...quote,
     ...(anyRetiredPre65WhileAnotherWorks(d) || (covered !== undefined && firstYearCoverOf(d) !== undefined)
       ? [{ label: copy.profileRowCoverage, value: covered === undefined ? copy.profileNotAnswered : covered ? copy.employerCoverageCovered : copy.employerCoverageOwn, ...(own !== null ? { words: true as const } : {}) }]
@@ -920,6 +971,8 @@ export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
  *  (a plan moved to a new year with an inherited IRA). A couple whose run charges no Medicare at all still names no figure
  *  (`chargesMedicareOnceAnswered`). `inSetup`: the question is still being asked there, so a blank says so. */
 export function extrasValue(d: ScenarioDraft, i: 0 | 1, inSetup = false): string {
+  // The run of one names the one left first, wherever they stand in the stored plan.
+  if (d.passed !== undefined && d.people.length === 2) return extrasValue(runsOn(d), 0, inSetup)
   // An out-of-pocket figure still owed builds no run, on either route, yet it decides nothing about Medicare (the
   // overlay's health arms never read it): so the card reads the run the household gets once that card is answered, the
   // same extras figures at any answer, never "Not answered yet" over a chosen "use the tool's figure" (the build's
@@ -957,7 +1010,8 @@ function moneyPictureCard(d: ScenarioDraft): CardView {
   // picture alone would be empty). Past those, only the picture (note 38).
   const asksW = { kind: 'working-cost' } as const
   if (!carriesWorkingYearCost(d)) return { ...base, target: asksW, rows: [], note: copy.profileMoneyPictureNoW }
-  if (workingYearCostStaleness(d) !== null) return { ...base, target: asksW, rows: [], note: workingYearCostStaleNote(d) ?? workingCostValueLine(d) }
+  const held = costHeldAgainst(d)
+  if (workingYearCostStaleness(held) !== null) return { ...base, target: asksW, rows: [], note: workingYearCostStaleNote(held) ?? workingCostValueLine(held) }
   const ledger = workingYearLedgerForRun(d)
   if (ledger === 'unknown') return { ...base, rows: [], note: ledgerUnknownLines(d).join(' ') }
   const y0 = ledger.year0
@@ -993,7 +1047,7 @@ const CARE_KIND_WORDS: Readonly<Record<LongTermCareKind, string | null>> = {
 function careBoxesRow(d: ScenarioDraft): CardView['rows'] {
   const stops = careStopsLiving(d)
   const sells = careHomeSaleOf(d) !== undefined
-  return stops || sells ? [{ label: copy.careRowBoxes, value: stops && sells ? copy.careRowBoth : stops ? copy.careRowStops : copy.careRowSells }] : []
+  return stops || sells ? [{ label: speaksToOne(d) ? copy.careBoxesTitleOne : copy.careRowBoxes, value: stops && sells ? copy.careRowBoth : stops ? copy.careRowStops : copy.careRowSells }] : []
 }
 
 /** Goals' Long-term care card (Build 1): each person's care cost, or that none is counted. A plan with no care cost at all
@@ -1009,10 +1063,10 @@ function careCard(d: ScenarioDraft): CardView {
     icon: 'health',
     name: copy.profileCareName,
     rows: [
-      ...BOTH.map((i) => ({ label: slots.careRowOf(person(d, i).possessive), value: value(i) })),
-      ...careBoxesRow(d),
+      ...livingIn(d).map((i) => ({ label: slots.careRowOf(person(d, i).possessive), value: value(i) })),
+      ...careBoxesRow(runsOn(d)),
     ],
-    ...(planCountsCare(d.longTermCareByPerson) ? {} : { note: copy.careCardBlankNote }),
+    ...(planCountsCare(runsOn(d).longTermCareByPerson) ? {} : { note: copy.careCardBlankNote }),
     target: { kind: 'long-term-care' },
   }
 }
@@ -1020,13 +1074,16 @@ function careCard(d: ScenarioDraft): CardView {
 /** Goals' Life insurance card: each person's policy, and under them why one of them counts nothing. Blank is no policy. */
 function lifeCard(d: ScenarioDraft): CardView {
   const policies = d.lifeInsuranceByPerson
-  const notes = lifeCardNotes(d)
+  const late = lateIn(d)
+  // With one of them passed no policy pays in the run: theirs may be in the balances already, and one's own pays after.
+  const shown = late === null ? BOTH : BOTH.filter((i) => i !== late || policies?.[i] != null)
+  const notes = late === null || policies === undefined || policies.every((p) => p == null) ? lifeCardNotes(d) : shown.flatMap((i) => (policies[i] == null ? [] : i === late ? [slots.lifeLateNotCounted(person(d, i).possessive)] : [copy.lifeOwnNotCounted]))
   return {
     id: 'life-insurance',
     kind: copy.lifeKind,
     icon: 'life-insurance',
     name: copy.lifeName,
-    rows: BOTH.map((i) => {
+    rows: shown.map((i) => {
       const p = policies?.[i]
       const { possessive, mid, you } = person(d, i)
       const end = p == null || p.ends === 'never' ? ({ kind: 'never' } as const) : p.ends === 'age' ? ({ kind: 'age', age: p.endsAtAge! } as const) : ({ kind: 'work', mid, you } as const)
@@ -1057,14 +1114,17 @@ export const goalsAdd = (readOnly: boolean): AddMenuView | null =>
 
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day.
  *  `inSetup`: the first-run steps' own Goals ({@link extrasValue}). */
-export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: number = currentEpochDay(), inSetup = false): CardsPageView {
-  const steps = intakeStepIds(d)
+export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay: number = currentEpochDay(), inSetup = false): CardsPageView {
+  const d = spoken(typed)
+  const run = runsOn(d)
+  const living = livingIn(d)
+  const steps = intakeStepIds(run)
   // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
   const later = laterStopFor(d)
   const workRow = (i: 0 | 1): string =>
     later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
-  const cards: CardView[] = BOTH.map((i) => ({
+  const cards: CardView[] = living.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,
     icon: 'retirement',
@@ -1073,7 +1133,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     target: bothWork(d) ? { kind: 'later-stop' } : { kind: 'person', index: i },
   }))
   // The 59½ rule, while either of them is under it; a saved one stays in view after that.
-  if (anyUnder60(d) || d.retirementAccountsHeld === true) {
+  if (anyUnder60(run) || d.retirementAccountsHeld === true) {
     cards.push({
       id: 'retirement-hold',
       kind: copy.profileKindRetirement,
@@ -1087,23 +1147,24 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
   if (d.enteredAccounts.length > 0 || d.mixPath !== undefined) cards.push(mixPathCard(d))
   // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`), and in view while the plan
   // holds a price for the months before a birthday in its first year.
+  // The rows are the run's: with one of them passed, a price for two is not in it, and B9's own is for the one left.
   if (showsCoverBeforeMedicare(d)) {
-    const overdue = overdueMarketplaceYear(d, todayEpochDay)
-    const carried = nobodyOnMarketplace(d) ? null : carriedPrices(d)
-    const covers = BOTH.flatMap((i) => {
-      const c = d.people[i]!.currentAge === undefined || coverPriced(d, i) ? carriedCover(d, i) : null
-      return c === null ? [] : [{ from: c.from, possessive: person(d, i).possessive, price: formatMoney(c.typed) }]
+    const overdue = overdueMarketplaceYear(run, todayEpochDay)
+    const carried = nobodyOnMarketplace(run) ? null : carriedPrices(run)
+    const covers = livingIn(run).flatMap((i) => {
+      const c = run.people[i]!.currentAge === undefined || coverPriced(run, i) ? carriedCover(run, i) : null
+      return c === null ? [] : [{ from: c.from, possessive: person(run, i).possessive, price: formatMoney(c.typed) }]
     })
     const notes = [
       ...(overdue !== null ? [slots.marketplacePricesOverdue(overdue)] : []),
       // The rows hold what B9 works out from prices he typed for an earlier year: say so, with his own, or they read as his.
       ...(carried !== null
         ? [
-            carried.part === true ? slots.profilePricesCarriedPart(carried.from, d.startCalendarYear, d.health.enrolledPremiumMonthlyToday === undefined ? 'benchmark' : d.health.slcspMonthlyToday === undefined ? 'plan' : 'both') : slots.profilePricesCarried({
+            carried.part === true ? slots.profilePricesCarriedPart(carried.from, d.startCalendarYear, run.health.enrolledPremiumMonthlyToday === undefined ? 'benchmark' : run.health.slcspMonthlyToday === undefined ? 'plan' : 'both') : slots.profilePricesCarried({
               from: carried.from,
               to: d.startCalendarYear,
-              plan: d.health.enrolledPremiumMonthlyToday === undefined ? null : formatMoney(d.health.enrolledPremiumMonthlyToday),
-              benchmark: d.health.slcspMonthlyToday === undefined ? null : formatMoney(d.health.slcspMonthlyToday),
+              plan: run.health.enrolledPremiumMonthlyToday === undefined ? null : formatMoney(run.health.enrolledPremiumMonthlyToday),
+              benchmark: run.health.slcspMonthlyToday === undefined ? null : formatMoney(run.health.slcspMonthlyToday),
             }),
           ]
         : []),
@@ -1114,9 +1175,9 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
       kind: copy.profileKindHealth,
       icon: 'health',
       name: copy.profileHealthName,
-      rows: healthRows(d),
+      rows: healthRows(run),
       // A $0 price saved before the drawer refused one still runs as free cover, so the card says it can't be right (note 39).
-      ...(d.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(d.health.enrolledPremiumMonthlyToday) && !nobodyOnMarketplace(d)
+      ...(run.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(run.health.enrolledPremiumMonthlyToday) && !nobodyOnMarketplace(run)
         ? { note: copy.errHealthPriceZero }
         : notes.length > 0
           ? { note: notes.join(' ') }
@@ -1133,7 +1194,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     icon: 'medicare',
     name: copy.profileMedicareName,
     rows: [
-      ...BOTH.map((i) => ({ label: slots.profileExtrasOf(person(d, i).possessive), value: extrasValue(d, i, inSetup) })),
+      ...living.map((i) => ({ label: slots.profileExtrasOf(person(d, i).possessive), value: extrasValue(d, i, inSetup) })),
       ...(steps.includes('irmaa-seed')
         ? [
             { label: slots.irmaaSeedLabel(d.startCalendarYear - 2), value: seed?.[0] === undefined ? copy.profileNotAnswered : dollars(seed[0]) },
@@ -1193,15 +1254,20 @@ function kindAndTreatment(a: EnteredAccount): string {
 
 /** `behind`: the calendar is past the plan's first year. The balances button then shows even with no accounts: it is where a
  *  saved plan moves, and an account's own drawer sends him to it (`accountBalanceNeedsMove`). */
-export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean, now: LoanMonth = wallMonth(), behind = false): NetWorthView {
+export function netWorthView(typed: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean, now: LoanMonth = wallMonth(), behind = false): NetWorthView {
+  const d = spoken(typed)
   // Each account rounded to the dollar first, then summed: the rule Snapshot's card, Tax Allocation and Balance Sheet
   // print by (`investedKinds`), so the four totals agree to the dollar, cents or not.
-  const total = d.enteredAccounts.reduce((s, a) => s + Math.round(countedBalance(a)), 0)
+  // One left to someone else by the one who passed is theirs now: no run counts it, and neither does this total.
+  const late = lateIn(d)
+  const gone = d.enteredAccounts.map((_, index) => placeOf(d, 'accountFrom', index) < 0)
+  const total = d.enteredAccounts.reduce((s, a, index) => s + (gone[index]! ? 0 : Math.round(countedBalance(a))), 0)
   const rows = d.enteredAccounts.map((a, index) => ({
     id: `account-${index}`,
     name: accountCardName(d, a),
     meta: slots.profileAccountMeta(kindAndTreatment(a), person(d, a.ownerIndex).label),
     detail: mixWords(d, a),
+    ...(gone[index]! ? { leftOut: slots.leftElsewhere(person(d, late!).mid) } : {}),
     // The same condition the answer waits on (`missingRequiredFacts`), so the row and the still-needed list agree (note 41).
     ...(a.kind === 'brokerage' && a.basis === undefined ? { owed: copy.profileBasisNone } : {}),
     ...(a.valueToday !== undefined && a.balanceAsOf !== undefined ? { entered: slots.netWorthBalanceEntered(formatEpochDay(a.balanceAsOf)) } : {}),
@@ -1264,7 +1330,8 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     balances: readOnly || (rows.length === 0 && !behind) ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-      homeStopgap(d),
+      ...(late !== null && d.enteredAccounts.some((a, index) => a.ownerIndex === late && !gone[index]!) ? [slots.netWorthLateAccounts(person(d, late).possessive)] : []),
+      homeStopgap(runsOn(d)),
     ],
   }
 }

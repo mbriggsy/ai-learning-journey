@@ -28,11 +28,14 @@ import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { formatMoney } from '@intake/moneyFormat'
 import { takesYieldForm } from '@intake/accountForm'
 import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheritedIraQuestions'
+import { isWorkingOwner } from '@intake/intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
 import { ACCOUNT_NAME_CEILING } from '@shared/nameBounds'
 import { copy, slots } from '../../../copy'
 import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, livingIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines, treatmentIdOf } from '../profileView'
 import {
@@ -51,6 +54,7 @@ import {
   inheritedWalkOf,
   intoBank,
   knownFund,
+  NO_DEPOSITS,
   otherHasHsa,
   outOfBank,
   ownAccountField,
@@ -145,7 +149,8 @@ export function AccountDrawer({
     | { readonly index: number; readonly facet: Exclude<AccountFacet, 'all'>; readonly section?: 'yield-form' }
     | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1; readonly bank?: true; readonly onSavings?: true }
 }) {
-  const [opened] = useState(() => model.getSnapshot().draft)
+  // The plan at open, its people as this drawer names them. A Save builds on the model's own.
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
   // The account's place in the live list: a readout's door that names an id was resolved by the host (`liveDoor`), and
   // one whose account is gone opened no drawer at all.
   const index: number | 'new' = 'index' in at ? at.index : 'new'
@@ -155,7 +160,7 @@ export function AccountDrawer({
   const [seed] = useState<AccountDrawerForm>(() =>
     accountFormFromDraft(
       opened,
-      'index' in at ? { index: at.index } : { kind: at.kind, ownerIndex: at.ownerIndex ?? firstWorking(opened), ...(bank ? { bank } : {}) },
+      'index' in at ? { index: at.index } : { kind: at.kind, ownerIndex: at.ownerIndex === undefined || at.ownerIndex === lateIn(opened) ? firstWorking(opened) : at.ownerIndex, ...(bank ? { bank } : {}) },
       new Date().getFullYear(),
       balancesYear,
     ),
@@ -176,6 +181,9 @@ export function AccountDrawer({
   const [yieldShownAll, setYieldShownAll] = useState(false)
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
+  const late = lateIn(opened)
+  /** The rules a Save here answers for. The deposits of the one who passed are off the screen, so none of theirs. */
+  const ownField = (landing: number) => (late !== null && edit.read().ownerIndex === late ? () => null : ownAccountField(landing))
   const { form, check, set } = edit
   // What the account held when its kind was changed to a bank account in this drawer: changed back, it holds it again.
   const heldBeforeBank = useRef<HeldBeforeBank | null>(null)
@@ -204,7 +212,10 @@ export function AccountDrawer({
   // A new account's title names the kind picked in the drawer (milestone 3's review, A7), never only the one it opened on.
   const title = account !== undefined ? accountCardName(opened, account) : slots.profileNewAccountTitle(form.bank === true ? copy.bankAccountName : kindLabel(form.kind ?? seed.kind ?? 'brokerage'))
   const ownerStatus = opened.people[form.ownerIndex]?.workStatus
-  const ownerWorking = ownerStatus === 'working'
+  const lates = late !== null && form.ownerIndex === late
+  const ownerWorking = isWorkingOwner(opened, form.ownerIndex)
+  // Once one of them has passed, only an account saved as theirs is asked whose it is.
+  const asksOwner = late === null || account?.ownerIndex === late
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
   const fund = form.mixHow === 'fund' ? knownFund(form.ticker) : undefined
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
@@ -216,8 +227,10 @@ export function AccountDrawer({
   const jointHelpId = useId()
   // Which of them to choose for an account they own together matters only for its deposits, so it is said only while
   // somebody's pay can go into it.
-  const jointHelp = kind !== undefined && treatmentIdOf(kind) === 'taxable' && opened.people.some((p) => p.workStatus === 'working')
+  const jointHelp = late === null && kind !== undefined && treatmentIdOf(kind) === 'taxable' && opened.people.some((p) => p.workStatus === 'working')
   const hasBasis = takesBasis(kind)
+  // The law sets the part that was theirs to its value that day (26 U.S.C. §1014). B9 holds no joint owners, so every one says it.
+  const basisLate = late !== null && hasBasis && form.bank !== true ? slots.accountBasisLate(tablePerson(opened, late, 0, 0).mid) : null
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
   const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)
   // A 1099 box's refusal under a kind that takes no form is moot, never listed (U8's review): Save reads no form for that
@@ -226,10 +239,11 @@ export function AccountDrawer({
   const hidden = (Object.keys(check.fields) as AccountField[]).filter(
     (k) =>
       !(isYieldField(k) && !takesYieldForm(kind)) &&
-      (!shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' || k === 'steps' ? !ownerWorking : false) || (isYieldField(k) && !yieldShown)),
+      (!shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' || k === 'steps' ? !ownerWorking : false) || (isYieldField(k) && !yieldShown) || (k === 'owner' && !asksOwner)),
   )
   const labels = fieldLabels(form.yieldForm.taxYear)
-  const errors = [...hidden.map((k) => slots.profileRefusedHidden(labels[k], check.fields[k]!)), ...check.elsewhere]
+  // With no question of whose it is, the one refusal there (a birth year still owed) speaks for itself.
+  const errors = [...hidden.map((k) => (k === 'owner' ? check.fields[k]! : slots.profileRefusedHidden(labels[k], check.fields[k]!))), ...check.elsewhere]
   const byMonth = form.depositPeriod === 'month'
   const isHsa = kind === 'hsa'
   const twoDepositBoxes = isHsa || (kind !== undefined && isEmployerPlanKind(kind))
@@ -267,7 +281,7 @@ export function AccountDrawer({
         // Savings shows no balance box, so an account there may still owe its balance (note 27). Net Worth refuses a new one
         // without it, and lets an account already in the plan without one save again, so he can rename it (note 36).
         const balanceMayWait = onSavings || (index !== 'new' && accounts[index] !== undefined && accounts[index].valueToday === undefined)
-        const res = saveEdit(model, (d) => buildAccountSave(d, index, seed, asRead(edit.read()), today, { balanceMayWait, saved }), ownAccountField(landing))
+        const res = saveEdit(model, (d) => buildAccountSave(d, index, seed, asRead(edit.read()), today, { balanceMayWait, saved }), ownField(landing))
         if (!res.saved) {
           edit.setCheck(res.check)
           return false
@@ -306,16 +320,21 @@ export function AccountDrawer({
               onCommit={(name) => set('name', { name })}
             />
             </Fact>
+            {asksOwner ? (
             <Fact stamp="account.ownerIndex">
             <div className="flex min-w-0 flex-col gap-1">
               <Select<'0' | '1'>
                 label={inherited ? copy.inheritedHeirLabel : copy.profileOwnerLabel}
                 items={people}
                 value={String(form.ownerIndex) as '0' | '1'}
-                disabled={readOnly}
+                // An inherited IRA of the one who passed keeps their schedule, so who inherited it stays.
+                disabled={readOnly || (late !== null && inherited)}
                 {...(jointHelp ? { describedByIds: [jointHelpId] } : {})}
                 {...err('owner')}
-                onValueChange={(v) => set('owner', { ownerIndex: Number(v) as 0 | 1 })}
+                onValueChange={(v) => {
+                  const ownerIndex = Number(v) as 0 | 1
+                  set('owner', { ownerIndex, ...(late !== null && ownerIndex !== late ? NO_DEPOSITS : {}) })
+                }}
               />
               {jointHelp ? (
                 <p id={jointHelpId} className="text-label text-stone-600">
@@ -324,6 +343,7 @@ export function AccountDrawer({
               ) : null}
             </div>
             </Fact>
+            ) : null}
             <Fact stamp="account.kind">
             <Select<KindPick>
               label={copy.profileKindLabel}
@@ -377,7 +397,7 @@ export function AccountDrawer({
               <Fact stamp="account.basis">
               <MoneyInput
                 label={copy.accountBasisLabel}
-                description={copy.accountBasisHelp}
+                description={basisLate === null ? copy.accountBasisHelp : `${copy.accountBasisHelp} ${basisLate}`}
                 value={form.basis}
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}
@@ -466,6 +486,7 @@ export function AccountDrawer({
               />
               </Fact>
             ) : null}
+            {shows('holdings') && form.mixHow === 'lines' && basisLate !== null ? <p className="text-label text-stone-600 wide:col-span-2">{basisLate}</p> : null}
           </DrawerFields>
           {hsaTaken ? (
             <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900" data-profile-hsa-taken="">
@@ -530,8 +551,8 @@ export function AccountDrawer({
           {!ownerWorking ? (
             // "Stopped working" only for a person marked retired (milestone 3's review, X9); a blank work status says it is
             // still needed, on Family, and opens no deposit box.
-            <p className="text-body text-stone-600" data-profile-deposits-closed={ownerStatus === 'retired' ? 'retired' : 'unanswered'}>
-              {ownerStatus === 'retired' ? copy.profileDepositsRetired : copy.profileDepositsWorkUnanswered}
+            <p className="text-body text-stone-600" data-profile-deposits-closed={lates ? 'late' : ownerStatus === 'retired' ? 'retired' : 'unanswered'}>
+              {lates ? slots.profileDepositsLate(tablePerson(opened, form.ownerIndex, 0, 0).mid) : ownerStatus === 'retired' ? copy.profileDepositsRetired : copy.profileDepositsWorkUnanswered}
             </p>
           ) : (
             <>
@@ -602,7 +623,7 @@ export function AccountDrawer({
               </Fact>
               {someStepLowers(form) ? <p className="text-label text-stone-600">{copy.depositStepSpent}</p> : null}
               {/* The picture ends at the first stop, so on a plan where one of them works on it can't speak for the years after. */}
-              {form.steps.length > 0 && opened.laterStop !== undefined && opened.people.every((p) => p.workStatus === 'working') ? <p className="text-label text-stone-600">{copy.depositStepBothOnly}</p> : null}
+              {late === null && form.steps.length > 0 && opened.laterStop !== undefined && opened.people.every((p) => p.workStatus === 'working') ? <p className="text-label text-stone-600">{copy.depositStepBothOnly}</p> : null}
               {stepShort !== null ? (
                 <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-step-short="">
                   {stepShort.count === 1
@@ -629,7 +650,8 @@ export function AccountDrawer({
   )
 }
 
-/** A new account's first owner: the first person still working (deposits can go in), else the first person. */
-function firstWorking(d: { readonly people: readonly { readonly workStatus?: string }[] }): 0 | 1 {
-  return d.people[0]?.workStatus !== 'working' && d.people[1]?.workStatus === 'working' ? 1 : 0
+/** A new account's first owner: the first person still working (deposits can go in), else the first person; of the living. */
+function firstWorking(d: ScenarioDraft): 0 | 1 {
+  const living = livingIn(d)
+  return living.find((i) => d.people[i]?.workStatus === 'working') ?? living[0]!
 }

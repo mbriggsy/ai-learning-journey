@@ -11,8 +11,9 @@ import { incomeTypeLabel } from '@intake/otherIncome'
 import { isContinuingType, type IncomeFormState } from '@intake/incomeForm'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
+import { lateIn, speaksToOne } from '../forOne'
 import type { OtherIncomeField } from './otherIncomeFields'
 import { Fact } from './Fact'
 import { PeriodChoice } from './PeriodChoice'
@@ -46,6 +47,7 @@ export function IncomeBoxes({
   readOnly,
   types = INCOME_TYPES,
   typeHelp,
+  wasLates = false,
 }: {
   readonly edit: DrawerEdit<IncomeFormState, OtherIncomeField>
   /** The plan as the drawer opened over it: it names the people. */
@@ -53,17 +55,21 @@ export function IncomeBoxes({
   readonly readOnly: boolean
   readonly types?: readonly IncomeType[]
   readonly typeHelp?: ReactNode
+  /** The record is saved under the one who passed: it keeps the question of whose it is. */
+  readonly wasLates?: boolean
 }) {
   const { form, check, set } = edit
   const amountHelpId = useId()
+  const late = lateIn(opened)
+  // On a plan for one, only a record of the one who passed is asked whose it is, and its amount and ages are theirs.
+  const asksOwner = speaksToOne(opened) ? wasLates : true
+  const lateMid = late !== null && form.ownerIndex === late ? tablePerson(opened, late, 0, 0).mid : null
   const err = (k: OtherIncomeField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
-  // A what-if on a plan for the one who is left: the income is theirs, and nobody is left to share it.
-  const forOne = opened.people.length === 1
   const directTaxable = form.type === 'pension' || form.type === 'rental' || form.type === 'other'
   return (
     <DrawerFields>
-      {forOne ? null : (
+      {asksOwner ? (
       <Fact stamp="income.ownerIndex">
       <Select<'0' | '1'>
         label={copy.incomeOwnerLegend}
@@ -73,7 +79,7 @@ export function IncomeBoxes({
         onValueChange={(v) => set('owner', { ownerIndex: Number(v) as 0 | 1 })}
       />
       </Fact>
-      )}
+      ) : null}
       <Fact stamp="income.type">
       <Select<IncomeType>
         label={copy.profileIncomeTypeLabel}
@@ -122,6 +128,7 @@ export function IncomeBoxes({
       <div id={amountHelpId} className="flex flex-col gap-1 text-label text-stone-600 wide:col-span-2">
         {form.type === 'rental' ? <p>{copy.incomeAmountHelpRental}</p> : null}
         <p>{copy.incomeAmountHelp}</p>
+        {lateMid === null ? null : <p>{form.type === 'alimony' ? slots.incomeLateEnded(lateMid) : slots.incomeLateAmount(lateMid)}</p>}
       </div>
       <Select<'now' | 'later'>
         label={copy.incomeTimingLegend}
@@ -137,7 +144,7 @@ export function IncomeBoxes({
         <Fact stamp="income.startAge">
         <WholeInput
           label={copy.incomeStartAgeLabel}
-          description={copy.incomeStartAgeHelp}
+          description={lateMid === null ? copy.incomeStartAgeHelp : slots.incomeLateAge(lateMid)}
           value={form.startAge}
           invalidMessage={copy.profileInvalidAge}
           readOnly={readOnly}
@@ -149,6 +156,7 @@ export function IncomeBoxes({
       <Fact stamp="income.endAge">
       <WholeInput
         label={copy.incomeEndAgeLabel}
+        {...(lateMid === null ? {} : { description: slots.incomeLateAge(lateMid) })}
         value={form.endAge}
         invalidMessage={copy.profileInvalidAge}
         readOnly={readOnly}
@@ -181,10 +189,10 @@ export function IncomeBoxes({
         />
         </Fact>
       ) : null}
-      {!forOne && isContinuingType(form.type) ? (
+      {isContinuingType(form.type) && (lateMid !== null || !speaksToOne(opened)) ? (
         <Fact stamp="income.survivorPct">
         <PercentInput
-          label={copy.incomeSurvivorLabel}
+          label={lateMid === null ? copy.incomeSurvivorLabel : copy.incomeSurvivorLabelOne}
           description={copy.incomeSurvivorHelp}
           value={form.survivorPct}
           invalidMessage={copy.profileInvalidPercent}

@@ -1,6 +1,6 @@
 /**
  * The first year alone, where a check held back last December meets a year whose own pay holds every month
- * (docs/decisions/ss-computation.md). One of a couple dies; the one left has a blank birth month and still works.
+ * (the birth months lines of docs/architecture.md). One of a couple dies; the one left has a blank birth month and still works.
  *
  * EVERY EXPECTED FIGURE IS WORKED BY HAND FROM THE LAW (DND 012), never read off the engine:
  *  - Each month is paid in the month after it (62 FR 6114): January's check is for December, and the year's other eleven are for
@@ -47,7 +47,7 @@ describe('the first year alone: the check held back last December', () => {
     expect(s.withheld[1]).toBeCloseTo(12 * W, 6)
   })
   it('B: no longer working: eleven checks', () => expect(alone(0).paid[1]).toBeCloseTo(11 * W, 6))
-  it('C: pay holds three months: eight checks (less the $0.60 the dollar floor of the month it ran out in keeps)', () => {
+  it('C: pay holds three months: eight checks (March’s last $0.60 is floored to $0)', () => {
     // 3 x $2,829.20 = $8,487.60, charged in whole dollars, $8,487: March still has $0.60 to pay, floored to $0.
     expect(alone(payHolding(3)).paid[1]).toBeCloseTo(8 * W, 6)
   })
@@ -131,7 +131,9 @@ describe('never below zero, over couples drawn to this shape', () => {
         expect(s.withheld[t]!).toBeGreaterThanOrEqual(0)
         expect(Math.abs(s.paid[t]! * 100 - Math.round(s.paid[t]! * 100))).toBeLessThan(1e-4)
       }
-      if (s.paid[death] === 0 && s.withheld[death]! > 0 && s.withheld[death - 1]! > 0) carriedPastTheYear++
+      const late = personOffsetsFor(people).offsets[people.indexOf(survivor)]!.spousalStart
+      const carried = late !== undefined && late.check > late.owed && late.owed < 12 * death
+      if (carried && s.paid[death] === 0 && s.withheld[death]! > 0 && s.withheld[death - 1]! > 0) carriedPastTheYear++
     }
     expect(carriedPastTheYear, 'the draw reaches the shape').toBeGreaterThan(50)
   })

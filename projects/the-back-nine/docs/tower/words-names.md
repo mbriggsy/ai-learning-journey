@@ -377,6 +377,10 @@ All from the entry drawer's `spendStyle*` keys.
   two home sales on Income, so never "B9 counts one home sale".
 - **33. The full list of what comes on top of spending** (`ready/lane-e-3`): tax, premiums, medical costs, loan payments, long-term care and purchases. A
   sentence that sets income against "the bills" names them all in ONE sentence. Never "Purchases count too."
+- **34. When Social Security pays less (`ready/lane-ss-1`):** "Your plan counts 20% less than the Social Security benefits you entered." The word is **less**, on every page and in the
+  drawer. Never "cut", "lower" or "reduced" for it, and never "full benefits": that is Social Security's own name for what it pays at full retirement age. No sentence gives a
+  size, a year or a reason for a real one.
+- **35. History (`ready/lane-i-b18-1`):** "what your accounts held", never "net worth". Its Delete takes "past balances" out of the totals. A Change is not a return.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

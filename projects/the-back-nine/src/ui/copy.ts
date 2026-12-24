@@ -5564,7 +5564,7 @@ export const copy = {
   lifePaysNeeded: 'Choose Yes or No.',
   lifePaysNo: 'No, it pays someone else',
   lifePaysSomeoneElse: 'B9 does not count this policy, because the money goes to someone else.',
-  lifePremium: 'B9 adds no premium. Keep the premium in your expenses until the policy ends.',
+  lifePremium: 'B9 adds no premium, so count it in your expenses. If you enter them line by line, end that line when the policy ends.',
   lifeLands: 'The money joins your savings at the end of the first year one of you is on your own. It can’t pay that year’s costs. If your money runs out by then, B9 does not add it.',
   lifeTax: 'B9 counts no tax on the money. Later, you pay tax only on what it earns.',
   lifePrices: 'If prices rise faster than B9 expects, the money buys less than B9 shows.',

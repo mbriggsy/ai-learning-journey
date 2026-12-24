@@ -19,7 +19,7 @@ tables count it. Closes the register's *Life insurance paid at the first death i
   life insurance contract by reason of the insured's death. Publication 525 says the same, and that interest an insurer adds is taxable; B9 leaves that
   interest out. North Carolina starts from federal adjusted gross income (G.S. 105-153.4). Pennsylvania's guide lists life insurance proceeds as not
   taxable, and taxes only a contract's money that federal law taxes (Act 40 of 2005). Both states' sites were read through a search index only.
-- **Money to someone else** is saved as the answer and never reaches the run. **No premium** is charged: the drawer says to keep it in the expenses.
+- **Money to someone else** is saved as the answer and never reaches the run. **No premium** is charged: the drawer says to count it in the expenses.
 
 ## Measured
 

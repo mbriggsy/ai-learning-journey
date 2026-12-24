@@ -11,7 +11,7 @@
  *
  * SIX HOMES. The build spec's S5 section (state-tax-build-spec.md, rewritten 2026-09-06 to name the first
  * five; it pinned "×4 homes" until then) — the four composed
- * below plus the spend-help branch (`spendStatePriced`, intakeMap.ts:1558). The SIXTH is the verdict's
+ * below plus the spend-help branch (`spendStatePriced`, intakeMap.ts:1700). The SIXTH is the verdict's
  * STANDALONE state note ({@link composeVerdictStateNote}, Card 4 of the 2026-09-11 four-faces Caddie
  * walk): home #1 renders only for the all-65+ no-door household, so every pre-65 household's verdict
  * carried NO state clause on either route until it. The RECOMMENDATION surface's
@@ -269,7 +269,7 @@ export function composeControlHealthOmissionsNote(statePriced: boolean): string 
  *  ⚠️ KNOWN RESIDUAL, deliberately not covered here: neutrality is CROSS-SECTIONAL. NC's flat rate
  *  STEPS DOWN by schedule (3.49 → 3.24 → 2.99), so converting later is cheaper in state tax — a
  *  TIMING signal the federal-only rails cannot see. That is a ranking gap, not a disclosure gap, and
- *  a scope note has never been the honest instrument for a mis-ranking (oracleToken.ts:112-133).
+ *  a scope note has never been the honest instrument for a mis-ranking (oracleToken.ts:113-134).
  *  Filed in the register; do not "fix" it by restoring this sentence. */
 export function composeRecStateTaxDisclosure(pricedState: PricedState | undefined): string | null {
   if (pricedState === undefined) return copy.recDiscStateTax

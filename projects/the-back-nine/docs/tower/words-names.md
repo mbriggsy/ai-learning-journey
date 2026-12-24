@@ -406,6 +406,10 @@ All from the entry drawer's `spendStyle*` keys.
 - **46. Health cover before 65 (`ready/lane-health2-b18-1`):** the group is "Cover before Medicare". Its four kinds: marketplace cover, a former employer’s plan, "COBRA, then marketplace cover", another plan at full
   price. The last three together are "cover outside the marketplace". "The one who has stopped" and "the one still working", never "you" for one of two. A sentence says "discount" only where some year of that plan can
   get one (`marketplaceDiscountApplies`, `discountWhileWorking`): B9 has the test, so use it, and never cover the case with "any discount" alone.
+- **47. The year someone turns 65 (`ready/lane-birth-2-b18-2`):** "B9 counts 5 months of marketplace cover for Alex, then 7 months of Medicare." A part year's cost is "in 2030" or "your 2030 bills", never "a year". Two people can turn 65 in one year, so
+  a sentence after their lines never says "those years". On Medicare both of them match "for the months you both have Medicare", not "when".
+- **48. What Guardrails' starting share leaves out (`ready/lane-share-sale-b22-1`):** "one-time costs" is the short name for the bills a home sale brings, a loan paid off early and purchases that don’t come every year. With the cause known, name it. B9 leaves them out;
+  never tell him to "count" or work out a share. On a plan already retired the year is "your plan’s first year", never "this year", since it can be opened later.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

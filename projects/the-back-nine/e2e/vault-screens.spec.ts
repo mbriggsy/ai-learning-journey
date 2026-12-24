@@ -51,6 +51,33 @@ async function expectThePlan(page: Page): Promise<void> {
   for (const name of ['Pat', 'Sam']) await expect(page.locator('[data-profile-card]').filter({ hasText: name }).first(), `${name} is not in the opened plan`).toBeVisible({ timeout: 30_000 })
 }
 
+/** Dashboard → Past Spending, by the address's hash alone: a plan not saved yet stays open. */
+async function toPastSpending(page: Page): Promise<void> {
+  await page.evaluate(() => { location.hash = '#/dashboard/past-spending' })
+  await expect(page.getByRole('heading', { level: 1, name: copy.shellPagePastSpending })).toBeVisible({ timeout: 30_000 })
+}
+
+/** Type what last month cost; its name in the list ("2026-11"). */
+async function typeThePastMonth(page: Page): Promise<string> {
+  await toPastSpending(page)
+  const row = page.locator('[data-past-month]').nth(1)
+  await row.getByRole('button').click()
+  const drawer = page.getByRole('dialog')
+  await drawer.locator('[data-past-add]').click()
+  await drawer.getByRole('textbox', { name: copy.pastSpendNameLabel, exact: true }).fill('Lawn care')
+  await drawer.getByRole('textbox', { name: copy.pastSpendAmountLabel, exact: true }).fill('1234')
+  await drawer.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+  await expect(drawer).toHaveCount(0)
+  await expect(row).toContainText('$1,234')
+  return (await row.getAttribute('data-past-month'))!
+}
+
+/** What that month cost came back with the plan. */
+async function expectThePastMonth(page: Page, month: string): Promise<void> {
+  await toPastSpending(page)
+  await expect(page.locator(`[data-past-month="${month}"]`), 'the past month is not in the opened plan').toContainText('$1,234')
+}
+
 /** The set-a-new-passphrase step that ends both the recovery and the restore. */
 async function setNewPassphrase(page: Page, passphrase: string): Promise<void> {
   await expect(page.getByRole('heading', { name: copy.recoverNewPassHeading }), 'the new-passphrase step never came').toBeVisible({ timeout: 60_000 })
@@ -161,6 +188,7 @@ test('a saved plan comes back on screen by the passphrase, by the recovery word,
   // A plan, complete, on its home.
   await driveIntakeToResult(page)
   await expect(home(page)).toBeVisible({ timeout: 120_000 })
+  const month = await typeThePastMonth(page)
 
   // The first Save, from the lock menu: the passphrase, the recovery word, and the backup taken as a FILE.
   await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()
@@ -244,6 +272,7 @@ test('a saved plan comes back on screen by the passphrase, by the recovery word,
   await ask.getByRole('button', { name: copy.restoreReplaceYes, exact: true }).click()
   await reachHome(page)
   await expectThePlan(page)
+  await expectThePastMonth(page, month)
 
   // The replaced plan is on the disk: a reload opens it with the passphrase set at the restore.
   await page.goto('/')
@@ -257,6 +286,7 @@ test('a saved plan comes back on screen by the passphrase, by the recovery word,
   await giveTheBackup(page, laterBackupFile, FOURTH_PASSPHRASE)
   await reachHome(page)
   await expectThePlan(page)
+  await expectThePastMonth(page, month)
 
   // The restored plan is saved on this device again: a reload asks for the passphrase set at the restore.
   await page.goto('/')

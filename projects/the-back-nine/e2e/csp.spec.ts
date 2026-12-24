@@ -629,6 +629,20 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(page.locator('[data-estate-heir]')).toHaveCount(1)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the Flowchart injected a <style> element').toBe(0)
+    // Dashboard → Past Spending: a month typed in its drawer, on the page's own list at once.
+    await page.getByRole('navigation', { name: copy.shellModulesLabel }).getByRole('link', { name: copy.shellModuleDashboard, exact: true }).click()
+    await page.getByRole('navigation', { name: copy.shellPagesLabel }).getByRole('link', { name: copy.shellPagePastSpending, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: copy.shellPagePastSpending })).toBeVisible({ timeout: 30_000 })
+    const pastMonth = page.locator('[data-past-month]').nth(1)
+    await pastMonth.getByRole('button').click()
+    const past = page.getByRole('dialog')
+    await past.locator('[data-past-add]').click()
+    await past.getByRole('textbox', { name: copy.pastSpendNameLabel, exact: true }).fill('Lawn care')
+    await past.getByRole('textbox', { name: copy.pastSpendAmountLabel, exact: true }).fill('1000')
+    await past.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(past).toHaveCount(0)
+    await expect(pastMonth).toContainText('$1,000')
+    expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Past Spending injected a <style> element').toBe(0)
 
     // The lock menu: a portaled menu, opened and closed by Escape.
     await page.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }).click()

@@ -89,7 +89,8 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const needsQuote = quoted !== ''
   // One of the two on another plan: the quote is for the other alone.
   const everyone = quotedPeople(draft, { covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
-  const quoteWho = quoted === everyone ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).mid)
+  const quoteWho =
+    quoted === everyone ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0), draft.startCalendarYear)
   const own = ownCoverPerson(shown)
   const ownMarketplace = ownMarketplaceCover(shown)
   const priced = marketplaceAges(shown) !== null
@@ -382,7 +383,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
                 average: figures.b9.county === null,
                 year: figures.b9.coverageYear,
                 monthly: formatMoney(Math.round(figures.b9.listBenchmarkMonthly)),
-                who: draft.people.length < 2 ? 'you' : figures.b9.covers > 1 ? 'both' : 'one',
+                only: quoted.includes(',') ? null : tablePerson(draft, Number(quoted) as 0 | 1, 0, 0),
                 agesIn: draft.startCalendarYear,
               })}
               {figures.b9.takenBackTo !== null ? ` ${slots.healthPriceTakenBack(figures.b9.takenBackTo)}` : ''}

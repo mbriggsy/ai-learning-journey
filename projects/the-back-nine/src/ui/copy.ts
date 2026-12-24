@@ -313,8 +313,8 @@ export const copy = {
   // premium-shaped boxes in a row with nothing between them invite one figure typed twice.
   enrolledPremiumLabel: 'Plan you’d buy, full monthly price',
   slcspLabel: 'Benchmark plan, full monthly price',
-  healthQuoteLead: 'B9 uses these prices until each of you turns 65.',
-  healthQuoteLeadWorking: 'When cover at work ends, B9 uses these prices until each of you turns 65.',
+  healthQuoteLead: 'B9 uses these prices until Medicare starts, in the year each of you turns 65.',
+  healthQuoteLeadWorking: 'When cover at work ends, B9 uses these prices until Medicare starts, in the year each of you turns 65.',
   // Where the prices are for one of the two, wait for COBRA to end, or are charged while the other still works.
   healthQuoteLeadOtherCover: 'B9 uses these prices for marketplace cover, until Medicare starts at 65.',
   // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
@@ -8595,10 +8595,10 @@ export const slots = {
   /** The fold's button, by its line (his sit-down's note 28), its visible words first. */
   /** Note 26b: the state's average, where B9 has no county list for it. */
   healthPricesStateAverage: (state: string): string => `${state}’s average`,
-  /** B9's price as its list prints it, under the boxes: `average` for a state's, `who` it covers (both of them, the one still
-   *  under 65, or a household of one). `agesIn`: the plan's own year, whose January 1 ages it priced (`marketplaceAge`); a saved plan keeps that year, so
-   *  "today" would go false at the next New Year. */
-  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string => `At your ages on January 1, ${p.agesIn}, the ${p.average ? 'average ' : ''}benchmark plan in ${p.place} costs $${p.monthly} a month in ${p.year}. That is for ${{ both: 'both of you', one: `the one of you still under 65 at the end of ${p.agesIn}`, you: 'you' }[p.who]}.`,
+  /** B9's price as its list prints it, under the boxes: `average` for a state's, `only` the one person it is for, or null where
+   *  it is for both. Named, because the other one can be under 65 too, on another plan. `agesIn`: the plan's own year, whose
+   *  January 1 ages it priced (`marketplaceAge`); a saved plan keeps that year, so "today" would go false at the next New Year. */
+  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly only: { readonly possessive: string; readonly mid: string } | null; readonly agesIn: number }): string => `At ${p.only === null ? 'your ages' : `${p.only.possessive} age`} on January 1, ${p.agesIn}, the ${p.average ? 'average ' : ''}benchmark plan in ${p.place} costs $${p.monthly} a month in ${p.year}. That is for ${p.only === null ? 'both of you' : p.only.mid}.`,
   /** Why B9's boxes hold less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
   healthPriceTakenBack: (planYear: number): string => `In the boxes, B9 takes that back to ${planYear}, because it adds each yearly rise itself.`,
   /** Who a quote is for, and at which age: insurers price a year by the age on January 1 (`healthOverlay.marketplaceAge`), and
@@ -8606,7 +8606,7 @@ export const slots = {
   healthQuoteWho: (planYear: number): string => `Get one quote for everyone still under 65 at the end of ${planYear}. Use your ages on January 1, ${planYear}.`,
   /** KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
    *  The same January 1 ages as {@link healthQuoteWho}. */
-  healthQuoteKff: (planYear: number): string => `The KFF calculator below gives the benchmark price. Enter your ZIP, your ages on January 1, ${planYear}, and any income. Use the price “without financial help”.`,
+  healthQuoteKff: (planYear: number): string => `The KFF calculator below gives the benchmark price. Enter your ZIP and any income. For each person in the quote, enter the age on January 1, ${planYear}. Use the price “without financial help”.`,
   /** B9's lists start at 21, by the age on January 1 (`tooYoungForList`), so someone 21 today can still be under it. */
   healthPricesTooYoung: (planYear: number): string => `B9’s prices start at age 21. One of you was under 21 on January 1, ${planYear}. Enter your own prices below.`,
   /** Which year's price to type, while quotes are already for the year after the plan's (`listYearAhead`): the run raises a
@@ -8636,7 +8636,8 @@ export const slots = {
   /** And on the Goals card, each person named as their row names them. */
   profileCoverCarried: (p: { readonly from: number; readonly to: number; readonly covers: readonly { readonly possessive: string; readonly price: string }[] }): string =>
     `For ${p.from}, you entered ${andList(p.covers.map((c) => `$${c.price} a month for ${c.possessive} cover`))}. ${p.covers.length > 1 ? 'Their prices here are' : 'Its price here is'} B9’s for ${p.to}, worked out from yours.`,
-  healthQuoteWhoOnly: (mid: string): string => `Get a quote for ${mid} only, at today’s age.`,
+  /** The same for one of the two alone, where the other is on another plan. */
+  healthQuoteWhoOnly: (p: { readonly mid: string; readonly possessive: string }, planYear: number): string => `Get a quote for ${p.mid} only. Use ${p.possessive} age on January 1, ${planYear}.`,
   healthCoverHeadingOf: (name: string): string => `${copy.healthCoverHeading}: ${name}`,
   /** The Goals card's cover rows: whose, and which plan at what price ("Not answered yet" where the price is owed).
    *  `afterWork`: a plan at work covers them until the last cover at work ends. */

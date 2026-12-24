@@ -433,6 +433,8 @@ All from the entry drawer's `spendStyle*` keys.
 - **61. Future dollars (`wt-lane-future`):** "in future dollars", the dollars of the year shown. Never "these figures rise with prices": a loan’s payment doesn’t. "Future dollars count prices rising about 2.4% a year." A page that keeps today’s dollars says so while the
   switch is on. A sentence beside a chart in future dollars says which dollars its own figures are in. What he typed stays as he typed it.
 - **62. Income for Medicare (`wt-lane-medicare-income`):** it "leaves out your pre-tax deposits", and premiums taken before tax. No sentence says it counts the whole pay any more. HSA money still counts as income. A "step" of the surcharge stays Health Care’s word (item 23).
+- **63. The plan for the one left (`wt-lane-op-join-4`):** "Sam has passed", "the one who passed", "after a passing". A card is "entered for two people", never "typed". "For one, B9 uses about $57,500 a year." Money that was theirs "counts as yours now". "The survivor benefit" and "your own benefit".
+  A sentence for one person says "your age", never "each person". No sympathy.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

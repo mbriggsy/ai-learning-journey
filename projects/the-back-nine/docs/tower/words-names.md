@@ -386,6 +386,13 @@ All from the entry drawer's `spendStyle*` keys.
   each year. Never "than B9 assumes" for a figure he may have typed. All the Medicare bills together are "Part B, any premiums beyond it and Medicare’s income surcharge". The first time
   a page names the benchmark plan, it says what that plan does: "The benchmark plan, which sets the discount". Premiums inside a spending figure name the card, “Expenses while you work” or
   “Retirement expenses”, never "your spending" alone.
+- **37. Income a retired year leaves, on a plan that saves it (on main, `85f592e31`):** money is now left over in two kinds of year, so a sentence about a working year says "money left
+  over from pay", and one about a year with no one working says "income you don’t spend". "Taxable" has a capital T everywhere, column names too. A page that shows no account group
+  says "your brokerage and bank accounts". Savings pay all of what a conversion adds in its own year: "Your savings paid", never "helped pay".
+- **38. The five markets (`ready/lane-stress-2`):** the steady, rough, strong, flat and crash market; "in", never "on". A claim about history gives its years first: "From 1926 to 1995, those were
+  the best 30 years to live on savings held half in stocks". Never "B9’s history". No sentence says the strong market earns more: "It is strong because of the order its years come in".
+- **39. A purchase in a what-if (`ready/lane-goal-b21-1`):** "this what-if’s purchases", never "your purchases", in a half that is not his plan. A purchase he borrows for: "the part you don’t borrow".
+- **40. Guardrails' starting share without a purchase:** "The 5.1% leaves out any purchase that does not come every year."
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

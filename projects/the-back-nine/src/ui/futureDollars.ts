@@ -321,5 +321,6 @@ export const DOLLARS_ON: Readonly<Record<ScreenId, 'turns' | 'fan' | 'stays' | '
   'profile-family': 'none',
   'profile-blueprint': 'stays',
   'profile-notes': 'none',
+  summary: 'stays',
   settings: 'stays',
 }

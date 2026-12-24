@@ -8,9 +8,9 @@
  */
 
 /** Whole paragraphs about something this page does not print: the rings, Probability's own facts, and the two Settings rows
- *  that compare B9's styles with RightCapital's. And each year's own size of their own required withdrawal that only moved
+ *  that compare B9's styles with RightCapital's. And each year's own size of the pre-tax money, required or set, that only moved
  *  (never an inherited IRA's, which that note doesn't cover): the table's note says once that neither total counts it, and no column here holds it. */
-const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/, /^\d{4}: This year didn’t need about \$[\d,]+ of the required withdrawal\./]
+const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/, /^\d{4}: This year didn’t need about \$[\d,]+ of (?:the required withdrawal|the money drawn from pre-tax)\./]
 
 /** Sentences that only point. */
 const POINTS: readonly RegExp[] = [
@@ -19,7 +19,6 @@ const POINTS: readonly RegExp[] = [
   /^Estate → /,
   /^Enter the part of the premiums taken before tax in “Expenses while you work”/,
   /^(Probability|Retirement Details|Tax Assumptions|Settings|Snapshot|Stress Test|Cash Flows|Health Care|Analysis|Balance Sheet) (shows?|says?|lists?|has|counts?) /,
-  /^B9 can’t show future dollars yet\.$/,
   /^Net worth on Balance Sheet counts it\.$/,
   /^Ask a B9 session to update them\.$/,
   /^This row changes nothing in your answer\.$/,

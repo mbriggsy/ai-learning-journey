@@ -298,6 +298,7 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
         ring.unread,
         ring.stateClause,
         ring.cutClause,
+        ring.ratesClause,
         ring.ruleClause,
       ]),
     },

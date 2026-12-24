@@ -4,6 +4,7 @@ import { answerOwed } from '@intake/missingFacts'
 import { simulate } from '@engine/simulate'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
+import { copy } from '../../../copy'
 import { DEV_SEEDS, resolveDevSeed } from '../../../devSeeds'
 import { STYLED_RETIRED, STYLED_WORKING, UNSTYLED } from '../../../__tests__/styledAnswers'
 import { tableRunFor } from '../../../workbench/tableRun'
@@ -236,6 +237,36 @@ describe('no sentence on paper points at a screen', () => {
     expect(card('profile-savings', 'account-0').rows).toContainEqual({ label: 'From 2029', value: '$12,000, match $5,000' })
     const working = page.assumes.find((c) => c.id === 'working-year-tax')!.notes.join(' ')
     expect(working).toContain(pretax === undefined ? 'B9 taxes that money anyway. Then your tax looks a little high' : 'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax.')
+    expect(wordsOf(page).filter((x) => (POINTS.test(x) || TELLS.test(x)) && !HERE.test(x))).toEqual([])
+  })
+
+  it('on a plan with his own rates, a policy and set withdrawals: whose rates the count uses, what he set, and one note for the money that moved', () => {
+    const base = DEV_SEEDS.retired
+    const [ira] = base.enteredAccounts
+    const policy = { amount: 500_000, ends: 'never', paysOther: true } as const
+    const first = base.startCalendarYear + 1
+    const draft: ScenarioDraft = {
+      ...base,
+      ownRates: { stockPct: 7, inflationPct: 4 },
+      enteredAccounts: [ira!, { ...ira!, id: 'roth', kind: 'roth-ira', valueToday: 10_000 }],
+      lifeInsuranceByPerson: [policy, policy],
+      setWithdrawals: [
+        { pot: 'pretax', personIndex: 0, amountReal: 110_000, firstYear: first, years: 3 },
+        { pot: 'roth', amountReal: 30_000, firstYear: first + 4, years: 1 },
+      ],
+    }
+    const page = pageOf(inputFor({ ...PLAIN, draft } as Answered))
+    expect(page.answer.notes).toContain('Your answer uses your own figures for stock growth and inflation, not B9’s.')
+    const order = page.strategy.flatMap(cardText).join(' ')
+    expect(order).toContain(`$110,000 a year from Alex’s pre-tax accounts, from ${first} to ${first + 2}`)
+    expect(order).toContain(copy.cashFlowsSetNote)
+    // The table's note says once that neither total counts the money that moved, less its sentence on a column paper doesn't draw;
+    // each year's size of it stays on the screen.
+    expect(page.years.footnotes).toContain(paperWords(copy.movedPretaxTotalsNote))
+    expect(paperWords(copy.movedPretaxTotalsNote)).toMatch(/Neither total counts that money\.$/)
+    expect(page.years.yearNotes.join(' ')).not.toContain('of the money drawn from pre-tax')
+    expect(page.years.yearNotes.join(' ')).toContain('You set $30,000 from your Roth accounts.')
+    expect(page.years.above).toContain(copy.displayTodaysDollarsLine)
     expect(wordsOf(page).filter((x) => (POINTS.test(x) || TELLS.test(x)) && !HERE.test(x))).toEqual([])
   })
 

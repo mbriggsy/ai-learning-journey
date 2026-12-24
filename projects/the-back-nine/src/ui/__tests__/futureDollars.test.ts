@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ledgerRowEndTotal, ledgerRowMarketGrowth, ledgerRowOpeningSavings, ledgerRowDeposits, ledgerRowWatchedDollars } from '@engine/sequencing'
 import { simulate } from '@engine/simulate'
 import { priceShiftFor } from '@engine/priceIndex'
+import { isDateRoute } from '@intake/intakeMap'
 import type { BandFanYear, DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../copy'
@@ -134,7 +135,7 @@ describe('future dollars: Cash Flows', () => {
       n
         .replace(/\$[\d,]+/g, '$')
         .replace(/ The amount rises with prices each year/, ' The same each year')
-        .replace(/In today’s dollars that is about \$\. It/, 'The amount')
+        .replace(/In today’s dollars, the amount stays within \$ of \$/, 'The amount stays within $ of that')
         .replace(/, raised with prices/, '')
         .replace(/no more than that as saved/, 'no more than that amount as saved')
     for (const [run, d] of [[retired, DEV_SEEDS.retired], [working, DEV_SEEDS.datenc], [runsOut, DEV_SEEDS.healthgap], [mortgage, DEV_SEEDS.mortgage]] as const) {
@@ -154,9 +155,27 @@ describe('future dollars: Cash Flows', () => {
       for (const [tab, accounts] of tabs) {
         const v = cashFlowsView(input(plan, { tab, accounts, ...loansOf(d) }))
         const said = [...v.lines, ...v.tableNotes, ...v.yearNotes, ...v.footnotes, ...v.stopgaps].filter((s) => /today’s dollars/.test(s))
-        for (const s of said) expect(s).toMatch(/^About \$[\d,]+ in \d{4} is about \$[\d,]+ in today’s dollars\.$|^In \d{4}, \$100 is about \$\d+ in today’s dollars\.$|In today’s dollars that is about|These figures are in today’s dollars\.$/)
+        for (const s of said) expect(s).toMatch(/^About \$[\d,]+ in \d{4} is about \$[\d,]+ in today’s dollars\.$|^In \d{4}, \$100 is about \$\d+ in today’s dollars\.$|In today’s dollars, the amount stays within|These figures are in today’s dollars\.$/)
       }
     }
+  })
+
+  it('on every seed, a yearly note’s figure moves with the switch after the first year, and no table note still says today’s dollars', () => {
+    // A note printed off today's rows with no level (`say`, where `sayFigure` belongs) reads as future dollars and is not.
+    let moved = 0
+    for (const [seed, d] of Object.entries(DEV_SEEDS)) {
+      if (seed === 'datehsas') continue // its table is withheld (the page says why), so there are no rows
+      const run = rowsOf(d, isDateRoute(d) ? 4 : undefined)
+      const off = cashFlowsView(input(run, loansOf(d)))
+      const on = cashFlowsView(input(raisedReady(run, hasFixedIncome(d)), loansOf(d)))
+      const today = [...on.tableNotes, ...on.footnotes].filter((s) => /today’s dollars/.test(s))
+      for (const s of today) expect(s, seed).toMatch(/ is about \$[\d,]+ in today’s dollars\.$/)
+      on.yearNotes.forEach((note, k) => {
+        if (note !== off.yearNotes[k]) moved++
+        else if (!note.startsWith(`${run.meta.startCalendarYear}:`)) expect(note, seed).not.toMatch(/\$\d{3}|\$\d+,\d/)
+      })
+    }
+    expect(moved, '[non-vacuity] notes that moved').toBeGreaterThan(50)
   })
 
   it('the loan balances are the lender’s own dollars, the file says which dollars on its first line, and its name does too', () => {

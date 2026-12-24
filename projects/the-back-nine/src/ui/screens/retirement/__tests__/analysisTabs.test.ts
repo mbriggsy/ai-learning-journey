@@ -1915,7 +1915,7 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
 const PRICES: readonly number[] = Array.from({ length: 61 }, (_, k) => 1.0241 ** Math.min(k, 9) * 1.024 ** Math.max(0, k - 9))
 
 describe('future dollars on Savings and Retirement Details', () => {
-  const WORDS = 'The chart is in future dollars. The figures in the words are in today’s dollars.'
+  const WORDS = 'The chart is in future dollars. The sentences use today’s dollars.'
   const workingInput = (): AnalysisInput => input({ compared: side('compared', ready(withPay(), WORKING_META)) })
   const sav = (chart: SavingsChart, o: AnalysisInput) => savingsView({ ...o, chart, working: true })
   const rd = (chart: RetirementDetailsChart, o: AnalysisInput) => retirementDetailsView({ ...o, chart })
@@ -1960,8 +1960,7 @@ describe('future dollars on Savings and Retirement Details', () => {
       expect(off.dollars).toBeUndefined()
       // 2028 is the last working year: two years of prices, so $100 there is about $95 today.
       const added = on.notes.filter((n) => !off.notes.includes(n))
-      expect(added.slice(0, 2)).toEqual(['In 2028, $100 is about $95 in today’s dollars.', 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.'])
-      expect(added.includes(copy.futureGrowthOnlyLow)).toBe(chart === 'growth:compared')
+      expect(added.slice(0, 2)).toEqual(['In 2028, $100 is about $95 in today’s dollars.', 'Future dollars count prices rising about 2.4% a year. A bigger figure here is not a better plan.'])
       if (chart === 'growth:compared') expect(on.notes.join(' ')).toContain('Growth here is only what beats inflation')
     }
     for (const chart of ['this-year:compared', 'share:compared'] as const) expect(said(sav(chart, up)), chart).toEqual(said(sav(chart, o)))

@@ -3339,29 +3339,29 @@ export const copy = {
   // The third switch (lane-future, 2026-12-24): the pages made of years, each year in its own dollars (`futureDollars.ts`).
   displayFutureDollars: 'Show future dollars',
   /** The one place the name is explained. */
-  displayFutureDollarsLine: 'Future dollars are the dollars of the year shown. Pages made of years use them. Figures that add up several years stay in today’s dollars. Other pages do too. No answer changes.',
+  displayFutureDollarsLine: 'Future dollars are the dollars of the year shown, with inflation left in. B9 uses them in most charts and tables that go year by year. A page that doesn’t use them says so. Totals over several years stay in today’s dollars. No answer changes.',
   displayFutureDoor: 'Future dollars',
   displayFutureDoorLabel: 'Display settings: future dollars',
   /** Over every page that stays, while the switch is on. */
   displayStaysToday: 'You turned on future dollars. This page doesn’t use them.',
-  displayStaysDoor: 'Change it',
+  displayStaysDoor: 'Open Display settings',
   /** Over words with a dollar figure in them, where no chart beside them turned. */
   displayFiguresToday: 'The dollar figures here are in today’s dollars.',
   /** Under a spending style's yearly check, whose bars are shares: each bar's own sentence also quotes its year's spending. */
-  rdRuleCheckRaised: 'Each bar’s dollar figures are in future dollars.',
+  rdRuleCheckRaised: 'Each bar also gives that year’s spending, in future dollars.',
   /** The spending charts' dashed line, which climbs each year while the switch is on. */
   rdRuleEnteredRaised: 'Spending as entered is your own figure, in future dollars.',
   rdSpendNoteEach:
     'Spending is what you entered, in future dollars. It includes any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
   rdSpendNoteLoansEach:
-    'Spending is what you entered, in future dollars. It includes your loan payments and any medical costs you pay yourself. A loan’s payment stays the same in dollars. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
+    'Spending is what you entered, in future dollars. It includes your loan payments and any medical costs you pay yourself. A loan’s payment stays the same every year. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
   /** {@link copy.taxEstimateBandsNote} in future dollars, where the tops rise. */
   taxEstimateBandsNoteEach:
     `Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. After ${TAX_YEAR}, each bracket’s top rises more slowly than prices.`,
   /** In the Action items tray, over a page that turns: its boxes hold typed figures. */
-  displayTrayToday: 'The boxes here don’t use future dollars. Fill them in as you always do.',
+  displayTrayToday: 'Future dollars change nothing in these boxes. Fill them in as you always do.',
   /** Beside a chart that turned, over words that hold totals and single figures. */
-  displayWordsToday: 'The chart is in future dollars. The figures in the words are in today’s dollars.',
+  displayWordsToday: 'The chart is in future dollars. The sentences use today’s dollars.',
   /** Under a chart that adds up years, so it has no one year's prices to stand in. */
   displayChartToday: 'This chart adds up years, so it stays in today’s dollars.',
   /** Snapshot, whose range alone turns. */
@@ -3370,11 +3370,9 @@ export const copy = {
   displayFanHere: 'This chart is in future dollars.',
   /** Where the plan has no inflation of its own: B9's returns are net of the market's 3% and prices rise more slowly
    *  (`docs/plans/features/future-dollars.md`), so a raised balance is under what a statement would show. */
-  futureGrowthLow: 'B9 takes 3% a year off growth, so later balances here can look low.',
-  /** The same under a chart of growth alone. */
-  futureGrowthOnlyLow: 'B9 takes 3% a year off growth, so later growth here can look low.',
+  futureGrowthLow: 'B9 takes 3% a year off stock and bond growth for inflation, more than prices rise here. So later balances can look low.',
   /** The same split on income that doesn't rise with prices (`compileIncomeStreams`). */
-  futureIncomeLow: 'B9 takes more inflation off income that doesn’t rise with prices than it adds back here. So that income looks low in later years.',
+  futureIncomeLow: 'Income that doesn’t rise with prices looks low here in later years. B9 takes more inflation off it than it adds back.',
   // --- The sentences that differ while the switch is on, each beside its own key in `EACH_YEARS_WORDS` (`futureDollarsWords.ts`) ---
   bandYAxisEach: 'Savings, in future dollars',
   snapshotFanDescriptionEach:
@@ -3382,14 +3380,14 @@ export const copy = {
   /** Over Snapshot's chart while the switch is on, right before the door that says "future dollars". */
   bandYAxisBeforeDoor: 'Savings, in',
   fanTypedToday: 'Those spending figures are in today’s dollars.',
-  cashFlowsLoanNoteEach: 'Spending already includes loan payments. A loan’s payment stays the same in dollars until it’s paid off.',
+  cashFlowsLoanNoteEach: 'Spending already includes loan payments. A loan’s payment stays the same every year until it’s paid off.',
   cashFlowsLoanBalancesNoteEach:
     'Each figure is about what your lender’s statement will show at the end of the year. To plan a payoff, use your lender’s figure. B9 assumes you make every payment.',
   netWorthYearEndEach: 'Each figure is for the end of the year, in future dollars. So the first year won’t match today’s net worth on Balance Sheet.',
   netWorthHomePricesEach: 'B9 raises a home’s worth with prices, and no faster.',
   netWorthLoanDollarsEach: 'These loan figures are about what your lender’s statements will show.',
   marketGrowthNoteEach: 'Growth here is only what beats inflation, so your statements show more growth. It includes interest and dividends.',
-  cashFlowsStartingRaised: 'A starting balance is last year’s ending balance, raised by any rise in prices.',
+  cashFlowsStartingRaised: 'A starting balance is last year’s ending balance plus any rise in prices. That rise is not growth.',
   cashFlowsFlatGrowthEach: 'In the flat market, stocks and bonds only keep up with inflation. Any growth shown here comes from cash.',
   cashFlowsOneTimeNoteEach:
     'B9 adds an inheritance or gift at the end of its year. The figure is what you entered, raised with prices. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
@@ -10717,13 +10715,14 @@ export const slots = {
   futureFile: (from: number): string => `These figures are in future dollars: from ${from} on, the dollars of the year in each row.`,
   /** The same with no one figure to say it on. */
   futureHundredBuys: (year: number, today: string): string => `In ${year}, $100 is about $${today} in today’s dollars.`,
-  /** Each turned page, once: the rate its figures rise by, and that bigger is not better. `own`: he entered it. */
+  /** Each turned page, once: the rise in prices its figures count, and that bigger is not better. `own`: he entered it. Never
+   *  "these figures rise with prices": a loan's payment doesn't, and some pages' sentences stay in today's dollars. */
   futureRate: (pct: string, own: boolean): string =>
-    `These figures rise with ${own ? `your ${pct}% inflation` : `prices, about ${pct}% a year`}. A bigger figure here is not a better plan.`,
+    `Future dollars count ${own ? `your ${pct}% inflation` : `prices rising about ${pct}% a year`}. A bigger figure here is not a better plan.`,
   /** {@link rdSpendNoteOtherCover}, {@link rdShortDrawn} and {@link rdCareShortage} beside a chart in future dollars: the
    *  largest shortage and its year are read in today's dollars, so the year named never differs with the dollars shown. */
   rdSpendNoteOtherCoverEach: (loans: boolean, discount: boolean): string =>
-    `Spending is what you entered, in future dollars. It includes ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself.${loans ? ' A loan’s payment stays the same in dollars.' : ''} Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare${discount ? ', after any marketplace discount' : ''}. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
+    `Spending is what you entered, in future dollars. It includes ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself.${loans ? ' A loan’s payment stays the same every year.' : ''} Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare${discount ? ', after any marketplace discount' : ''}. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
   rdShortDrawnEach: (year: number, ages: string, market: MarketView, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
     `In ${marketName(market)}${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. In today’s dollars, it is largest in ${most.year}: about $${most.fig}.`,
   rdCareShortageEach: (years: readonly number[], most: { readonly fig: string; readonly year: number }): string =>
@@ -10740,7 +10739,7 @@ export const slots = {
     `${slots.workbenchRowNotKeptAboveFirstYearEach(amount)} That amount is before any purchase that does not come every year.`,
   /** {@link workbenchNoteThrough} for a sentence that quotes a year's dollars: level in today's, so it rises as prices do. */
   workbenchNoteThroughRising: (note: string, lastYear: number, within: string | null, today = ''): string =>
-    within === null ? `${note} The amount rises with prices each year through ${lastYear}.` : `${note} In today’s dollars that is about $${today}. It stays within $${within} of that each year through ${lastYear}.`,
+    within === null ? `${note} The amount rises with prices each year through ${lastYear}.` : `${note} In today’s dollars, the amount stays within $${within} of $${today} each year through ${lastYear}.`,
   cashFlowsOther: (label: string): string => `Other income, ${label}`,
   cashFlowsPayTaxed: (label: string): string => `Pay counted for tax, ${label}`,
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,

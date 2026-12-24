@@ -73,9 +73,9 @@ export function futureRateWords(frame: PriceShift, lastYear: number): string | n
 }
 
 /** What a turned page says once about its dollars: what a year's money is today (where the page has no line of its own on a
- *  large figure, `large`), the rate, and what looks low. `balances`: it shows balances, or 'growth' alone. `income`: it shows income.
+ *  large figure, `large`), the rate, and what looks low. `balances`: it shows balances. `income`: it shows income.
  *  Empty in today's dollars, and where no year shown has other prices than today's. */
-export function futureLines(meta: TableMeta, lastT: number, show: { readonly balances: boolean | 'growth'; readonly income: boolean; readonly large?: string | null }): string[] {
+export function futureLines(meta: TableMeta, lastT: number, show: { readonly balances: boolean; readonly income: boolean; readonly large?: string | null }): string[] {
   if (!inEachYearsDollars(meta) || levelAt(meta, lastT) === 1) return []
   const frame = priceFrameOfMeta(meta)
   const own = frame !== 0 && frame.rate !== undefined
@@ -84,7 +84,7 @@ export function futureLines(meta: TableMeta, lastT: number, show: { readonly bal
   return [
     ...(buys !== null ? [buys] : []),
     ...(rate !== null ? [rate] : []),
-    ...(show.balances !== false && !own ? [show.balances === 'growth' ? copy.futureGrowthOnlyLow : copy.futureGrowthLow] : []),
+    ...(show.balances && !own ? [copy.futureGrowthLow] : []),
     ...(show.income && meta.eachYear?.fixedIncome === true ? [copy.futureIncomeLow] : []),
   ]
 }

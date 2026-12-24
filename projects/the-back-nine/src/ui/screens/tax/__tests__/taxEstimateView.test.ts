@@ -349,7 +349,7 @@ describe('taxEstimateView in future dollars', () => {
     expect(incomeOf(later) / incomeOf(laterOff)).toBeCloseTo(1.0241 ** 9 * 1.024 ** 11, 3)
     expect(Math.abs(usd(shown!) / incomeOf(later) - 1)).toBeLessThan(0.01)
     expect(Math.abs(usd(today!) / incomeOf(laterOff) - 1)).toBeLessThan(0.01)
-    expect(later.yearNotes).toEqual([...laterOff.yearNotes, 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.', copy.futureIncomeLow])
+    expect(later.yearNotes).toEqual([...laterOff.yearNotes, 'Future dollars count prices rising about 2.4% a year. A bigger figure here is not a better plan.', copy.futureIncomeLow])
     const bands = 'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. After 2027, each bracket’s top rises more slowly than prices.'
     expect(later.notes).toEqual(laterOff.notes.map((n) => (n === copy.taxEstimateBandsNote ? bands : n)))
     expect(laterOff.notes).toContain(copy.taxEstimateBandsNote)

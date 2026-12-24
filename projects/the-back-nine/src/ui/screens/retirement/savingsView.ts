@@ -148,7 +148,7 @@ export function savingsView(input: SavingsInput): SavingsView {
     ticks: drawn.ticks,
     split: 'notes',
     ...(label ? { dollars: copy.displayWordsToday } : {}),
-    notes: [...futureLines(meta, last - meta.startCalendarYear, { balances: kind === 'growth' ? 'growth' : false, income: false }), ...view.notes],
+    notes: [...futureLines(meta, last - meta.startCalendarYear, { balances: false, income: false }), ...view.notes],
   }
 }
 

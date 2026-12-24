@@ -3137,7 +3137,7 @@ describe('council G: the rough lead, the steady lead and its folded key metrics,
 describe('future dollars on the spending-rule charts', () => {
   /** Prices against 2026, worked here from the sources and never from the module: 2.41% a year to 2035, then 2.4%. */
   const price = (y: number) => 1.0241 ** Math.min(y - 2026, 9) * 1.024 ** Math.max(0, y - 2035)
-  const WORDS = 'The chart is in future dollars. The figures in the words are in today’s dollars.'
+  const WORDS = 'The chart is in future dollars. The sentences use today’s dollars.'
   /** The page's own view of one side's rule chart, off and on. The side's table rows are the lane's: only the gate reads them. */
   const pair = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough') => {
     const compared: RunSide = {
@@ -3180,7 +3180,7 @@ describe('future dollars on the spending-rule charts', () => {
         expect(notes(on).filter((n) => !notes(off).includes(n) && n !== WORDS)).toEqual([
           'Spending as entered is your own figure, in future dollars.',
           expect.stringMatching(/^In 20\d\d, \$100 is about \$\d\d in today’s dollars\.$/),
-          'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.',
+          'Future dollars count prices rising about 2.4% a year. A bigger figure here is not a better plan.',
         ])
         expect(notes(on).filter((n) => notes(off).includes(n))).toEqual(notes(off))
         if (off.kind === 'guardrails' && on.kind === 'guardrails') {

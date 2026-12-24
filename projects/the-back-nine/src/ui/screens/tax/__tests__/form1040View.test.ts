@@ -115,7 +115,7 @@ describe('form1040View', () => {
     expect(e.kind === 'chart' && e.incomeToday).toMatch(/ in 2045 is about \$/)
     expect(linesOf(on, 2045).of('9').why).toBe(e.kind === 'chart' ? e.incomeToday : '')
     expect([linesOf(on).of('9').why, linesOf(off, 2045).of('9').why]).toEqual([undefined, undefined])
-    const rate = 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.'
+    const rate = 'Future dollars count prices rising about 2.4% a year. A bigger figure here is not a better plan.'
     expect(later.notes).toEqual([rate, ...formOf(off, 2045).notes])
     expect(first.notes).toEqual(formOf(off).notes)
   })

@@ -18,14 +18,12 @@
  * tier-2 (the mean of its OWN per-path sum of tax + net premium + Medicare) sort — never the build's
  * statistic. The shipped `selectRecommendation` must crown the RANKING seed-set's (A) arm.
  *
- * RE-MEASURED 2026-12-19 with the bracket tops' slower rise (ledger v27), at 16k, survivors of 16,000. From $48,600 down to
- * $48,100 seed A no longer ties, so the spending is $48,000, the nearest $100 below where it does:
- *   · seed A: the household's own plan / pre-tax-first:0 / bracket-fill:0 all 15,988 — Tier 1 ties the three and Tier 2
- *     crowns bracket-fill:0;
- *   · seed B: the own plan and bracket-fill:0 15,989, pre-tax-first:0 15,987 — Tier 1 ties the first two and Tier 2 crowns
- *     bracket-fill:0 there too;
- *   · the shipped selection (seed A ranks) crowns bracket-fill:0, and the ptf/bf inversion — the witness's subject —
- *     holds on both seeds.
+ * RE-MEASURED 2026-12-23 (ledger v29: a retired year's income above spending pays its premiums and tax first), survivors of
+ * 16,000. No $100 from $46,000 to $50,500 crowns bracket-fill:0 on both seeds with seed A tied, so each seed's crown is pinned:
+ *   · seed A: the household's own plan / pre-tax-first:0 / bracket-fill:0 all 15,988: Tier 2 crowns bracket-fill:0;
+ *   · seed B: the own plan 15,990, bracket-fill:0 15,989, pre-tax-first:0 15,987: Tier 1 crowns the own plan, by one future;
+ *   · on both seeds bracket-fill:0 is the crown of the plans with no conversion, and the ptf/bf inversion — the witness's
+ *     subject — holds. The shipped selection (seed A ranks) crowns bracket-fill:0.
  */
 import { describe, expect, it } from 'vitest'
 import { buildSolveRequest } from '@intake/solveDispatch'
@@ -43,6 +41,7 @@ const TODAY = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn) + 5
 const PATHS = 16_000
 const PRE_TAX_FIRST = 'grid:pre-tax-first:0'
 const BRACKET_FILL = 'grid:bracket-fill:0'
+const OWN_PLAN = 'baseline:proportional:20000' // the household's own plan, its $20,000 conversion applied
 
 function hl50Request() {
   const draft = resolveDevSeed('health')
@@ -95,27 +94,28 @@ describe('the hl50 witness — a live ACA household where income tax and all-in 
         return { id: solverCandidateId(c), dist: out.distribution }
       })
       // The independent ranker: tier 1 = survival at tolerance 0; tier 2 = mean own-sum all-in, ascending.
-      const best = Math.max(...runs.map((r) => r.dist.survivalFraction))
-      const top = runs.filter((r) => r.dist.survivalFraction === best)
       const meanAllIn = (r: (typeof runs)[number]): number => {
         const v = allInOf(r.dist)
         return v.reduce((s, x) => s + x, 0) / v.length
       }
-      const crown = [...top].sort((x, y) => meanAllIn(x) - meanAllIn(y))[0]!
-      // Seed A (the RANKING seed-set): Tier 1 ties the own plan, pre-tax-first and bracket-fill, and Tier 2
-      // crowns bracket-fill. Seed B: Tier 1 ties the own plan and bracket-fill, and Tier 2 crowns bracket-fill again.
-      expect(crown.id, `seed ${seed}: the independent all-in crown`).toBe(BRACKET_FILL)
+      const crownOf = (rs: typeof runs): string => {
+        const best = Math.max(...rs.map((r) => r.dist.survivalFraction))
+        return rs.filter((r) => r.dist.survivalFraction === best).sort((x, y) => meanAllIn(x) - meanAllIn(y))[0]!.id
+      }
+      // Seed A (the RANKING seed-set): Tier 1 ties three plans and Tier 2 crowns bracket-fill. Seed B: Tier 1 crowns the own plan.
+      expect(crownOf(runs), `seed ${seed}: the independent all-in crown`).toBe(seed === seedA ? BRACKET_FILL : OWN_PLAN)
+      expect(crownOf(runs.filter((r) => r.id !== OWN_PLAN)), `seed ${seed}: the crown with no conversion`).toBe(BRACKET_FILL)
 
       const ptf = runs.find((r) => r.id === PRE_TAX_FIRST)!
       const bf = runs.find((r) => r.id === BRACKET_FILL)!
       // Tier 1 never favours pre-tax-first; on seed A (the RANKING seed-set) survival is EQUAL, so the
-      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-19:
+      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-23:
       // bf leads by two paths, 15,989 of 16,000 against ptf's 15,987.)
       expect(bf.dist.survivalFraction, `seed ${seed}: bracket-fill survives at least as often`).toBeGreaterThanOrEqual(ptf.dist.survivalFraction)
       if (seed === seedA) expect(ptf.dist.survivalFraction, 'seed A: equal survival (Tier 2 decides)').toBe(bf.dist.survivalFraction)
       const allIn = paired(allInOf(ptf.dist), allInOf(bf.dist))
       const tax = paired(ptf.dist.taxAware!.lifetimeTaxPaidReal, bf.dist.taxAware!.lifetimeTaxPaidReal)
-      // pre-tax-first costs MORE all-in, many SEs clear (measured z 58.0 / 58.8, 2026-12-19) …
+      // pre-tax-first costs MORE all-in, many SEs clear (measured z 63.7 / 64.2, 2026-12-23) …
       expect(allIn.z, `seed ${seed}: all-in z (mean ${allIn.mean.toFixed(0)} ± ${allIn.se.toFixed(0)})`).toBeGreaterThanOrEqual(5)
       // … while it pays LESS income tax (the opposite sign — the inversion).
       expect(tax.mean, `seed ${seed}: income-tax diff (mean ${tax.mean.toFixed(0)} ± ${tax.se.toFixed(0)})`).toBeLessThan(0)

@@ -40,3 +40,7 @@ year's own bills, so the income pays it. Without this the ranking saw that tax a
 - Cash Flows, Maps, Retirement Details and the year notes read the row's `incomeSaved`. The what-if tray's first added income says what the
   plan does with such income.
 - It says nothing about a working year, whose left over has its own question.
+- **The solver on a plan that saves.** `surpluswidest` picks $178,917 a year against $87,376 blank (4,000 futures). That is not the old lean:
+  savings pay the whole of what a conversion adds, and with the old rule (income pays it) a plan that saves gives the same pick, grade and
+  order. A conversion lowers the taxes of later years. A blank plan drops that relief with the rest of the income left over; a plan that saves
+  keeps it.

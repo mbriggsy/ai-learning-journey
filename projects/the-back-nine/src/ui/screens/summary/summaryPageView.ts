@@ -15,11 +15,12 @@
  * ONLY A FINISHED ANSWER PRINTS ({@link summaryGate}). Until then the page holds no figure at all, so the browser's own
  * Print can't put a half-worked answer on paper either. And it only ever takes your plan: no what-if reaches this file.
  */
+import { budgetGoverns } from '@budget/budgetModel'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { newestBalanceDay, oldestBalanceDay } from '@store/balanceDates'
 import type { MemoryModelSnapshot, ScenarioDraft } from '@store/memoryModel'
-import type { OneYearCost } from '@shared/model'
+import type { OneYearCost, SpendingStyleKind } from '@shared/model'
 import { planClockAnchor } from '../../bandAnnotations'
 import { copy, slots, staticDisclosures } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
@@ -47,7 +48,7 @@ import {
 } from '../profile/profileView'
 import { cashFlowsView, leavesOf, type CfLeaf, type CfRow, type RunRows } from '../retirement/cashFlowsView'
 import type { RoughYears } from '../retirement/analysisRuns'
-import { lineText, settingsRows, SETTINGS_TABS, type SettingsRow } from '../settings/settingsView'
+import { lineText, settingsRows, SETTINGS_TABS, type SettingsLine, type SettingsRow } from '../settings/settingsView'
 import { paperLines, paperWords } from './paperWords'
 
 /** Whether the page may print, and why not. `missing`: the facts still owed, each with its door. */
@@ -97,6 +98,8 @@ export interface SummaryPageView {
   readonly estimate: readonly string[]
   /** He wrote on Notes, and the page leaves that out: said by the button, never on the paper. */
   readonly notesLeftOut: boolean
+  /** His expenses are entered line by line, and the card prints their totals: said there too. */
+  readonly linesLeftOut: boolean
 }
 
 export interface SummaryPageInput {
@@ -150,12 +153,15 @@ export function summaryGate(snapshot: MemoryModelSnapshot, years: RunRows, wallC
 /** Goals' money picture is worked out, not entered: its years are the table's. */
 const WORKED_OUT: ReadonlySet<string> = new Set(['money-picture'])
 
+/** Cards that carry a name he typed, which need not say what the thing is: a pension he called by its payer's name. */
+const NAMED_BY_HIM = /^(income|one-time|purchase)-/
+
 const cardsGroup = (screen: ProfileScreenId, view: CardsPageView): PaperGroup => ({
   id: screen,
   title: profilePageTitle(screen),
   cards: view.cards
     .filter((c) => !WORKED_OUT.has(c.id))
-    .map((c) => ({ id: c.id, name: c.name, rows: c.rows.map(({ label, value }) => ({ label, value })), values: [], notes: paperLines([c.note]) })),
+    .map((c) => ({ id: c.id, name: NAMED_BY_HIM.test(c.id) && !c.name.toLowerCase().includes(c.kind.toLowerCase()) ? `${c.name} (${c.kind})` : c.name, rows: c.rows.map(({ label, value }) => ({ label, value })), values: [], notes: paperLines([c.note]) })),
   lines: paperLines(view.lines),
 })
 
@@ -180,7 +186,7 @@ function enteredGroups(draft: ScenarioDraft, input: SummaryPageInput, kinds: Ret
     cardsGroup('profile-family', familyView(draft)),
     cardsGroup('profile-income', incomeView(draft, true, input.balancesYear)),
     cardsGroup('profile-expenses', expensesView(draft)),
-    { id: 'profile-net-worth', title: profilePageTitle('profile-net-worth'), cards: [byKind, netWorthCard(worth.investment), netWorthCard(worth.loans), netWorthCard(worth.home)], lines: paperLines(worth.notes) },
+    { id: 'profile-net-worth', title: profilePageTitle('profile-net-worth'), cards: [byKind, netWorthCard(worth.investment), netWorthCard(worth.loans), ...(worth.hasHome ? [netWorthCard(worth.home)] : [])], lines: paperLines(worth.notes) },
     cardsGroup('profile-savings', savingsView(draft, true)),
     cardsGroup('profile-goals', goalsView(draft, true, input.todayEpochDay)),
   ]
@@ -190,14 +196,20 @@ function enteredGroups(draft: ScenarioDraft, input: SummaryPageInput, kinds: Ret
 
 /** The rows that say what the plan does with his accounts: printed as the strategy, never twice. */
 const STRATEGY_SEATS: ReadonlySet<SettingsRow['seat']> = new Set<SettingsRow['seat']>(['drawdown', 'roth-conversion', 'inherited-pace'])
-/** Left out of what B9 assumes. His own answers that "What you entered" prints whole; and the two rows that measure B9's
- *  spending styles against RightCapital's on B9's own test plans, which say nothing of this plan. */
-const SAID_ELSEWHERE: ReadonlySet<SettingsRow['seat']> = new Set<SettingsRow['seat']>(['working-year-cost', 'spending-rule-guardrails', 'spending-rule-floor-ceiling'])
+/** Left out of what B9 assumes: his own answer that "What you entered" prints whole, and the left-over line that the tax on
+ *  working years says again. */
+const SAID_ELSEWHERE: ReadonlySet<SettingsRow['seat']> = new Set<SettingsRow['seat']>(['working-year-cost', 'working-year-left-over'])
 
-const rowCard = (r: SettingsRow): PaperCard => ({ id: r.seat, name: r.name, rows: [], values: paperLines(r.values), notes: paperLines(r.lines.map(lineText)) })
+/** A `measured` line compares B9's way with another on B9's own test plans, never on this one. */
+const ofThisPlan = (l: SettingsLine): boolean => typeof l === 'string'
 
-function assumedRows(rows: Readonly<Record<(typeof SETTINGS_TABS)[number], readonly SettingsRow[]>>, cut: boolean): readonly SettingsRow[] {
-  const all = SETTINGS_TABS.flatMap((tab) => rows[tab]).filter((r) => !STRATEGY_SEATS.has(r.seat) && !SAID_ELSEWHERE.has(r.seat))
+/** How B9 reads each spending style: only the plan's own is about this plan. */
+const STYLE_SEATS: Readonly<Partial<Record<SettingsRow['seat'], SpendingStyleKind>>> = { 'spending-rule-guardrails': 'guardrails', 'spending-rule-floor-ceiling': 'floor-ceiling' }
+
+const rowCard = (r: SettingsRow): PaperCard => ({ id: r.seat, name: r.name, rows: [], values: paperLines(r.values), notes: paperLines(r.lines.filter(ofThisPlan).map(lineText)) })
+
+function assumedRows(rows: Readonly<Record<(typeof SETTINGS_TABS)[number], readonly SettingsRow[]>>, cut: boolean, style: SpendingStyleKind | undefined): readonly SettingsRow[] {
+  const all = SETTINGS_TABS.flatMap((tab) => rows[tab]).filter((r) => !STRATEGY_SEATS.has(r.seat) && !SAID_ELSEWHERE.has(r.seat) && (STYLE_SEATS[r.seat] ?? style) === style)
   // First what can move his answer most and is his to read twice: his own Social Security cut, then the rates.
   const first = [...all.filter((r) => cut && r.seat === 'social-security-cut'), ...rows.returns]
   return [...first, ...all.filter((r) => !first.includes(r))]
@@ -242,7 +254,8 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
 
   const plan = answer.draft
   const anchor = planClockAnchor(plan.startCalendarYear, wallCalendarYear)
-  const rows = settingsRows(plan, true, anchor, null, input.committedRows, input.startRateNow, input.oneTimeNow)
+  // The plan as it stands, as Settings reads it: a goal or an heirs' bracket chosen later moves no answer.
+  const rows = settingsRows(draft, true, anchor, null, input.committedRows, input.startRateNow, input.oneTimeNow)
   const rule = planRuleName(plan)
 
   const table = cashFlowsView({
@@ -296,8 +309,9 @@ export function summaryPageView(input: SummaryPageInput): SummaryPageView | null
       yearNotes: table.yearNotes.map((n) => paperWords(n) ?? '').filter((n) => n !== ''),
       footnotes: paperLines([...table.tableNotes, ...table.footnotes, ...table.stopgaps]),
     },
-    assumes: assumedRows(rows, plan.socialSecurityCutPct !== undefined).map(rowCard),
+    assumes: assumedRows(rows, plan.socialSecurityCutPct !== undefined, draft.spendingStyle?.style).map(rowCard),
     estimate: [copy.paperEstimate, staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate],
+    linesLeftOut: budgetGoverns(draft.budget),
     notesLeftOut: (draft.planNotes ?? '').trim() !== '',
   }
 }

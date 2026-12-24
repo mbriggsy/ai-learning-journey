@@ -925,14 +925,16 @@ const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r)
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
  *  the required withdrawal only moved. `requiredMoved`: the latter in the whole run, said beside the totals that leave it out. */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false): string[] {
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false, inTotals?: readonly CfNode[]): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
+  // Money the two totals hold (or leave out) needs its note though the printed totals draw no column for it.
+  const behind = inTotals === undefined ? shown : new Set(leavesOf(inTotals).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
     shown.has('start-total') ? copy.cashFlowsInvestedApproxNote : firstYearPaid ? copy.cashFlowsWorkedOutNote : copy.workbenchApproxNote,
     // One Deposits column has no "each account" to speak of.
     ...(putIn ? [shown.has('deposits-all') ? copy.savMatchNote : copy.workbenchMatchNote] : []),
-    ...(shown.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
+    ...(behind.has('employer-part') && shown.has('total-out') ? [copy.cashFlowsEmployerPartNote] : []),
     ...(shown.has('total-out') ? [copy.cashFlowsTotalsNote, copy.cashFlowsTotalsRoundingNote] : []),
     ...(shown.has('total-in') && shown.has('total-out') && requiredMoved ? [copy.cashFlowsRequiredMovedNote] : []),
     ...(shown.has('into-savings') ? [copy.cashFlowsIntoSavingsNote] : []),
@@ -942,7 +944,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(pretaxMoved ? [copy.cashFlowsPretaxDrawnNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
-    ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
+    ...([...behind].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('total-in') && (meta.oneTime ?? []).some((i) => i.kind === 'lifeInsurance' && i.neverDue === true) ? [copy.cashFlowsLifeNotHere] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
@@ -1384,6 +1386,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   let columns: CfNode[]
   let fields: FieldSpec[]
   let validDrill = false
+  // The Summary's own columns, where the printed totals stand in for them.
+  let behindTotals: readonly CfNode[] | undefined
   if (tab === 'summary') {
     const top = summaryColumns(meta, rows, null, later, paid)
     // A drill this run cannot make (its group holds nothing more than the top shows) reads the Summary.
@@ -1391,6 +1395,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const shown = input.totalsOnly === true ? totalsColumns(top.fields) : validDrill ? summaryColumns(meta, rows, drill, later, paid) : top
     columns = shown.columns
     fields = shown.fields
+    if (input.totalsOnly === true) behindTotals = top.columns
   } else {
     fields = []
     columns = [YEAR, AGE]
@@ -1428,7 +1433,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...whileWorking.filter((w) => w.t === r.t).map((w) => slots.cashFlowsYearNote(r.year, w.note)),
     ...(tab === 'summary' ? rows.filter((row) => row.t === r.t).flatMap((row) => [...claimYearNotes(meta, row), ...turning65Notes(meta, row)]).map((n) => slots.cashFlowsYearNote(r.year, n)) : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
-    ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),
+    ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, input.totalsOnly === true ? copy.cashFlowsRunOutTotalsBlank : `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),
     ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending'), fields.some((f) => f.id === 'shortage')) : [])]
@@ -1446,7 +1451,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, behindTotals)),
+    ...(behindTotals !== undefined && rows.some((r) => (r.oneTimeIn ?? 0) >= 1) ? [copy.paperOneTimeTotals] : []),
     // Where a retired year keeps nothing, the one place that can change it.
     ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),
     // The home sale's taxed gain is the gain before past losses: said where they came off one.
@@ -1457,7 +1463,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [...rows.filter((r) => r.ranOut), ...laterShown.flatMap((y) => (y.kind === 'retired' ? [y] : []))].some((y) => (y.careCost ?? 0) > 0) ? [copy.cashFlowsCareAfterRunOutNote] : []),
     // The same for a purchase, whose years are known: said only where one falls in a year from the run-out on.
     ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [paid, ...laterShown].some((y) => y.kind !== 'working' && meta.purchaseYears?.includes(y.t) === true) ? [copy.cashFlowsPurchasesAfterRunOutNote] : []),
-    ...shortageNotes(columns, paid !== undefined),
+    ...shortageNotes(columns, paid !== undefined && input.totalsOnly !== true),
     ...(tab === 'summary' && fields.some((f) => f.after !== undefined) ? laterYearsNotes(meta, rows, after) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
     ...(input.totalsOnly === true ? [copy.cashFlowsInvestedAccountsNote] : []),

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { isDateRoute } from '@intake/intakeMap'
+import { answerOwed } from '@intake/missingFacts'
 import { simulate } from '@engine/simulate'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS, resolveDevSeed } from '../../../devSeeds'
@@ -154,6 +156,39 @@ describe('paper says what the screens say', () => {
   })
 })
 
+describe('what the fresh reader found missing', () => {
+  const seedPage = (key: string, over: Partial<ScenarioDraft> = {}): SummaryPageView => pageOf(inputFor({ ...PLAIN, draft: { ...resolveDevSeed(key)!, ...over } } as Answered))
+
+  it('a blank birth month’s overstated first year of Social Security', () => {
+    expect(seedPage('retired').years.yearNotes.join(' ')).toMatch(/B9 counts a full first year of Social Security until you add .+ birth month\./)
+  })
+
+  it('a home sale’s money in both totals, and an inherited IRA’s money that only moved', () => {
+    const sale = seedPage('homesale')
+    expect(sale.years.footnotes).toContain('Both totals count one-time money in the year it comes.')
+    expect(sale.years.footnotes.some((n) => n.startsWith('B9 counts money kept from a home sale as you entered it'))).toBe(true)
+    expect(seedPage('inherited').years.yearNotes.some((n) => /drawn from .+ B9 moved it to Taxable\./.test(n))).toBe(true)
+  })
+
+  it('no note on a column the paper does not draw, where the money runs out', () => {
+    expect(seedPage('failing').years.footnotes.join(' ')).not.toContain('Spending is what the year paid')
+  })
+
+  it('what a thing he named is', () => {
+    const [stream] = resolveDevSeed('surplus')!.incomeStreams.length > 0 ? resolveDevSeed('surplus')!.incomeStreams : Object.keys(DEV_SEEDS).flatMap((k) => resolveDevSeed(k)!.incomeStreams)
+    const page = seedPage('retired', { incomeStreams: [{ ...stream!, type: 'pension', name: 'State of PA' } as ScenarioDraft['incomeStreams'][number]] })
+    const names = page.entered.flatMap((g) => g.cards.map((c) => c.name))
+    expect(names.some((n) => n.includes('State of PA') && n.includes('Pension')), names.join(', ')).toBe(true)
+  })
+
+  it('the plan’s own spending style, never the other, and none of B9’s test plans', () => {
+    const assumes = pageOf(inputFor(RETIRED)).assumes
+    expect(assumes.map((c) => c.id)).toContain('spending-rule-guardrails')
+    expect(assumes.map((c) => c.id)).not.toContain('spending-rule-floor-ceiling')
+    expect(assumes.flatMap((c) => c.notes).join(' ')).not.toContain('The other way, measured')
+  })
+})
+
 describe('no sentence on paper points at a screen', () => {
   /** What a sentence that sends him somewhere is made of. */
   const POINTS = / → |\b(this|the) (card|row|drawer|box|button|tab)\b|\b(press|click|tap|open it|on this page|delete it here)\b|Action items|\bon (Probability|Settings|Snapshot|Balance Sheet|Tax Estimate|Analysis)\b|(Probability|Assumptions|Details|Settings|Health Care|Cash Flows|Balance Sheet|Analysis) (shows?|says?|lists?|has|counts?)\b/i
@@ -161,10 +196,13 @@ describe('no sentence on paper points at a screen', () => {
   const HERE = /^Every (other )?figure on this page uses spending as entered, without /
 
   it('on every dev household, whatever it entered', () => {
-    const years = yearsOf(PLAIN)
+    // Each on its own years: its year notes and its table's notes are the household's, not a stand-in's.
     const found = Object.keys(DEV_SEEDS).flatMap((key) => {
       const draft = resolveDevSeed(key)!
-      const page = pageOf(inputFor({ ...PLAIN, draft } as Answered, years))
+      // One that owes a fact never prints.
+      if (answerOwed(draft)) return []
+      const own = { ...(isDateRoute(draft) ? WORKING : PLAIN), draft } as Answered
+      const page = pageOf(inputFor(own))
       return wordsOf(page).filter((w) => POINTS.test(w) && !HERE.test(w)).map((w) => `${key}: ${w}`)
     })
     expect(found).toEqual([])

@@ -8,9 +8,9 @@
  */
 
 /** Whole paragraphs about something this page does not print: the rings, Probability's own facts, and the two Settings rows
- *  that compare B9's styles with RightCapital's. And each year's own size of a required withdrawal that only moved: the
- *  table's note says once that neither total counts it, and no column here holds it. */
-const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/, /^\d{4}: This year didn’t need about /]
+ *  that compare B9's styles with RightCapital's. And each year's own size of their own required withdrawal that only moved
+ *  (never an inherited IRA's, which that note doesn't cover): the table's note says once that neither total counts it, and no column here holds it. */
+const NOT_ON_PAPER: readonly RegExp[] = [/^Your answer and the rings use /, /^On Probability, /, /^Two rows say how B9 works out each style/, /^\d{4}: This year didn’t need about \$[\d,]+ of the required withdrawal\./]
 
 /** Sentences that only point. */
 const POINTS: readonly RegExp[] = [
@@ -32,6 +32,12 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/B9 then counts it twice until you delete it here\./g, 'B9 then counts it twice.'],
   [/, open it and say so\. B9 then counts its money once\./g, ', B9 counts its money twice.'],
   [/ Add (it|them) to Expenses first, then choose Yes on this card\./g, ''],
+  [/ until you add (.+?), under Profile → Family\./g, ' until you add $1.'],
+  [/ counts only as a purchase under Profile → Goals\./g, ' counts only as a purchase you add.'],
+  [/To add them, enter your premiums on their own under “Expenses while you work”\./g, 'It counts them only if you enter your premiums on their own.'],
+  [/Health Care lists (?:more that|what else) B9 leaves out\./g, 'B9 leaves out other costs too.'],
+  [/, so the Summary also shows it under Deposits\./g, '.'],
+  [/ is B9’s starting figure, and you can change it in Retirement expenses\./g, ' is B9’s starting figure.'],
   [/If the box names your state, B9 counts/g, 'If this names your state, B9 counts'],
 ]
 

@@ -3005,6 +3005,8 @@ export const copy = {
   paperTitle: 'Your plan on paper',
   paperPrint: 'Print or save as PDF',
   paperNotLocked: 'This copy is not locked. Anyone who has it can read it.',
+  paperLinesOut: 'It shows your expenses as totals, not line by line.',
+  paperOneTimeTotals: 'Both totals count one-time money in the year it comes.',
   paperNotesOut: 'It leaves out what you wrote on Notes.',
   paperOff: 'B9 prints only a finished answer.',
   paperEnteredTitle: 'What you entered',

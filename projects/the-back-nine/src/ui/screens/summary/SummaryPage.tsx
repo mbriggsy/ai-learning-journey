@@ -49,12 +49,12 @@ const Lines = ({ lines, className }: { readonly lines: readonly string[]; readon
 function Card({ card, whole = true }: { readonly card: PaperCard; readonly whole?: boolean }) {
   return (
     <div className={cn('mb-3 flex flex-col gap-0.5', whole && 'break-inside-avoid')} data-paper-card={card.id}>
-      <h4 className="break-after-avoid text-label font-semibold text-stone-900">{card.name}</h4>
+      <h4 className="break-after-avoid break-words text-label font-semibold text-stone-900">{card.name}</h4>
       {card.rows.length > 0 ? (
         <dl className="flex flex-col">
           {card.rows.map((r, i) => (
             <div key={i} className="flex items-baseline justify-between gap-4 text-axis">
-              <dt className="min-w-0 text-stone-600">{r.label}</dt>
+              <dt className="min-w-0 break-words text-stone-600">{r.label}</dt>
               <dd className="max-w-3/5 text-right text-stone-900 tabular-nums">{r.value}</dd>
             </div>
           ))}
@@ -129,7 +129,7 @@ function Sheet({ view, printed }: { readonly view: SummaryPageView; readonly pri
     <article className="mx-auto w-full max-w-[816px] border border-stone-300 bg-bg px-4 py-8 wide:px-[57.6px]" data-paper="">
       <header className="flex flex-col gap-1">
         <p className="text-label text-stone-600">{copy.appTitle}</p>
-        <p className="text-step-title text-plum" data-paper-title="">
+        <p className="text-step-title break-words text-plum" data-paper-title="">
           {view.names ?? copy.paperTitle}
         </p>
         <p className="text-label text-stone-900">{[printed, view.balances].filter((l) => l !== null).join(' · ')}</p>
@@ -250,6 +250,7 @@ export function SummaryPage({ headingRef, gate, view, onOpenFact }: SummaryPageP
           {gate.ready ? (
             <p>
               {copy.paperNotLocked}
+              {view?.linesLeftOut === true ? ` ${copy.paperLinesOut}` : ''}
               {view?.notesLeftOut === true ? ` ${copy.paperNotesOut}` : ''}
             </p>
           ) : (

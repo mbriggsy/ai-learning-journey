@@ -311,10 +311,10 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     // U11 walk 9's R9 (1)–(2): reworded in place, R14 holding — the figure and the act named (no "it"), the cost once and
     // then "that cost", what updating counts, and no answer noun beside the list's "the answer".
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateShort, 'B’s form: no "until", and why updating brings nothing back').toBe(
-      '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+      '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort, 'C’s form: the later short years named, no dollars, no direction').toBe(
-      'Until you update “Expenses while you work”, B9 adds no money left over to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
+      'Until you update “Expenses while you work”, B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
     )
     for (const k of ['assumptionWorkingYearCheckLeftOverWaitingUpdateShort', 'assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort', 'assumptionWorkingYearCheckLeftOverWaitingUpdateNone'] as const) {
       expect(copy[k], `${k}: walk 9's R9, no pronoun "it" and no answer noun`).not.toMatch(/\b(it|its)\b|\banswer\b/i)
@@ -323,7 +323,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       expect(copy[k].replace(/\bB9\b/g, ''), `${k}: R14, no dollars (the app’s own name aside)`).not.toMatch(/\$|\d/)
     }
     expect(copy.assumptionWorkingYearCheckLeftOverWaitingUpdateNone, 'B at exactly $0: the old words, the update clause B’s').toBe(
-      '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
+      '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
     )
     // The selector without the shown state fails to compile (KTD11: REQUIRED, never defaulted).
     // Compile-time arms only, never called (the selector reads the act's Record, which an absent argument cannot index).

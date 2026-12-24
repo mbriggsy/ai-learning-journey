@@ -1013,7 +1013,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
   // what updating does; the run scoped and the survivor part closing it (W8-R12 (a)). The run in the one amount rule (the
   // walk-9 form council's call (1), flip (iii)): seven different shortfalls, so the least and the most.
   const B_SHORT_SEAT =
-    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. ' +
+    '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. ' +
     'At $105,000 a year, from 2026 through 2032, each working year you’re both living comes up at most $4,032 short. ' +
     'Your $84,000 figure leaves those shortfalls out, so this answer can look better than it really is. ' +
     'Updating to $105,000 or more puts those shortfalls in. Even then, B9 adds no money left over, because your first working year, 2026, comes up short at that cost. ' +
@@ -1021,7 +1021,7 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
   /** C's seat (W8-R10 (a)): the act's waiting words, then the later run at the quote and the years' lean, in the answer
    *  page's words, then the survivor part. */
   const C_LATER_SEAT =
-    'Update “Expenses while you work” first. Until then, B9 adds no money left over to your savings. ' +
+    'Update “Expenses while you work” first. Until then, B9 adds no money left over from pay to your savings. ' +
     'At $105,000 a year, from 2029 through 2032, each working year you’re both living comes up at most $4,032 short. ' +
     'Your $84,000 figure leaves those shortfalls out. So those years pull this answer toward looking better than it really is. ' +
     SEAT_SURVIVOR_105
@@ -1055,19 +1055,19 @@ describe('workingYearLeftOverWaitingWords — R3, the seat and the methodology l
     // W8-R10 (b)'s method line in build 2's R14 form: its referents named in words, no dollars and no direction.
     // U11 walk 9's R9 (1)–(2), reworded in place: the figure and the act named, never "it".
     expect(copy[LEFT_OVER_WAITING_COPY.updateShort.method]).toBe(
-      '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+      '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
     )
     expect(copy[LEFT_OVER_WAITING_COPY.updateLaterShort.method]).toBe(
-      'Until you update “Expenses while you work”, B9 adds no money left over to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
+      'Until you update “Expenses while you work”, B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
     )
     const none = 'Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.'
-    expect(workingYearLeftOverWaitingSeat(RISEN_NONE)).toBe(`“Expenses while you work” needs an update. B9 adds no money left over to your savings. ${none}`)
-    expect(copy[LEFT_OVER_WAITING_COPY.updateNone.method]).toBe(`“Expenses while you work” needs an update. B9 adds no money left over to your savings. ${none}`)
+    expect(workingYearLeftOverWaitingSeat(RISEN_NONE)).toBe(`“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. ${none}`)
+    expect(copy[LEFT_OVER_WAITING_COPY.updateNone.method]).toBe(`“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. ${none}`)
     // The one-year run: Sam's alimony from 61 leaves only 2026 short at $105,000. Year 0 alone carries no scope (no one
     // can have died by then), so no survivor part either.
     const oneYear = { ...DEV_SEEDS.datesavedrisenshort, incomeStreams: [{ ...DEV_SEEDS.datesavedrisenlater.incomeStreams[0]!, startAge: 61, endAge: 70 }] }
     expect(workingYearLeftOverWaitingSeat(oneYear)).toBe(
-      '“Expenses while you work” needs an update. B9 adds no money left over to your savings. At $105,000 a year, your first working year, 2026, comes up $4,015 short. Your $84,000 figure leaves that shortfall out, so this answer can look better than it really is. Updating to $105,000 or more puts that shortfall in. Even then, B9 adds no money left over, because that year comes up short at that cost.',
+      '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. At $105,000 a year, your first working year, 2026, comes up $4,015 short. Your $84,000 figure leaves that shortfall out, so this answer can look better than it really is. Updating to $105,000 or more puts that shortfall in. Even then, B9 adds no money left over, because that year comes up short at that cost.',
     )
     expect(workingYearLeftOverWaitingSeat(DEV_SEEDS.datesavedrisenlater)).toBe(C_LATER_SEAT)
     expect(workingYearLeftOverWaitingSeat(DEV_SEEDS.datesavedfourbuckets)).toBe(C_LATER_SEAT)

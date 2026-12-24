@@ -744,8 +744,8 @@ export const copy = {
   // The panel seat's face while W is stale (R5): no radios, so no "saved" is stored against a stale W. In the act's
   // verb with the reader acting (U11 walk 5's (bn): "is checked" made a retype's silence read as "my figure passed";
   // `WORKING_COST_ACT_COPY` picks one). "Waiting on W" needs a stale W, so no third form for an unanswered one.
-  workingLedgerLeftOverWaitingUpdate: 'Update “Expenses while you work” first. Until then, B9 adds no money left over to your savings.',
-  workingLedgerLeftOverWaitingConfirm: 'Confirm or change “Expenses while you work” first. Until then, B9 adds no money left over to your savings.',
+  workingLedgerLeftOverWaitingUpdate: 'Update “Expenses while you work” first. Until then, B9 adds no money left over from pay to your savings.',
+  workingLedgerLeftOverWaitingConfirm: 'Confirm or change “Expenses while you work” first. Until then, B9 adds no money left over from pay to your savings.',
   // U11 walk 6's R3 (the sheet's half), B only: where a working year at today's quote leaves year 0 nothing over (short
   // or at $0, under ANY answer: `workingYearLeftOverWaitingWords`), "waits until you update" and "Until then" promised
   // what updating takes away — at the quote or above the question isn't asked and nothing is carried (the round
@@ -756,7 +756,7 @@ export const copy = {
   // (`slots.workingLedgerLeftOverWaitingShort`). Its update clause is the method line's twin's (walk 9's R9 (1): "Updating
   // it" read after "your savings", so the figure is named).
   workingLedgerLeftOverWaitingUpdateNone:
-    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
+    '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   // The typed-below line's lead over two or more runs (the walk-8 form council's words, `wf_98d8bc0e-e0a`): "each answer",
   // since every run states both. The seat (in the working-cost drawer, the `sheet` host) draws it wherever it has two or
   // more runs; the Result and the gate only under the survivor scope, below (where they drew no lead before, none now).
@@ -2081,9 +2081,9 @@ export const copy = {
     'B9 adds money left over in a working year to your savings only when two things are true. Your first working year has some, and you say you save all of it.',
   // Waiting on W, in the act's verb with the reader acting (U11 walk 5's (bn); `WORKING_COST_ACT_COPY` picks one).
   assumptionWorkingYearCheckLeftOverWaitingUpdate:
-    'Until you update “Expenses while you work”, B9 adds no money left over to your savings.',
+    'Until you update “Expenses while you work”, B9 adds no money left over from pay to your savings.',
   assumptionWorkingYearCheckLeftOverWaitingConfirm:
-    'Until you confirm or change “Expenses while you work”, B9 adds no money left over to your savings.',
+    'Until you confirm or change “Expenses while you work”, B9 adds no money left over from pay to your savings.',
   // U11 walk 6's R3, B only (the seat's twins above, `workingLedgerLeftOverWaitingUpdateNone` and
   // `slots.workingLedgerLeftOverWaitingShort`): no "until", and why an update at today's spending brings nothing back.
   // U11 walk 7's R5 splits it by year 0's sign at the quote, as the Result does: comes up short (no dollars here: the
@@ -2105,14 +2105,14 @@ export const copy = {
   // "the answer" stands alone. The exactly-$0 twin below and its seat (`workingLedgerLeftOverWaitingUpdateNone`) share
   // the clause, so they move with it (insight 086). Flagged for walk 10.
   assumptionWorkingYearCheckLeftOverWaitingUpdateShort:
-    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
+    '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year comes up short. Updating does count the shortfall of each working year that comes up short at that cost.',
   // …and C's (W8-R10 (a)): where year 0 at the quote leaves money over but a LATER working year there comes up short, the
   // sheet said S's words and never named the short years. R14's form, as B's above: the years by what they are, no
   // dollars and no direction (the seat carries both, `workingYearLeftOverWaitingSeat`). Reworded with B's (walk 9's R9 (2)).
   assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort:
-    'Until you update “Expenses while you work”, B9 adds no money left over to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
+    'Until you update “Expenses while you work”, B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to also counts any shortfall in each later working year.',
   assumptionWorkingYearCheckLeftOverWaitingUpdateNone:
-    '“Expenses while you work” needs an update. B9 adds no money left over to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
+    '“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. Updating your figure to what your spending figures come to, or more, won’t change that. At that cost your first working year has nothing left over.',
   assumptionWorkingYearCheckLeftOverAbsent:
     'B9 adds none of a working year’s money left over to your savings until you say where it goes.',
   // U11 walk 7's R8 (a): "figure" here meant the left over, beside "your figure for a working year" (the $84,000) in the
@@ -3731,7 +3731,7 @@ export const copy = {
   workbenchColFromPay: 'From pay',
   workbenchLineIntoSavings: 'Into savings',
   workbenchLineLeftOver: 'Left over from pay',
-  workbenchLineKeptInTaxable: 'Kept in taxable',
+  workbenchLineKeptInTaxable: 'Kept in Taxable',
   workbenchColHealth: 'Health premiums',
   workbenchLineMarketplace: 'Marketplace cover',
   workbenchLineMedicare: 'Medicare',
@@ -3794,7 +3794,7 @@ export const copy = {
   // broke the header into three or four lines at his 1440 window (milestone 1's review, known input (c)). Every word
   // stays: the plan's settled heading, never a second "Income tax" (RC6).
   cashFlowsColPayIncomeTax: 'Pay\u00a0check’s income\u00a0tax',
-  cashFlowsColRmdMoved: 'Required, moved to taxable',
+  cashFlowsColRmdMoved: 'Required, moved to Taxable',
   cashFlowsColIrmaa: 'Income surcharge, part of Medicare',
   // Gap 4's U10 (R10, KTD8): the year's loan payments, a part of Spending (the row's `spending` holds them), never on top.
   cashFlowsColLoanPayments: 'Loan payments, part of Spending',
@@ -3851,19 +3851,19 @@ export const copy = {
   // and the Deposits table's taxable line. Shipped flagged for Briggsy's read.
   cashFlowsGroupOther: 'One-time money',
   cashFlowsColOneTime: 'Inheritances and gifts',
-  cashFlowsColOneTimeKept: 'Inheritances and gifts, kept in taxable',
+  cashFlowsColOneTimeKept: 'Inheritances and gifts, kept in Taxable',
   cashFlowsColOneTimeTaxable: 'Taxable, from inheritances and gifts',
   cashFlowsOneTimeNote:
     'B9 counts an inheritance or gift as you entered it, at the end of its year. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
   // The same columns and note on a plan holding a home sale (gap 5's U11): named by the kinds the plan holds, so a sale's
   // kept money is never called a gift (`oneTimeMixOf` in `tableRun.ts` picks the set).
   cashFlowsColOneTimeSale: 'Kept from home sales',
-  cashFlowsColOneTimeKeptSale: 'Kept from home sales, in taxable',
+  cashFlowsColOneTimeKeptSale: 'Kept from home sales, in Taxable',
   cashFlowsColOneTimeTaxableSale: 'Taxable, kept from home sales',
   cashFlowsOneTimeNoteSale:
     'B9 counts money kept from a home sale as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
   cashFlowsColOneTimeBoth: 'Inheritances, gifts and home sales',
-  cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in taxable',
+  cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in Taxable',
   cashFlowsColOneTimeTaxableBoth: 'Taxable, from inheritances, gifts and home sales',
   cashFlowsOneTimeNoteBoth:
     'B9 counts inheritances, gifts and money kept from home sales as you entered them. Each comes at its year’s end. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
@@ -4442,7 +4442,7 @@ export const copy = {
   // Only where the run holds an HSA: without them a year paid partly from it reads short.
   taxStratColFromHsa: 'From HSA',
   // Beside an inherited IRA, whose own moved money the note below speaks of: this column is the household's own accounts'.
-  taxStratColRmdMovedOwn: 'Required from pre-tax, moved to taxable',
+  taxStratColRmdMovedOwn: 'Required from pre-tax, moved to Taxable',
   taxStratColHsaEnd: 'HSA at year’s end',
   taxStratDetailsInheritedNote:
     '“From inherited IRAs” counts only the money each year needed. B9 counts the rest of a withdrawal with your brokerage and bank accounts, so “Taxable at year’s end” includes it.',
@@ -7928,7 +7928,7 @@ export const slots = {
       firstYear === lastYear
         ? `your first working year, ${firstYear}, ${comesUpShort(short)}`
         : `${lowerFirst(shortRunHead(firstYear, lastYear, bothAlive))} ${comesUpShort(short)}`
-    return `“Expenses while you work” needs an update. B9 adds no money left over to your savings. At $${quoteFormatted} a year, ${run}`
+    return `“Expenses while you work” needs an update. B9 adds no money left over from pay to your savings. At $${quoteFormatted} a year, ${run}`
   },
   /** …then what updating does, the gain first: it puts the shortfalls in, and adds no money left over, year 0 at that cost
    *  the reason (the whole-window rebuild's R10). U11 walk 9's R9 (3a) (the walk-9 form spec's U3): B's two pronouns, "puts
@@ -9613,7 +9613,7 @@ export const slots = {
   cashFlowsInheritedAlreadyOut: (label: string): string => `${label}, already out`,
   mapsInheritedBooked: (amount: string, name: string): string =>
     `Before the balance you entered, about $${amount} came out of ${name}. It counts as this year’s income. The map shows its tax, not the money.`,
-  cashFlowsInheritedMoved: (label: string): string => `${label}, moved to taxable`,
+  cashFlowsInheritedMoved: (label: string): string => `${label}, moved to Taxable`,
   /** A home sale's own column in the Other inflows drill, and its leaf on Maps (gap 5's U11): the money kept, by the
    *  household's own name for the sale. */
   cashFlowsOneTimeSaleItem: (name: string): string => `${name}, kept from the sale`,
@@ -9628,10 +9628,10 @@ export const slots = {
     `About $${amount} of income was left after this year’s spending, health premiums and taxes. B9 doesn’t count it as saved.`,
   /** The same in a year with a conversion that savings helped pay for, so the income left is not income less every bill. */
   workbenchRowNotKeptConverting: (amount: string): string =>
-    `Your savings helped pay the taxes and premiums the conversion added. After that, about $${amount} of income was left. B9 doesn’t count it as saved.`,
+    `Your savings paid the taxes and premiums the conversion added. About $${amount} of income was left after this year’s other costs. B9 doesn’t count it as saved.`,
   /** The same on a plan that saves it (`incomeSaved`). */
   workbenchRowIncomeSavedConverting: (amount: string): string =>
-    `Your savings helped pay the taxes and premiums the conversion added. After that, about $${amount} of income was left. B9 added it to Taxable.`,
+    `Your savings paid the taxes and premiums the conversion added. About $${amount} of income was left after this year’s other costs. B9 added it to Taxable.`,
   // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
   // (spent, or not sure), no answer yet or a first year with none to ask about, a figure for a working year gone out
   // of date, or the cap that binds (the figure they said, or their first working year's left over when it is smaller).
@@ -12869,7 +12869,7 @@ export const slots = {
   /** The look-back income, by the tax return's own year. */
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   /** Under the later of the two boxes: until he files, last year's return doesn't exist. */
-  irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed for ${year} yet, enter an estimate. Change it after you file.`,
+  irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed your ${year} tax return yet, enter an estimate. Change it after you file.`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one
@@ -13945,7 +13945,7 @@ export const slots = {
   savShareOf: (title: string): string => `Deposits as a share of pay: ${title}`,
   savLeftOverOf: (title: string): string => `Left over in working years: ${title}`,
   savGrowthOf: (title: string): string => `Growth from the market in working years: ${title}`,
-  savIncomeSaved: (fig: string): string => `No one is working. B9 adds about $${fig} of income you don’t spend to Taxable this year.`,
+  savIncomeSaved: (fig: string): string => `No one is working. This year, B9 adds about $${fig} of income you don’t spend to your brokerage and bank accounts.`,
   savThisYear: (fig: string, year: number): string => `Deposits in ${year} come to about $${fig}.`,
   /** `pay` arrives printed as Cash Flows prints it (`tableFigure`: year 0's entered pay exact, `$110,000`). */
   savOwnShare: (own: string, share: string, pay: string): string => `Your own deposits are about $${own}, or ${share}% of your pay of ${pay}.`,

@@ -1,13 +1,14 @@
 /** Where the app says a claim year is counted whole, and where that line goes once the birth month is in. */
 import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow } from '@shared/model'
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { PairDraft, ScenarioDraft } from '@store/memoryModel'
 import { firstCheckYear } from '@engine/birthMonth'
 import { workingYearsRowsByYear } from '@engine/constants'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { earningsTestSchedule } from '@engine/earningsTest'
 import { cashTermsForYear, personOffsetsFor } from '@engine/simulate'
 import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { planForOne } from '@intake/planForOne'
 import { claimYearNotes } from '../birthMonthWords'
 import { DEV_SEEDS } from '../devSeeds'
 import { blankMonthLine, claimPeople } from '../screens/retirement/socialSecurityView'
@@ -100,6 +101,11 @@ describe('the same line where both started before the plan', () => {
   it('one line, about Sam alone', () => {
     expect(lines()).toEqual([SPOUSAL])
     expect(lines({}, { birthMonth: 6 }), 'Alex’s month moves nothing here').toEqual([SPOUSAL])
+  })
+
+  it('none once one of the two has passed, whichever it is: a plan for one has no spousal benefit', () => {
+    const couple = { ...plan, people: [{ ...plan.people[0], ...alex }, { ...plan.people[1], ...sam }] } as PairDraft
+    for (const personIndex of [0, 1] as const) expect(line(planForOne({ ...couple, passed: { personIndex, year: 2025, started: true } })), `person ${personIndex} passed`).toEqual([])
   })
 
   it('none just outside each edge', () => {

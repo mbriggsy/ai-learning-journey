@@ -340,4 +340,13 @@ describe('Past Spending — once one of the two has passed', () => {
     }
     expect(viewOf(COUPLE).answer).not.toContain(copy.pastSpendCardForTwo)
   })
+
+  it('a line not paid for yet waits only while the one left works', () => {
+    // Groceries, electricity and property tax: $9,600, $1,800 and $4,800, with $3,000 of medical costs. Travel is $12,000, and $0 in every month.
+    const TRAVEL = line({ id: 'travel', label: 'Travel', annualAmountReal: 12_000 })
+    const couple = withPast({ ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, TRAVEL], people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]!] }, [...CATEGORIES, { n: 6, name: 'Travel', lineId: 'travel' }], MONTHS.map((m) => ({ ...m, spent: [...m.spent, [6, 0] as const] })))
+    const budget = (personIndex: 0 | 1) => viewOf({ ...couple, passed: { personIndex, year: 2026, started: false } }).table!.total!.budget
+    expect(budget(1), 'the one who works is left').toMatchObject({ figure: '$19,200 a year' })
+    expect(budget(0), 'the one who worked has passed: nobody works, so the $0 is a saving').toMatchObject({ figure: '$31,200 a year' })
+  })
 })

@@ -380,7 +380,7 @@ describe('health premiums taken from pay before tax', () => {
     expect(pretaxBoxes(), 'none to split').toHaveLength(0)
     typeInto(premiumBox(), '900')
     expect(pretaxBoxes()).toHaveLength(1)
-    expect(document.querySelector('[data-working-cost-pretax]')).toHaveTextContent('These are part of the health premiums above, so B9 doesn’t add them again.')
+    expect(document.querySelector('[data-working-cost-pretax]')).toHaveTextContent('These are already in the health premiums you entered, so B9 doesn’t add them again.')
     typeInto(pretaxBoxes()[0]!, '500')
     expect(total(), 'never counted twice').toHaveTextContent('Total: $7,900 a month, or $94,800 a year.')
     save()
@@ -393,6 +393,26 @@ describe('health premiums taken from pay before tax', () => {
     typeInto(pretaxBoxes()[0]!, '0')
     save()
     expect(stored(model)).toStrictEqual(twoPart(94_800, 10_800, 'month'))
+  })
+
+  it('a Tab out of the premiums lands in the box it opens; a press elsewhere takes no focus', async () => {
+    // The drawer takes the focus as it opens, so each half waits for that first.
+    const opened = async () => {
+      openW(dateNoW())
+      await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+    }
+    await opened()
+    fireEvent.focus(premiumBox())
+    fireEvent.change(premiumBox(), { target: { value: '900' } })
+    fireEvent.keyDown(premiumBox(), { key: 'Tab' })
+    fireEvent.blur(premiumBox())
+    await waitFor(() => expect(document.activeElement).toBe(pretaxBoxes()[0]))
+    cleanup()
+    await opened()
+    typeInto(premiumBox(), '900')
+    await act(() => new Promise<void>((done) => setTimeout(done, 50)))
+    expect(pretaxBoxes()).toHaveLength(1)
+    expect(document.activeElement).not.toBe(pretaxBoxes()[0])
   })
 
   it('says it ends at the first stop only where the later job takes none: a smaller job, or a plan that does not cover them both', () => {

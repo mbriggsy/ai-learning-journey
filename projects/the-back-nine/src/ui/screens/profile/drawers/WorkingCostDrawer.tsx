@@ -26,7 +26,7 @@
  *  - Focus never falls to the page: a keep that takes the note (and its door) away lands focus on the checked unit, never a
  *    money box (it would pop the phone's keyboard).
  */
-import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { CircleAlert } from 'lucide-react'
 import type { SpendEntryPeriod, WorkingYearLeftOverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -202,6 +202,16 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
   const premiumError = errors.premiums ?? (premiumOwed ? errors.answer : undefined)
   // Held through a press: the section opening on the premiums box's blur would move the left-over choices under it (insight 035).
   const pretaxShown = useGestureHold(rootRef, (form.premiums ?? 0) > 0 || form.pretax.some((x) => x !== undefined))
+  // The premiums' own commit opens the section, so the Tab that made it has already gone past: hand it the first new box. After
+  // the browser's own focus move, which follows the blur.
+  const tabbedOut = useRef(false)
+  const pretaxRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!pretaxShown || !tabbedOut.current) return
+    tabbedOut.current = false
+    const later = setTimeout(() => pretaxRef.current?.querySelector('input')?.focus(), 0)
+    return () => clearTimeout(later)
+  }, [pretaxShown])
   // A smaller later job, or one whose plan doesn't cover them both, takes none (`dateSearch.buildCandidateParams`).
   const pretaxStops = draft.laterStop !== undefined && (draft.laterStop.payReal !== undefined || !draft.laterStop.coversBoth)
   // Two boxes that come to too much are one refusal: said once, at the last one filled.
@@ -330,15 +340,17 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
           {leaveOut}
         </>
       )}
-      <DrawerFields>
-        <MoneyInput
-          label={form.period === 'month' ? copy.workingCostPremiumsLabelMonth : copy.workingCostPremiumsLabel}
-          describedByIds={premiumHelpId}
-          {...box(form.premiums, copy.oopBlankHelp)}
-          {...(premiumError !== undefined ? { error: premiumError } : {})}
-          onCommit={onPremiums}
-        />
-      </DrawerFields>
+      <div onFocus={() => (tabbedOut.current = false)} onKeyDown={(e) => (tabbedOut.current = e.key === 'Tab' && !e.shiftKey)}>
+        <DrawerFields>
+          <MoneyInput
+            label={form.period === 'month' ? copy.workingCostPremiumsLabelMonth : copy.workingCostPremiumsLabel}
+            describedByIds={premiumHelpId}
+            {...box(form.premiums, copy.oopBlankHelp)}
+            {...(premiumError !== undefined ? { error: premiumError } : {})}
+            onCommit={onPremiums}
+          />
+        </DrawerFields>
+      </div>
       <div id={premiumHelpId} className="flex flex-col gap-2" data-working-cost-premium-help="">
         {/* Keyed to the answer the drawer opened on, so it never leaves under a press; it names the one-figure face's two boxes. */}
         {premiumsNotAsked ? (
@@ -352,7 +364,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
       </div>
       {/* Part of the premiums above, so asked once those are in; one box a worker. */}
       {pretaxShown ? (
-        <section className="flex flex-col gap-3" data-working-cost-pretax="">
+        <section ref={pretaxRef} className="flex flex-col gap-3" data-working-cost-pretax="">
           <h3 className="text-body font-medium text-stone-900">{copy.workingCostPretaxHeading}</h3>
           <DrawerFields>
             {([0, 1] as const)

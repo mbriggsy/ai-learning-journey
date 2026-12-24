@@ -1005,6 +1005,12 @@ describe('tax by year: what makes up the income, and the income against the gain
     for (const n of [copy.calibrationPiecesPayNote, copy.taxEstimateHsaNote]) expect(retired).not.toContain(n)
   })
 
+  it('the Medicare chart says its income keeps a premium taken from pay before tax, only where a shown year has one', () => {
+    const p = rowsOf(seed('health'))
+    expect(notesOf(at(p, 'medicare'))).not.toContain(copy.calibrationMedicarePremiumsNote)
+    expect(notesOf(at({ ...p, rows: p.rows.map((r) => ({ ...r, pretaxPremium: 6_000 })) }, 'medicare'))).toContain(copy.calibrationMedicarePremiumsNote)
+  })
+
   it('investment income entered for a working year: the income chart says which piece holds it', () => {
     const plan = rowsOf(seed('datenc'), 4)
     const entered: Ready = { ...plan, rows: plan.rows.map((r, i) => (i === 0 ? { ...r, taxParts: { ...r.taxParts!, enteredInvestment: 20_000, interest: 1_500 } } : r)) }

@@ -734,8 +734,8 @@ export const copy = {
   // The part of the premiums that leaves pay before tax: 26 U.S.C. §§106, 125 and 3121(a)(5)(G).
   workingCostPretaxHeading: 'Premiums taken from pay before tax',
   workingCostPretaxHelp:
-    'These are part of the health premiums above, so B9 doesn’t add them again. Your pay stub can show them as “pre-tax” or “Section 125”. B9 takes no income tax or payroll tax on that part of your pay. If you aren’t sure, leave this blank. B9 then taxes that pay, so your answer can look a little worse than it really is.',
-  workingCostPretaxStops: 'B9 does this only until the first of you stops working. After that, it taxes all the pay from the later job.',
+    'These are already in the health premiums you entered, so B9 doesn’t add them again. Your pay stub can show them as “pre-tax” or “Section 125”. B9 takes no income tax, Social Security tax or Medicare tax on that part of your pay. If you aren’t sure, leave this blank. Your answer can then look a little worse than it really is.',
+  workingCostPretaxStops: 'B9 does this only until the first of you stops working. After that, it taxes that part of the pay too.',
   errWorkingCostPretaxOver: 'These come to more than your health premiums. Enter only the part taken before tax.',
   errWorkingCostPremiumsRequired: 'Enter your health premiums. If you have none, enter 0.',
   // `errSpendZero`'s mirror (KTD17).
@@ -2198,7 +2198,7 @@ export const copy = {
   assumptionWorkingYearCheckBirthMonth:
     'In the year you reach full retirement age, your pay can still hold back Social Security. While your birth month is blank, B9 holds back the most the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. Add the month under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
-    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Enter the premiums under “Expenses while you work”. Until then, your tax looks a little high, and your answer a little worse than it really is.',
+    'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. Then your tax looks a little high, and your answer a little worse than it really is. Enter the premiums under “Expenses while you work”, and B9 stops taxing them.',
   assumptionWorkingYearCheckPreTaxBenefitsEntered:
     'B9 takes no income tax or payroll tax on the health premiums you entered as taken before tax. That lasts until the main job or its health cover ends. B9 still counts them as pay for Medicare’s income surcharge. HSA money taken from your pay is still taxed. So your answer can look a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
@@ -4539,6 +4539,9 @@ export const copy = {
   // his read.
   calibrationMedicareIncomeNote:
     'Income for Medicare is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
+  /** Beside it where a shown year took premiums off pay before tax: the bill's income still counts them (`irmaaMagiOverride`). */
+  calibrationMedicarePremiumsNote:
+    'While you work, income for Medicare also counts your pre-tax health premiums, so it can look a little high.',
   calibrationMarketplaceIncomeNote:
     'Income for the marketplace is your income for tax before deductions, plus any tax-free interest and all your Social Security. It isn’t what you live on. It leaves out money drawn from a Roth account. A sale from a brokerage account counts only its gain.',
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.
@@ -8652,7 +8655,7 @@ export const slots = {
   profileCoverPriced: (plan: string, price: string): string => `${plan}: ${price}`,
   profileCoverCobraOver: (price: string): string => `COBRA: ${price}. It is over by now, so B9 charges marketplace cover.`,
   profileCoverCobra: (price: string): string => `COBRA: ${price}. Then marketplace cover.`,
-  workingCostPretaxLabel: (name: string, month: boolean): string => `${name}, before tax, a ${month ? 'month' : 'year'}`,
+  workingCostPretaxLabel: (name: string, month: boolean): string => `${name}: premiums before tax, a ${month ? 'month' : 'year'}`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>

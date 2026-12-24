@@ -8,8 +8,8 @@
  * today's: a saved plan's as it opens, from its own save day (`draftFromScenario`), and a kept setup's as it is picked up
  * in a later year ({@link withUndatedFrom}, through `src/ui/planMove.ts`).
  *
- * THE OLD FIGURE IS KEPT. A balance a newer one replaces goes on the account's `pastBalances`, with the day it had been
- * entered, and Balance Sheet's History reads them ({@link balanceHistory}). A correction on the same day replaces the figure and adds no point.
+ * THE OLD FIGURE IS KEPT. A balance a newer one replaces, or one he clears, goes on the account's `pastBalances`, with the
+ * day it had been entered, and Balance Sheet's History reads them ({@link balanceHistory}). A correction on the same day replaces the figure and adds no point.
  *
  * Days are LOCAL epoch days, `savedAt`'s unit (`currentEpochDay`, `src/ui/scenarioFromDraft.ts`). No params builder reads
  * either field: they are the household's bookkeeping, never an input to a run.
@@ -49,15 +49,28 @@ export function balanceFigureMoved(was: EnteredAccount | undefined, now: Entered
   return was.holdings !== undefined && now.holdings !== undefined && lineDollars(was) !== lineDollars(now)
 }
 
+/** The past balances of an account whose balance changes on `today`: `was`'s own list, with the balance it held added where
+ *  that one has an earlier day. One entered today is a correction and is not kept. */
+function pastWith(was: EnteredAccount | undefined, today: number): { readonly pastBalances?: readonly PastBalance[] } {
+  const replaced: PastBalance | undefined =
+    was?.valueToday !== undefined && was.balanceAsOf !== undefined && was.balanceAsOf !== today ? { asOf: was.balanceAsOf, valueToday: was.valueToday } : undefined
+  const past = replaced === undefined ? was?.pastBalances : [...(was?.pastBalances ?? []), replaced]
+  return past !== undefined ? { pastBalances: past } : {}
+}
+
 /** `now`, its balance entered on `today`: dated today, with the balance it replaces kept on the list. `was` is the
  *  account before the edit (undefined: a new account). The same figure entered again is an entry too: he looked. */
 export function withBalanceEntered(was: EnteredAccount | undefined, now: EnteredAccount, today: number): EnteredAccount {
   if (now.valueToday === undefined) return now
-  const replaced: PastBalance | undefined =
-    was?.valueToday !== undefined && was.balanceAsOf !== undefined && was.balanceAsOf !== today ? { asOf: was.balanceAsOf, valueToday: was.valueToday } : undefined
-  const past = replaced === undefined ? was?.pastBalances : [...(was?.pastBalances ?? []), replaced]
   const { pastBalances: _carried, ...rest } = now
-  return { ...rest, balanceAsOf: today, ...(past !== undefined ? { pastBalances: past } : {}) }
+  return { ...rest, balanceAsOf: today, ...pastWith(was, today) }
+}
+
+/** `now`, its balance cleared on `today` (a Savings drawer may leave one owed): the figure `was` held is kept on the list as
+ *  a replaced one is, and its day goes with it, since an owed balance has none. */
+export function withBalanceCleared(was: EnteredAccount, now: EnteredAccount, today: number): EnteredAccount {
+  const { balanceAsOf: _day, pastBalances: _carried, ...rest } = now
+  return { ...rest, ...pastWith(was, today) }
 }
 
 /** The accounts of a setup begun in `year`, each balance with no day on it dated that year's last day: it was entered in that

@@ -376,6 +376,29 @@ describe('an account’s own drawer', () => {
     expect(built.draft.enteredAccounts[0]).toMatchObject({ valueToday: 777_000, balanceAsOf: SAVED + 3, pastBalances: [{ asOf: SAVED, valueToday: seed.valueToday }] })
   })
 
+  it('a balance cleared on Savings is kept with its day, as a replaced one is, and comes back dated when he enters it again; one entered that same day is a correction', () => {
+    const clear = (d: ScenarioDraft, today: number, saved = true) => {
+      const form = accountFormFromDraft(d, { index: 0 })
+      const built = buildAccountSave(d, 0, form, { ...form, valueToday: undefined }, today, { balanceMayWait: true, saved })
+      if (!built.ok) throw new Error(JSON.stringify(built.fields))
+      return built.draft
+    }
+    const held = { asOf: SAVED, valueToday: seed.valueToday }
+    // In a later year too: clearing enters no balance, so it moves no plan and is not refused.
+    for (const today of [SAVED + 3, NEXT_YEAR]) {
+      const after = clear(working, today)
+      expect(after.startCalendarYear).toBe(2026)
+      expect(after.enteredAccounts[0]).toMatchObject({ pastBalances: [held] })
+      expect(['valueToday', 'balanceAsOf'].filter((k) => after.enteredAccounts[0]![k as keyof EnteredAccount] !== undefined)).toEqual([])
+      expect(after.enteredAccounts.slice(1)).toEqual(working.enteredAccounts.slice(1))
+    }
+    const owed = clear(working, SAVED + 3)
+    const form = accountFormFromDraft(owed, { index: 0 })
+    const again = buildAccountSave(owed, 0, form, { ...form, valueToday: 777_000 }, SAVED + 9, { balanceMayWait: true, saved: true })
+    expect(again.ok && again.draft.enteredAccounts[0]).toMatchObject({ valueToday: 777_000, balanceAsOf: SAVED + 9, pastBalances: [held] })
+    expect(clear(working, SAVED).enteredAccounts[0]).not.toHaveProperty('pastBalances')
+  })
+
   it('a balance on a SAVED plan behind the calendar is refused, with where to go: one balance never moves a plan', () => {
     const built = buildAccountSave(working, 0, seed, { ...seed, valueToday: 777_000 }, NEXT_YEAR, { saved: true })
     expect(built).toEqual({ ok: false, fields: { value: slots.accountBalanceNeedsMove(2026) } })

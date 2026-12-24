@@ -2008,7 +2008,14 @@ interface WorkingYearStateFloor {
   readonly baseTax: number
   /** The state tax at zero outside and zero portfolio income — the state's T(0, ss). */
   readonly zeroTax: number
+  /** The tax a state with a class for pay (Pennsylvania) puts on the outside income, where the year's pay check charges it by
+   *  itself ({@link stateTaxOnOutsideIncome}). `baseTax` leaves it out; an itemizing return deducts it with the rest. PRESENT
+   *  only in a run that enters something to itemize. */
+  readonly chargedByCheck?: number
 }
+
+/** The whole state tax a clamped year's outside income is charged, as an itemizing return deducts it. */
+const outsideStateTax = (sf: WorkingYearStateFloor | undefined): number => (sf === undefined ? 0 : sf.baseTax + (sf.chargedByCheck ?? 0))
 
 /** A clamped year's floor, prepared ONCE per clamped year by the year loop (every baseline is
  *  gross-independent, so it is a constant inside the fixed point). Exported with {@link workingYearFederalCharge} /
@@ -2051,9 +2058,11 @@ export interface WorkingYearFloorContext {
    *  lowers the tax the pay itself carries. The state half never sees it. ABSENT in a year with no loss. */
   readonly lossOffset?: number
   /** What the household could itemize this year, its state income tax at $0. Every reading's base takes the state tax the
-   *  outside income carries by itself, T(0, ss) the state tax at no income. A state whose tax on pay sits in the household's
-   *  own cost (Pennsylvania) puts none of it here: cautious. ABSENT for a run that enters nothing to itemize. */
+   *  outside income carries by itself, T(0, ss) the state tax at no income. ABSENT for a run that enters nothing to itemize. */
   readonly items?: ItemizedYear
+  /** The year's pay check, beside {@link items} alone: what Pennsylvania's tax on the outside income is read from. A tax on pay
+   *  that sits in the household's own cost is in no term of it, so it is never deducted: cautious. */
+  readonly check?: WorkingYearCheckTerms
   /** Higher taxes ({@link TaxYearInputs.taxRateFactor}): present only on a stress copy. */
   readonly taxRateFactor?: number
 }
@@ -2116,8 +2125,11 @@ export function prepareWorkingYearFloor(
       }),
       zeroTax: stateIncomeTax({ ...common, ...zeroChannels, ssBenefitTaxable: taxableSocialSecurity(zeroOrdinary, ssBenefit, filing, calendarYear, priceShift) }),
     }
+    if (items !== undefined && ctx.check !== undefined && STATE_TAX_PROFILES[ctx.pricedState].baseSystem === 'class-based') {
+      stateFloor = { ...stateFloor, chargedByCheck: stateTaxOnOutsideIncome(ctx.check, { ...common, stateFloor, ...(taxRateFactor !== undefined ? { taxRateFactor } : {}) }) }
+    }
   }
-  const baseItems = items === undefined ? undefined : { ...items, stateTax: stateFloor?.baseTax ?? 0 }
+  const baseItems = items === undefined ? undefined : { ...items, stateTax: outsideStateTax(stateFloor) }
   const zero = taxAt(zeroOrdinary, 0, zeroOrdinary, items === undefined ? undefined : { ...items, stateTax: stateFloor?.zeroTax ?? 0 })
   const shapesBeforeLoss: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
     i === 0
@@ -2401,7 +2413,10 @@ function costliestReading(floor: PreparedWorkingYearFloor): WorkingYearReading {
  * pay, so the terms carry the gross pay (`stateTaxedPay`) and it is priced here too. The floor and the gross-up's charge are untouched, so a run without W prices
  * exactly as before.
  */
-function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWorkingYearFloor): number {
+function stateTaxOnOutsideIncome(
+  terms: WorkingYearCheckTerms,
+  floor: Pick<PreparedWorkingYearFloor, 'stateFloor' | 'filing' | 'calendarYear' | 'priceShift' | 'taxRateFactor'>,
+): number {
   const sf = floor.stateFloor
   if (sf === undefined) return 0
   if (STATE_TAX_PROFILES[sf.state].baseSystem !== 'class-based') return sf.baseTax - sf.zeroTax
@@ -2505,7 +2520,7 @@ function outsideIncomeDeduction(floor: PreparedWorkingYearFloor): YearDeduction 
   if (floor.items === undefined) return undefined
   return yearDeduction(floor.filing, floor.count65, outsideIncomeMagi(floor), floor.calendarYear, floor.priceShift, {
     ...floor.items,
-    stateTax: floor.stateFloor?.baseTax ?? 0,
+    stateTax: outsideStateTax(floor.stateFloor),
   })
 }
 
@@ -2804,7 +2819,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
               ...(homeSale !== undefined ? homeSale.stateChannels : {}),
               ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
             }
-      if (items !== undefined) itemsAtPass = { ...items, stateTax: channelsAt === undefined ? 0 : workingYearWholeStateTax(floor, channelsAt) }
+      if (items !== undefined) itemsAtPass = { ...items, stateTax: channelsAt === undefined ? 0 : workingYearWholeStateTax(floor, channelsAt) + (floor.stateFloor?.chargedByCheck ?? 0) }
       const federal =
         taxableYield === undefined
           ? workingYearFederalCharge(floor, portfolioOrdinary, gain, gain + usedByGains, 0, itemsAtPass)
@@ -4304,6 +4319,11 @@ export function runTaxAwareDecumulation(
         // lookup the bill used, so base = cost − surcharge exactly, by construction.
         irmaaSurchargeThisYear = charge.surcharge
       }
+      // What savings owe before the HSA's part and any gift from an IRA: income above the spending pays the premiums first.
+      const needBeforeHsa =
+        incomeAbove > 0
+          ? Math.max(0, medicareCostThisYear + medicareExtrasThisYear - incomeAbove)
+          : net + medicareCostThisYear + medicareExtrasThisYear
       // HSA qualified spend (U3 · M5): the MAGI-invisible dollars the hsa bucket pays this year —
       // capped at the qualified set (OOP medical + the owner-65+ Medicare premiums; the ACA premium
       // is structurally NOT in the cap — the trap) and at the year's funding need. Every input is
@@ -4331,10 +4351,7 @@ export function runTaxAwareDecumulation(
           ownerIs65Plus,
           // The TRUE funding need (incl. extras) — the clamp's job is "never overdraw beyond
           // the year's need"; the qualified set above still bounds WHAT the HSA may pay.
-          fundingNeed:
-            incomeAbove > 0
-              ? Math.max(0, medicareCostThisYear + medicareExtrasThisYear - incomeAbove)
-              : net + medicareCostThisYear + medicareExtrasThisYear,
+          fundingNeed: needBeforeHsa,
         })
       }
       // Itemized costs and gifts from an IRA, sized once here: every input is fixed before the year's draws, so both are
@@ -4353,8 +4370,7 @@ export function runTaxAwareDecumulation(
           const sources = people.map((p, i) =>
             living[i] === true && iraGiftAge(ageInSimYear(p, config.household.startCalendarYear, t)) ? { pretax: held[i]!, required: owed[i]!, iraShare: iraShares[i]! } : undefined,
           )
-          const need = net + medicareCostThisYear + medicareExtrasThisYear - hsaSpendThisYear
-          iraGiftThisYear = iraGiftsForYear(Math.min(giving, need), sources, iraGiftLimitReal(regime.calendarYear, regime.priceShift))
+          iraGiftThisYear = iraGiftsForYear(Math.min(giving, needBeforeHsa - hsaSpendThisYear), sources, iraGiftLimitReal(regime.calendarYear, regime.priceShift))
           if (iraGiftThisYear !== undefined) {
             for (let i = 0; i < held.length; i++) {
               held[i] = Math.max(0, held[i]! - iraGiftThisYear.byPerson[i]!)
@@ -4450,6 +4466,7 @@ export function runTaxAwareDecumulation(
                 minLivingAge: regime.minLivingAge,
                 ...(lossThisYear !== undefined ? { lossOffset: splitCapitalLoss(lossThisYear.balance, lossThisYear.limit, 0).other } : {}),
                 ...(itemsThisYear !== undefined ? { items: itemsThisYear } : {}),
+                ...(itemsThisYear !== undefined && workingYearCheck[t] !== undefined ? { check: workingYearCheck[t] } : {}),
                 ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
               }),
             }

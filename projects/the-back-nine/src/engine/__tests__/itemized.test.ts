@@ -23,6 +23,7 @@ import { homeLoanInterestLimit, medicareCostTrend, stateRateForYear } from '@eng
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { DrawdownPolicy, ItemizedParams, ItemizedYear, LedgerLoopRow, LedgerYearRow, RunOutTailEntry, SimulationParams, SpendingRule } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 
 const TREND = medicareCostTrend.value
 /** The price level of a year from 2026 to 2035 (the printed years' one average rate). */
@@ -226,8 +227,9 @@ describe('state income tax is one of the costs', () => {
     expect(r.taxPaid).toBeCloseTo(23_972.239 + 6_962.55, 4)
   })
 
-  const working = (household: Household, conversion: number, items: boolean, loss?: number) => {
-    const terms: WorkingYearCheckTerms = { wagesByPerson: [200_000, 0], ongoingGross: 0, ownDeposits: 0, workingYearCost: 90_000, ongoingTaxable: 0, investmentIncome: 0, allAlive: true }
+  const pa: Household = { ...joint, retirementState: 'PA' }
+  const working = (household: Household, conversion: number, items: boolean, loss?: number, more: Partial<WorkingYearCheckTerms> = {}) => {
+    const terms: WorkingYearCheckTerms = { wagesByPerson: [200_000, 0], ongoingGross: 0, ownDeposits: 0, workingYearCost: 90_000, ongoingTaxable: 0, investmentIncome: 0, allAlive: true, ...more }
     const lines: WorkingYearCashLines[] = []
     const { rows } = run({ taxable: 0, pretax: 300_000, roth: 500_000 }, [0], {
       contributions: [{ taxableByPerson: [0, 0], pretaxByPerson: [0, 0], rothByPerson: [0, 0], hsaByPerson: [0, 0] }],
@@ -264,7 +266,19 @@ describe('state income tax is one of the costs', () => {
 
   it('Pennsylvania’s tax on pay sits in the household’s own cost, so none of it is deducted', () => {
     // No state tax: $15,000 + $12,000 + $9,000 = $36,000. Taxable $164,000: $11,600 + 22% × $63,200 = $25,504.
-    expect(working({ ...joint, retirementState: 'PA' }, 0, true).lines.taxOnOutsideIncomeParts.federal).toBeCloseTo(25_504, 4)
+    expect(working(pa, 0, true).lines.taxOnOutsideIncomeParts.federal).toBeCloseTo(25_504, 4)
+  })
+
+  it('…but the tax Pennsylvania’s own line charges is: on the pay of a year between two stops, whose cost holds none of it', () => {
+    // 3.07% of $200,000 is $6,140: $42,140 in all. Taxable $157,860: $11,600 + 22% × $57,060 = $24,153.20.
+    const { row, lines } = working(pa, 0, true, undefined, { stateTaxedPay: 200_000 })
+    expect(lines.taxOnOutsideIncomeParts).toEqual({ federal: expect.closeTo(24_153.2, 4), state: expect.closeTo(6_140, 6) })
+    expect(row.taxParts!.itemized!.stateAndLocal).toBeCloseTo(21_140, 6)
+    // Pennsylvania takes nothing from a $50,000 conversion after 59½, so 5e stands, and line 14 loses $250. Taxable $208,110:
+    // $11,600 + 22% × $107,310 = $35,208.20, less the $24,153.20 the pay owes by itself.
+    const more = working(pa, 50_000, true, undefined, { stateTaxedPay: 200_000 }).row
+    expect(more.taxPaid).toBeCloseTo(11_055, 4)
+    expect(more.taxParts!.itemized!.stateAndLocal).toBeCloseTo(21_140, 6)
   })
 })
 
@@ -340,6 +354,33 @@ describe('gifts straight from an IRA, on runs with no market', () => {
     expect(r.taxParts!.nonItemizerGiving).toBe(2_000)
     closes([r])
     expect(year(0, { giving: 15_000, shares: [1, 1] }).rows[0]!.iraGift).toBeUndefined()
+  })
+
+  it('income above the year’s spending pays the premiums first: a gift covers only what that left, and none at all where nothing is left', () => {
+    // Everyone is on Medicare: two bills of $4,869.60 in all, and a $90,000 pension.
+    const at = (incomeAboveSpending: number, convert = 0) =>
+      year(0, { giving: 15_000, shares: [1, 1] }, {
+        ongoingTaxableGrossUp: [90_000],
+        incomeAboveSpending: [incomeAboveSpending],
+        healthcareEnabled: true,
+        irmaaMagiSeed: [100_000, 100_000],
+        ...(convert > 0 ? { conversions: [convert] } : {}),
+      }).rows[0]!
+    const some = at(3_000)
+    expect(some.premiums.medicare).toBeCloseTo(4_869.6, 6)
+    expect(some.iraGift!.total).toBeCloseTo(1_869.6, 6)
+    expect(some.incomeLeft).toBeCloseTo(0, 6)
+    closes([some])
+    // Savings pay the tax alone, and the rest of the $15,000 is a cash gift.
+    expect(some.draw.roth).toBeCloseTo(some.taxPaid, 4)
+    expect(some.taxParts!.nonItemizerGiving).toBe(2_000)
+    const none = at(20_000)
+    expect(none.iraGift).toBeUndefined()
+    expect(none.rmdToTaxable).toBeCloseTo(10_000, 6)
+    closes([none])
+    // What a conversion is measured against holds the same deduction, so the income left does not move with it.
+    expect(none.incomeLeft).toBeGreaterThan(5_000)
+    expect(at(20_000, 10_000).incomeLeft).toBeCloseTo(none.incomeLeft!, 4)
   })
 
   it('with 60% of the money in a 401(k), the IRA’s 40% of the required withdrawal is all a gift can meet', () => {
@@ -565,6 +606,32 @@ describe('dev seeds with every box filled', () => {
     expect(rows.every((r) => r.workingYear === undefined || (r.iraGift === undefined && (r.taxParts!.itemized?.medical ?? 0) === 0))).toBe(true)
   })
 
+  it('the years between two stops, in Pennsylvania: the return deducts the state tax the row charges, a purchase moves nothing, and nobody’s medical costs or IRA giving count', () => {
+    const draft = (purchase: boolean): ScenarioDraft => ({
+      ...DEV_SEEDS.dip,
+      retirementState: 'PA',
+      laterStop: { personIndex: 1, years: 4, coversBoth: true, spendingStarts: 'first-stop' },
+      ...(purchase ? { purchases: [{ id: 'car', name: 'New car', year: DEV_SEEDS.dip.startCalendarYear + 5, amount: 40_000 }] } : {}),
+    })
+    const rowsOf = (purchase: boolean): readonly LedgerYearRow[] => {
+      const p = buildCandidateParams(buildDateInput(draft(purchase))!, 4, 1)
+      const years = (x: number): number[] => Array.from({ length: p.maxHorizonYears }, () => x)
+      return tableOf(withItems(p, { propertyTaxReal: years(3_000), homeInterestReal: years(45_000) }))
+    }
+    const rows = rowsOf(true)
+    addsUp(rows)
+    const between = rows.filter((r) => r.workingYear !== undefined && r.t >= 4)
+    expect(between.map((r) => r.purchaseCost ?? 0), '[premise] four years, one with the car').toEqual([0, 40_000, 0, 0])
+    const without = rowsOf(false)
+    for (const r of between) {
+      const parts = r.taxParts!
+      expect(parts.stateTax, `t=${r.t}`).toBeGreaterThan(500)
+      expect(parts.itemized!.stateAndLocal, `t=${r.t}`).toBeCloseTo(3_000 + parts.stateTax, 4)
+      expect([parts.itemized!.medical, r.iraGift], `t=${r.t}`).toEqual([0, undefined])
+      expect(r.workingYear!.taxOnOutsideIncome, `t=${r.t}`).toBeCloseTo(without[r.t]!.workingYear!.taxOnOutsideIncome, 6)
+    }
+  })
+
   it('a survivor gives the survivor’s spending share, and pays the same property tax', () => {
     const p = withItems(spine('retired'), { propertyTaxReal: Array.from({ length: spine('retired').maxHorizonYears }, () => 39_000), givingReal: 20_000, medical: undefined, careCounts: undefined, iraGiftShareByPerson: undefined })
     const rows = tableOf(p)
@@ -649,8 +716,8 @@ describe('the solver’s frames and the refusals', () => {
   })
 
   it('where income covers the spending, the frame’s required withdrawal is never under what the run’s gift leaves', () => {
-    // `retired` at 75, all of it in IRAs, giving $20,000 a year. At $30,000 of spending Social Security pays it all, so the run
-    // gives no more than Medicare's bill; at $78,000 the need is nearly the whole gift.
+    // `retired` at 75, all of it in IRAs, giving $20,000 a year. At $30,000 of spending Social Security pays it all and Medicare's
+    // bill too, so nothing leaves an IRA; at $78,000 the need is nearly the whole gift.
     const elder = (annualSpendingReal: number): SimulationParams => {
       const base = DEV_SEEDS.retired
       const people = base.people.map((p) => ({ ...p, birthYear: base.startCalendarYear - 75, currentAge: 75 })) as unknown as typeof base.people
@@ -658,8 +725,9 @@ describe('the solver’s frames and the refusals', () => {
     }
     for (const spending of [30_000, 78_000]) {
       const row = tableOf(elder(spending))[0]!
-      expect(row.iraGift!.towardRequired, '[test setup] the gift meets part of it').toBeGreaterThan(0)
-      const left = row.rmd - row.iraGift!.towardRequired
+      const met = row.iraGift?.towardRequired ?? 0
+      expect(met > 0, '[test setup] only the higher spending has a gift').toBe(spending === 78_000)
+      const left = row.rmd - met
       const frame = committedIncomeForYear(elder(spending), 0).rmd
       expect(frame, `${spending}`).toBeGreaterThanOrEqual(left - 1e-6)
       expect(frame, `${spending}`).toBeLessThanOrEqual(row.rmd)

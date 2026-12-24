@@ -5,6 +5,7 @@ import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEDUCTING_RETIRED, DEDUCTING_WORKING } from '../../../__tests__/deductingPlans'
 import { copy } from '../../../copy'
+import { DEV_SEEDS } from '../../../devSeeds'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { PairedColumnId } from '../../../workbench/railChrome'
 import { composeYearTable } from '../../../workbench/yearTableChrome'
@@ -34,7 +35,14 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number): Ready {
 }
 const retired = rowsOf(DEDUCTING_RETIRED)
 const working = rowsOf(DEDUCTING_WORKING, 4)
-const PLANS = [retired, working]
+/** The retired couple with a loss from past years beside it: with no brokerage, so it lasts into the standard years; and with
+ *  the seed's own balances and little spending, so one year's deductions already cover part of it. */
+const lossCarryover = { amount: 60_000, year: DEDUCTING_RETIRED.startCalendarYear }
+const losing = [
+  rowsOf({ ...DEDUCTING_RETIRED, lossCarryover, enteredAccounts: DEDUCTING_RETIRED.enteredAccounts.filter((a) => a.kind !== 'brokerage') }),
+  rowsOf({ ...DEDUCTING_RETIRED, lossCarryover, enteredAccounts: DEV_SEEDS.healthnc.enteredAccounts, annualSpendingReal: 0.3 * DEDUCTING_RETIRED.annualSpendingReal! }),
+]
+const PLANS = [retired, working, ...losing]
 const { taxDeductions: _blank, ...undeducted } = DEDUCTING_RETIRED
 const blank = rowsOf(undeducted)
 
@@ -155,6 +163,26 @@ describe('the tax pages name the deduction and add up', () => {
         expect(usd(v.deduction), `${year}`).toBe(Math.min(usd(v.total), usd(formOf(plan, year).find((l) => l.line === '14')!.amount)))
         expect(usd(v.taxable), `${year}`).toBe(usd(v.total) - usd(v.deduction))
       }
+  })
+
+  it('past losses keep their own sentence beside the deduction’s, on every page, in years that itemize and years that do not', () => {
+    const kinds = new Set<string>()
+    for (const plan of losing)
+      for (const r of plan.rows) {
+        const loss = r.taxParts!.capitalLoss
+        if (loss === undefined || Math.round(loss.gains) + Math.round(loss.other) === 0) continue
+        const year = yearOf(plan, r)
+        const [other, kept, left] = [loss.other, loss.kept, loss.left].map((x) => Math.round(x) > 0)
+        kinds.add(`${r.taxParts!.itemized !== undefined ? 'itemized' : 'standard'}${kept ? ', kept' : ''}`)
+        const { yearNotes: said, gainWords } = estimateOf(plan, year)
+        const at = said.findIndex((n) => n.startsWith(`For federal tax in ${year}, past losses took `))
+        expect([said[at]!.includes(' off the rest of your income.'), said[at]!.includes(' Your deductions already covered '), said[at]!.includes('other income')], `${year}`).toEqual([other, kept, false])
+        expect(said[at + 1], `${year}`).toMatch(new RegExp(`^In ${year}, B9 (itemizes|uses the standard deduction)`))
+        expect(piecesOf(plan, year).chartNotes, `${year}`).toEqual(expect.arrayContaining(said.slice(at, at + 2)))
+        expect(formOf(plan, year).find((l) => l.line === '7a')!.why, `${year}`).toBe(said[at])
+        expect(gainWords.includes(copy.taxEstimateGainCovered), `${year}`).toBe(left)
+      }
+    expect([...kinds].sort()).toEqual(['itemized', 'itemized, kept', 'standard'])
   })
 
   it('a blank card says none of it: the standard deduction with the way to change it, and no new words or rows', () => {

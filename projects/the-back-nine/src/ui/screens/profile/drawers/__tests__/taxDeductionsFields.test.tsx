@@ -187,6 +187,7 @@ describe('the drawer: costs their tax return may deduct', () => {
       'Medical costs count only above 7.5% of your income.',
       copy.taxDeductionsFactMedicalOut,
       copy.taxDeductionsFactFromIra,
+      copy.taxDeductionsFactFromIraNone,
       copy.taxDeductionsFactWorkplace,
       'B9 does not lower your North Carolina tax with these costs.',
       copy.taxDeductionsFactNoStateFromIra,

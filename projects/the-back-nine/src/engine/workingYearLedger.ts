@@ -346,7 +346,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
       ...(losses?.[t] !== undefined ? { lossOffset: losses[t]!.withNoGain } : {}),
-      ...(items !== undefined ? { items } : {}),
+      ...(items !== undefined ? { items, check: cash.workingYearCheck } : {}),
       ...(params.taxRateFactor !== undefined ? { taxRateFactor: params.taxRateFactor } : {}),
     })
     years.push({ t, ss: cash.ss, context, floor, lines: workingYearCashLines(cash.workingYearCheck, floor) })

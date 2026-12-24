@@ -5169,6 +5169,7 @@ export const copy = {
   taxDeductionsFactStateTax: 'B9 adds your state income tax, its own figure for each year.',
   taxDeductionsFactMedicalOut: 'B9 leaves out marketplace premiums, and medical costs in working years.',
   taxDeductionsFactFromIra: 'Giving from an IRA is not taxed, and it counts toward that person’s required withdrawal.',
+  taxDeductionsFactFromIraNone: 'In a year when your income pays all your costs, no giving comes from an IRA.',
   taxDeductionsFactWorkplace: 'Money in a workplace plan must move to an IRA before you can give it this way.',
   // B9's own choice, never the state's rule: its rule could not be read (the build spec's B8).
   taxDeductionsFactNoStateFromIra: 'B9 still counts giving from an IRA as income in North Carolina.',

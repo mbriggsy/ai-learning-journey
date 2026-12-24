@@ -29,6 +29,7 @@ import { useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
 import { isRampedBudget, validateBudgetItems } from '@budget/budgetModel'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { budgetReadout, spendLeaveOutFor } from '@intake/budgetForm'
 import { workLinesForRetirement } from '@intake/copyLines'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
@@ -242,7 +243,8 @@ export function LivingDrawer({
       }}
     />
   )
-  const windowHelp = dateRoute ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
+  const fromFirst = spendsFromFirstStop(draft)
+  const windowHelp = dateRoute ? (fromFirst ? copy.budgetWindowHelpFirst : copy.budgetWindowHelp) : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // The all-retired route's year 0 is the plan's first year (`blueprintView.ts`'s `stopAnchor` places its lines the same
   // way), so each box can name its calendar year; the date route's year 0 is the retirement year the answer finds.
   const yearOf = dateRoute ? null : (offset: number) => draft.startCalendarYear + offset
@@ -277,7 +279,7 @@ export function LivingDrawer({
       {...(section === 'medical' ? { initialFocus: () => medicalHeading.current } : {})}
       errors={check.elsewhere}
     >
-      {dateRoute ? <p className="text-body text-stone-900">{copy.livingCoversWorking}</p> : null}
+      {dateRoute ? <p className="text-body text-stone-900">{fromFirst ? copy.livingCoversFirst : copy.livingCoversWorking}</p> : null}
       <ChoiceGroup<LivingApproach>
         legend={copy.profileLivingApproachLegend}
         name="living-approach"

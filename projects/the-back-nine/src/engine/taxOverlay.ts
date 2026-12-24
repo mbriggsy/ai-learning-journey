@@ -2147,12 +2147,22 @@ export interface WorkingYearCheckTerms {
    *  beside W and the loan, never scaled by the survivor share. PRESENT only in a year care is charged (above $0), so a
    *  plan with no care cost composes byte for byte as before; the backstop refuses a present 0, as it does the loan's. */
   readonly careCost?: number
+  /** The year's purchases (`SimulationParams.purchasesReal`), their own line after the loan and the care, never scaled by
+   *  the survivor share. PRESENT only in a year one is charged (above $0); the backstop refuses a present 0. */
+  readonly purchaseCost?: number
+  /** The part of {@link purchaseCost} that does not come every year (`SimulationParams.oneOffPurchasesReal`), above $0 or
+   *  absent. */
+  readonly oneOffPurchases?: number
   /** The NON-PAY outside income, by part — the clamped ongoing other-income taxable (inside the floor's B)
    *  and the entered investment income I (the floor's I). Read only for a class-based priced state (PA),
    *  whose floor ignores the whole clamped base because its tax on PAY rides in W (R1, KTD18): the check
    *  charges that state's tax on these two itself, since nothing else would. */
   readonly ongoingTaxable: number
   readonly investmentIncome: number
+  /** The living workers' GROSS pay, where the state taxes pay as a class of its own (PA: gross, a worker's own 401(k) deposits
+   *  included) AND the year's cost does not hold that tax: a year between two stops that charges retirement spending in
+   *  place of W. ABSENT in every other year, whose W holds it. */
+  readonly stateTaxedPay?: number
   /** Everyone in the household is alive this year — `cashTermsForYear`'s own local, the same boolean W_t reads
    *  (build 2's KTD5). The left-over credit runs only in such a year, so a survivor year credits 0 by the test
    *  that prices it. REQUIRED, and the backstop refuses anything but a boolean: an omitted field would read as
@@ -2183,6 +2193,11 @@ export interface WorkingYearCashLines {
   readonly loanPayments?: number
   /** The year's long-term care cost, the terms' own figure; PRESENT exactly when the terms carry one. */
   readonly careCost?: number
+  /** The year's purchases, the terms' own figure; PRESENT exactly when the terms carry one. */
+  readonly purchaseCost?: number
+  /** {@link cash} with the year's one-off purchases left in; PRESENT exactly when the terms carry one. Year 0's is what a saved left
+   *  over is held to (`leftOverCapOf` is the picture's twin): a car that year says nothing about the years after it. */
+  readonly cashBeforeOneOffs?: number
   /** Money in less money out — negative when the year runs short. */
   readonly cash: number
   /** max(0, −cash): added to the year's need (`fundingNet`) and drawn from savings. */
@@ -2207,7 +2222,8 @@ function costliestReading(floor: PreparedWorkingYearFloor): WorkingYearReading {
  * NON-pay outside income, which nothing else charges. Here PA prices that part itself, through the one
  * state primitive: the clamped ongoing taxable and I on its flat, ungated ongoing-income channel (I has no
  * tax character on the wire, and PA taxes interest, dividends and gains alike — the costliest reading). A
- * no-income-tax state is 0. The floor and the gross-up's charge are untouched, so a run without W prices
+ * no-income-tax state is 0. In a year between two stops that charges retirement spending there is no W to hold PA's tax on
+ * pay, so the terms carry the gross pay (`stateTaxedPay`) and it is priced here too. The floor and the gross-up's charge are untouched, so a run without W prices
  * exactly as before.
  */
 function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWorkingYearFloor): number {
@@ -2222,7 +2238,10 @@ function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWo
     minLivingAge: sf.minLivingAge,
     pretaxDistribution: 0,
     conversion: 0,
-    ongoingTaxable: terms.ongoingTaxable + terms.investmentIncome,
+    ongoingTaxable:
+      terms.stateTaxedPay !== undefined
+        ? terms.ongoingTaxable + terms.investmentIncome + terms.stateTaxedPay
+        : terms.ongoingTaxable + terms.investmentIncome,
     realizedGain: 0,
     ssBenefitTaxable: 0,
     ...(floor.taxRateFactor !== undefined ? { rateFactor: floor.taxRateFactor } : {}),
@@ -2263,7 +2282,11 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
   const cashBeforeCare = loan !== undefined ? cashBeforeLoans - loan : cashBeforeLoans
   // Long-term care is money out after the loan, its own line, on the same rule: absent, the cash is the expression above.
   const care = terms.careCost
-  const cash = care !== undefined ? cashBeforeCare - care : cashBeforeCare
+  const cashBeforePurchases = care !== undefined ? cashBeforeCare - care : cashBeforeCare
+  // The purchases come out last, their own line, on the same rule.
+  const purchase = terms.purchaseCost
+  const oneOffs = terms.oneOffPurchases
+  const cash = purchase !== undefined ? cashBeforePurchases - purchase : cashBeforePurchases
   return {
     pay,
     socialSecurity,
@@ -2275,6 +2298,8 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
     workingYearCost: terms.workingYearCost,
     ...(loan !== undefined ? { loanPayments: loan } : {}),
     ...(care !== undefined ? { careCost: care } : {}),
+    ...(purchase !== undefined ? { purchaseCost: purchase } : {}),
+    ...(purchase !== undefined && oneOffs !== undefined ? { cashBeforeOneOffs: cashBeforePurchases - (purchase - oneOffs) } : {}),
     cash,
     shortfall: cash < 0 ? -cash : 0,
   }
@@ -3287,12 +3312,15 @@ export function runTaxAwareDecumulation(
         e === undefined ||
         (e.wagesByPerson.every((w) => Number.isFinite(w) && w >= 0) &&
           [e.ongoingGross, e.ownDeposits, e.workingYearCost, e.ongoingTaxable, e.investmentIncome].every((x) => Number.isFinite(x) && x >= 0) &&
+          (e.stateTaxedPay === undefined || (Number.isFinite(e.stateTaxedPay) && e.stateTaxedPay >= 0)) &&
           (e.loanPayments === undefined || (Number.isFinite(e.loanPayments) && e.loanPayments > 0)) &&
-          (e.careCost === undefined || (Number.isFinite(e.careCost) && e.careCost > 0))),
+          (e.careCost === undefined || (Number.isFinite(e.careCost) && e.careCost > 0)) &&
+          (e.purchaseCost === undefined || (Number.isFinite(e.purchaseCost) && e.purchaseCost > 0)) &&
+          (e.oneOffPurchases === undefined || (Number.isFinite(e.oneOffPurchases) && e.oneOffPurchases > 0 && e.oneOffPurchases <= (e.purchaseCost ?? 0)))),
     )
   ) {
     throw new Error(
-      '[taxOverlay] workingYearCheck entries must be finite and ≥ 0 in every field, and a present loan or care line above $0 (insights 008/010; burned/062)',
+      '[taxOverlay] workingYearCheck entries must be finite and ≥ 0 in every field, and a present loan, care or purchase line above $0 (insights 008/010; burned/062)',
     )
   }
   // Build 2's KTD5: `allAlive` is carried, never re-derived — a present entry carries it as a boolean, so a
@@ -4075,6 +4103,7 @@ export function runTaxAwareDecumulation(
             // Gap 4's U12: only in a year the check charged a loan, so a loanless run's row keeps its shape.
             ...(lines.loanPayments !== undefined ? { loanPayments: lines.loanPayments } : {}),
             ...(lines.careCost !== undefined ? { careCost: lines.careCost } : {}),
+            ...(lines.purchaseCost !== undefined ? { purchaseCost: lines.purchaseCost } : {}),
             leftOver: lines.cash,
             shortfall: lines.shortfall,
           }
@@ -4088,7 +4117,9 @@ export function runTaxAwareDecumulation(
         // folded at year end; nothing in the year's tax, draw or MAGI reads it.
         if (savedLeftOver !== undefined) {
           const printed = workingYearBottomLine(lines.cash)
-          if (t === 0) leftOverYear0 = printed
+          // Before that year's one-off purchases: a car in year 0 says nothing about what the years after it leave. Year 0's own
+          // credit is still held to its real cash.
+          if (t === 0) leftOverYear0 = lines.cashBeforeOneOffs === undefined ? printed : workingYearBottomLine(lines.cashBeforeOneOffs)
           const credit = leftOverYear0 !== undefined ? workingYearCredit(lines.cash, leftOverYear0, savedLeftOver, checkTerms.allAlive) : 0
           if (credit > 0) creditThisYear = credit
           probe?.creditComposed?.(t, creditThisYear)

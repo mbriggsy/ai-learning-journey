@@ -207,6 +207,15 @@ describe('applyState — who works longer, a new income and a new account (schem
 
   it('a later stop alone applies, and says the date is found again; an income applies with no such words', () => {
     expect(applyState(draft, [later], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', laterStopNote: copy.trayStopsApplyNote })
+    const held = { personIndex: 1, years: 2, coversBoth: true } as const
+    const start: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { ...held, spendingStarts: 'first-stop' } } }
+    const answered = applyState({ ...draft, laterStop: held }, [start], BALANCES_YEAR, true)
+    const both = applyState({ ...draft, laterStop: { ...held, years: 3 } }, [start], BALANCES_YEAR, true)
+    expect(both).toMatchObject({ kind: 'open', laterStopNote: `${copy.trayStopsApplyNote} ${copy.trayStopsApplySpendingToo}` })
+    // A what-if kept before the answer says nothing of it: the plan's own stands.
+    const kept = applyBundle({ ...draft, laterStop: { ...held, spendingStarts: 'first-stop' } }, [{ kind: 'later-stop', choice: { kind: 'later', laterStop: { ...held, years: 4 } } }], BALANCES_YEAR)
+    expect(kept.ok && kept.draft.laterStop).toEqual({ ...held, years: 4, spendingStarts: 'first-stop' })
+    expect(answered, 'only when Retirement expenses start moved').toMatchObject({ kind: 'open', laterStopNote: copy.trayStopsApplySpending })
     expect(applyState(draft, [{ kind: 'later-stop', choice: { kind: 'together' } }], BALANCES_YEAR, true)).toMatchObject({ laterStopNote: copy.trayStopsApplyTogether })
     const plain = applyState(draft, [income], BALANCES_YEAR, true)
     expect(plain.kind).toBe('open')

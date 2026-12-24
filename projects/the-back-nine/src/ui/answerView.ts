@@ -20,12 +20,13 @@
  */
 import { lastYearTried } from '@engine/dateSearch'
 import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
-import { isDateRoute } from '@intake/intakeMap'
+import { isDateRoute, oneTimeYearRange } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
 import { planCountsCare } from '@intake/longTermCare'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
-import { laterStopFor } from '@intake/laterStop'
+import { purchasesAhead } from '@intake/purchases'
+import { laterStopFor, spendsFromFirstStop, yearsToSpending } from '@intake/laterStop'
 import { enteredStopOf } from '@intake/stopYears'
 import type { StopTimes } from './copy'
 import { draftStopTimes } from './workbench/tableRun'
@@ -164,7 +165,11 @@ function dateBand(
   readonly bandAges?: (yearsFromNow: number) => string
   readonly spendLevels?: SpendLevels
   readonly workingYearFigure?: WorkingYearFigureBesideQuote
+  /** Retirement expenses start at the first of two stops. */
+  readonly spendsFromFirst?: true
   readonly loans?: LoansBesideSpending
+  /** The names of the purchases that come on top of every figure the note quotes, absent with none. */
+  readonly purchaseNames?: readonly string[]
   readonly care?: true
 } {
   const rawBand = outcome.band
@@ -197,7 +202,8 @@ function dateBand(
   // needed to know was WHICH TRACK THE BAND DREW. Consuming the right producer is not enough —
   // it has to be asked the right question.
   const bandFloorKeyed = band.track === 'floor'
-  // Where one of them keeps working past the band's stop, the budget starts when they stop too (the separate-stops build's D2).
+  // Where one of them keeps working past the band's stop, the budget starts when they stop too (the separate-stops build's D2),
+  // or at the band's own stop where Retirement expenses start there (`yearsToSpending`).
   const later = laterStopFor(draft)
   const bandAnnotations = haveAges
     ? deriveDateBandAnnotations(ageA, ageB, band.offsetYears, last.yearsFromNow, savedAnchor, bandFloorKeyed, cutYears !== rawBand.fan.byYear, later !== undefined)
@@ -213,7 +219,7 @@ function dateBand(
   // costs its factor there, not its typed amount (the review of gap 4's line half), so each such line is priced at that
   // offset through the run's own factor, and the repeat the note names beside the full figure is priced at the same
   // offset (round 2). Exactly + 0 and the typed amount without one, so every other plan reads the same figures.
-  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears + (later?.years ?? 0) } : undefined
+  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears + yearsToSpending(draft) } : undefined
   const firstYearRepeat = budgetGoverns(draft.budget) ? firstYearRepeatNote(draft.budget, at) : null
   const shift =
     budgetGoverns(draft.budget) && at !== undefined
@@ -234,7 +240,9 @@ function dateBand(
   // date answer's draft carries that figure (on the date route it is a missing fact until it does, council wf_4e81f0de-84e,
   // 2026-12-09, which retired b9-56's narrower arm for a run without it).
   const loans = loansBesideSpending(draft.loans) ?? undefined
-  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(planCountsCare(draft.longTermCareByPerson) ? { care: true as const } : {}) }
+  // The purchases the plan still charges, on the same terms.
+  const purchaseNames = purchasesAhead(draft, oneTimeYearRange(draft).last ?? draft.startCalendarYear + 100).map((p) => p.name)
+  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(planCountsCare(draft.longTermCareByPerson) ? { care: true as const } : {}) }
 }
 
 /** {@link UnstyledFan} on the answered draft, presence-keyed: a plan with no style carries none. */
@@ -442,6 +450,9 @@ export type FuckOffDateView =
       /** Gap 4's U13 (R12): the plan's loans, which come on top of every figure the track note quotes (a working year's,
        *  the spending, the budget's two levels); absent without a loan. */
       readonly loans?: LoansBesideSpending
+      readonly purchaseNames?: readonly string[]
+      /** Retirement expenses start at the first of two stops: the fan's note counts the working-year figure until then. */
+      readonly spendsFromFirst?: true
       /** The plan counts a long-term care cost, on top of the same figures; absent without one. */
       readonly care?: true
       /** The plan holds a spending style, which the fan is drawn without ({@link UnstyledFan}); absent with none. */

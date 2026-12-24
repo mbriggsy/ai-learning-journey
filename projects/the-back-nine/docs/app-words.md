@@ -58,10 +58,12 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | Each month / Each year | the unit choice | monthly, annual, per year |
 | How often? | the unit choice's question, on every card | |
 | Not answered yet | a blank that is owed | |
+| the first of you / the last of you | whose stop it is, where they stop in different years | the second of you |
 | If one of you works longer | the card about the second stop, on Income and on Goals | |
 | passes / on your own | one of the two dying / the one left | dies, widow, survivor (in a sentence), alone |
 | long-term care | help with daily living, at home or in a care home | LTC, nursing care, elder care |
 | the last years of life | when B9 charges long-term care | end of life, final years |
+| purchase | a car, a trip or another cost in its own calendar year, on Goals | big-ticket item, asset purchase, one-off |
 
 ## The word list, results pages
 

@@ -8,7 +8,8 @@ import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
-import { goalsView, incomeView } from '../../profileView'
+import { firstStopSpendingWords, laterPremiumsMissing } from '@intake/laterStop'
+import { expensesView, goalsView, incomeView } from '../../profileView'
 import { buildPerson, personFormFrom } from '../familyFields'
 import { buildHold, buildLaterStop, holdFormFrom, laterStopFormFrom, type LaterStopForm } from '../laterStopFields'
 
@@ -28,7 +29,7 @@ describe('the later stop', () => {
   })
 
   it('what is saved reads back into the same form, and an untouched Save returns the same plan', () => {
-    expect(laterStopFormFrom(saved)).toEqual({ who: 1, years: 4, job: 'smaller', pay: 20_000, payPeriod: 'year', covers: true })
+    expect(laterStopFormFrom(saved)).toEqual({ who: 1, years: 4, job: 'smaller', pay: 20_000, payPeriod: 'year', covers: true, spending: undefined })
     expect(build(saved, {})).toEqual({ ok: true, draft: saved })
   })
 
@@ -49,6 +50,52 @@ describe('the later stop', () => {
     if (!monthly.ok) return
     expect(laterStopFormFrom(monthly.draft).payPeriod).toBe('month')
     expect(build(monthly.draft, { job: 'same' })).toEqual({ ok: true, draft: { ...dip, laterStop: { personIndex: 1, years: 4, coversBoth: true } } })
+  })
+
+  // The spending-by-year build, feature 2.
+  it('when Retirement expenses start: never owed, saved and read back, kept by another edit, and shown on the card and on Expenses', () => {
+    const first: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, spendingStarts: 'first-stop' } }
+    const second: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, spendingStarts: 'second-stop' } }
+    expect(build(saved, { spending: 'first-stop' })).toEqual({ ok: true, draft: first })
+    expect(build(saved, { spending: 'second-stop' }), 'their own answer, though it runs as no answer does').toEqual({ ok: true, draft: second })
+    expect(laterStopFormFrom(first).spending).toBe('first-stop')
+    expect(build(first, { years: 5 })).toEqual({ ok: true, draft: { ...first, laterStop: { ...first.laterStop!, years: 5 } } })
+    const row = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')!.rows.at(-1)
+    expect(row(first)).toEqual({ label: copy.laterStopRowSpend, value: copy.laterStopSpendFirst })
+    expect(row(second)!.value).toBe(copy.laterStopSpendSecond)
+    const notes = (d: ScenarioDraft) => expensesView(d).cards.map((c) => c.note ?? '').join(' ')
+    expect(notes(first)).toContain(copy.profileWorkingWhenFirst)
+    expect(notes(first)).toContain(copy.profileLivingWhenFirst)
+    expect(expensesView(first).intro).toBe(copy.profileExpensesIntroFirst)
+    for (const d of [dip, saved, second]) {
+      expect(notes(d)).toContain(copy.profileWorkingWhen)
+      expect(expensesView(d).intro).toBe(copy.profileExpensesIntroWorking)
+    }
+  })
+
+  it('in the drawer: unanswered says what B9 does; the first stop says what those years charge and what only you can add', () => {
+    render(<DrawerFor target={{ kind: 'later-stop' }} model={profileStore(saved).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent(copy.laterStopSpendBlank)
+    fireEvent.click(screen.getByRole('radio', { name: copy.laterStopSpendSecond }))
+    expect(dialog).not.toHaveTextContent(copy.laterStopSpendBlank)
+    fireEvent.click(screen.getByRole('radio', { name: copy.laterStopSpendFirst }))
+    expect(dialog).toHaveTextContent(copy.laterStopSpendFirstHelp)
+    expect(dialog).toHaveTextContent(copy.laterStopSpendAddOnGoals)
+  })
+
+  it('the premiums sentence follows the working-year answer: added, asked for, or nothing to add', () => {
+    const w = (premiumsReal?: number): ScenarioDraft => ({ ...saved, workingYearCost: { kind: 'entered', amountReal: 60_000, entryPeriod: 'year', stateTaxReading: 'unpriced', ...(premiumsReal !== undefined ? { premiumsReal } : {}) } })
+    expect(firstStopSpendingWords(w(6_000), true)).toContain(copy.laterStopSpendPremiumsIn)
+    expect(firstStopSpendingWords(w(), true)).toContain(copy.laterStopSpendPremiumsOut)
+    for (const words of [firstStopSpendingWords(w(0), true), firstStopSpendingWords(w(6_000), false)]) {
+      expect(words).not.toContain(copy.laterStopSpendPremiumsIn)
+      expect(words).not.toContain(copy.laterStopSpendPremiumsOut)
+    }
+    expect(firstStopSpendingWords({ ...w(0), retirementState: 'PA' }, true)).toContain(copy.laterStopSpendOtherTax)
+    expect(firstStopSpendingWords({ ...w(0), retirementState: 'elsewhere' }, true)).toContain(`${copy.laterStopSpendStateTax} ${copy.laterStopSpendOtherTax}`)
+    expect([w(), w(0), w(6_000)].map((d) => laterPremiumsMissing({ ...d, laterStop: { ...d.laterStop!, spendingStarts: 'first-stop' } }))).toEqual([true, false, false])
+    expect(laterPremiumsMissing(w()), 'not answered: those years hold the whole figure').toBe(false)
   })
 
   it('a half answer is refused, each gap under its own field', () => {
@@ -72,7 +119,7 @@ describe('the later stop', () => {
     const card = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')
     expect(card(dip)!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNotAnswered }])
     expect(card({ ...dip, stopTogether: true })!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNobody }])
-    expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes])
+    expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes, copy.laterStopSpendNotAnswered])
     expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })).toBeUndefined()
   })
 
@@ -87,6 +134,9 @@ describe('the later stop', () => {
     const named = open(dip, 'Sam')
     expect(named).toHaveTextContent('Count from the year Alex stops.')
     expect(named).toHaveTextContent(slots.laterStopCoversNoNote('Alex'))
+    fireEvent.click(screen.getByRole('radio', { name: copy.laterStopSpendFirst }))
+    expect(named, 'no year counts a premium twice then').toHaveTextContent(slots.laterStopCoversNoNote('Alex', true))
+    expect(named).not.toHaveTextContent('So your answer can look worse than it is.')
     cleanup()
     const [{ name: _a, ...alex }, { name: _s, ...sam }] = dip.people
     expect(open({ ...dip, people: [alex, sam] }, copy.personSpouse)).toHaveTextContent('Count from the year the first of you stops.')
@@ -145,7 +195,7 @@ describe('the 59½ rule', () => {
 
   it('its card shows while either is under 60, and stays once the rule is on', () => {
     const at = (d: ScenarioDraft, a: number, b: number): ScenarioDraft => ({ ...d, people: [{ ...d.people[0], currentAge: a }, { ...d.people[1], currentAge: b }] })
-    const card = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'retirement-hold')?.rows[0]!.value
+    const card = (d: ScenarioDraft) => goalsView(d, false).cards.find((c) => c.id === 'retirement-hold')?.rows[0]!.value
     expect(card(at(dip, 61, 59))).toBe(copy.retirementHoldRowNo)
     expect(card(at(dip, 61, 62))).toBeUndefined()
     expect(card(at({ ...dip, retirementAccountsHeld: true }, 61, 62))).toBe(copy.retirementHoldRowYes)

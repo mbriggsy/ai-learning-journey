@@ -36,7 +36,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork, laterStopFor } from '@intake/laterStop'
+import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { carriedPrices, marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
@@ -64,6 +64,7 @@ import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
+import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
 export type ProfileScreenId =
@@ -95,6 +96,9 @@ export type DrawerTarget =
    *  copy of the list opens nothing when its loan is gone, `DrawerFor`); a new one from Add account's Loan. */
   | { readonly kind: 'loan'; readonly id: string }
   | { readonly kind: 'new-loan' }
+  /** A purchase on Goals (the spending-by-year build), by its stable id, on the loan's terms; a new one from Goals' Add. */
+  | { readonly kind: 'purchase'; readonly id: string }
+  | { readonly kind: 'new-purchase' }
   /** An account, on the facet its page shows. A door from outside Profile (the yearly yield build's estimate line, KTD11)
    *  may name the account's stable id, which wins over the index in the live list (the readout read a committed draft; an
    *  account gone opens no drawer, `drawerHost.ts`'s `liveDoor`), and the section it opens at (`yield-form`: focus lands
@@ -147,6 +151,7 @@ export type CardIcon =
   | 'health'
   | 'medicare'
   | 'money-picture'
+  | 'purchase'
   | 'one-time'
   | 'home-sale'
   | 'loan'
@@ -406,6 +411,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
               { label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) },
               { label: copy.profileRowYearlyPay, value: later.payReal === undefined ? copy.laterStopSamePay : dollars(later.payReal) },
               { label: copy.laterStopRowCovers, value: later.coversBoth ? copy.profileYes : copy.profileNo },
+              { label: copy.laterStopRowSpend, value: later.spendingStarts === undefined ? copy.laterStopSpendNotAnswered : later.spendingStarts === 'first-stop' ? copy.laterStopSpendFirst : copy.laterStopSpendSecond },
             ],
       target: { kind: 'later-stop' },
     })
@@ -675,7 +681,7 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
   const repeatNote = governs && d.budget !== undefined ? firstYearRepeatNote(d.budget) : null
   const splitWords = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
   const livingNote = [
-    ...(isDateRoute(d) ? [copy.profileLivingWhenWorking] : []),
+    ...(isDateRoute(d) ? [spendsFromFirstStop(d) ? copy.profileLivingWhenFirst : copy.profileLivingWhenWorking] : []),
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
@@ -713,11 +719,11 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
         // Goals asks where the money left over goes, and says so there: no row here until it has asked (note 33).
         ...(workingYearLeftOverShownState(d) === 'not-asked' ? [] : [{ label: copy.profileRowLeftOver, value: leftOverValue(d) }]),
       ],
-      note: copy.profileWorkingWhen,
+      note: spendsFromFirstStop(d) ? copy.profileWorkingWhenFirst : copy.profileWorkingWhen,
       target: { kind: 'working-cost' },
     })
   }
-  return { intro: isDateRoute(d) ? copy.profileExpensesIntroWorking : copy.profileExpensesIntro, cards, add: null, lines: [] }
+  return { intro: !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards, add: null, lines: [] }
 }
 
 // ── Goals (RC13b) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -841,8 +847,12 @@ function mixPathCard(d: ScenarioDraft): CardView {
   }
 }
 
+/** Goals' Add menu; Blueprint's Goals tab offers the same. */
+export const goalsAdd = (readOnly: boolean): AddMenuView | null =>
+  readOnly ? null : { label: copy.profileAddGoal, items: [{ id: 'purchase', label: copy.purchaseKind, target: { kind: 'new-purchase' } }] }
+
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day. */
-export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpochDay()): CardsPageView {
+export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: number = currentEpochDay()): CardsPageView {
   const steps = intakeStepIds(d)
   // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
   // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
@@ -945,8 +955,20 @@ export function goalsView(d: ScenarioDraft, todayEpochDay: number = currentEpoch
     target: { kind: 'medicare' },
   })
   cards.push(careCard(d))
+  for (const p of d.purchases ?? []) {
+    const never = purchaseNotCharged(d, p)
+    cards.push({
+      id: `purchase-${p.id}`,
+      kind: copy.purchaseKind,
+      icon: 'purchase',
+      name: p.name,
+      rows: [{ label: copy.purchaseRowWhen, value: purchaseWords(p, d.startCalendarYear) }],
+      ...(never !== null ? { note: never } : {}),
+      target: { kind: 'purchase', id: p.id },
+    })
+  }
   if (isDateRoute(d)) cards.push(moneyPictureCard(d))
-  return { intro: cards.some((c) => c.id === 'mix-path') ? copy.profileGoalsIntroMix : copy.profileGoalsIntro, cards, add: null, lines: [] }
+  return { intro: cards.some((c) => c.id === 'mix-path') ? copy.profileGoalsIntroMix : copy.profileGoalsIntro, cards, add: goalsAdd(readOnly), lines: [] }
 }
 
 // ── Net Worth ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1088,7 +1110,10 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
       return null
     // A new loan's card is named by its drawer at close (its id is minted there).
     case 'new-loan':
+    case 'new-purchase':
       return null
+    case 'purchase':
+      return `purchase-${target.id}`
     case 'living':
     case 'working-cost':
     case 'health':

@@ -11,7 +11,7 @@ import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
 import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import type { DateSearchOutcome } from '@shared/model'
+import type { DateSearchOutcome, LaterStop } from '@shared/model'
 
 /**
  * The table's runs and the meta they carry (workbench plan U7, KTD9): each view asks for its own named future, and
@@ -131,6 +131,13 @@ describe('the first year nobody works, where one of them keeps working past the 
     const { laterStop } = later
     expect(endOf({ ...both, laterStop: laterStop! }).at(-1)).toBe(base.startCalendarYear + 3 + 4 + 5)
     expect(endOf(both).at(-1)).toBe(base.startCalendarYear + 3 + 5)
+    // Retirement expenses from the first stop: the line's years count from it, and one that ended before nobody works is no
+    // step in the style's years.
+    const first: LaterStop = { ...laterStop!, spendingStarts: 'first-stop' }
+    expect(endOf({ ...both, laterStop: first }).at(-1)).toBe(base.startCalendarYear + 3 + 5)
+    const short = { ...both, budget: [...(base.budget ?? []), { ...line, endYear: 2 }] }
+    expect(endOf({ ...short, laterStop: first })).not.toContain(base.startCalendarYear + 3 + 2)
+    expect(endOf({ ...short, laterStop: laterStop! }).at(-1)).toBe(base.startCalendarYear + 3 + 4 + 2)
   })
 })
 

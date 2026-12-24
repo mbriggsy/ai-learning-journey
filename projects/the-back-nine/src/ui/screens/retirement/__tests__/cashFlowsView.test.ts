@@ -489,6 +489,16 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
       expect(leavesOf(tableOf(run()).columns).filter((l) => l.pin).map((l) => l.id)).toEqual(['total-out', 'not-kept'])
     })
 
+    it('a purchase from the run-out year on is inside Spending and Shortage alone, and a note says so only where one falls there', () => {
+      const bought = rows.map((r) => ({ ...r, purchaseCost: 5_000 }))
+      const at = (years: readonly number[]) => ({ plan: { ...ready(bought, { ...META, purchaseYears: years }), after } as RunRows })
+      expect(texts(run({ ...at([0, 1]), drill: 'expenses' }), ['spending', 'purchases']).slice(0, 3)).toEqual([['60,000', '5,000'], ['~47,000', ''], ['~0', '']])
+      // One in the run-out year, or in a year after it, which no row can say.
+      for (const years of [[0, 1], [3]]) expect(run(at(years)).footnotes, String(years)).toContain(copy.cashFlowsPurchasesAfterRunOutNote)
+      expect(run(at([0])).footnotes).not.toContain(copy.cashFlowsPurchasesAfterRunOutNote)
+      expect(run().footnotes).not.toContain(copy.cashFlowsPurchasesAfterRunOutNote)
+    })
+
     it('a Medicare surcharge in the first two later years names the year whose income set it, and in no later one', () => {
       const [first, second, third] = after.years
       const surcharge = (y: LedgerYearAfterRunOut | undefined, t: number) => {
@@ -1259,6 +1269,63 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     // A care cost is grown above prices, so no year prints it as an entered figure.
     for (const r of t.rows) if (r.cells['care']!.value !== null) expect(r.cells['care']!.text).toMatch(/^~/)
     expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).footnotes).toContain(copy.cashFlowsCareNote)
+  })
+
+  // The spending-by-year build: the purchases, beside a loan and a care cost.
+  it('a purchase every year beside a loan and a care cost: its own column inside Spending, and money in less money out is still what is not kept', () => {
+    const d: ScenarioDraft = {
+      ...DEV_SEEDS.mortgage,
+      purchases: [{ id: 'p', name: 'Travel', year: DEV_SEEDS.mortgage.startCalendarYear, amount: 6_000, everyYears: 1 }],
+      longTermCareByPerson: [{ kind: 'home', yearlyCost: 20_000, years: 10 }, { kind: 'none' }],
+    }
+    const rows = rowsOf(d)
+    expect(rows.some((r) => r.loanPayments !== undefined && r.careCost !== undefined && r.purchaseCost === 6_000 && !r.ranOut), '[non-vacuity] one year holds all three').toBe(true)
+    const t = drill(rows)
+    expect(leavesOf(t.columns).find((l) => l.id === 'purchases')!.header).toBe(copy.cashFlowsColPurchases)
+    rows.forEach((r, k) => expect(t.rows[k]!.cells['purchases']!.value).toBe(r.purchaseCost ?? null))
+    expect(t.rows[0]!.cells['purchases']!.text, 'the first year is the entered figure').not.toMatch(/^~/)
+    const summary = tableOf(cashFlowsView(input({ plan: ready(rows) })))
+    expect(leafIds(summary.columns)).not.toContain('purchases')
+    rows.forEach((r, k) => {
+      if (r.ranOut) return
+      const cells = summary.rows[k]!.cells
+      expect(Math.abs(cells['total-in']!.value! - cells['total-out']!.value! - r.incomeNotKept), `year ${r.t}`).toBeLessThan(2)
+    })
+    expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).footnotes).toContain(copy.cashFlowsPurchasesNote)
+    expect(leafIds(tableOf(cashFlowsView(input({ plan: ready(rowsOf(DEV_SEEDS.retired)), drill: 'expenses' }))).columns)).not.toContain('purchases')
+  })
+
+  it('a purchase in the run-out year and one two years later, on the engine’s own run: counted once, and every year still balances', () => {
+    const start = DEV_SEEDS.retired.startCalendarYear
+    const poor = (purchases: ScenarioDraft['purchases']): ScenarioDraft => ({
+      ...DEV_SEEDS.retired,
+      enteredAccounts: DEV_SEEDS.retired.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! / 10 })),
+      ...(purchases !== undefined ? { purchases } : {}),
+    })
+    const runOf = (draft: ScenarioDraft) => {
+      const params = { ...buildSpineParams(draft)!, paths: 1 }
+      const out = simulate(params, draft.seed!, { namedFuture: steadyFuture(params), ledgerRows: true })
+      if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+      const later = out.distribution.ledgerAfterRunOut!
+      if (!('years' in later)) throw new Error(later.reason)
+      return { rows: out.distribution.ledgerRows!, after: later, years: later.years }
+    }
+    const plain = runOf(poor(undefined))
+    const t = plain.rows.at(-1)!.t
+    const bought = runOf(poor([{ id: 'a', name: 'New car', year: start + t, amount: 30_000 }, { id: 'b', name: 'Big trip', year: start + t + 2, amount: 9_000 }]))
+    expect(bought.rows.at(-1)!.t, '[test setup] the money runs out in the same year').toBe(t)
+    const asked = (r: typeof plain) => r.years.slice(0, 4).map((y) => (y.kind === 'working' ? NaN : y.spendingAsked))
+    const more = asked(bought).map((x, k) => Math.round(x - asked(plain)[k]!))
+    expect(more).toEqual([30_000, 0, 9_000, 0])
+    const v = cashFlowsView(input({ plan: { ...ready(bought.rows, { ...META, startCalendarYear: start, purchaseYears: [t, t + 2] }), after: bought.after } as RunRows }))
+    expect(v.footnotes).toContain(copy.cashFlowsPurchasesAfterRunOutNote)
+    const shown = tableOf(v).rows
+    for (const y of bought.years.slice(0, 4)) {
+      if (y.kind === 'working') throw new Error('[test setup] retired')
+      const cells = shown[y.t]!.cells
+      expect(Math.abs(cells['shortage']!.value! - y.shortBy)).toBeLessThan(1)
+      expect(Math.abs(cells['total-in']!.value! - cells['total-out']!.value! - y.incomeLeft), `year ${y.t}`).toBeLessThan(2)
+    }
   })
 
   it('a plan with no long-term care cost never draws the column or its note', () => {

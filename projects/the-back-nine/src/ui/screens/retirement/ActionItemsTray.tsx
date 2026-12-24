@@ -27,6 +27,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
+import { bothWork, firstStopSpendingWords } from '@intake/laterStop'
 import { lineErrorWords } from '@intake/budgetForm'
 import type { LoanChange } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
@@ -1127,6 +1128,10 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
     { value: 'yes', label: copy.laterStopCoversYes },
     { value: 'no', label: copy.laterStopCoversNo },
   ] as const
+  const spendItems = [
+    { value: 'first-stop', label: copy.laterStopSpendFirst },
+    { value: 'second-stop', label: copy.laterStopSpendSecond },
+  ] as const
   const labelOf = <T extends string>(items: readonly { readonly value: T; readonly label: string }[], v: T | undefined) => items.find((i) => i.value === v)?.label ?? ''
   const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'yes' : 'no')
   const planBack = (label: string, moved: boolean, next: StopsForm) => (planOwn === undefined ? {} : { back: <Back label={label} pulled={moved} onBack={() => send(next)} /> })
@@ -1229,10 +1234,31 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
               />
             }
           />
+          <TrayRow
+            rowId="stop-year:spending"
+            {...mine}
+            indent
+            label={copy.laterStopRowSpend}
+            compared={offer.planLater !== undefined && plan.spending === undefined ? copy.profileNotAnswered : labelOf(spendItems, plan.spending)}
+            {...(offer.planLater === undefined ? {} : { back: <Back label={copy.laterStopRowSpend} pulled={form.spending !== plan.spending} onBack={() => send({ ...form, spending: plan.spending })} /> })}
+            notes={form.spending === 'second-stop' ? undefined : <p>{form.spending === undefined ? copy.laterStopSpendBlank : firstStopSpendingWords(draft, form.covers)}</p>}
+            control={
+              <Select<'first-stop' | 'second-stop'>
+                label={copy.laterStopRowSpend}
+                hideLabel
+                items={spendItems}
+                value={form.spending ?? null}
+                placeholder={copy.profileChoose}
+                changed={form.spending !== undefined && form.spending !== plan.spending}
+                onValueChange={(spending) => send({ ...form, spending })}
+                className={PACE_BOX}
+              />
+            }
+          />
         </>
       ) : null}
       <div className="col-span-full flex flex-col gap-1 text-label text-stone-600 wide:pl-4">
-        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(firstToStop(draft, later))] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
+        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(firstToStop(draft, later), form.spending === 'first-stop')] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
           <p key={n}>{n}</p>
         ))}
       </div>
@@ -1630,7 +1656,10 @@ function LineDrawer({
   const [error, setError] = useState<string | undefined>(undefined)
   const nameId = useId()
   const anyWorking = draft.people.some((p) => p.workStatus === 'working')
-  const windowHelp = anyWorking ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
+  // The what-if's own later stop, where it holds one: its run counts the line's years from there.
+  const laterLever = pending.find((l) => l.kind === 'later-stop')
+  const triedLater = laterLever?.kind !== 'later-stop' ? draft.laterStop : laterLever.choice.kind === 'together' ? undefined : { ...laterLever.choice.laterStop, spendingStarts: laterLever.choice.laterStop.spendingStarts ?? draft.laterStop?.spendingStarts }
+  const windowHelp = anyWorking ? (triedLater?.spendingStarts === 'first-stop' && bothWork(draft) ? copy.budgetWindowHelpFirst : copy.budgetWindowHelp) : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // Where year 0 is the plan's first year (no one working: the help names it), each box names the calendar year its count
   // lands on, as the Living worksheet does; never under a blank box.
   const yearLine = (offset: number | undefined) =>

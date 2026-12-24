@@ -134,7 +134,16 @@ export interface LaterStop {
    *  under 65 buys marketplace cover from then, its discount counting the pay, and whoever is 65 starts Medicare (the
    *  build's U6). */
   readonly coversBoth: boolean
+  /** When Retirement expenses start (schema version 30; the spending-by-year build): the year the first of them stops, or
+   *  the year the second does. ABSENT means nobody has answered, and runs as `'second-stop'` does. The two are kept apart so
+   *  a choice B9 made is never shown as their answer; `laterStopFor` takes `'second-stop'` off, so a run only ever sees
+   *  `'first-stop'` or no field. */
+  readonly spendingStarts?: SpendingStart
 }
+
+/** When a couple who stop in different years start their Retirement expenses ({@link LaterStop.spendingStarts}). */
+export const SPENDING_STARTS = ['first-stop', 'second-stop'] as const
+export type SpendingStart = (typeof SPENDING_STARTS)[number]
 
 /** {@link LaterStop} as it is saved (schema version 23): how the smaller job's pay is shown, by the month, or absent for by
  *  the year. Display only, and present only beside `payReal`; `laterStopFor` takes it off before a run. */
@@ -575,6 +584,14 @@ export interface AccumulationParams {
    *  year end (R8, R9). ABSENT ⇒ no credit code runs: every run is byte-identical to the run without it.
    *  Lands on each candidate through `DateSearchInput`, as W does. */
   readonly workingYearLeftOverSavedReal?: number
+  /** Retirement spending that starts at the FIRST of two stops (the spending-by-year build, feature 2), written per tested
+   *  stop by `buildCandidateParams`. From `fromYear` (a sim year) the budget's years are counted, in place of the last stop.
+   *  A YEAR BETWEEN (`t >= fromYear` with a living worker) stays a working year: pay, taxes, deposits and cover are untouched,
+   *  and its cost is the year's retirement spending, medical growth in, plus `premiumsReal`, in place of
+   *  {@link workingYearCostReal}. `premiumsReal`: the health premiums the later job still takes out of pay, above $0; ABSENT
+   *  where cover is charged elsewhere or none was entered. Only beside `workingYearCostReal`. ABSENT ⇒ every run is
+   *  byte-identical to the run without it. */
+  readonly retirementSpending?: { readonly fromYear: number; readonly premiumsReal?: number }
 }
 
 /** One person's COMPILED other-income leaf (R40 · KTD-4) — the per-year real-$ vectors
@@ -1132,6 +1149,10 @@ export interface LedgerWorkingYear {
    *  ({@link SimulationParams.longTermCare}). PRESENT only in a year care is charged, so a plan with no care cost keeps
    *  this shape byte for byte. */
   readonly careCost?: number
+  /** The year's purchases, their own line beside W and never scaled by the survivor share
+   *  ({@link SimulationParams.purchasesReal}). PRESENT only in a year one is charged, so a plan with none keeps this shape
+   *  byte for byte. */
+  readonly purchaseCost?: number
   /** Money in less money out: negative when the year runs short. */
   readonly leftOver: number
   /** max(0, −leftOver): drawn from savings on top of the year's need. */
@@ -1456,6 +1477,10 @@ export interface LedgerRuleYear {
    *  over the opening savings (the draws are capped at what is there, so at most about 1, lower with an HSA), not the
    *  rate the year needed. */
   readonly watchedRate: number
+  /** Guardrails: the share the rule STARTS from in this year (its first, or its restart after a death), where one-off
+   *  purchases make that differ from {@link watchedRate}. PRESENT only in such a year; a reader that names the starting
+   *  share reads this first. */
+  readonly startingShare?: number
   /** The year's living spending under the rule, and as entered (real $). PRESENT in every year the run draws for (from
    *  the rule's start year on, and in a retired-or-unclamped year before it, where the two are equal); absent in a
    *  working year the run holds to salary, which has no living spending to move. On the Guardrails pass a cut is
@@ -1567,6 +1592,10 @@ export interface LedgerYearRow extends LedgerLoopRow {
    *  ({@link SimulationParams.longTermCare}), the same on the floor pass; in a working year, the pay check's own care
    *  line ({@link LedgerWorkingYear.careCost}). Written only in a year care was charged. */
   readonly careCost?: number
+  /** The year's purchases, in real dollars: the part of {@link spending} that paid for them
+   *  ({@link SimulationParams.purchasesReal}), the same on the floor pass; in a working year, the pay check's own line
+   *  ({@link LedgerWorkingYear.purchaseCost}). Written only in a year one was charged. */
+  readonly purchaseCost?: number
   /** Income above spending that the tool does not keep (R13), 0 where none: a retired year's income
    *  past its spending, health premiums and tax ({@link LedgerLoopRow.incomeLeft}), or a working year's left over past its credit, on the printed grain (no saved
    *  answer, the part above the credit's cap, any year after a death). */
@@ -1742,6 +1771,10 @@ export interface SpendingRuleYearTerms {
   /** X: the dollars a cut may take. Under a budget, the year's extras; without one, the spending above the larger
    *  of the hold figure and the medical. Never below 0, never above `living`. */
   readonly cuttable: number
+  /** The year's one-off purchases ({@link SimulationParams.oneOffPurchasesReal}), which `netUnclamped` holds. PRESENT only in
+   *  a year one is charged. Read only where Guardrails sets its starting share: a car bought that year is not the share the
+   *  household draws from then on. */
+  readonly oneOffs?: number
 }
 
 /** "No value" in a spending rule's reading: a numeric sentinel, never `NaN` or `Infinity` (it crosses the wire and
@@ -2351,6 +2384,22 @@ export interface SimulationParams {
    *  PRESENCE-KEYED: ABSENT ⇒ no care code runs (byte-identical to every earlier run). Intake writes no key when no
    *  person has a care cost; a list of all `null` is refused (one OFF shape, `validateParams`). */
   readonly longTermCare?: readonly (CareCostForPerson | null)[]
+  /** The household's purchases (the spending-by-year build): what they cost in each sim year, summed, in the engine's real
+   *  dollars. Entry `t` is the calendar year `startCalendarYear + t`, so no tested stop moves a purchase.
+   *
+   *  A year the run draws for adds its entry to the essentials as a sticky cost, on the full track and the floor track
+   *  alike, outside the survivor share and the spending rule. A working year the run holds to salary charges it as that
+   *  year's own pay-check line beside W (`WorkingYearCheckTerms.purchaseCost`), and a working year with no W charges none of
+   *  it, the loans' rule (the date route always carries W). Never part of {@link annualSpendingReal} or the budget.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no purchase code runs (byte-identical to every earlier run). Intake writes the key only when
+   *  some year is charged. */
+  readonly purchasesReal?: readonly number[]
+  /** The part of {@link purchasesReal} that does not come every year (a car, a trip every third year), by sim year. A one-off
+   *  says nothing about the years after it, so two figures that anchor later years read their year without it: the saved
+   *  left over's cap and Guardrails' starting share. A cost that comes every year stays in both, as a loan does. Never above
+   *  its year of `purchasesReal`, and it rides only with it. ABSENT when every purchase charged comes every year. */
+  readonly oneOffPurchasesReal?: readonly number[]
   /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
    *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
    *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.
@@ -3438,6 +3487,9 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   /** A loan is paid off early: its early payoff year, which pays what is still owed at once and no payments (gap 4's
    *  U12, KTD12). */
   'loanPaidOff',
+  /** A purchase is paid for (the spending-by-year build). One that repeats every year is named in its first year of the
+   *  picture alone. */
+  'purchase',
   /** The household's state changes its income-tax rate (NC's enacted steps). */
   'stateRateStep',
   /** The year after the senior bonus's last year, for a household whose return carried the bonus and whose
@@ -3465,9 +3517,12 @@ export type WorkingYearLedgerHouseholdEventCode = (typeof WORKING_YEAR_LEDGER_HO
  *  people's, so it fits neither a member nor the household, and its words must name it. */
 export const WORKING_YEAR_LEDGER_LOAN_EVENT_CODES = ['loanStarts', 'loanEnds', 'loanPaidOff'] as const satisfies readonly WorkingYearLedgerEventCode[]
 export type WorkingYearLedgerLoanEventCode = (typeof WORKING_YEAR_LEDGER_LOAN_EVENT_CODES)[number]
+/** The code about one of the household's purchases, which carries `purchase`. */
+export const WORKING_YEAR_LEDGER_PURCHASE_EVENT_CODES = ['purchase'] as const satisfies readonly WorkingYearLedgerEventCode[]
+export type WorkingYearLedgerPurchaseEventCode = (typeof WORKING_YEAR_LEDGER_PURCHASE_EVENT_CODES)[number]
 export type WorkingYearLedgerPersonEventCode = Exclude<
   WorkingYearLedgerEventCode,
-  WorkingYearLedgerHouseholdEventCode | WorkingYearLedgerLoanEventCode
+  WorkingYearLedgerHouseholdEventCode | WorkingYearLedgerLoanEventCode | WorkingYearLedgerPurchaseEventCode
 >
 
 /** One reason a later working year is named: a per-person code with the member it is about (an index into
@@ -3477,6 +3532,13 @@ export type WorkingYearLedgerEvent =
   | { readonly code: WorkingYearLedgerPersonEventCode; readonly person: number }
   | { readonly code: WorkingYearLedgerHouseholdEventCode }
   | { readonly code: WorkingYearLedgerLoanEventCode; readonly loan: number }
+  /** The purchase: an index into the draft's `purchases` list, on the loan's terms. */
+  | {
+      readonly code: WorkingYearLedgerPurchaseEventCode
+      readonly purchase: number
+      /** It comes every year, so it explains the years after this one too. ABSENT for any other. */
+      readonly everyYear?: true
+    }
 
 /** Why year 0's held-back Social Security does or does not raise a benefit later in the run (the
  *  earnings-test schedule's crediting rule, KTD11). More than one can hold in one year. */
@@ -3522,6 +3584,8 @@ export interface WorkingYearLedgerYear0 {
     /** The year's loan payments, their own line beside W (gap 4's U12, KTD8, KTD12). PRESENT only when a loan is
      *  charged in year 0, so a plan with no loans keeps this shape byte for byte. */
     readonly loanPayments?: WorkingYearLedgerAmount
+    /** The year's purchases, their own line after the loans. PRESENT only when one is charged in year 0. */
+    readonly purchaseCost?: WorkingYearLedgerAmount
   }
   /** The STATE slice of `goingOut.taxOnOutsideIncome` — never in the sum (that line already holds it). $0
    *  wherever the run charges no state tax on this income (no income tax, or an unpriced state); for a
@@ -3534,6 +3598,10 @@ export interface WorkingYearLedgerYear0 {
   readonly bottomLine: number
   /** The engine's unrounded cash (money in less money out). */
   readonly cash: number
+  /** What year 0 leaves before its one-off purchases, by `bottomLine`'s rule: the figure the left-over question asks about and the
+   *  most a later year credits ({@link leftOverCapOf}). A one-off car says nothing about what the years after it leave.
+   *  PRESENT only when year 0 charges one. */
+  readonly leftOverBeforePurchases?: number
   /** Also paid from savings — Medicare only, never netted into the sum. Each its own nearest dollar. */
   readonly alsoFromSavings: {
     /** Part B and the income surcharge, as billed. */
@@ -3549,6 +3617,10 @@ export interface WorkingYearLedgerYear0 {
    *  taxable money pays a yield. */
   readonly savingsTaxLine: boolean
 }
+
+/** Year 0's left over as the later years are held to it: before its one-off purchases, where it has any. */
+export const leftOverCapOf = (year0: Pick<WorkingYearLedgerYear0, 'bottomLine' | 'leftOverBeforePurchases'>): number =>
+  year0.leftOverBeforePurchases ?? year0.bottomLine
 
 /** A later working year the picture names: one in which a discrete event moves this household's lines, or
  *  whose own bottom line is short (always named). Worded conditionally: "if you're still working in …". */
@@ -4287,6 +4359,30 @@ export interface LoanRecord {
   readonly startsThen?: true
 }
 
+/** One purchase in a calendar year (schema version 30; the spending-by-year build): a car, a trip, a wedding. It sits on
+ *  top of either way of entering spending, and the date search never moves its year. */
+export interface PurchaseRecord {
+  /** Stable id, unique among the plan's records (a drawer edits a purchase by it). */
+  readonly id: string
+  /** The household's own name for it ("New car"). */
+  readonly name: string
+  /** The calendar year it is paid, or the first one of a repeat. A year before the plan's first is a fact about the past:
+   *  it is saved, and it is not charged. */
+  readonly year: number
+  /** What it costs at today's prices, for each time. Above $0. */
+  readonly amount: number
+  /** It repeats every this many years (1 to 50). ABSENT means once. 1 is every year: a budget line writes that as absence,
+   *  where a purchase's absence already means once, so the two fields have separate ranges
+   *  (`purchaseEveryYearsInRange`). */
+  readonly everyYears?: number
+  /** The last calendar year a repeat may be paid. Only beside {@link everyYears}, and never before {@link year}. ABSENT
+   *  means it repeats to the end of the plan. */
+  readonly throughYear?: number
+  /** Its own yearly change in place of prices', a fraction ({@link BudgetLineItem.growthRate}'s range and meaning: 0 is
+   *  the same dollar amount every year). ABSENT means it rises with prices. */
+  readonly growthRate?: number
+}
+
 // ---------------------------------------------------------------------------
 // Schema version 15 — the saved spending style (map gap 9, the reacting-spending plan
 // `docs/plans/features/reacting-spending-build-spec.md`, KTD11 and KTD12, U5). Every vocabulary below binds from the
@@ -4359,7 +4455,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28 and 28 → 29), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29 and 29 → 30), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4370,7 +4466,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 29
+export const CURRENT_SCHEMA_VERSION = 30
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4385,7 +4481,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 28 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 29 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4399,7 +4495,8 @@ export interface MixPath {
  *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27; a loan that starts
  *  later at 28;
  *  the day each account's balance was entered, the balances it replaced, and the year his typed
- *  marketplace prices are for, at 29 — and relabel at decode).
+ *  marketplace prices are for, at 29; the purchases, and
+ *  when Retirement expenses start for a couple who stop in different years, at 30 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4666,6 +4763,12 @@ export interface CurrentScenario {
    *  cost": it runs as absent does and the drawer opens on it. TOP-LEVEL, so both registries' compile gates reach it. A
    *  USER FACT carried through `...draft` at Save; intake turns it into {@link SimulationParams.longTermCare}. */
   readonly longTermCareByPerson?: readonly LongTermCareEntryV25[]
+  /** Purchases in a calendar year of their own, a car or a trip ({@link PurchaseRecord}, schema version 30; the
+   *  spending-by-year build), entered on Profile → Goals. OPTIONAL, and ABSENT means none: never written as an empty list,
+   *  so deleting the last one writes no key; the codec accepts an empty list, which every reader treats as absent.
+   *  TOP-LEVEL, so both registries' compile gates reach it. A USER FACT carried through `...draft` at Save; intake turns it
+   *  into {@link SimulationParams.purchasesReal}. */
+  readonly purchases?: readonly PurchaseRecord[]
   /** The household's own rule that no retirement account pays for anything before its owner turns 60, "nothing before
    *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
    *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
@@ -5491,6 +5594,7 @@ export const SCENARIO_V3_FIELDS = [
   'laterStop',
   'stopTogether',
   'longTermCareByPerson',
+  'purchases',
   'retirementAccountsHeld',
   'mixPath',
   'savedRecommendation',

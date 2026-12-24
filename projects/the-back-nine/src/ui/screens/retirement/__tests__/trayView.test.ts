@@ -1748,6 +1748,20 @@ describe('a stop year for each of two people who both work (schema version 24)',
     })
   })
 
+  it('when Retirement expenses start: its own lever, never a wait, and it stays when the two cross', () => {
+    const planLater = { personIndex: 1, years: 2, coversBoth: true } as const
+    const plan = { ...offer, planLater }
+    const form = stopsFormFrom(Y + 5, planLater)
+    const first = { ...form, spending: 'first-stop' as const }
+    expect(stopsCommit(plan, first)).toEqual({ kind: 'levers', stop: null, later: { kind: 'later-stop', choice: { kind: 'later', laterStop: { ...planLater, spendingStarts: 'first-stop' } } } })
+    expect(stopsMove(plan, first, 0, Y + 9)).toEqual({ years: [Y + 9, Y + 7], who: 0, spending: 'first-stop' })
+    expect(stopsMove(plan, stopsMove(plan, first, 0, Y + 9), 0, Y + 5)).toEqual(first)
+    const answered = { ...offer, planLater: { ...planLater, spendingStarts: 'first-stop' as const } }
+    expect(stopsCommit(answered, stopsFormFrom(Y + 5, answered.planLater)), 'your plan’s own answer is no lever').toEqual({ kind: 'levers', stop: null, later: null })
+    const together = stopsFormFrom(Y + 5, undefined)
+    expect(stopsCommit(answered, stopsMove(answered, together, 1, Y + 7)), 'back from “the same year” keeps your plan’s answer').toEqual({ kind: 'levers', stop: null, later: null })
+  })
+
   it('a first stop outside the window, or a gap past 20 years, is refused in words, never clamped', () => {
     expect(stopsCommit(offer, { years: [Y + 12, Y + 12] })).toMatchObject({ kind: 'wait', words: slots.trayStopsWindow(Y, Y + 10) })
     expect(stopsCommit(offer, { years: [Y, Y + 21], who: 1, job: 'same', covers: true })).toMatchObject({ kind: 'wait', words: slots.trayStopsGap(20), on: 1 })

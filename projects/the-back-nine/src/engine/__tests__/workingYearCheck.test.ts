@@ -117,9 +117,12 @@ const earnerParams = (over: {
   readonly loan?: readonly number[]
   /** Build 1: the earner's long-term care cost in each of the three years, for the last `years` of them. */
   readonly care?: { readonly years: number; readonly costByYearReal: readonly number[] }
+  /** The spending-by-year build: the purchases charged in each of the three years. */
+  readonly purchases?: readonly number[]
 } = {}): SimulationParams => ({
   ...(over.loan !== undefined ? { loanPaymentsReal: over.loan } : {}),
   ...(over.care !== undefined ? { longTermCare: [over.care] } : {}),
+  ...(over.purchases !== undefined ? { purchasesReal: over.purchases, oneOffPurchasesReal: over.purchases } : {}),
   initialPortfolio: 500_000,
   annualSpendingReal: over.budget ? over.budget.sticky[0]! + over.budget.scalableEssentials[0]! + over.budget.discretionary[0]! : 30_000,
   stockWeight: 0.5,
@@ -318,6 +321,30 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
       const rows = rowsOf(earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000], care: CARE }))
       expect(rows.map((r) => [r.loanPayments, r.careCost])).toEqual([[2_000, undefined], [2_000, 3_000], [2_000, 4_000]])
       expect(rows.map((r) => r.spending)).toEqual([37_000, 40_000, 41_000])
+    })
+
+    // The spending-by-year build: a purchase is a third line of its own, after the loan and the care.
+    it('a loan, a care cost and a purchase in one year are three lines: spending holds all three, and the cash falls by the purchase to the cent', () => {
+      const rec = recordingProbe()
+      const params = earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000], care: CARE, purchases: [0, 10_000, 0] })
+      dist(simulate(params, 7, { _workingYearProbe: rec.probe }))
+      const rows = rowsOf(params)
+      expect(rows.map((r) => [r.loanPayments, r.careCost, r.purchaseCost])).toEqual([[2_000, undefined, undefined], [2_000, 3_000, 10_000], [2_000, 4_000, undefined]])
+      // 35,000 + 2,000 + 3,000 + 10,000 in the middle year.
+      expect(rows.map((r) => r.spending)).toEqual([37_000, 50_000, 41_000])
+      for (const { t, lines } of rec.composed) {
+        const others = 2_000 + careAt(t)
+        expect('purchaseCost' in lines, `t=${t}`).toBe(t === 1)
+        expect(cents(lines.cash), `t=${t}`).toBe(-cents(shortBy(35_000, t) + others + (t === 1 ? 10_000 : 0)))
+        if (t === 1) expect(cents(lines.cashBeforeOneOffs!)).toBe(-cents(shortBy(35_000, t) + others))
+      }
+    })
+
+    it('a working year with no W charges none of the purchase (the loans’ rule): no check, no spending, no key', () => {
+      for (const row of rowsOf(earnerParams({ purchases: [10_000, 10_000, 10_000] }))) {
+        expect(row.workingYear, `t ${row.t}`).toBeUndefined()
+        expect('purchaseCost' in row, `t ${row.t}`).toBe(false)
+      }
     })
 
     it('a working year with no W charges none of the care (the loans’ rule): no check, no spending, no key', () => {

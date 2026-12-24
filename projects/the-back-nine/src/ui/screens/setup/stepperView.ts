@@ -35,6 +35,7 @@
  * A blank does: the plan's pages say what the answer waits for.
  */
 import { budgetGoverns } from '@budget/budgetModel'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { kindLabel } from '@intake/accountKinds'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { isDateRoute, missingRequiredFacts, workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -243,14 +244,14 @@ export function setupPage(d: ScenarioDraft, step: SetupStepId, balances?: Balanc
         kind: 'cards',
         view: {
           ...base,
-          intro: isDateRoute(d) ? copy.setupIntroExpensesWorking : copy.setupIntroExpenses,
+          intro: !isDateRoute(d) ? copy.setupIntroExpenses : spendsFromFirstStop(d) ? copy.setupIntroExpensesFirst : copy.setupIntroExpensesWorking,
           // The W question alone here: the money picture comes last, on Goals (the header).
           cards: base.cards.map((c) => (c.target.kind === 'working-cost' ? { ...c, target: { kind: 'working-cost', costOnly: true } } : c)),
         },
       }
     }
     case 'goals': {
-      const base = goalsView(d)
+      const base = goalsView(d, false)
       const cards = goalsCards(d, base.cards)
       return { kind: 'cards', view: { ...base, intro: cards.some((c) => c.id === 'medicare') ? copy.setupIntroGoals : copy.setupIntroGoalsTypicalMedicare, cards } }
     }

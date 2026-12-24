@@ -98,7 +98,7 @@ export function composeStaleLines(
   const later = plan === undefined ? undefined : laterStopFor(plan)
   if (plan !== undefined && later !== undefined) {
     const pay = later.payReal === undefined ? null : formatMoney(Math.round(later.payReal))
-    out.push({ kind: 'later-stop', text: slots.staleLaterStop(tablePerson(plan, later.personIndex, 0, 0).label, later.years, pay) })
+    out.push({ kind: 'later-stop', text: (later.spendingStarts === 'first-stop' ? slots.staleLaterStopSpending : slots.staleLaterStop)(tablePerson(plan, later.personIndex, 0, 0).label, later.years, pay) })
   }
   if (plan?.retirementAccountsHeld === true && anyUnder60(plan)) out.push({ kind: 'hold', text: copy.staleRetirementHold })
   const overdue = plan === undefined || todayEpochDay === undefined ? null : overdueMarketplaceYear(plan, todayEpochDay)

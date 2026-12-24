@@ -466,6 +466,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   // Where the pay check's income tax leaves the state's tax on pay out, the line says so (both sides carry the plan's
   // state; were they ever to differ, the reading that leaves more out speaks).
   const stateOnPay = (['in-w', 'maybe-in-w', 'counted'] as const).find((s) => sides.some((x) => STATE_ON_PAY[x.meta.stateTaxReading] === s))!
+  // Where a side's Retirement expenses start at the first of two stops, a year with pay from then on holds the priced tax.
+  const fromFirst = stateOnPay !== 'counted' && sides.some((x) => x.meta.spendingFrom !== undefined)
   // The ran-out note names the window's last year.
   const out = ranOutNote(sides, steady, through)
   return {
@@ -481,7 +483,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     notes: [
       ...(out !== undefined ? [out] : []),
       ...(left.length > 0 ? [slots.cmpTaxStartsAfter(from, leftOut)] : []),
-      ...(countedWorking.length > 0 ? [slots.cmpTaxWorkingCounted(slots.analysisYears(countedWorking.map((y) => y.year)), stateOnPay), pointer] : []),
+      ...(countedWorking.length > 0 ? [slots.cmpTaxWorkingCounted(slots.analysisYears(countedWorking.map((y) => y.year)), fromFirst ? `${stateOnPay}-first` : stateOnPay), pointer] : []),
       ...tail,
     ],
     ...scopeLeadOf(input, sides),

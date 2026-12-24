@@ -27,6 +27,7 @@ import { isRothLinePlan, owesBalance, type OneTimeInflow, type WhatIfLeverKind }
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
+import { spendsFromFirstStop, laterPremiumsMissing } from '@intake/laterStop'
 import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
@@ -170,7 +171,7 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free')
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d))
   return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
 }
 

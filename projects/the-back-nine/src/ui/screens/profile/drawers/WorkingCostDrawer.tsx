@@ -32,7 +32,7 @@ import type { SpendEntryPeriod, WorkingYearLeftOverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { useGestureHold } from '@intake/gestureHold'
-import { laterStopFor } from '@intake/laterStop'
+import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { periodWords, shownIn, annualOf } from '@intake/entryPeriod'
 import { budgetGoverns, validateBudgetItems } from '@budget/budgetModel'
 import { retirementLinesForWork } from '@intake/copyLines'
@@ -56,6 +56,7 @@ import {
 } from '@intake/workingYearLeftOver'
 import { LEFT_OVER_FACE } from '@intake/workingYearLeftOverState'
 import { LEFT_OVER_LINE, LEFT_OVER_OPTIONS, leftOverCheck, leftOverFigureLine, movedWords } from '@intake/leftOverFace'
+import { oneOffsInYear } from '@intake/purchases'
 import { ledgerPicture, ledgerUnknownLines, type LedgerGroup } from '@intake/workingYearLedgerRows'
 import {
   carriesWorkingYearCost,
@@ -218,7 +219,7 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
 
   return (
     <div className="flex flex-col gap-4" ref={rootRef} data-working-cost-face="">
-      <p className="text-body text-stone-900">{copy.workingCostCovers}</p>
+      <p className="text-body text-stone-900">{spendsFromFirstStop(draft) ? copy.workingCostCoversFirst : copy.workingCostCovers}</p>
       {noteW !== undefined && noteText !== null ? (
         <div role="note" className="flex flex-col gap-3 rounded-card border border-stone-300 bg-stone-100 p-4" data-working-cost-note="">
           <p className="flex items-start gap-2 text-body text-stone-900">
@@ -454,7 +455,7 @@ function LeftOverSeat({ shown, seatRef, readOnly, onWrite }: { readonly shown: S
       ) : (
         <>
           <p className="text-body font-medium text-stone-900 tabular-nums" id={figureId} data-left-over-figure="">
-            {leftOverFigureLine(formatMoney(live), typedBelow)}
+            {leftOverFigureLine(formatMoney(live), typedBelow, oneOffsInYear(shown, shown.startCalendarYear).map((p) => p.name))}
           </p>
           <p className="text-label text-stone-600" id={checkId}>
             {leftOverCheck(live, deposits)}

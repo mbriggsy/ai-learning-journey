@@ -38,6 +38,7 @@ import { answerPlanClock, type BandPlanClockAnchor } from './bandAnnotations'
 import { copy, type WorkingCostAct } from './copy'
 import { composeMedicareExtrasTypicalNote, showMedicarePricedNote } from './healthSheetChrome'
 import { plainNote, withoutDoor, type NoteParts } from './noteParts'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictMedicareResidual, composeVerdictStateNote } from './stateTaxDisclosure'
 
@@ -198,9 +199,9 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
     statePricedNote,
     medicarePricedNote,
     medicarePriced: medicarePricedNote
-      ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson)) }
+      ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson), answeredDraft !== null && spendsFromFirstStop(answeredDraft)) }
       : null,
-    stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson)),
+    stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson), spendsFromFirstStop(answeredDraft)),
     medicareExtrasTypicalNote,
     stalenessNote,
     stalenessClause:

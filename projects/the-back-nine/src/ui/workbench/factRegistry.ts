@@ -24,7 +24,7 @@
  * Add menus offer over made-up drafts that hold every field between them, and fails on a SHOWN field no drawer stamps,
  * or one stamped in a drawer this record does not name.
  */
-import type { EnteredAccount, InheritedIraV7, LoanRecord, OneTimeInflowKey, YieldFormV12 } from '@shared/model'
+import type { EnteredAccount, InheritedIraV7, LoanRecord, OneTimeInflowKey, PurchaseRecord, YieldFormV12 } from '@shared/model'
 import type { IncomeStream } from '@shared/model'
 import type { HealthDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { DrawerTarget } from '../screens/profile/profileView'
@@ -44,7 +44,7 @@ export type FactDisposition =
   /** Changed outside Profile, never in a drawer. */
   | { readonly kind: 'elsewhere'; readonly home: FactElsewhereId; readonly why: string }
   /** A container: its fields are walked by the named sibling record. */
-  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'yieldForm' | 'income' | 'inflow' | 'loan' }
+  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'yieldForm' | 'income' | 'inflow' | 'loan' | 'purchase' }
   /** Not something the household told the tool: the why. */
   | { readonly kind: 'not-a-fact'; readonly why: string }
 
@@ -63,6 +63,7 @@ export type FactStamp =
   | `income.${IncomeFactKey}`
   | `inflow.${OneTimeInflowKey}`
   | `loan.${keyof LoanRecord}`
+  | `purchase.${keyof PurchaseRecord}`
 
 const ACCOUNT_DRAWERS: readonly FactDrawerId[] = ['account', 'new-account']
 /** A balance, or a line's dollars: the account's own drawer, or the balances drawer's one list of every account (both write
@@ -72,6 +73,7 @@ const INCOME_DRAWERS: readonly FactDrawerId[] = ['income', 'new-income']
 const INFLOW_DRAWERS: readonly FactDrawerId[] = ['one-time', 'new-one-time']
 const SALE_DRAWERS: readonly FactDrawerId[] = ['home-sale', 'new-home-sale']
 const LOAN_DRAWERS: readonly FactDrawerId[] = ['loan', 'new-loan']
+const PURCHASE_DRAWERS: readonly FactDrawerId[] = ['purchase', 'new-purchase']
 
 export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   people: { kind: 'nested', record: 'person' },
@@ -128,6 +130,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   stopTogether: shown('later-stop'),
   // Build 1: Goals' Long-term care card.
   longTermCareByPerson: shown('long-term-care'),
+  // The spending-by-year build: each purchase's fields are walked by their own flat record.
+  purchases: { kind: 'nested', record: 'purchase' },
   retirementAccountsHeld: shown('retirement-hold'),
   // The shifting mix build: Goals' card, opened from Investment → Allocation Path too.
   mixPath: shown('mix-path'),
@@ -269,6 +273,17 @@ export const LOAN_FACTS: Record<keyof LoanRecord, FactDisposition> = {
   payoffYear: shown(...LOAN_DRAWERS),
 }
 
+/** A purchase's facts (`PurchaseDrawer.tsx`, on Goals and in the stepper). */
+export const PURCHASE_FACTS: Record<keyof PurchaseRecord, FactDisposition> = {
+  id: notAFact('A stable id the tool mints so a drawer can name the purchase; never something the household told it.'),
+  name: shown(...PURCHASE_DRAWERS),
+  year: shown(...PURCHASE_DRAWERS),
+  amount: shown(...PURCHASE_DRAWERS),
+  everyYears: shown(...PURCHASE_DRAWERS),
+  throughYear: shown(...PURCHASE_DRAWERS),
+  growthRate: shown(...PURCHASE_DRAWERS),
+}
+
 const RECORDS = [
   ['', DRAFT_FACTS],
   ['person.', PERSON_FACTS],
@@ -279,6 +294,7 @@ const RECORDS = [
   ['income.', INCOME_FACTS],
   ['inflow.', INFLOW_FACTS],
   ['loan.', LOAN_FACTS],
+  ['purchase.', PURCHASE_FACTS],
 ] as const
 
 /** Every SHOWN field, by its stamp, with the drawers it may sit in: the list the field walk reads. */

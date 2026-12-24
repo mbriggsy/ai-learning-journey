@@ -164,9 +164,9 @@ export function form1040View(input: Form1040Input): Form1040View {
     notes: [
       ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
       ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []),
-      ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading), // line 23 says the early draw's
+      ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading, plan.meta.spendingFrom), // line 23 says the early draw's
       copy.form1040PaymentsNote,
-      ...stateClauseIn(row, plan.meta.stateTaxReading, input.stateClause),
+      ...stateClauseIn(row, plan.meta.stateTaxReading, input.stateClause, plan.meta.spendingFrom),
       ...(dollars(row.taxParts.unknownKindTax) > 0 ? [copy.taxYearUnknownKind] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(plan.meta.startCalendarYear + last.t)] : []),
       ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),

@@ -5,6 +5,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { heroLead } from '../../../dateHero'
 import { blueprintView, legendFor, type BlueprintInput, type BlueprintTile, type BlueprintView } from '../blueprintView'
+import { goalsAdd } from '../profileView'
 import { expensesView, incomeView, savingsView } from '../profileView'
 import { tablePerson } from '../../../workbench/tableRun'
 
@@ -80,6 +81,16 @@ describe('every tab', () => {
     for (const tab of ['net-worth', 'goals', 'ise'] as const) expect(blueprintView(input(working, { tab, readOnly: true })).add).toBeNull()
     expect(blueprintView(input(working, { tab: 'net-worth' })).add?.label).toBe(copy.profileAddAccount)
     expect(blueprintView(input(working, { tab: 'ise' })).add?.label).toBe(copy.blueprintAdd)
+    expect(blueprintView(input(working, { tab: 'goals' })).add).toEqual(goalsAdd(false))
+  })
+
+  it('a purchase sits at its own calendar year in the spending category, opens its own drawer, and leaves with the Spending legend', () => {
+    const d: ScenarioDraft = { ...working, purchases: [{ id: 'car', name: 'New car', year: 2031, amount: 40_000 }] }
+    const shown = blueprintView(input(d, { tab: 'goals' }))
+    const tile = tilesOf(shown).find((t) => t.id === 'bp-purchase-car')!
+    expect([tile.name, tile.value, tile.category, tile.target]).toEqual(['New car', slots.bpLineOnceIn('40,000', 2031), copy.purchaseKind, { kind: 'purchase', id: 'car' }])
+    const hidden = blueprintView(input(d, { tab: 'goals', hidden: new Set(['spending']) }))
+    expect(tilesOf(hidden).some((t) => t.id === 'bp-purchase-car')).toBe(false)
   })
 })
 
@@ -340,6 +351,14 @@ describe('Goals', () => {
       expect(tile(`bp-line-${k}`).year, `line ${k}`).toBe(String(first + 3 + line.startYear))
     })
     expect(tile('medicare-0').value, 'no cover for both: Medicare follows the first stop').toBe(copy.blueprintMedicareFirstStop)
+    // Retirement expenses from the first stop: every line counts from it; before the answer, so does "after".
+    const early = { ...later, laterStop: { ...later.laterStop, spendingStarts: 'first-stop' as const } }
+    const e = goals(early, { answer: dateAnswer(early, track(6)) })
+    early.budget!.forEach((line, k) => expect(groupOf(e, `bp-line-${k}`)!.label, `line ${k}`).toBe(String(first + line.startYear)))
+    const before = goals(early).after!
+    expect([before.heading, before.intro]).toEqual([copy.blueprintAfterFirstHeading, copy.blueprintAfterFirstIntro])
+    const groupWith = (id: string) => before.groups.find((g) => g.tiles.some((t) => t.id === id))!.label
+    expect([groupWith('retirement-1'), groupWith('retirement-0')]).toEqual([slots.bpAfterStop(0, true), slots.bpAfterStop(3, true)])
     // Before the answer: no year for either, and only the last stop opens the retired years.
     const waiting = goals(later)
     expect(waiting.after!.groups.flatMap((g) => g.tiles).find((t) => t.id === 'retirement-0')!.value).toBe('3 more years after Sam stops')

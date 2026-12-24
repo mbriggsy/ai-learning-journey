@@ -288,10 +288,10 @@ describe('Expenses and Goals (RC13b)', () => {
   it('a retired household: retirement expenses with medical inside, no working-years card; Goals with each stop age and Medicare, no money picture', () => {
     const d = DEV_SEEDS.retired
     expect(ids(expensesView(d).cards)).toEqual(['living'])
-    const goals = goalsView(d)
+    const goals = goalsView(d, false)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'mix-path', 'medicare', 'long-term-care'])
     // Build 1: a blank Long-term care card says no cost is counted; one person's cost is named, the other's row says none.
-    const care = (x: typeof d) => goalsView(x).cards.find((c) => c.id === 'long-term-care')!
+    const care = (x: typeof d) => goalsView(x, false).cards.find((c) => c.id === 'long-term-care')!
     expect([care(d).rows.map((r) => r.value), care(d).note]).toEqual([[copy.careRowNone, copy.careRowNone], copy.careCardBlankNote])
     const one = care({ ...d, longTermCareByPerson: [{ kind: 'home', yearlyCost: 80_080, years: 2 }, { kind: 'none' }] })
     expect(one.rows.map((r) => r.value)).toEqual([slots.careRowValue(copy.careKindHome, '80,080', 2), copy.careRowNone])
@@ -301,10 +301,22 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(goals.cards[0]!.target, 'a Retirement card opens the person drawer: one home for the work status').toEqual({ kind: 'person', index: 0 })
   })
 
+  it('Goals: Add offers a purchase, a card per purchase names what it costs and when, and one the plan never charges says so; read-only has no Add', () => {
+    const d = { ...DEV_SEEDS.retired, purchases: [{ id: 'car', name: 'New car', year: 2031, amount: 40_000 }, { id: 'old', name: 'Old trip', year: 2020, amount: 9_000 }] }
+    const goals = goalsView(d, false)
+    expect(leaves(goals.add!)).toEqual([{ kind: 'new-purchase' }])
+    expect(goalsView(d, true).add).toBeNull()
+    const [car, old] = ['purchase-car', 'purchase-old'].map((id) => goals.cards.find((c) => c.id === id)!)
+    expect(car!.rows).toEqual([{ label: copy.purchaseRowWhen, value: slots.bpLineOnceIn('40,000', 2031) }])
+    expect('note' in car!).toBe(false)
+    expect(old!.note).toBe(slots.purchaseBeforePlan(d.startCalendarYear))
+    expect(cardIdOf(car!.target)).toBe('purchase-car')
+  })
+
   it('a working household: the working-years card first (W and the left-over answer) and the money picture; the quote and coverage under 65', () => {
     const d = DEV_SEEDS.date
     expect(ids(expensesView(d).cards)).toEqual(['working-cost', 'living'])
-    const goals = goalsView(d)
+    const goals = goalsView(d, false)
     expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'mix-path', 'health', 'medicare', 'long-term-care', 'money-picture'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
     expect(goals.cards.find((c) => c.id === 'health')!.rows.map((r) => r.label)).toEqual([copy.profileRowPremium, copy.profileRowBenchmark, copy.profileRowCoverage])
@@ -317,7 +329,7 @@ describe('Expenses and Goals (RC13b)', () => {
   it('the health card says whose prices it shows, and from 2027-12-01 that B9’s list is out of date', () => {
     const typed = DEV_SEEDS.date.health
     const d: ScenarioDraft = { ...DEV_SEEDS.date, startCalendarYear: 2026, retirementState: 'NC', health: { ...typed, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: '37119' } }
-    const card = (x: ScenarioDraft, day?: number) => goalsView(x, day).cards.find((c) => c.id === 'health')!
+    const card = (x: ScenarioDraft, day?: number) => goalsView(x, false, day).cards.find((c) => c.id === 'health')!
     const from = (x: ScenarioDraft) => card(x).rows.find((r) => r.label === copy.profileRowPricesFrom)?.value
     expect(from(d)).toBe('B9’s 2027 list, Mecklenburg County')
     expect(from({ ...d, health: { ...d.health, enrolledPremiumMonthlyToday: 1_500 } })).toBe('B9’s 2027 list, Mecklenburg County. The plan’s price is yours.')
@@ -332,7 +344,7 @@ describe('Expenses and Goals (RC13b)', () => {
   // The yearly update: a plan moved to 2027 holds prices he typed for 2026, and the card shows what B9 works out from them.
   it('the health card of a plan moved to a later year shows the prices worked out for it, and says which year he entered them for', () => {
     const d: ScenarioDraft = asOfYear({ ...DEV_SEEDS.date, startCalendarYear: 2026, retirementState: 'NC' }, 2027)
-    const card = (x: ScenarioDraft, day = epochDayFromIsoDate('2027-06-01')) => goalsView(x, day).cards.find((c) => c.id === 'health')!
+    const card = (x: ScenarioDraft, day = epochDayFromIsoDate('2027-06-01')) => goalsView(x, false, day).cards.find((c) => c.id === 'health')!
     const typed = DEV_SEEDS.date.health.enrolledPremiumMonthlyToday!
     const now = carriedPrices(d)!
     expect(now.enrolled!, '[non-vacuity] the year moves the price').toBeGreaterThan(typed)
@@ -347,7 +359,7 @@ describe('Expenses and Goals (RC13b)', () => {
 
   // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.
   it('the money picture says whether the left over goes into savings: waiting with a note, then the answer with none', () => {
-    const picture = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'money-picture')!
+    const picture = (d: ScenarioDraft) => goalsView(d, false).cards.find((c) => c.id === 'money-picture')!
     const { workingYearLeftOver: _gone, ...unanswered } = DEV_SEEDS.datesaved
     expect(workingYearLeftOverShownState(unanswered), '[test setup]').toBe('absent')
     expect(picture(unanswered).rows[1]).toEqual({ label: copy.profileRowGoesToSavings, value: copy.profileNotAnswered })
@@ -359,13 +371,13 @@ describe('Expenses and Goals (RC13b)', () => {
 
   it('while both work, each Retirement card opens the later-stop question and says who works on; the picture says where it stops', () => {
     const d: ScenarioDraft = { ...DEV_SEEDS.dip, laterStop: { personIndex: 1, years: 3, coversBoth: true } }
-    const cards = goalsView(d).cards
+    const cards = goalsView(d, false).cards
     expect(cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
     expect(cards[1]!.rows[0]!.value).toBe(slots.bpKeepsWorking(3, 'Alex'))
     for (const card of cards.slice(0, 2)) expect(card.target).toEqual({ kind: 'later-stop' })
     const answered = { ...d, workingYearLeftOver: { kind: 'spent' as const } }
     expect(workingYearLeftOverShownState(answered), '[test setup]').toBe('spent')
-    expect(goalsView(answered).cards.find((c) => c.id === 'money-picture')!.note).toBe(slots.moneyPictureEnds('Sam'))
+    expect(goalsView(answered, false).cards.find((c) => c.id === 'money-picture')!.note).toBe(slots.moneyPictureEnds('Sam'))
   })
 
   it('the working-years card: his own figure by the month and the year, as the retirement card prints it; the left-over row only once Goals has asked', () => {
@@ -387,13 +399,13 @@ describe('Expenses and Goals (RC13b)', () => {
     const w = expensesView(noW).cards.find((c) => c.id === 'working-cost')!
     expect(w.rows, 'one row, in the words every card uses for a blank').toEqual([{ label: copy.profileRowWorkingYear, value: 'Not answered yet' }])
     expect(w.note).toBe('Until you’ve both stopped working.')
-    const picture = goalsView(noW).cards.find((c) => c.id === 'money-picture')!
+    const picture = goalsView(noW, false).cards.find((c) => c.id === 'money-picture')!
     expect(picture.rows).toEqual([])
     expect(picture.note).toBe(copy.profileMoneyPictureNoW)
     expect(picture.target, 'no figure yet: the card asks for it').toEqual({ kind: 'working-cost' })
     // His sit-down's note 38: with the figure in, another missing fact never reopens the Expenses question.
     const noPrices = { ...DEV_SEEDS.date, health: { ...DEV_SEEDS.date.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, marketplaceArea: undefined } }
-    const waiting = goalsView(noPrices).cards.find((c) => c.id === 'money-picture')!
+    const waiting = goalsView(noPrices, false).cards.find((c) => c.id === 'money-picture')!
     expect(waiting.rows, '[test setup] no picture without the prices').toEqual([])
     expect(waiting.target).toEqual({ kind: 'working-cost', pictureOnly: true })
   })
@@ -402,7 +414,7 @@ describe('Expenses and Goals (RC13b)', () => {
   it('a STALE W (?seed=datesavedrisenshort): the money picture draws no rows, only the W drawer’s own stale words', () => {
     const d = DEV_SEEDS.datesavedrisenshort
     expect(workingYearCostStaleness(d), '[test setup] the seed’s W is stale').not.toBeNull()
-    const picture = goalsView(d).cards.find((c) => c.id === 'money-picture')!
+    const picture = goalsView(d, false).cards.find((c) => c.id === 'money-picture')!
     expect(picture.rows).toEqual([])
     expect(picture.note).toBe(workingYearCostStaleNote(d))
     expect(picture.note).not.toContain('16,985')

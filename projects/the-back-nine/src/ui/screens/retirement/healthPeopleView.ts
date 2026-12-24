@@ -76,6 +76,8 @@ export interface HealthPeopleContext {
   readonly calendarAxis: boolean
   /** The calendar year from which nobody works; undefined where nobody does today. */
   readonly workEnds?: number
+  /** Retirement expenses start at the first of two stops: a covered year's premiums can sit in either figure. */
+  readonly spendsFromFirst?: boolean
 }
 
 type Cover = 'marketplace' | 'medicare' | 'none'
@@ -225,7 +227,7 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
       ...reading,
       ...(both('marketplace') ? [copy.healthPeopleMarketplaceSplit, copy.healthPeopleMarketplaceStates] : []),
       ...(both('medicare') ? [copy.healthPeopleMedicareSplit] : []),
-      ...(ctx.workEnds !== undefined && some((y) => y.cover === 'none' && ctx.startCalendarYear + y.t < ctx.workEnds!) ? [copy.healthCoverThroughWork] : []),
+      ...(ctx.workEnds !== undefined && some((y) => y.cover === 'none' && ctx.startCalendarYear + y.t < ctx.workEnds!) ? [ctx.spendsFromFirst === true ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : []),
       copy.healthPeopleOwnMedical,
     ],
   }

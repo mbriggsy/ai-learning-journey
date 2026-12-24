@@ -300,14 +300,18 @@ const WAITING_NO_CREDIT: Readonly<Record<StoredReply, NoCreditReason>> = {
 /** Under a carried answer a zero credit does NOT always mean this path's first working year had no left over: a year
  *  the money runs out composes a credit and then forfeits it (`taxOverlay.ts`'s run-out breaks write
  *  `leftOverCredit: 0`; round 1, correctness #1). */
-const carriedNoCredit = (r: LedgerYearRow): NoCreditReason => (r.ranOut ? slots.workbenchRowNotKeptRanOut : slots.workbenchRowNotKeptAboveFirstYear)
+const carriedNoCredit = (r: LedgerYearRow, meta: TableMeta): NoCreditReason => (r.ranOut ? slots.workbenchRowNotKeptRanOut : aboveFirstYear(meta))
+
+/** The first working year's amount leaves out that year's purchases that do not come every year, and says so there. */
+const aboveFirstYear = (meta: TableMeta): NoCreditReason =>
+  meta.oneOffInFirstYear === true ? slots.workbenchRowNotKeptAboveFirstYearPurchase : slots.workbenchRowNotKeptAboveFirstYear
 
 /** Why a working year's left over, everyone alive, is credited nothing, by build 2's shown state for the draft whose
  *  credit the run carries (exhaustive, insight 147: an eighth state fails to compile here, as R3 asks). Every state but
  *  "waiting on W" already fixes the stored answer (`leftOverShownState`), and "not asked" ignores it on purpose, so only
  *  that one arm reads the reply. Round 1 wrote this as an ordered chain with a last return for pairs no producer emits;
  *  round 2 put the Record back, so there is no such line and a mismatched hand-built pair reads its state's arm. */
-const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: LedgerYearRow) => NoCreditReason>> = {
+const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: LedgerYearRow, meta: TableMeta) => NoCreditReason>> = {
   'not-asked': () => slots.workbenchRowNotKeptUnsaid,
   'waiting-on-w': (stored) => WAITING_NO_CREDIT[stored],
   // The question is on the drawer's face and unanswered: the table names it and its place once (`composeYearTable`),
@@ -315,8 +319,8 @@ const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: Le
   absent: () => slots.workbenchRowNotKeptUnsaid,
   spent: () => slots.workbenchRowNotKeptNoCredit,
   'not-sure': () => slots.workbenchRowNotKeptNoCredit,
-  saved: (_stored, r) => carriedNoCredit(r),
-  'saved-moved': (_stored, r) => carriedNoCredit(r),
+  saved: (_stored, r, meta) => carriedNoCredit(r, meta),
+  'saved-moved': (_stored, r, meta) => carriedNoCredit(r, meta),
 }
 
 /** The reason for a zero-credit working year. A what-if whose own draft reads another state than the plan's, on a
@@ -324,7 +328,7 @@ const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: Le
  *  about the plan's draft that this table's rows contradict (`TableMeta.leftOverPlanKeepsNone`, round 2). */
 function noCreditReason(meta: TableMeta, r: LedgerYearRow): NoCreditReason {
   if (meta.leftOverPlanKeepsNone === true) return slots.workbenchRowNotKeptPlanKeepsNone
-  return NO_CREDIT[meta.leftOverState](meta.leftOverAnswer ?? 'unanswered', r)
+  return NO_CREDIT[meta.leftOverState](meta.leftOverAnswer ?? 'unanswered', r, meta)
 }
 
 /** A row's sentence. `leftOver`: it states a working year's left over, whose dollars the tax drift moves a little each
@@ -365,7 +369,7 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal
     // to the carried figure is that figure binding (a tie names it too: it is what they said).
     else if (nonZero(r.leftOverCredit)) {
-      sayLeftOver(r.leftOverCredit === meta.leftOverSaved ? slots.workbenchRowNotKeptAboveCap : slots.workbenchRowNotKeptAboveFirstYear)
+      sayLeftOver(r.leftOverCredit === meta.leftOverSaved ? slots.workbenchRowNotKeptAboveCap : aboveFirstYear(meta))
     } else sayLeftOver(noCreditReason(meta, r))
   }
   if (r.earlyPretaxDraw) say(copy.workbenchRowEarlyDraw)
@@ -483,8 +487,21 @@ const PAY_CHECK_NOTES: Readonly<Record<WorkingYearStateTaxReading, readonly Copy
  *  (the year table's, and Cash Flows' one-run and paired forms); Maps (`'map'`) names the Income tax figure, not a
  *  column; Cash Flows' paired form with no Spending column (`'pair'`, U10's small read, R-W3) says Spending shows when
  *  one plan is. */
-export function payCheckNotes(reading: WorkingYearStateTaxReading, where: 'table' | 'map' | 'pair' = 'table'): string[] {
-  return PAY_CHECK_NOTES[reading].map((k) => copy[where === 'map' ? (MAP_PAY_CHECK_NOTE[k] ?? k) : where === 'pair' ? (PAIR_PAY_CHECK_NOTE[k] ?? k) : k])
+export function payCheckNotes(meta: Pick<TableMeta, 'stateTaxReading' | 'spendingFrom'>, where: 'table' | 'map' | 'pair' = 'table'): string[] {
+  const keys = PAY_CHECK_NOTES[meta.stateTaxReading].flatMap((k): readonly CopyKey[] => {
+    const first = meta.spendingFrom === undefined ? undefined : FIRST_STOP_PAY_CHECK_NOTE[k]
+    // Spending from the plan's first year: no year leaves Pennsylvania's tax on pay to the household's figure.
+    if (first === 'workbenchPayCheckStatePayInWFirst' && meta.spendingFrom === 0) return []
+    return [first ?? k]
+  })
+  return keys.map((k) => copy[where === 'map' ? (MAP_PAY_CHECK_NOTE[k] ?? k) : where === 'pair' ? (PAIR_PAY_CHECK_NOTE[k] ?? k) : k])
+}
+
+/** The two notes that send a state's tax on pay to the working-year figure, where that figure covers only the years before the
+ *  first of two stops (`TableMeta.spendingFrom`). They name no column, so every table prints one form. */
+const FIRST_STOP_PAY_CHECK_NOTE: Partial<Record<CopyKey, CopyKey>> = {
+  workbenchPayCheckStateInW: 'workbenchPayCheckStateInWFirst',
+  workbenchPayCheckStatePayInW: 'workbenchPayCheckStatePayInWFirst',
 }
 
 /** The pair's wording of the two notes that send a state's tax on pay to Spending. */
@@ -550,7 +567,7 @@ export function composeYearTable(input: {
   const footNotes = [
     copy.workbenchApproxNote,
     ...(anyPutIn ? [copy.workbenchMatchNote] : []),
-    ...(has('pay-check') ? payCheckNotes(meta.stateTaxReading) : []),
+    ...(has('pay-check') ? payCheckNotes(meta) : []),
     ...(requiredShows ? [copy.workbenchRequiredNote] : []),
   ]
   return { columns, rows: tableRows, notes: footNotes, sourceKey: sourceKey(meta, columns, rows), ageLabels: meta.people.map((p) => p.label) }

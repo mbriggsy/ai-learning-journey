@@ -120,8 +120,12 @@
  *     refuses first a plan whose disk label is 3 to 28 and that carries any of them (a writer bug, named), then relabels to
  *     its LITERAL successor, 29, and reads version 28 forever. It dates nothing: an old plan's balances get their day where
  *     it opens (`draftFromScenario`), never here, and a price with no year is for the plan's own first year.
+ *   · 29 → 30 (the spending-by-year build: the purchases, and when Retirement expenses start, inside `laterStop` on the
+ *     plan and in a kept what-if's later-stop lever), LABEL ONLY: it refuses first a plan whose disk label is 3 to 29 and
+ *     that carries any of them (a writer bug, named), then relabels to its LITERAL successor, 30, and reads version 29
+ *     forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 29 carry, plus the fields versions 5 to 29 added).
+ *     field GENERATION, which versions 4 to 30 carry, plus the fields versions 5 to 30 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -169,6 +173,7 @@ import {
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
   LOAN_OWNERS,
+  SPENDING_STARTS,
   SPENDING_STYLE_KINDS,
   SPENDING_STYLE_CHOICE_KINDS,
   CURRENT_SCHEMA_VERSION,
@@ -203,6 +208,8 @@ import {
   TRIGGER_SHARE_MAX,
   TRIGGER_SHARE_MIN,
   everyYearsInRange,
+  PURCHASE_EVERY_YEARS_MIN,
+  purchaseEveryYearsInRange,
   growthRateInRange,
   interestRateInRange,
   lowerShareInRange,
@@ -905,6 +912,38 @@ function checkLaterStopV16(v: unknown, peopleCount: number, path: string): void 
   needMonthOrAbsent(v, 'payPeriod', path)
   if (v.payPeriod !== undefined && v.payReal === undefined) throw new Corrupt(`${path}.payPeriod: only beside a smaller job's pay (writer bug)`)
   needBoolean(v, 'coversBoth', path)
+  if (v.spendingStarts !== undefined) needVocab(v, 'spendingStarts', SPENDING_STARTS, path)
+}
+
+/** One purchase ({@link PurchaseRecord}, schema version 30): its shape and each figure's own range. It never judges a year
+ *  against the plan's years: as years pass a purchase falls before the plan's first, and a plan must not become
+ *  unopenable for it. Returns the id. */
+function checkPurchaseV30(v: unknown, path: string): string {
+  needObject(v, path)
+  const id = needId(v, 'id', path)
+  needString(v, 'name', path)
+  needInteger(v, 'year', path)
+  needDollar(v, 'amount', path)
+  if ((v.amount as number) <= 0) throw new Corrupt(`${path}.amount: a purchase costs above $0 (one with no cost is deleted, never saved)`)
+  if (v.everyYears !== undefined) {
+    needInteger(v, 'everyYears', path)
+    if (!purchaseEveryYearsInRange(v.everyYears as number)) {
+      throw new Corrupt(`${path}.everyYears: expected whole years in [${PURCHASE_EVERY_YEARS_MIN.value}, ${EVERY_YEARS_MAX.value}]`)
+    }
+  }
+  if (v.throughYear !== undefined) {
+    needInteger(v, 'throughYear', path)
+    if (v.everyYears === undefined) throw new Corrupt(`${path}.throughYear: only beside a repeat (writer bug)`)
+    if ((v.throughYear as number) < (v.year as number)) throw new Corrupt(`${path}.throughYear: a repeat's last year is at or after its first`)
+  }
+  if (v.growthRate !== undefined) {
+    // Finite FIRST: the predicate assumes it (a NaN passes every relational compare, insights 008/010).
+    needFinite(v, 'growthRate', path)
+    if (!growthRateInRange(v.growthRate as number)) {
+      throw new Corrupt(`${path}.growthRate: expected a yearly rate in [${GROWTH_RATE_MIN.value}, ${GROWTH_RATE_MAX.value}]`)
+    }
+  }
+  return id
 }
 
 /** Each style's own settings (the extras biconditional idiom: the other style's are refused, a writer bug). */
@@ -2019,6 +2058,17 @@ function checkV3Fields(o: Obj): string[] {
   }
   // A mix that shifts (schema version 26), optional.
   if (o.mixPath !== undefined) checkMixPath(o.mixPath, 'scenario.mixPath')
+  // The purchases (schema version 30), optional, ABSENT meaning none, on the loans' terms: no two share an id, and an EMPTY
+  // list decodes as none.
+  if (o.purchases !== undefined) {
+    needArray(o.purchases, 'scenario.purchases')
+    const ids = new Set<string>()
+    o.purchases.forEach((purchase, i) => {
+      const id = checkPurchaseV30(purchase, `purchases[${i}]`)
+      if (ids.has(id)) throw new Corrupt(`purchases[${i}].id: "${id}" is already another purchase's id`)
+      ids.add(id)
+    })
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2381,6 +2431,23 @@ function versionTwentyNineFieldIn(o: Obj): string | undefined {
   for (const [i, account] of o.enteredAccounts.entries()) {
     const field = isObj(account) ? ['balanceAsOf', 'pastBalances'].find((f) => account[f] !== undefined) : undefined
     if (field !== undefined) return `enteredAccounts[${i}].${field}`
+  }
+  return undefined
+}
+
+/** The path of the first field only version 30 writes (the purchases, or when Retirement expenses start: on the plan's own
+ *  later stop, or inside a kept what-if's later-stop lever, which versions 24 to 29 write without it) — `undefined` when
+ *  the plan carries none. Read by the 29 → 30 step BEFORE any field is checked, so every access is guarded. */
+function versionThirtyFieldIn(o: Obj): string | undefined {
+  if (o.purchases !== undefined) return 'scenario.purchases'
+  if (isObj(o.laterStop) && o.laterStop.spendingStarts !== undefined) return 'scenario.laterStop.spendingStarts'
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex(
+      (l: unknown) => isObj(l) && l.kind === 'later-stop' && isObj(l.choice) && isObj(l.choice.laterStop) && l.choice.laterStop.spendingStarts !== undefined,
+    )
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].choice.laterStop.spendingStarts`
   }
   return undefined
 }
@@ -2804,6 +2871,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 29
     version = 29
+  }
+  // 29 → 30, LABEL ONLY (the spending-by-year build): version 30 adds the purchases and when Retirement expenses start, so a
+  // version-29 plan is a version-30 plan with neither, and the step writes nothing into it: it runs as it did. Before the
+  // relabel, a plan whose DISK label is 3 to 29 and that carries either is refused: no build writing those labels writes
+  // one. The bump is owed by §7.3's rule (a): a version-29 copy would charge no purchase, a better answer than the plan's
+  // own. The LITERAL successor again. Read forever.
+  if (version === 29) {
+    const newer = versionThirtyFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 30
+    version = 30
   }
   return { version, stepDrops }
 }

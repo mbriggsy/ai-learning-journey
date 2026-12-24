@@ -652,7 +652,13 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   'later-stop': (w, l) => {
     if (!bothWork(w.draft)) return { kind: 'later-stop-one-works' }
     const rest = withoutLaterStop(w.draft)
-    w.draft = l.choice.kind === 'later' ? { ...rest, laterStop: l.choice.laterStop } : { ...rest, stopTogether: true }
+    if (l.choice.kind === 'together') {
+      w.draft = { ...rest, stopTogether: true }
+      return null
+    }
+    // A what-if kept before the plan answered when Retirement expenses start says nothing of it, so the plan's answer stands.
+    const starts = l.choice.laterStop.spendingStarts ?? w.draft.laterStop?.spendingStarts
+    w.draft = { ...rest, laterStop: { ...l.choice.laterStop, ...(starts !== undefined ? { spendingStarts: starts } : {}) } }
     return null
   },
   // Schema version 24: the stream as kept, at the end of the copy's list.

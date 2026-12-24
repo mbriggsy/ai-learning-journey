@@ -42,8 +42,10 @@ import { copy, slots } from './copy'
  *  degenerate-overlay) ⇒ the shipped monolith VERBATIM. A `PricedState` ⇒ the outcome-scoped
  *  affirmation naming the state + the narrowed residual (the `…Tail` premiums-flat clause) — an
  *  affirm+narrowed-residual SET, never affirm-alone. `saysNoCare`: the plan counts no long-term care cost and this home
- *  says so (Health Care passes false: its own care line sits beside this one). Same paragraph, wrap-driven height only. */
-export function composeVerdictMedicareResidual(pricedState: PricedState | undefined, saysNoCare: boolean): string {
+ *  says so (Health Care passes false: its own care line sits beside this one). `spendsFirst` (`spendsFromFirstStop`): from
+ *  the first of two stops the run prices Pennsylvania's tax on pay, so its clause says when. Same paragraph, wrap-driven
+ *  height only. */
+export function composeVerdictMedicareResidual(pricedState: PricedState | undefined, saysNoCare: boolean, spendsFirst: boolean): string {
   // Said last, after either composition: the largest cost the answer leaves out, on a plan that counts none.
   const care = saysNoCare ? ` ${copy.careVerdictNone}` : ''
   if (pricedState === undefined) return `${copy.verdictMedicareResidual}${care}`
@@ -56,7 +58,7 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
       case 'NC':
         return copy.verdictResidualStateNC
       case 'PA':
-        return copy.verdictResidualStatePA
+        return spendsFirst ? copy.verdictResidualStatePAFirst : copy.verdictResidualStatePA
       case 'FL':
         return copy.verdictResidualStateFL
       default: {
@@ -92,6 +94,7 @@ export function composeVerdictStateNote(
   pricedState: PricedState | undefined,
   residualCarriesClause: boolean,
   countsCare: boolean,
+  spendsFirst: boolean,
 ): string | null {
   if (residualCarriesClause) return null
   if (pricedState === undefined) return countsCare ? copy.verdictStateUnpricedNote : `${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`
@@ -100,7 +103,7 @@ export function composeVerdictStateNote(
       case 'NC':
         return copy.verdictResidualStateNC
       case 'PA':
-        return copy.verdictResidualStatePA
+        return spendsFirst ? copy.verdictResidualStatePAFirst : copy.verdictResidualStatePA
       case 'FL':
         return copy.verdictResidualStateFL
       default: {
@@ -114,8 +117,8 @@ export function composeVerdictStateNote(
 
 /** The Winner card's and the Summary's state clause. Where the state-tax note has already said the state is not priced
  *  (`speaksState`), the clause stays out and only its no-care sentence is left to say. */
-export function composeStrategyStateNote(pricedState: PricedState | undefined, speaksState: boolean, countsCare: boolean): string | null {
-  if (!speaksState) return composeVerdictStateNote(pricedState, false, countsCare)
+export function composeStrategyStateNote(pricedState: PricedState | undefined, speaksState: boolean, countsCare: boolean, spendsFirst: boolean): string | null {
+  if (!speaksState) return composeVerdictStateNote(pricedState, false, countsCare, spendsFirst)
   return countsCare ? null : copy.careVerdictNone
 }
 

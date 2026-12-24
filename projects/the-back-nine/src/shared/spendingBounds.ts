@@ -58,6 +58,17 @@ export const growthRateInRange = (v: number): boolean => v >= GROWTH_RATE_MIN.va
 export const everyYearsInRange = (v: number): boolean =>
   Number.isInteger(v) && v >= EVERY_YEARS_MIN.value && v <= EVERY_YEARS_MAX.value
 
+/** The shortest repeat of a purchase: every year. A budget line refuses 1 because its blank already means every year; a
+ *  purchase's blank means once, so 1 is the one way to say it. */
+export const PURCHASE_EVERY_YEARS_MIN: CitedBound = {
+  value: 1,
+  citation: 'The spending-by-year build: a yearly cost with a calendar start and end (rent for a child at college, a travel year).',
+}
+
+/** A purchase's repeat: a whole number of years within [PURCHASE_EVERY_YEARS_MIN, EVERY_YEARS_MAX]. */
+export const purchaseEveryYearsInRange = (v: number): boolean =>
+  Number.isInteger(v) && v >= PURCHASE_EVERY_YEARS_MIN.value && v <= EVERY_YEARS_MAX.value
+
 // ── A loan's interest rate (schema version 14; gap 4's plan, KTD7) ──────────────────────────────────────────────────
 // WHICH SIDE EACH BOUND GUARDS. A loan's payment is fixed, so its rate moves only the schedule: a LOWER rate pays the
 // balance off sooner, fewer payments, so the rosy side is a low rate. Its floor is definitional (a loan that pays the

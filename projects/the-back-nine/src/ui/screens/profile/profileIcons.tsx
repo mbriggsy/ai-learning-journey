@@ -8,6 +8,7 @@ import {
   BanknoteArrowDown,
   BriefcaseBusiness,
   Building2,
+  Car,
   ChartColumnBig,
   ChartPie,
   CircleDollarSign,
@@ -72,6 +73,8 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <WalletCards {...props} />
     case 'money-picture':
       return <ReceiptText {...props} />
+    case 'purchase':
+      return <Car {...props} />
     case 'one-time':
       return <Gift {...props} />
     case 'home-sale':

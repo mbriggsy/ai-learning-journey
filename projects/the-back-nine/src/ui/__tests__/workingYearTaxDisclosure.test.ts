@@ -347,7 +347,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
     // KTD11's two fixed frames: "saved" states the at-most-year-0 frame; "not asked" says nothing is added
     // where the first working year has none.
-    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/No year adds more than your first working year has left over/)
+    expect(copy.assumptionWorkingYearCheckLeftOverSaved).toMatch(/No year adds more than your first working year has left over\. That amount is before any purchase that does not come every year\./)
     // U11 walk 7's R8 (a): never "figure" for the left over, beside "your figure for a working year" (the cap read as W).
     for (const k of ['assumptionWorkingYearCheckLeftOverSaved', 'assumptionWorkingYearCheckLeftOverSavedMoved'] as const) {
       expect(copy[k], k).not.toMatch(/working year’s figure|two figures/)
@@ -359,7 +359,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
 
   it('U11 walk 8’s W8-R5 (b): the two "saved" lines name what was saved — "all the money left over in a working year", never the bare "all of it", which had no referent in the sheet — typed by hand', () => {
     expect(copy.assumptionWorkingYearCheckLeftOverSaved).toBe(
-      'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
+      'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. That amount is before any purchase that does not come every year. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
     )
     expect(copy.assumptionWorkingYearCheckLeftOverSavedMoved).toBe(
       'You said you save all the money left over in a working year. Since then, what your first working year has left over has changed. So each working year adds at most the smaller of the two amounts, then and now. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
@@ -377,6 +377,17 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     expect(methodologyLines(row(), 'workingCost', 'none', 'absent', 'update', 'free')).toEqual(at(noTax))
     expect(methodologyLines(row(), 'workingCost', 'class-based', 'absent', 'update', 'free')).toEqual(at(inW))
     expect(methodologyLines(row(), 'workingCost', 'unpriced', 'absent', 'update', 'free')).toEqual(at(inW))
+    // Retirement expenses from the first of two stops: what the years between charge, and until when the figure holds that tax.
+    const first = (reading: 'agi-derived' | 'none' | 'class-based' | 'unpriced') => methodologyLines(row(), 'workingCost', reading, 'absent', 'update', 'free', true)
+    const [lead, ...rest] = at('assumptionWorkingYearCheckStatePayFirst')
+    expect(first('class-based')).toEqual([lead, 'assumptionWorkingYearCheckFirstStop', ...rest])
+    const bare = methodologyLines(row(), 'workingCost', 'none', 'absent', 'update', 'free', 'no-premiums')
+    expect(bare).toContain('assumptionWorkingYearCheckNoLaterPremiums')
+    expect(bare).not.toContain('assumptionWorkingYearCheckSpouseMedicare')
+    expect(first('unpriced')).not.toContain('assumptionWorkingYearCheckNoLaterPremiums')
+    expect(first('unpriced')).toContain('assumptionWorkingYearCheckStateTaxFirst')
+    expect(first('none')).toContain(noTax)
+    expect(first('agi-derived')).toContain(k7)
     for (const reading of ['none', 'class-based', 'unpriced'] as const) {
       const text = copy[methodologyLines(row(), 'workingCost', reading, 'absent', 'update', 'free')[8] as keyof typeof copy]
       expect(text, reading).toMatch(/your answer looks better than it really is/)
@@ -419,7 +430,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
   it('the lead says what comes in, everything that goes out (loan payments among it, gap 4’s U12), and where a short year’s rest comes from', () => {
     const lead = copy.assumptionWorkingYearCheckValue
     expect(lead).toMatch(/adds up your pay, the Social Security you’re paid and any other income\./)
-    expect(lead).toMatch(/takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”\. The income tax is on all that income and your investment income\./)
+    expect(lead).toMatch(/takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”\. Purchases come out too\. The income tax is on all that income and your investment income\./)
     expect(lead).toMatch(/comes up short, B9 draws the rest from your savings/)
   })
 

@@ -428,4 +428,19 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       expect(read(28, dated).kind).toBe('unreadable')
     }
   })
+
+  // The spending-by-year build: a setup kept before version 30 holds no purchase and no answer about when Retirement
+  // expenses start. It comes back as it was; either opens only under version 30.
+  it('a half-typed setup kept at version 23 to 29 opens as typed; a purchase, or when Retirement expenses start, opens only under version 30', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'goals', completed: false, draft })
+    const later = { ...half, laterStop: { personIndex: 1, years: 3, coversBoth: true } }
+    for (const label of [23, 24, 25, 26, 27, 28, 29]) for (const draft of [half, later]) expect(read(label, draft), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
+    for (const draft of [
+      { ...half, purchases: [{ id: 'p1', name: 'New car', year: 2031, amount: 40_000 }] },
+      { ...later, laterStop: { ...later.laterStop, spendingStarts: 'first-stop' } },
+    ]) {
+      expect(read(30, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
+      for (const label of [23, 24, 25, 26, 27, 28, 29]) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+    }
+  })
 })

@@ -461,6 +461,10 @@ describe('stressView — the bars', () => {
     expect(tray(facts(undefined)).limits).toEqual(['B9 doesn’t work out your state’s income tax yet, so this stress doesn’t raise it.', INSIDE])
     // Pennsylvania with working years left: its tax on pay is the household's own figure's.
     expect(tray(facts('PA', 5)).limits).toEqual(['This stress doesn’t raise Pennsylvania’s tax on your pay in your working years.', INSIDE])
+    // Retirement expenses from the first of two stops: the run prices that tax itself from then on.
+    const fromFirst = (stop: number) => ({ ...facts('PA', stop), lastStopOffsetYears: stop + 4, spendsFromFirst: true as const })
+    expect(tray(fromFirst(3)).limits).toEqual(['This stress doesn’t raise Pennsylvania’s tax on your pay in the years you both work.', INSIDE])
+    expect(tray(fromFirst(0)).limits, 'no year they both work').toEqual([INSIDE])
     // Raised whole: North Carolina, Florida, a retired Pennsylvania plan, one stopping in its first year.
     for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(tray(f).limits).toEqual([INSIDE])
     // The lines ride the row: off in the tray, none; no facts, the spending line alone.

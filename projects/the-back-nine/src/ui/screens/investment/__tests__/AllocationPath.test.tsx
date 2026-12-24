@@ -175,7 +175,7 @@ describe('where else it shows', () => {
   })
 
   it('Goals’ card names the mix and the year; a plan with none says it stays', () => {
-    const value = (d: ScenarioDraft) => goalsView(d).cards.find((c) => c.id === 'mix-path')!.rows[0]!.value
+    const value = (d: ScenarioDraft) => goalsView(d, false).cards.find((c) => c.id === 'mix-path')!.rows[0]!.value
     expect(value(base)).toBe(copy.mixPathStays)
     expect(value(withPath(PATH))).toBe(slots.mixPathValue(40, 45, 15, Y + 10))
   })

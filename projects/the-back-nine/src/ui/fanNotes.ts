@@ -31,7 +31,7 @@ import { styleName } from './spendingStyleName'
 type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
 /** The fan's track note on the date route; null where no band draws. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'care' | 'unstyledFan'>): string | null {
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>): string | null {
   const band = view.band
   if (band === undefined) return null
   const styled = view.unstyledFan
@@ -49,7 +49,7 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
       t === 'floor'
         ? copy.bandPricesEssentialsNote
         : w !== undefined
-          ? slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last, rule)
+          ? slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last, rule, view.spendsFromFirst)
           : rule === null
             ? copy.bandPricesFullBudgetNote
             : slots.bandPricesFullBudgetWithout(rule)
@@ -65,11 +65,12 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
         ? slots.bandPricesEssentialsWithLevels(essentials, full) + (repeat !== undefined ? ` ${repeat}` : '')
         : w === undefined
           ? slots.bandPricesFullBudgetWithLevels(full, essentials, repeat)
-          : slots.bandCountsWorkingYearsWithLevels(w.figure, w.last, full, essentials, repeat)
+          : slots.bandCountsWorkingYearsWithLevels(w.figure, w.last, full, essentials, repeat, view.spendsFromFirst)
   }
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
   if (quotes && view.care === true) note = `${note} ${copy.careBandOnTop}`
+  if (quotes && view.purchaseNames !== undefined) note = `${note} ${slots.bandPurchasesOnTop(view.purchaseNames)}`
   if (rule !== null && styled?.stop !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stop)} ${note}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note
 }

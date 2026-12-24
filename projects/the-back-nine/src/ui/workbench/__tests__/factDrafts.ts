@@ -197,6 +197,8 @@ export const FULL: ScenarioDraft = {
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 300 }, { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage }],
   // Each person's long-term care cost (schema version 25): one with a cost, so the field walk sees the drawer's fields.
   longTermCareByPerson: [{ kind: 'home', yearlyCost: 60_000, years: 2 }, { kind: 'none' }],
+  // A purchase holding every optional field (schema version 30), so the field walk sees each of its drawer's boxes.
+  purchases: [{ id: 'purchase-1', name: 'New car', year: 2030, amount: 40_000, everyYears: 8, throughYear: 2046, growthRate: 0.03 }],
   retirementState: 'NC',
   drawdownPolicy: 'custom',
   drawdownOrder: ['taxable', 'pretax', 'roth'],

@@ -73,11 +73,12 @@ import type {
   WorkingYearLedgerEventCode,
   WorkingYearLedgerLaterYear,
   WorkingYearLedgerLoanEventCode,
+  WorkingYearLedgerPurchaseEventCode,
   WorkingYearLedgerWindowYear,
   WorkingYearHeldBackRaise,
   WorkingYearWithheldBasis,
 } from '@shared/model'
-import { WORKING_YEAR_LEDGER_EVENT_CODES, WORKING_YEAR_LEDGER_LOAN_EVENT_CODES, conversionRequested } from '@shared/model'
+import { WORKING_YEAR_LEDGER_EVENT_CODES, WORKING_YEAR_LEDGER_LOAN_EVENT_CODES, WORKING_YEAR_LEDGER_PURCHASE_EVENT_CODES, conversionRequested } from '@shared/model'
 import {
   bothAliveYearBenefit,
   cashTermsForYear,
@@ -114,7 +115,7 @@ import { bottomLineFromCents, finite, toCents, workingYearBottomLine } from '@en
 export { workingYearBottomLine } from '@engine/moneyGrain'
 
 /** The later-year events only the draft can name (see the module docblock). */
-export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanStarts', 'loanEnds', 'loanPaidOff'] as const
+export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanStarts', 'loanEnds', 'loanPaidOff', 'purchase'] as const
 export type WorkingYearDraftEventCode = (typeof WORKING_YEAR_DRAFT_EVENT_CODES)[number]
 
 /** One event the draft names for a later working year — `yearsIn` in the run's sim-year frame. A member's deposit or
@@ -122,7 +123,7 @@ export type WorkingYearDraftEventCode = (typeof WORKING_YEAR_DRAFT_EVENT_CODES)[
 export type WorkingYearDraftEvent =
   | {
       readonly yearsIn: number
-      readonly code: Exclude<WorkingYearDraftEventCode, WorkingYearLedgerLoanEventCode>
+      readonly code: Exclude<WorkingYearDraftEventCode, WorkingYearLedgerLoanEventCode | WorkingYearLedgerPurchaseEventCode>
       /** The member whose deposit or income it is (an index into `people`). */
       readonly person: number
     }
@@ -133,9 +134,19 @@ export type WorkingYearDraftEvent =
        *  can check only that it is a whole number ≥ 0 — intake, which builds the event from that list, owns its range. */
       readonly loan: number
     }
+  | {
+      readonly yearsIn: number
+      readonly code: WorkingYearLedgerPurchaseEventCode
+      /** The purchase it is about: an index into the draft's `purchases` list, on the loan's terms. */
+      readonly purchase: number
+      /** It comes every year: this is its first year, and it explains the years after it too. */
+      readonly everyYear?: true
+    }
 
 const isLoanDraftEvent = (e: WorkingYearDraftEvent): e is Extract<WorkingYearDraftEvent, { readonly loan: number }> =>
   (WORKING_YEAR_LEDGER_LOAN_EVENT_CODES as readonly string[]).includes(e.code)
+const isPurchaseDraftEvent = (e: WorkingYearDraftEvent): e is Extract<WorkingYearDraftEvent, { readonly purchase: number }> =>
+  (WORKING_YEAR_LEDGER_PURCHASE_EVENT_CODES as readonly string[]).includes(e.code)
 
 /** What the picture is composed from. */
 export interface WorkingYearLedgerInput {
@@ -213,7 +224,7 @@ const standalone = (exact: number, label: string): WorkingYearLedgerAmount =>
 const codeOrder = (code: WorkingYearLedgerEventCode): number => WORKING_YEAR_LEDGER_EVENT_CODES.indexOf(code)
 /** Who or what an event is about: its member, its loan (gap 4's U12), or −1 for a household code. The code is
  *  compared first everywhere this is read, so a member and a loan sharing an index never meet. */
-const subjectOf = (e: WorkingYearLedgerEvent): number => ('person' in e ? e.person : 'loan' in e ? e.loan : -1)
+const subjectOf = (e: WorkingYearLedgerEvent): number => ('person' in e ? e.person : 'loan' in e ? e.loan : 'purchase' in e ? e.purchase : -1)
 const byCodeThenSubject = (a: WorkingYearLedgerEvent, b: WorkingYearLedgerEvent): number =>
   codeOrder(a.code) - codeOrder(b.code) || subjectOf(a) - subjectOf(b)
 /** Above $0 at the picture's grain, the cent. */
@@ -228,8 +239,8 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * only lowers a tax; a deposit that steps down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
  * payment) takes a line of money out away. An income's end and the senior bonus's end can lower it, and so can a
- * state rate step (the law steps say THAT the rate moved, not which way), a loan's start and a loan's early payoff (its year pays
- * what is still owed at once, gap 4's U12). Exhaustive over the codes, so a new code must say which it is.
+ * state rate step (the law steps say THAT the rate moved, not which way), a loan's start, a loan's early payoff (its year pays
+ * what is still owed at once, gap 4's U12) and a purchase. Exhaustive over the codes, so a new code must say which it is.
  */
 const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boolean>> = {
   claim: false,
@@ -243,11 +254,15 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   loanStarts: true,
   loanEnds: false,
   loanPaidOff: true,
+  purchase: true,
   stateRateStep: true,
   seniorBonusSunset: true,
   erosion: false,
   stillShort: false,
 }
+
+/** A year's printed bottom line without its one-off purchases: its own bottom line where it has none. */
+const beforeOneOffs = (lines: WorkingYearCashLines): number => workingYearBottomLine(lines.cashBeforeOneOffs ?? lines.cash)
 
 /**
  * The working-year money picture of a W-present run (see the module docblock). THROWS on a run it cannot
@@ -331,6 +346,9 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   // run's year 0 charges one — so the lines still sum to the bottom line exactly, and a loanless picture's list is the
   // seven lines it always was (the ties the largest remainder breaks go to the line listed first).
   const loan0 = l0.loanPayments
+  // The year's purchases, after the loans: their line's place depends on whether a loan has one.
+  const purchase0 = l0.purchaseCost
+  const purchaseLine = loan0 !== undefined ? 8 : 7
   const signed = [
     l0.pay,
     l0.socialSecurity,
@@ -340,6 +358,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     -l0.ownDeposits,
     -l0.workingYearCost,
     ...(loan0 !== undefined ? [-loan0] : []),
+    ...(purchase0 !== undefined ? [-purchase0] : []),
   ]
   const rounded = roundLinesToBottomLine(signed, l0.cash)
   const inLine = (k: number): WorkingYearLedgerAmount => amountOf(rounded[k]!, signed[k]!)
@@ -403,7 +422,9 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     // other code names a member of `people`. Each reads only the key its code carries.
     const subjectOk = isLoanDraftEvent(e)
       ? Number.isInteger(e.loan) && e.loan >= 0
-      : Number.isInteger(e.person) && e.person >= 0 && e.person < people.length
+      : isPurchaseDraftEvent(e)
+        ? Number.isInteger(e.purchase) && e.purchase >= 0
+        : Number.isInteger(e.person) && e.person >= 0 && e.person < people.length
     if (!Number.isInteger(e.yearsIn) || e.yearsIn < 0 || !(WORKING_YEAR_DRAFT_EVENT_CODES as readonly string[]).includes(e.code) || !subjectOk) {
       throw new Error(`[workingYearLedger] a malformed draft event (${JSON.stringify(e)})`)
     }
@@ -474,7 +495,11 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     }
     for (const e of draftEvents) {
       if (e.yearsIn !== t) continue
-      const event: WorkingYearLedgerEvent = isLoanDraftEvent(e) ? { code: e.code, loan: e.loan } : { code: e.code, person: e.person }
+      const event: WorkingYearLedgerEvent = isLoanDraftEvent(e)
+        ? { code: e.code, loan: e.loan }
+        : isPurchaseDraftEvent(e)
+          ? { code: e.code, purchase: e.purchase, ...(e.everyYear === true ? { everyYear: true as const } : {}) }
+          : { code: e.code, person: e.person }
       if (!events.some((x) => x.code === event.code && subjectOf(x) === subjectOf(event))) events.push(event)
     }
     const steps = workingYearLawSteps(prior.floor, year.floor)
@@ -488,8 +513,11 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     const bottomLine = workingYearBottomLine(year.lines.cash)
     // A short year no named event can have made short is short by drift: it says so beside what it names, so
     // a run of short years it anchors never borrows a reason that only helped (the b9-9 review).
-    if (bottomLine < 0 && !events.some((e) => CAN_LOWER_THE_BOTTOM_LINE[e.code])) {
-      events.push({ code: workingYearBottomLine(prior.lines.cash) < 0 ? 'stillShort' : 'erosion' })
+    // A one-off purchase explains its own year only: a year short without it says so too, and the year after one is judged on the
+    // year before as it was without it, so a car never answers for the short years that follow.
+    const shortAnyway = beforeOneOffs(year.lines) < 0
+    if (shortAnyway && !events.some((e) => (e.code !== 'purchase' || e.everyYear === true) && CAN_LOWER_THE_BOTTOM_LINE[e.code])) {
+      events.push({ code: beforeOneOffs(prior.lines) < 0 ? 'stillShort' : 'erosion' })
     }
     if (events.length === 0) continue
     laterYears.push({
@@ -515,10 +543,12 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
         ownDeposits: outLine(5),
         workingYearCost: outLine(6),
         ...(loan0 !== undefined ? { loanPayments: outLine(7) } : {}),
+        ...(purchase0 !== undefined ? { purchaseCost: outLine(purchaseLine) } : {}),
       },
       taxOnOutsideIncomeState: standalone(l0.taxOnOutsideIncomeParts.state, 'the state income tax'),
       bottomLine: bottomLine0,
       cash: l0.cash,
+      ...(l0.cashBeforeOneOffs !== undefined ? { leftOverBeforePurchases: workingYearBottomLine(l0.cashBeforeOneOffs) } : {}),
       alsoFromSavings: {
         medicarePremiums: standalone(medicare.cost, 'the Medicare premiums'),
         medicareSurcharge: standalone(medicare.surcharge, 'the Medicare surcharge'),

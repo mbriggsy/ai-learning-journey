@@ -149,6 +149,9 @@ export const copy = {
   // Under the state's box, for a state whose tax B9 has but not its tax on pay (Pennsylvania), while someone works: the
   // lead's "every year" is false of that tax, and the working years' figure is where it is counted (`stateTaxBelongsInW`).
   statePayTaxException: 'One exception: B9 doesn’t work out this state’s tax on pay yet. Count that tax in “Expenses while you work”.',
+  // The same where Retirement expenses start at the first of two stops: from then on the run prices it.
+  statePayTaxExceptionFirst:
+    'One exception: B9 works out this state’s tax on pay only once the first of you stops. Until then, count that tax in “Expenses while you work”.',
   stateOptionNC: 'North Carolina',
   stateOptionPA: 'Pennsylvania',
   stateOptionFL: 'Florida',
@@ -176,6 +179,7 @@ export const copy = {
   spendLeaveOutFederal: 'Federal income tax',
   // Only on a plan with a long-term care cost on Goals (Build 1): the run adds that cost on top of this figure.
   spendLeaveOutCare: 'Long-term care. B9 adds the cost you entered on Goals.',
+  spendLeaveOutPurchases: 'Purchases. B9 adds the ones you entered under Profile → Goals.',
   spendLeaveOutFederalState: 'Federal and state income tax',
   spendCountPartA: 'B9 doesn’t add dental, vision or Medicare Part A premiums. If you pay any, count them here.',
   spendCountState: 'B9 doesn’t work out your state’s income tax yet. If your state taxes retirement income, count that tax here.',
@@ -225,6 +229,7 @@ export const copy = {
   budgetWindowThroughLabel: 'Ends after retirement year',
   budgetWindowHelp:
     'Count from your first year of retirement, which is year 0. If the cost never ends, leave the end blank.',
+  budgetWindowHelpFirst: 'Count from the year the first of you stops working, which is year 0. If the cost never ends, leave the end blank.',
   // The ramped-budget anchor disclosure (shared: the sheet readout + the governed spend step).
   budgetAnchorRampNote:
     'Some lines start later, end, repeat, or don’t go up with prices. These figures are for your first year. Other years can cost more or less.',
@@ -237,13 +242,14 @@ export const copy = {
   errBudgetWindowNegativeStart: 'The year can’t be below 0. Enter 0 or more.',
   errBudgetWindowReversed: 'This cost ends before it starts. Change one of the two years.',
   // A calendar year in either box saved a cost that never started, or never ended (his sit-down's note 32).
-  errBudgetWindowCalendarYear: 'Enter a count of years, not a calendar year. Year 0 is your first year of retirement.',
+  errBudgetWindowCalendarYear: 'Enter a count of years, not a calendar year. Year 0 is the first year of your Retirement expenses.',
   errBudgetRepeatRange: 'Enter a whole number of years, from 2 to 50. For a cost that comes every year, leave this blank.',
   // Gap 4's U8, the Living drawer's repeat and rate (the pilot's drafts, shipped flagged). A repeat's box: blank is every
   // year. How a line's dollars change: with prices (no rate stored), the same dollar amount every year (0), or up by a
   // percent the household types (more than 0 up to 15 %, `spendingBounds.ts`).
   budgetRepeatLabel: 'Repeats every',
   budgetRepeatUnit: 'years',
+  purchaseRepeatUnitOne: 'year',
   budgetRepeatBlankHelp: 'If it comes every year, leave this blank.',
   budgetChangeLegend: 'How its cost changes',
   budgetChangePrices: 'Goes up with prices',
@@ -256,18 +262,21 @@ export const copy = {
   // loan's payment never rises, so the loan advice is wrong under "Goes up by", which takes the first sentence alone
   // (`budgetDateRouteEndNoteRate`; b9-56, the loan half's review).
   budgetDateRouteEndNote:
-    'If you stop working sooner, this line ends sooner too. For a payment with a set last year, add a loan on Net Worth instead.',
+    'If you stop working sooner, this line ends sooner too. For a payment with a set last year, add a loan on Net Worth instead. For another cost, add a purchase under Profile → Goals.',
   budgetDateRouteEndNoteRate:
-    'If you stop working sooner, this line ends sooner too. A cost with a set last year can end too soon here.',
+    'If you stop working sooner, this line ends sooner too. A cost with a set last year can end too soon here. Add it as a purchase under Profile → Goals.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
   // half's review, round 2): the typed year-0 total is not what the first year after work stops costs there, and the
   // stale line has no stop year to price it at, so it names “Retirement expenses” and no figure (the fan note prices that year).
   workingCostStaleAfterWorkRated: 'After you both stop working, it already uses “Retirement expenses”.',
   workingCostStaleAfterWorkRatedLoans: 'After you both stop working, it already uses “Retirement expenses”. It also counts any loan payments still running.',
+  // The two again where Retirement expenses start at the first stop (the spending-by-year build, feature 2).
+  workingCostStaleAfterFirstRated: 'After the first of you stops working, it already uses “Retirement expenses”.',
+  workingCostStaleAfterFirstRatedLoans: 'After the first of you stops working, it already uses “Retirement expenses”. It also counts any loan payments still running.',
   // R19 whole-budget cautions — calm, never blocking.
   budgetWarnZeroEssentials: 'No line is marked Essential yet. Mark the ones you couldn’t go without.',
   budgetWarnNoYearZero:
-    'No line starts in year 0, so none of your lines count in your first year of retirement.',
+    'No line starts in year 0, so none of your lines count in the first year of your Retirement expenses.',
   budgetApplyBlocked: 'One of your lines has a mistake. Fix it, then save.',
   // The EMPTY-sheet block (Card 9, cold-read panel 2026-08-01 — 7/7 lenses): with no line typed
   // and no budget governing there is nothing to commit, so the primary SPEAKS instead of falling
@@ -595,6 +604,7 @@ export const copy = {
   // state: B9 asks where they retire, not where they work. The state's tax on pay is an item where B9 does not work it out
   // (`stateTaxBelongsInW`: unpriced or class-based), and leaves the box where it does.
   workingCostCovers: 'This covers every year from now until you’ve both stopped working.',
+  workingCostCoversFirst: 'This covers every year from now until the first of you stops working.',
   // Each label says its unit, as a deposit's and the medical figure's do: a month's premium typed under a year is 12 times low.
   workingCostSpendLabel: 'What do you spend a year now?',
   workingCostSpendLabelMonth: 'What do you spend a month now?',
@@ -1755,6 +1765,9 @@ export const copy = {
   // first and the size is a sentence of its own.
   verdictResidualStatePA:
     'B9 adds your Pennsylvania income tax on top of your spending. It’s usually small: most retirement income is untaxed there. B9 leaves out the tax on pay',
+  // The same where Retirement expenses start at the first of two stops: from then on the run prices the tax on pay.
+  verdictResidualStatePAFirst:
+    'B9 adds your Pennsylvania income tax on top of your spending. It adds the tax on pay only once the first of you stops',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;
@@ -1993,7 +2006,7 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
+    'In a working year, B9 adds up your pay, the Social Security you’re paid and any other income. Then it takes out payroll tax, income tax, your deposits, loan payments and “Expenses while you work”. Purchases come out too. The income tax is on all that income and your investment income. If the year comes up short, B9 draws the rest from your savings. Savings can also add taxable income: a conversion, a required withdrawal, interest and dividends, or money drawn for Medicare costs. B9 taxes that on top of your pay and investment income, and draws the tax from your savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
     'When a short year draws from a retirement account before age 59½, B9 leaves out the 10% early-withdrawal penalty. So that year looks better than it really is.',
@@ -2017,6 +2030,16 @@ export const copy = {
   // "yes" to the spending quote leaves it out, since spending figures leave state income tax out.
   assumptionWorkingYearCheckStateTaxInW:
     'B9 doesn’t work out your state’s tax on pay. It counts only if you put it in “Expenses while you work”. If your state taxes pay and you left it out, your answer looks better than it really is.',
+  // The same where Retirement expenses start at the first of two stops: which years read “Expenses while you work”, and what
+  // the years between hold.
+  assumptionWorkingYearCheckFirstStop:
+    'Once the first of you stops, B9 takes out your Retirement expenses in place of “Expenses while you work”.',
+  assumptionWorkingYearCheckNoLaterPremiums:
+    'Once the first of you stops, B9 counts no health premiums for the later job. To add them, enter your premiums on their own under “Expenses while you work”. If you pay some and leave them out, your answer looks better than it really is.',
+  assumptionWorkingYearCheckStatePayFirst:
+    'B9 works out your state’s tax on pay only once the first of you stops. Before that, it counts only if you put it in “Expenses while you work”. If you left it out, your answer looks better than it really is.',
+  assumptionWorkingYearCheckStateTaxFirst:
+    'B9 doesn’t work out your state’s tax on pay. Until the first of you stops, it counts only if you put it in “Expenses while you work”. After that, it counts only as a purchase under Profile → Goals. If your state taxes pay and you left it out, your answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
     'B9 keeps your pay the same, in today’s dollars, until each main job ends. If your pay falls before then, your answer looks better than it really is. If it rises, your answer looks a little worse.',
@@ -2076,7 +2099,7 @@ export const copy = {
   // U11 walk 8's W8-R5 (b) (the form spec's U2): "all of it" had no referent in the sheet, so the row names its noun,
   // here and in its moved twin below.
   assumptionWorkingYearCheckLeftOverSaved:
-    'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
+    'You said you save all the money left over in a working year. So B9 adds it to your savings in each working year while you’re both living. No year adds more than your first working year has left over. That amount is before any purchase that does not come every year. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
   assumptionWorkingYearCheckLeftOverSavedMoved:
     'You said you save all the money left over in a working year. Since then, what your first working year has left over has changed. So each working year adds at most the smaller of the two amounts, then and now. If “Expenses while you work” is too low, B9 adds money you won’t really have.',
   assumptionWorkingYearCheckLeftOverSpent:
@@ -2173,7 +2196,7 @@ export const copy = {
   // (c)) or a loan (gap 4's U6): each is measured against the expected rise in prices, so a new edition moves it. Shipped
   // flagged.
   stalenessRatedSpending:
-    'After you saved, B9 updated how fast it expects prices to go up. It now uses the new figure for loan payments, and for spending lines that don’t go up with prices.',
+    'After you saved, B9 updated how fast it expects prices to go up. It now uses the new figure for loans, and for spending lines and purchases that don’t go up with prices.',
   // U17 §S4 — narrowed to the CONTRIBUTION clock alone. The fund-data (blend) clause moved out
   // to the nameless aggregate below: `BLEND_SNAPSHOT_AS_OF` is one MAX date over the whole
   // ticker table, so it fires for a household holding none of the re-dated funds, and naming
@@ -3061,7 +3084,7 @@ export const copy = {
   settingsSpendRuleNeverMadeUpM: 'The other way, measured: making up a skipped raise later. The money lasted in fewer futures, by up to about 12 of 100.',
   /** 2.14 (R5n, R5s, R5t): one paragraph, so they cannot part. */
   settingsSpendRuleCovered:
-    'In a covered year, your income pays all your spending, loan payments, medical costs and long-term care. In that year and the year before it, Guardrails makes no new cut and skips no raise for inflation. Neither would lower what you draw in the covered year. A raise that lands in a covered year stops at your plan. An earlier cut stands, but B9 counts your spending as at least what your income pays, up to your plan.',
+    'In a covered year, your income pays all your spending, loan payments, medical costs and long-term care. Purchases count too. In that year and the year before it, Guardrails makes no new cut and skips no raise for inflation. Neither would lower what you draw in the covered year. A raise that lands in a covered year stops at your plan. An earlier cut stands, but B9 counts your spending as at least what your income pays, up to your plan.',
   /** 2.17m. Measured: R5f no restart −7.20 to +1.65; the multiplier back to 1, −8.10 to +0.82 (`m` 11424 to 11463). */
   settingsSpendRuleRestartM:
     'The other way, measured: never starting again. On some plans the money lasted in fewer futures, by up to about 7 of 100. On others it lasted in more, by up to about 2 of 100.',
@@ -3225,12 +3248,12 @@ export const copy = {
    *  figure after it names "the years after that", which "those years" in every later sentence points at (the run-out year
    *  itself is in none). Printed only
    *  where a base of {@link SpendingRuleFacts.afterRunOut} has a figure. */
-  probabilityRuleAfterRunOutHead: 'After its money runs out, a future spends only what your income leaves. Tax, health premiums, medical costs, loan payments and long-term care come out first.',
+  probabilityRuleAfterRunOutHead: 'After its money runs out, a future spends only what your income leaves. Tax, health premiums, medical costs, loan payments, long-term care and purchases come out first.',
   /** The same where the out-of-pocket medical card is blank (the after-run-out review): nothing is held for medical then,
    *  so the figure that follows still has any medical to pay out of it, where the app's own spending help told the
    *  household to fold it in. Keyed on a BLANK card, never on $0: a budget answers $0, and "your spending figure" is not
    *  its own. */
-  probabilityRuleAfterRunOutHeadMedicalBlank: `After its money runs out, a future pays tax, health premiums, loan payments and long-term care first. It spends only what your income leaves after them. ${MEDICAL_STILL_TO_PAY}`,
+  probabilityRuleAfterRunOutHeadMedicalBlank: `After its money runs out, a future pays tax, health premiums, loan payments, long-term care and purchases first. It spends only what your income leaves after them. ${MEDICAL_STILL_TO_PAY}`,
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
   probabilityRuleRunOutsAll: 'all',
   /** KTD16: how the comparison cell opens on a pair that differs only in its spending style, before the two sides' counts.
@@ -3491,6 +3514,8 @@ export const copy = {
   trayStopsCoversNeeded: 'Choose whether that job’s health plan covers you both.',
   // The kept fact is the count of years, never the calendar year typed: the date B9 finds after Apply moves both.
   trayStopsApplyNote: 'Apply puts in your plan how much longer one of you works, not the calendar year. B9 then finds your date again, so both years can move.',
+  trayStopsApplySpending: 'Apply puts in your plan when your Retirement expenses start. B9 then finds your date again, so both years can move.',
+  trayStopsApplySpendingToo: 'It also puts in when your Retirement expenses start.',
   trayStopsApplyTogether: 'Apply puts in your plan that you both stop working in the same year. B9 then finds your date again, so that year can move.',
   trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
   traySectionIncome: 'Income',
@@ -3634,6 +3659,12 @@ export const copy = {
   // read, R-W3): Spending is a column of one run's table, so the sentence says where it shows.
   workbenchPayCheckStateInWPaired:
     'If your state taxes pay, that tax isn’t in the pay check’s income tax. Count it in “Expenses while you work”, which shows as Spending when you choose one plan.',
+  // Where Retirement expenses start at the first of two stops: “Expenses while you work” covers only the years before it.
+  // The tax sits in the pay check's own line from then on (Pennsylvania), or nowhere (a state B9 does not price).
+  workbenchPayCheckStatePayInWFirst:
+    'Until the first of you stops, the pay check’s income tax leaves out your state’s tax on pay. Count it in “Expenses while you work”. After that, the income tax includes it.',
+  workbenchPayCheckStateInWFirst:
+    'If your state taxes pay, that tax isn’t in the pay check’s income tax. Until the first of you stops, count it in “Expenses while you work”. After that, add it as a purchase every year, under Profile → Goals.',
   workbenchPayCheckStatePayInWPaired:
     'Your state’s tax on pay is the exception: the pay check’s income tax leaves it out. Count it in “Expenses while you work”, which shows as Spending when you choose one plan.',
   // "Required" sits in Pre-tax moves beside Deposits and To Roth, but it is not a move of its own (the U7 review's W7).
@@ -4508,6 +4539,8 @@ export const copy = {
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
   healthCoverThroughWork: 'While cover comes through work, its premiums belong in “Expenses while you work”, not in these charts.',
+  /** The same where Retirement expenses start at the first of two stops: which figure holds them then depends on the year. */
+  healthCoverThroughWorkFirst: 'While cover comes through work, these charts leave its premiums out.',
   // Each of you (`healthPeopleView.ts`): the same premiums by person. Every figure is a middle of its own futures, so two
   // facts print wherever the futures do: the two people need not add up, and a person's bars need not either.
   healthTabPeople: 'Each of you',
@@ -4610,6 +4643,7 @@ export const copy = {
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
   stressTaxesStateUnpriced: 'B9 doesn’t work out your state’s income tax yet, so this stress doesn’t raise it.',
   stressTaxesPennsylvaniaPay: 'This stress doesn’t raise Pennsylvania’s tax on your pay in your working years.',
+  stressTaxesPennsylvaniaPayFirst: 'This stress doesn’t raise Pennsylvania’s tax on your pay in the years you both work.',
   stressTrayNote: 'Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -5059,9 +5093,10 @@ export const copy = {
   shellPageExpenses: 'Expenses',
   profileExpensesIntro: 'What the two of you spend. Choose the card to change it.',
   profileExpensesIntroWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to change it.',
-  profileGoalsIntro: 'Your retirement, your health care and long-term care. Choose a card to change it.',
+  profileExpensesIntroFirst: 'B9 needs two figures: what you spend while you both work, and what you spend after. Choose a card to change it.',
+  profileGoalsIntro: 'Your retirement, your health care, long-term care and purchases. Choose a card to change it.',
   /** The same where the mix that shifts has its card (a plan with accounts). */
-  profileGoalsIntroMix: 'Your retirement, your mix over time, your health care and long-term care. Choose a card to change it.',
+  profileGoalsIntroMix: 'Your retirement, your mix over time, your health care, long-term care and purchases. Choose a card to change it.',
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
@@ -5069,7 +5104,9 @@ export const copy = {
   profileKindInRetirement: 'In retirement',
   // The line under that name while either still works: the two stops make "in retirement" two different years.
   profileLivingWhenWorking: 'Once you’ve both stopped working.',
+  profileLivingWhenFirst: 'Once the first of you stops working.',
   livingCoversWorking: 'This is what you spend after you’ve both stopped working.',
+  livingCoversFirst: 'This is what you spend after the first of you stops working.',
   livingSameAsNow: 'Use the same amount',
   livingSpendNowTax: 'If you counted tax on your pay, take it out here.',
   profileRowSpending: 'Spending',
@@ -5081,6 +5118,7 @@ export const copy = {
   profileKindWorkingCost: 'While you work',
   profileWorkingCostName: 'Expenses while you work',
   profileWorkingWhen: 'Until you’ve both stopped working.',
+  profileWorkingWhenFirst: 'Until the first of you stops working.',
   profileRowWorkingYear: 'Spending and premiums',
   profileRowLeftOver: 'Left over',
   profileKindRetirement: 'Retirement',
@@ -5110,6 +5148,20 @@ export const copy = {
   laterStopCoversYes: 'Yes',
   laterStopCoversNo: 'No',
   laterStopCoversNeeded: 'Choose yes or no.',
+  // When Retirement expenses start (the spending-by-year build, feature 2). Unanswered, B9 says what it does and never
+  // shows it as their answer (his sit-down's note 37).
+  laterStopSpendLegend: 'When do your Retirement expenses start?',
+  laterStopSpendFirst: 'When the first of you stops',
+  laterStopSpendSecond: 'When the last of you stops',
+  laterStopSpendBlank: 'Until you choose, B9 starts them when the last of you stops.',
+  laterStopSpendFirstHelp: 'From then on, B9 charges them in place of “Expenses while you work”.',
+  laterStopSpendPremiumsIn: 'It still adds the health premiums you entered there.',
+  laterStopSpendPremiumsOut: 'It adds no health premiums for the later job. To add them, enter your premiums on their own under “Expenses while you work”.',
+  laterStopSpendStateTax: 'B9 doesn’t work out your state’s tax on the later job’s pay.',
+  laterStopSpendOtherTax: 'B9 doesn’t know of a city tax or other costs taken from that pay.',
+  laterStopSpendAddOnGoals: 'Add what you pay under Profile → Goals, as a purchase every year with a last year.',
+  laterStopRowSpend: 'Retirement expenses start',
+  laterStopSpendNotAnswered: 'Not answered yet: B9 starts them when the last of you stops',
   laterStopRowWho: 'Works longer',
   /** The card's row until they answer: what B9 assumes, never shown as their answer (his sit-down's note 37). */
   laterStopNotAnswered: 'Not answered yet: B9 has you both stopping in the same year',
@@ -5158,6 +5210,37 @@ export const copy = {
   careNotCountedMedicaid: 'Medicaid, which pays only for people with little income and savings',
   careNotCountedDeduction: 'The tax deduction for care costs. Without it, a Roth conversion can also look better than it is.',
   careNotCountedPolicy: 'A long-term care insurance policy',
+  // The spending-by-year build: a purchase in its own calendar year (Goals' Add menu, its card and its drawer).
+  profileAddGoal: 'Add',
+  purchaseKind: 'Purchase',
+  purchaseNewTitle: 'New purchase',
+  purchaseNameLabel: 'Name',
+  purchaseNameHelp: 'For example, “New car” or “Big trip”.',
+  errPurchaseName: 'Enter a name for this purchase, such as “New car”.',
+  purchaseAmountLabel: 'Cost, in today’s dollars',
+  purchaseAmountHelp: 'Enter what it would cost if you bought it today.',
+  purchaseAmountHelpRepeat: 'Enter what one would cost if you bought it today.',
+  errPurchaseAmount: 'Enter what it would cost today, $1 or more.',
+  purchaseYearLabel: 'Year you pay for it',
+  purchaseYearLabelRepeat: 'First year you pay for it',
+  purchaseYearHelp: 'Don’t add a purchase you have already paid for.',
+  purchaseYearHelpRepeat: 'This can be a year before your plan starts. B9 charges only the later ones.',
+  errPurchaseYear: 'Enter the year you will pay for it.',
+  purchaseRepeatBlankHelp: 'If you pay for it once, leave this blank. For every year, enter 1.',
+  errPurchaseRepeat: 'Enter a whole number of years, from 1 to 50. If you pay for it once, leave this blank.',
+  purchaseThroughLabel: 'Last year you pay for it',
+  purchaseThroughBlankHelp: 'If it has no last year, leave this blank.',
+  errPurchaseThrough: 'Enter the first year or a later one, or leave this blank.',
+  purchaseRowWhen: 'You pay',
+  purchaseCash: 'B9 charges the whole cost that year. What your income does not cover comes from your savings.',
+  purchaseKept: 'It counts as an essential, so a spending style never cuts it. It stays the same when one of you is on your own.',
+  purchaseNoDoubleCount: 'If your expenses already hold this cost, take it out there. B9 adds this one on top.',
+  cashFlowsColPurchases: 'Purchases, part of Spending',
+  cashFlowsPurchasesNote: 'These are the purchases you entered under Profile → Goals, in the years you pay for them.',
+  cashFlowsPurchasesAfterRunOutNote: 'From the year your money runs out, B9 does not show purchases apart. They sit inside Spending and Shortage.',
+  rdSpendNotePurchases: 'Spending also holds the purchases you entered under Profile → Goals.',
+  trayPurchasesNote: 'You can’t change a purchase here. Go to Profile → Goals.',
+  workingLedgerPurchases: 'Purchases',
   careMedicare: 'Medicare does not pay for long-term care.',
   careNoDoubleCount: 'If your expenses already hold a long-term care cost, take it out there. B9 adds this one on top.',
   // Only where one of them still works: a future can put care years before the stop, and the run keeps the pay there.
@@ -5214,6 +5297,10 @@ export const copy = {
   blueprintAfterHeading: 'After work stops',
   blueprintAfterIntro:
     'These are counted from the year work stops, which is the answer B9 finds. They take calendar years once your answer names that year.',
+  // Where Retirement expenses start at the first of two stops, the years count from that stop.
+  blueprintAfterFirstHeading: 'After the first of you stops',
+  blueprintAfterFirstIntro:
+    'These are counted from the year the first of you stops working, which is the answer B9 finds. They take calendar years once your answer names that year.',
   blueprintUnplacedHeading: 'Not on the timeline yet',
   blueprintSpendingOneFigure:
     'Your spending is one yearly figure, so it has no start or end year. A budget, line by line, on the Expenses page gives each line its own years.',
@@ -5323,11 +5410,12 @@ export const copy = {
     'Enter every account you have today: its balance and how it’s invested. The accounts from Savings are already here. For another account, a mortgage or a loan, choose Add account.',
   setupIntroExpenses: 'Enter what the two of you spend. Choose the card to start.',
   setupIntroExpensesWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to start.',
+  setupIntroExpensesFirst: 'B9 needs two figures: what you spend while you both work, and what you spend after. Choose a card to start.',
   setupIntroGoals:
-    'This is the last step: retirement, health care and long-term care. B9 counts no long-term care cost until you add one. Choose a card to start. When you’re done, press Complete.',
+    'This is the last step: retirement, health care and long-term care. B9 counts no long-term care cost until you add one. Choose a card to start, or Add for a purchase. When you’re done, press Complete.',
   // With no Medicare card here (nobody near 65), what B9 does about it: the run charges the typical extras (`intakeMap.ts`).
   setupIntroGoalsTypicalMedicare:
-    'This is the last step: retirement, health care and long-term care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. B9 counts no long-term care cost until you add one. Choose a card to start. When you’re done, press Complete.',
+    'This is the last step: retirement, health care and long-term care. For Medicare, B9 uses typical costs. You can change them later under Profile → Goals. B9 counts no long-term care cost until you add one. Choose a card to start, or Add for a purchase. When you’re done, press Complete.',
   setupMissingLead: 'Your answer still needs a few facts.',
   setupMissingOpens: 'Complete still opens your plan.',
   // Nothing missing (his sit-down's note 35). Money left over with its question unanswered never holds the answer up, so
@@ -5623,7 +5711,7 @@ const ESSENTIALS_STEP_DOWN = 'Once one of you is on your own, that limit drops. 
 const MEDICAL_CARD_BLANK =
   'You haven’t entered your medical costs, so they drop too. Enter them in Retirement expenses, and B9 keeps them at the full amount.'
 /** What a spending rule leaves alone (R6), and what still moves because the draws do (`settingsSpendRuleLivingOnly`). */
-const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter or a long-term care cost. It never changes premiums B9 adds, or income tax.'
+const RULE_NEVER_CHANGES = 'It never changes loans on Net Worth, the medical costs you enter, a long-term care cost or a purchase. It never changes premiums B9 adds, or income tax.'
 const RULE_TAX_MOVES = 'Tax, and premiums that depend on income, still move with what you draw.'
 /** The track a run is on once work stops (`TableMeta.track`, `WhatIfReading`'s): the spending as entered, or, on a plan whose
  *  only date is the essentials' one, the essentials alone (`floor`). */
@@ -6398,10 +6486,17 @@ export interface RulePlanNothing {
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
  *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */
-const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'}, loan payments and long-term care`
+const ruleBills = (medicalBlank: boolean): string => `tax, ${medicalBlank ? 'health premiums' : 'health costs'}, loan payments, long-term care and purchases`
 /** Where a year's spending comes from once the money is out, then the bills that income pays first, in a sentence of their own
  *  so either stays short however the list grows. The caller adds the last full stop. */
 const ruleIncomeSource = (medicalBlank: boolean): string => `your other income. That income pays these bills first: ${ruleBills(medicalBlank)}`
+
+/** When a working plan's Retirement expenses start, as a sentence's opening. */
+const afterWorkStops = (first: boolean): string => (first ? 'After the first of you stops working' : 'After you both stop working')
+
+/** After a first working year's left over, where that year holds purchases that do not come every year: the figure leaves
+ *  them out. Nothing where it holds none. */
+const beforePurchases = (names: readonly string[]): string => (names.length === 0 ? '' : ` That is before you pay for ${andList(names.map((n) => `“${n}”`))} that year.`)
 /** The years a plan has nothing for: up to three by name, one longer run by its two ends, else each run ("in 2034 and each
  *  year from 2038 to 2041"). */
 const ruleNothingYears = (years: readonly number[]): string => {
@@ -6958,8 +7053,8 @@ export const slots = {
    *  The levels twin keeps its own two figures and names the working-year figure first. Figures pre-formatted. */
   /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note never speaks of the date;
    *  {@link fanWithoutStyle}, always before it there, says the style is left out. */
-  bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null): string =>
-    `This range uses $${figureFormatted} for each working year, ${last ? 'the last figure you entered' : 'the figure you entered'}. After you both stop working, it uses your spending of $${quoteFormatted} a year${rule === null ? ', as your date does' : ''}.`,
+  bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null, first = false): string =>
+    `This range uses $${figureFormatted} for each ${first ? 'year you both work' : 'working year'}, ${last ? 'the last figure you entered' : 'the figure you entered'}. ${afterWorkStops(first)}, it uses your spending of $${quoteFormatted} a year${rule === null ? ', as your date does' : ''}.`,
   /** {@link copy.bandPricesFullBudgetNote} on a plan that holds a spending style, for the same reason. */
   bandPricesFullBudgetWithout: (rule: string): string => `This range uses your full spending, without ${rule}.`,
   /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
@@ -6971,8 +7066,8 @@ export const slots = {
   /** …and the words in the fan's place where the plan has a date only with its style: the range is the plan as entered, which
    *  has none to stop at. `lastYear`: the last year B9 tries. */
   fanNoDateWithoutStyle: (rule: string, lastYear: number): string => `${foundNoDateWithoutStyle(rule, lastYear)}, so it has no range to show. ${rangeNotBuilt(rule)}`,
-  bandCountsWorkingYearsWithLevels: (figureFormatted: string, last: boolean, fullFormatted: string, essentialsFormatted: string, afterFull?: string): string =>
-    `This range uses $${figureFormatted} for each working year, ${last ? 'the last figure you entered' : 'the figure you entered'}. After you both stop working, it uses your full spending, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your Essential lines and medical costs are about $${essentialsFormatted}.`,
+  bandCountsWorkingYearsWithLevels: (figureFormatted: string, last: boolean, fullFormatted: string, essentialsFormatted: string, afterFull?: string, first = false): string =>
+    `This range uses $${figureFormatted} for each ${first ? 'year you both work' : 'working year'}, ${last ? 'the last figure you entered' : 'the figure you entered'}. ${afterWorkStops(first)}, it uses your full spending, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your Essential lines and medical costs are about $${essentialsFormatted}.`,
   bandPricesEssentialsWithLevels: (essentialsFormatted: string, fullFormatted: string): string =>
     `This range uses only your Essential lines and medical costs, about $${essentialsFormatted} a year to start. Your full spending is about $${fullFormatted}.`,
   /** Gap 4's U13 (R12's loan half): after a track note that quotes figures (a working year's, the spending, the budget's
@@ -6988,6 +7083,16 @@ export const slots = {
    *  picture's year-0 row says it for a working year's figure (`workingLedgerLoanOn`), in the same words. */
   spendLoansLeftOut: (names: readonly string[]): string =>
     `Payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
+  /** A purchase the plan never charges, and why (its card and its drawer). */
+  purchaseBeforePlan: (firstYear: number): string => `Your plan starts in ${firstYear}. B9 does not charge a purchase before that.`,
+  purchaseAfterPlan: (lastYear: number): string => `Your plan ends in ${lastYear}. B9 does not charge a purchase after that.`,
+  errPurchaseYearRange: (from: number, to: number | undefined): string => (to === undefined ? `Enter ${from} or a later year.` : `Enter a year from ${from} to ${to}.`),
+  /** Under a purchase with a yearly change of its own: what it costs in the year it is first paid. */
+  purchaseRateReadBack: (pace: 'slower' | 'faster' | 'same', year: number, amountFormatted: string): string =>
+    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} B9 expects prices to rise. In ${year}, it costs about $${amountFormatted} in today’s dollars.`,
+  bandPurchasesOnTop: (names: readonly string[]): string =>
+    `${names.length > 3 ? 'Your purchases come' : `The cost of ${andList(names.map((n) => `“${n}”`))} comes`} on top of these figures.`,
+  cushionPurchase: (year: number, name: string): string => `In ${year}, you pay for “${name}”. These figures leave that out.`,
   /** The OLD-SAVE arm: the balances behind the fan were saved in a named past year. (Tightened
    *  at the measured 1536×791 frame — all three facts kept: the vintage, not-today's-accounts,
    *  and the undetermined residual; the re-confirm CTA rides INLINE after this sentence.) */
@@ -7240,8 +7345,8 @@ export const slots = {
   // where the survivor part follows and sizes that year, the comparison carries the scope on its own head noun (insight
   // 140); the W surfaces' note keeps the unscoped words (no survivor part sits beside it there, and a scope never shows
   // without its figure: the survivor build's R10). Unscoped it over-states the gap in such a year: the cautious side.
-  workingCostStaleLeftOverInflated: (lastFormatted: string, gapFormatted: string, quoteFormatted: string, bothAlive: boolean): string =>
-    `Your $${lastFormatted} figure is $${gapFormatted} below your spending. So every working year${bothAlive ? ' you’re both living' : ''} looks to leave $${gapFormatted} more of your pay than it would at $${quoteFormatted}.`,
+  workingCostStaleLeftOverInflated: (lastFormatted: string, gapFormatted: string, quoteFormatted: string, bothAlive: boolean, first = false): string =>
+    `Your $${lastFormatted} figure is $${gapFormatted} below your spending. So every ${first ? 'year you both work' : `working year${bothAlive ? ' you’re both living' : ''}`} looks to leave $${gapFormatted} more of your pay than it would at $${quoteFormatted}.`,
   // Build 2 (R12): "THIS ANSWER NOW:" for a "saved" answer waiting on W — the household said "All of it" and the
   // picture, read on the stale W, still shows a year-0 left over (the shown state "waiting on W"; under "not asked"
   // none of this rides): nothing left over is credited while W is stale (R7). The figure is the one the household
@@ -7283,10 +7388,10 @@ export const slots = {
   // With a loan on the plan (`loans`): the spending figure never holds one (KTD8), so the sentence adds the payments
   // still running, never "through YEAR" (b9-56, the loan half's review). The rated arm's twin is
   // `workingCostStaleAfterWorkRatedLoans`.
-  workingCostStaleAfterWork: (spendingFormatted: string, fromSpending: boolean, loans = false): string =>
+  workingCostStaleAfterWork: (spendingFormatted: string, fromSpending: boolean, loans = false, first = false): string =>
     fromSpending
-      ? `After you both stop working, it already uses your spending of $${spendingFormatted} a year.${loans ? ' It also counts any loan payments still running.' : ''}`
-      : `After you both stop working, it already uses “Retirement expenses”, about $${spendingFormatted} a year to start.${loans ? ' It also counts any loan payments still running.' : ''}`,
+      ? `${afterWorkStops(first)}, it already uses your spending of $${spendingFormatted} a year.${loans ? ' It also counts any loan payments still running.' : ''}`
+      : `${afterWorkStops(first)}, it already uses “Retirement expenses”, about $${spendingFormatted} a year to start.${loans ? ' It also counts any loan payments still running.' : ''}`,
   // "IF A WORKING YEAR COSTS $X:" — the second label (a condition: the red team's attack on "At today's"), then what
   // updating W to the quote or more does, read off the money picture with W re-confirmed at the quote
   // (`workingYearCheckAtQuote`), never S − (quote − W). The engine credits each both-alive working year at most the
@@ -7298,16 +7403,18 @@ export const slots = {
   // (az): three names for one act). `laterShort` limits the reach to the years that don't come up short ((at),
   // `atMostReach`), and year 0 is named by its calendar year ((aw)).
   workingCostStaleLabelIf: (quoteFormatted: string): string => `If a working year costs $${quoteFormatted}`,
-  workingCostStaleLeftOverIfCapped: (leftOverFormatted: string, year: number, quoteFormatted: string, laterShort: boolean): string =>
-    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most $${leftOverFormatted} a year to your savings.${atMostReach(laterShort)}`,
+  // `oneOffs`: the purchases that year the figure leaves out (`leftOverCapOf`), by name.
+  workingCostStaleLeftOverIfCapped: (leftOverFormatted: string, year: number, quoteFormatted: string, laterShort: boolean, oneOffs: readonly string[] = []): string =>
+    `Your first working year, ${year}, has $${leftOverFormatted} left over.${beforePurchases(oneOffs)} ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most $${leftOverFormatted} a year to your savings.${atMostReach(laterShort)}`,
   workingCostStaleLeftOverIfWhole: (
     leftOverFormatted: string,
     year: number,
     quoteFormatted: string,
     storedFormatted: string,
     laterShort: boolean,
+    oneOffs: readonly string[] = [],
   ): string =>
-    `Your first working year, ${year}, has $${leftOverFormatted} left over. ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most that $${storedFormatted} a year to your savings.${atMostReach(laterShort)}`,
+    `Your first working year, ${year}, has $${leftOverFormatted} left over.${beforePurchases(oneOffs)} ${AT_LEAST_SPENDING} Updating your figure to $${quoteFormatted} or more adds at most that $${storedFormatted} a year to your savings.${atMostReach(laterShort)}`,
   // …and which years those are, where a later run prints short (U11 walk 4, (be): two readers had to infer them,
   // and "2026 through 2028" alone is false where a working year after the run has money left over again). Read off
   // the ledger's rows (`WorkingYearLaterShort.resumesFrom`): the years before the run, and every working year from
@@ -7621,8 +7728,8 @@ export const slots = {
   // every host, and the floor aside ("the least a working year almost always costs") retires. The composer picks by
   // `TypedBelowQuoteCap`.
   /** Year 0 at the spending leaves less over than the stored figure: that is its cap. */
-  workingCostTypedBelowCapLeftOver: (source: TypedBelowQuoteSource, leftOverFormatted: string): string =>
-    `${CLOSE_AT[source]}, your first working year would have $${leftOverFormatted} left over. So ${SAME_ANSWER[source]} would add at most $${leftOverFormatted} in any working year.`,
+  workingCostTypedBelowCapLeftOver: (source: TypedBelowQuoteSource, leftOverFormatted: string, oneOffs: readonly string[] = []): string =>
+    `${CLOSE_AT[source]}, your first working year would have $${leftOverFormatted} left over.${beforePurchases(oneOffs)} So ${SAME_ANSWER[source]} would add at most $${leftOverFormatted} in any working year.`,
   /** Year 0 at the spending comes up short: the answer there is never asked (R5's gate), so it adds nothing. */
   workingCostTypedBelowCapShort: (source: TypedBelowQuoteSource, shortFormatted: string): string =>
     `${CLOSE_AT[source]}, your first working year would come up $${shortFormatted} short. So ${SAME_ANSWER[source]} would add nothing in any working year.`,
@@ -7818,8 +7925,11 @@ export const slots = {
   workingLedgerEventLoanMore: (name: string): string => `You make more payments on “${name}” this year than last year.`,
   workingLedgerEventLoanEnds: (name: string, lastYear: number): string => `“${name}” is paid off. Its last payment is in ${lastYear}.`,
   workingLedgerEventLoanPaidOff: (name: string): string => `You pay off the rest of “${name}” this year, all at once.`,
+  workingLedgerEventPurchase: (name: string): string => `You pay for “${name}”.`,
   /** Gap 4's U12 (KTD8, KTD10): the year-0 loan line's detail — which loans it holds, and that it sits beside the figure
    *  for a working year, never inside it, so a payment already in that figure would count twice. */
+  workingLedgerBeforePurchases: (names: readonly string[]): string => beforePurchases(names).trim(),
+  workingLedgerPurchaseOn: (names: readonly string[]): string => `This is for ${andList(names.map((n) => `“${n}”`))}. Leave it out of “Expenses while you work”, or B9 counts it twice.`,
   workingLedgerLoanOn: (names: readonly string[]): string => `These are your payments on ${andList(names.map((n) => `“${n}”`))}. Leave them out of “Expenses while you work”, or B9 counts them twice.`,
   /** The panel's W row value line (ruling 12: a one-line summary above each face). */
   assumptionWorkingCostConfirmed: (amountFormatted: string): string =>
@@ -9473,6 +9583,9 @@ export const slots = {
     `About $${amount} of the money left over is above the yearly amount you said you save. B9 doesn’t count that part as saved.`,
   workbenchRowNotKeptAboveFirstYear: (amount: string): string =>
     `About $${amount} of the money left over is above your first working year’s amount. B9 counts no more than that amount as saved in a year.`,
+  /** The same where that first year holds a purchase that does not come every year (`TableMeta.oneOffInFirstYear`). */
+  workbenchRowNotKeptAboveFirstYearPurchase: (amount: string): string =>
+    `${slots.workbenchRowNotKeptAboveFirstYear(amount)} That amount is before any purchase that does not come every year.`,
   workbenchRowNotKeptAfterDeath: (amount: string): string =>
     `About $${amount} was left over from pay. After one of you passes, B9 counts none of it as saved.`,
   // A saved answer's year the money runs out: the engine composed a credit and then forfeited it (`taxOverlay.ts`'s
@@ -9521,6 +9634,8 @@ export const slots = {
   cashFlowsYearNote: (year: number, note: string): string => `${year}: ${note}`,
   /** A year note in the paired form that is one side's alone. */
   cashFlowsPairedYearNote: (year: number, name: string, note: string): string => `${year}: ${name}: ${note}`,
+  /** A note true of one side of a pair alone. */
+  cashFlowsSideNote: (side: string, note: string): string => `${side}: ${note}`,
   /** The year note on the first working year whose premiums are paid (U10's second read, D-W8, riding D-H2): a member
    *  working past 65 under a plan at work is charged no Medicare (`taxOverlay.ts`, `medicareChargeForYear`'s gate), so the
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
@@ -11055,8 +11170,8 @@ export const slots = {
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
-  settingsSpendRuleStartRetired: (planNow: string | null, care = false): string =>
-    `Guardrails starts from the share of your savings you draw in your plan’s first year.${
+  settingsSpendRuleStartRetired: (planNow: string | null, care = false, oneOff = false): string =>
+    `Guardrails starts from the share of your savings you draw in your plan’s first year.${oneOff ? ' It leaves out any purchase that does not come every year.' : ''}${
       planNow === null ? '' : care ? ` In the steady market, your plan draws about ${planNow}% this year. In a future where long-term care starts this year, your plan draws more.` : ` This year your plan draws about ${planNow}%.`
     }`,
   /** 1.5, a one-figure plan, keyed by style (U10's second read, A-H3 (2)). Guardrails' words stand. Floor and Ceiling's: a
@@ -11186,7 +11301,7 @@ export const slots = {
    *  counted 0 run-outs before a claim on every styled seed, so its re-pricing was not built, A6). No dollar figure:
    *  the paragraph has none of its own. `rule` is the plan's own style's name. */
   settingsSpendRuleAfterRunOut: (rule: string): string =>
-    `On Probability, the facts about ${rule} also count the years after your money runs out. B9 counts what each year’s income leaves for your spending. Tax, health premiums, medical costs, loan payments and long-term care come out first. It leaves out Medicaid, help with Medicare’s costs, money still in an HSA, and one-time money or deposits dated later. B9 charges someone under 65 with income below the poverty line the full marketplace premium, where Medicaid might pay instead. So those years can look lower than they would be. B9 also keeps the age you start Social Security, though with no money left you might have to start sooner. So the years before you start can look too low, and the years after too high.`,
+    `On Probability, the facts about ${rule} also count the years after your money runs out. B9 counts what each year’s income leaves for your spending. Tax, health premiums, medical costs, loan payments, long-term care and purchases come out first. It leaves out Medicaid, help with Medicare’s costs, money still in an HSA, and one-time money or deposits dated later. B9 charges someone under 65 with income below the poverty line the full marketplace premium, where Medicaid might pay instead. So those years can look lower than they would be. B9 also keeps the age you start Social Security, though with no money left you might have to start sooner. So the years before you start can look too low, and the years after too high.`,
   /** Rows 2 and 3's names: the other rule's row says it is the spending style the plan does not use. */
   settingsSpendRuleGuardrailsName: (other: boolean): string => (other ? 'Guardrails, the other spending style: how B9 works it out' : GUARDRAILS_READS_NAME),
   settingsSpendRuleFloorCeilingName: (other: boolean): string => (other ? 'Floor and Ceiling, the other spending style: how B9 works it out' : 'Floor and Ceiling: how B9 works it out'),
@@ -11263,6 +11378,10 @@ export const slots = {
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
     `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
+  /** After it, where Retirement expenses start at the first stop: the odds for the essentials alone count all of them until
+   *  nobody works, on every page that prints those odds. */
+  staleLaterStopSpending: (who: string, years: number, pay: string | null): string =>
+    `${slots.staleLaterStop(who, years, pay)} Your Retirement expenses start that year. Until the last of you stops, the odds for the essentials alone count all of them too.`,
   staleAgedBalances: (savedCalendarYear: number): string =>
     `These answers use the balances you entered in ${savedCalendarYear}. Your balances today may differ.`,
   /** The same line where only some balances are old, or their years differ: each account by name, with its year. */
@@ -12584,8 +12703,10 @@ export const slots = {
   bpLineSameDollarsOnce: (value: string): string => `${value}, not going up with prices`,
   bpLineRising: (value: string, buildYear: number, percent: string): string => `${value}, at its ${buildYear} price, going up ${percent}% a year`,
   /** A group of the timeline counted from the year work stops (year 0, the first retirement year: the budget's own frame). */
-  bpAfterStop: (years: number): string =>
-    years === 0 ? 'The first retirement year' : `${years === 1 ? 'One year' : `${years} years`} after the first retirement year`,
+  bpAfterStop: (years: number, first = false): string =>
+    years === 0
+      ? first ? 'The year the first of you stops' : 'The first retirement year'
+      : `${years === 1 ? 'One year' : `${years} years`} after ${first ? 'the first of you stops' : 'the first retirement year'}`,
   /** The one who keeps working past the first stop, before the answer gives either year. */
   /** Under the working years' money picture, and on its card, where one of them works on after the first stop. */
   moneyPictureEnds: (name: string): string =>
@@ -12595,8 +12716,9 @@ export const slots = {
   laterStopYearsHelp: (first: string): string => `Count from the year ${first} stops.`,
   // The separate-stops build's U6; the last two sentences are the double count the run carries: the working-year figure holds
   // the premiums paid today, and the marketplace premium is charged on top of it.
-  laterStopCoversNoNote: (first: string): string =>
-    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both. B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.`,
+  // `spendsFirst`: from the first stop on, no year holds the premiums in “Expenses while you work”, so nothing counts twice.
+  laterStopCoversNoNote: (first: string, spendsFirst = false): string =>
+    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both.${spendsFirst ? '' : ' B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.'}`,
   /** The look-back income, by the tax return's own year. */
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
@@ -12896,12 +13018,15 @@ export const slots = {
    *  there is none; `in-w` for PA, whose tax on pay the household puts in W, so the pay check's line leaves it out
    *  (`taxOverlay.ts`'s `stateTaxOnOutsideIncome`); `maybe-in-w` where the tool doesn't price the state (milestone 4's
    *  review, round 3's P3). `years` arrives as `analysisYears` prints it. */
-  cmpTaxWorkingCounted: (years: string, stateOnPay: 'counted' | 'in-w' | 'maybe-in-w'): string =>
+  cmpTaxWorkingCounted: (years: string, stateOnPay: 'counted' | 'in-w' | 'maybe-in-w' | 'in-w-first' | 'maybe-in-w-first'): string =>
     `While you work in both, in ${years}, each line adds up two income taxes. One is the pay check’s income tax. The other is what your savings add. ${
       {
         counted: 'The lines leave out payroll tax.',
         'in-w': 'The lines leave out payroll tax and your state’s tax on pay. Count that state tax in “Expenses while you work”.',
         'maybe-in-w': 'The lines leave out payroll tax and any state tax on pay. If your state taxes pay, count that in “Expenses while you work”.',
+        // A plan whose Retirement expenses start at the first of two stops: true of either side's years.
+        'in-w-first': 'The lines leave out payroll tax. Your state’s tax on pay is in them only after your Retirement expenses start.',
+        'maybe-in-w-first': 'The lines leave out payroll tax and any state tax on pay.',
       }[stateOnPay]
     }`,
   /** Your plan alone: the income tax its savings add in its working years, which its total (the years after work) leaves
@@ -13175,7 +13300,7 @@ export const slots = {
    *  medical, read before the year's loan payments join it and before the tax overlay prices premiums and income tax on
    *  top). `medicalApart`: the lane leaves a medical figure out of them (`RuleLane.medicalApart`), so it is named. "Income
    *  tax", never bare "tax": property tax sits inside the dollars. */
-  rdRuleOnTop: (medicalApart: boolean): string => `Income tax, health premiums${medicalApart ? ', medical costs' : ''}, loan payments and long-term care come on top.`,
+  rdRuleOnTop: (medicalApart: boolean): string => `Income tax, health premiums${medicalApart ? ', medical costs' : ''}, loan payments, long-term care and purchases come on top.`,
   /** Years whose recorded spending stood at the essentials (the flag's own fact, no cause), with the dollars those rows
    *  record (the year's living spending taken, which in such a year is its essentials to the cent; U10's overruled kill):
    *  one figure, or the lowest and the highest where the years differ. Printed whole, as Probability prints them. */

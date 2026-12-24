@@ -363,7 +363,7 @@ describe('mapsView — the parts of a year', () => {
     const ids = m.nodes.map((n) => n.id)
     expect(ids).toContain('payroll')
     expect(ids).toContain('into-savings')
-    for (const n of payCheckNotes(dip.meta.stateTaxReading, 'map')) expect(v.notes).toContain(n)
+    for (const n of payCheckNotes(dip.meta, 'map')) expect(v.notes).toContain(n)
     expect(v.notes[0]).toBe(slots.mapsApproxNote(dip.meta.startCalendarYear))
     expect(v.notes).toContain(copy.mapsEmployerNote)
     // What "Income tax" holds is said only on a map that shows one beside the pay check's taxes.
@@ -450,7 +450,7 @@ describe('mapsView — the parts of a year', () => {
     const v = at(run, run.rows[k]!.t)
     expect(mapOf(v).nodes.some((n) => n.id === 'payroll')).toBe(true)
     expect(mapOf(v).nodes.some((n) => n.id === 'tax-on-pay')).toBe(false)
-    for (const n of payCheckNotes(run.meta.stateTaxReading, 'map')) expect(v.notes).toContain(n)
+    for (const n of payCheckNotes(run.meta, 'map')) expect(v.notes).toContain(n)
     // The Summary: its pay check's notes ride a payroll column alone too (the run's every income tax on pay set to 0, so
     // that column drops out of the whole table).
     const noPayTax = run.rows.map((r) => (r.workingYear === undefined ? r : { ...r, workingYear: { ...r.workingYear, taxOnOutsideIncome: 0 } }))
@@ -459,7 +459,7 @@ describe('mapsView — the parts of a year', () => {
     const shown = new Set(leavesOf(sv.body.columns).map((l) => l.id))
     expect(shown.has('payroll'), '[test setup] the Summary shows payroll').toBe(true)
     expect(shown.has('tax-on-pay'), '[test setup] and no income tax on pay').toBe(false)
-    for (const n of payCheckNotes(run.meta.stateTaxReading)) expect(sv.footnotes).toContain(n)
+    for (const n of payCheckNotes(run.meta)) expect(sv.footnotes).toContain(n)
   })
 
   it('an inheritance’s year (`dateinherit`, gap 5’s U5): it comes in under Other inflows by its own name and goes out under Planned saving, kept in taxable; the year balances, with its note; other years carry neither', () => {

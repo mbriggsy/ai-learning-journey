@@ -434,6 +434,9 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             // plan with no care cost never draws the column). Grown above prices, so never printed as an entered figure. Blank
             // in a run-out year as paid: the row holds what care cost, and Spending what was paid, which can be less.
             { id: 'care', header: copy.cashFlowsColCare, read: (r) => (asPaid(r) ? undefined : r.careCost), drillOnly: true, wrapHeader: true },
+            // The part of Spending that is purchases, on the care's terms (blank in a run-out year as paid). A plan with none
+            // never draws the column. Year 0's is the household's own amount, exact as the Spending that holds it.
+            { id: 'purchases', header: copy.cashFlowsColPurchases, read: (r) => (asPaid(r) ? undefined : r.purchaseCost), entered: enteredYear0, drillOnly: true, wrapHeader: true },
             { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, after: priced((y) => y.premiums.medicare) },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true, wrapHeader: true },
@@ -890,7 +893,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(shown.has('total-in') && shown.has('total-out') && requiredMoved ? [copy.cashFlowsRequiredMovedNote] : []),
     ...(shown.has('into-savings') ? [copy.cashFlowsIntoSavingsNote] : []),
     // Either of the pay check's two taxes brings its notes (a year can owe payroll tax and no income tax on pay).
-    ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta.stateTaxReading) : []),
+    ...(shown.has('tax-on-pay') || shown.has('payroll') ? payCheckNotes(meta) : []),
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
     ...(pretaxMoved ? [copy.cashFlowsPretaxDrawnNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
@@ -898,6 +901,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('care') ? [copy.cashFlowsCareNote] : []),
+    ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
@@ -910,6 +914,15 @@ function shortageNotes(columns: readonly CfNode[], paid: boolean): string[] {
   if (!shown.has('shortage')) return []
   const words = [...(paid ? [copy.cashFlowsSpendingPaidNote] : []), copy.cashFlowsShortageNote, ...(shown.has('not-kept') ? [copy.cashFlowsNotKeptBlankNote] : [])]
   return [words.join(' ')]
+}
+
+/** Under a pair, the pay check's notes of both sides, each once. Where Retirement expenses start at the first stop on one side
+ *  alone, the two hold a state's tax on pay in different years: a note true of one side names it. */
+function pairedPayCheckNotes(a: { readonly name: string; readonly meta: TableMeta }, b: { readonly name: string; readonly meta: TableMeta }, where: 'table' | 'pair'): string[] {
+  const [notesA, notesB] = [payCheckNotes(a.meta, where), payCheckNotes(b.meta, where)]
+  if (a.meta.spendingFrom === b.meta.spendingFrom) return [...new Set([...notesA, ...notesB])]
+  const own = (notes: readonly string[], others: readonly string[], name: string) => notes.filter((n) => !others.includes(n)).map((n) => slots.cashFlowsSideNote(name, n))
+  return [...notesA.filter((n) => notesB.includes(n)), ...own(notesA, notesB, a.name), ...own(notesB, notesA, b.name)]
 }
 
 /** Under a pair with a Spending column: what each run-out year's Spending is. One sentence where both hold what was paid;
@@ -1134,7 +1147,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const payWhere = kept.has('spending') ? 'table' : 'pair'
     const payCheck =
       kept.has('tax-on-pay') || kept.has('payroll')
-        ? [...new Set([...payCheckNotes(planMeta.stateTaxReading, payWhere), ...payCheckNotes(other.meta.stateTaxReading, payWhere)])]
+        ? pairedPayCheckNotes({ name: copy.workbenchRailPlanLabel, meta: planMeta }, { name: whatIfName, meta: other.meta }, payWhere)
         : []
     const paidFirst = [input.plan, other].some((run) => ledgerRunOutYearOf(run.after)?.t === 0)
     const footnotes = [
@@ -1293,6 +1306,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
     // The drill's care column is blank from the run-out on, and care that starts there draws no column at all.
     ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [...rows.filter((r) => r.ranOut), ...laterShown.flatMap((y) => (y.kind === 'retired' ? [y] : []))].some((y) => (y.careCost ?? 0) > 0) ? [copy.cashFlowsCareAfterRunOutNote] : []),
+    // The same for a purchase, whose years are known: said only where one falls in a year from the run-out on.
+    ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [paid, ...laterShown].some((y) => y.kind !== 'working' && meta.purchaseYears?.includes(y.t) === true) ? [copy.cashFlowsPurchasesAfterRunOutNote] : []),
     ...shortageNotes(columns, paid !== undefined),
     ...(tab === 'summary' && fields.some((f) => f.after !== undefined) ? laterYearsNotes(meta, rows, after) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),

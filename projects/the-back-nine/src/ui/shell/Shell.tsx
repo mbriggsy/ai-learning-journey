@@ -80,6 +80,7 @@
  * save path. Its typed name box lives here, so closing the drawer or moving page keeps it, and it holds like an unkept
  * what-if (a leave past the shell asks first). Opening another what-if on the left over an unkept one asks first.
  */
+import { oneOffsInYear } from '@intake/purchases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
@@ -109,6 +110,7 @@ import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, r
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
 import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken } from '@shared/model'
@@ -915,9 +917,11 @@ export default function Shell({
   const startRateNow = useMemo((): number | undefined => {
     if (snapshot.refiguring) return undefined
     if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
+    // A one-off purchase this year is in the share drawn, and the rule starts from the share without it: no figure then.
+    if (oneOffsInYear(draft, draft.startCalendarYear).length > 0) return undefined
     const percent = steadyStats(steady.rows, steady.meta).ratePercent
     return percent === null ? undefined : percent / 100
-  }, [steady, snapshot.refiguring])
+  }, [steady, snapshot.refiguring, draft])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
   const todayEpochDay = useMemo(() => currentEpochDay(), [])
   const snap = useMemo(
@@ -1197,7 +1201,7 @@ export default function Shell({
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
       wallCalendarYear,
-      stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(cfAnswer.draft.longTermCareByPerson)) : null,
+      stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(cfAnswer.draft.longTermCareByPerson), spendsFromFirstStop(cfAnswer.draft)) : null,
       // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
       ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
       // The same line closing the downloaded file, in its file form where it has one (U11 round 1, D6).
@@ -1526,7 +1530,7 @@ export default function Shell({
       compared,
       alternative,
       timeAxis: display.timeAxis,
-      stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(committedAnswer.draft.longTermCareByPerson)) : null,
+      stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(committedAnswer.draft.longTermCareByPerson), spendsFromFirstStop(committedAnswer.draft)) : null,
       roughYears: years,
       readOnly,
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
@@ -1710,7 +1714,7 @@ export default function Shell({
       )}
     </div>
   ) : null
-  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false, planCountsCare(committedAnswer.draft.longTermCareByPerson)) : null
+  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false, planCountsCare(committedAnswer.draft.longTermCareByPerson), spendsFromFirstStop(committedAnswer.draft)) : null
   // ── Tax → Tax Estimate (tax by year): the plan's own rows in the steady market, no run of its own ─────────────────
   const onTaxEstimate = screen === 'tax-estimate'
   const [estimateChart, setEstimateChart] = useState<TaxEstimateChart>('rate')
@@ -1922,7 +1926,7 @@ export default function Shell({
   const healthTray = useMemo(
     () =>
       onHealth && healthPage?.kind === 'charts'
-        ? healthTrayView([...goalsView(draft).cards, ...expensesView(draft).cards], railOffers(draft, undefined).aca, readOnly)
+        ? healthTrayView([...goalsView(draft, readOnly).cards, ...expensesView(draft).cards], railOffers(draft, undefined).aca, readOnly)
         : undefined,
     [onHealth, healthPage?.kind, draft, readOnly],
   )

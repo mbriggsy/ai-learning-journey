@@ -199,6 +199,11 @@ describe('taxEstimateView', () => {
     // The page's state line says the state's tax is counted, so it waits for a year that is true of.
     expect(view(pa.rows.find((r) => r.workingYear !== undefined)!).notes).not.toContain(state)
     expect(view(pa.rows.find((r) => r.workingYear === undefined)!).notes).toContain(state)
+    // Retirement expenses from the first of two stops, here the third year: the run prices that tax itself from then on.
+    const fromThird: Ready = { ...pa, meta: { ...pa.meta, spendingFrom: 2 } }
+    const inYear = (t: number) => viewOf(fromThird, { year: pa.meta.startCalendarYear + t, stateClause: state })
+    expect([1, 2].map((t) => inYear(t).yearNotes.includes(copy.taxYearStateOnPay))).toEqual([true, false])
+    expect([1, 2].map((t) => inYear(t).notes.includes(state))).toEqual([false, true])
     expect(viewOf(working, { stateClause: state }).notes, 'North Carolina’s tax on pay is counted').toContain(state)
     // A working year says it holds the tax on pay too, beside Cash Flows' two columns.
     expect(at(pa.rows.find((r) => r.workingYear !== undefined)!)).toContain(copy.taxYearWorking)

@@ -80,7 +80,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
     if (screen === 'profile-income') return incomeView(draft, readOnly, balancesYear)
     if (screen === 'profile-savings') return savingsView(draft, readOnly)
     if (screen === 'profile-expenses') return expensesView(draft)
-    if (screen === 'profile-goals') return goalsView(draft)
+    if (screen === 'profile-goals') return goalsView(draft, readOnly)
     return null
   }, [screen, draft, readOnly, balancesYear])
   const worth = useMemo(() => (screen === 'profile-net-worth' ? netWorthView(draft, agedBalancesYear, readOnly, undefined, anchor.yearsSincePlanBuilt > 0) : null), [screen, draft, agedBalancesYear, readOnly, anchor])

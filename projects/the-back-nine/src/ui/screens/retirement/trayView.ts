@@ -34,7 +34,7 @@ import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionL
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
-import type { LaterStopV23, LoanRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall } from '@shared/model'
+import type { LaterStopV23, LoanRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall, SpendingStart } from '@shared/model'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
@@ -951,7 +951,7 @@ export function trayView(input: TrayInput): TrayView {
   return {
     left: [
       ...section('goals', copy.traySectionGoals, goals), ...section('income', copy.traySectionIncome, income), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
-      ...section('expenses', copy.traySectionExpenses, expenses, spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []),
+      ...section('expenses', copy.traySectionExpenses, expenses, [...(spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []), ...((draft.purchases?.length ?? 0) > 0 ? [copy.trayPurchasesNote] : [])]),
       ...section('loans', copy.profileNetWorthLoans, loans, pending.some((l) => l.kind === 'loan' || l.kind === 'new-loan') ? [copy.trayLoanOwed] : []),
     ],
     right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime), ...section('stocks', copy.traySectionStocks, stocks, [copy.trayStockNote])],
@@ -1072,6 +1072,9 @@ export interface StopsForm {
   readonly job?: 'same' | 'smaller' | undefined
   readonly pay?: number | undefined
   readonly covers?: boolean | undefined
+  /** When Retirement expenses start: the household's answer, not one person's, so it stays when the later person changes.
+   *  Undefined: not answered, never owed. */
+  readonly spending?: SpendingStart | undefined
 }
 export interface StopsOffer {
   /** The years the first of them may stop in. */
@@ -1092,6 +1095,7 @@ export function stopsFormFrom(first: number, later: LaterStopV23 | undefined): S
     job: later.payReal === undefined ? 'same' : 'smaller',
     pay: later.payReal,
     covers: later.coversBoth,
+    ...(later.spendingStarts !== undefined ? { spending: later.spendingStarts } : {}),
   }
 }
 
@@ -1105,12 +1109,17 @@ export function stopsMove(offer: StopsOffer, form: StopsForm, person: 0 | 1, yea
   const who = stopsLater({ years })
   if (who === undefined || who === form.who) return { ...form, years }
   const plan = stopsFormFrom(offer.planYear, offer.planLater)
-  return plan.who === who ? { ...plan, years } : { years, who }
+  // The household's answer: the form's own, or your plan's where the form came from a “same year” what-if, which holds none.
+  const kept = form.spending ?? offer.planLater?.spendingStarts
+  const spending = kept !== undefined ? { spending: kept } : {}
+  if (plan.who !== who) return { years, who, ...spending }
+  const { spending: _planOwn, ...own } = plan
+  return { ...own, years, ...spending }
 }
 
 /** Your plan's own later stop, or another: how its pay is shown (`payPeriod`) is no difference. */
 const sameLaterStop = (a: LaterStopV23, b: LaterStopV23 | undefined): boolean =>
-  b !== undefined && a.personIndex === b.personIndex && a.years === b.years && a.payReal === b.payReal && a.coversBoth === b.coversBoth
+  b !== undefined && a.personIndex === b.personIndex && a.years === b.years && a.payReal === b.payReal && a.coversBoth === b.coversBoth && a.spendingStarts === b.spendingStarts
 
 /** The two levers a stop year for each of them means: the first stop (none at your plan's year) and who works past it (none
  *  where your plan already says it). Or the words for what is still to answer, and the row they belong under. The job and
@@ -1138,6 +1147,7 @@ export function stopsCommit(
     years,
     ...(form.job === 'smaller' ? { payReal: form.pay!, ...(monthly ? { payPeriod: 'month' as const } : {}) } : {}),
     coversBoth: form.covers,
+    ...(form.spending !== undefined ? { spendingStarts: form.spending } : {}),
   }
   return { kind: 'levers', stop, later: sameLaterStop(laterStop, offer.planLater) ? null : { kind: 'later-stop', choice: { kind: 'later', laterStop } } }
 }

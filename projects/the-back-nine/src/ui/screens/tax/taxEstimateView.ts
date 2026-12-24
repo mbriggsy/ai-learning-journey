@@ -216,11 +216,16 @@ export function chosenYear(plan: Extract<RunRows, { kind: 'ready' }>, asked: num
   }
 }
 
+/** Whether a year's taxes leave out Pennsylvania's tax on pay: a working year whose cost is the household's own figure. From
+ *  `spendingFrom` (`TableMeta.spendingFrom`) a year with pay charges Retirement expenses, and the run prices that tax. */
+const leavesOutStateOnPay = (row: SplitRow, stateReading: string, spendingFrom: number | undefined): boolean =>
+  row.workingYear !== undefined && stateReading === 'class-based' && (spendingFrom === undefined || row.t < spendingFrom)
+
 /** What one year's taxes leave out, said in a year it touches: Pennsylvania's tax on pay (it sits in the household's own
  *  working-year cost), and the 10% tax on an early withdrawal. Both tabs print it. */
-export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
+export function yearTaxNotes(row: SplitRow, stateReading: string, spendingFrom: number | undefined): string[] {
   return [
-    ...(row.workingYear !== undefined && stateReading === 'class-based' ? [copy.taxYearStateOnPay] : []),
+    ...(leavesOutStateOnPay(row, stateReading, spendingFrom) ? [copy.taxYearStateOnPay] : []),
     ...(row.ranOut ? [`${copy.taxYearRanOutPart}${stillHeld(row)}`] : []),
     ...(row.earlyPretaxDraw ? [copy.taxYearEarlyDraw] : []),
   ]
@@ -228,8 +233,8 @@ export function yearTaxNotes(row: SplitRow, stateReading: string): string[] {
 
 /** The page's state line. In a working year of a state whose tax on pay B9 leaves out, it is held back: it says the state's
  *  tax is all counted, and {@link yearTaxNotes} says what isn't. */
-export const stateClauseIn = (row: SplitRow, stateReading: string, clause: string | null): string[] =>
-  clause === null || (row.workingYear !== undefined && stateReading === 'class-based') ? [] : [clause]
+export const stateClauseIn = (row: SplitRow, stateReading: string, clause: string | null, spendingFrom: number | undefined): string[] =>
+  clause === null || leavesOutStateOnPay(row, stateReading, spendingFrom) ? [] : [clause]
 
 /** Whether some working year takes a pre-tax deposit off its pay. */
 export const makesPretaxDeposits = (rows: readonly SplitRow[]): boolean =>
@@ -321,13 +326,13 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading)],
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),
       ...depositNotes(rows, input.ownHsaDeposits),
       copy.taxEstimateBandsNote,
-      ...stateClauseIn(row, meta.stateTaxReading, input.stateClause),
+      ...stateClauseIn(row, meta.stateTaxReading, input.stateClause, meta.spendingFrom),
       ...(parts.some((p) => p.id === 'unknown') ? [copy.taxYearUnknownKind] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),
       ...(rows.length < plan.rows.length ? [copy.taxYearSomeNoSplit] : []),

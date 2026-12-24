@@ -165,6 +165,9 @@ export interface RuleState {
   centreScale: number
   /** Guardrails' `s`, RightCapital's level line: the own start-year rate or the typed one, set again at a death. */
   startingRate: number
+  /** The share the rule started (or restarted) from and its year, where one-off purchases keep it from being that year's
+   *  watched rate. An observation, for the ledger; absent otherwise. */
+  startingShare?: { readonly year: number; readonly share: number }
   /** Floor and Ceiling: where the current year's `m` stood against its bounds (−1 lower, 1 upper, 0 between). */
   bound: -1 | 0 | 1
   /** The last no-rails year's cause, for the caller that counts them. */
@@ -405,6 +408,25 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
   Number.isFinite(terms.netUnclamped) && Number.isFinite(terms.living) && Number.isFinite(terms.cuttable)
 
 /**
+ * The year's watched share without its one-off purchases: what Guardrails sets a starting share from. A car bought in the
+ * first year nobody works is not the share the household draws from then on. `rate` itself, bit for bit, in a year with none.
+ *
+ * What the savings would have paid without the car is not known exactly: its withdrawal carried tax of its own. Two readings
+ * bracket it, and each use takes the careful one. The LOW one takes the car's share of the whole need off the dollars, tax
+ * and premiums included; the level line a raise must pass under reads it, so a raise is never easier. The HIGH one takes the
+ * car's own dollars off and leaves its tax in; a typed share is set against it, so a cut never comes later.
+ */
+function shareBeforeOneOffs(y: RuleSettleYear, rate: number, side: 'low' | 'high'): number {
+  const { oneOffs, netUnclamped } = y.terms
+  if (oneOffs === undefined) return rate
+  const high = Math.max(0, y.ruleDollars - oneOffs)
+  if (side === 'high') return watchedRate(high, y.opening)
+  // Income covers the year, car included: nothing was drawn for it.
+  if (!(netUnclamped > 0)) return rate
+  return watchedRate(Math.min(high, y.ruleDollars * (Math.max(0, netUnclamped - oneOffs) / netUnclamped)), y.opening)
+}
+
+/**
  * CALL 2, after year `t` has run: what the year does to next year. Returns the year's {@link RULE_EVENT} flags (0
  * before the start year, and in a year that opened with no savings, which settles nothing: R5o).
  *
@@ -483,20 +505,24 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
     if (!state.anchored) {
       state.anchored = true
       if (rule.startingRate === 'calculated') {
-        state.startingRate = rate
+        state.startingRate = shareBeforeOneOffs(y, rate, 'low')
+        if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: state.startingRate }
         state.centreScale = 1
       } else {
         // The typed rate over the future's own start-year rate. Where that own rate is 0 the scale stays 1, and the
         // typed rate is the level line only.
         state.startingRate = rule.startingRate
-        state.centreScale = rate > 0 ? rule.startingRate / rate : 1
+        const own = shareBeforeOneOffs(y, rate, 'high')
+        if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: own }
+        state.centreScale = own > 0 ? rule.startingRate / own : 1
       }
       due = guardrailsDue(state, rule, facts, y, rate)
     } else if (y.t === facts.firstDeathYear) {
       // The restart (R5f). `m` carries; the scale takes it, so the survivor's next test reads their savings against
       // the steady path from here, whatever was cut or raised before.
       state.steadySavings = y.opening
-      state.startingRate = rate
+      state.startingRate = shareBeforeOneOffs(y, rate, 'low')
+      if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: state.startingRate }
       state.centreScale = state.m
       events |= RULE_EVENT.reset
       // A restart in the very year the plan as entered runs out (U10 fix round 2, section E): that year has no rails
@@ -1327,6 +1353,7 @@ export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): 
     rule.style === 'floor-and-ceiling' && t >= facts.startYear && facts.ranOutAsEnteredYear !== undefined && t >= facts.ranOutAsEnteredYear
   return {
     watchedRate: watchedRate(ruleDollars, opening),
+    ...(rule.style === 'guardrails' && state.startingShare?.year === t ? { startingShare: state.startingShare.share } : {}),
     ...(living ? { livingTaken: taken, livingEntered: entered } : {}),
     ...(rule.style === 'guardrails' && state.testYear === t
       ? {

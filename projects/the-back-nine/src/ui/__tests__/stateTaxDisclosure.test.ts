@@ -22,12 +22,12 @@ import { lintCopy } from '../copyGuard'
 
 describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps in place)', () => {
   it('UNPRICED (undefined) is the shipped monolith, VERBATIM — a non-priced/elsewhere/unbuilt/degenerate household reads today’s words', () => {
-    expect(composeVerdictMedicareResidual(undefined, false)).toBe(copy.verdictMedicareResidual)
+    expect(composeVerdictMedicareResidual(undefined, false, false)).toBe(copy.verdictMedicareResidual)
   })
 
   it('a plan that counts no long-term care cost says so last, once, priced or not', () => {
     for (const s of [undefined, 'NC', 'PA', 'FL'] as const) {
-      expect(composeVerdictMedicareResidual(s, true)).toBe(`${composeVerdictMedicareResidual(s, false)} B9 counts no long-term care cost.`)
+      expect(composeVerdictMedicareResidual(s, true, false)).toBe(`${composeVerdictMedicareResidual(s, false, false)} B9 counts no long-term care cost.`)
     }
   })
 
@@ -41,17 +41,17 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
   })
 
   it('each PRICED state NAMES the state, affirms it is COUNTED on top of the spending, and drops the unpriced "doesn’t work out your state’s income tax" clause', () => {
-    const nc = composeVerdictMedicareResidual('NC', false)
+    const nc = composeVerdictMedicareResidual('NC', false, false)
     expect(nc).toContain('North Carolina')
     expect(nc).toContain('income tax on top of your spending')
     expect(nc, 'the unpriced "doesn’t work out your state’s income tax" clause dies for a priced household').not.toContain('doesn’t work out your state’s income tax')
 
-    const pa = composeVerdictMedicareResidual('PA', false)
+    const pa = composeVerdictMedicareResidual('PA', false, false)
     expect(pa).toContain('Pennsylvania')
     expect(pa, 'PA is honest about its near-zero reality').toContain('most retirement income is untaxed there')
     expect(pa).not.toContain('doesn’t work out your state’s income tax')
 
-    const fl = composeVerdictMedicareResidual('FL', false)
+    const fl = composeVerdictMedicareResidual('FL', false, false)
     expect(fl, 'FL names the genuinely-zero fact').toContain('Florida has no state income tax')
     expect(fl).not.toContain('doesn’t work out your state’s income tax')
   })
@@ -70,12 +70,12 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
     // The residual's lead ("Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('B9 doesn’t add a Part A premium, which few people pay. If you pay one, it belongs in “Retirement expenses”.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.
-    expect(composeVerdictMedicareResidual('PA', false)).toContain('B9 leaves out the tax on pay. B9 raises the premiums beyond Part B each year, faster than other prices.')
+    expect(composeVerdictMedicareResidual('PA', false, false)).toContain('B9 leaves out the tax on pay. B9 raises the premiums beyond Part B each year, faster than other prices.')
   })
 
   it('the affirmation NEVER renders alone — every priced variant ships WITH the narrowed residual (the still-flat clause)', () => {
     for (const s of ['NC', 'PA', 'FL'] as const) {
-      const out = composeVerdictMedicareResidual(s, false)
+      const out = composeVerdictMedicareResidual(s, false, false)
       expect(out, `${s} ships the residual sibling`).toContain(copy.verdictResidualTail.trim())
       expect(out, `${s} ships the lead`).toContain(copy.verdictResidualLead)
     }
@@ -83,7 +83,7 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
 
   it('NEVER an optimization claim (§V/S2.8): no priced variant claims the recommendation was state-optimized, and none quotes a rate (hawk veto)', () => {
     for (const s of [undefined, 'NC', 'PA', 'FL'] as const) {
-      const out = composeVerdictMedicareResidual(s, false)
+      const out = composeVerdictMedicareResidual(s, false, false)
       expect(out.toLowerCase(), `${s}: no optimization language`).not.toMatch(/optimi|optimal|state-optimi/)
       // The verdict surface is free-numeral gated; the composed residual quotes the STATE, never a
       // rate — a stray digit would be a rate/dollar leak (the hawk veto's exact target).
@@ -278,18 +278,28 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
 // verdict, priced or unpriced. The composer decouples the clause: exactly ONE state clause on
 // every verdict — inside the residual where the residual renders, standalone where it does not.
 // ===========================================================================
+describe('Retirement expenses from the first of two stops (spending by year)', () => {
+  it('Pennsylvania’s clause says when its tax on pay is counted, in both homes; the other states’ words stand', () => {
+    for (const words of [composeVerdictMedicareResidual('PA', false, true), composeVerdictStateNote('PA', false, false, true)!]) {
+      expect(words).toContain('B9 adds your Pennsylvania income tax on top of your spending. It adds the tax on pay only once the first of you stops. ')
+      expect(words).not.toContain('leaves out the tax on pay')
+    }
+    for (const s of ['NC', 'FL', undefined] as const) expect(composeVerdictStateNote(s, false, false, true)).toBe(composeVerdictStateNote(s, false, false, false))
+  })
+})
+
 describe('Card 4 — composeVerdictStateNote (the standalone state clause for the no-residual household)', () => {
   it('WITHHELD (null) when the residual renders — the all-65+ household reads its clause INSIDE the residual, never twice', () => {
-    expect(composeVerdictStateNote(undefined, true, false)).toBeNull()
-    expect(composeVerdictStateNote('NC', true, false)).toBeNull()
-    expect(composeVerdictStateNote('PA', true, false)).toBeNull()
-    expect(composeVerdictStateNote('FL', true, false)).toBeNull()
+    expect(composeVerdictStateNote(undefined, true, false, false)).toBeNull()
+    expect(composeVerdictStateNote('NC', true, false, false)).toBeNull()
+    expect(composeVerdictStateNote('PA', true, false, false)).toBeNull()
+    expect(composeVerdictStateNote('FL', true, false, false)).toBeNull()
   })
 
   it('UNPRICED + no residual: the monolith’s own two state sentences, VERBATIM (drift-pin: the standalone words are a substring of the shipped residual)', () => {
-    const note = composeVerdictStateNote(undefined, false, true)
+    const note = composeVerdictStateNote(undefined, false, true, false)
     expect(note).toBe(copy.verdictStateUnpricedNote)
-    expect(composeVerdictStateNote(undefined, false, false), 'no care cost: said last').toBe(`${copy.verdictStateUnpricedNote} B9 counts no long-term care cost.`)
+    expect(composeVerdictStateNote(undefined, false, false, false), 'no care cost: said last').toBe(`${copy.verdictStateUnpricedNote} B9 counts no long-term care cost.`)
     expect(
       copy.verdictMedicareResidual,
       'the standalone words are lifted from the residual, never re-typed',
@@ -299,24 +309,24 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
   })
 
   it('PRICED + no residual: NAMES the state with the SAME affirmation the residual uses, and ships WITH the door-pointing residual — never affirm-alone', () => {
-    const nc = composeVerdictStateNote('NC', false, false)!
+    const nc = composeVerdictStateNote('NC', false, false, false)!
     expect(nc).toContain(copy.verdictResidualStateNC)
     expect(nc.endsWith(copy.careVerdictDoorTailBlank), 'the affirmation never renders alone').toBe(true)
     expect(nc).not.toContain('doesn’t work out your state’s income tax')
-    const pa = composeVerdictStateNote('PA', false, false)!
+    const pa = composeVerdictStateNote('PA', false, false, false)!
     expect(pa).toContain(copy.verdictResidualStatePA)
     expect(pa.endsWith(copy.careVerdictDoorTailBlank)).toBe(true)
-    const fl = composeVerdictStateNote('FL', false, false)!
+    const fl = composeVerdictStateNote('FL', false, false, false)!
     expect(fl).toContain(copy.verdictResidualStateFL)
     expect(fl.endsWith(copy.careVerdictDoorTailBlank)).toBe(true)
     // The tail says no care cost is counted only where none is: a plan that counts one reads the plain tail.
-    expect(composeVerdictStateNote('FL', false, true)).toBe(`${copy.verdictResidualStateFL}${copy.verdictStatePricedDoorTail}`)
+    expect(composeVerdictStateNote('FL', false, true, false)).toBe(`${copy.verdictResidualStateFL}${copy.verdictStatePricedDoorTail}`)
   })
 
   it('every composition is a SINGLE state clause (the matrix law: one, never zero, never two), holds the verdict voice, and quotes no rate', () => {
     const STATE_CLAUSE = /doesn’t work out your state’s income tax|income tax on top of your spending|no state income tax/g
     for (const pricedState of [undefined, 'NC', 'PA', 'FL'] as const) for (const care of [false, true]) {
-      const note = composeVerdictStateNote(pricedState, false, care)!
+      const note = composeVerdictStateNote(pricedState, false, care, false)!
       expect(note.match(STATE_CLAUSE)?.length, `${String(pricedState)}: one clause`).toBe(1)
       expect(
         lintCopy(note, ['false-certainty', 'advice-verb', 'superlative', 'free-numeral']),

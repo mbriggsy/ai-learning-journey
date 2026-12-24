@@ -445,6 +445,28 @@ describe('no dollar of the year is in the test (R5p, R5r; the fourth rails’ co
     expect(year(t, GUARDRAILS, FACTS, { t: 1, opening: 1_300_000, ruleDollars: 50_000, enteredDollars: 50_000, enteredCredits: 50_000 }).events).toBe(RULE_EVENT.raise)
   })
 
+  // The spending-by-year build, with no tax in the year's dollars, so both readings meet: a $60,000 car in the first year nobody works. The year draws 80,000 + 60,000 of 2,000,000,
+  // but the share the household starts from is 80,000 ÷ 2,000,000 = 4%.
+  it('a purchase in the start year is not in the starting share: 4% with the car as without it, and a typed 4% still brings no cut', () => {
+    const car = { t: 0, opening: 2_000_000, ruleDollars: 140_000, enteredDollars: 140_000, enteredCredits: 140_000, terms: { ...T80, netUnclamped: 140_000, oneOffs: 60_000 } }
+    const s = newRuleState()
+    year(s, GUARDRAILS, FACTS, car)
+    expect(s.startingRate).toBe(0.04)
+    const typed = newRuleState()
+    expect(year(typed, { ...GUARDRAILS, startingRate: 0.04 }, FACTS, car).events).toBe(0)
+    expect(typed.centreScale).toBe(1)
+    // With tax on the withdrawals (168,000 drawn for a need of 140,000): the raise line reads the low side,
+    // 168,000 × 80 ÷ 140 = 96,000 ÷ 2,000,000 = 4.8%; a typed share is set against the high side, 108,000 ÷ 2,000,000 = 5.4%.
+    const taxed = { ...car, ruleDollars: 168_000, enteredDollars: 168_000, enteredCredits: 168_000 }
+    const low = newRuleState()
+    year(low, GUARDRAILS, FACTS, taxed)
+    expect(low.startingRate).toBeCloseTo(0.048, 12)
+    expect(low.startingShare).toEqual({ year: 0, share: low.startingRate })
+    const high = newRuleState()
+    year(high, { ...GUARDRAILS, startingRate: 0.054 }, FACTS, taxed)
+    expect(high.centreScale).toBeCloseTo(1, 12)
+  })
+
   it('a typed rate sets the scale to typed over own, so the start year can sit off its line', () => {
     // Own start-year rate 4%; typed 6% → the scale is 1.5 and the start year reads x = 1 ÷ 1.5 = 0.667, under 0.8; the
     // level line is 0.8 × 6% = 4.8%, and 4% is under it: a raise.

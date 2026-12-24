@@ -222,6 +222,9 @@ export interface ScenarioDraft
       // Each person's long-term care cost (schema version 25; ABSENT = no care cost is counted). A USER FACT carried via
       // `...draft` at Save.
       | 'longTermCareByPerson'
+      // The purchases, each in its own calendar year (schema version 30; ABSENT = none). A USER FACT carried via `...draft`
+      // at Save.
+      | 'purchases'
       | 'retirementAccountsHeld'
       // A mix that moves to a new one by a year (schema version 26; the shifting mix build; ABSENT = today's mix for life).
       // A USER FACT carried via `...draft` at Save, never seeded and never re-stamped.

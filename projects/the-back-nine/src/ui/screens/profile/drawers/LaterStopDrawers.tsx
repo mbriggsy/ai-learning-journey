@@ -6,7 +6,8 @@
 import { useId, useState } from 'react'
 import { KIND_TO_BUCKET } from '@intake/intakeMap'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
-import { retirementOpensIn } from '@intake/laterStop'
+import { firstStopSpendingWords, retirementOpensIn } from '@intake/laterStop'
+import type { SpendingStart } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -32,6 +33,11 @@ const COVER_ITEMS = [
   { value: 'yes', label: copy.laterStopCoversYes },
   { value: 'no', label: copy.laterStopCoversNo },
 ] as const satisfies readonly { value: 'yes' | 'no'; label: string }[]
+
+const SPEND_ITEMS = [
+  { value: 'first-stop', label: copy.laterStopSpendFirst },
+  { value: 'second-stop', label: copy.laterStopSpendSecond },
+] as const satisfies readonly { value: SpendingStart; label: string }[]
 
 const HOLD_ITEMS = [
   { value: 'held', label: copy.retirementHoldYes },
@@ -142,7 +148,19 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
               {...(check.fields.covers !== undefined ? { error: check.fields.covers } : {})}
               onValueChange={(v) => set('covers', { covers: v === 'yes' })}
             />
-            {form.covers === false ? <p className="text-label text-stone-600">{slots.laterStopCoversNoNote(first)}</p> : null}
+            {form.covers === false ? <p className="text-label text-stone-600">{slots.laterStopCoversNoNote(first, form.spending === 'first-stop')}</p> : null}
+            <ChoiceGroup<SpendingStart>
+              legend={copy.laterStopSpendLegend}
+              name="later-stop-spending"
+              vertical
+              items={SPEND_ITEMS}
+              value={form.spending ?? null}
+              disabled={readOnly}
+              onValueChange={(v) => set('spending', { spending: v })}
+            />
+            {form.spending === 'second-stop' ? null : (
+              <p className="text-label text-stone-600">{form.spending === undefined ? copy.laterStopSpendBlank : firstStopSpendingWords(draft, form.covers)}</p>
+            )}
           </>
         )}
       </Fact>

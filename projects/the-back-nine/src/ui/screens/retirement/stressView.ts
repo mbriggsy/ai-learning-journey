@@ -524,7 +524,7 @@ function taxLimitWords(facts: StressPlanFacts): readonly string[] {
     case 'state-unpriced':
       return [copy.stressTaxesStateUnpriced]
     case 'pennsylvania-pay':
-      return [copy.stressTaxesPennsylvaniaPay]
+      return [facts.spendsFromFirst === true ? copy.stressTaxesPennsylvaniaPayFirst : copy.stressTaxesPennsylvaniaPay]
     case null:
       return []
   }

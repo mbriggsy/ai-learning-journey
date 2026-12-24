@@ -4,7 +4,7 @@
  * one is always whole.
  */
 import { LATER_STOP_YEARS_MAX, LATER_STOP_YEARS_MIN, laterStopYearsInRange } from '@shared/incomeBounds'
-import type { LaterStopV23, SpendEntryPeriod } from '@shared/model'
+import type { LaterStopV23, SpendEntryPeriod, SpendingStart } from '@shared/model'
 import { withoutLaterStop } from '@intake/laterStop'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -22,20 +22,22 @@ export interface LaterStopForm {
   readonly pay: number | undefined
   readonly payPeriod: SpendEntryPeriod
   readonly covers: boolean | undefined
+  /** When their Retirement expenses start, or not answered yet: never owed, and then it runs as the second stop. */
+  readonly spending: SpendingStart | undefined
 }
 export type LaterStopField = keyof LaterStopForm
 
 export function laterStopFormFrom(d: ScenarioDraft): LaterStopForm {
   const s = d.laterStop
-  if (s === undefined) return { who: d.stopTogether === true ? 'nobody' : undefined, years: undefined, job: undefined, pay: undefined, payPeriod: 'year', covers: undefined }
-  return { who: s.personIndex, years: s.years, job: s.payReal === undefined ? 'same' : 'smaller', pay: s.payReal, payPeriod: s.payPeriod ?? 'year', covers: s.coversBoth }
+  if (s === undefined) return { who: d.stopTogether === true ? 'nobody' : undefined, years: undefined, job: undefined, pay: undefined, payPeriod: 'year', covers: undefined, spending: undefined }
+  return { who: s.personIndex, years: s.years, job: s.payReal === undefined ? 'same' : 'smaller', pay: s.payReal, payPeriod: s.payPeriod ?? 'year', covers: s.coversBoth, spending: s.spendingStarts }
 }
 
 export function buildLaterStop(d: ScenarioDraft, seed: LaterStopForm, form: LaterStopForm): Built<LaterStopField> {
   if ((Object.keys(form) as LaterStopField[]).every((k) => form[k] === seed[k])) return { ok: true, draft: d }
   if (form.who === undefined) return { ok: true, draft: d }
   if (form.who === 'nobody') return { ok: true, draft: { ...withoutLaterStop(d), stopTogether: true } }
-  const { who, years, job, pay, payPeriod, covers } = form
+  const { who, years, job, pay, payPeriod, covers, spending } = form
   const fields: { -readonly [K in LaterStopField]?: string } = {}
   if (years === undefined || !laterStopYearsInRange(years)) fields.years = slots.laterStopYearsRange(LATER_STOP_YEARS_MIN.value, LATER_STOP_YEARS_MAX.value)
   if (job === undefined) fields.job = copy.laterStopJobNeeded
@@ -43,7 +45,7 @@ export function buildLaterStop(d: ScenarioDraft, seed: LaterStopForm, form: Late
   if (covers === undefined) fields.covers = copy.laterStopCoversNeeded
   if (years === undefined || covers === undefined || Object.keys(fields).length > 0) return { ok: false, fields }
   const smaller = job === 'smaller' && pay !== undefined ? { payReal: pay, ...(payPeriod === 'month' ? { payPeriod: 'month' as const } : {}) } : {}
-  const laterStop: LaterStopV23 = { personIndex: who, years, ...smaller, coversBoth: covers }
+  const laterStop: LaterStopV23 = { personIndex: who, years, ...smaller, coversBoth: covers, ...(spending !== undefined ? { spendingStarts: spending } : {}) }
   return { ok: true, draft: { ...withoutLaterStop(d), laterStop } }
 }
 

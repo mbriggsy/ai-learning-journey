@@ -36,6 +36,7 @@ import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareEx
 import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
   expandRothConversion,
+  leftOverCapOf,
   type AccountKind,
   type DateSearchOutcome,
   type EnteredAccount,
@@ -70,6 +71,7 @@ import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { longTermCareParams } from './longTermCare'
+import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { marketplaceFigures } from './marketplaceFigures'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
@@ -1077,6 +1079,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
+    // The purchases (the spending-by-year build), PRESENCE-KEYED: no key unless one is charged inside the run.
+    ...purchasesParams(d.purchases, d.startCalendarYear, horizonYears, priceShift),
     // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
     // that cannot build, so every such run is the earlier run bit for bit). Every downstream builder spreads these params
     // (date candidates included, KTD10); the strips that drop it live in `planAsEntered` (`@shared/model`). A style that
@@ -1364,15 +1368,19 @@ export function survivorMedicalLeanForRun(d: ScenarioDraft): boolean {
 
 /** "Does THIS run carry spending the household fixed in its own dollars?" — the built params' compiled budget holds a
  *  rated track (gap 4's U4: a line that stays the same dollar amount or goes up by its own percent), or the run carries
- *  loans (gap 4's U6: `loanPaymentsReal`). Each is divided by the price path's growth (`priceFrame.ts`'s `cpiGrowth`,
+ *  loans (gap 4's U6: `loanPaymentsReal`), or it charges a purchase with a yearly change of its own. Each is divided by the price path's growth (`priceFrame.ts`'s `cpiGrowth`,
  *  which reads `medicareCostTrend`), so a new edition of that table re-prices it even where no Medicare is priced (the
  *  register's gap 4 leftover (c)). Route-unioned like its siblings: the compiled budget and the loans' series are
- *  Y-invariant and ride every swept candidate. It reads rated lines and loans only, so FALSE is not a proof that nothing
+ *  Y-invariant and ride every swept candidate. It reads rated lines, loans and purchases only, so FALSE is not a proof that nothing
  *  outside Medicare reads the path: a Guardrails skip reads it every year (`simulate`'s skip frame, `framePriceStep`)
  *  and is not counted here. */
 export function priceFramedSpendingForRun(d: ScenarioDraft): boolean {
   const params = builtRunParams(d)
-  return (params?.budget?.rated?.length ?? 0) > 0 || params?.loanPaymentsReal !== undefined
+  if (params === null) return false
+  if ((params.budget?.rated?.length ?? 0) > 0 || params.loanPaymentsReal !== undefined) return true
+  // The built series can't say which purchase it came from, so the list is read: one that rises with prices is in today's
+  // dollars and never touches the price path.
+  return purchasesAhead(d, d.startCalendarYear + params.maxHorizonYears - 1).some((p) => p.growthRate !== undefined)
 }
 
 /** "Can the 2026-10-20 working-year tax floor move THIS run?" — the engine-pricing ledger's ROW-LEVEL
@@ -1740,13 +1748,13 @@ export function workingYearLeftOverShownState(d: ScenarioDraft): LeftOverShownSt
   })
 }
 
-/** The money picture's printed year-0 bottom line for THIS draft (signed whole dollars: a left over is
- *  ≥ 0, a short year < 0), or `null` when there is no picture (`workingYearLedgerForRun` reads
+/** The money picture's printed year-0 bottom line for THIS draft, before that year's purchases (`leftOverCapOf`; signed
+ *  whole dollars: a left over is ≥ 0, a short year < 0), or `null` when there is no picture (`workingYearLedgerForRun` reads
  *  `'unknown'`: W absent or $0, a refused or unbuildable run). The figure the question shows and a
  *  "saved" reply stores (KTD8: the producer's printed figure, never the probe hook, never the raw cash). */
 export function workingYearLeftOverLive(d: ScenarioDraft): number | null {
   const ledger = workingYearLedgerForRun(d)
-  return ledger === 'unknown' ? null : ledger.year0.bottomLine
+  return ledger === 'unknown' ? null : leftOverCapOf(ledger.year0)
 }
 
 /** The money picture's printed year-0 "What you put into savings" row for THIS draft (whole dollars, the
@@ -1809,6 +1817,10 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
     ...(d.workingYearCost !== undefined && carriesWorkingYearCost(d)
       ? {
           workingYearCostReal: workingYearCostFigure(d.workingYearCost),
+          // Only for a plan whose retirement spending starts at the first stop: any other builds the input it built before.
+          ...(laterStop?.spendingStarts === 'first-stop' && d.workingYearCost.kind === 'entered' && (d.workingYearCost.premiumsReal ?? 0) > 0
+            ? { workingYearPremiumsReal: d.workingYearCost.premiumsReal }
+            : {}),
           employerHsaByPerson: d.people.map(
             (_, i) => contributionChannelsFor(d, i, params.maxHorizonYears, priceShift).employerHsa,
           ),
@@ -1902,6 +1914,15 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     }
     if (schedule.payoffLump !== undefined) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
     else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })
+  }
+  // Each purchase, in each calendar year it is paid; one paid every year in its first year of the plan alone (the years
+  // after it are no change). Named by its index in `d.purchases`, on the loans' terms.
+  for (const [index, p] of (d.purchases ?? []).entries()) {
+    const years = purchaseYears(p, d.startCalendarYear, d.startCalendarYear + horizonYears - 1)
+    const everyYear = comesEveryYear(p)
+    for (const y of everyYear ? years.slice(0, 1) : years) {
+      events.push({ yearsIn: y - d.startCalendarYear, code: 'purchase', purchase: index, ...(everyYear ? { everyYear: true as const } : {}) })
+    }
   }
   return events
 }

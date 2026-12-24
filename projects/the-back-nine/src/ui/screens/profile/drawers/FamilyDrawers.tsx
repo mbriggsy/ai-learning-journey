@@ -6,6 +6,7 @@
  */
 import { useState } from 'react'
 import { isPricedState } from '@engine/constants/stateTax'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { NAME_CEILING } from '@shared/nameBounds'
 import type { RetirementState, Sex, WorkStatus } from '@shared/model'
@@ -170,7 +171,7 @@ export function StateDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed
       </Fact>
       {payTaxException ? (
         <p role="status" className="text-body text-stone-900" data-state-pay-tax="">
-          {copy.statePayTaxException}
+          {spendsFromFirstStop(draft) ? copy.statePayTaxExceptionFirst : copy.statePayTaxException}
         </p>
       ) : null}
       <p className="text-label text-stone-600">{copy.stateResidenceHelp}</p>

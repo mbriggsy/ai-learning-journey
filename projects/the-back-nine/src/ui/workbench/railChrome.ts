@@ -43,7 +43,7 @@ import { isWorkingYearCostStale, workingYearCostFigure } from '@intake/workingYe
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
-import { laterStopFor } from '@intake/laterStop'
+import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import type { LoanChangeProblem } from '@intake/loanSchedule'
@@ -63,8 +63,7 @@ import type {
   WhatIfBudgetLineV6,
   WhatIfLeverKind,
   WhatIfLeverV6,
-  WhatIfStockFall,
-} from '@shared/model'
+  WhatIfStockFall, LaterStopV23 } from '@shared/model'
 import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan } from '@shared/model'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
@@ -458,12 +457,21 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const laterStop = bundle.find((l) => l.kind === 'later-stop')
   return {
     kind: 'open',
-    ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : copy.trayStopsApplyNote } : {}),
+    ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
+}
+
+/** What Apply puts in for a what-if's later stop: how much longer, when Retirement expenses start, or both. */
+function laterStopApplyWords(draft: ScenarioDraft, tried: LaterStopV23): string {
+  const own = laterStopFor(draft) === undefined ? undefined : draft.laterStop
+  const startMoved = tried.spendingStarts !== undefined && tried.spendingStarts !== own?.spendingStarts
+  const rest = own === undefined || own.personIndex !== tried.personIndex || own.years !== tried.years || own.payReal !== tried.payReal || own.coversBoth !== tried.coversBoth
+  if (!startMoved) return copy.trayStopsApplyNote
+  return rest ? `${copy.trayStopsApplyNote} ${copy.trayStopsApplySpendingToo}` : copy.trayStopsApplySpending
 }
 
 /** The one-time items a bundle moves, each with its new year, in the plan's list order (`leftOutNames`' rule). A move to
@@ -650,8 +658,9 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'spending-style': () => [],
   // None of its own: the fall comes off today's savings, and the year's end total already shows it (U21).
   'stock-fall': () => [],
-  // Who works longer moves one person's pay, and can end cover at work early.
-  'later-stop': () => ['pay-0', 'pay-1', 'marketplace'],
+  // Who works longer moves one person's pay, and can end cover at work early. When Retirement expenses start moves a year's
+  // spending, where either side starts them at the first stop.
+  'later-stop': (l, d) => ['pay-0', 'pay-1', 'marketplace', ...(spendsFromFirstStop(d) || (l.choice.kind === 'later' && l.choice.laterStop.spendingStarts === 'first-stop') ? (['spending'] as const) : [])],
   'new-income': () => ['other-income'],
   'new-account': (l) => {
     const bucket = KIND_TO_BUCKET[l.account.kind]

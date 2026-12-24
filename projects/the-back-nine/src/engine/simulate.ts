@@ -60,7 +60,7 @@ import {
 } from '@engine/spendingRule'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
-import { isPricedState, earliestPricedRateYear } from '@engine/constants/stateTax'
+import { isPricedState, earliestPricedRateYear, STATE_TAX_PROFILES } from '@engine/constants/stateTax'
 import {
   BUDGET_ROUTES,
   CARE_YEARS_MAX,
@@ -554,6 +554,15 @@ export function priceShiftOfRun(params: SimulationParams): PriceShift {
   return priceShiftFor(params.inflationShift, params.overlay.startCalendarYear)
 }
 
+/** The state B9 prices taxes pay as a class of its own (Pennsylvania): its tax on pay is the household's to put in W, so a year
+ *  that does not read W must carry it. */
+const taxesPayByClass = (state: OverlayParams['retirementState']): boolean =>
+  state !== undefined && isPricedState(state) && STATE_TAX_PROFILES[state].baseSystem === 'class-based'
+
+/** The sim year a budget's own years are counted from: the last stop, or the first where retirement spending starts there
+ *  (`AccumulationParams.retirementSpending`). The one home, for the year's spend and for `validateParams`' containment gate. */
+const budgetYearZero = (params: SimulationParams, lastStop: number): number => params.overlay?.accumulation?.retirementSpending?.fromYear ?? lastStop
+
 /**
  * The full cash decomposition for one year: the survivor-adjusted spending, the earned-income
  * bridge (alive AND still working), the ongoing other-income gross (R40 · death-gated, NOT
@@ -639,6 +648,10 @@ export function cashTermsForYear(
    *  clamped working year with W. 0 when the run carries no care cost, no one is in a care year, or the year is a clamped
    *  working year with no W. Pure observation, read by the year-by-year table's `careCost`. */
   readonly careReal: number
+  /** The year's purchases (`SimulationParams.purchasesReal`), the loans' shape: inside both spends in a year the run draws
+   *  for, the pay check's own line (`workingYearCheck.purchaseCost`) in a clamped working year with W. 0 when none is
+   *  charged, or the year is a clamped working year with no W. Pure observation, read by the table's `purchaseCost`. */
+  readonly purchaseReal: number
   /** The working-year tax floor (2026-10-20): the year's OUTSIDE income when the §7 clamp fires —
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
    *  this year, read BEFORE the employer match merges in) + the clamped ongoing taxable (KTD2/KTD4),
@@ -698,7 +711,7 @@ export function cashTermsForYear(
   if (budget !== undefined) {
     let anchor = 0
     for (const o of offsets) if (o.retire > anchor) anchor = o.retire
-    const k = Math.max(0, t - anchor)
+    const k = Math.max(0, t - budgetYearZero(params, anchor))
     const r = allAlive ? 1 : params.survivorSpendingRatio
     let sticky = budget.sticky[k] ?? 0
     let scalableEssentials = budget.scalableEssentials[k] ?? 0
@@ -840,6 +853,10 @@ export function cashTermsForYear(
   //    below) — income whose own tax the household pays outside the portfolio, so a conversion or RMD
   //    on top of it is priced in the brackets the household's income really reaches.
   const clamped = accumulating && livingWorker
+  // A year between two stops where retirement spending started at the first: still clamped (the worker's pay is a pay
+  // check), and its cost below is the year's retirement spending.
+  const early = params.overlay?.accumulation?.retirementSpending
+  const between = clamped && early !== undefined && t >= early.fromYear
   // Gap 4's U6 (KTD8): the household's loans, in a year the run draws for. Sticky essentials on BOTH tracks, outside the
   // survivor share (a death never shrinks a loan, R8), so the floor's need and the full need each carry the same payment.
   // A clamped working year adds none of it to the spend: the household lives on salary there, so under W the loan rides
@@ -849,8 +866,8 @@ export function cashTermsForYear(
   // Out-of-pocket medical's growth over prices (the finish plan's step 8, item 2): the entered figure is already inside the
   // spending, so only the dollars above it are added, whole on both tracks and outside the survivor share and the spending
   // rule (as the entered figure is held whole). A clamped working year lives on salary: its one flat cost holds the entered
-  // figure, ungrown.
-  if (params.medicalGrowthReal !== undefined && !clamped) {
+  // figure, ungrown. A year between the stops that charges retirement spending charges it grown, like any year of it.
+  if (params.medicalGrowthReal !== undefined && (!clamped || between)) {
     const grown = params.medicalGrowthReal[t] ?? 0
     essentialsSpending += grown
     spending += grown
@@ -869,6 +886,16 @@ export function cashTermsForYear(
     careReal = careDue
     essentialsSpending += careDue
     spending += careDue
+  }
+  // The purchases (the spending-by-year build), the loans' way again: sticky on both tracks, outside the survivor share, and
+  // below the rule's own read above, so a style never cuts one. In a clamped working year they are the pay check's own line.
+  let purchaseReal = 0
+  const purchaseDue = params.purchasesReal !== undefined ? (params.purchasesReal[t] ?? 0) : 0
+  const oneOffDue = params.oneOffPurchasesReal !== undefined ? (params.oneOffPurchasesReal[t] ?? 0) : 0
+  if (purchaseDue > 0 && !clamped) {
+    purchaseReal = purchaseDue
+    essentialsSpending += purchaseDue
+    spending += purchaseDue
   }
   const net = clamped ? 0 : Math.max(0, spending - earned - sel.gross - ss)
   const netFloor = clamped ? 0 : Math.max(0, essentialsSpending - earned - sel.gross - ss)
@@ -913,13 +940,20 @@ export function cashTermsForYear(
       if (loan > 0) loanReal = loan
       // Long-term care in a working year: whole, its own line beside W and the loan, carried only in a care year.
       if (careDue > 0) careReal = careDue
+      // The year's purchases: whole, their own line after the care, carried only in a year one is charged.
+      if (purchaseDue > 0) purchaseReal = purchaseDue
       workingYearCheck = {
         wagesByPerson,
         ongoingGross: sel.gross,
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
-        workingYearCost: workingYearCostForYear(params, workingYearCost, allAlive),
+        // A year between charges the full retirement spending on both tracks, as every working year charges its whole cost
+        // (R10): the essentials-only date reads late, the careful side. The premiums are held whole after a death.
+        workingYearCost: between ? spending + (early.premiumsReal ?? 0) : workingYearCostForYear(params, workingYearCost, allAlive),
+        ...(between && taxesPayByClass(params.overlay?.retirementState) ? { stateTaxedPay: wagesByPerson.reduce((sum, pay) => sum + pay, 0) } : {}),
         ...(loan > 0 ? { loanPayments: loan } : {}),
         ...(careDue > 0 ? { careCost: careDue } : {}),
+        ...(purchaseDue > 0 ? { purchaseCost: purchaseDue } : {}),
+        ...(oneOffDue > 0 ? { oneOffPurchases: oneOffDue } : {}),
         ongoingTaxable: sel.taxable,
         investmentIncome,
         // Build 2's KTD5: the SAME boolean W_t reads, carried, so the left-over credit's survivor gate can
@@ -946,13 +980,14 @@ export function cashTermsForYear(
     essentialsSpendingReal: essentialsSpending,
     loanReal,
     careReal,
+    purchaseReal,
     workingYearOutside,
     workingYearCheck,
     // The rule's year terms (KTD3). `netUnclamped` is the expression `net` holds at 0, written again here so the
     // line above stays as it was.
     spendingRuleTerms:
       spendingRule !== undefined && !clamped
-        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable }
+        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}) }
         : undefined,
   }
 }
@@ -970,6 +1005,8 @@ interface LedgerYearCash {
   readonly loan: number
   /** The year's long-term care cost: the call's own `careReal`, placed as the loan is. */
   readonly care: number
+  /** The year's purchases: the call's own `purchaseReal`, placed as the loan is. */
+  readonly purchase: number
   /** The §7 clamp fired: a working year the run holds to salary. */
   readonly clamped: boolean
 }
@@ -989,11 +1026,10 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
   const workingSpending =
     wy === undefined ? undefined : wy.loanPayments !== undefined ? wy.workingYearCost + wy.loanPayments : wy.workingYearCost
   // A working year's care line joins its spending the same way, so money in and out still balance. No care, no `+ 0`.
-  const spending = cash.clamped
-    ? workingSpending !== undefined && wy?.careCost !== undefined
-      ? workingSpending + wy.careCost
-      : workingSpending
-    : trackSpend
+  const withCare = workingSpending !== undefined && wy?.careCost !== undefined ? workingSpending + wy.careCost : workingSpending
+  // The year's purchases join it the same way.
+  const withPurchases = withCare !== undefined && wy?.purchaseCost !== undefined ? withCare + wy.purchaseCost : withCare
+  const spending = cash.clamped ? withPurchases : trackSpend
   let incomeNotKept: number
   if (!cash.clamped) incomeNotKept = row.incomeLeft ?? Math.max(0, cash.nonPortfolio - trackSpend)
   else if (row.workingYear === undefined) incomeNotKept = 0
@@ -1014,6 +1050,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
     // Gap 4's U6 (KTD8): only in a year a loan was charged, so a plan with none writes no key on any row.
     ...(cash.loan > 0 ? { loanPayments: cash.loan } : {}),
     ...(cash.care > 0 ? { careCost: cash.care } : {}),
+    ...(cash.purchase > 0 ? { purchaseCost: cash.purchase } : {}),
     incomeNotKept,
   }
 }
@@ -1100,7 +1137,7 @@ function everyNumberFinite(x: unknown): boolean {
 
 /**
  * W_t — what a working year costs in sim year t (the pay check's R9). With everyone alive it is W
- * itself. On a survivor path it is s + r·(W − s), s = min(W, S): the survivor-sticky part S of a working
+ * itself (a year between two stops that charges retirement spending is priced by its caller, never here). On a survivor path it is s + r·(W − s), s = min(W, S): the survivor-sticky part S of a working
  * year is held whole and only the rest scales by the run's survivor ratio r (scaling all of W is the
  * ratio-on-total shape the 2026-07-02 council vetoed; charging all of W overstates). S is derived from
  * the run's OWN compiled profile, read live (never saved with the answer):
@@ -1208,7 +1245,8 @@ export function survivorSpendingBasis(
   // match, and a household with any medical figure would lose the line.
   // Long-term care is left out the same way: this function's timelines end a life at year 0 or 1, so "the last years
   // of life" would fall on today and the card would quote a care cost as living spending.
-  const { medicalGrowthReal: _growth, longTermCare: _care, ...flat } = params
+  // The purchases are left out for the growth's reason: a car bought today is not what a month of living costs.
+  const { medicalGrowthReal: _growth, longTermCare: _care, purchasesReal: _purchases, oneOffPurchasesReal: _oneOffs, ...flat } = params
   // `t < death` is "alive at t", so a death offset of 1 is alive at year 0 and 0 is gone at year 0.
   const everyoneAlive = offsets.map(() => 1)
   const firstGoneAtYearZero = offsets.map((_, i) => (i === 0 ? 0 : 1))
@@ -1908,6 +1946,15 @@ export function validateParams(params: SimulationParams): string | null {
         if (!Number.isInteger(savedLeftOver) || savedLeftOver < 1 || savedLeftOver > ENGINE_MAX_DOLLAR)
           return 'overlay accumulation workingYearLeftOverSavedReal invalid (a whole dollar, 1 ≤ x ≤ the engine cap)'
       }
+      // Retirement spending from the first stop: it replaces W in the years between, so it needs W, a whole sim year, and
+      // premiums above $0 (a present 0 is a second OFF shape).
+      const early = acc.retirementSpending
+      if (early !== undefined) {
+        if (workingYearCost === undefined) return 'overlay accumulation retirementSpending rides only with workingYearCostReal'
+        if (!Number.isInteger(early.fromYear) || early.fromYear < 0) return 'overlay accumulation retirementSpending.fromYear invalid (a whole sim year, 0 or more)'
+        if (early.premiumsReal !== undefined && !(finiteNonNeg(early.premiumsReal) && early.premiumsReal > 0))
+          return 'overlay accumulation retirementSpending.premiumsReal invalid (above $0, at most the engine cap)'
+      }
       // The employer's share of each `hsa` stream (R7, KTD6), per person per year: finite ≥ 0 and never
       // above that person's own hsa[t] (a larger share would subtract more than was deposited — own
       // deposits read low, the shortfall small: the rosy direction). Only the pay check reads it, so it
@@ -2152,7 +2199,7 @@ export function validateParams(params: SimulationParams): string | null {
       for (let t = 0; t < params.maxHorizonYears; t++) {
         const oop = oopStream[t] ?? 0
         if (oop <= 0) continue
-        const k = Math.max(0, t - anchor)
+        const k = Math.max(0, t - budgetYearZero(params, anchor))
         const essentialsMin = (bud.sticky[k] ?? 0) + rMin * (bud.scalableEssentials[k] ?? 0) + (params.medicalGrowthReal?.[t] ?? 0)
         // A cent of slack: the two sides add the same growth to the same figure in a different order.
         if (essentialsMin < oop - 0.01)
@@ -2216,6 +2263,23 @@ export function validateParams(params: SimulationParams): string | null {
       for (let t = 0; t < params.maxHorizonYears; t++) {
         if (!finiteNonNeg(c.costByYearReal[t] as number))
           return `longTermCare[${i}].costByYearReal[${t}] invalid (every sim year needs a finite dollar ≥ 0)`
+      }
+    }
+  }
+  // The purchases: absent, or a finite dollar ≥ 0 for every sim year (a hole would drop a purchase, the rosy side).
+  const purchases: unknown = params.purchasesReal
+  if (purchases !== undefined) {
+    if (!Array.isArray(purchases)) return 'purchasesReal invalid (one entry per sim year)'
+    for (let t = 0; t < params.maxHorizonYears; t++) {
+      if (!finiteNonNeg(purchases[t] as number)) return `purchasesReal[${t}] invalid (every sim year needs a finite dollar ≥ 0)`
+    }
+  }
+  const oneOffs: unknown = params.oneOffPurchasesReal
+  if (oneOffs !== undefined) {
+    if (!Array.isArray(oneOffs) || purchases === undefined) return 'oneOffPurchasesReal invalid (one entry per sim year, beside purchasesReal)'
+    for (let t = 0; t < params.maxHorizonYears; t++) {
+      if (!finiteNonNeg(oneOffs[t] as number) || (oneOffs[t] as number) > (params.purchasesReal![t] as number)) {
+        return `oneOffPurchasesReal[${t}] invalid (a finite dollar ≥ 0, never above that year's purchases)`
       }
     }
   }
@@ -3092,6 +3156,7 @@ export function simulate(
           spendFloor: cash.essentialsSpendingReal,
           loan: cash.loanReal,
           care: cash.careReal,
+          purchase: cash.purchaseReal,
           clamped: cash.workingYearOutside !== undefined,
         }
       }

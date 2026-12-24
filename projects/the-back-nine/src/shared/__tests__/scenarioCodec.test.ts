@@ -31,6 +31,7 @@ import {
   FILING_STATUSES,
   INCOME_TYPES,
   LONG_TERM_CARE_ENTRY_KINDS,
+  SPENDING_STARTS,
   MEDICARE_EXTRAS_KINDS,
   RECOMMENDATION_GOALS,
   SAVED_RECOMMENDATION_GRADES,
@@ -523,6 +524,16 @@ const WITH_V29: CurrentScenario = {
   health: { ...WITH_V28.health, marketplaceQuoteYear: 2025 },
   enteredAccounts: WITH_V28.enteredAccounts.map((a, i) => ({ ...a, balanceAsOf: ENTERED_DAY, ...(i === 0 ? { pastBalances: PAST_BALANCES } : {}) })),
 }
+/** Version 30 (the spending-by-year build): the purchases, and when Retirement expenses start, on the plan and in a lever. */
+const WITH_V30: CurrentScenario = {
+  ...WITH_V29,
+  purchases: [
+    { id: 'purchase-car', name: 'New car', year: 2031, amount: 40_000 },
+    { id: 'purchase-trip', name: 'Big trip', year: 2030, amount: 15_000, everyYears: 1, throughYear: 2034, growthRate: 0.03 },
+  ],
+  laterStop: { ...WITH_V29.laterStop!, spendingStarts: 'first-stop' },
+  keptWhatIfs: [...WITH_V29.keptWhatIfs!, { id: 'wi-30', name: 'Spend sooner', levers: [{ kind: 'later-stop', choice: { kind: 'later', laterStop: { ...SHOWN_LATER_STOP, spendingStarts: 'first-stop' } } }] }],
+}
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -724,13 +735,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath', 'purchases']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'mixPath', 'purchases']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1093,6 +1104,59 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     for (const [name, mutate, reason] of cases) expect(refusalOf(mutated(WITH_V25, mutate)), name).toContain(reason)
   })
 
+  // The schema-v30 bump's own literal (the spending-by-year build). Under a reverted constant (29) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 30: a plan labeled with the literal 30 decodes as version 30 (the schema-v30 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const second: CurrentScenario = { ...WITH_V29, laterStop: { ...WITH_V29.laterStop!, spendingStarts: 'second-stop' } }
+    for (const plan of [WITH_V30, second, WITH_V29]) {
+      const decoded = decodeScenario(asVersion(plan, 30))
+      expect(decoded.ok, 'a version-30 save must open in this build and in every later one').toBe(true)
+      if (!decoded.ok) return
+      expect(decoded.scenario.schemaVersion).toBe(30)
+      expect(decoded.droppedAtoms).toEqual([])
+      expect(decoded.scenario, 'it comes through field for field').toEqual(plan)
+    }
+  })
+
+  it('a plan whose DISK label is 28 or 29 and that holds a version-30 field is refused as a writer bug naming the field, inside a kept later-stop lever too — its version-30 twin opens (insight 152)', () => {
+    const starts = { ...SHOWN_LATER_STOP, spendingStarts: 'first-stop' } as const
+    const added: readonly (readonly [string, Partial<CurrentScenario>])[] = [
+      ['scenario.purchases', { purchases: WITH_V30.purchases! }],
+      ['scenario.laterStop.spendingStarts', { laterStop: starts }],
+      ['keptWhatIfs[0].levers[0].choice.laterStop.spendingStarts', { keptWhatIfs: [{ id: 'wi-30', name: 'One', levers: [{ kind: 'later-stop', choice: { kind: 'later', laterStop: starts } }] }] }],
+    ]
+    for (const [field, fields] of added) {
+      expect(decodeScenario(asVersion({ ...WITH_V25, ...fields }, 30)).ok, `${field}: the version-30 twin opens`).toBe(true)
+      for (const [label, base] of [[29, WITH_V29], [28, WITH_V28]] as const) {
+        expect(decodeScenario(asVersion({ ...base, ...fields }, label)), `${field} at ${label}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
+  it('a purchase out of its shape is refused by name; a year before or after the plan is not, and an empty list opens as none', () => {
+    const at = (o: Obj): Obj => (o.purchases as Obj[])[1]!
+    const cases: readonly (readonly [string, (o: Obj) => void, string])[] = [
+      ['not a list', (o) => { o.purchases = {} }, 'scenario.purchases'],
+      ['no id', (o) => { delete at(o).id }, 'purchases[1].id'],
+      ['a taken id', (o) => { at(o).id = 'purchase-car' }, 'already another purchase'],
+      ['no name', (o) => { delete at(o).name }, 'purchases[1].name'],
+      ['half a year', (o) => { at(o).year = 2030.5 }, 'purchases[1].year'],
+      ['a $0 cost', (o) => { at(o).amount = 0 }, 'a purchase costs above $0'],
+      ['every 0 years', (o) => { at(o).everyYears = 0 }, 'whole years in [1, 50]'],
+      ['every 51 years', (o) => { at(o).everyYears = 51 }, 'whole years in [1, 50]'],
+      ['a last year with no repeat', (o) => { delete at(o).everyYears }, 'only beside a repeat'],
+      ['a last year before the first', (o) => { at(o).throughYear = 2029 }, 'at or after its first'],
+      ['a rate over 15%', (o) => { at(o).growthRate = 0.16 }, 'purchases[1].growthRate'],
+      ['a start that is neither stop', (o) => { (o.laterStop as Obj).spendingStarts = 'now' }, 'scenario.laterStop.spendingStarts'],
+    ]
+    for (const [name, mutate, reason] of cases) expect(refusalOf(mutated(WITH_V30, mutate)), name).toContain(reason)
+    for (const year of [1999, 2300]) expect(decodeScenario(encodeScenario({ ...WITH_V30, purchases: [{ id: 'p', name: 'Old', year, amount: 1 }] })).ok, String(year)).toBe(true)
+    expect(decodeScenario(encodeScenario({ ...WITH_V30, purchases: [] })).ok).toBe(true)
+  })
+
   // The schema-v23 bump's own literal (his sit-down, note 37).
   it('THE ABSOLUTE PIN AT 23: a plan labeled with the literal 23 opens in this build (the schema-v23 bump’s one typed literal here)', () => {
     const { laterStop: _later, ...noLater } = WITH_V23
@@ -1117,12 +1181,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v29 bump's own literal (the yearly update). Under a reverted constant (28) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 29: a plan labeled with the literal 29 decodes as version 29 (the schema-v29 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  // The schema-v29 bump's own literal (the yearly update).
+  it('THE ABSOLUTE PIN AT 29: a plan labeled with the literal 29 opens in this build (the schema-v29 bump’s one typed literal here)', () => {
     const decoded = decodeScenario(asVersion(WITH_V29, 29))
     expect(decoded.ok, 'a version-29 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(29)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 29 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V29)
   })
@@ -1824,7 +1888,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -1888,6 +1952,8 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     FILING_STATUSES: ['mfj', 'single'],
     INCOME_TYPES: ['pension', 'rental', 'alimony', 'annuity', 'other'],
     LONG_TERM_CARE_ENTRY_KINDS: ['none', 'home', 'assisted-living', 'nursing-home', 'own'],
+    // Joined at the schema-v29 bump, in the bump's own commit (§7.3 rule (b)).
+    SPENDING_STARTS: ['first-stop', 'second-stop'],
     MEDICARE_EXTRAS_KINDS: ['none', 'entered', 'typical', 'unanswered'],
     RECOMMENDATION_GOALS: ['leave-more', 'pay-less-tax'],
     // The schema-v6 bump's three new vocabularies — recorded in the bump's own commit (rule (c)'s bump covers them).
@@ -1961,6 +2027,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     FILING_STATUSES,
     INCOME_TYPES,
     LONG_TERM_CARE_ENTRY_KINDS,
+  SPENDING_STARTS,
     MEDICARE_EXTRAS_KINDS,
     RECOMMENDATION_GOALS,
     ROTH_CONVERSION_CHOICE_KINDS,

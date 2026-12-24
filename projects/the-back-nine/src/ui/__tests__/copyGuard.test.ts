@@ -915,7 +915,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     enteredStopOfRun: (['without', 'only-with', 'essentials'] as const)
       .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, { year: 2035 }, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, { year: 2035 }, { kind, rule: 'Floor and Ceiling' })])
       .join(' '),
-    bandCountsWorkingYearsWithLevels: slots.bandCountsWorkingYearsWithLevels('90,000', false, '105,000', '105,000'),
+    bandCountsWorkingYearsWithLevels: [slots.bandCountsWorkingYearsWithLevels('90,000', false, '105,000', '105,000'), slots.bandCountsWorkingYearsWithLevels('90,000', false, '105,000', '105,000', undefined, true)].join(' '),
     // U17 §S6 — the applied conversion's own passed start, STATED where §S1's refusal used to fire.
     // Named `leverRoth*` on purpose: a `roth*` spelling would be control-scoped and require-hedge
     // would demand a modal on a year read straight from the reader's saved plan (see the slot's
@@ -1205,7 +1205,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingLedgerLeftOverNotSureLine: slots.workingLedgerLeftOverNotSureLine('16,985'),
     workingCostStaleLeftOverYearsCheaper: slots.workingCostStaleLeftOverYearsCheaper('84,000'),
     workingCostStaleLeftOverAnswered: slots.workingCostStaleLeftOverAnswered('16,985'),
-    workingCostStaleAfterWork: slots.workingCostStaleAfterWork('78,000', true, true),
+    workingCostStaleAfterWork: [slots.workingCostStaleAfterWork('78,000', true, true), slots.workingCostStaleAfterWork('78,000', true, false, true)].join(' '),
     workingCostStaleLeftOverNoneUpdate: slots.workingCostStaleLeftOverNoneUpdate('16,985', '84,000'),
     workingCostStaleLeftOverNoneConfirm: slots.workingCostStaleLeftOverNoneConfirm('16,985', '84,000'),
     workingCostStaleLabelIf: slots.workingCostStaleLabelIf('90,000'),
@@ -1381,6 +1381,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRowNotKeptWaiting: slots.workbenchRowNotKeptWaiting('16,985'),
     workbenchRowNotKeptAboveCap: slots.workbenchRowNotKeptAboveCap('3,000'),
     workbenchRowNotKeptAboveFirstYear: slots.workbenchRowNotKeptAboveFirstYear('2,000'),
+    workbenchRowNotKeptAboveFirstYearPurchase: slots.workbenchRowNotKeptAboveFirstYearPurchase('2,000'),
     workbenchRowNotKeptAfterDeath: slots.workbenchRowNotKeptAfterDeath('9,400'),
     workbenchRowNotKeptRanOut: slots.workbenchRowNotKeptRanOut('16,985'),
     workbenchRowNotKeptPlanKeepsNone: slots.workbenchRowNotKeptPlanKeepsNone('16,985'),
@@ -1546,6 +1547,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     snapshotRingLastStop: slots.snapshotRingLastStop('Sam', 2033),
     stillHeldAtRunOut: [slots.stillHeldAtRunOut('600,000'), slots.stillHeldAtRunOut('600,000', 'Your plan')].join(' '),
     cashFlowsBetweenStops: [slots.cashFlowsBetweenStops(2031, 2032, ['28,000', '30,000'], ['8,000', '8,000'], true), slots.cashFlowsBetweenStops(2031, 2031, ['90,000', '90,000'], ['0', '0'], false)].join(' '),
+    staleLaterStopSpending: slots.staleLaterStopSpending('Sam', 4, '20,000'),
+    cashFlowsSideNote: slots.cashFlowsSideNote(copy.workbenchRailPlanLabel, copy.workbenchPayCheckStatePayInWFirst),
     staleLaterStop: `${slots.staleLaterStop('Sam', 4, '20,000')} ${slots.staleLaterStop('Alex', 1, null)}`,
     staleAgedBalances: slots.staleAgedBalances(2025),
     // The balances drawer, the gate in a later year and the old balances by name ("Fresh balances", 2026-12-23).
@@ -2160,6 +2163,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     loanLeaveOutW: slots.loanLeaveOutW('84,000', '21,584'),
     bandLoansOnTop: [slots.bandLoansOnTop(2055), slots.bandLoansOnTop(null)].join(' '),
     spendLoansLeftOut: slots.spendLoansLeftOut(['Mortgage', 'Car loan']),
+    purchaseBeforePlan: slots.purchaseBeforePlan(2026),
+    purchaseAfterPlan: slots.purchaseAfterPlan(2076),
+    errPurchaseYearRange: [slots.errPurchaseYearRange(2026, 2076), slots.errPurchaseYearRange(2026, undefined)].join(' '),
+    purchaseRateReadBack: (['slower', 'faster', 'same'] as const).map((pace) => slots.purchaseRateReadBack(pace, 2031, '40,000')).join(' '),
+    bandPurchasesOnTop: [slots.bandPurchasesOnTop(['New car', 'Big trip']), slots.bandPurchasesOnTop(['A', 'B', 'C', 'D'])].join(' '),
+    cushionPurchase: slots.cushionPurchase(2026, 'New car'),
+    workingLedgerEventPurchase: slots.workingLedgerEventPurchase('New car'),
+    workingLedgerBeforePurchases: slots.workingLedgerBeforePurchases(['New car', 'Big trip']),
+    workingLedgerPurchaseOn: slots.workingLedgerPurchaseOn(['New car', 'Big trip']),
     bpLoanNote: slots.bpLoanNote('January 2026', slots.loanRowLastPayment(2055)),
     profileLimitShared: slots.profileLimitShared('Alex', '$31,000', slots.profileLimitFamilyPlan()),
     accountHsaTaken: slots.accountHsaTaken('Sam’s'),
@@ -2168,7 +2180,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     laterStopYearsValue: slots.laterStopYearsValue(4),
     laterStopYearsRange: slots.laterStopYearsRange(1, 20),
     laterStopYearsHelp: [slots.laterStopYearsHelp('Alex'), slots.laterStopYearsHelp(copy.laterStopFirst)].join(' '),
-    laterStopCoversNoNote: slots.laterStopCoversNoNote('Alex'),
+    laterStopCoversNoNote: [slots.laterStopCoversNoNote('Alex'), slots.laterStopCoversNoNote('Alex', true)].join(' '),
     irmaaSeedLabel: slots.irmaaSeedLabel(2024),
     profileLimitFamilyIra: slots.profileLimitFamilyIra(),
     profileLimitFamilyHsa: slots.profileLimitFamilyHsa(),
@@ -2279,7 +2291,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bpLineEveryTimesAfter: slots.bpLineEveryTimesAfter('40,000', 5, 3),
     bpLineOnce: slots.bpLineOnce('40,000'),
     bpKeepsWorking: [slots.bpKeepsWorking(1, 'Alex'), slots.bpKeepsWorking(3, copy.laterStopFirst)].join(' '),
-    bpAfterStop: [slots.bpAfterStop(0), slots.bpAfterStop(1), slots.bpAfterStop(3)].join(' '),
+    bpAfterStop: [slots.bpAfterStop(0), slots.bpAfterStop(1), slots.bpAfterStop(3), slots.bpAfterStop(0, true), slots.bpAfterStop(3, true)].join(' '),
     bpHidden: slots.bpHidden(['Roth', 'HSA']),
     // Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs.
     analysisAges: [slots.analysisAges([66]), slots.analysisAges([66, 64])].join(' '),
@@ -2331,7 +2343,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     cmpTaxStartsAfter: slots.cmpTaxStartsAfter(2030, '2028 and 2029, when you still work in your plan but not in new what-if'),
     cmpTaxConversionBefore: slots.cmpTaxConversionBefore(2030, '2028 and 2029, when you still work in your plan but not in new what-if', false),
-    cmpTaxWorkingCounted: (['counted', 'in-w', 'maybe-in-w'] as const).map((s) => slots.cmpTaxWorkingCounted('2026 through 2029', s)).join(' '),
+    cmpTaxWorkingCounted: (['counted', 'in-w', 'maybe-in-w', 'in-w-first', 'maybe-in-w-first'] as const).map((s) => slots.cmpTaxWorkingCounted('2026 through 2029', s)).join(' '),
     cmpTaxOneWorkingSavings: slots.cmpTaxOneWorkingSavings('your plan', '6,900', '2030', true),
     cmpOneRanOut: [slots.cmpOneRanOut('Your plan', 'age 90', '2051, the chart’s last year', false), slots.cmpOneRanOut('Your plan', 'Alex’s age 88', '2056', false, { ages: 'Alex’s age 91', year: 2059 })].join(' '),
     cmpSteadyMiddle: [slots.cmpSteadyMiddle(2058, '1,470,000', 'more'), slots.cmpSteadyMiddle(2058, '980,000', 'less'), slots.cmpSteadyMiddle(2058, '0', 'less')].join(' '),

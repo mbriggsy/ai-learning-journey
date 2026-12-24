@@ -45,7 +45,9 @@ import { takesDeposits } from '@intake/sanity'
 import { isDateRoute } from '@intake/intakeMap'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loanSchedule } from '@intake/loanSchedule'
-import { laterStopFor } from '@intake/laterStop'
+import { purchaseYears } from '@intake/purchases'
+import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
+import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { copy, slots, type StopTimes } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
@@ -59,6 +61,7 @@ import {
   accountCardName,
   expensesView,
   firstToStop,
+  goalsAdd,
   incomeAddItems,
   incomeView,
   netWorthView,
@@ -426,7 +429,9 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
   const placed: Placed[] = []
   // One of two workers who keeps on past the first stop: their tile sits at the last one, and the date's on the other's.
   const later = laterStopFor(d)
-  const budgetStop: StopAnchor = stop.kind === 'calendar' && stop.last !== undefined ? { ...stop, year: stop.last.year } : stop
+  // A budget's years count from the last stop, or from the first where Retirement expenses start there.
+  const fromFirst = spendsFromFirstStop(d)
+  const budgetStop: StopAnchor = stop.kind === 'calendar' && stop.last !== undefined && !fromFirst ? { ...stop, year: stop.last.year } : stop
   // The engine's clock: a person's age in a year is their current age plus the years from the plan's first year.
   const yearAtAge = (i: number, age: number | undefined): number | null => {
     const now = d.people[i]?.currentAge
@@ -443,7 +448,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         placed.push(
           stop.kind === 'calendar' && stop.last !== undefined
             ? { tile: { ...stopBase, value: slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
-            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: 0 }, rank: 0 },
+            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: fromFirst ? later.years : 0 }, rank: 0 },
         )
       } else if (stop.kind === 'calendar') {
         // Everyone else still working stops in the one year, so the price stands once, on the first of them.
@@ -462,8 +467,9 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
       } else {
         placed.push({
           tile: { ...stopBase, value: stop.lead ?? copy.profileFindsDate },
-          // "After" counts from the first year nobody works, which is not this one's stop where the other keeps on.
-          at: later === undefined ? { kind: 'after', years: 0 } : { kind: 'none' },
+          // "After" counts from the first year nobody works, which is not this one's stop where the other keeps on; or from
+          // this one's, where Retirement expenses start there.
+          at: later === undefined || fromFirst ? { kind: 'after', years: 0 } : { kind: 'none' },
           rank: 0,
         })
       }
@@ -545,6 +551,28 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     })
   }
 
+  // Each purchase at its first calendar year still in the plan, never counted from the stop. It shares the spending
+  // category: that is what it is, and every other tile colour is taken here. One the plan never charges sits at its own year.
+  const spending = goalsLegend('spending')
+  for (const p of d.purchases ?? []) {
+    const never = purchaseNotCharged(d, p)
+    placed.push({
+      tile: {
+        id: `bp-purchase-${p.id}`,
+        legend: spending.id,
+        category: copy.purchaseKind,
+        tone: spending.tone,
+        name: p.name,
+        value: purchaseWords(p, start),
+        ...(never !== null ? { note: never } : {}),
+        ...(p.everyYears !== undefined && p.throughYear !== p.year ? { repeats: true } : {}),
+        target: { kind: 'purchase', id: p.id },
+      },
+      at: { kind: 'year', year: purchaseYears(p, start, start + 100)[0] ?? p.year },
+      rank: 4,
+    })
+  }
+
   const byRank = (a: Placed, b: Placed) => a.rank - b.rank
   const agesIn = (year: number): string | null => {
     const parts = BOTH.flatMap((i) => {
@@ -565,11 +593,11 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     afterYears.length === 0
       ? null
       : {
-          heading: copy.blueprintAfterHeading,
-          intro: copy.blueprintAfterIntro,
+          heading: fromFirst ? copy.blueprintAfterFirstHeading : copy.blueprintAfterHeading,
+          intro: fromFirst ? copy.blueprintAfterFirstIntro : copy.blueprintAfterIntro,
           groups: afterYears.map((n) => ({
             key: `after-${n}`,
-            label: slots.bpAfterStop(n),
+            label: slots.bpAfterStop(n, fromFirst),
             ages: null,
             tiles: placed.filter((p) => p.at.kind === 'after' && p.at.years === n).sort(byRank).map((p) => p.tile),
           })),
@@ -642,7 +670,8 @@ export const legendFor = (tab: BlueprintTab): readonly LegendItem[] => LEGENDS[t
 
 /** The Add menus, the Profile pages' own (Net Worth's accounts; Income, Savings, Expenses: income and accounts). */
 function addFor(tab: BlueprintTab, d: ScenarioDraft, readOnly: boolean, agedBalancesYear: number | undefined): AddMenuView | null {
-  if (readOnly || tab === 'goals') return null
+  if (tab === 'goals') return goalsAdd(readOnly)
+  if (readOnly) return null
   if (tab === 'net-worth') return netWorthView(d, agedBalancesYear, readOnly).add
   return {
     label: copy.blueprintAdd,

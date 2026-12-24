@@ -436,7 +436,7 @@ export function mapsView(input: MapsInput): MapsView {
   const notes = [
     slots.mapsApproxNote(meta.startCalendarYear),
     // The pay check's notes ride either of its two taxes (a year can owe payroll tax and no income tax on pay).
-    ...(shows('tax-on-pay') || shows('payroll') ? [...payCheckNotes(meta.stateTaxReading, 'map'), ...(shows('income-tax') ? [copy.mapsIncomeTaxNote] : [])] : []),
+    ...(shows('tax-on-pay') || shows('payroll') ? [...payCheckNotes(meta, 'map'), ...(shows('income-tax') ? [copy.mapsIncomeTaxNote] : [])] : []),
     ...(shows('into-savings') ? [copy.mapsEmployerNote] : []),
     ...(shows('medicare') && tableFigure(r.premiums.irmaaSurcharge, { sign: '', entered: false, t: r.t }) !== null
       ? [slots.mapsIrmaa(formatTableDollars(r.premiums.medicare), formatTableDollars(r.premiums.irmaaSurcharge))]

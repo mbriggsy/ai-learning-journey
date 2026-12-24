@@ -128,6 +128,10 @@ export interface DateSearchInput {
    *  construct (`AccumulationParams.workingYearLeftOverSavedReal`). Absent ⇒ every candidate is byte-identical
    *  to the run without it. */
   readonly workingYearLeftOverSavedReal?: number
+  /** The health premiums the household entered apart inside W (`premiumsReal`), above $0: added back in the years between two
+   *  stops where retirement spending started at the first and the later job's plan covers them both. Written only for a
+   *  `laterStop` with `spendingStarts: 'first-stop'`. */
+  readonly workingYearPremiumsReal?: number
   /** The one who keeps working after the tested stop (the separate-stops build's D1). Y-INVARIANT: the extra years and
    *  the later pay are the household's own answer, laid on top of every tested Y, never a second thing to search.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
@@ -208,7 +212,8 @@ function medicareIncomeByYear(figure: number, person: PersonInputs | undefined):
  * who keeps working gets `Y + years`, at the smaller job's pay from `Y` where one is given, and everything above follows each
  * person's own stop: deposits (D4), the health window and Medicare's start. Both of those follow the cover (D5): they open at
  * the LAST stop where the later job's plan covers them both, and at `Y` where it does not, so the years between buy
- * marketplace cover beside their pay (U6). The years between stay §7 working years, priced on W (D2).
+ * marketplace cover beside their pay (U6). The years between stay §7 working years, priced on W (D2), or on
+ * retirement spending where it starts at the first stop (`retirementSpending`).
  *
  * Throws on STRUCTURAL misuse (no overlay / tax off) — `runDateSearch` pre-rejects both
  * with the calm input-failure grammar, so the throw guards only a direct caller.
@@ -326,6 +331,16 @@ export function buildCandidateParams(
       ...(workingYearCost !== undefined ? { workingYearCostReal: workingYearCost } : {}),
       ...(employerHsa ? { employerHsaByPerson: employerHsa } : {}),
       ...(savedLeftOver !== undefined ? { workingYearLeftOverSavedReal: savedLeftOver } : {}),
+      // Retirement spending from the tested first stop. Where the later job covers them both, its premiums still come out
+      // of pay; where it does not, marketplace cover or Medicare is charged from the first stop, so they are not added.
+      ...(later?.spendingStarts === 'first-stop' && workingYearCost !== undefined
+        ? {
+            retirementSpending: {
+              fromYear: offsetYears,
+              ...(later.coversBoth && (input.workingYearPremiumsReal ?? 0) > 0 ? { premiumsReal: input.workingYearPremiumsReal } : {}),
+            },
+          }
+        : {}),
     },
     medicareOnsetSimYear: streams.medicareOnsetSimYear,
     ...(streams.enrolledPremium ? { enrolledPremium: streams.enrolledPremium } : {}),

@@ -18,6 +18,7 @@ import type {
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
 import { loanSchedule } from './loanSchedule'
+import { purchasesInYear } from './purchases'
 import { missingFactLines } from './missingFacts'
 import { laterLines, type LaterLine } from './workingYearLines'
 import { buildDateInput, missingRequiredFacts, workingYearCostFigure } from './intakeMap'
@@ -111,6 +112,10 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
     case 'loanPaidOff': {
       const name = loanNameFor(d, e.loan)
       return name === undefined ? null : slots.workingLedgerEventLoanPaidOff(name)
+    }
+    case 'purchase': {
+      const name = d.purchases?.[e.purchase]?.name
+      return name === undefined ? null : slots.workingLedgerEventPurchase(name)
     }
     case 'earningsTestStep':
       return copy.workingLedgerEventEarningsTest
@@ -327,6 +332,15 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
             label: copy.workingLedgerLoanPayments,
             value: outflow(goingOut.loanPayments.dollars),
             details: year0LoanDetails(draft),
+          },
+        ]
+      : []),
+    ...(goingOut.purchaseCost !== undefined && goingOut.purchaseCost.dollars > 0
+      ? [
+          {
+            label: copy.workingLedgerPurchases,
+            value: outflow(goingOut.purchaseCost.dollars),
+            details: [slots.workingLedgerPurchaseOn(purchasesInYear(draft, draft.startCalendarYear).map((p) => p.name))],
           },
         ]
       : []),

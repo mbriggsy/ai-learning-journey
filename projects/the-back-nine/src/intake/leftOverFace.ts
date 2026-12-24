@@ -58,8 +58,11 @@ export const movedWords = (moved: WorkingYearLeftOverMoved | null): MovedWords |
     : { stored: formatMoney(moved.stored), live: formatMoney(moved.live), rose: moved.live > moved.stored, typedBelow: moved.typedBelow }
 
 /** The year-0 figure line: the typed figure it rests on named where one is (U11 walk 7's R2). */
-export const leftOverFigureLine = (shown: string, typedBelow: string | null): string =>
-  typedBelow === null ? slots.workingLedgerLeftOverFigure(shown) : slots.workingLedgerLeftOverFigureAt(typedBelow, shown)
+export const leftOverFigureLine = (shown: string, typedBelow: string | null, oneOffs: readonly string[] = []): string => {
+  const line = typedBelow === null ? slots.workingLedgerLeftOverFigure(shown) : slots.workingLedgerLeftOverFigureAt(typedBelow, shown)
+  // The figure leaves out a first-year purchase (`leftOverCapOf`), so it can differ from the picture's bottom line.
+  return oneOffs.length > 0 ? `${line} ${slots.workingLedgerBeforePurchases(oneOffs)}` : line
+}
 
 /** The check sentence states its dollars: the left over, the deposits row it sits on, and their sum, all printed rows of
  *  the one picture (a year with no deposits row has its own sentence, nothing to sit on). */

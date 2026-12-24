@@ -73,7 +73,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { formatPercent } from '@intake/moneyFormat'
-import { laterStopFor } from '@intake/laterStop'
+import { laterStopFor, yearsToSpending } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
@@ -1598,11 +1598,18 @@ function factsExtraOf(
   const promise = promiseOf(d, facts)
   // Its range form (U10's second read, B-W11) names the medical too, as its last argument.
   const range = promise === null ? promiseRangeOf(d, facts) : null
-  // The year the budget's years count from: the last stop, where one of them keeps working past the pairing's first one.
-  const budgetFrom = (first: number): number => first + ((d === null ? undefined : laterStopFor(d))?.years ?? 0)
+  // The year the budget's years count from: the last stop, where one of them keeps working past the pairing's first one, or
+  // that first one where Retirement expenses start there.
+  const budgetFrom = (first: number): number => first + (d === null ? 0 : yearsToSpending(d))
+  // The style's first year, when nobody works: a line that ended before it is no step in what the style reads.
+  const styleFrom = pairing.date !== null && pairing.date !== undefined && d !== null ? pairing.date + (laterStopFor(d)?.years ?? 0) : null
+  const endsInStyle = (ends: readonly BudgetLineEnd[] | null): readonly BudgetLineEnd[] | null => {
+    const kept = ends === null || styleFrom === null ? ends : ends.filter((e) => e.lastYear >= styleFrom)
+    return kept !== null && kept.length === 0 ? null : kept
+  }
   const stop = pairing.date !== null && pairing.date !== undefined ? budgetFrom(pairing.date) : d !== null && !isDateRoute(d) ? d.startCalendarYear : null
   return {
-    lineEnds: d === null || stop === null ? null : budgetLineEndsAlone(d, stop),
+    lineEnds: d === null || stop === null ? null : endsInStyle(budgetLineEndsAlone(d, stop)),
     stops:
       style?.style === 'guardrails' ? { cutBeforeAge: style.cutBeforeAge, raiseBeforeAge: style.raiseBeforeAge, skip: style.skipInflationAfterLoss, door: isPlan } : undefined,
     pairing,

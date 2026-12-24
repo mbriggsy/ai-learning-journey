@@ -1309,7 +1309,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   // same row says where that year's own check put its bar ({@link ruleStartOf}).
   const start = ruleStartOf(shown)
   const startRow = start?.row
-  const ownStart = startRow === undefined ? 0 : ry(startRow).watchedRate
+  const ownStart = startRow === undefined ? 0 : (ry(startRow).startingShare ?? ry(startRow).watchedRate)
   const typedShare = calculated ? null : (g.startingRate as number)
   const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX(ownStart / typedShare)
   const sits: RuleStartSits = start?.sits ?? 'between'
@@ -1369,7 +1369,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
     const [segment, level] = key.split('|') as ['start' | 'restart', string]
     const anchor =
       segment === 'restart'
-        ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self }
+        ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).startingShare ?? ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self }
         : typedShare !== null
           ? { kind: 'typed' as const, pct: settingPct(typedShare) }
           : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self }

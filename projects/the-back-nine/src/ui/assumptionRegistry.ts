@@ -126,6 +126,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   retirementAccountsHeld: { kind: 'profile', why: 'Whether retirement accounts stay shut before 59½: Profile → Goals.' },
   longTermCareByPerson: { kind: 'profile', why: 'What a long-term care need would cost each of them, and for how many years: Profile → Goals.' },
   mixPath: { kind: 'profile', why: 'The mix the savings move to, and by which year: Profile → Goals.' },
+  purchases: { kind: 'profile', why: 'Cars, trips and other purchases, each in its own calendar year: Profile → Goals.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',
@@ -249,7 +250,13 @@ const WORK_STATE_KEY: Readonly<Record<WorkingYearStateTaxReading, CopyKey>> = {
   'class-based': 'assumptionWorkingYearCheckStateTaxInW',
   unpriced: 'assumptionWorkingYearCheckStateTaxInW',
 }
-const WORK_STATE_FAMILY: ReadonlySet<CopyKey> = new Set(Object.values(WORK_STATE_KEY))
+/** The same where Retirement expenses start at the first of two stops: “Expenses while you work” holds the tax on pay only until
+ *  then. The two readings whose tax the run prices, or that have none, keep their line. */
+const FIRST_STOP_WORK_STATE_KEY: Partial<Record<WorkingYearStateTaxReading, CopyKey>> = {
+  'class-based': 'assumptionWorkingYearCheckStatePayFirst',
+  unpriced: 'assumptionWorkingYearCheckStateTaxFirst',
+}
+const WORK_STATE_FAMILY: ReadonlySet<CopyKey> = new Set([...Object.values(WORK_STATE_KEY), ...Object.values(FIRST_STOP_WORK_STATE_KEY)])
 
 /** Build 2's left-over line (KTD11; it replaced K9) — by R3's shown state, ONE static line per state, exhaustive
  *  over the seven so a state added later fails to compile here (insight 147), and by the act where the state
@@ -308,11 +315,18 @@ export function methodologyLines(
   leftOver: LeftOverShownState,
   waiting: LeftOverWaitingWords,
   earlyDraws: EarlyDraws,
+  /** Retirement expenses start at the first of two stops; `no-premiums`: and the years between charge no health premium
+   *  (`laterPremiumsMissing`), so the line that calls a counted premium a cautious lean is out and the one that says so is in. */
+  spendsFirst: boolean | 'no-premiums' = false,
 ): readonly CopyKey[] {
+  const workState = (spendsFirst !== false ? FIRST_STOP_WORK_STATE_KEY[stateReading] : undefined) ?? WORK_STATE_KEY[stateReading]
   const keys = arm === 'workingCost' && m.workingCostLineKeys !== undefined ? m.workingCostLineKeys : m.lineKeys
   return keys.filter(
     (k) =>
-      (!WORK_STATE_FAMILY.has(k) || k === WORK_STATE_KEY[stateReading]) &&
+      (k !== 'assumptionWorkingYearCheckFirstStop' || spendsFirst !== false) &&
+      (k !== 'assumptionWorkingYearCheckNoLaterPremiums' || spendsFirst === 'no-premiums') &&
+      (k !== 'assumptionWorkingYearCheckSpouseMedicare' || spendsFirst !== 'no-premiums') &&
+      (!WORK_STATE_FAMILY.has(k) || k === workState) &&
       (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)) &&
       (k !== EARLY_DRAW_KEY || earlyDraws === 'free'),
   )
@@ -380,6 +394,7 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
     // household reads one of each. The build that closes a gap deletes its key.
     workingCostLineKeys: [
       'assumptionWorkingYearCheckValue',
+      'assumptionWorkingYearCheckFirstStop',
       'assumptionWorkingYearTaxReadings',
       'assumptionWorkingYearTaxOmissions',
       'assumptionWorkingYearCheckEarlyCharge',
@@ -389,6 +404,9 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
       'assumptionWorkingYearCheckFullYearClaim',
       'assumptionWorkingYearCheckWorkStateNoTax',
       'assumptionWorkingYearCheckStateTaxInW',
+      'assumptionWorkingYearCheckNoLaterPremiums',
+      'assumptionWorkingYearCheckStatePayFirst',
+      'assumptionWorkingYearCheckStateTaxFirst',
       'assumptionWorkingYearCheckSteadyPay',
       'assumptionWorkingYearCheckWorkState',
       'assumptionWorkingYearCheckWageFigures',

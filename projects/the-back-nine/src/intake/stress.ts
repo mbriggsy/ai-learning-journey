@@ -138,6 +138,9 @@ export interface StressPlanFacts {
   readonly stopOffsetYears: number | undefined
   /** Present only where one of them keeps working past that stop: the first year nobody works, in years from the plan's first. */
   readonly lastStopOffsetYears?: number
+  /** Present only where Retirement expenses start at the first of two stops: from then on the run prices Pennsylvania's tax on
+   *  pay itself. */
+  readonly spendsFromFirst?: true
   readonly pricedState: PricedState | undefined
   /** Present only where the run counts a long-term care cost for anyone. */
   readonly careCost?: true
@@ -158,16 +161,17 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
   const state = params.overlay?.retirementState
   const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
   const stocksLater = !(params.stockWeight > 0) && holdsStocksEver(params)
-  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}) }
+  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendsFromFirst: true as const } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}) }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
  *  run prices none of, or Pennsylvania's tax on pay in the working years (a working plan with a stop year after its first,
- *  whose working years leave that tax to the household's own figure). North Carolina, Florida and a retired Pennsylvania
+ *  whose working years leave that tax to the household's own figure: up to the first stop alone, where Retirement expenses
+ *  start there). North Carolina, Florida and a retired Pennsylvania
  *  plan are raised whole. */
 export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | 'pennsylvania-pay' | null {
   if (facts.pricedState === undefined) return 'state-unpriced'
-  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && (facts.lastStopOffsetYears ?? facts.stopOffsetYears) > 0) return 'pennsylvania-pay'
+  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && (facts.spendsFromFirst === true ? facts.stopOffsetYears : (facts.lastStopOffsetYears ?? facts.stopOffsetYears)) > 0) return 'pennsylvania-pay'
   return null
 }
 

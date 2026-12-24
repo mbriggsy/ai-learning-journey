@@ -37,6 +37,19 @@ describe('who keeps working after the first stop', () => {
     expect(buildDateInput(shown)).toEqual(buildDateInput(dip))
   })
 
+  // The spending-by-year build: when Retirement expenses start.
+  it('Retirement expenses from the second stop runs as no answer does; from the first, the run says so and carries the premiums entered apart', () => {
+    expect(laterStopFor({ ...dip, laterStop: { ...SMALLER, spendingStarts: 'second-stop' } })).toStrictEqual(SMALLER)
+    const priced: ScenarioDraft = { ...dip, workingYearCost: { kind: 'entered', amountReal: 60_000, entryPeriod: 'year', premiumsReal: 4_800, stateTaxReading: 'unpriced' } }
+    const at = (spendingStarts?: 'first-stop' | 'second-stop') => buildDateInput({ ...priced, laterStop: { ...SMALLER, ...(spendingStarts ? { spendingStarts } : {}) } })!
+    expect(at('second-stop').params).toBeDefined()
+    expect(at('second-stop')).toStrictEqual(at())
+    const { workingYearPremiumsReal, laterStop, ...rest } = at('first-stop')
+    const { laterStop: _later, ...plain } = at()
+    expect([workingYearPremiumsReal, laterStop]).toEqual([4_800, { ...SMALLER, spendingStarts: 'first-stop' }])
+    expect(rest, 'and nothing else moves').toEqual(plain)
+  })
+
   it('a job whose plan doesn’t cover both owes nothing more, and its years buy marketplace cover from the first stop (U6)', () => {
     const uncovered: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, coversBoth: false } }
     expect(missingRequiredFacts(uncovered)).toEqual([])

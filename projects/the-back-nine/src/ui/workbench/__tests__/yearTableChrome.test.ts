@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeYearTable, formatTableDollars, lifespansLine, rowNotesAt, type ComposedTable } from '../yearTableChrome'
+import { composeYearTable, formatTableDollars, lifespansLine, payCheckNotes, rowNotesAt, type ComposedTable } from '../yearTableChrome'
 import { tableRunFor, type TableMeta, type TablePerson } from '../tableRun'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -268,6 +268,10 @@ describe('composeYearTable — what a year holds decides the columns', () => {
       expect.arrayContaining([copy.workbenchPayCheckNoteFederalState, copy.workbenchPayCheckStatePayInW]),
     )
     expect(notesAt('unpriced')).toEqual(expect.arrayContaining([copy.workbenchPayCheckNoteFederal, copy.workbenchPayCheckStateInW]))
+    // Retirement expenses from the first of two stops: the household's figure holds that tax only until then.
+    expect(payCheckNotes({ stateTaxReading: 'class-based', spendingFrom: 3 })).toEqual([copy.workbenchPayCheckNoteFederalState, copy.workbenchPayCheckStatePayInWFirst])
+    expect(payCheckNotes({ stateTaxReading: 'class-based', spendingFrom: 0 }), 'from the plan’s first year: nothing is left out').toEqual([copy.workbenchPayCheckNoteFederalState])
+    expect(payCheckNotes({ stateTaxReading: 'unpriced', spendingFrom: 3 }, 'pair')).toEqual([copy.workbenchPayCheckNoteFederal, copy.workbenchPayCheckStateInWFirst])
     for (const reading of ['agi-derived', 'none'] as const) {
       expect(notesAt(reading)).not.toContain(copy.workbenchPayCheckStateInW)
       expect(notesAt(reading)).not.toContain(copy.workbenchPayCheckStatePayInW)

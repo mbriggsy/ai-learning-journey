@@ -23,6 +23,7 @@
  * because all three read the left-over answer and the money picture, which `workingYearQuote` cannot import (KTD2).
  */
 import type { SimulationParams, WorkingYearLedgerLaterYear, WorkingYearLeftOverKind, WorkingYearLeftOverV5 } from '@shared/model'
+import { leftOverCapOf } from '@shared/model'
 import { irmaa } from '@engine/constants/health'
 import { survivalToYear } from '@engine/longevity'
 import {
@@ -76,6 +77,8 @@ import {
 } from './workingYearQuote'
 import { LEFT_OVER_FACE, LEFT_OVER_MOVED, LEFT_OVER_W_CLAUSE } from './workingYearLeftOverState'
 import { hasRatedLineAtYearZero } from './budgetForm'
+import { oneOffsInYear } from './purchases'
+import { spendsFromFirstStop } from './laterStop'
 import { planCountsCare } from './longTermCare'
 
 /** The reply as the question's radios name it, written onto `d` — or `d` unchanged where the live draft no
@@ -210,7 +213,7 @@ function staleNoteOf(d: ScenarioDraft, bothAlive: boolean): string | null {
   const words: Readonly<Record<StaleLean, () => string>> = {
     spendingAlone: () => slots.workingCostStaleLeansBetter(s.held),
     yearsCheaper: () => slots.workingCostStaleLeftOverYearsCheaper(s.held),
-    leftOverHigh: () => slots.workingCostStaleLeftOverInflated(s.held, gapFormatted(d), s.quote, bothAlive),
+    leftOverHigh: () => slots.workingCostStaleLeftOverInflated(s.held, gapFormatted(d), s.quote, bothAlive, spendsFromFirstStop(d)),
   }
   return `${s.sentence} ${words[lean]()}`
 }
@@ -265,11 +268,17 @@ export interface WorkingYearShortRun {
 export interface WorkingYearLaterShort extends WorkingYearShortRun {
   readonly resumesFrom: number | null
 }
+/** The first year's purchases that a left over leaves out (`leftOverCapOf`), by name, for the sentence that quotes it. */
+const oneOffNames = (d: ScenarioDraft): { readonly oneOffs?: readonly string[] } => {
+  const names = oneOffsInYear(d, d.startCalendarYear).map((p) => p.name)
+  return names.length > 0 ? { oneOffs: names } : {}
+}
+
 /** `year` — year 0's calendar year, as the money picture labels it (U11 walk 3, b9-4, (aw): the line names it, as
  *  the run sentences name theirs). `firstShort` carries it as `run.firstYear`. */
 export type WorkingYearCheckAtQuote =
-  | { readonly kind: 'capped'; readonly year: number; readonly leftOver: number; readonly laterShort: WorkingYearLaterShort | null }
-  | { readonly kind: 'whole'; readonly year: number; readonly leftOver: number; readonly laterShort: WorkingYearLaterShort | null }
+  | { readonly kind: 'capped'; readonly year: number; readonly leftOver: number; readonly laterShort: WorkingYearLaterShort | null; readonly oneOffs?: readonly string[] }
+  | { readonly kind: 'whole'; readonly year: number; readonly leftOver: number; readonly laterShort: WorkingYearLaterShort | null; readonly oneOffs?: readonly string[] }
   | { readonly kind: 'firstShort'; readonly run: WorkingYearShortRun }
   | { readonly kind: 'firstNone'; readonly year: number }
   | { readonly kind: 'unknown' }
@@ -326,12 +335,13 @@ function checkAtQuote(d: ScenarioDraft, stored: number): WorkingYearCheckAtQuote
 function composeCheckAtQuote(d: ScenarioDraft, stored: number): WorkingYearCheckAtQuote {
   const ledger = workingYearLedgerForRun(writeConfirmedWorkingYearCost(d))
   if (ledger === 'unknown') return { kind: 'unknown' }
-  const year0 = ledger.year0.bottomLine
+  // Before that year's purchases, as every later year's credit is held to it; a short year names its own bottom line.
+  const year0 = leftOverCapOf(ledger.year0)
   const year = ledger.year0.calendarYear
-  if (year0 < 0) return { kind: 'firstShort', run: shortRunFrom({ calendarYear: year, bottomLine: year0 }, ledger.laterYears) }
+  if (year0 < 0) return { kind: 'firstShort', run: shortRunFrom(ledger.year0, ledger.laterYears) }
   if (year0 < 1) return { kind: 'firstNone', year }
   const laterShort = laterShortOf(ledger.laterYears)
-  return year0 < stored ? { kind: 'capped', year, leftOver: year0, laterShort } : { kind: 'whole', year, leftOver: year0, laterShort }
+  return year0 < stored ? { kind: 'capped', year, leftOver: year0, laterShort, ...oneOffNames(d) } : { kind: 'whole', year, leftOver: year0, laterShort, ...oneOffNames(d) }
 }
 
 /** Exported for the tests and the dev seeds' witnesses: the check at the quote for THIS draft, or `null` where
@@ -371,8 +381,8 @@ function quoteLeavesNothing(d: ScenarioDraft): QuoteLeavesNothing | null {
   const year0 = ledger === 'unknown' ? null : ledger.year0
   let read: QuoteLeavesNothing | null = null
   if (ledger !== 'unknown' && year0 !== null) {
-    if (year0.bottomLine < 0) read = { kind: 'short', run: shortRunFrom(year0, ledger.laterYears) }
-    else if (year0.bottomLine < 1) read = { kind: 'none' }
+    if (leftOverCapOf(year0) < 0) read = { kind: 'short', run: shortRunFrom(year0, ledger.laterYears) }
+    else if (leftOverCapOf(year0) < 1) read = { kind: 'none' }
     else {
       const later = laterShortOf(ledger.laterYears)
       read = later === null ? null : { kind: 'laterShort', run: later }
@@ -492,12 +502,16 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const spending = d.annualSpendingReal
   if (workingYearCostStaleness(d)?.quoteMoved !== true || spending === undefined || !Number.isFinite(spending) || spending <= 0) return null
   const fromSpending = workingYearQuote(d).source === 'spending'
+  const first = spendsFromFirstStop(d)
   // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
   const loans = (d.loans?.length ?? 0) > 0
   // A long-term care cost is on top of it too.
   const care = planCountsCare(d.longTermCareByPerson) ? ` ${copy.careOnTopNote}` : ''
-  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + care
-  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans) + care
+  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) {
+    if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + care
+    return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + care
+  }
+  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans, first) + care
 }
 /** The either-way lead, in the draft's act (`WORKING_COST_ACT_COPY`). */
 const eitherWayLead = (d: ScenarioDraft): string => copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].eitherWay]
@@ -540,7 +554,7 @@ const CHECK_WORDS: CheckWords = {
     lead,
     short: false,
     ifSentences: [
-      slots.workingCostStaleLeftOverIfCapped(formatMoney(c.leftOver), c.year, f.quote, c.laterShort !== null),
+      slots.workingCostStaleLeftOverIfCapped(formatMoney(c.leftOver), c.year, f.quote, c.laterShort !== null, c.oneOffs),
       ...(c.laterShort === null
         ? [
             slots.workingCostStaleEachDollar(f.quote, formatMoney(c.leftOver)),
@@ -554,7 +568,7 @@ const CHECK_WORDS: CheckWords = {
     lead,
     short: false,
     ifSentences: [
-      slots.workingCostStaleLeftOverIfWhole(formatMoney(c.leftOver), c.year, f.quote, f.stored, c.laterShort !== null),
+      slots.workingCostStaleLeftOverIfWhole(formatMoney(c.leftOver), c.year, f.quote, f.stored, c.laterShort !== null, c.oneOffs),
       ...(c.laterShort === null ? [] : laterShortWords(c.year, c.laterShort, f, null)),
     ],
   }),
@@ -880,7 +894,7 @@ export type WorkingYearTypedBelowWindow =
  *  · `yearZeroNone` — year 0 at the quote has exactly nothing over: never asked either;
  *  · `stored` — the stored figure caps it, as it caps this answer: nothing to explain, so no sentence. */
 export type TypedBelowQuoteCap =
-  | { readonly kind: 'yearZeroLeftOver'; readonly leftOver: number }
+  | { readonly kind: 'yearZeroLeftOver'; readonly leftOver: number; readonly oneOffs?: readonly string[] }
   | { readonly kind: 'yearZeroShort'; readonly short: number }
   | { readonly kind: 'yearZeroNone' }
   | { readonly kind: 'stored' }
@@ -946,8 +960,9 @@ function composeTypedBelowWindow(d: ScenarioDraft): WorkingYearTypedBelowWindow 
   if (typedYears.length !== quoteYears.length || typedYears.some((y, t) => y.calendarYear !== quoteYears[t]!.calendarYear)) return { kind: 'unknown' }
   // Under the quote the question goes unasked where year 0 prints below $1, so that run carries nothing (R5's gate).
   const storedAtQuote = carriedWorkingYearLeftOver(quoteDraft)
-  const year0 = typedYears[0]!.bottomLine
-  const year0AtQuote = quoteYears[0]!.bottomLine
+  // Each held to its own first year before that year's purchases, as the engine holds the credit.
+  const year0 = leftOverCapOf(atTyped.year0)
+  const year0AtQuote = leftOverCapOf(atQuote.year0)
   // The money picture is the no-death timeline (`workingYearLedger`): everyone is alive in every year it shows.
   const years: TypedBelowYear[] = []
   for (let t = 0; t < typedYears.length; t++) {
@@ -981,13 +996,13 @@ function composeTypedBelowWindow(d: ScenarioDraft): WorkingYearTypedBelowWindow 
   // carried; `unknown` where it is not is unreachable, kept so no line can word a cap it did not read.
   const quoteCap: TypedBelowQuoteCap | 'unknown' =
     year0AtQuote < 0
-      ? { kind: 'yearZeroShort', short: -year0AtQuote }
+      ? { kind: 'yearZeroShort', short: -atQuote.year0.bottomLine }
       : year0AtQuote === 0
         ? { kind: 'yearZeroNone' }
         : storedAtQuote === undefined
           ? 'unknown'
           : year0AtQuote < storedAtQuote
-            ? { kind: 'yearZeroLeftOver', leftOver: year0AtQuote }
+            ? { kind: 'yearZeroLeftOver', leftOver: year0AtQuote, ...oneOffNames(d) }
             : { kind: 'stored' }
   if (quoteCap === 'unknown') return { kind: 'unknown' }
   return { kind: 'read', years, spans: spansOf(years, yearlyDriftOf(d)), quoteCap, typedCap: workingYearBottomLine(Math.min(year0, stored)), survivor }
@@ -1337,7 +1352,7 @@ const TYPED_BELOW_LEAD: Readonly<Record<TypedBelowLineHost, Readonly<Record<Type
 /** The cap sentence by the quote answer's cap (KD5; an exhaustive Record, insight 147): `null` where the stored figure
  *  binds it. The quote's dollars are the lean's, one sentence earlier on every host (call (2)). */
 const TYPED_BELOW_CAP: { readonly [K in TypedBelowQuoteCap['kind']]: (c: Extract<TypedBelowQuoteCap, { kind: K }>, t: FreshTypedBelow) => string | null } = {
-  yearZeroLeftOver: (c, t) => slots.workingCostTypedBelowCapLeftOver(t.source, formatMoney(c.leftOver)),
+  yearZeroLeftOver: (c, t) => slots.workingCostTypedBelowCapLeftOver(t.source, formatMoney(c.leftOver), c.oneOffs),
   yearZeroShort: (c, t) => slots.workingCostTypedBelowCapShort(t.source, formatMoney(c.short)),
   yearZeroNone: (_c, t) => slots.workingCostTypedBelowCapNone(t.source),
   stored: () => null,

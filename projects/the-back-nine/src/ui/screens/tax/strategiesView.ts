@@ -60,6 +60,7 @@ import { savedRecordCardView, type RecommendationSaveRefusal, type Recommendatio
 import { rankedLine, savedRecordCopyFor } from '../../savedRecordCopy'
 import { solveFactsFor } from '../../solveFacts'
 import { strategyStopLines, workingPickLines, type WorkingPickLines } from '../../workingPickLines'
+import { spendsFromFirstStop } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
 import { composeStrategyStateNote, composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
@@ -487,7 +488,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
-  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(draft.longTermCareByPerson))
+  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
   const record = recordFace(input)
 
   if (view.kind === 'pending') {
@@ -502,7 +503,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
 
   if (view.kind === 'recommended' && solve.kind === 'committed' && solve.payload.kind === 'recommended') {
     const winner = winnerFor(input, view, solve.payload, healthcarePriced, lines)
-    const stateNote = composeStrategyStateNote(pricedState, view.disclosures.some((d) => d.id === 'state-tax'), planCountsCare(draft.longTermCareByPerson))
+    const stateNote = composeStrategyStateNote(pricedState, view.disclosures.some((d) => d.id === 'state-tax'), planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
     return {
       title: copy.taxStratTopTitle,
       ...(record !== undefined ? { record } : {}),

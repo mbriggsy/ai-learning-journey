@@ -171,6 +171,16 @@ export interface TableMeta {
   /** Where the run charges loans and one of them carries an early payoff year (b9-56, the loan half's review): that year's
    *  loan cell holds what was still owed, paid at once, and Cash Flows' loan note says so. PRESENT only then. */
   readonly loanPaidOffEarly?: true
+  /** The sim years this run charges a purchase, ascending: from the run-out on no row says which years hold one, and Cash
+   *  Flows' note reads it here. PRESENT only where a year is charged. */
+  readonly purchaseYears?: readonly number[]
+  /** The sim year this run's Retirement expenses start in, where that is the first of two stops
+   *  (`AccumulationParams.retirementSpending`): a year with pay from then on charges them, and holds Pennsylvania's tax on
+   *  pay. PRESENT only then. */
+  readonly spendingFrom?: number
+  /** Where the run's first year charges a purchase that does not come every year: a saved left over's yearly cap is worked
+   *  out before it. PRESENT only then. */
+  readonly oneOffInFirstYear?: true
 }
 
 /** {@link TableMeta.enteredStop}: why the run stops in its year, and the plan's style that puts the answer's date elsewhere. */
@@ -602,6 +612,9 @@ export function tableRequestsOn(
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),
+      ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
+      ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
+      ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),
       ...(roth !== undefined && isRothLinePlan(roth) ? { lineAbsences: { line: roth.line, years: lineYearAbsences(params, roth.line) } } : {}),
     },
     views: {
@@ -619,11 +632,14 @@ export function tableRequestsOn(
             lineEnds:
               ruleParams.budget === undefined
                 ? []
-                : (draft.budget ?? []).flatMap((line) =>
-                    line.endYear === undefined || line.everyYears !== undefined
-                      ? []
-                      : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + (base.stopOffsetYears === undefined ? 0 : Math.max(base.stopOffsetYears, lastStopOffset)) + line.endYear }],
-                  ),
+                : (draft.budget ?? []).flatMap((line) => {
+                    if (line.endYear === undefined || line.everyYears !== undefined) return []
+                    // The style's years start when nobody works. The lines' own can start sooner, at the first of two stops, so a
+                    // line that ended before the style's first year is no step in it.
+                    const styleFrom = base.stopOffsetYears === undefined ? 0 : Math.max(base.stopOffsetYears, lastStopOffset)
+                    const lastT = (ruleParams.overlay?.accumulation?.retirementSpending?.fromYear ?? styleFrom) + line.endYear
+                    return lastT < styleFrom ? [] : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + lastT }]
+                  }),
             holdsStocks: dropAtStopHasStocks(planFacts(ruleParams, base.stopOffsetYears)),
             oneTimeYears: oneTimeYearsOf(ruleParams, ages),
             views: {

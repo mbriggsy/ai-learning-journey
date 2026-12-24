@@ -18,7 +18,7 @@
  * (`src/ui/__tests__/draftFromScenario.test.ts` pins the built params byte-identical across the mint).
  * Not imported by `src/engine` (it reads entropy, which engine purity bans).
  */
-import type { BudgetLineItem, EnteredAccount, IncomeStream, KeptWhatIfV6, LoanRecord, OneTimeInflow, WhatIfLeverKind, WhatIfLeverV6 } from './model'
+import type { BudgetLineItem, EnteredAccount, IncomeStream, KeptWhatIfV6, LoanRecord, OneTimeInflow, PurchaseRecord, WhatIfLeverKind, WhatIfLeverV6 } from './model'
 
 /** The plan fields ids live in or name — a structural slice both the persisted plan and the draft fit
  *  (`src/shared` may not import the store's draft type). */
@@ -27,6 +27,7 @@ export interface IdBearingPlan {
   readonly budget?: readonly BudgetLineItem[]
   readonly oneTimeInflows?: readonly OneTimeInflow[]
   readonly loans?: readonly LoanRecord[]
+  readonly purchases?: readonly PurchaseRecord[]
   readonly incomeStreams?: readonly IncomeStream[]
   readonly keptWhatIfs?: readonly KeptWhatIfV6[]
 }
@@ -71,6 +72,7 @@ export function idsInUse(plan: IdBearingPlan): Set<string> {
   for (const l of plan.budget ?? []) if (l.id !== undefined) out.add(l.id)
   for (const i of plan.oneTimeInflows ?? []) out.add(i.id)
   for (const loan of plan.loans ?? []) out.add(loan.id)
+  for (const p of plan.purchases ?? []) out.add(p.id)
   for (const s of plan.incomeStreams ?? []) if (s.id !== undefined) out.add(s.id)
   for (const k of plan.keptWhatIfs ?? []) {
     out.add(k.id)

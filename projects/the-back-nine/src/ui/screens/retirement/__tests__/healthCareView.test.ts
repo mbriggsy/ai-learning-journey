@@ -598,7 +598,7 @@ describe('the time axis: the first person’s age by default, the calendar year 
 
 describe('the Action Items tray: B9’s health inputs', () => {
   // The Profile cards the tray reads (RC13b: Goals' and Expenses' own composers).
-  const sections = [...goalsView(draft).cards, ...expensesView(draft).cards]
+  const sections = [...goalsView(draft, false).cards, ...expensesView(draft).cards]
 
   it('the subsidy rules are a what-if (the aca-subsidy lever), shown with the plan’s rules', () => {
     const t = healthTrayView(sections, { planEnhanced: false }, false)

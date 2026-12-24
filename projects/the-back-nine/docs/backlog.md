@@ -3237,9 +3237,11 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **Prescription.** Read whether a what-if run's distribution carries the per-path `lifetimeNetPremiumReal` and `lifetimeMedicareCostReal` (the `TaxAwareDistribution` arrays); if it does, port the two slots (text from `11349a9de`) onto the `aca-subsidy` what-if's result beside its odds, the median of each future's own sum per arm, the even arm when the two format alike; if not, carry the per-arm median on the what-if wire. Red-first: a `health` draft whose two rules differ by more than the $100 grain.
 - ⚑ NEGATIVE: never print the cost as a difference of two medians labelled as one future's difference; quote each arm's own median, as the slot did.
 
-### A spending line can't end in a set calendar year — its last year counts from the stop, so on the date route a fixed obligation ends early on an earlier tested stop
+### ~~A spending line can't end in a set calendar year — its last year counts from the stop, so on the date route a fixed obligation ends early on an earlier tested stop~~
 
 `S`–`M` · **pilot** (build) · filed 2026-11-27 (b9-17) by gap 4's U11 (the plan's Scope Boundaries and Risks: a fixed obligation that is not a loan)
+
+- ✅ **CLOSED 2026-12-23 (the spending-by-year build, his menu's Build 2).** A purchase on Goals takes a calendar year, a repeat of every year or every N years, and a last calendar year (`CurrentScenario.purchases`; `src/intake/purchases.ts`). So a premium, a lease or rent has a calendar start and end that no tested stop moves, in the working years too. It counts as an essential; a budget line's own From and Through years still count from the stop, and its note on the date route now points to Goals.
 
 - **The gap (read).** A line's window counts from the stop: `isActiveAt` (`src/budget/budgetModel.ts`) reads k, years since the stop, and the engine takes `k = max(0, t − anchor)` (`src/engine/simulate.ts`). A term-life premium, a lease or a fixed payment entered as a line really ends in a calendar year, but its Through year moves with every stop the date search tests (insight 167). Gap 4's R4 fixed a rated line's PRICE by calendar year (`src/intake/priceFrame.ts`); its window still counts from the stop. A loan's own fix is the loan record, built 2026-12-09 (gap 4's loan half: a loan's payments end in its own calendar year on every tested stop); this entry stays for a fixed obligation that is not a loan.
 - **Direction.** Rosy on the date route: on a stop earlier than the one the household had in mind the line ends before its calendar year, less is charged, and the search can name too early a date (the plan's Risks table). None on the retired route, where the stop is fixed. Unmeasured.
@@ -8337,9 +8339,11 @@ re-clear it from this list.
 - **The build also owes** (the plan's deferred items and residuals for the loan): the leave-more figure's printed level would include an unsecured loan's balance left at the last death (rosy by that much; a mortgage's is offset by the house the model leaves out), filed or fixed with the build; a loan what-if in the tray (an extra payment, an early payoff); a future loan or a refinance (RightCapital's New Loan card); a Net Worth tab in Cash Flows with each loan's balance by year; the survivor card's basis line, withheld on a plan with a loan (the plan's KTD11, carried by *The survivor card's spending-basis line is withheld on a RAMPED budget…*); and gap 8's higher-inflation test moving the loans' deflator with the rated lines'.
 - ⚑ NEGATIVE: never an `EnteredAccount` kind (the plan's KTD2: `initialPortfolio` would add the balance to the money, rosy, and the mix lever would blend it); never the mortgage interest deduction while tax takes the standard deduction; never a net worth total without the house.
 
-### A household with one spending figure can't mark a repeat or a rate — a car every five years or a fixed payment needs the itemized budget
+### ~~A household with one spending figure can't mark a repeat or a rate — a car every five years or a fixed payment needs the itemized budget~~
 
 `S`–`M` · **briggsy** (whether the one figure gets its own ask) → **pilot** (build) · filed 2026-11-27 (b9-17) by gap 4's U11 (the plan's second Open Question and its Deferred to Follow-Up Work)
+
+- ✅ **CLOSED 2026-12-23 (the spending-by-year build, his menu's Build 2).** The prescription, built: a purchase on Goals, once or repeating, with a yearly change of its own if it has one, on top of either way of entering spending.
 
 - **The gap (read).** Gap 4's repeat and rate live on the Living expenses lines (`BudgetLineItem.everyYears` and `growthRate`). A household that answers with one spending figure (`annualSpendingReal`, no budget) has neither: a repeating purchase must be averaged into the figure or the household must itemize everything.
 - **Direction.** Either, by how the household folds a repeating or fixed cost into its one figure. Unmeasured.

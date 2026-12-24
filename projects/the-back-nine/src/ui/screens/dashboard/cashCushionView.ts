@@ -41,6 +41,7 @@ import { firstYearRepeatNote } from '@intake/budgetForm'
 import { cashOnHand } from '@intake/householdMix'
 import { isDateRoute, KIND_TO_BUCKET } from '@intake/intakeMap'
 import { loanSchedule, type LoanMonth } from '@intake/loanSchedule'
+import { purchasesInYear } from '@intake/purchases'
 import { formatMoney } from '@intake/moneyFormat'
 import { governedSpendNotes } from '@intake/steps'
 import { workingYearCostFigure, workingYearCostStaleSentence } from '@intake/workingYearQuote'
@@ -163,6 +164,8 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
     const lump = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined
     return lump !== undefined && Math.round(lump) >= 1 ? [slots.cushionPayoffLump(year, money(lump), l.name)] : []
   })
+  // A purchase paid this year is no month's expense either.
+  lumps.push(...purchasesInYear(d, year).map((p) => slots.cushionPurchase(year, p.name)))
   const month = spending + loans
   if (!(month > 0)) {
     return { kind: 'words', words: [slots.cushionNoExpenses(expensesName), cashAlone], notes: about }

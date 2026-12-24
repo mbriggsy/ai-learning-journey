@@ -7,12 +7,8 @@
  * `claim-age` levers on the plan, built by the what-if runner the page's fixed choices use, with the spending style left out
  * (ranking ages under a style rewards the ones that force more cuts). An age is never moved inside a run.
  *
- * PAIRS LEFT OUT ({@link leftOutReason}): where the engine counts a spousal add-on wrong, a pair would rank too low or too
- * high. It cuts the add-on by the age the lower earner started their OWN benefit, even where the add-on starts later, with
- * the higher earner's; the law cuts it by the age the add-on itself starts (42 U.S.C. §402(q)(1) and (q)(3)): too low. And it
- * pays the whole add-on beside the lower earner's delayed credits, which the law takes off it (§402(k)(3)(A)): too high. And
- * a spouse with no benefit of their own cannot start before the other person has. None of these is tried; the page says how
- * many. The register's *A spousal add-on is counted at the wrong age…* has the engine's fix.
+ * PAIRS LEFT OUT ({@link spouseStartsFirst}): a spouse with no benefit of their own cannot start before the other person has.
+ * None of these is tried; the page says how many.
  *
  * THE RANKING IS FULL SPENDING, on every plan. Where the page's own counts are the essentials' (a plan dated on them alone)
  * the ranking still is not: D1 (`docs/product.md`) never ranks on the essentials.
@@ -50,13 +46,9 @@ const keyOf = (ages: Ages): string => ages.join(',')
 
 // ── The pairs ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Why a pair is not tried (the header): the engine counts its spousal benefit too low or too high, or it can't be chosen in
- *  law. */
-export type LeftOutReason = 'spousal-counted-low' | 'spousal-counted-high' | 'spousal-only'
-
+/** The pairs not tried: a spouse with no benefit of their own would start first. */
 export interface LeftOut {
-  readonly reason: LeftOutReason
-  /** The lower earner, whose spousal benefit it is. */
+  /** The one with no benefit of their own. */
   readonly personIndex: number
   readonly pairs: number
 }
@@ -67,14 +59,13 @@ export interface AgePairs {
   readonly choices: readonly Ages[]
   /** Every pair tried, the plan's own among them, the first person's lowest age first. */
   readonly pairs: readonly Ages[]
-  /** One entry a reason: a couple can have both a pair counted too low and one counted too high. */
-  readonly leftOut: readonly LeftOut[]
+  readonly leftOut: LeftOut | null
 }
 
 export type AgePairsState =
   | ({ readonly kind: 'pairs' } & AgePairs)
   /** The plan's own pair is one B9 leaves out, so there is nothing sound to hold the others against. */
-  | { readonly kind: 'plan-left-out'; readonly reason: LeftOutReason; readonly personIndex: number }
+  | { readonly kind: 'plan-left-out'; readonly personIndex: number }
   /** No age left to choose. */
   | { readonly kind: 'none' }
 
@@ -82,20 +73,15 @@ export type AgePairsState =
 const benefitPeople = (draft: ScenarioDraft, ages: Ages): BenefitPerson[] =>
   draft.people.map((p, i) => ({ piaAnnual: countedPia(draft, p.pia ?? 0), claimAge: ages[i]!, birthYear: p.birthYear!, ...(p.birthMonth === undefined ? {} : { birthMonth: p.birthMonth }) }))
 
-/** Why a couple's ages are left out, or null. Who starts first is read by the year: two starts in one calendar year count as
- *  together, so an add-on that waits some months inside that year is counted a little low, never high. */
-export function leftOutReason(draft: ScenarioDraft, people: readonly ClaimPerson[], ages: Ages): Omit<LeftOut, 'pairs'> | null {
+/** Whoever has no benefit of their own and would start before the other person, or null. Who starts first is read by the year:
+ *  two starts in one calendar year count as together. */
+function spouseStartsFirst(draft: ScenarioDraft, people: readonly ClaimPerson[], ages: Ages): number | null {
   if (people.length !== 2) return null
-  const pias = people.map((p) => countedPia(draft, draft.people[p.index]!.pia ?? 0))
-  const lower = pias[0]! < pias[1]! ? 0 : 1
-  const benefits = householdBenefits(benefitPeople(draft, ages))
+  const paid = people.map((p) => countedPia(draft, draft.people[p.index]!.pia ?? 0) > 0)
+  if (paid[0] === paid[1]) return null
+  const without = paid[0]! ? 1 : 0
   const startsIn = (i: number): number => ages[i]! - people[i]!.currentAge
-  if (benefits[lower]!.spousalExcessAnnual <= 0) return null
-  const startsFirst = startsIn(lower) < startsIn(1 - lower)
-  if (pias[lower] === 0) return startsFirst ? { reason: 'spousal-only', personIndex: lower } : null
-  const pastFull = ages[lower]! * 12 - fraMonthsForBirthYear(people[lower]!.birthYear, 'retirement')
-  if (pastFull > 0) return { reason: 'spousal-counted-high', personIndex: lower }
-  return pastFull < 0 && startsFirst ? { reason: 'spousal-counted-low', personIndex: lower } : null
+  return startsIn(without) < startsIn(1 - without) ? without : null
 }
 
 /** Every pair of ages the household can still choose. `planClockYears`: the plan's age in years, so on a plan opened in a later
@@ -106,20 +92,18 @@ export function agePairs(draft: ScenarioDraft, planClockYears = 0): AgePairsStat
   const chooses = (p: ClaimPerson): boolean => p.chooser && p.planAge > p.currentAge + planClockYears
   if (!people.some(chooses)) return { kind: 'none' }
   const plan = people.map((p) => p.planAge)
-  const own = leftOutReason(draft, people, plan)
-  if (own !== null) return { kind: 'plan-left-out', reason: own.reason, personIndex: own.personIndex }
+  const own = spouseStartsFirst(draft, people, plan)
+  if (own !== null) return { kind: 'plan-left-out', personIndex: own }
   const choices = people.map((p) => {
     const first = Math.max(SS_CLAIM_MIN, p.currentAge + planClockYears)
     return chooses(p) ? Array.from({ length: SS_CLAIM_MAX - first + 1 }, (_, k) => first + k) : [p.planAge]
   })
   const all = choices.reduce<number[][]>((heads, ages) => heads.flatMap((head) => ages.map((a) => [...head, a])), [[]])
-  const leftOut: LeftOut[] = []
+  let leftOut: LeftOut | null = null
   const pairs = all.filter((ages) => {
-    const why = leftOutReason(draft, people, ages)
-    if (why === null) return true
-    const at = leftOut.findIndex((l) => l.reason === why.reason)
-    if (at === -1) leftOut.push({ ...why, pairs: 1 })
-    else leftOut[at] = { ...leftOut[at]!, pairs: leftOut[at]!.pairs + 1 }
+    const first = spouseStartsFirst(draft, people, ages)
+    if (first === null) return true
+    leftOut = { personIndex: first, pairs: ((leftOut as LeftOut | null)?.pairs ?? 0) + 1 }
     return false
   })
   return pairs.length < 2 ? { kind: 'none' } : { kind: 'pairs', plan, choices, pairs, leftOut }

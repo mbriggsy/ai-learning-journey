@@ -20,12 +20,8 @@ Whole ages 62 to 70, never one already passed (on a plan opened in a later year,
 what-if runner the page's fixed choices use: the same stop year, withdrawal order, Roth conversions and Social Security cut, and **no spending
 style** (an age that forces more cuts would win by them).
 
-**Three kinds of pair are left out, and the page says which and how many.** The first two arise only where one full benefit is under half the other. The register's
-*A spousal add-on is counted at the wrong age…* has the engine's fix; when it lands, those pairs come back in.
-- *The spousal add-on counted too low:* the lower earner starts first, before full retirement age.
-- *The spousal add-on counted too high:* the lower earner starts after full retirement age. Before these were left out, the search named 70 and 69 for a couple where the law's figures
-  make 70 and 67 last in more futures.
-- *A spouse with no benefit of their own starting first:* the law pays a spousal benefit only once the other person has started. This one stays.
+**One kind of pair is left out, and the page says how many:** a spouse with no benefit of their own starting first. The law pays a spousal benefit only once the other person
+has started. (Until 2026-12-24 two more kinds were left out, where the engine counted a spousal benefit wrong; `docs/decisions/ss-computation.md` §4 has the fix.)
 
 Where the plan's own ages are such a pair, B9 has nothing sound to compare with, so it says that and does not search.
 
@@ -66,7 +62,7 @@ search. Cancel, any edit, a new answer and a lost worker each end it with no hal
 | Still working | 81 | 4 | 1 | none | 70/70: 14,531; 67/67: 13,791 |
 | Still working, starting at 62 | 81 | 9 | 3 | none | 70/65: 15,046; 62/62: 13,782 |
 
-(The fourth couple ran before the pairs counted too high were left out; its count of pairs is now smaller.)
+(The fourth couple ran before the spousal benefit was corrected on 2026-12-24, so its last column is the old engine's.)
 
 **By hand.** The survivor figures for one couple's four corner pairs (62/62, 62/70, 70/62, 70/70) are worked in `agesSearch.test.ts` from 42 U.S.C. §402 (govinfo.gov, 2023 edition, opened 2026-12-24) and from
 SSA's page text as a web search returned it that day. ssa.gov was closed to the build machine, so nobody has checked them against its pages.

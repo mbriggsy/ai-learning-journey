@@ -20,7 +20,7 @@ const BORN_1964 = { birthYear: 1964, currentAge: 62, retirementAge: 61 }
 describe('the pairs', () => {
   it('every whole age each can still choose, 62 to 70, never one already passed', () => {
     const p = agePairs(couple({ ...BORN_1964, socialSecurityClaimAge: 67 }, { ...BORN_1964, socialSecurityClaimAge: 67 }))
-    expect(p.kind === 'pairs' && [p.pairs.length, p.pairs[0], p.pairs.at(-1), p.leftOut]).toEqual([81, [62, 62], [70, 70], []])
+    expect(p.kind === 'pairs' && [p.pairs.length, p.pairs[0], p.pairs.at(-1), p.leftOut]).toEqual([81, [62, 62], [70, 70], null])
     // 66 and 65 now: five ages and six.
     const later = agePairs(RETIRED)
     expect(later.kind === 'pairs' && [later.pairs.length, later.pairs[0]]).toEqual([30, [66, 65]])
@@ -33,28 +33,19 @@ describe('the pairs', () => {
     expect(agePairs(couple({}, {}, { socialSecurityCutPct: 100 })).kind, 'a cut of all of it').toBe('none')
   })
 
-  it('leaves out the pairs whose spousal benefit the engine counts too low or too high, and says whose', () => {
-    // $36,000 and $9,600: half of the first is $18,000, so the second has a spousal add-on. Both 62: left out where the
-    // second starts first and before 67, their full retirement age: 62 with 63 to 70 (8), 63 (7), 64 (6), 65 (5), 66 (4).
-    // And at 68, 69 and 70, where delayed credits come off the add-on in law (§402(k)(3)(A)) and not in the engine: 3 × 9.
-    const p = agePairs(couple({ ...BORN_1964, pia: 36_000 }, { ...BORN_1964, pia: 9_600 }))
-    expect(p.kind === 'pairs' && [p.pairs.length, p.leftOut]).toEqual([24, [{ reason: 'spousal-counted-high', personIndex: 1, pairs: 27 }, { reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }]])
-    // Born 1959, full at 66 and 10 months: starting at 67 already earns two months of credits.
-    const born59 = agePairs(couple({ ...BORN_1964, pia: 36_000, socialSecurityClaimAge: 66 }, { birthYear: 1959, currentAge: 66, retirementAge: 61, pia: 9_600, socialSecurityClaimAge: 67 }))
-    expect(born59).toMatchObject({ kind: 'plan-left-out', reason: 'spousal-counted-high' })
-    // No add-on, nothing left out.
-    const none = agePairs(couple({ ...BORN_1964, pia: 36_000 }, { ...BORN_1964, pia: 18_000 }))
-    expect(none.kind === 'pairs' && none.pairs.length).toBe(81)
+  it('tries every pair where one full benefit is under half the other’s: the spousal part is counted by law at each', () => {
+    const p = agePairs(couple({ ...BORN_1964, pia: 36_000, socialSecurityClaimAge: 70 }, { ...BORN_1964, pia: 9_600, socialSecurityClaimAge: 63 }))
+    expect(p.kind === 'pairs' && [p.pairs.length, p.leftOut]).toEqual([81, null])
   })
 
   it('a spouse with no benefit of their own never starts first', () => {
     const p = agePairs(couple({ ...BORN_1964, pia: 36_000 }, { ...BORN_1964, pia: 0 }))
-    expect(p.kind === 'pairs' && [p.pairs.length, p.leftOut.map((l) => l.reason), p.pairs.every(([a, b]) => b! >= a!)]).toEqual([45, ['spousal-only'], true])
+    expect(p.kind === 'pairs' && [p.pairs.length, p.leftOut, p.pairs.every(([a, b]) => b! >= a!)]).toEqual([45, { personIndex: 1, pairs: 36 }, true])
   })
 
   it('a plan whose own ages are such a pair is not searched', () => {
-    const p = agePairs(couple({ ...BORN_1964, pia: 36_000, socialSecurityClaimAge: 70 }, { ...BORN_1964, pia: 9_600, socialSecurityClaimAge: 63 }))
-    expect(p).toEqual({ kind: 'plan-left-out', reason: 'spousal-counted-low', personIndex: 1 })
+    const p = agePairs(couple({ ...BORN_1964, pia: 36_000, socialSecurityClaimAge: 70 }, { ...BORN_1964, pia: 0, socialSecurityClaimAge: 63 }))
+    expect(p).toEqual({ kind: 'plan-left-out', personIndex: 1 })
   })
 
   it('someone who has reached their age keeps it, though a December birthday’s first check comes next January', () => {

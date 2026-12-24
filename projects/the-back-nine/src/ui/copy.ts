@@ -7034,17 +7034,9 @@ const ruleNothingYears = (years: readonly number[]): string => {
  *  care has stopped are in no yearly figure. A sentence of its own, with its space. */
 const careNotStopped = (care: boolean): string => (care ? ' B9 leaves out the futures where care has stopped your spending.' : '')
 const capped = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
-/** Why Social Security's search leaves a pair of ages out (`agesSearch.ts`' `LeftOutReason`): the spousal benefit counted too
- *  low or too high, or a spouse with no benefit of their own starting first. */
-type AgesLeftOut = 'spousal-counted-low' | 'spousal-counted-high' | 'spousal-only'
-const leftOutWhen = (why: AgesLeftOut, otherMid: string, otherYou: boolean): string =>
-  why === 'spousal-counted-high'
-    ? 'after full retirement age'
-    : `before ${otherMid} ${otherYou ? 'do' : 'does'}${why === 'spousal-counted-low' ? ', and before full retirement age' : ''}`
-const leftOutWhy = (why: AgesLeftOut, mid: string, you: boolean): string =>
-  why === 'spousal-only'
-    ? `${upperFirst(mid)} ${you ? 'have' : 'has'} only a spousal benefit, and that can’t start first.`
-    : `B9 counts too ${why === 'spousal-counted-low' ? 'small' : 'large'} a spousal benefit for ${mid} then.`
+/** Why Social Security's search leaves a pair of ages out: a spouse with no benefit of their own would start first. */
+const spousalStartsFirst = (mid: string, you: boolean, otherMid: string, otherYou: boolean): string =>
+  `before ${otherMid} ${otherYou ? 'do' : 'does'}. ${upperFirst(mid)} ${you ? 'have' : 'has'} only a spousal benefit, and that can’t start first.`
 
 /** A share of futures that last, in every 100 (`lastingPer100`): its two ends are bounds, never 100 or 0. */
 const lastsIn = (per100: number): string => (per100 >= 100 ? 'more than 99' : per100 <= 0 ? 'fewer than 1' : `about ${per100}`)
@@ -12693,11 +12685,11 @@ export const slots = {
   claimsSearchLooking: (done: number, of: number, pairs: boolean): string => `B9 has tried ${done} of ${of} ${pairs ? 'pairs of ages' : 'ages'}.`,
   claimsSearchCounting: (done: number, of: number, pairs: boolean): string => `B9 is counting the closest ${pairs ? 'pairs' : 'ages'} again, on more futures: ${done} of ${of}.`,
   claimsSearchShort: (done: number, of: number): string => `Trying ages: ${done} of ${of}`,
-  /** The plan's own ages are a pair B9 leaves out (`agesSearch.ts`' `leftOutReason`; `why` is its reason). */
-  claimsSearchBlocked: (mid: string, you: boolean, otherMid: string, otherYou: boolean, why: AgesLeftOut): string =>
-    `B9 can’t try every age for the two of you yet. In your plan, ${mid} ${you ? 'start' : 'starts'} Social Security ${leftOutWhen(why, otherMid, otherYou)}. ${leftOutWhy(why, mid, you)}`,
-  claimsSearchLeftOut: (n: number, mid: string, you: boolean, otherMid: string, otherYou: boolean, why: AgesLeftOut): string =>
-    `B9 left out ${n === 1 ? 'the pair' : `${n} pairs`} where ${mid} ${you ? 'start' : 'starts'} ${leftOutWhen(why, otherMid, otherYou)}. ${leftOutWhy(why, mid, you)}`,
+  /** The plan's own ages are a pair B9 leaves out (`agesSearch.ts`' `spouseStartsFirst`). */
+  claimsSearchBlocked: (mid: string, you: boolean, otherMid: string, otherYou: boolean): string =>
+    `B9 can’t try every age for the two of you yet. In your plan, ${mid} ${you ? 'start' : 'starts'} Social Security ${spousalStartsFirst(mid, you, otherMid, otherYou)}`,
+  claimsSearchLeftOut: (n: number, mid: string, you: boolean, otherMid: string, otherYou: boolean): string =>
+    `B9 left out ${n === 1 ? 'the pair' : `${n} pairs`} where ${mid} ${you ? 'start' : 'starts'} ${spousalStartsFirst(mid, you, otherMid, otherYou)}`,
   claimsSearchFound: (n: number, pairs: boolean): string => `B9 tried ${n} ${pairs ? 'pairs' : 'ages'}. Your money lasts in the most futures with this one, but others can do about as well.`,
   /** Someone still working: the pair named pays the most of those within the give of the top, which is another pair. */
   claimsSearchFoundTraded: (top: string): string =>

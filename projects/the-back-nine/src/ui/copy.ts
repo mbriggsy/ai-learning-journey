@@ -6611,8 +6611,8 @@ export interface RulePlanNothing {
 }
 
 /** What cures an added purchase whose year the plan never charges. It names the purchase, since the what-if has a year and a
- *  Delete of its own, and the place, since a refusal prints on pages with no tray open. */
-const FIX_ADDED_PURCHASE = 'In Action items, change that purchase’s year, or delete the purchase.'
+ *  Delete of its own, and the way there: a refusal prints on pages whose what-if is not the one open in the tray. */
+const FIX_ADDED_PURCHASE = 'Open this what-if on Probability. In Action items, change that purchase’s year, or delete the purchase.'
 
 /** What a year after a run-out pays before any living. "Health costs" counts the medical the card holds; where the card is
  *  blank only the premiums are taken out (the whole-file review, 2026-12-16; {@link MEDICAL_STILL_TO_PAY}). */

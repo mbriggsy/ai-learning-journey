@@ -579,6 +579,7 @@ describe('the paired form — each figure one field of its own run’s row (R5),
     const acct = draft.enteredAccounts.find((a) => a.id !== undefined && a.kind === '401k')!
     expect(pairedColumnsFor([{ kind: 'stop-year', calendarYear: 2030 }], draft)).toEqual(['pay-0', 'pay-1', 'income-tax', 'end-total'])
     expect(pairedColumnsFor([{ kind: 'spending', op: 'total', annualSpendingReal: 1 }], draft)).toEqual(['spending', 'income-tax', 'end-total'])
+    expect(pairedColumnsFor([{ kind: 'new-purchase', purchase: { id: 'p', name: 'Boat', year: 2030, amount: 1 } }], draft)).toEqual(['spending', 'income-tax', 'end-total'])
     expect(pairedColumnsFor([{ kind: 'deposits', accountId: acct.id!, annualContribution: 1 }], draft)).toEqual(['put-in-pretax', 'income-tax', 'end-total'])
     expect(pairedColumnsFor([{ kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }], draft)).toEqual(['income-tax', 'end-total'])
     expect(pairedColumnsFor([{ kind: 'roth', conversion: { kind: 'none' } }], draft)).toEqual(['to-roth', 'required', 'income-tax', 'end-total'])

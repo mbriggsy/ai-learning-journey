@@ -1480,7 +1480,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayRefusedLoanNever: slots.trayRefusedLoanNever('Mortgage'),
     trayRefusedLoanPassed: slots.trayRefusedLoanPassed('Mortgage', 2026, 2027),
     trayRefusedLoanEnded: slots.trayRefusedLoanEnded('Mortgage', 2026),
-    trayPurchaseTwin: slots.trayPurchaseTwin('Boat', '$25,000 once, in 2030'),
+    trayPurchaseTwin: [slots.trayPurchaseTwin('Boat', '$25,000 once, in 2030'), slots.trayPurchaseTwin('Boat', slots.bpLineEveryTimes('25,000', 5, 4, 2045))].join(' '),
     trayRefusedPurchaseBefore: [slots.trayRefusedPurchaseBefore('Boat', 2026, false), slots.trayRefusedPurchaseBefore('Boat', 2026, true)].join(' '),
     trayRefusedPurchaseAfter: [slots.trayRefusedPurchaseAfter('Boat', 2075, false), slots.trayRefusedPurchaseAfter('Boat', 2075, true)].join(' '),
     trayRefusedLoanOldBalance: slots.trayRefusedLoanOldBalance('Mortgage', 2027),

@@ -128,12 +128,15 @@ export function purchaseReadBacks(d: ScenarioDraft, candidate: PurchaseRecord | 
 
 /** Where the plan holds another purchase by this name (spaces at its ends and capitals aside), the words that say a what-if
  *  adds a second one: its run charges both, and its form and its row say so. Null with none. The purchase itself, once Apply
- *  has written it into the plan, is no other one: the arm refuses it by its id. */
+ *  has written it into the plan, is no other one: the arm refuses it by its id. Its cost and years alone, with no yearly
+ *  change, so the sentence stays short. */
 export function purchaseTwinWords(d: ScenarioDraft, p: { readonly id: string; readonly name: string | undefined }): string | null {
   const as = (n: string) => n.trim().toLowerCase()
   const typed = as(p.name ?? '')
   const twin = typed === '' ? undefined : (d.purchases ?? []).find((x) => x.id !== p.id && as(x.name) === typed)
-  return twin === undefined ? null : slots.trayPurchaseTwin(twin.name.trim(), purchaseWords(twin, d.startCalendarYear))
+  if (twin === undefined) return null
+  const { growthRate: _own, ...costAndYears } = twin
+  return slots.trayPurchaseTwin(twin.name.trim(), purchaseWords(costAndYears, d.startCalendarYear))
 }
 
 export const deletePurchase = (d: ScenarioDraft, id: string): ScenarioDraft => withPurchases(d, (d.purchases ?? []).filter((p) => p.id !== id))

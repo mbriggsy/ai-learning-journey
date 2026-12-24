@@ -98,6 +98,8 @@ describe('buildTrayPurchase', () => {
     const plan = { ...d, purchases: [{ id: 'own', name: 'Boat', year: 2030, amount: 25_000 }] }
     const words = slots.trayPurchaseTwin('Boat', '$25,000 once, in 2030')
     expect(purchaseTwinWords(plan, { id: 'p-new', name: ' boat ' })).toBe(words)
+    const rising = { ...d, purchases: [{ ...plan.purchases[0]!, growthRate: 0.04 }] }
+    expect(purchaseTwinWords(rising, { id: 'p-new', name: 'Boat' }), 'no yearly change in it').toBe(words)
     for (const p of [{ id: 'p-new', name: undefined }, { id: 'p-new', name: ' ' }, { id: 'p-new', name: 'Boats' }, { id: 'own', name: 'Boat' }]) expect(purchaseTwinWords(plan, p)).toBeNull()
     expect(buildTrayPurchase(plan, undefined, 'p-new', empty, form).ok, 'never refused on a name').toBe(true)
   })

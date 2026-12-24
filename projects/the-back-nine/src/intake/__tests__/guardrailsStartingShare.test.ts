@@ -158,6 +158,24 @@ describe('the first year nobody works, worked by hand without the purchase', () 
     expect(year.watchedRate * savings, '[non-vacuity] the year itself drew for it').toBeGreaterThan(drawn + 15_000)
   })
 
+  it('a home sold beside a loss carried in from past years: the sale is out of the share, and the loss stays in it', () => {
+    // The plain year has no gain, so 3,000 of the loss comes off other income: tax is 2,480 + 12% × (D − 3,000 − 47,500 − 24,800).
+    // 0.88 × D = 85,509.60 + 2,480 − 9,036 = 78,953.60, so D is 89,720.00, and 409.09 less than with no loss.
+    const drawn = 78_953.6 / 0.88
+    const carrying = (d: ScenarioDraft, amount: number): ScenarioDraft => ({ ...d, lossCarryover: { amount, year: YEAR } })
+    expect(startOf(carrying(RETIRED, 24_000)).watchedRate * RETIRED_SAVINGS, 'the hand year is the plan’s own year with no sale').toBeCloseTo(drawn, 1)
+    const year = startOf(carrying(selling(RETIRED), 24_000))
+    expect(year.startingShare! * RETIRED_SAVINGS).toBeCloseTo(drawn, 1)
+    expect(year.startingShareWithout).toEqual(['homeSale'])
+    expect(startOf(carrying(selling(RETIRED), 24_000), 0.04).test!.x).toBeCloseTo(drawn / RETIRED_SAVINGS / 0.04, 5)
+    // The sale's own year: 276,000 of its 300,000 gain is taxed. A loss of 400,000 covers the gain whole and leaves 3,000 for
+    // other income, so that year pays the plain year's bills.
+    expect(year.watchedRate * RETIRED_SAVINGS, '[non-vacuity] the sale’s year drew for its bills').toBeGreaterThan(drawn + 15_000)
+    const covered = startOf(carrying(selling(RETIRED), 400_000))
+    expect(covered.watchedRate * RETIRED_SAVINGS).toBeCloseTo(drawn, 1)
+    expect(covered.startingShare! * RETIRED_SAVINGS).toBeCloseTo(drawn, 1)
+  })
+
   it('a typed 8% beside a home sale brings no cut in the first year: 90,129.09 is 8.05% of savings', () => {
     const year = startOf(selling(RETIRED), 0.08)
     expect(year.test!.x).toBeCloseTo(1.0059, 3)

@@ -598,7 +598,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     expect(at(m, 'marketplace-limit')?.state).toBe('under')
     const gap = usd(84_600 - printedIncome(rowsOf(noPlan).rows[0]!.acaIncome!))
     expect(at(m, 'marketplace-limit')?.words).toMatch(
-      new RegExp(`^\\$${gap} under the income limit for the marketplace discount \\(\\$84,600\\)\\. That is income, not an amount to convert. .+ converting even part of that can put the year over\\.$`),
+      new RegExp(`^\\$${gap} under the income limit for the marketplace discount \\(\\$84,600\\)\\. That is income, not an amount to convert. .+ converting even part of that gap can put the year over\\.$`),
     )
     const med = viewOf(seed('health'), 'medicare')
     const under = med.readout.lines.find((l) => l.state === 'under' && l.id.startsWith('medicare-'))!

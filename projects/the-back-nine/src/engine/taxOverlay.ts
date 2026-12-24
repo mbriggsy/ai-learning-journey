@@ -309,8 +309,8 @@ export interface TaxYearInputs {
   /** Per-year real Social-Security benefit (M4). Drives provisional-income SS taxation. */
   readonly ssBenefits?: readonly number[]
   /** Per year nobody works, the household's income above its spending (real $, 0 elsewhere): it pays the year's health
-   *  premiums and income tax before savings pay any. What it does not pay is the ledger row's `incomeLeft`; no balance
-   *  takes it. The year's `netWithdrawals` entry is 0 wherever this is above 0. On a spending rule's pass the rule forms
+   *  premiums and income tax before savings pay any, as those bills stand at a conversion of $0 (a conversion's extra tax
+   *  and premium come from savings). What it does not pay is the ledger row's `incomeLeft`; no balance takes it. The year's `netWithdrawals` entry is 0 wherever this is above 0. On a spending rule's pass the rule forms
    *  its own from its start year on (`ruleIncomeAboveSpending`). Read only with tax on. ABSENT ⇒ 0 every year. */
   readonly incomeAboveSpending?: readonly number[]
   /** Per-year requested Roth conversion (M5): pretax→roth relocation taxed as ordinary income.
@@ -2601,7 +2601,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
 interface RunOutCapture {
   readonly outflow: number
   readonly available: number
-  /** The year's income its spending, tax and premiums left (0 in all but a balance leaving the run that takes the last dollar). */
+  /** The year's income its spending, tax and premiums left (0 in all but two: a balance leaving the run that takes the last dollar, and a conversion's bill that does). */
   readonly incomeLeft: number
 }
 
@@ -4188,6 +4188,12 @@ export function runTaxAwareDecumulation(
       return { taxable: pool.taxable, pretax: Math.min(pool.pretax, open), roth: heldThisYear.roth || convertsHeld ? 0 : pool.roth, hsa: pool.hsa }
     }
 
+    // A conversion's own tax is charged to savings (lane G, 2026-12-24). Income above spending pays only the bills the year
+    // would have at a conversion of $0; what is left over there is dropped either way, and does not pay for a conversion:
+    // the plan counts that income nowhere, so its tax would look free and the ranking would lean toward converting. One part
+    // still does: a Medicare surcharge from a conversion is billed two years on, as one of that later year's own bills.
+    // Settled at most once a year, and only for a year that has such income and tries a conversion.
+    let leftAtNoConversion: number | undefined
     const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number): SettledYear => {
       const before = beforeSettle
       // Tax off: no gross-up (gross = net), and the ceiling keeps its caller-given or +Infinity shape.
@@ -4195,6 +4201,8 @@ export function runTaxAwareDecumulation(
 
       let grossWithdrawal: number
       let incomeLeft: number | undefined
+      const heldBack = c > 0 && before.fundingNet < 0 ? (leftAtNoConversion ??= settleAt(0, buckets, bracketFillCeiling).incomeLeft ?? 0) : 0
+      const fundingNet = before.fundingNet + heldBack
       // The inner tax gross-up as a closure the ACA solver probes at (fundingNet + a candidate premium).
       // The year-constant inputs are bundled into one NAMED context (no positional transposition risk).
       const grossUpCtx: GrossUpContext = {
@@ -4238,7 +4246,7 @@ export function runTaxAwareDecumulation(
         // A missing benchmark in a priced year fails LOUD via the solver's own R19 backstop
         // (NaN → throw → the worker's calm-error), never a silent phantom subsidy. burned/062.
         const aca = solveAcaFundedGross(
-          before.fundingNet,
+          fundingNet,
           slcsp[t] ?? Number.NaN,
           before.aca.enrolled,
           fplForHousehold(before.regime.livingCount, before.regime.calendarYear, before.regime.priceShift),
@@ -4250,11 +4258,12 @@ export function runTaxAwareDecumulation(
         grossWithdrawal = aca.gross
         incomeLeft = aca.incomeLeft
       } else {
-        const sol = fundNet(before.fundingNet)
+        const sol = fundNet(fundingNet)
         solved = { grossUpCtx, components: sol.components, aca: undefined }
         grossWithdrawal = sol.gross
         incomeLeft = sol.incomeLeft
       }
+      if (heldBack > 0) incomeLeft = (incomeLeft ?? 0) + heldBack
       return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved, ...(incomeLeft !== undefined ? { incomeLeft } : {}) }
     }
 
@@ -4533,7 +4542,7 @@ export function runTaxAwareDecumulation(
     const spendPool = spendable(drawPool, conversion)
     const bracketFillCeiling = settled.bracketFillCeiling
     const grossWithdrawal = settled.grossWithdrawal
-    const incomeLeftThisYear = settled.incomeLeft ?? 0
+    let incomeLeftThisYear = settled.incomeLeft ?? 0
 
     // The year's tail (gap 6's KTD3), once, on the settled year: the health locals, the IRMAA history write and its
     // probe, and the year's tax. Tax on ⇔ `solved` is present.
@@ -4777,7 +4786,13 @@ export function runTaxAwareDecumulation(
       creditThisYear = Math.max(0, creditThisYear - paidByPay)
       if (ledgerWorkingYear !== undefined) ledgerWorkingYear = { ...ledgerWorkingYear, paidFromLeftOver: paidByPay }
     }
-    const withdrawn = paidByPay > 0 ? openDollars : grossWithdrawal
+    // The same for a year nobody works: income left over pays the part of a conversion's bill no open account can, so a year
+    // whose other money is held or in an HSA does not read as run out beside unused income (a bill that empties EVERY account
+    // still does: `stepYear` reads $0 as run out). Only a conversion year holds income back beside a draw (`settleAt`).
+    // Paid in full, the draw IS `openDollars`: the subtraction can land a rounding above it, which the test below reads as run out.
+    const paidByIncome = openGap > 0 && incomeLeftThisYear > 0 ? Math.min(openGap, incomeLeftThisYear) : 0
+    if (paidByIncome > 0) incomeLeftThisYear -= paidByIncome
+    const withdrawn = paidByPay > 0 ? openDollars : paidByIncome > 0 ? (paidByIncome === openGap ? openDollars : grossWithdrawal - paidByIncome) : grossWithdrawal
 
     // GENERAL-DEPLETION (U3 · M5): with a live HSA the authoritative total (which `stepYear`'s own
     // depletion predicate reads) includes MEDICAL-EARMARKED dollars a spending withdrawal may not
@@ -4802,7 +4817,7 @@ export function runTaxAwareDecumulation(
       // qualified spend sits outside the gross and counts as paid (the HSA held it).
       if (runOutTailOut !== undefined) {
         runOutCapture = {
-          outflow: grossWithdrawal,
+          outflow: withdrawn,
           available: openDollars,
           incomeLeft: incomeLeftThisYear,
         }

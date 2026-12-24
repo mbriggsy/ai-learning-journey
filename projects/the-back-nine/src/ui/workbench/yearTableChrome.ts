@@ -28,6 +28,7 @@
  */
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
+import { ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { LedgerYearRow, AccountKind, WorkingYearLeftOverKind, WorkingYearStateTaxReading } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
 import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -355,7 +356,10 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
   if (nonZero(r.incomeNotKept) && !(r.ranOut && r.workingYear === undefined)) {
     const sayLeftOver = (reason: NoCreditReason): number =>
       notes.push({ text: reason(formatTableDollars(r.incomeNotKept)), leftOver: { dollars: r.incomeNotKept, reason } })
-    if (r.workingYear === undefined) say(slots.workbenchRowNotKeptRetired(formatTableDollars(r.incomeNotKept)))
+    if (r.workingYear === undefined) {
+      const savingsHelped = nonZero(r.conversion) && nonZero(ledgerRowWatchedDollars(r))
+      say((savingsHelped ? slots.workbenchRowNotKeptConverting : slots.workbenchRowNotKeptRetired)(formatTableDollars(r.incomeNotKept)))
+    }
     else if (r.alive.some((a) => !a)) sayLeftOver(slots.workbenchRowNotKeptAfterDeath)
     // Part is credited, so the credit's cap binds (`workingYearCredit`, moneyGrain.ts): the smaller of the figure the
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal

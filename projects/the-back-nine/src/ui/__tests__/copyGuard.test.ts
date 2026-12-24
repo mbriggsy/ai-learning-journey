@@ -1365,6 +1365,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cashFlowsOneTimeSaleItem: slots.cashFlowsOneTimeSaleItem('Selling the house'),
     mapsHomeSaleTaxed: slots.mapsHomeSaleTaxed('438,800'),
     workbenchRowNotKeptRetired: slots.workbenchRowNotKeptRetired('12,000'),
+    workbenchRowNotKeptConverting: slots.workbenchRowNotKeptConverting('12,000'),
     workbenchRowNotKeptNoCredit: slots.workbenchRowNotKeptNoCredit('16,985'),
     workbenchRowNotKeptUnsaid: slots.workbenchRowNotKeptUnsaid('16,985'),
     workbenchRowNotKeptUnanswered: slots.workbenchRowNotKeptUnanswered('16,985'),

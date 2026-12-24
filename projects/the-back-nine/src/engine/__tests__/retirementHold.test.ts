@@ -105,6 +105,24 @@ describe('a year before the younger owner turns 60', () => {
     expect(year0.draw.roth).toBeGreaterThan(0)
   })
 
+  it('with every account held, income left over pays a conversion’s tax: the year does not run out', () => {
+    // Both 57, a $100,000 pension, $30,000 spent, $30,000 converted, no brokerage money. 2026 tables: $130,000 less $32,200 =
+    // $97,800 taxed: $2,480 + 12% of $73,000 = $11,240. Left: $70,000 − $11,240 = $58,760.
+    const flat = Array.from({ length: H }, () => 100_000)
+    const income = { incomeByPerson: [{ grossFull: flat, taxableFull: flat }, {}] }
+    const year0 = rowsOf(paramsOf({ ages: [57, 57], hold: { rothOwners: [true, true] }, taxable: 0, overlay: { conversions: [30_000], income } }))[0]!
+    expect(year0.ranOut).toBe(false)
+    expect(year0.draw).toEqual({ taxable: 0, pretax: 0, roth: 0 })
+    expect(year0.taxPaid).toBeCloseTo(11_240, 2)
+    expect(year0.incomeNotKept).toBeCloseTo(58_760, 1)
+    // Uneven brokerage balances under the $3,600 the conversion adds: each is drawn to $0 and the income pays the rest. A
+    // rounding in that split once read some of these years as run out.
+    for (let taxable = 100.0859135679; taxable < 1_700; taxable += 41.9973) {
+      const r = rowsOf(paramsOf({ ages: [57, 57], hold: { rothOwners: [true, true] }, taxable, overlay: { conversions: [30_000], income } }))[0]!
+      expect([r.ranOut, r.draw.taxable], `$${taxable}`).toEqual([false, taxable])
+    }
+  })
+
   it('a conversion still moves held money, and what it moves stays held', () => {
     const year0 = rowsOf(paramsOf({ hold: HOLD, overlay: { conversions: [12_000] } }))[0]!
     expect(year0.conversion).toBe(12_000)

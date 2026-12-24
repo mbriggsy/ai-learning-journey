@@ -301,7 +301,12 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     expect(notesFor({ ranOut: true })).toEqual([copy.workbenchRowRanOut])
     expect(notesFor({ earlyPretaxDraw: true })).toEqual([copy.workbenchRowEarlyDraw])
     expect(notesFor({ rmdToTaxable: 4_210.2 })).toEqual([slots.workbenchRowRmdMoved('4,210')])
-    expect(notesFor({ workingYear: undefined, incomeNotKept: 12_000 })).toEqual([slots.workbenchRowNotKeptRetired('12,000')])
+    expect(notesFor({ workingYear: undefined, incomeNotKept: 12_000, conversion: 0 })).toEqual([slots.workbenchRowNotKeptRetired('12,000')])
+    const drew = { taxable: 0, pretax: 4_000, roth: 0 }
+    const none = { taxable: 0, pretax: 0, roth: 0 }
+    const left = { workingYear: undefined, incomeNotKept: 12_000 }
+    expect(notesFor({ ...left, conversion: 30_000, draw: drew })).toEqual([slots.workbenchRowNotKeptConverting('12,000')])
+    expect(notesFor({ ...left, conversion: 30_000, draw: none, hsaSpend: 0 })).toEqual([slots.workbenchRowNotKeptRetired('12,000')])
     expect(notesFor({ incomeNotKept: 3_000, leftOverCredit: 0 })).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
   })
 

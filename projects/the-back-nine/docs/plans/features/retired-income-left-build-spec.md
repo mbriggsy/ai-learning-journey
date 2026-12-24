@@ -19,6 +19,10 @@ still pay $39,752 ($25,281 tax, $7,080 Medicare, $7,391 premiums beyond Part B; 
 **The rule.** In a year nobody works, income above the year's spending pays that year's health premiums, then its income tax. Savings
 pay only the rest. What is still left is not kept, as today.
 
+**A Roth conversion pays its own way (2026-12-24).** The income pays the bills the year would have with no conversion. Savings pay the tax
+and premium the conversion adds that year, where an open account can. Its Medicare surcharge, two years on, is one of that later
+year's own bills, so the income pays it. Without this the ranking saw that tax as free and leaned toward converting.
+
 1. `simulate.ts` `cashTermsForYear` returns `incomeAbove` and `incomeAboveFloor` (each track's own spending): `max(0, −(spending −
    incomes))`, and 0 whenever a living person still works, clamped or not. `net` and `netFloor` keep their expressions.
 2. `simulate` keeps each track's array only when a year on that path has any, and hands it to that track's own overlay call as

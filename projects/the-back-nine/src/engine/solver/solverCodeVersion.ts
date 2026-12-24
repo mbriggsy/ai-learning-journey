@@ -348,7 +348,8 @@
  * their required withdrawal and the other's ran past theirs. It appends `ENGINE_PRICING_LEDGER` row v28 recording this version.
  *
  * VERSION 34 (2026-12-23): in a year nobody works, income above the year's spending pays that year's premiums and tax before
- * savings pay any (`TaxYearInputs.incomeAboveSpending`). A SCORED pricing change: on a plan with such years every candidate
+ * savings pay any (`TaxYearInputs.incomeAboveSpending`), but not the tax or premium a conversion adds that year,
+ * where an open account can pay it. A SCORED pricing change: on a plan with such years every candidate
  * draws less in them, so what is left, the tax and the odds move. It appends `ENGINE_PRICING_LEDGER` row v29 recording
  * this version.
  */

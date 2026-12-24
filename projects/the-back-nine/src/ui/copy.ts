@@ -1463,7 +1463,7 @@ export const copy = {
   // The funding note: back since Act 6 · RC4b under the Action Items tray's Roth row (it left with the Roth sheet and
   // was ported with its surface, plan 5.2).
   rothFundingNote:
-    'B9 draws a conversion’s tax from your accounts, in the same order as your spending. In a year no one works, income you don’t spend pays that tax first. Paying it from your brokerage and bank accounts instead could make converting look a little better than shown.',
+    'B9 draws a conversion’s tax from your accounts in the same order as your spending. If you paid it from your brokerage and bank accounts instead, converting could look a little better than shown.',
   // The surtax build's U5 (KTD11): the net-investment-income tax left every arm of this family once U3 charged it; a list
   // left with one item takes its own verb ("they" for a plural noun, "it" for a singular one), never "each".
   rothOmissionsNote:
@@ -1918,7 +1918,7 @@ export const copy = {
   // "B9 holds" (whose choice). The direction words are pinned in order by that test. The words are
   // open; the two directions, their order and the 2035 hold are the facts (reworded 2026-12-23).
   assumptionConversionTaxValue:
-    `B9 draws a conversion’s tax from your accounts in the same order as your spending. In a year no one works, income you don’t spend pays that tax first. The order makes converting look a little less worthwhile than it may be, so this choice leans against converting. Another choice can lean the other way. Medicare’s own year-by-year figures stop at 2035. After that, B9 holds the drug-plan part of Medicare’s income surcharge at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
+    `B9 draws a conversion’s tax from your accounts in the same order as your spending. That makes converting look a little less worthwhile than it may be, so this choice leans against converting. Another choice can lean the other way. Medicare’s own year-by-year figures stop at 2035. After that, B9 holds the drug-plan part of Medicare’s income surcharge at its last level. ${MEDICARE_PART_D_HOLD_CONSEQUENCE}`,
   // The working-year tax row (R13 — the working-year tax floor, 2026-10-20,
   // `docs/plans/features/working-year-tax-floor-build-spec.md` U7; council wf_ef6cf7c5-a2b, 7/10: the
   // disclosure ships in the SAME commit as the engine change). What it describes: in a §7-CLAMPED year
@@ -3325,7 +3325,7 @@ export const copy = {
     'Spending is what you entered, with your loan payments and any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
   // The two rings' shares leave out income B9 doesn't keep. Printed only where a shown year has some. The income chart's own
   // line carries its figure (`slots.rdNotKeptNote`).
-  rdNotKeptShares: 'The shares leave out income left after your spending, health premiums and taxes. B9 doesn’t count it as saved.',
+  rdNotKeptShares: 'The shares leave out income that B9 doesn’t count as saved.',
   rdNotWithdrawal: 'In the middle: what isn’t a withdrawal',
   // --- Gap 9's U8, Retirement Details' two rule charts (the reacting-spending plan's U8, "Step 3 as ruled"; the council's
   // ruling, `docs/decisions/spending-rule-council-u8-chart.md`). The check chart's title, axis, legend, line labels and
@@ -4260,7 +4260,7 @@ export const copy = {
    *  Medicare gap $150,000 away), else after its last gap under a Medicare aim. "Even part of that": the runs cross at
    *  72% to 98% of the printed gap (round 3). Shipped flagged for Briggsy's read. */
   calibrationGapGuard:
-    'That is income, not an amount to convert. B9 can draw a conversion’s tax from your savings, and that draw can count as income too. So converting even part of that can put the year over.',
+    'That is income, not an amount to convert. B9 can draw a conversion’s tax from your savings, and that draw can count as income too. So converting even part of that gap can put the year over.',
   calibrationError: 'B9 couldn’t work out your plan year by year just now.',
   calibrationWithoutFailed: 'B9 couldn’t work out your plan without its conversions just now. The chart shows only your plan with them.',
   calibrationTrayRoth: 'You have a Roth change in Action items that isn’t applied. Calibration shows your plan without it.',
@@ -9431,6 +9431,9 @@ export const slots = {
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowNotKeptRetired: (amount: string): string =>
     `About $${amount} of income was left after this year’s spending, health premiums and taxes. B9 doesn’t count it as saved.`,
+  /** The same in a year with a conversion that savings helped pay for, so the income left is not income less every bill. */
+  workbenchRowNotKeptConverting: (amount: string): string =>
+    `Your savings helped pay the taxes and premiums the conversion added. After that, about $${amount} of income was left. B9 doesn’t count it as saved.`,
   // A working year's left over B9 doesn't count as saved, said by why (the U7 review's W3, W4): the household's answer
   // (spent, or not sure), no answer yet or a first year with none to ask about, a figure for a working year gone out
   // of date, or the cap that binds (the figure they said, or their first working year's left over when it is smaller).
@@ -12593,7 +12596,7 @@ export const slots = {
   // The separate-stops build's U6; the last two sentences are the double count the run carries: the working-year figure holds
   // the premiums paid today, and the marketplace premium is charged on top of it.
   laterStopCoversNoNote: (first: string): string =>
-    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. Your savings pay for both. B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.`,
+    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both. B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.`,
   /** The look-back income, by the tax return's own year. */
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
@@ -12935,7 +12938,7 @@ export const slots = {
    *  `share` is the metric's own figure ({@link rdShare}): "the share" named nothing on the page. */
   rdNotKeptNote: (share: string): string => `${slots.rdNotKeptShortNote(share)} The columns show every dollar paid.`,
   /** The same over columns topped with a shortage, which is no dollar paid. */
-  rdNotKeptShortNote: (share: string): string => `The ${share}% leaves out income left after your spending, health premiums and taxes. B9 doesn’t count it as saved.`,
+  rdNotKeptShortNote: (share: string): string => `The ${share}% leaves out income that B9 doesn’t count as saved.`,
   /** Each side has retired years, but none in common (mirrors `cmpTaxNoShared`). */
   rdShareNoneShared: (steady: boolean): string => `In the ${steady ? 'steady' : 'rough'} market, the two sides share no year with no one working, so B9 shows no totals.`,
   /** Beside the spending comparison, wherever either side has a paid year before the shared retired window: both sides'

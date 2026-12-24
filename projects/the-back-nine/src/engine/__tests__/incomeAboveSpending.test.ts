@@ -93,14 +93,21 @@ describe('one retired year by hand (2026, a couple both 66)', () => {
     expect(r.incomeLeft).toBeCloseTo(30_000 - r.premiums.acaNet - 1_580, 4)
   })
 
-  it('a conversion year: the income pays the conversion’s tax too, and the whole conversion reaches the Roth', () => {
-    // $100,000 pension, $20,000 spent: $80,000 above; $30,000 converted. Income $130,000 less $47,500 = $82,500 taxed:
-    // $2,480 + 12% of $57,700 = $9,404. Left: $80,000 − $9,404 − $4,869.60 = $65,726.40.
+  it('a conversion year: the income pays the bills of a year with no conversion, and savings pay the conversion’s own tax', () => {
+    // $100,000 pension, $20,000 spent: $80,000 above. With no conversion, $100,000 less $47,500 = $52,500 taxed: $2,480 + 12%
+    // of $27,700 = $5,804. Left: $80,000 − $5,804 − $4,869.60 = $69,326.40, and no conversion may touch it.
+    const none = year(BOTH_66, PRETAX, 100_000, 80_000, { conversions: [0] })
+    expect(none.taxPaid).toBeCloseTo(5_804, 2)
+    expect(drawn(none)).toBe(0)
+    expect(none.incomeLeft).toBeCloseTo(69_326.4, 2)
+    // $30,000 converted: $3,600 more tax (12%), from savings. Each pre-tax dollar drawn is taxed 12% too: $3,600 ÷ 0.88 =
+    // $4,090.91 drawn, and the tax is $5,804 + $4,090.91 = $9,894.91. The whole $30,000 still reaches the Roth.
     const r = year(BOTH_66, PRETAX, 100_000, 80_000, { conversions: [30_000] })
-    expect(r.taxPaid).toBeCloseTo(9_404, 2)
-    expect(drawn(r)).toBe(0)
-    expect(r.end).toMatchObject({ pretax: 470_000, roth: 30_000 })
-    expect(r.incomeLeft).toBeCloseTo(65_726.4, 2)
+    expect(drawn(r)).toBeCloseTo(4_090.91, 2)
+    expect(r.taxPaid).toBeCloseTo(9_894.91, 2)
+    expect(r.incomeLeft).toBeCloseTo(69_326.4, 2)
+    expect(r.end.pretax).toBeCloseTo(500_000 - 30_000 - 4_090.91, 2)
+    expect(r.end.roth).toBeCloseTo(30_000, 6)
   })
 
   it('refuses a figure that is not one, and one beside a need', () => {

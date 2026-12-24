@@ -105,7 +105,7 @@ describe('what he typed comes back', () => {
     }
     const next = asOfYear(retired, 2027)
     expect(next.rothConversion).toEqual({ annualAmountReal: 20_000, startYearOffset: 1, years: 5 })
-    expect(next.health.irmaaMagiSeed, '2025 is now two years back; 2026 is asked').toEqual([110_000, undefined])
+    expect(next.health.irmaaMagiSeed, '2025 is now two years back; 2026 is asked').toStrictEqual([110_000])
     expect(next.budget!.map((l) => [l.startYear, l.endYear])).toEqual([
       [4, 7],
       [0, undefined],
@@ -118,9 +118,11 @@ describe('what he typed comes back', () => {
     expect(under(1)).toBeUndefined()
     // A working couple's lines count from the stop, so they stay.
     expect(asOfYear({ ...retired, people: half.people }, 2027).budget).toEqual(retired.budget)
-    // Nobody is 64 or older, so nothing asks for the look-back income: a half-filled pair would only block the Save.
+    // Nobody is 64 or older, so nothing asks for the look-back income: so what is left of it goes.
     const young: ScenarioDraft = { ...retired, people: [{ workStatus: 'retired', birthYear: 1970, currentAge: 56 }, { workStatus: 'retired' }] }
     expect(asOfYear(young, 2027).health.irmaaMagiSeed).toBeUndefined()
+    // The year he left blank is not a figure to carry: nothing stays, and no list with a hole in it.
+    for (const seed of [[120_000], [120_000, undefined]]) expect('irmaaMagiSeed' in asOfYear({ ...retired, health: { irmaaMagiSeed: seed } }, 2027).health).toBe(false)
     expect(asOfYear(retired, 2028).health.irmaaMagiSeed, 'two years on, both figures are for other years').toBeUndefined()
   })
 

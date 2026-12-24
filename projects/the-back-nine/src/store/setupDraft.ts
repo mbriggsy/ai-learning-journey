@@ -140,8 +140,9 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
  *  count from the plan's first year keeps the calendar year he typed:
  *  - each age, worked out again from the birth year;
  *  - a Roth plan's first year (its years already past come off; none left, no plan), in the plan and in a kept what-if;
- *  - the look-back income, [two years back, last year]: last year's becomes the older one, and the new last year is asked.
- *    With nobody 64 or older nothing asks for it (`missingRequiredFacts`), and a half-filled pair can't be saved, so it goes;
+ *  - the look-back income, [two years back, last year]: last year's becomes the older one, alone in its list (a blank second
+ *    figure would become null, which no save holds), and the new last year is asked. With last year's blank, or with nobody 64 or
+ *    older to ask it for (`missingRequiredFacts`), the list goes;
  *  - marketplace prices he typed: they were for the old first year, so that year is written beside them
  *    (`health.marketplaceQuoteYear`) and `marketplaceFigures` works out the new year's from them. A year already there stays:
  *    it is the year he typed them for;
@@ -162,6 +163,7 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const typedPrice = health.enrolledPremiumMonthlyToday !== undefined || health.slcspMonthlyToday !== undefined
   const people = [aged(draft.people[0]), aged(draft.people[1])] as const
   const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
+  const lastYears = gap === 1 && lookBackAsked ? lookBack?.[1] : undefined
   return {
     ...rest,
     startCalendarYear: year,
@@ -169,7 +171,7 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
     health: {
       ...health,
       ...(typedPrice && health.marketplaceQuoteYear === undefined ? { marketplaceQuoteYear: draft.startCalendarYear } : {}),
-      ...(lookBack !== undefined && gap === 1 && lookBackAsked ? { irmaaMagiSeed: [lookBack[1], undefined] } : {}),
+      ...(lastYears !== undefined ? { irmaaMagiSeed: [lastYears] } : {}),
     },
     ...(converts !== undefined ? { rothConversion: converts } : {}),
     ...(draft.budget !== undefined && linesCountFromFirstYear(draft) ? { budget: draft.budget.map((l) => lineOn(l, gap)) } : {}),

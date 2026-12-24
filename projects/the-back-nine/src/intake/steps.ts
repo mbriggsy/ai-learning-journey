@@ -236,10 +236,13 @@ export function writeEmployerCoverage(d: ScenarioDraft, covered: boolean): Scena
   return { ...d, health: { ...d.health, employerPlanCoversRetiredMember: covered } }
 }
 
-/** The Medicare surcharge look-back's income: two years back (`0`) or one year back (`1`), the other slot kept. */
+/** The Medicare surcharge look-back's income: two years back (`0`) or one year back (`1`), the other slot kept. A blank second
+ *  figure is left off the list and never stored in it, so a plan holding the first alone can be saved; both blank, no list. */
 export function writeIrmaaSeed(d: ScenarioDraft, which: 0 | 1, v: number | undefined): ScenarioDraft {
-  const seed = d.health.irmaaMagiSeed
-  return { ...d, health: { ...d.health, irmaaMagiSeed: which === 0 ? [v, seed?.[1]] : [seed?.[0], v] } }
+  const { irmaaMagiSeed: seed, ...health } = d.health
+  const [older, newer] = which === 0 ? [v, seed?.[1]] : [seed?.[0], v]
+  if (newer !== undefined) return { ...d, health: { ...health, irmaaMagiSeed: [older, newer] } }
+  return { ...d, health: older === undefined ? health : { ...health, irmaaMagiSeed: [older] } }
 }
 
 /** One person's Medicare-extras fork pick: an affirmed nothing, the tool's typical figure (stamped with its vintage), or

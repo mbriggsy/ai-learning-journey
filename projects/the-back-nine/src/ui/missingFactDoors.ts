@@ -29,7 +29,7 @@
  * shell opens it (`liveDoor`).
  */
 import type { MissingFact } from '@intake/intakeMap'
-import { blockedLeadFor, factOwnerName, missingFactLines, missingFactNames } from '@intake/missingFacts'
+import { blockedLeadFor, factOwnerName, missingFactLines, missingFactName, missingFactNames } from '@intake/missingFacts'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots, type CopyKey } from './copy'
 import { oneTimeTargetOf, type DrawerTarget } from './screens/profile/profileView'
@@ -99,7 +99,7 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   enrolledPremiumLabel: health,
   slcspLabel: health,
   employerCoverageLegend: health,
-  qIrmaaSeedHeading: () => ({ kind: 'medicare' }),
+  qIrmaaSeedHeading: () => ({ kind: 'medicare', section: 'income' }),
 }
 
 /** The name keys this table has met (each with a door, or `noDrawer` on purpose). Exported for the census test. */
@@ -164,7 +164,7 @@ export function missingFactsView(facts: readonly MissingFact[], draft: ScenarioD
   const { shown, more } = missingFactNames(absent)
   const names = shown.map((name): FactDoor => {
     // The first fact of that name: the line prints a name once, however many people or accounts owe it.
-    const owing = absent.filter((m) => copy[m.labelKey] === name)
+    const owing = absent.filter((m) => missingFactName(m) === name)
     const fact = owing[0]!
     const door = FACT_DOORS[fact.labelKey]?.(fact, draft) ?? null
     const entered = fact.accountIndex === undefined ? undefined : draft.enteredAccounts[fact.accountIndex]
@@ -195,7 +195,7 @@ export function everyMissingFact(facts: readonly MissingFact[], draft: ScenarioD
     items.set(id, {
       id,
       key: fact.labelKey,
-      name: whose !== undefined ? slots.missingFactOf(copy[fact.labelKey], whose) : copy[fact.labelKey],
+      name: whose !== undefined ? slots.missingFactOf(missingFactName(fact), whose) : missingFactName(fact),
       door: FACT_DOORS[fact.labelKey]?.(fact, draft) ?? null,
     })
   }

@@ -50,7 +50,7 @@ const enteredNewIn = (d: ScenarioDraft, year: number, more: number): ScenarioDra
   enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, valueToday: a.valueToday! + more })),
 })
 
-/** The look-back income as he enters it after a move (the plan asks for both years). */
+/** The look-back income once the year the move asks for is in. */
 const withLookBack = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, irmaaMagiSeed: [80_000, 75_000] } })
 
 describe('a plan saved in one year and updated the next gives the same answer as a new plan with the same numbers', () => {
@@ -81,7 +81,7 @@ describe('a plan saved in one year and updated the next gives the same answer as
     expect(moved).not.toEqual(buildDateInput(unmoved))
   })
 
-  it('a retired couple: the same, once the look-back income the move asks for again is in', () => {
+  it('a retired couple: the same, once the look-back income the move asks for is in', () => {
     const built = buildBalancesEdit(retired, everyBox(retired, -10_000), NEXT_YEAR)
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -129,15 +129,15 @@ describe('a plan saved in one year and updated the next gives the same answer as
     expect(moved, '[non-vacuity] the lines and the Roth plan reach the run').not.toEqual(buildSpineParams(withLookBack({ ...byHand, budget: fresh.budget!, rothConversion: d.rothConversion! })))
   })
 
-  it('the moved plan can be saved at once, with someone 64 or older: the half-known look-back income goes and is asked whole', () => {
+  it('the moved plan can be saved at once, with someone 64 or older: last year’s income stays and the new year’s is asked', () => {
     expect(retired.health.irmaaMagiSeed, '[non-vacuity] the seed holds a look-back pair').toHaveLength(2)
     expect(retired.people.some((p) => 2027 - p.birthYear! >= 64), '[non-vacuity] someone is 64 or older after the move').toBe(true)
     const built = buildBalancesEdit(retired, everyBox(retired, 0), NEXT_YEAR)
     expect(built.ok).toBe(true)
     if (!built.ok) return
-    expect(built.draft.health.irmaaMagiSeed).toBeUndefined()
+    expect(built.draft.health.irmaaMagiSeed).toStrictEqual([retired.health.irmaaMagiSeed![1]])
     expect(scenarioFromDraft(built.draft).ready, 'a plan that can’t be saved would lose the balances to a closed tab').toBe(true)
-    expect(missingRequiredFacts(built.draft).map((m) => m.labelKey)).toContain('qIrmaaSeedHeading')
+    expect(missingRequiredFacts(built.draft)).toEqual([{ labelKey: 'qIrmaaSeedHeading', year: 2026 }])
     expect(movedToYear(retired, 2026, 'drawer'), 'no move, no change').toBe(retired)
   })
 })
@@ -431,7 +431,7 @@ describe('an account’s own drawer', () => {
     expect(built.draft.people[0].currentAge).toBe(working.people[0].currentAge! + 1)
   })
 
-  it('…and dates the balances he has not entered in last year’s, so the old-balance line names them; the look-back income keeps its half', () => {
+  it('…and dates the balances he has not entered in last year’s, so the old-balance line names them; last year’s look-back income stays', () => {
     // Kept from before balances had days, picked up in December, and its tab left open over New Year.
     const [ira] = DEV_SEEDS.retired.enteredAccounts
     const d: ScenarioDraft = { ...DEV_SEEDS.retired, enteredAccounts: [ira!, { ...ira!, id: 'second', valueToday: 80_000 }], health: { ...DEV_SEEDS.retired.health, irmaaMagiSeed: [80_000, 85_000] } }
@@ -443,7 +443,7 @@ describe('an account’s own drawer', () => {
     expect(built.draft.startCalendarYear).toBe(2027)
     expect(built.draft.enteredAccounts.map((a) => [a.valueToday, a.balanceAsOf])).toEqual([[1_050_000, NEXT_YEAR], [80_000, day(2026, 12, 31)]])
     expect(oldBalancesOf(built.draft, NEXT_YEAR)).toEqual([{ index: 1, year: 2026 }])
-    expect(built.draft.health.irmaaMagiSeed).toEqual([85_000, undefined])
+    expect(built.draft.health.irmaaMagiSeed).toStrictEqual([85_000])
   })
 
   it('a new account with a balance is dated the day it is entered', () => {

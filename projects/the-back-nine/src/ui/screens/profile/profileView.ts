@@ -127,7 +127,7 @@ export type DrawerTarget =
   | { readonly kind: 'working-cost'; readonly costOnly?: boolean; readonly pictureOnly?: boolean }
   /** Goals (RC13b): the marketplace quote and who covers a retired member while the other works; Medicare. */
   | { readonly kind: 'health' }
-  | { readonly kind: 'medicare' }
+  | { readonly kind: 'medicare'; readonly section?: 'income' }
   /** The separate-stops build's U4: who keeps working after the first stop (Income), and the 59½ rule (Goals). */
   | { readonly kind: 'later-stop' }
   | { readonly kind: 'retirement-hold' }

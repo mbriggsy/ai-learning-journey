@@ -129,7 +129,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
     case 'health':
       return <HealthDrawer {...props} />
     case 'medicare':
-      return <MedicareDrawer {...props} />
+      return <MedicareDrawer {...(target.section !== undefined ? { section: target.section } : {})} {...props} />
     case 'later-stop':
       return <LaterStopDrawer {...props} />
     case 'retired-income':

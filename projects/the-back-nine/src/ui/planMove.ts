@@ -10,11 +10,8 @@
  * needed (the review's finding 1, 2026-12-23). So the total is written here, in the same step.
  *
  * WHAT TURNS ON WHO MOVES IT:
- *  - `drawer`, the balances drawer, every balance entered: `asOfYear` leaves the look-back income half-filled where someone
- *    is 64 or older ([last year's, blank]: the older figure kept, the new one asked). A saved plan can't hold that, since the
- *    saved shape takes two figures or none, and a plan that can't be saved would lose the balances just entered to a closed
- *    tab while he looks for last year's income. So the pair goes, and the plan asks for both.
- *  - `pick-up`, a plan never saved, by either of its doors: a setup keeps the half it has. A balance entered before balances
+ *  - `drawer`, the balances drawer, every balance entered and dated there: nothing more to do.
+ *  - `pick-up`, a plan never saved, by either of its doors: a balance entered before balances
  *    had days (schema version 29) gets the last day of the setup's own first year: the year is the one it was entered in, so
  *    the old-balance line speaks. Undated, the line stays quiet, and the open after the first Save dates it that day
  *    (`draftFromScenario`): last year's balance would read as this year's (finding 4). A setup in its own year stays undated.
@@ -38,12 +35,7 @@ export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): Scen
   const dated = by === 'pick-up' ? { ...d, enteredAccounts: withUndatedFrom(d.enteredAccounts, d.startCalendarYear) } : d
   const moved = asOfYear(dated, year)
   // The budget moved: only a retired couple's does (`asOfYear` leaves the others the same list).
-  const summed =
-    moved.budget === undefined || moved.budget === d.budget ? moved : { ...moved, ...commitBudgetPatch(moved.budget, moved.health.oopMedicalAnnual) }
-  const pair = summed.health.irmaaMagiSeed
-  if (by === 'pick-up' || pair === undefined || pair.every((x) => x !== undefined)) return summed
-  const { irmaaMagiSeed: _half, ...health } = summed.health
-  return { ...summed, health }
+  return moved.budget === undefined || moved.budget === d.budget ? moved : { ...moved, ...commitBudgetPatch(moved.budget, moved.health.oopMedicalAnnual) }
 }
 
 /** What a move's words tell him to check for the new first year (`slots.planMovedYear`, `slots.balancesMoveCheck`): only what

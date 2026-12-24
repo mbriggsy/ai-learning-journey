@@ -203,6 +203,9 @@ export interface MissingFact {
    *  No sentence reads either: two facts that differ only here still share one name. */
   readonly accountIndex?: number
   readonly oneTimeIndex?: number
+  /** The calendar year the fact is for, where one of the two look-back incomes is in and only the later one is owed: its
+   *  name is then that box's own label (`missingFactName`). */
+  readonly year?: number
 }
 
 /** Pre-65 OR not-yet-KNOWN age — the ONE ACA-question domain (asked until proven 65+).
@@ -366,11 +369,9 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // The IRMAA seed: the engine fail-louds without it when a member is
   // Medicare-enrolled inside the 2-year lookback.
   if (anyNear65(d)) {
-    if (
-      d.health.irmaaMagiSeed?.[0] === undefined ||
-      d.health.irmaaMagiSeed?.[1] === undefined
-    )
-      out.push({ labelKey: 'qIrmaaSeedHeading' })
+    const [older, newer] = d.health.irmaaMagiSeed ?? []
+    if (older === undefined || newer === undefined)
+      out.push({ labelKey: 'qIrmaaSeedHeading', ...(older !== undefined ? { year: d.startCalendarYear - 1 } : {}) })
   }
 
   // v1 model limitation, surfaced honestly: the engine carries ONE household

@@ -295,8 +295,12 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   )
 }
 
-export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen }: DrawerBodyProps) {
+export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen, section }: DrawerBodyProps & {
+  /** The section a door opens at: focus lands on the look-back income's heading. */
+  readonly section?: 'income'
+}) {
   const draft = model.getSnapshot().draft
+  const incomeHeading = useRef<HTMLHeadingElement>(null)
   const [seed] = useState<MedicareForm>(() => medicareFormFrom(draft))
   const [initial] = useState(() => (checkAtOpen === true ? openCheck(draft, ownMedicareField) : undefined))
   const edit = useDrawerEdit<MedicareForm, MedicareField>(seed, open, initial)
@@ -327,6 +331,7 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       onClosed={onClosed}
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
+      {...(section === 'income' && asksSeed ? { initialFocus: () => incomeHeading.current } : {})}
       errors={check.elsewhere}
     >
       <p className="text-body text-stone-900">{copy.medicareExtrasIntro}</p>
@@ -373,7 +378,9 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       {asksSeed ? (
         <Fact stamp="health.irmaaMagiSeed">
           <section className="flex flex-col gap-3 border-t border-stone-300 pt-6">
-            <h3 className="text-body font-medium text-stone-900">{copy.profileMedicareIncomeHeading}</h3>
+            <h3 ref={incomeHeading} tabIndex={-1} className="text-body font-medium text-stone-900">
+              {copy.profileMedicareIncomeHeading}
+            </h3>
             <DrawerFields>
               <MoneyInput
                 label={slots.irmaaSeedLabel(draft.startCalendarYear - 2)}
@@ -386,6 +393,7 @@ export function MedicareDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
               />
               <MoneyInput
                 label={slots.irmaaSeedLabel(draft.startCalendarYear - 1)}
+                description={slots.irmaaSeedEstimateHelp(draft.startCalendarYear - 1)}
                 value={form.seed[1]}
                 invalidMessage={copy.profileInvalidMoney}
                 readOnly={readOnly}

@@ -12865,6 +12865,8 @@ export const slots = {
    *  without it ({@link styledRunOutsWhole}), in the share's place. */
   confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null, both: string | null = null): string =>
     `The charts stop at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
+  /** Under the later of the two boxes: until he files, last year's return doesn't exist. */
+  irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed for ${year} yet, enter an estimate. Change it after you file.`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs. A side's `title` opens a sentence as
   // its picker shows it; `mid` is its name inside one (a built-in name in lower case, a kept what-if's as typed). Every
   // figure arrives in the delta dialect, every share as a whole percent; each window is named in the sentence (insight

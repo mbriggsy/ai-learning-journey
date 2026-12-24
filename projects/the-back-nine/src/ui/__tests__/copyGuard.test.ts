@@ -2199,6 +2199,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     laterStopCoversNoNote: [slots.laterStopCoversNoNote('Alex'), slots.laterStopCoversNoNote('Alex', true)].join(' '),
     irmaaSeedLabel: slots.irmaaSeedLabel(2024),
     profileLimitFamilyIra: slots.profileLimitFamilyIra(),
+    irmaaSeedEstimateHelp: slots.irmaaSeedEstimateHelp(2026),
     profileLimitFamilyHsa: slots.profileLimitFamilyHsa(),
     profileLimitNone: slots.profileLimitNone(),
     profileRefusedElsewhere: slots.profileRefusedElsewhere('Alex’s 401(k)', 'That’s more than this year’s legal contribution limit.'),

@@ -5,11 +5,14 @@ import { buildCandidateParams } from '@engine/dateSearch'
 import { cpiGrowth } from '@engine/priceIndex'
 import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { missingFactLines } from '@intake/missingFacts'
+import { writeIrmaaSeed } from '@intake/steps'
 import { applyBundle } from '@intake/whatIf'
 import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord, type PurchaseRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
+import { copy } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
 import { figuresToCheck, movedToYear, type PlanMover } from '../planMove'
@@ -75,15 +78,61 @@ describe('a moved budget’s total is its new first year’s, so the engine stil
 })
 
 describe('what turns on who moves it', () => {
-  it('the look-back income: a setup keeps the half it has, a saved plan is asked for both; in its own year neither moves', () => {
-    const plan: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, irmaaMagiSeed: [80_000, 85_000] } }
-    expect(movedToYear(plan, 2027, 'pick-up').health.irmaaMagiSeed).toEqual([85_000, undefined])
-    expect('irmaaMagiSeed' in movedToYear(plan, 2027, 'drawer').health).toBe(false)
-    for (const by of MOVERS) expect(movedToYear(plan, 2026, by)).toBe(plan)
+  it('in its own year neither moves a plan', () => {
+    for (const by of MOVERS) expect(movedToYear(DEV_SEEDS.retired, 2026, by)).toBe(DEV_SEEDS.retired)
   })
 
   it('the drawer dates nothing: each balance there was entered, and dated, before the move', () => {
     expect(movedToYear(DEV_SEEDS.retired, 2027, 'drawer').enteredAccounts).toBe(DEV_SEEDS.retired.enteredAccounts)
+  })
+})
+
+describe('the look-back income through a move: the year he typed stays, and only the new one is asked', () => {
+  /** What a save writes and the next open reads. */
+  const reopened = (d: ScenarioDraft): ScenarioDraft => {
+    const saved = scenarioFromDraft(d)
+    if (!saved.ready) throw new Error(saved.detail)
+    const read = decodeScenario(encodeScenario(saved.scenario))
+    if (!read.ok || read.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('the save opens')
+    const opened = draftFromScenario(read.scenario)
+    if (!opened.ok) throw new Error('the plan opens')
+    return opened.draft
+  }
+  /** The retired couple at these ages in 2026. */
+  const aged = (ages: readonly [number, number], seed?: readonly number[]): ScenarioDraft => {
+    const { irmaaMagiSeed: _own, ...health } = DEV_SEEDS.health.health
+    const at = (i: 0 | 1) => ({ ...DEV_SEEDS.health.people[i], currentAge: ages[i], birthYear: 2026 - ages[i] })
+    return { ...DEV_SEEDS.health, people: [at(0), at(1)], health: { ...health, ...(seed !== undefined ? { irmaaMagiSeed: seed } : {}) } }
+  }
+  const ONLY_2026 = [{ labelKey: 'qIrmaaSeedHeading', year: 2026 }]
+
+  it.each(MOVERS)('66 and 58, saved, moved by the %s, saved again and opened: 2025’s figure is there, 2026’s is owed by name, and the run takes the two', (by) => {
+    const plan = reopened(aged([66, 58], [80_000, 85_000]))
+    expect(missingRequiredFacts(plan), '[test setup] nothing is owed before the move').toEqual([])
+    const moved = reopened(movedToYear(plan, 2027, by))
+    expect(moved.health.irmaaMagiSeed).toStrictEqual([85_000])
+    expect(missingRequiredFacts(moved)).toEqual(ONLY_2026)
+    expect(missingFactLines(missingRequiredFacts(moved)).stillNeeded).toBe(`${copy.answerStillNeeded} Income in 2026`)
+    expect(buildSpineParams(moved), 'no answer runs on the blank year').toBeNull()
+    const filled = reopened(writeIrmaaSeed(moved, 1, 90_000))
+    expect(missingRequiredFacts(filled)).toEqual([])
+    expect(buildSpineParams(filled)!.overlay!.irmaaMagiSeed).toEqual([85_000, 90_000])
+  })
+
+  it('one who turns 64 in the new year: nothing was asked before it, and both years are now', () => {
+    const plan = aged([63, 58])
+    expect(missingRequiredFacts(plan), '[test setup] not asked at 63').toEqual([])
+    for (const by of MOVERS) expect(missingRequiredFacts(reopened(movedToYear(plan, 2027, by)))).toEqual([{ labelKey: 'qIrmaaSeedHeading' }])
+  })
+
+  it('a second box left blank is never stored as a hole; both blank, no list', () => {
+    const none = aged([66, 58])
+    const one = writeIrmaaSeed(none, 0, 85_000)
+    expect(one.health.irmaaMagiSeed).toStrictEqual([85_000])
+    const both = writeIrmaaSeed(one, 1, 90_000)
+    expect(both.health.irmaaMagiSeed).toStrictEqual([85_000, 90_000])
+    expect(writeIrmaaSeed(both, 1, undefined).health.irmaaMagiSeed).toStrictEqual([85_000])
+    expect('irmaaMagiSeed' in writeIrmaaSeed(one, 0, undefined).health).toBe(false)
   })
 })
 

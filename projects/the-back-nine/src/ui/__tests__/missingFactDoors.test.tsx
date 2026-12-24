@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { buildDateInput, buildSpineParams, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import { writeOopMedical } from '@intake/steps'
 import { budgetReadout } from '@intake/budgetForm'
@@ -21,7 +21,7 @@ import { missingFactLines } from '@intake/missingFacts'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../devSeeds'
 import { copy, slots, type CopyKey } from '../copy'
-import { FACT_DOOR_KEYS, missingFactsView, stillNeededText, type MissingFactsView } from '../missingFactDoors'
+import { everyMissingFact, FACT_DOOR_KEYS, missingFactsView, stillNeededText, type MissingFactsView } from '../missingFactDoors'
 import { MissingFactLines } from '../screens/MissingFactLines'
 import { DrawerFor } from '../screens/profile/drawerHost'
 import { expensesView, extrasValue, type DrawerTarget } from '../screens/profile/profileView'
@@ -286,7 +286,7 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     ['slcspLabel', () => ({ ...HEALTH, health: { ...HEALTH.health, slcspMonthlyToday: undefined } }) as ScenarioDraft, { kind: 'health' }, copy.slcspLabel],
     ['employerCoverageLegend', () => ({ ...DATE, health: { ...DATE.health, employerPlanCoversRetiredMember: undefined } }) as ScenarioDraft, { kind: 'health' }, copy.employerCoverageLegend],
     // The line names it "Income from your last two tax returns" (the walk's question); the drawer's section for the two figures has its own heading.
-    ['qIrmaaSeedHeading', () => ({ ...RETIRED, health: { ...RETIRED.health, irmaaMagiSeed: undefined } }) as ScenarioDraft, { kind: 'medicare' }, copy.profileMedicareIncomeHeading],
+    ['qIrmaaSeedHeading', () => ({ ...RETIRED, health: { ...RETIRED.health, irmaaMagiSeed: undefined } }) as ScenarioDraft, { kind: 'medicare', section: 'income' }, copy.profileMedicareIncomeHeading],
   ]
 
   it('[non-vacuity] the brokerage witness exists', () => {
@@ -298,6 +298,19 @@ describe('where each door lands: the drawer whose form holds that fact', () => {
     expect(missingRequiredFacts(d).map((m) => m.labelKey), 'the plan owes this fact').toContain(key)
     expect(doorOf(d, key)).toEqual(door)
     expect(opened(d, door).textContent).toContain(words)
+  })
+
+  it('with one look-back year in, the line names the other by its box’s own label, and the door opens at the income boxes', async () => {
+    const d = { ...RETIRED, health: { ...RETIRED.health, irmaaMagiSeed: [85_000] } } as ScenarioDraft
+    const year = d.startCalendarYear - 1
+    expect(view(d).stillNeeded).toBe(`${copy.answerStillNeeded} ${slots.irmaaSeedLabel(year)}`)
+    expect(stillNeededText(view(d).doors!)).toBe(view(d).stillNeeded)
+    expect(everyMissingFact(missingRequiredFacts(d), d).map((m) => m.name)).toEqual([slots.irmaaSeedLabel(year)])
+    const drawer = opened(d, doorOf(d, 'qIrmaaSeedHeading')!)
+    expect(within(drawer).getByLabelText(slots.irmaaSeedLabel(year))).toHaveValue('')
+    expect(within(drawer).getByLabelText(slots.irmaaSeedLabel(year - 1))).toHaveValue('85,000')
+    expect(within(drawer).getByText(slots.irmaaSeedEstimateHelp(year))).toBeInTheDocument()
+    await waitFor(() => expect(within(drawer).getByRole('heading', { name: copy.profileMedicareIncomeHeading })).toHaveFocus())
   })
 
   it('with both health prices owed, either opens the drawer at the county picker, whose answer gives both', () => {

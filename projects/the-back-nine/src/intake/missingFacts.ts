@@ -14,6 +14,10 @@ export function answerOwed(d: ScenarioDraft): boolean {
   return missingRequiredFacts(d).length > 0
 }
 
+/** A missing fact's name: the box's own label where only one year of the look-back income is owed ("Income in 2026"), else
+ *  its catalog name. The one producer of the name for every list of missing facts, here and in `src/ui/missingFactDoors.ts`. */
+export const missingFactName = (m: MissingFact): string => (m.year !== undefined ? slots.irmaaSeedLabel(m.year) : copy[m.labelKey])
+
 /** Three names, then "N more" — the ONE rule for every list of names a surface caps: deduped by
  *  name (two entries reading the same are one name to the reader), the first three in order, the
  *  rest as a count. Pure over plain names, so the missing-fact lists below and the W question's
@@ -28,7 +32,7 @@ export function threeThenMore(names: readonly string[]): { readonly shown: reado
  *  producer for every surface that lists missing facts (the strip's FactBlock and the assumptions
  *  panel's aria-modal echo), so the two can never disagree on what "N more" hides. */
 export function missingFactNames(facts: readonly MissingFact[]): { readonly shown: readonly string[]; readonly more: number } {
-  return threeThenMore(facts.map((m) => copy[m.labelKey]))
+  return threeThenMore(facts.map(missingFactName))
 }
 
 /** Whose a person's fact is, mid-sentence: their name, else "you" or "your spouse". One producer for the uncapped list
@@ -52,8 +56,8 @@ export function missingFactNamesAll(
     ...new Set(
       facts.map((m) =>
         m.personIndex !== undefined && (owners.get(m.labelKey)?.size ?? 0) > 1
-          ? slots.missingFactOf(copy[m.labelKey], whose(m.personIndex))
-          : copy[m.labelKey],
+          ? slots.missingFactOf(missingFactName(m), whose(m.personIndex))
+          : missingFactName(m),
       ),
     ),
   ]

@@ -70,6 +70,7 @@ function NetWorthHost({ model, readOnly = false }: { readonly model: MemoryModel
       answer={snap.answer}
       refiguring={snap.refiguring}
       anchor={planClockAnchor(snap.draft.startCalendarYear, YEAR)}
+      answerAnchor={planClockAnchor(snap.draft.startCalendarYear, YEAR)}
       onDrawerOpen={() => {}}
     />
   )

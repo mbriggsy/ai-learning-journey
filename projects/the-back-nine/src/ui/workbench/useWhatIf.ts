@@ -33,6 +33,7 @@ import { applyBundle } from '@intake/whatIf'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { leversAsOfYear } from '@store/setupDraft'
 import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, type SpendingRuleFacts, type WhatIfLeverV6 } from '@shared/model'
+import { answerBeforeMove } from '../bandAnnotations'
 import { copy } from '../copy'
 import { recomputeAfterEdit } from '../recompute'
 import { answerKey } from './tableRun'
@@ -62,10 +63,6 @@ const answerKeyOf = (answer: ModelAnswer): string =>
 export type LandedFigure =
   | { readonly tag: string; readonly kind: 'plan' }
   | { readonly tag: string; readonly kind: 'reading'; readonly key: string; readonly bundle: readonly WhatIfLeverV6[]; readonly pair: ReadingPair }
-
-/** Is the answer still the one from before the plan moved to a later year (the header)? */
-export const answerBeforeMove = ({ answer, draft }: Pick<MemoryModelSnapshot, 'answer' | 'draft'>): boolean =>
-  (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < draft.startCalendarYear
 
 /** One side's runs (Act 6 · RC5, the two-up): its slot made ONCE, one ask per committed answer and shown bundle, the
  *  slot's view on that bundle, and the newest figure it showed under `tag`. */

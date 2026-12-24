@@ -20,6 +20,7 @@
  * STRING-FREE (cross-cutting #4): the marker label is a copy key; the ages + the a11y sentence enter
  * through typed slots (numerals never inline) — both gated by copyGuard.
  */
+import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { copy, slots } from './copy'
 import { elapsedYearsWithin, type XAnnotation } from '@viz/bandData'
 import { offsetHasPassed } from '@viz/curveMarks'
@@ -60,8 +61,8 @@ const HORIZON_TICK_PAD_YEARS = 3
  * memoized `dateAnchor` (the ONE local-calendar chain) — never a second ad-hoc clock read.
  *
  * THE CLOCK IS THE BUILD CLOCK, NOT THE SAVE CLOCK (U17 §S0.2 — the rename that made the field
- * say what it always computed). Both members derive from `startCalendarYear`, which is written
- * ONCE when the plan is built (`memoryModel.ts:620`) and survives every re-save untouched. The
+ * say what it always computed). Both members derive from `startCalendarYear`, written when the plan is
+ * built and moved only when he enters a later year's balances (`planMove.ts`), never by a re-save. The
  * SAVE's own vintage is `savedAt` and lives on a separate rail (`agedBalancesYearFor`) — a
  * re-saver (built last year, saved five minutes ago) has an aged plan clock and NO aged
  * balances at all, which is exactly the household the old 'Your save' label lied to.
@@ -99,6 +100,18 @@ export function planClockAnchor(startCalendarYear: number, wallCalendarYear: num
     yearsSincePlanBuilt: Math.max(0, wallCalendarYear - startCalendarYear),
   }
 }
+
+type AnswerAndDraft = Pick<MemoryModelSnapshot, 'answer' | 'draft'>
+
+/** Is the answer still the one from before the plan moved to a later year (the few seconds until the moved plan's first)? */
+export const answerBeforeMove = ({ answer, draft }: AnswerAndDraft): boolean =>
+  (answer.kind === 'headline' || answer.kind === 'date') && answer.draft.startCalendarYear < draft.startCalendarYear
+
+/** THE CLOCK AN ANSWER'S YEARS ARE COUNTED ON: the first year of the plan it was worked out for, never the draft's. The
+ *  two differ for the few seconds after the plan moves to a later year, and counted from the draft's the old answer read
+ *  a year late ("around 2037" over a ring that said 2036). With no answer yet, the plan's own. */
+export const answerPlanClock = ({ answer, draft }: AnswerAndDraft, wallCalendarYear: number): BandPlanClockAnchor =>
+  planClockAnchor((answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : draft).startCalendarYear, wallCalendarYear)
 
 /**
  * The Roth plan's start, in CALENDAR terms — the ONE derivation both echo render sites consume

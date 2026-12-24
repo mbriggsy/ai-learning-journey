@@ -45,7 +45,7 @@ import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { RECOMMENDATION_GOALS, isRothLinePlan, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
 import { selectElevatedAnswer } from '../../answerView'
-import { planClockAnchor } from '../../bandAnnotations'
+import { answerPlanClock, planClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
 import { formatActionableDollar, formatBracketPercent, formatDeltaDollar, formatEnteredDollar } from '../../money'
 import {
@@ -380,7 +380,7 @@ function recordFace(input: StrategiesInput): RecordFace | undefined {
 /** The empty state's picker and its Find button. Exported for its tests alone. */
 export function askFor(input: StrategiesInput): StrategiesAsk {
   const { snapshot, picked } = input
-  const anchor = planClockAnchor(snapshot.draft.startCalendarYear, input.wallCalendarYear)
+  const anchor = answerPlanClock(snapshot, input.wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, () => undefined, anchor)
   const answerReady = elevated.kind === 'spine' && elevated.view.kind === 'reading'
   const answer = snapshot.answer

@@ -162,15 +162,20 @@ describe('U17 §S0.1 — ONE exported arrived predicate, consumed (never re-type
     // RE-BOUND AGAIN IN ACT 6's RC8: `Result.tsx` is deleted, and the strategy surface's composer
     // (`screens/tax/strategiesView.ts`, the winner's conversion start) mints through the shared producer off the build
     // year and the wall year the shell hands it (read through the ONE chain below), never a subtraction of its own.
+    // RE-BOUND 2026-12-23 (a saved plan can move to a later year): the composer mints through `answerPlanClock`, which
+    // reads the first year of the plan the ANSWER was worked out for and calls the one mint.
     const notes = read('../answerNotes.ts')
     expect(notes, 'the mint is imported, not re-declared').toMatch(
-      /import \{ planClockAnchor, type BandPlanClockAnchor \} from '\.\/bandAnnotations'/,
+      /import \{ answerPlanClock, type BandPlanClockAnchor \} from '\.\/bandAnnotations'/,
     )
-    expect(notes, 'the anchor is minted by the shared producer, off the build year and the handed wall year').toMatch(
-      /planClockAnchor\(\s*snapshot\.draft\.startCalendarYear,\s*wallCalendarYear,?\s*\)/,
+    expect(notes, 'the anchor is minted by the shared producer, off the answer and the handed wall year').toMatch(
+      /answerPlanClock\(snapshot, wallCalendarYear\)/,
+    )
+    expect(read('../bandAnnotations.ts'), 'the answer’s clock is the one mint, over the answer’s own plan').toMatch(
+      /planClockAnchor\(\(answer\.kind === 'headline' \|\| answer\.kind === 'date' \? answer\.draft : draft\)\.startCalendarYear, wallCalendarYear\)/,
     )
     const src = read('../screens/tax/strategiesView.ts')
-    expect(src, 'the mint is imported, not re-declared').toMatch(/import \{ planClockAnchor \} from '\.\.\/\.\.\/bandAnnotations'/)
+    expect(src, 'the mint is imported, not re-declared').toMatch(/import \{ answerPlanClock, planClockAnchor \} from '\.\.\/\.\.\/bandAnnotations'/)
     expect(src, 'Tax Strategies mints through the shared producer, off the build year and the handed wall year').toMatch(
       /planClockAnchor\((?:snapshot\.)?draft\.startCalendarYear, input\.wallCalendarYear\)/,
     )

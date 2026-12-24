@@ -34,7 +34,7 @@ import {
 } from '@intake/workingYearLeftOver'
 import type { MemoryModelSnapshot, ScenarioDraft } from '@store/memoryModel'
 import type { AssumptionLandingSeat } from './assumptionRegistry'
-import { planClockAnchor, type BandPlanClockAnchor } from './bandAnnotations'
+import { answerPlanClock, type BandPlanClockAnchor } from './bandAnnotations'
 import { copy, type WorkingCostAct } from './copy'
 import { composeMedicareExtrasTypicalNote, showMedicarePricedNote } from './healthSheetChrome'
 import { plainNote, withoutDoor, type NoteParts } from './noteParts'
@@ -110,7 +110,8 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   // every same-year session and goes positive only when a plan whose first year is an earlier calendar year is re-opened.
   // A re-save never changes `startCalendarYear`; entering this year's balances moves it to this year (`planMove.ts`). So this
   // is "years since the plan's first year", never "years since your save" (how old the balances are rides `agedBalancesYear`).
-  const planClock = planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear)
+  // Read off the answer's own plan, since every reader words the answer's years with it.
+  const planClock = answerPlanClock(snapshot, wallCalendarYear)
   const answeredDraft: ScenarioDraft | null =
     snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer.draft : null
   // P3·U11 follow-up (the post-65 Medicare pricing unit, 2026-07-10) — "was Medicare priced in this

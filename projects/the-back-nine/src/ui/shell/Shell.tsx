@@ -95,7 +95,7 @@ import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { Button, SubNav, cn } from '../kit'
 import { copy, slots } from '../copy'
 import { appModel } from '../appModel'
-import { planClockAnchor } from '../bandAnnotations'
+import { answerBeforeMove, answerPlanClock, planClockAnchor } from '../bandAnnotations'
 import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
@@ -104,7 +104,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { lastStopperOf } from '../ringReading'
 import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
-import { answerBeforeMove, sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
+import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
@@ -736,6 +736,10 @@ export default function Shell({
   // host of `applyBundle` below takes it: the what-if's slot and Apply, every `useSlotRun`, the plan's meta and the tray.
   const balancesAsOf = oneTimeSaveYear(draft, balancesYear)
   const anchor = useMemo(() => planClockAnchor(draft.startCalendarYear, wallCalendarYear), [draft.startCalendarYear, wallCalendarYear])
+  // The clock the ANSWER's years are worded on (`answerPlanClock`): the answer's own plan, which for the few seconds after
+  // a move to a later year is still the old one. `anchor` above words the plan as it stands (Settings, the Profile pages).
+  const { startCalendarYear: answerStart } = answerPlanClock(snapshot, wallCalendarYear)
+  const answerAnchor = useMemo(() => planClockAnchor(answerStart, wallCalendarYear), [answerStart, wallCalendarYear])
   // Where a drawer's focus lands on close when its opening control has unmounted: the page's own heading.
   const restoreFallback = useCallback((): HTMLElement | null => headingRef.current, [])
   // THE OUTSIDE DOORS' DRAWER (RC13b; the header): one Profile drawer opened over the page that shows.
@@ -1324,7 +1328,7 @@ export default function Shell({
       ? slots.workbenchRailRecAction(
           policyWords(recommendation.record.action.policy, recommendation.record.action.drawdownOrder),
           recommendation.record.action.rothConversion?.kind === 'plan'
-            ? rothWords(recommendation.record.action.rothConversion.plan, committedAnswer.draft.startCalendarYear, anchor, committedRows)
+            ? rothWords(recommendation.record.action.rothConversion.plan, committedAnswer.draft.startCalendarYear, answerAnchor, committedRows)
             : copy.workbenchRailRecRothNone,
         )
       : undefined
@@ -1425,7 +1429,7 @@ export default function Shell({
         balancesYear={balancesAsOf}
         offers={offers}
         editedLabel={prob?.kind === 'reading' ? prob.halves.alternative.title : copy.probabilityPickNew}
-        anchor={anchor}
+        anchor={answerAnchor}
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
         {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
@@ -1846,7 +1850,7 @@ export default function Shell({
     // A committed answer whose plan run is withheld (no dates, no run behind the date, no yearly ledger): page words.
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
-    const clock = anchor.yearsSincePlanBuilt
+    const clock = answerAnchor.yearsSincePlanBuilt
     // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
     const ruleClause = planRuleScope(claimsAnswer)
     if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause) }
@@ -1877,7 +1881,7 @@ export default function Shell({
       steps: claimsSteps(a, claimChoices.people, start, clock),
     }
     // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
-  }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
+  }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
 
   // ── Retirement → Health Care (RC10): the committed answer's readout (retired), its date's own futures (a date on the full
   // budget, the finish plan's step 6) or the steady market's rows (working, `healthCareView.ts` picks): the
@@ -1903,7 +1907,7 @@ export default function Shell({
       // The lane's rows bring their own words (`RuleViewResult.words`): the current answer only picks lane or table.
       steady: hostReadingFor(committedAnswer).kind === 'working' ? laneRows(run, ruleResults.steady, snapshot.refiguring) : planRows(run, results.steady, snapshot.refiguring),
       todayEpochDay,
-      sincePlanBuilt: anchor.yearsSincePlanBuilt,
+      sincePlanBuilt: answerAnchor.yearsSincePlanBuilt,
       refiguring: snapshot.refiguring,
       timeAxis: display.timeAxis,
       // The run's own draft: its entered accounts are the ones its marketplace and Medicare incomes read (KTD11).
@@ -1911,7 +1915,7 @@ export default function Shell({
       conversionCounter,
       ruleClause: planRuleScope(committedAnswer),
     })
-  }, [onHealth, committedAnswer, run, results.steady, ruleResults.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
+  }, [onHealth, committedAnswer, run, results.steady, ruleResults.steady, snapshot.refiguring, todayEpochDay, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
   // Profile drawer over this page, so an edit's figures redraw here.
   const healthTray = useMemo(
@@ -1946,7 +1950,7 @@ export default function Shell({
       plan: planReadingFor(stressAnswer),
       without: careRun,
       startCalendarYear: stressAnswer.draft.startCalendarYear,
-      planClockYears: anchor.yearsSincePlanBuilt,
+      planClockYears: answerAnchor.yearsSincePlanBuilt,
       ...(last !== undefined ? { last } : {}),
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
       enteredStop: enteredStopWords(run.kind === 'run' ? run.meta.enteredStop : null),
@@ -1972,7 +1976,7 @@ export default function Shell({
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
       plan: stressOn === undefined ? planReadingFor(stressAnswer) : unstressedReading(stress.unstressed),
-      planClockYears: anchor.yearsSincePlanBuilt,
+      planClockYears: answerAnchor.yearsSincePlanBuilt,
       offers: stress.offers,
       committed: stress.committed,
       bars: stress.bars,
@@ -2557,6 +2561,7 @@ export default function Shell({
               answer={snapshot.answer}
               refiguring={snapshot.refiguring}
               anchor={anchor}
+              answerAnchor={answerAnchor}
               {...(screen === 'profile-blueprint' ? { answerBanner: staleBannerFor(true) } : {})}
               {...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {})}
               onDrawerOpen={setProfileDrawerOpen}

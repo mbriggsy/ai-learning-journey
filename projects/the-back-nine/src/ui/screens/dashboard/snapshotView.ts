@@ -55,7 +55,7 @@ import {
   type SourceAccount,
 } from '@intake/intakeMap'
 import { selectElevatedAnswer } from '../../answerView'
-import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
+import { answerBeforeMove, answerPlanClock, planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
@@ -448,7 +448,7 @@ function fanView(
   const ageB = draft.people[1]?.currentAge
   const chart = (fan: BandFan | undefined, moments: readonly XAnnotation[] | undefined, none: string, trackNote: string | null): FanCardView => {
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return { kind: 'words', words: none }
-    const premise = fanPremise(moments, agedBalancesYear, anchor.startCalendarYear, readOnly)
+    const premise = answerBeforeMove(snapshot) ? null : fanPremise(moments, agedBalancesYear, anchor.startCalendarYear, readOnly)
     return {
       kind: 'chart',
       fan,
@@ -553,7 +553,7 @@ function priceOf(words: Extract<HeadlineWords<HostWords>, { kind: 'ruled' }>, da
 
 export function snapshotView(input: SnapshotInput): SnapshotView {
   const { snapshot, wallCalendarYear, readOnly, onRetry, steady, agedBalancesYear, recommendation, timeAxis } = input
-  const anchor = planClockAnchor(snapshot.draft.startCalendarYear, wallCalendarYear)
+  const anchor = answerPlanClock(snapshot, wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, onRetry, anchor)
   const answer = snapshot.answer
   const headline = hostReadingFor(answer)

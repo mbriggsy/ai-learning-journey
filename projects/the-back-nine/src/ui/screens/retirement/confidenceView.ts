@@ -49,6 +49,7 @@ import type { FanLabels } from '@viz/charts/fanOptions'
 import type { RunOutLabels, RunOutPoint } from '@viz/charts/runOutOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
+import { answerBeforeMove } from '../../bandAnnotations'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
@@ -202,7 +203,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
   const rule = planRuleName(draft)
   const split = rule === null ? {} : { split: 'notes' as const }
   const premiseFor = (moments: readonly XAnnotation[]): { premise?: FanPremise } => {
-    const premise = fanPremise(moments, notes.agedBalancesYear, notes.planClock.startCalendarYear, readOnly)
+    const premise = answerBeforeMove(snapshot) ? null : fanPremise(moments, notes.agedBalancesYear, notes.planClock.startCalendarYear, readOnly)
     return premise === null ? {} : { premise }
   }
 

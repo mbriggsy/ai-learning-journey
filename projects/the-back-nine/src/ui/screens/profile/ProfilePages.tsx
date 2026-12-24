@@ -44,6 +44,8 @@ export interface ProfilePagesProps {
   readonly answer: ModelAnswer
   readonly refiguring: boolean
   readonly anchor: BandPlanClockAnchor
+  /** The clock of the plan the answer was worked out for (`answerPlanClock`): Blueprint words the answer's date on it. */
+  readonly answerAnchor: BandPlanClockAnchor
   /** The shell's StaleBanner: drawn inside Blueprint's panel, below its folder tabs, while the Goals tab reads the
    *  answer's own sentence (the crowned date or no-date words), as every figured page carries it (the review's E3;
    *  milestone 3's review, round 2). */
@@ -58,7 +60,7 @@ export interface ProfilePagesProps {
 
 const NO_HIDDEN: Readonly<Record<BlueprintTab, readonly string[]>> = { 'net-worth': [], goals: [], ise: [] }
 
-export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, answer, refiguring, anchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
+export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, answer, refiguring, anchor, answerAnchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
   const heading = useCallback(() => headingRef.current, [headingRef])
   const host = useDrawerHost(heading)
   const drawerOpen = host.isOpen
@@ -85,9 +87,9 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
   const blueprint = useMemo(
     () =>
       screen === 'profile-blueprint'
-        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hidden: hiddenSet, ruleClause: planRuleScopeAlone(answer, true) })
+        ? blueprintView({ draft, tab: bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor: answerAnchor, hidden: hiddenSet, ruleClause: planRuleScopeAlone(answer, true) })
         : null,
-    [screen, draft, bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, anchor, hiddenSet],
+    [screen, draft, bpTab, readOnly, agedBalancesYear, balancesYear, answer, refiguring, answerAnchor, hiddenSet],
   )
 
   return (

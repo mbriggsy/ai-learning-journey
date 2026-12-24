@@ -473,6 +473,23 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     expect(words(STYLED_WORKING.neither.answer)).toBe('B9 found no date in the years it tries, so there’s no range to show.')
   })
 
+  it('for the seconds after a move, the old answer keeps its own years: counted from the plan it was worked out for, with no ask to move again', () => {
+    // The household's plan moved to the next year; the answer on the page is still last year's.
+    const wall = mixed.startCalendarYear + 1
+    const answer = dateAnswer(mixed, 9)
+    const before = snapshotView(input(snap(mixed, answer), { wallCalendarYear: wall }))
+    const during = snapshotView(input(snap({ ...mixed, startCalendarYear: wall }, answer), { wallCalendarYear: wall }))
+    expect(labelsOf(before.ring), '[non-vacuity] the card names a calendar year').toContain(`through ${mixed.startCalendarYear + 10}`)
+    expect(during.ring, 'never a year later').toEqual(before.ring)
+    const fanOf = (shown: MemoryModelSnapshot) => {
+      const fan = snapshotView(input(shown, { wallCalendarYear: wall })).fan.view
+      if (fan.kind !== 'chart') throw new Error(`[test] ${fan.kind}`)
+      return fan
+    }
+    expect(fanOf(s).premise, '[non-vacuity] the unmoved plan asks').toBeDefined()
+    expect(fanOf({ ...s, draft: { ...s.draft, startCalendarYear: wall } }).premise, 'he has just entered his balances').toBeUndefined()
+  })
+
   it('an aged plan’s fan ships beside its premise; a read-only tab gets the words with no door, and where re-confirming happens', () => {
     const wall = mixed.startCalendarYear + 2
     const aged = snapshotView(input(s, { wallCalendarYear: wall })).fan.view

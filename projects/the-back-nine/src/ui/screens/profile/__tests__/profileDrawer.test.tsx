@@ -46,6 +46,7 @@ function Host({ model, screen: s, readOnly = false, leaveAsk }: { readonly model
       answer={snap.answer}
       refiguring={snap.refiguring}
       anchor={{ startCalendarYear: snap.draft.startCalendarYear, yearsSincePlanBuilt: 0 }}
+      answerAnchor={{ startCalendarYear: snap.draft.startCalendarYear, yearsSincePlanBuilt: 0 }}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       onDrawerOpen={() => {}}
     />

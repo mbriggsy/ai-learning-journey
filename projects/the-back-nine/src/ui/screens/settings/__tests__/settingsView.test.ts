@@ -759,8 +759,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(text({ ...G_SEED, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: year })) })).toContain(`${HEAD} It leaves out any loan you pay off early that year.`)
     expect(text({ ...G_SEED, loans: DEV_SEEDS.mortgage.loans! })).not.toContain(`${HEAD} It leaves out`)
     const typedSale = text({ ...sold(year), spendingStyle: { ...G_SEED.spendingStyle!, startingRate: 0.1 } as ScenarioDraft['spendingStyle'] })
-    expect(typedSale).toContain('What your plan draws here leaves out one-time costs.')
-    expect(typedSale).toContain('and sooner if it draws more. Count that draw without one-time costs.')
+    expect(typedSale).toContain('If you enter less, cuts come sooner, in any market. When B9 compares the two, it leaves out one-time costs.')
+    expect(typedSale).toContain('and sooner if it draws more. When B9 compares the two, it leaves out one-time costs.')
     // ...and the raise's level test with its two ends (A-W5): 0.8 × 4.19674% = 3.357%, about 3.4%.
     expect(now.lines.map(lineText).join(' ')).toContain('a smaller share of your savings: under about 3.4%, if it starts at about 4.2%.')
     expect(text(WORKING_G)).toContain(slots.settingsSpendRuleStarts(true))
@@ -878,7 +878,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     // Before the shell's run hands this year's share down, the line's move in words, no figure.
     const noNow = seat(typed, 'spending-rule').lines.map(lineText).join(' ')
     expect(noNow).toContain(
-      'lower your spending by 10% each year the spending share is over 20% higher than the savings share. You chose to start from 5%, which moves that trigger. A cut comes later if your plan draws less than that this year, and sooner if it draws more.',
+      'lower your spending by 10% each year the spending share is over 20% higher than the savings share. You chose to start from 5%, which moves that trigger. A cut comes later if your plan draws less than that in its first year, and sooner if it draws more.',
     )
     // A-H6: the first check reads own ÷ typed. 4.19674% ÷ 1.2 = 3.497% and ÷ 0.8 = 5.246% (hand arithmetic); at 3% a cut
     // comes due (4.19674 ÷ 3 = 1.399, over 1.2), at 6% a raise (0.699, under 0.8, and 4.2% under 0.8 × 6% = 4.8%).
@@ -902,6 +902,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const working = { ...WORKING_G, spendingStyle: { ...WORKING_G.spendingStyle!, startingRate: 0.05 } } as ScenarioDraft
     const w = settingsRows(working, false, anchorOf(working), working, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!
     expect(w.lines.map(lineText).join(' ')).not.toContain('while your plan draws about')
+    // Its first year with no one working can hold a one-time cost no page knows yet, so it always says how B9 compares.
+    expect(w.lines.map(lineText).join(' ')).toContain('If you enter less, cuts come sooner, in any market. When B9 compares the two, it leaves out one-time costs.')
     // Still working, each future's own first-year share sets its own scale: the move in words (L-H4).
     expect(w.lines.map(lineText).join(' ')).toContain(
       'lift your spending by 10% each year the spending share is over 20% lower than the savings share. You chose to start from 5%, which moves that trigger. A raise comes sooner in futures that draw less than that in their first year with no one working. It comes later in the rest. A raise also needs',

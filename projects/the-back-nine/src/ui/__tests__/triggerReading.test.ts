@@ -140,10 +140,10 @@ describe('a typed start’s trigger figures are the engine’s own lines (L-H4)'
     )
     // A one-time cost this year: the check compares the typed share with the draw without it, so the words say so.
     expect(slots.spendStyleTriggerTimes('cut', '1.2', triggerReadingOf('cut', 0.2, 0.1, undefined, false, true))).toBe(
-      'You chose to start from 10%. If your plan draws less than that this year, a cut comes later. If it draws more, it comes sooner. Count that draw without one-time costs.',
+      'You chose to start from 10%. If your plan draws less than that in its first year, a cut comes later. If it draws more, it comes sooner. When B9 compares the two, it leaves out one-time costs.',
     )
     expect(slots.spendStyleTriggerTimes('raise', '0.8', triggerReadingOf('raise', 0.2, Number.NaN, OWN, false))).toBe(
-      'The share you enter moves this line. If your plan draws less than that this year, a raise comes sooner. If it draws more, it comes later.',
+      'The share you enter moves this line. If your plan draws less than that in its first year, a raise comes sooner. If it draws more, it comes later.',
     )
     expect(copy.spendStyleStartOwnHelp).toContain('If you enter more than your plan draws, cuts come later and raises come sooner.')
   })

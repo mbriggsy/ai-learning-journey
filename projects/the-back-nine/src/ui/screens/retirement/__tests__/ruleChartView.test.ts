@@ -1054,7 +1054,7 @@ describe('U10’s fix round 2, section B', () => {
       const counts = v.metrics.findIndex((m) => m.startsWith('Guardrails made '))
       expect(v.metrics.slice(counts + 1, counts + 4)).toEqual([
         'In 2035, when you stop working, your savings are about $900,000 here and about $1,620,000 in the steady market.',
-        'Guardrails starts from those savings, and the share of them your plan draws in 2035. So its bars leave out the markets of your working years.',
+        'Guardrails starts from those savings, and the share of them your plan draws in 2035, without one-time costs. So its bars leave out the markets of your working years.',
         slots.rdRuleStressStopgap(copy.spendStyleGuardrails),
       ])
       // The plan as entered runs out in 2058 in this future: its sentence still follows the rule's own line.

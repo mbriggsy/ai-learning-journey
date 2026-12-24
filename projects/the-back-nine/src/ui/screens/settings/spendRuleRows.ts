@@ -144,7 +144,7 @@ export function spendRuleRows(
             // all-retired route only, where every future starts in this year at the same share (but for a long-term care
             // cost charged in the first year: `care`); then what the first year's
             // check does at the typed share (A-H6), naming only the moves that can come in that year (U11 round 2, S2).
-            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care, oneTime.length > 0)
+            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care, working || oneTime.length > 0)
           : working
             ? copy.settingsSpendRuleStartWorking
             : slots.settingsSpendRuleStartRetired(nowText, care, oneTime),

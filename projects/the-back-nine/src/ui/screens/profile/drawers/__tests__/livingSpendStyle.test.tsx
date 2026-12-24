@@ -238,12 +238,12 @@ describe('choosing Guardrails', () => {
     const paysOff = profileStore({ ...BUDGET, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: BUDGET.startCalendarYear })) })
     const d3 = openLiving(paysOff.model)
     pick(d3, copy.spendStyleGuardrails)
-    expect(within(d3).getByRole('radio', { name: 'The share you draw this year, without one-time costs' })).toBeChecked()
+    expect(within(d3).getByRole('radio', { name: 'The share you draw in your plan’s first year, without one-time costs' })).toBeChecked()
     cleanup()
     // A cost only the year's own row knows (a home sold when care begins), handed down by the shell.
     const handed = openLiving(profileStore(BUDGET).model, { oneTimeNow: ['homeSale'] })
     pick(handed, copy.spendStyleGuardrails)
-    expect(within(handed).getByRole('radio', { name: 'The share you draw this year, without one-time costs' })).toBeChecked()
+    expect(within(handed).getByRole('radio', { name: 'The share you draw in your plan’s first year, without one-time costs' })).toBeChecked()
     cleanup()
     const working = profileStore(DEV_SEEDS.date)
     const d2 = openLiving(working.model)
@@ -285,10 +285,10 @@ describe('choosing Guardrails', () => {
     const saved = (amount as HTMLInputElement).value
     type(amount, '30,000')
     expect(describedBy(box(rule, copy.spendStyleCutTriggerLabel))).toBe(
-      'You chose to start from 5%. If your plan draws less than that this year, a cut comes later. If it draws more, it comes sooner.',
+      'You chose to start from 5%. If your plan draws less than that in its first year, a cut comes later. If it draws more, it comes sooner.',
     )
     expect(describedBy(box(rule, copy.spendStyleRaiseTriggerLabel))).toContain(
-      'You chose to start from 5%. If your plan draws less than that this year, a raise comes sooner. If it draws more, it comes later.',
+      'You chose to start from 5%. If your plan draws less than that in its first year, a raise comes sooner. If it draws more, it comes later.',
     )
     expect(level()).toBe('A raise also needs you to draw a smaller share of your savings: 20% below where it started. That means under 4%, if it starts at 5%.')
     expect(dialog.textContent).not.toContain('4.2%')
@@ -526,7 +526,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     type(box(dialog, copy.spendStyleStartOwnLabel), '10.06')
     expect(dialog.querySelector('[data-spend-style-level-line]')!.textContent).toContain('under about 8.05%, if it starts at 10.06%. This year your plan draws about 4.2%, under that line.')
     expect(within(dialog).getByText(copy.spendStyleStartOwnHelp).textContent).toBe(
-      'If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner. If one of you is later alone, B9 starts the rule again from that year’s share.',
+      'If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner. When B9 compares the two, it leaves out one-time costs. If one of you is later alone, B9 starts the rule again from that year’s share.',
     )
     // A blank trigger box: the line keeps its own words, and the box no multiple.
     type(box(rule, copy.spendStyleRaiseTriggerLabel), '')

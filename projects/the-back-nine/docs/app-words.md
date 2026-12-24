@@ -94,6 +94,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | draw (verb), withdrawal (noun) | taking money out of savings | take out, tap, distribution |
 | shows | what a chart does | draws, reads |
 | Taxable | the label for brokerage and bank accounts; say once a page what it holds | Brokerage |
+| in today’s dollars / in future dollars | figures with inflation taken out / figures in the dollars of the year shown | real, constant dollars / nominal, that year’s dollars |
 | about $N; ~$N on a chart mark or in a table cell | a rounded figure, one hedge each | roughly, "about ~$N" |
 | left to your heirs, after taxes | what remains at the end | estate, legacy |
 | your heirs / a share | who gets what is left when the second of you passes, and how much of it; “Estate” is the menu word and part of “estate tax”, nothing else | beneficiaries, legacy, estate |

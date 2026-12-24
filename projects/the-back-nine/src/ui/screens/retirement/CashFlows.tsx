@@ -103,6 +103,8 @@ function Stack({ lines, className }: { readonly lines: readonly string[]; readon
 export interface CashFlowsProps {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
   readonly onDisplay?: () => void
+  /** The page shows future dollars, so its door says so. */
+  readonly futureDollars?: boolean
   readonly view: CashFlowsView
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly intro: PinnedIntroWords
@@ -207,7 +209,7 @@ function downloadCsv(csv: string, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, onOpenFact }: CashFlowsProps) {
+export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, futureDollars, onOpenFact }: CashFlowsProps) {
   const titleId = useId()
   // The line that says which future the table is: the market select is described by it (the council of 2026-12-14's
   // item 3); the words swap with the pick, with no live region.
@@ -291,13 +293,13 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
         valuesNote={
           view.ruleScope !== null ? (
             <>
-              <DisplayDoor onOpen={onDisplay} />
+              <DisplayDoor onOpen={onDisplay} future={futureDollars === true} />
               <span className="ml-4 text-stone-600" data-cash-flows-rule-scope="">
                 {view.ruleScope}
               </span>
             </>
           ) : (
-            <DisplayDoor onOpen={onDisplay} />
+            <DisplayDoor onOpen={onDisplay} future={futureDollars === true} />
           )
         }
       >

@@ -60,7 +60,8 @@ import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
 import { homeStopgap } from '../../homeStopgap'
-import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
+import { bandTrackNote, fanInFutureDollars, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
+import { wordsIn } from '../../futureDollarsWords'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
 import { savedRecordCardView, type RecommendationSaveView, type SavedRecordStanding } from '../../recommendationSaveView'
@@ -113,6 +114,8 @@ export interface SnapshotInput {
   readonly recommendation: SnapshotRecommendationInput
   /** The Display drawer's time axis (`displaySettings.ts`): the fan's x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
+  /** The drawer's future dollars: the fan alone turns (`fanInFutureDollars`). Absent, today's. */
+  readonly futureDollars?: boolean
   /** The one line on the page's figures (gap 9's U9, R23), where the shown answer's plan holds a spending style: the
    *  host's (`snapshotRuleScope`). Null or absent with no style, and while someone works and the answer reads the style
    *  (S13). */
@@ -158,6 +161,8 @@ export type FanCardView =
       readonly labels: FanLabels
       /** The date route: whose world the range prices (`bandTrackNote`). */
       readonly trackNote?: string
+      /** Present while the fan is in future dollars: the lines that say so and what that means, under the chart. */
+      readonly dollarLines?: readonly string[]
       /** An aged plan: the modelled years' premise, with its door to the balances drawer where the tab can write (`fanPremise`). */
       readonly premise?: FanPremise
     }
@@ -238,7 +243,8 @@ export interface SnapshotView {
   }
   readonly stats: StatsView
   readonly invested: InvestedView
-  /** `valuesLine`: what the y axis counts, printed over the chart (the chart draws no axis title). */
+  /** `valuesLine`: what the y axis counts, printed over the chart (the chart draws no axis title). In future dollars it stops
+   *  before the dollars' name, which the Display drawer's door beside it says. */
   readonly fan: { readonly title: string; readonly valuesLine: string; readonly view: FanCardView }
   readonly rec: { readonly title: string; readonly view: RecCardView }
 }
@@ -398,23 +404,23 @@ export function chartWords(title: string): { readonly title: string; readonly cr
 
 // ── The fan ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** One labels object per answered draft, ages and time axis (Snapshot's card and Confidence share it: one fan, one set of
+/** One labels object per answered draft, ages, time axis and dollars (Snapshot's card and Confidence share it: one fan, one set of
  *  words), so a recompute that changes nothing about the fan hands the chart
  *  the same words (`FanChart.tsx` redraws only when the picture or its words change). */
 const labelCache = new WeakMap<object, Map<string, FanLabels>>()
 
-export function fanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, ageB: number, timeAxis: TimeAxis): FanLabels {
-  const key = `${ageA}/${ageB}/${timeAxis}`
+export function fanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, ageB: number, timeAxis: TimeAxis, future = false): FanLabels {
+  const key = `${ageA}/${ageB}/${timeAxis}/${future ? 'future' : 'today'}`
   const byAges = labelCache.get(draft) ?? new Map<string, FanLabels>()
   labelCache.set(draft, byAges)
   const hit = byAges.get(key)
   if (hit !== undefined) return hit
-  const made = composeFanLabels(draft, ageA, ageB, timeAxis)
+  const made = composeFanLabels(draft, ageA, ageB, timeAxis, future)
   byAges.set(key, made)
   return made
 }
 
-function composeFanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, ageB: number, timeAxis: TimeAxis): FanLabels {
+function composeFanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, ageB: number, timeAxis: TimeAxis, future: boolean): FanLabels {
   const name = (draft.people[0]?.name ?? '').trim()
   // The fan's year 0 is the plan's build year (`startCalendarYear`), at the first person's current age.
   const clock = { startYear: draft.startCalendarYear, startAge: ageA }
@@ -424,9 +430,9 @@ function composeFanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, age
     median: copy.snapshotFanMedian,
     outerWords: copy.snapshotFanOuterWords,
     innerWords: copy.snapshotFanInnerWords,
-    yAxisTitle: copy.bandYAxis,
+    yAxisTitle: wordsIn(future, 'bandYAxis'),
     xAxisTitle: timeAxis === 'years' ? copy.chartAxisYear : name === '' ? copy.snapshotFanAgeAxisYou : slots.snapshotFanAgeAxis(name),
-    description: copy.snapshotFanDescription,
+    description: wordsIn(future, 'snapshotFanDescription'),
     words: chartWords(copy.snapshotFanTitle),
     axisDollar: mmAxisFormatterFor,
     figure: formatMmDollar,
@@ -448,6 +454,7 @@ function fanView(
   agedBalancesYear: number | undefined,
   readOnly: boolean,
   timeAxis: TimeAxis,
+  future: boolean,
 ): FanCardView {
   const answer = snapshot.answer
   if (answer.kind !== 'headline' && answer.kind !== 'date') return { kind: 'words', words: copy.snapshotFanWaiting }
@@ -457,11 +464,13 @@ function fanView(
   const chart = (fan: BandFan | undefined, moments: readonly XAnnotation[] | undefined, none: string, trackNote: string | null): FanCardView => {
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return { kind: 'words', words: none }
     const premise = answerBeforeMove(snapshot) ? null : fanPremise(moments, agedBalancesYear, anchor.startCalendarYear, readOnly)
+    const turned = future ? fanInFutureDollars(fan, draft) : null
     return {
       kind: 'chart',
-      fan,
+      fan: turned?.fan ?? fan,
       moments,
-      labels: fanLabels(draft, ageA, ageB, timeAxis),
+      labels: fanLabels(draft, ageA, ageB, timeAxis, future),
+      ...(turned !== null ? { dollarLines: [copy.displayFanOnly, ...turned.lines] } : {}),
       ...(trackNote !== null ? { trackNote } : {}),
       ...(premise !== null ? { premise } : {}),
     }
@@ -470,7 +479,7 @@ function fanView(
   if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view
     const noDate = v.floor.kind === 'no-date-in-window' && v.lifestyle.kind === 'no-date-in-window'
-    return chart(v.band?.fan, v.bandAnnotations, noDate ? fanNoDateWords(v) : copy.snapshotFanNone, bandTrackNote(v))
+    return chart(v.band?.fan, v.bandAnnotations, noDate ? fanNoDateWords(v) : copy.snapshotFanNone, bandTrackNote(v, future))
   }
   return { kind: 'words', words: copy.snapshotFanWaiting }
 }
@@ -560,7 +569,7 @@ function priceOf(words: Extract<HeadlineWords<HostWords>, { kind: 'ruled' }>, da
 }
 
 export function snapshotView(input: SnapshotInput): SnapshotView {
-  const { snapshot, wallCalendarYear, readOnly, onRetry, steady, agedBalancesYear, recommendation, timeAxis } = input
+  const { snapshot, wallCalendarYear, readOnly, onRetry, steady, agedBalancesYear, recommendation, timeAxis, futureDollars = false } = input
   const anchor = answerPlanClock(snapshot, wallCalendarYear)
   const elevated = selectElevatedAnswer(snapshot, onRetry, anchor)
   const answer = snapshot.answer
@@ -597,7 +606,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
     },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft), headline.kind === 'working' ? styleName(headline.style) : null, anchor.startCalendarYear, anchor.yearsSincePlanBuilt),
     invested: investedView(snapshot.draft, agedBalancesYear),
-    fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },
+    fan: { title: copy.snapshotFanTitle, valuesLine: futureDollars ? copy.bandYAxisBeforeDoor : copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis, futureDollars) },
     rec: { title: copy.snapshotRecTitle, view: recView(snapshot, recommendation, readOnly, wallCalendarYear) },
   }
 }

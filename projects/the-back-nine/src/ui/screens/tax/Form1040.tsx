@@ -69,7 +69,7 @@ export function Form1040Panel({
                 {slots.form1040Title(view.year)}
               </h2>
               <p className="text-label text-stone-600">
-                {view.filing} {copy.form1040NotAReturn}
+                {view.filing} {view.about}
               </p>
             </div>
           </header>

@@ -1,9 +1,7 @@
 /**
  * src/ui/screens/settings/DisplayDrawer.tsx: the Display drawer (Act 6 · RC18; ref 2.20,
  * `rc-analysis/FRAME_display-settings-drawer.png`), opened from the "Today's dollars" control beside a value page's
- * folder tabs (`DisplayDoor`). Two switches, each with the line that says what it does in its current position, and the
- * dollars stated as today's dollars (B9's own unit: no future-dollars switch until `src/engine/priceIndex.ts` backs
- * one, critique 12). The switches move a copy; Save hands it to the shell, Cancel, the X, Escape and the scrim drop it
+ * folder tabs (`DisplayDoor`). Three switches, each with the line that says what it does in its current position. The switches move a copy; Save hands it to the shell, Cancel, the X, Escape and the scrim drop it
  * (RightCapital's Cancel / Save). The choices last for the session (`displaySettings.ts`), so a read-only tab may change
  * them too: they write neither the plan nor the vault.
  */
@@ -53,10 +51,12 @@ function DisplayBody({ open, settings, onSave, onClose }: DisplayDrawerProps) {
       {/* One column, as RightCapital's list of switches: the kit's two-column field grid scattered it. */}
       <div className="flex flex-col gap-6" data-display-body="">
         <h3 className="text-intro font-regular text-stone-900">{copy.displayLead}</h3>
-        <div className="flex flex-col gap-1.5" data-display-dollars="">
-          <p className="text-body font-semibold text-stone-900">{copy.displayTodaysDollars}</p>
-          <p className="text-label text-stone-600">{copy.displayTodaysDollarsLine}</p>
-        </div>
+        <Choice
+          label={copy.displayFutureDollars}
+          line={draft.futureDollars ? copy.displayFutureDollarsLine : copy.displayTodaysDollarsLine}
+          checked={draft.futureDollars}
+          onChange={(futureDollars) => setDraft((d) => ({ ...d, futureDollars }))}
+        />
         <Choice
           label={copy.displaySameScale}
           line={draft.sameScale ? copy.displaySameScaleOn : copy.displaySameScaleOff}
@@ -76,19 +76,21 @@ function DisplayBody({ open, settings, onSave, onClose }: DisplayDrawerProps) {
 }
 
 /** "Today's dollars" beside a value page's folder tabs (ref 2.20): the door into the Display drawer, the gear's mark
- *  beside the words. Its name holds its visible words ("Display settings: today's dollars"). Without a door (a host
+ *  beside the words. It names the dollars THIS page shows: `future` only where the switch is on and the page turns
+ *  (`DOLLARS_ON`). Its name holds its visible words ("Display settings: today's dollars"). Without a door (a host
  *  with no drawer), the plain words. */
-export function DisplayDoor({ onOpen }: { readonly onOpen?: (() => void) | undefined }) {
-  if (onOpen === undefined) return <>{copy.probabilityTodaysDollars}</>
+export function DisplayDoor({ onOpen, future = false }: { readonly onOpen?: (() => void) | undefined; readonly future?: boolean }) {
+  const words = future ? copy.displayFutureDoor : copy.probabilityTodaysDollars
+  if (onOpen === undefined) return <>{words}</>
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={copy.displayDoorLabel}
+      aria-label={future ? copy.displayFutureDoorLabel : copy.displayDoorLabel}
       data-display-door=""
       className="inline-flex cursor-pointer items-center gap-1.5 rounded-control text-label text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline"
     >
-      {copy.probabilityTodaysDollars}
+      {words}
       <Settings2 size={16} strokeWidth={1.5} aria-hidden="true" className="text-plum" />
     </button>
   )

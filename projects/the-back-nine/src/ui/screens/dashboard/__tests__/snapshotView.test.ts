@@ -502,6 +502,50 @@ describe('Snapshot on a floor-keyed answer (`datemixed`: the floor dated at 7, t
     expect(fanOf({ ...s, draft: { ...s.draft, startCalendarYear: wall } }).premise, 'he has just entered his balances').toBeUndefined()
   })
 
+  describe('in future dollars', () => {
+    const { rows, meta } = steadyFor(answer)
+    const at = (over: Partial<SnapshotInput> = {}) => snapshotView(input(s, { steady: { kind: 'rows', rows, meta }, ...over }))
+    const off = at()
+    const on = at({ futureDollars: true })
+    const fanOf = (v: typeof on) => {
+      if (v.fan.view.kind !== 'chart') throw new Error(`[test] ${v.fan.view.kind}`)
+      return v.fan.view
+    }
+
+    it('off, asked for or left out, is one page', () => {
+      expect(JSON.stringify(at({ futureDollars: false }))).toBe(JSON.stringify(off))
+      expect(off.fan.valuesLine).toBe('Savings, in today’s dollars')
+      expect(fanOf(off).dollarLines).toBeUndefined()
+    })
+
+    it('only the chart turns: the ring, the dials, the accounts and the recommendation are the same page', () => {
+      expect(off.stats.kind, '[non-vacuity] the dials hold figures').toBe('figures')
+      expect(JSON.stringify({ ...on, fan: null })).toBe(JSON.stringify({ ...off, fan: null }))
+      expect(mixed.startCalendarYear, '[test setup] the hand prices start here').toBe(2026)
+      const [a, b] = [fanOf(off).fan.byYear, fanOf(on).fan.byYear]
+      expect(b[0]).toEqual(a[0])
+      expect(b[10]!.p50 / a[10]!.p50).toBeCloseTo(1.0241 ** 9 * 1.024, 10)
+      expect(fanOf(on).moments).toEqual(fanOf(off).moments)
+      expect(fanOf(on).dollarLines![0]).toBe('Only this chart is in future dollars. The rest of this page is in today’s dollars.')
+      expect(fanOf(on).trackNote).toBe(`${fanOf(off).trackNote} Those spending figures are in today’s dollars.`)
+    })
+
+    it('over the chart, off is the plain line with no door; on, the line ends on the door to the Display drawer', () => {
+      const door = { href: '#', onOpen: () => {} }
+      const html = (view: typeof on) => renderToStaticMarkup(createElement(Snapshot, { view, headingRef: null, doors: {}, strategies: door, onOpenFact: () => {}, onDisplay: () => {} }))
+      expect(html(off)).toContain('<p class="text-label text-stone-600">Savings, in today’s dollars</p>')
+      expect(html(off)).not.toContain('data-display-door')
+      expect(html(off)).not.toContain('data-fan-dollars')
+      expect(html(on)).toMatch(/Savings, in <span[^>]*><button[^>]*aria-label="Display settings: future dollars"[^>]*>Future dollars</)
+      expect(html(on)).toContain(fanOf(on).dollarLines!.join(' '))
+    })
+
+    it('with no chart drawn, nothing turned and nothing says so', () => {
+      const none = snapshotView(input(snap(RETIRED, { kind: 'pending' } as ModelAnswer), { futureDollars: true })).fan.view
+      expect(none).toEqual({ kind: 'words', words: copy.snapshotFanWaiting })
+    })
+  })
+
   it('an aged plan’s fan ships beside its premise; a read-only tab gets the words with no door, and where re-confirming happens', () => {
     const wall = mixed.startCalendarYear + 2
     const aged = snapshotView(input(s, { wallCalendarYear: wall })).fan.view
@@ -672,10 +716,14 @@ describe('Snapshot: the fan’s time axis (Act 6 · RC18, the Display drawer)', 
     expect(x.title.text).toBe('Year')
   })
 
-  it('one labels object per draft, ages and axis: the axis is part of the cache key', () => {
+  it('one labels object per draft, ages and axis: the axis and the dollars are part of the cache key', () => {
     expect(fanLabels(sixty, 60, 58, 'ages')).toBe(fanLabels(sixty, 60, 58, 'ages'))
     expect(fanLabels(sixty, 60, 58, 'years')).toBe(fanLabels(sixty, 60, 58, 'years'))
     expect(fanLabels(sixty, 60, 58, 'years')).not.toBe(fanLabels(sixty, 60, 58, 'ages'))
+    // The dollars too, or the figures would turn under today's words.
+    expect(fanLabels(sixty, 60, 58, 'ages', true)).toBe(fanLabels(sixty, 60, 58, 'ages', true))
+    expect(fanLabels(sixty, 60, 58, 'ages', true).yAxisTitle).toBe('Savings, in future dollars')
+    expect(fanLabels(sixty, 60, 58, 'ages').yAxisTitle).toBe('Savings, in today’s dollars')
   })
 })
 

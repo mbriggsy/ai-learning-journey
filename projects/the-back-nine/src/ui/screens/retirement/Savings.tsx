@@ -50,7 +50,7 @@ export function SavingsPanel({
           ticks={view.ticks}
           valueText={view.percent ? percentText : cmpFigure}
           pointWords={view.percent ? (n, name, v) => slots.analysisPercentPoint(view.axisTitle, n, name, String(Math.round(v * 10) / 10)) : view.pointWords}
-          words={{ ...chartWords(view.title), description: view.metrics[0] ?? view.title }}
+          words={{ ...chartWords(view.title), description: [...(view.dollars !== undefined ? [view.dollars] : []), view.metrics[0] ?? view.title].join(' ') }}
           height={height}
           axisTitle={view.axisTitle}
           axisOffset={view.axisOffset}
@@ -70,6 +70,7 @@ export function SavingsPanel({
       {...(view.kind === 'words' ? { words: view.words } : {})}
       metrics={view.kind === 'bars' || view.kind === 'years' || view.kind === 'words' ? view.metrics : []}
       notes={view.notes}
+      {...(view.kind === 'years' && view.dollars !== undefined ? { lead: view.dollars } : {})}
       {...(view.caption !== undefined ? { caption: view.caption } : {})}
       {...(view.kind === 'years' && view.split !== undefined ? { split: view.split } : {})}
       updating={view.kind === 'bars' || view.kind === 'years' ? view.updating : false}

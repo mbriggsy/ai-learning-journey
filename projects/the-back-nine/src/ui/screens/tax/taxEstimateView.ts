@@ -4,6 +4,10 @@
  * and works out no tax: each part is the engine's (`LedgerTaxParts`), each bracket the engine's own table for the year
  * (`bracketsFor`, `capitalGainsBandsFor`), in the plan's own dollars (`priceIndex.ts`' frame), as the run charged it.
  *
+ * IN FUTURE DOLLARS (`futureDollars.ts`) the year's figures come off the raised row, and the bands' tops, which are on no
+ * row, are raised by that row's own level ({@link raisedTops}). The rates, the shares, the charts and which sentence prints are
+ * read on the run in today's dollars, so the switch moves none of them.
+ *
  * THE RATE is every tax of the year over the income the year's return starts from (Form 1040's total income, before
  * deductions; the Details tab prints the same figure). A year with none has no rate.
  *
@@ -12,7 +16,7 @@
 import type { LedgerTaxParts, LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { PriceShift } from '@engine/priceIndex'
-import { priceFrameOfMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, type TableMeta } from '../../workbench/tableRun'
 import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
@@ -21,6 +25,8 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatEnteredDollar } from '../../money'
 import { everOwnDeposit } from '@shared/depositSteps'
+import { inTodaysDollars, levelAt } from '../../futureDollars'
+import { buysToday, futureLines, wordsOn } from '../../futureDollarsWords'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { stillHeld } from '../retirement/analysisRuns'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
@@ -177,8 +183,16 @@ export interface BandRow {
   readonly top: boolean
 }
 
+interface Band {
+  readonly rate: number
+  readonly upTo: number | null
+}
+
+/** A year's bands with their tops in the dollars its row stands in: `level` is that row's own ({@link levelAt}), never a rounded one. */
+const raisedTops = (bands: readonly Band[], level: number): readonly Band[] => bands.map((b) => ({ rate: b.rate, upTo: b.upTo === null ? null : b.upTo * level }))
+
 /** A table of bands and the part of `[from, to]` in each. */
-function bandRows(bands: readonly { readonly rate: number; readonly upTo: number | null }[], from: number, to: number, topAt: number): BandRow[] {
+function bandRows(bands: readonly Band[], from: number, to: number, topAt: number): BandRow[] {
   let floor = 0
   return bands.map((b) => {
     const low = floor
@@ -220,6 +234,8 @@ export type TaxEstimateView =
       readonly total: { readonly amount: string; readonly share: string | null }
       /** The income the shares are of. */
       readonly income: string
+      /** That income beside what it is in today's dollars, or null where the two are one. */
+      readonly incomeToday: string | null
       /** Said where the printed shares don't add up to the printed total by hand. */
       readonly shareNote: string | null
       readonly bracketWords: string
@@ -313,6 +329,13 @@ function depositNotes(rows: readonly SplitRow[], ownHsaDeposits: boolean): strin
   ]
 }
 
+/** What a year says about its dollars: its income beside what that is in today's dollars, and the lines every turned page
+ *  says once. Nothing where the year's dollars are today's. Both tabs print it. */
+export function yearDollarLines(meta: TableMeta, row: SplitRow): { readonly incomeToday: string | null; readonly rest: readonly string[] } {
+  const [incomeToday = null, ...rest] = futureLines(meta, row.t, { balances: false, income: true, large: buysToday(meta, row.t, printedIncomeOf(row)) })
+  return { incomeToday, rest }
+}
+
 export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const { plan, chart } = input
   if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words }
@@ -320,8 +343,10 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   if (plan.kind !== 'ready') return { kind: 'waiting', words: copy.calibrationWaiting }
   const chosen = chosenYear(plan, input.year)
   if (chosen === null) return { kind: 'withheld', words: copy.taxYearNoSplit }
-  const { rows, row, year, scrubber } = chosen
+  const { row, year, scrubber } = chosen
+  const { rows, row: today } = chosenYear(inTodaysDollars(plan), input.year)!
   const { meta } = plan
+  const level = levelAt(meta, row.t)
   const start = meta.startCalendarYear
   // The plan's own run (a stress copy never draws this page), so its own price frame with no stress.
   const priceShift = priceFrameOfMeta(meta)
@@ -349,16 +374,19 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const lattice = niceLattice(Math.max(10, ...tops))
   const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
 
-  const income = printedIncomeOf(row)
+  const income = printedIncomeOf(today)
   const share = (n: number): string | null => (income <= 0 ? null : pct(n / income))
-  const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
+  // Listed off the rows as they print, so the total holds every dollar shown.
+  const parts = PARTS.filter((p) => p.id === 'federal' || chosen.rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)), today: dollars(p.read(today)) }))
   const total = parts.reduce((s, p) => s + p.value, 0)
+  const totalToday = parts.reduce((s, p) => s + p.today, 0)
   const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
-  const top = topRate(row, year, priceShift)
-  const gTop = gainRate(row, year, priceShift)
-  const gNext = percentWord(nextGainRate(row, year, priceShift))
+  const top = topRate(today, year, priceShift)
+  const gTop = gainRate(today, year, priceShift)
+  const gNext = percentWord(nextGainRate(today, year, priceShift))
   const { ordinaryTaxable, gainTaxable } = row.taxParts
   const axis = comparisonAxis(meta, input.timeAxis)
+  const { incomeToday, rest } = yearDollarLines(meta, row)
 
   return {
     kind: 'chart',
@@ -377,25 +405,26 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,
     year,
-    parts: parts.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value), share: share(p.value) })),
-    total: { amount: printed(total), share: share(total) },
-    income: slots.taxEstimateIncome(year, printedSigned(income)),
-    shareNote: income > 0 && parts.reduce((s, p) => s + tenths(p.value / income), 0) !== tenths(total / income) ? copy.taxEstimateSharesRounded : null,
+    parts: parts.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value), share: share(p.today) })),
+    total: { amount: printed(total), share: share(totalToday) },
+    income: slots.taxEstimateIncome(year, printedSigned(printedIncomeOf(row))),
+    incomeToday,
+    shareNote: income > 0 && parts.reduce((s, p) => s + tenths(p.today / income), 0) !== tenths(totalToday / income) ? copy.taxEstimateSharesRounded : null,
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
     gainWords: [
-      lossCoversNextGain(row) ? copy.taxEstimateGainCovered : dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
-      ...(dollars(row.taxParts.surtax) > 0 ? [copy.taxEstimateGainSurtax] : []),
+      lossCoversNextGain(today) ? copy.taxEstimateGainCovered : dollars(today.taxParts.gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
+      ...(dollars(today.taxParts.surtax) > 0 ? [copy.taxEstimateGainSurtax] : []),
     ].join(' '),
-    brackets: bandRows(bracketsFor(row.filing, year, priceShift), 0, ordinaryTaxable, top),
-    gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
+    brackets: bandRows(raisedTops(bracketsFor(row.filing, year, priceShift), level), 0, ordinaryTaxable, top),
+    gainBrackets: bandRows(raisedTops(capitalGainsBandsFor(row.filing, year, priceShift), level), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year, meta), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year, meta), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom), ...rest],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),
       ...depositNotes(rows, input.ownHsaDeposits),
-      copy.taxEstimateBandsNote,
+      wordsOn(meta, 'taxEstimateBandsNote'),
       ...stateClauseIn(row, meta.stateTaxReading, input.stateClause, meta.spendingFrom),
       ...(parts.some((p) => p.id === 'unknown') ? [copy.taxYearUnknownKind] : []),
       ...(last.ranOut ? [slots.taxYearRunsOut(start + last.t)] : []),

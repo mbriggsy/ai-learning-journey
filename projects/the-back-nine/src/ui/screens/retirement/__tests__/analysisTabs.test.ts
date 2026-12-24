@@ -11,7 +11,7 @@ import { formatDeltaDollar, formatEnteredDollar } from '../../../money'
 import { tableRequestsOn, tableRunFor, type TableMeta } from '../../../workbench/tableRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
-import { agesIn, analysisSides, endTotal, futureNotes, planRunsTo, premiumsOf, startTotal, withdrawn, type AnalysisInput, type PlanFan, type RunSide } from '../analysisRuns'
+import { agesIn, analysisSides, endTotal, futureNotes, planRunsTo, premiumsOf, raisedAnalysis, startTotal, todaysAnalysis, withdrawn, type AnalysisInput, type PlanFan, type RunSide } from '../analysisRuns'
 import { comparisonsView, type ComparisonsChart } from '../comparisonsView'
 import { retirementDetailsView, type RetirementDetailsChart } from '../retirementDetailsView'
 import { savingsMenu, savingsView, type SavingsChart } from '../savingsView'
@@ -1908,5 +1908,112 @@ describe('Comparisons’ invested assets on a plan that holds a spending style',
   it('a plan with no style beside a what-if that tries one prints what it printed', () => {
     const v = comparisonsView({ ...input({ compared: { ...side('compared', ready(RETIRED.rows)), plan: true }, alternative: whatIf(G) }), chart: 'assets' })
     expect(v.kind === 'pair' && v.metric.startsWith('New what-if and your plan hold about the same savings')).toBe(true)
+  })
+})
+
+/** Prices against 2026, worked here from the sources and never from the module: 2.41% a year to 2035, then 2.4%. */
+const PRICES: readonly number[] = Array.from({ length: 61 }, (_, k) => 1.0241 ** Math.min(k, 9) * 1.024 ** Math.max(0, k - 9))
+
+describe('future dollars on Savings and Retirement Details', () => {
+  const WORDS = 'The chart is in future dollars. The figures in the words are in today’s dollars.'
+  const workingInput = (): AnalysisInput => input({ compared: side('compared', ready(withPay(), WORKING_META)) })
+  const sav = (chart: SavingsChart, o: AnalysisInput) => savingsView({ ...o, chart, working: true })
+  const rd = (chart: RetirementDetailsChart, o: AnalysisInput) => retirementDetailsView({ ...o, chart })
+  /** A view with its own formatters left out: each compose makes them anew. */
+  const said = (v: object): unknown => JSON.parse(JSON.stringify(v))
+  type Years = { readonly sources: readonly { readonly id: string; readonly points: readonly { readonly year: number; readonly value: number }[] }[]; readonly ticks: readonly { readonly value: number }[] }
+  /** Every drawn point is today's times its own year's prices, and the axis covers the tallest column. */
+  const expectRaised = (on: Years, off: Years) => {
+    expect(on.sources.map((s) => s.id)).toEqual(off.sources.map((s) => s.id))
+    const heights = new Map<number, number>()
+    on.sources.forEach((s, i) =>
+      s.points.forEach((p, k) => {
+        const was = off.sources[i]!.points[k]!
+        expect(p.year).toBe(was.year)
+        expect(p.value).toBeCloseTo(was.value * PRICES[p.year - 2026]!, 4)
+        if (p.value > 0) heights.set(p.year, (heights.get(p.year) ?? 0) + p.value)
+      }),
+    )
+    expect(on.ticks.at(-1)!.value).toBeGreaterThanOrEqual(Math.max(...heights.values()) - 1e-6)
+  }
+
+  it('the rows handed back are the very rows, and Comparisons is handed the input as it was', () => {
+    const o = workingInput()
+    const was = o.compared.rows
+    const up = raisedAnalysis(o, false)
+    expect(o.compared.rows).toBe(was)
+    const back = todaysAnalysis(up).compared.rows
+    if (back.kind !== 'ready' || was.kind !== 'ready') throw new Error(back.kind)
+    expect([back.rows === was.rows, back.meta === was.meta]).toEqual([true, true])
+    expect(raisedAnalysis(up, false).compared.rows).toBe(up.compared.rows)
+  })
+
+  it('Savings: each yearly dollar chart is drawn in its years’ dollars under the same words; the first year and the share of pay stand still', () => {
+    const o = workingInput()
+    const up = raisedAnalysis(o, false)
+    for (const chart of ['per-year:compared', 'growth:compared', 'left-over:compared'] as const) {
+      const [off, on] = [sav(chart, o), sav(chart, up)]
+      if (off.kind !== 'years' || on.kind !== 'years') throw new Error(`${chart}: ${on.kind}`)
+      expectRaised(on, off)
+      expect(on.metrics, chart).toEqual(off.metrics)
+      expect(on.dollars).toBe(WORDS)
+      expect(off.dollars).toBeUndefined()
+      // 2028 is the last working year: two years of prices, so $100 there is about $95 today.
+      const added = on.notes.filter((n) => !off.notes.includes(n))
+      expect(added.slice(0, 2)).toEqual(['In 2028, $100 is about $95 in today’s dollars.', 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.'])
+      expect(added.includes(copy.futureGrowthOnlyLow)).toBe(chart === 'growth:compared')
+      if (chart === 'growth:compared') expect(on.notes.join(' ')).toContain('Growth here is only what beats inflation')
+    }
+    for (const chart of ['this-year:compared', 'share:compared'] as const) expect(said(sav(chart, up)), chart).toEqual(said(sav(chart, o)))
+  })
+
+  it('Retirement Details: income and spending are drawn in their years’ dollars under the same words; the rate and the rings stand still, and the bars that add up years say so', () => {
+    const o = input({ alternative: side('alternative', ready(RETIRED.rows.map((r) => ({ ...r, taxPaid: r.taxPaid + 500 })))) })
+    const up = raisedAnalysis(o, true)
+    for (const chart of ['income:compared', 'spending:compared', 'spending:alternative'] as const) {
+      const [off, on] = [rd(chart, o), rd(chart, up)]
+      if (off.kind !== 'years' || on.kind !== 'years') throw new Error(`${chart}: ${on.kind}`)
+      expectRaised(on, off)
+      expect(on.metrics, chart).toEqual(off.metrics)
+      expect(on.notes.includes(copy.futureIncomeLow)).toBe(chart === 'income:compared')
+      // The income chart's words hold a share and no dollar figure, so nothing says which dollars they are in.
+      expect(on.dollars).toBe(chart === 'income:compared' ? undefined : WORDS)
+      if (chart !== 'income:compared') {
+        const note = on.notes.find((n) => n.startsWith('Spending is what you entered'))!
+        expect(note.startsWith('Spending is what you entered, in future dollars. ')).toBe(true)
+      }
+    }
+    for (const chart of ['rate:compared', 'income-comparison'] as const) expect(said(rd(chart, up)), chart).toEqual(said(rd(chart, o)))
+    const [off, on] = [rd('spending-comparison', o), rd('spending-comparison', up)]
+    if (off.kind !== 'grouped' || on.kind !== 'grouped') throw new Error(on.kind)
+    expect(said(on)).toEqual(said({ ...off, notes: ['This chart adds up years, so it stays in today’s dollars.', ...off.notes] }))
+  })
+
+  it('income past a run-out: the later years turn with the rows, and the largest shortage and its year are today’s', () => {
+    const k = 6
+    const rows = ranOutAt(RETIRED.rows, k)
+    const need = { spendingAsked: 60_000, loanOwed: 0, loanPaid: 0, unpaidBills: 0, incomeLeft: 0, alive: [true, true] as readonly boolean[] }
+    const later = (t: number, shortBy: number): LedgerYearAfterRunOut => ({ kind: 'retired', t, ...need, spendingPaid: 60_000 - shortBy, shortBy, socialSecurity: 24_000, otherIncomeByPerson: [{ gross: 0, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0, premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 }, careCost: 0 })
+    // $36,000 short in 2033 and $35,000 in 2035: raised, 2035 is the taller, and the words still name 2033.
+    const after: LedgerAfterRunOut = { years: [{ kind: 'run-out', t: k, ...need, spendingPaid: 48_000, shortBy: 12_000, hsaLeft: 0 }, later(7, 36_000), later(8, 30_000), later(9, 35_000)] }
+    const o = input({ compared: side('compared', { ...ready(rows), after } as RunRows) })
+    const [off, on] = [rd('income:compared', o), rd('income:compared', raisedAnalysis(o, false))]
+    if (off.kind !== 'years' || on.kind !== 'years') throw new Error(on.kind)
+    expectRaised(on, off)
+    const short = on.sources.find((s) => s.id === 'shortage')!.points
+    expect(short.at(-1)!.value).toBeGreaterThan(short[1]!.value)
+    expect(off.metrics.at(-1)).toMatch(/At its largest it is about \$36,000, in 2033\.$/)
+    expect(on.metrics.at(-1)).toMatch(/In today’s dollars, it is largest in 2033: about \$36,000\.$/)
+    expect(on.metrics.slice(0, -1)).toEqual(off.metrics.slice(0, -1))
+    expect([on.ranOut, on.runsOnTo, on.dollars]).toEqual([off.ranOut, off.runsOnTo, WORDS])
+  })
+
+  it('money still shut at a run-out: a chart that does not turn says its dollar figure is today’s', () => {
+    const rows = ranOutAt(RETIRED.rows, 8).map((r) => (r.ranOut ? { ...r, heldAtRunOut: 40_000 } : r))
+    const o = input({ compared: side('compared', ready(rows)) })
+    const [off, on] = [rd('rate:compared', o), rd('rate:compared', raisedAnalysis(o, false))]
+    if (off.kind !== 'years' || on.kind !== 'years') throw new Error(on.kind)
+    expect(off.metrics.join(' ')).toContain('$40,000')
+    expect(said(on)).toEqual(said({ ...off, notes: ['The dollar figures here are in today’s dollars.', ...off.notes] }))
   })
 })

@@ -18,6 +18,7 @@ import { ChartBoundary } from '../ChartBoundary'
 import { FanPremiseLine } from '../FanPremiseLine'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
+import { DisplayDoor } from '../settings/DisplayDrawer'
 
 /** Where each card's "open" link goes, wired by the shell (absent: no link). */
 export interface SnapshotDoors {
@@ -42,6 +43,8 @@ export interface SnapshotProps {
   readonly onReconfirm?: () => void
   /** A still-needed fact's door: its drawer, opened over this page (the shell's `openLiveDoor`). */
   readonly onOpenFact: (door: DrawerTarget) => void
+  /** The Display drawer, behind "future dollars" over the fan while it is in them. Absent, the plain words. */
+  readonly onDisplay?: () => void
 }
 
 const FAN_HEIGHT = 300
@@ -90,7 +93,7 @@ function Stat({ stat, words }: { readonly stat: StatFigure; readonly words?: str
   )
 }
 
-export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, onReconfirm, onOpenFact }: SnapshotProps) {
+export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, onReconfirm, onOpenFact, onDisplay }: SnapshotProps) {
   const { ring, stats, invested, fan, rec } = view
   const r = ring.view
   return (
@@ -254,7 +257,20 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
         </Card>
 
         <Card title={fan.title} action={<OpenLink door={doors.analysis} words={copy.snapshotRingOpen} />} className="laptop:col-start-1 laptop:row-start-2" name="fan">
-          {fan.view.kind === 'chart' ? <p className="text-label text-stone-600">{fan.valuesLine}</p> : null}
+          {fan.view.kind === 'chart' ? (
+            <p className="text-label text-stone-600">
+              {fan.valuesLine}
+              {fan.view.dollarLines !== undefined ? (
+                <>
+                  {' '}
+                  {/* The door's words end this line, so they take its lower case. */}
+                  <span className="lowercase [&>button]:lowercase">
+                    <DisplayDoor onOpen={onDisplay} future />
+                  </span>
+                </>
+              ) : null}
+            </p>
+          ) : null}
           {fan.view.kind === 'chart' ? (
             <div className="min-w-0" data-fan="">
               <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
@@ -266,6 +282,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
           ) : (
             <p className="py-8 text-body text-stone-600">{fan.view.words}</p>
           )}
+          {fan.view.kind === 'chart' && fan.view.dollarLines !== undefined ? (
+            <p className="text-label text-stone-600" data-fan-dollars="">
+              {fan.view.dollarLines.join(' ')}
+            </p>
+          ) : null}
           {fan.view.kind === 'chart' && fan.view.trackNote !== undefined ? (
             <p className="text-label text-stone-600" data-fan-track="">
               {fan.view.trackNote}

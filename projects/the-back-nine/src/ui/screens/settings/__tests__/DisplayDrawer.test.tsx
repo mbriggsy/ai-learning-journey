@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The Display drawer (Act 6 · RC18): two switches whose lines follow their position, Save hands the copy over and
- * Cancel drops it, and no future-dollars control anywhere (today's dollars is stated, never offered as a switch, until
- * `src/engine/priceIndex.ts` backs a future-dollars view: critique 12).
+ * The Display drawer (Act 6 · RC18): three switches whose lines follow their position, Save hands the copy over and
+ * Cancel drops it. It opens in today's dollars, and the door names the dollars the page shows.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
@@ -19,21 +18,24 @@ const openDrawer = (onSave = vi.fn(), onClose = vi.fn()) => {
 }
 
 describe('the Display drawer', () => {
-  it('states today’s dollars and offers exactly two switches: one scale for both halves (on) and years instead of ages (off)', () => {
+  it('states today’s dollars and offers three switches: future dollars (off), one scale for both halves (on) and years instead of ages (off)', () => {
     const { dialog } = openDrawer()
     expect(within(dialog).getByText(copy.displayTodaysDollarsLine)).toBeInTheDocument()
     const switches = within(dialog).getAllByRole('switch')
-    expect(switches).toHaveLength(2)
+    expect(switches).toHaveLength(3)
     expect(within(dialog).getByRole('switch', { name: copy.displaySameScale })).toBeChecked()
     expect(within(dialog).getByRole('switch', { name: copy.displayYears })).not.toBeChecked()
   })
 
-  it('no future-dollars control exists: no control names future or nominal dollars, and today’s dollars is no switch', () => {
-    const { dialog } = openDrawer()
-    for (const control of within(dialog).queryAllByRole('switch').concat(within(dialog).queryAllByRole('checkbox'), within(dialog).queryAllByRole('radio'))) {
-      expect(control.getAttribute('aria-labelledby') === null ? control.textContent : document.getElementById(control.getAttribute('aria-labelledby')!)?.textContent).not.toMatch(/future|nominal|today/i)
-    }
-    expect(within(dialog).queryByRole('switch', { name: /dollars/i })).toBeNull()
+  it('future dollars is off until he turns it on, and its line follows it', () => {
+    const { dialog, onSave } = openDrawer()
+    const future = within(dialog).getByRole('switch', { name: copy.displayFutureDollars })
+    expect(future).not.toBeChecked()
+    fireEvent.click(future)
+    expect(within(dialog).getByText(copy.displayFutureDollarsLine)).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.displayTodaysDollarsLine)).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
+    expect(onSave).toHaveBeenCalledWith({ ...DEFAULT_DISPLAY, futureDollars: true })
   })
 
   it('each line follows its switch, and Save hands over the new choices', () => {
@@ -45,7 +47,7 @@ describe('the Display drawer', () => {
     fireEvent.click(within(dialog).getByRole('switch', { name: copy.displaySameScale }))
     expect(within(dialog).getByText(copy.displaySameScaleOff)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
-    expect(onSave).toHaveBeenCalledWith({ timeAxis: 'years', sameScale: false })
+    expect(onSave).toHaveBeenCalledWith({ timeAxis: 'years', sameScale: false, futureDollars: false })
   })
 
   it('Cancel drops the moved switches: nothing is handed over', () => {
@@ -68,5 +70,11 @@ describe('the door beside the folder tabs', () => {
     render(<DisplayDoor />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText(copy.probabilityTodaysDollars)).toBeInTheDocument()
+  })
+
+  it('on a page in future dollars it says so, seen and spoken', () => {
+    render(<DisplayDoor onOpen={vi.fn()} future />)
+    expect(screen.getByRole('button', { name: copy.displayFutureDoorLabel })).toHaveTextContent(copy.displayFutureDoor)
+    expect(copy.displayFutureDoorLabel.toLowerCase()).toContain(copy.displayFutureDoor.toLowerCase())
   })
 })

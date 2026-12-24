@@ -7929,7 +7929,7 @@ for (const arm of KEEP_DRAWER_ARMS) {
 // - on `datecoststale` the W row reads the stale value line, and its door opens the working-years drawer
 //   over Settings (inside the window; a full-screen sheet on the phone), Escape closing it back on Settings;
 // - the Display drawer opens from "Today's dollars" beside Analysis's folder tabs: inside the window (a full-screen sheet
-//   on the phone), named by its title, which takes focus, nothing sideways, two switches and no future-dollars one; Save
+//   on the phone), named by its title, which takes focus, nothing sideways, three switches, future dollars off; Save
 //   with "Show years instead of ages" puts Confidence's fan on calendar-year ticks titled "Year", and back.
 const SETTINGS_TAB_WORDS = [copy.settingsTabMethodology, copy.settingsTabReturns, copy.settingsTabTax, copy.settingsTabHealth, copy.settingsTabOther] as const
 
@@ -8022,15 +8022,15 @@ for (const size of RC12_SIZES) {
 
   test.describe(`RC18 · the Display drawer ${size.title}`, () => {
     test.use(size.use)
-    test(`?seed=retired: "Today’s dollars" opens it${size.phone ? ' as a full-screen sheet' : ' inside the window'}; two switches, no future dollars; years instead of ages moves Confidence's fan to calendar years and back`, async ({ page }) => {
+    test(`?seed=retired: "Today’s dollars" opens it${size.phone ? ' as a full-screen sheet' : ' inside the window'}; three switches, future dollars off; years instead of ages moves Confidence's fan to calendar years and back`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
       await enterProbability(page, 'retired')
       const open = async () => {
         await page.getByRole('button', { name: copy.displayDoorLabel, exact: true }).click()
         await assertKitDrawerFits(page, 'the Display drawer', size.phone)
         const d = page.getByRole('dialog', { name: copy.displayTitle })
-        await expect(d.getByRole('switch')).toHaveCount(2)
-        await expect(d.getByRole('switch', { name: /dollars/i })).toHaveCount(0)
+        await expect(d.getByRole('switch')).toHaveCount(3)
+        await expect(d.getByRole('switch', { name: copy.displayFutureDollars })).not.toBeChecked()
         await expect(d.getByText(copy.displayTodaysDollarsLine)).toBeVisible()
         return d
       }
@@ -8064,6 +8064,66 @@ for (const size of RC12_SIZES) {
       await expect.poll(async () => (await fanAxis()).title, { message: 'the fan’s axis never came back to ages' }).toBe(ages.title)
       await noSidewaysScroll(page, 'Confidence after the Display drawer')
     })
+
+    // Future dollars (lane-future): the widest household at the last year's prices, on every page that turns.
+    for (const seed of ['retired', 'tablewidest'] as const) {
+      test(`?seed=${seed}: future dollars turns each page made of years, its door and its words; a page that stays says so; nothing runs sideways`, async ({ page }) => {
+        test.setTimeout(FINAL_TIER_MS + 240_000)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await enterProbability(page, seed)
+        const flip = async (door: string) => {
+          await page.getByRole('button', { name: door, exact: true }).click()
+          const d = page.getByRole('dialog', { name: copy.displayTitle })
+          await d.getByRole('switch', { name: copy.displayFutureDollars }).click()
+          await d.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+          await expect(page.getByRole('dialog')).toHaveCount(0)
+        }
+        const go = async (hash: string, screenId: string) => {
+          await page.evaluate((h) => {
+            window.location.hash = h
+          }, hash)
+          await expect(page.locator(`main.result[data-shell-screen="${screenId}"]`)).toBeAttached()
+        }
+        const stays = page.locator('[data-stays-today]')
+        await expect(stays).toHaveCount(0)
+        await flip(copy.displayDoorLabel)
+        await expect(stays, 'Probability stays, and says so').toBeVisible()
+        await expect(page.getByRole('button', { name: copy.displayDoorLabel, exact: true }), 'its door still says today’s dollars').toBeVisible()
+        await page.getByRole('tab', { name: copy.confidenceTab, exact: true }).click()
+        await expect(page.getByRole('button', { name: copy.displayFutureDoorLabel, exact: true })).toBeVisible()
+        await auditConfidence(page, `${seed} future dollars`)
+        await noSidewaysScroll(page, `${seed} Confidence in future dollars`)
+        for (const t of RC17_TABS) {
+          await toAnalysisTab(page, seed, t)
+          const turns = t.screen !== 'comparisons'
+          await expect(page.getByRole('button', { name: turns ? copy.displayFutureDoorLabel : copy.displayDoorLabel, exact: true })).toBeVisible()
+          await expect(stays).toHaveCount(turns ? 0 : 1)
+          await noSidewaysScroll(page, `${seed} ${t.hash} in future dollars`)
+        }
+        await go('#/retirement/cash-flows', 'cash-flows')
+        await cfLanded(page)
+        await expect(page.getByRole('button', { name: copy.displayFutureDoorLabel, exact: true })).toBeVisible()
+        await expect(page.locator('[data-cash-flows-table-notes]')).toContainText('A bigger figure here is not a better plan.')
+        // A figure never outgrows its cell: the held totals are the narrow ones.
+        for (const tab of [copy.cashFlowsTabSummary, copy.cashFlowsTabInvested, copy.cashFlowsTabAccounts]) {
+          await page.getByRole('tab', { name: tab, exact: true }).click()
+          const over = await cfFrame(page).locator('tbody td').evaluateAll((tds) => tds.filter((td) => td.scrollWidth > td.clientWidth + 1).map((td) => td.textContent))
+          expect(over, `${seed} ${tab}: figures wider than their cells`).toEqual([])
+          await noSidewaysScroll(page, `${seed} ${tab} in future dollars`)
+        }
+        await go('#/tax/estimate', 'tax-estimate')
+        await expect(page.locator(`${EST[0]} .highcharts-series-group`)).toBeAttached({ timeout: 60_000 })
+        await page.locator('[data-maps-thumb] input').focus()
+        await page.keyboard.press('End')
+        await settleLayout(page)
+        await noSidewaysScroll(page, `${seed} Tax Estimate’s last year in future dollars`)
+        await go('#/dashboard/snapshot', 'snapshot')
+        await expect(page.getByText(copy.displayFanOnly)).toBeVisible()
+        await noSidewaysScroll(page, `${seed} Snapshot in future dollars`)
+        await flip(copy.displayFutureDoorLabel)
+        await expect(page.getByText(copy.displayFanOnly)).toHaveCount(0)
+      })
+    }
   })
 }
 

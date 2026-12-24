@@ -18,7 +18,7 @@ import { stopTimesOf, tableRunFor, type RuleLaneMeta, type RuleLineEnd, type Tab
 import { createWhatIfSlot, enteredWhyOf, ruleYieldOf, whatIfSlotView, type EnteredWhy, type PartView, type RuleYield } from '../../../workbench/whatIfRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import { STYLED_ENTERED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
-import { endTotal, startTotal, type AnalysisInput, type RunSide } from '../analysisRuns'
+import { endTotal, raisedAnalysis, startTotal, type AnalysisInput, type RunSide } from '../analysisRuns'
 import { detailsMenu, retirementDetailsView, ruleChartOpensRough } from '../retirementDetailsView'
 import { comparisonAxis } from '../../tax/taxRunsView'
 import {
@@ -32,6 +32,7 @@ import {
   RULE_MARK_STACK,
   RULE_SPEND_MARK_ROOM,
   checkAxis,
+  type FloorCeilingChartView,
   type GuardrailsChartView,
   type RuleChartInput,
   type RuleRows,
@@ -3130,5 +3131,96 @@ describe('council G: the rough lead, the steady lead and its folded key metrics,
     // Each side by its own rule: the what-if's Floor and Ceiling beside a plan with none.
     expect(ruleChartOpensRough({ compared: side(undefined, 'compared'), alternative: side(rule(fc), 'alternative') }, 'rule:alternative')).toBe(true)
     expect(ruleChartOpensRough({ compared: side(rule(GUARDRAILS), 'compared'), alternative: null }, 'rule:alternative')).toBe(false)
+  })
+})
+
+describe('future dollars on the spending-rule charts', () => {
+  /** Prices against 2026, worked here from the sources and never from the module: 2.41% a year to 2035, then 2.4%. */
+  const price = (y: number) => 1.0241 ** Math.min(y - 2026, 9) * 1.024 ** Math.max(0, y - 2035)
+  const WORDS = 'The chart is in future dollars. The figures in the words are in today’s dollars.'
+  /** The page's own view of one side's rule chart, off and on. The side's table rows are the lane's: only the gate reads them. */
+  const pair = (settings: SpendingRule, rows: Extract<RuleRows, { kind: 'ready' }>, future: 'steady' | 'rough') => {
+    const compared: RunSide = {
+      id: 'compared',
+      title: 'Your plan',
+      mid: 'your plan',
+      plan: true,
+      rows: { kind: 'ready', rows: rows.steady, after: null, meta: rows.meta, updating: false, answerKey: 'k' },
+      rule: { settings, rows, oneTimeYears: [], medicalBlank: false, roughRefused: false },
+    }
+    const o: AnalysisInput = { future, compared, alternative: null, timeAxis: 'years', stateClause: null, roughYears: ROUGH_YEARS, readOnly: false, planFan: null, styleOnly: null, ringsReadStyle: true, enteredWhy: null }
+    const shown = (i: AnalysisInput): GuardrailsChartView | FloorCeilingChartView => {
+      const v = retirementDetailsView({ ...i, chart: 'rule:compared' })
+      if (v.kind !== 'guardrails' && v.kind !== 'floor-ceiling') throw new Error(`${v.kind}: ${v.kind === 'words' ? v.words : ''}`)
+      return v
+    }
+    return [shown(o), shown(raisedAnalysis(o, false))] as const
+  }
+  const expectTurned = (off: GuardrailsChartView | FloorCeilingChartView, on: GuardrailsChartView | FloorCeilingChartView) => {
+    const raised = (a: readonly { readonly year: number; readonly value: number }[], b: readonly { readonly year: number; readonly value: number }[]) => {
+      expect(a.map((p) => p.year)).toEqual(b.map((p) => p.year))
+      a.forEach((p, i) => expect(p.value).toBeCloseTo(b[i]!.value * price(p.year), 4))
+    }
+    raised(on.spend.taken, off.spend.taken)
+    on.spend.lines.forEach((l, i) => raised(l.points, off.spend.lines[i]!.points))
+    // The marks keep their years and their sentences, inside the raised axis.
+    expect(on.spend.marks.map((m) => m.points.map((p) => [p.year, p.point]))).toEqual(off.spend.marks.map((m) => m.points.map((p) => [p.year, p.point])))
+    for (const p of [...on.spend.taken, ...on.spend.lines.flatMap((l) => l.points), ...on.spend.marks.flatMap((m) => m.points)]) expect(p.value).toBeLessThanOrEqual(on.spend.top)
+    // Every key figure, count and lead is today's.
+    expect([on.metrics, on.lead, on.years, on.ranOut]).toEqual([off.metrics, off.lead, off.years, off.ranOut])
+  }
+
+  it('the seeds in both futures: the spending is drawn in its years’ dollars, and every key figure, count, mark and check bar is the same', () => {
+    for (const key of ['budgetguardrails', 'floorceiling'])
+      for (const future of ['steady', 'rough'] as const) {
+        const l = lane(key)
+        const [off, on] = pair(l.settings, readyOf(l.rows), future)
+        expectTurned(off, on)
+        const notes = (v: typeof on) => (v.kind === 'guardrails' ? v.spendNotes : v.notes)
+        expect(notes(on).filter((n) => !notes(off).includes(n) && n !== WORDS)).toEqual([
+          'Spending as entered is your own figure, in future dollars.',
+          expect.stringMatching(/^In 20\d\d, \$100 is about \$\d\d in today’s dollars\.$/),
+          'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.',
+        ])
+        expect(notes(on).filter((n) => notes(off).includes(n))).toEqual(notes(off))
+        if (off.kind === 'guardrails' && on.kind === 'guardrails') {
+          expect(on.spendNotes[0]).toBe(WORDS)
+          expect(on.check.bars.map((b) => [b.year, b.value])).toEqual(off.check.bars.map((b) => [b.year, b.value]))
+          expect([on.check.lines, on.check.marks, on.check.top, on.check.blanks]).toEqual([off.check.lines, off.check.marks, off.check.top, off.check.blanks])
+          expect(on.check.bars.at(-1)!.point).not.toBe(off.check.bars.at(-1)!.point)
+        } else if (on.kind === 'floor-ceiling') expect(on.dollars).toBe(WORDS)
+      }
+  })
+
+  it('a skipped raise: the two years are drawn level, and the sentence is the one it was', () => {
+    const [off, on] = pair(GUARDRAILS, fixtureRows(), 'steady')
+    expectTurned(off, on)
+    const at = (v: typeof on, y: number) => v.spend.taken.find((p) => p.year === y)!.value
+    // The fixture skips in its seventh year: the same dollars the year after, less in today's.
+    expect(Math.abs(at(on, year(7)) - at(on, year(6)))).toBeLessThan(1)
+    expect(at(off, year(6)) - at(off, year(7))).toBeGreaterThan(1_000)
+  })
+
+  it('past the rule’s run-out the drawn years turn too, with no cliff, and a point’s figures are rounded', () => {
+    const drawn = [0, 1, 2].map((t) => ROW(t, { test: TEST(1), livingTaken: 60_000 }))
+    const out = { ...ROW(3, { livingTaken: 60_000 }), ranOut: true } as LedgerYearRow
+    const [off, on] = pair(GUARDRAILS, { ...fixtureRows([...drawn, out]), ...laneAfter(3, 4) }, 'steady')
+    expectTurned(off, on)
+    // The dashed line pays $60,000 through the rule's run-out year: raised, 2029 stands over 2028.
+    const dashed = on.spend.lines.find((l) => l.id === 'entered')!.points
+    expect(dashed.find((p) => p.year === year(3))!.value).toBeGreaterThan(dashed.find((p) => p.year === year(2))!.value)
+    // By hand: $60,000 and $30,000 times 1.0241 three times are $64,443 and $32,221.
+    expect(on.spend.taken.find((p) => p.year === year(3))!.point).toContain('That year paid ~$32,000 of the ~$64,000 it asked for.')
+    expect(off.spend.taken.find((p) => p.year === year(3))!.point).toContain('That year paid ~$30,000 of the ~$60,000 it asked for.')
+  })
+
+  it('the lane the switch never touched is the lane handed in, and it is raised once', () => {
+    const rows = fixtureRows()
+    const o = { compared: { id: 'compared', title: 'a', mid: 'a', rows: { kind: 'loading' }, rule: { settings: GUARDRAILS, rows, oneTimeYears: [], medicalBlank: false, roughRefused: false } }, alternative: null } as unknown as AnalysisInput
+    const up = raisedAnalysis(o, false)
+    const lane = readyOf(up.compared.rule!.rows)
+    expect(lane.today).toBe(rows)
+    expect(rows.today).toBeUndefined()
+    expect(raisedAnalysis(up, false).compared.rule!.rows).toBe(lane)
   })
 })

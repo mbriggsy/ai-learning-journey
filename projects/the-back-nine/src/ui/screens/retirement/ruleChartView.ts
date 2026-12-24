@@ -44,7 +44,9 @@ import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDoll
 import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
 import { priceFrameOfMeta, firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
-import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, stillHeld, yearOf, type RoughYears } from './analysisRuns'
+import { inEachYearsDollars } from '../../futureDollars'
+import { futureLines } from '../../futureDollarsWords'
+import { agesIn, endTotal, firstRetiredT, holdsDollars, pctWords, planRunsTo, roughPlacement, startTotal, stillHeld, yearOf, type RoughYears } from './analysisRuns'
 
 /** One side's rule rows, both futures together (the tops are fixed across both, so neither draws until both land). */
 export type RuleRows =
@@ -77,6 +79,9 @@ export type RuleRows =
       readonly enteredLivingPaid?: { readonly steady: EnteredLater | undefined; readonly rough: EnteredLater | undefined }
       /** The plan as entered's savings at the end of each future it lasts (`RuleYield`'s `enteredSavingsLeft`). */
       readonly enteredSavingsLeft?: { readonly steady: number | undefined; readonly rough: number | undefined }
+      /** These rows in today's dollars. PRESENT only where the rows, the lists by year and `meta` stand in each year's own
+       *  dollars (`raisedAnalysis`). */
+      readonly today?: Extract<RuleRows, { kind: 'ready' }>
     }
 
 /** Years no row carries, as entered or with the rule: `living[i]` is that side's living spending in `fromYear + i`. */
@@ -237,6 +242,8 @@ export interface FloorCeilingChartView extends ComparisonAxis {
   /** The lead carries a still-working plan's date sentence (U10's B-H5): the chart takes its shorter height there (U11's
    *  B12, `RetirementDetails.tsx`' `LIMITS_WORKING_HEIGHT`). */
   readonly working: boolean
+  /** What dollars the words are in, first in the key-metric column, where the chart is in future dollars. */
+  readonly dollars?: string
   readonly spend: RuleSpendChart
   readonly years: { readonly from: number; readonly through: number }
   readonly ranOut?: RuleRanOut
@@ -557,17 +564,22 @@ const smallFigure = (v: number, fig: (v: number) => string): RuleSmallFigure => 
 /** A printed figure as a number, so two can be compared as the reader compares them. */
 const printedOf = (f: RuleSmallFigure): number => (f.kind === 'about' ? Number(f.fig.replace(/,/g, '')) : f.kind === 'under' ? 1 : 0)
 
+/** A year's ask on a chart's point: whole dollars as entered, and rounded in future dollars, where every cent past the entered
+ *  figure is a guess at prices. */
+const askFigure = (asked: number, each: boolean): string => (each ? formatDeltaDollar(asked) : wholeDollars(asked))
+
 /** What a year paid for living, as the key figure and the steps' sentences quote it: "nothing" where not a cent. `asked`:
  *  what the plan has for that year, printed beside it in whole dollars. A year paid in full prints the plan's own figure
  *  ($46,500 paid of $46,500 printed $47,000, the whole-file review), and only such a year does: one paid less whose rounding
  *  reaches that figure ($125,718 of $129,000, at $100,000 and over a $10,000 step) takes the next finer step until it prints
  *  under it, or it would read as paid in full. One paid above it (a rule that raised spending caps a later year at its own
- *  last ask) prints as it is. */
-const paidFigure = (v: number, asked: number): RuleSmallFigure => {
+ *  last ask) prints as it is. `each`: the figures are in future dollars ({@link askFigure}). */
+const paidFigure = (v: number, asked: number, each = false): RuleSmallFigure => {
   if (toCents(v) <= 0) return { kind: 'nothing' }
-  if (toCents(v - asked) === 0) return { kind: 'about', fig: wholeDollars(asked) }
+  if (toCents(v - asked) === 0) return { kind: 'about', fig: askFigure(asked, each) }
   const printed = smallFigure(v, formatDeltaDollar)
-  return toCents(v - asked) > 0 || printed.kind !== 'about' || printedOf(printed) < Math.round(asked) ? printed : { kind: 'about', fig: deltaDollarUnder(v, Math.round(asked)) }
+  const ask = printedOf({ kind: 'about', fig: askFigure(asked, each) })
+  return toCents(v - asked) > 0 || printed.kind !== 'about' || printedOf(printed) < ask ? printed : { kind: 'about', fig: deltaDollarUnder(v, ask) }
 }
 
 /** What the run-out year paid for living on its point, in whole dollars beside its ask in whole dollars: "nothing" where not a cent, the
@@ -707,17 +719,18 @@ function enteredDrawnOf(input: RuleChartInput, living: readonly LedgerYearRow[],
 }
 
 /** The area's points after its rows: each year from the rule's run-out on at what it paid for living, with the plan as
- *  entered's year beside it; the run-out year beside what it asked for, its own row's figure. */
-function laterPoints(shown: readonly LedgerYearRow[], later: RuleLater | null, dashed: EnteredDrawn, axisAt: (year: number) => string, rule: string): RuleYearPoint[] {
+ *  entered's year beside it; the run-out year beside what it asked for, its own row's figure. `each`: in future dollars. */
+function laterPoints(shown: readonly LedgerYearRow[], later: RuleLater | null, dashed: EnteredDrawn, axisAt: (year: number) => string, rule: string, each: boolean): RuleYearPoint[] {
   if (later === null) return []
   const ask = livingOf(shown.at(-1)!, 'livingTaken')
   return later.taken.map((value, i) => {
     const year = later.from + i
     const asked = later.asked[i]!
     const drawn = dashed.at(year)
-    // The run-out year's figures stand in whole dollars on both sides: on two grains, two sides that paid alike read apart.
-    const entered = drawn === undefined ? null : { fig: i === 0 ? paidWhole(drawn, asked) : paidFigure(drawn, asked), out: dashed.outOf(year) }
-    const point = i === 0 ? slots.rdRuleRanOutPoint(axisAt(year), rule, paidWhole(value, ask), wholeDollars(ask), entered) : slots.rdRuleLaterPoint(axisAt(year), rule, paidFigure(value, asked), entered)
+    // The run-out year's figures stand on one grain on both sides: on two, two sides that paid alike read apart.
+    const paid = (v: number, of: number): RuleSmallFigure => (i === 0 && !each ? paidWhole(v, of) : paidFigure(v, of, each))
+    const entered = drawn === undefined ? null : { fig: paid(drawn, asked), out: dashed.outOf(year) }
+    const point = i === 0 ? slots.rdRuleRanOutPoint(axisAt(year), rule, paid(value, ask), askFigure(ask, each), entered) : slots.rdRuleLaterPoint(axisAt(year), rule, paid(value, asked), entered)
     return { year, value, point }
   })
 }
@@ -1078,6 +1091,49 @@ export function ruleRanOutBeforeDrawn(input: RuleChartInput): string | null {
   const rule = styleName(input.settings.style)
   const { asEntered } = keyFigures(input, shown, drawn, null, rule)
   return [ranOutOf(input, shown, drawn, false, rule).line, ...(asEntered !== null ? [asEntered] : [])].join(' ')
+}
+
+// ── Future dollars ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Today's spending chart with the points, the axis and each point's figures in future dollars. A mark keeps its own sentence:
+ *  what the year after a skipped raise did is read in today's dollars, and only its height is the raised chart's. */
+const spendDrawnIn = (today: RuleSpendChart, raised: RuleSpendChart, said: readonly string[]): RuleSpendChart => ({
+  ...today,
+  taken: raised.taken,
+  lines: raised.lines,
+  marks: today.marks.map((m, i) => ({ ...m, points: m.points.map((p, k) => ({ ...p, value: raised.marks[i]!.points[k]!.value })) })),
+  ticks: raised.ticks,
+  top: raised.top,
+  description: [...said, today.description].join(' '),
+})
+
+const raisedLines = (view: Pick<GuardrailsChartView | FloorCeilingChartView, 'years'>, meta: RuleLaneMeta): readonly string[] =>
+  futureLines(meta, view.years.through - meta.startCalendarYear, { balances: false, income: false })
+
+/** The pair as {@link guardrailsChart} composes it from today's dollars (`today`), drawn as it composes the raised lane
+ *  (`raised`): every word and count is today's, and only what is drawn turns. `meta` is the raised lane's. */
+export function guardrailsInFutureDollars(today: GuardrailsChartView, raised: GuardrailsChartView, meta: RuleLaneMeta): GuardrailsChartView {
+  // Under the spending chart, over the first dollar figures the page says.
+  const said = [...(holdsDollars([...today.spendNotes, ...today.metrics]) ? [copy.displayWordsToday] : []), copy.rdRuleEnteredRaised]
+  return {
+    ...today,
+    // The bars are shares and stand where they stood: only the spending each one's sentence quotes is raised.
+    check: { ...today.check, bars: raised.check.bars, description: `${copy.rdRuleCheckRaised} ${today.check.description}` },
+    checkNotes: [copy.rdRuleCheckRaised, ...today.checkNotes],
+    spend: spendDrawnIn(today.spend, raised.spend, said),
+    spendNotes: [...said, ...today.spendNotes, ...raisedLines(today, meta)],
+  }
+}
+
+/** {@link guardrailsInFutureDollars} for Floor and Ceiling's one chart. */
+export function floorCeilingInFutureDollars(today: FloorCeilingChartView, raised: FloorCeilingChartView, meta: RuleLaneMeta): FloorCeilingChartView {
+  const dollars = holdsDollars([...today.metrics, ...today.notes]) ? copy.displayWordsToday : undefined
+  return {
+    ...today,
+    ...(dollars !== undefined ? { dollars } : {}),
+    spend: spendDrawnIn(today.spend, raised.spend, [...(dollars !== undefined ? [dollars] : []), copy.rdRuleEnteredRaised]),
+    notes: [copy.rdRuleEnteredRaised, ...raisedLines(today, meta), ...today.notes],
+  }
 }
 
 // ── Guardrails ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1496,7 +1552,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
         const y = yearOf(meta, r)
         return { year: y, value: ry(r).livingTaken!, point: [slots.rdRuleSpendPoint(n(r), rule, taken(r), formatDeltaDollar(dashedIn(r)), dashed.outOf(y)), ...(heldSkip.byYear.has(y) ? [heldSkip.byYear.get(y)!] : [])].join(' ') }
       }),
-      ...laterPoints(shown, later, dashed, nAt, rule),
+      ...laterPoints(shown, later, dashed, nAt, rule, inEachYearsDollars(meta)),
     ],
     lines: [enteredLine],
     marks: [spendMark('cut', RULE_EVENT.cut, copy.rdRuleCut), spendMark('raise', RULE_EVENT.raise, copy.rdRuleRaise), spendMark('skip', RULE_EVENT.skip, copy.rdRuleSkip), ...dashed.mark],
@@ -1628,7 +1684,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
               : slots.rdRuleSpendPoint(n(r), rule, fmt(ry(r).livingTaken!), fmt(dashedIn(r)), out),
         }
       }),
-      ...laterPoints(shown, later, dashed, nAt, rule),
+      ...laterPoints(shown, later, dashed, nAt, rule, inEachYearsDollars(meta)),
     ],
     lines,
     marks: dashed.mark,

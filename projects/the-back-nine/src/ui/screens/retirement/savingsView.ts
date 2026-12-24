@@ -27,6 +27,9 @@
  * for an all-$0 picture, as this year's chart already does).
  *
  * The money-ran-out row forfeits its deposits (`LedgerLoopRow`), so it counts in nothing here.
+ *
+ * FUTURE DOLLARS (`raisedAnalysis`): the view is composed on today's dollars, which every word here is read from, and again on
+ * the raised rows for the points and the axis alone. This year's deposits and the share of pay are the same in both.
  */
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
@@ -34,10 +37,11 @@ import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
 import { ledgerRowDeposits, ledgerRowLeftOverKept, ledgerRowMarketGrowth, ledgerRowMoneyIn, ledgerRowMoneyOut } from '@engine/sequencing'
 import { copy, slots } from '../../copy'
+import { futureLines, wordsIn } from '../../futureDollarsWords'
 import { formatDeltaDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
-import { firstRetiredT, futureCaption, futureNotes, gateSides, pctWords, ranOutNote, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
+import { firstRetiredT, futureCaption, futureNotes, gateSides, holdsDollars, isRaisedAnalysis, pctWords, ranOutNote, seriesFrom, sideMeta, todaysAnalysis, workingPaidRows, yearOf, type AnalysisInput, type ReadySide, type SideId } from './analysisRuns'
 import { cmpFigure } from './comparisonsView'
 
 export type SavingsKind = 'this-year' | 'per-year' | 'share' | 'left-over' | 'growth'
@@ -83,7 +87,10 @@ export type SavingsView =
         readonly sources: readonly YearSource[]
         readonly ticks: readonly { readonly value: number; readonly label: string }[]
         readonly percent: boolean
-        /** The key-metric column at the wider share: the growth chart alone, whose notes are the longest here. */
+        /** What dollars the words are in, first in the column, where the chart beside them is in future dollars. */
+        readonly dollars?: string
+        /** The key-metric column at the wider share: the growth chart, whose notes are the longest here, and any chart in
+         *  future dollars, whose notes say so. */
         readonly split?: 'notes'
         readonly metrics: readonly string[]
         readonly notes: readonly string[]
@@ -120,8 +127,33 @@ type PaidRow = LedgerYearRow & { readonly workingYear: LedgerWorkingYear }
 
 const depositsOf = (r: LedgerYearRow): number => r.contribution.taxable + r.contribution.pretax + r.contribution.roth + r.contribution.hsa
 
+type SavingsInput = AnalysisInput & { readonly chart: SavingsChart; readonly working: boolean; readonly aged?: number }
+
 /** `aged`: the first year of a plan opened in a later one. Its first year's deposits are then that year's, by name, never "this year's". */
-export function savingsView(input: AnalysisInput & { readonly chart: SavingsChart; readonly working: boolean; readonly aged?: number }): SavingsView {
+export function savingsView(input: SavingsInput): SavingsView {
+  if (!isRaisedAnalysis(input)) return composeSavings(input, false)
+  const view = composeSavings(todaysAnalysis(input), true)
+  const [kind, id] = view.chart.split(':') as [SavingsKind, SideId]
+  // The first year's dollars are today's.
+  if (kind === 'this-year' || view.kind === 'bars') return view
+  const label = holdsDollars([...(view.kind === 'words' ? [view.words] : view.metrics), ...view.notes])
+  if (view.kind === 'words' || view.percent) return label ? { ...view, notes: [copy.displayFiguresToday, ...view.notes] } : view
+  const drawn = composeSavings(input, true)
+  const meta = sideMeta(input, id)
+  if (drawn.kind !== 'years' || meta === undefined) return view
+  const last = Math.max(...view.sources.flatMap((s) => s.points.map((p) => p.year)))
+  return {
+    ...view,
+    sources: seriesFrom(view.sources, drawn.sources),
+    ticks: drawn.ticks,
+    split: 'notes',
+    ...(label ? { dollars: copy.displayWordsToday } : {}),
+    notes: [...futureLines(meta, last - meta.startCalendarYear, { balances: kind === 'growth' ? 'growth' : false, income: false }), ...view.notes],
+  }
+}
+
+/** `turned`: the chart these words stand beside is in future dollars. */
+function composeSavings(input: SavingsInput, turned: boolean): SavingsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
   const charts = savingsMenu(declared, input.working, input.aged)
   const chart = shownSavingsChart(input.chart, charts)
@@ -252,7 +284,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         ...moneyLines,
       ],
       // The chart's own words are one note: three short ones took two more lines, and the rough market's page ran past his frame.
-      notes: [[copy.marketGrowthNote, ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote])].join(' '), ...outNotes, ...tail],
+      notes: [[wordsIn(turned, 'marketGrowthNote'), ...(lost === '0' ? [] : [copy.savMarketLossNote]), ...(added === '0' ? [] : [addedNote])].join(' '), ...outNotes, ...tail],
     }
   }
 

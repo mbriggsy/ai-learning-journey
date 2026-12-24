@@ -42,6 +42,10 @@
  * rule's yearly check and the living spending; Floor and Ceiling is one. `ruleChartView.ts` composes both; a lane whose
  * rule pass failed shows R16's unread words.
  *
+ * FUTURE DOLLARS (`raisedAnalysis`): the view is composed on today's dollars, which every word, share, total, count and picked
+ * year is read from, and again on the raised rows for a yearly chart's points and axis alone. The rate (a share) and the two
+ * comparisons (each adds up years) are the same in both.
+ *
  * READ-ONLY: no door here writes; the view carries no write action.
  */
 import type { TableView } from '../../workbench/tableRun'
@@ -54,12 +58,13 @@ import type { PatternKind } from '@viz/charts/patterns'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
+import { futureLines, wordsIn } from '../../futureDollarsWords'
 import { styleName } from '../../spendingStyleName'
 import { deltaDollarUnder, formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import type { MarketView } from '../../workbench/markets'
 import { stopTimesOf, type RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
-import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
+import { floorCeilingChart, floorCeilingInFutureDollars, guardrailsChart, guardrailsInFutureDollars, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
   agesIn,
   direction,
@@ -68,6 +73,8 @@ import {
   futureCaption,
   futureNotes,
   gateSides,
+  holdsDollars,
+  isRaisedAnalysis,
   keptIncome,
   laterYearsNotes,
   paidRows,
@@ -81,11 +88,14 @@ import {
   ranOutNote,
   retiredPaidRows,
   scopeLeadOf,
+  seriesFrom,
   sharedRetiredWindow,
   shownLaterYears,
+  sideMeta,
   startTotal,
   stillHeld,
   styleOnlyLine,
+  todaysAnalysis,
   withdrawn,
   yearOf,
   type AnalysisInput,
@@ -173,6 +183,8 @@ export type RetirementDetailsView =
         readonly notes: readonly string[]
         /** The pair's style line, said before the metrics (`ruleScopeLead`, measured ruling 3's C part). */
         readonly lead?: string
+        /** What dollars the words are in, first in the column, where the chart beside them is in future dollars. */
+        readonly dollars?: string
         /** The key-metric column at the wider share, where your plan shown alone says its charts are drawn without its
          *  spending rule (`planStyleSplit`, U10's small read, R-H3), its run-out line names the plan's last year, or its
          *  income chart draws the years after the run-out (`planAloneSplit`). */
@@ -323,22 +335,23 @@ interface CareShortage {
   readonly fig: string
 }
 
-/** Which drawn years' shortage long-term care adds to, and the most it adds; nothing where it adds to none. */
-function careShortageNote(care: readonly CareShortage[]): string[] {
+/** Which drawn years' shortage long-term care adds to, and the most it adds; nothing where it adds to none. `turned`: beside a
+ *  chart in future dollars. */
+function careShortageNote(care: readonly CareShortage[], turned: boolean): string[] {
   if (care.length === 0) return []
   const most = care.reduce((m, p) => (p.value > m.value ? p : m))
-  return [slots.rdCareShortage(care.map((c) => c.year), { fig: most.fig, year: most.year })]
+  return [(turned ? slots.rdCareShortageEach : slots.rdCareShortage)(care.map((c) => c.year), { fig: most.fig, year: most.year })]
 }
 
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
- *  row's `spending` holds them, KTD8; b9-56). */
-function spendNote(rows: readonly LedgerYearRow[], careStops: boolean): string {
+ *  row's `spending` holds them, KTD8; b9-56). `turned`: beside a chart in future dollars. */
+function spendNote(rows: readonly LedgerYearRow[], careStops: boolean, turned: boolean): string {
   const loans = rows.some((r) => (r.loanPayments ?? 0) > 0)
   // A shown year with a plan that isn't marketplace cover: the premiums are not "marketplace premiums after the discount".
   const covers = new Set(rows.flatMap((r) => r.premiumsByPerson.map((p) => p.cover)))
   const otherCover = covers.has('other') || covers.has('other-then-medicare')
   const marketplace = covers.has('marketplace') || covers.has('marketplace-then-medicare')
-  const note = otherCover ? slots.rdSpendNoteOtherCover(loans, marketplace) : loans ? copy.rdSpendNoteLoans : copy.rdSpendNote
+  const note = otherCover ? (turned ? slots.rdSpendNoteOtherCoverEach : slots.rdSpendNoteOtherCover)(loans, marketplace) : wordsIn(turned, loans ? 'rdSpendNoteLoans' : 'rdSpendNote')
   // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
   const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${copy.careStopsNote}` : ''}` : note
   return rows.some((r) => (r.purchaseCost ?? 0) > 0) ? `${withCare} ${copy.rdSpendNotePurchases}` : withCare
@@ -406,7 +419,39 @@ function ruleView(
 const leftOutOf = (rows: readonly LedgerYearRow[], notKept: string, leftOver: string): readonly string[] =>
   rows.some((r) => (r.incomeSaved ?? 0) > 0) ? [leftOver] : rows.some((r) => r.incomeNotKept > 0) ? [notKept] : []
 
-export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart; readonly cutLine?: string | null }): RetirementDetailsView {
+type DetailsInput = AnalysisInput & { readonly chart: RetirementDetailsChart; readonly cutLine?: string | null }
+
+export function retirementDetailsView(input: DetailsInput): RetirementDetailsView {
+  if (!isRaisedAnalysis(input)) return composeDetails(input, false)
+  const view = composeDetails(todaysAnalysis(input), true)
+  const figuresToday = (words: readonly string[]): readonly string[] => (holdsDollars(words) ? [copy.displayFiguresToday] : [])
+  if (view.kind === 'words') return { ...view, words: [view.words, ...figuresToday([view.words])].join(' ') }
+  if (view.kind === 'grouped') return { ...view, notes: [copy.displayChartToday, ...view.notes] }
+  if (view.kind === 'donuts') return { ...view, notes: [...figuresToday([view.metric, ...view.notes]), ...view.notes] }
+  if (view.kind === 'years' && view.percent) return { ...view, notes: [...figuresToday([...view.metrics, ...view.notes]), ...view.notes] }
+  const drawn = composeDetails(input, true)
+  const id = view.chart.split(':')[1]
+  if (view.kind === 'years') {
+    const meta = sideMeta(input, id)
+    if (drawn.kind !== 'years' || meta === undefined) return view
+    const last = Math.max(...view.sources.flatMap((s) => s.points.map((p) => p.year)))
+    return {
+      ...view,
+      sources: seriesFrom(view.sources, drawn.sources),
+      ticks: drawn.ticks,
+      split: 'notes',
+      ...(holdsDollars([...view.metrics, ...view.notes]) ? { dollars: copy.displayWordsToday } : {}),
+      notes: [...futureLines(meta, last - meta.startCalendarYear, { balances: false, income: view.chart.startsWith('income:') }), ...view.notes],
+    }
+  }
+  const rule = (input.alternative?.id === id ? input.alternative : input.compared)?.rule?.rows
+  if (rule?.kind !== 'ready') return view
+  if (view.kind === 'guardrails') return drawn.kind === 'guardrails' ? { ...view, ...guardrailsInFutureDollars(view, drawn, rule.meta) } : view
+  return drawn.kind === 'floor-ceiling' ? { ...view, ...floorCeilingInFutureDollars(view, drawn, rule.meta) } : view
+}
+
+/** `turned`: a yearly chart these words stand beside is in future dollars. */
+function composeDetails(input: DetailsInput, turned: boolean): RetirementDetailsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
   const charts = detailsMenu(declared)
   const chart = shownDetailsChart(input.chart, charts)
@@ -522,7 +567,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, market),
-      notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow), sides.some((s) => s.meta.careStops === true)), ...beforeNotes, ...tail],
+      notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow), sides.some((s) => s.meta.careStops === true), false), ...beforeNotes, ...tail],
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
     }
@@ -580,9 +625,9 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       metrics: [
         // The paid years' share: with none of them there is nothing to share, and the run-out line leads.
         ...(first === undefined || last === undefined || share === null ? [] : [slots.rdShare(pctWords(share), yearOf(side.meta, first), yearOf(side.meta, last), market)]),
-        largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, market, spends) : slots.rdShortDrawn(out.year, ages, market, { fig: largest, year: most.year }, spends),
+        largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, market, spends) : (turned ? slots.rdShortDrawnEach : slots.rdShortDrawn)(out.year, ages, market, { fig: largest, year: most.year }, spends),
       ],
-      notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null ? leftOutOf(rows, slots.rdNotKeptShortNote(pctWords(share)), slots.rdLeftOverShortNote(pctWords(share))) : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...pretaxGivingNote(rows), ...tail],
+      notes: [...careShortageNote(drawn.care, turned), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null ? leftOutOf(rows, slots.rdNotKeptShortNote(pctWords(share)), slots.rdLeftOverShortNote(pctWords(share))) : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...pretaxGivingNote(rows), ...tail],
     }
   }
   // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
@@ -644,6 +689,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     ticks: dollarTicks(Math.max(0, ...tops)),
     percent: false,
     metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, market), short.line],
-    notes: [spendNote(rows, side.meta.careStops === true), ...tail],
+    notes: [spendNote(rows, side.meta.careStops === true, turned), ...tail],
   }
 }

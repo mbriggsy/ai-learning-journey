@@ -767,6 +767,19 @@ test.describe('CSP — real browser enforcement', () => {
       await display.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
       await expect(display, 'the Display drawer never closed').toHaveCount(0)
     }
+    // Future dollars, on over the range and off again: the redrawn charts bring no <style> either.
+    for (const [door, want] of [[copy.displayDoorLabel, true], [copy.displayFutureDoorLabel, false]] as const) {
+      await page.getByRole('tab', { name: copy.confidenceTab, exact: true }).click()
+      await page.getByRole('button', { name: door, exact: true }).click()
+      const display = page.getByRole('dialog', { name: copy.displayTitle })
+      const future = display.getByRole('switch', { name: copy.displayFutureDollars })
+      await future.click()
+      await expect(future).toHaveAttribute('aria-checked', String(want))
+      await display.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(display).toHaveCount(0)
+      await expect(page.locator('[data-chart="fan"] .highcharts-series-group')).toBeAttached()
+    }
+    await page.getByRole('tab', { name: copy.probabilityTab, exact: true }).click()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the Display drawer injected a <style> element').toBe(0)
 
     // Settings (RC18): the gear's page, each folder tab, then the survivor row's door opens the Retirement expenses drawer

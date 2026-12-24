@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **359 open items** (542 entries, 183 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **358 open items** (542 entries, 184 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5836,7 +5836,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Until then.** Health Care's charts say "both of you" (RC10).
 - **Prescription.** A per-person split of the readout in the engine, then the screen's series per person.
 
-### No future-dollars view — every clone screen shows today's dollars, with no toggle
+### ✅ CLOSED 2026-12-24 — No future-dollars view — every clone screen shows today's dollars, with no toggle
+
+**✅ CLOSED 2026-12-24 (lane-future):** built as a third switch in the Display drawer, on the pages made of years ([record](plans/features/future-dollars.md)).
 
 `S` · **pilot** · filed 2026-11-24 (b9-4) by Act 6 · RC3 (plan §6)
 

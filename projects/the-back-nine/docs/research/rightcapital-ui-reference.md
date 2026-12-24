@@ -1057,7 +1057,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 15 | Analysis → Savings | deposits, savings rate | `contribution`, `LedgerWorkingYear` | Compose | portfolio-return dollars (row 7) |
 | 16 | Retirement → Health Care: Cost Analysis | yearly cost stack, totals | `HealthReadout.byYear`, lifetime premium and Medicare totals | Have (ahead: ACA years and the cliff) | none (the per-person split is built, 2026-12-23) |
 | 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have, Allocation Path and Holdings since 2026-12-23 | |
-| 18 | Settings + Display drawer | assumptions with live sentences | `assumptionRegistry.ts` | Have | a future-dollars view (check `priceIndex.ts`) |
+| 18 | Settings + Display drawer | assumptions with live sentences | `assumptionRegistry.ts` | Have | a future-dollars view (built 2026-12-24) |
 | 19 | Profile → Blueprint | household picture | the draft | Have | |
 | 20 | Retirement → Social Security | claim strategies, break-even | `claim-age` lever on the runner; ledger `socialSecurity` | Compose | none: the search over every starting age is built (2026-12-23), as a third tab, Every age |
 | 21 | Retirement → Stress Test | odds per shock, combined | none in the app (`historical.ts` is validation only) | Missing | fixed shocks on the shared draw (map gap 8) |

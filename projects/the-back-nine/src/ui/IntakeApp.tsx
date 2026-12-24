@@ -211,7 +211,7 @@ export default function IntakeApp({
   // Act 6 · RC14: a brand-new plan (no vault, no dev seed) opens the stepper on "Start a new plan"'s names, once; its
   // Complete (and any later re-walk) never asks them again.
   const [newPlan, setNewPlan] = useState(() => !hydrateFromVault && seed == null && resume === undefined)
-  // Act 6 · RC18: the Display drawer's two choices, for the session (`displaySessionNote`: they last until B9 closes).
+  // Act 6 · RC18: the Display drawer's three choices, for the session (`displaySessionNote`: they last until B9 closes).
   // Held here, beside the other session state, because the shell unmounts across a first save, a Keep's ceremony and a
   // backup; held in the shell they reset on every one of those. Never saved (no saved shape in this act).
   const [display, setDisplay] = useState<DisplaySettings>(DEFAULT_DISPLAY)

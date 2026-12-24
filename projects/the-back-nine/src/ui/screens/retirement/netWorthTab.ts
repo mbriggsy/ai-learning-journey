@@ -12,6 +12,8 @@ import { holdsHomeFigure, loansUnpaidFrom, netWorthYears, planHomes, type NetWor
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import { copy, slots } from '../../copy'
+import { inEachYearsDollars, levelAt } from '../../futureDollars'
+import { buysToday, futureLines, wordsOn } from '../../futureDollarsWords'
 import type { TimeAxis } from '../../displaySettings'
 import { priceFrameOfMeta, careSaleTOf, type TableMeta } from '../../workbench/tableRun'
 import { axisPastNote, comparisonAxis } from '../tax/taxRunsView'
@@ -85,7 +87,7 @@ function columnsOf(homes: readonly PlanHome[], loans: readonly LoanRecord[], yea
 }
 
 /** What each home does that a reader would trip over. */
-function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readonly OneTimeInflow[], careT: number | null, lastT: number): string[] {
+function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readonly OneTimeInflow[], careT: number | null, lastT: number, each: boolean): string[] {
   return homes.flatMap((h): string[] => {
     const name = saleWord(h)
     const out: string[] = []
@@ -98,7 +100,7 @@ function homeNotes(homes: readonly PlanHome[], start: number, runInflows: readon
     if (h.kind === 'dated' && h.soldT === null && !h.saleLeftOut) out.push(slots.netWorthKeptByWhatIf(name))
     if (h.soldT !== null && h.soldT <= lastT) {
       if (h.next?.worthReal === null) out.push(slots.netWorthNextMissing(start + h.soldT))
-      if (h.unplaced !== undefined) out.push(slots.netWorthUnplaced(start + h.soldT, name, `$${grouped.format(h.unplaced)}`, h.kind === 'care'))
+      if (h.unplaced !== undefined) out.push(slots.netWorthUnplaced(start + h.soldT, name, `$${grouped.format(h.unplaced)}`, h.kind === 'care', each))
     }
     return out
   })
@@ -117,7 +119,8 @@ export function netWorthTab(
   const ranOutT = rows.find((r) => r.ranOut)?.t ?? null
   const careT = careSaleTOf(draft, meta)
   const homes = planHomes(draft, runInflows, careT, ranOutT)
-  const years = netWorthYears(rows, after, laterTs, homes, loans, start, priceFrameOfMeta(meta))
+  const level = (t: number): number => levelAt(meta, t)
+  const years = netWorthYears(rows, after, laterTs, homes, loans, start, priceFrameOfMeta(meta), level)
   const lastT = years.at(-1)?.t ?? 0
   const columns = columnsOf(homes, loans, years)
   const axis = comparisonAxis(meta, timeAxis)
@@ -133,7 +136,8 @@ export function netWorthTab(
   const down = Math.max(0, ...years.map((y) => y.loansTotal ?? 0), ...totals.map((v) => -v))
   const known = years.filter((y) => y.total !== null)
   const [first, last] = [known[0], known.at(-1)]
-  const unpaidT = loansUnpaidFrom(rows, after)
+  const unpaidT = loansUnpaidFrom(rows, after, level)
+  const dollars = futureLines(meta, lastT, { balances: true, income: false, large: last === undefined ? null : buysToday(meta, last.t, last.total!) })
   const loanBlank = (from: (t: number) => boolean) => loans.filter((_, k) => years.some((y) => from(y.t) && y.loans[k] === null))
   const unread = loanBlank((t) => unpaidT === null || t < unpaidT)
   const afterYears = after !== null && 'years' in after ? after.years : []
@@ -156,9 +160,10 @@ export function netWorthTab(
       ranOut: ranOutT === null ? null : { year: start + ranOutT, label: copy.rdRanOutBand },
     },
     tableNotes: [
+      ...dollars,
       ...(ranOutT === null ? [copy.netWorthNeverSells] : []),
       ...(draft.homeKept === undefined ? [copy.netWorthOtherHome] : []),
-      ...homeNotes(homes, start, runInflows, careT, lastT),
+      ...homeNotes(homes, start, runInflows, careT, lastT, inEachYearsDollars(meta)),
       ...unread.map((l) => slots.netWorthLoanBlank(l.name)),
       ...(unpaidT !== null && loanBlank((t) => t >= unpaidT).length > 0 ? [slots.netWorthLoansUnpaid(start + unpaidT)] : []),
       ...(rows.some((r) => r.heldAtRunOut !== undefined) ? [copy.netWorthHeldBlank] : []),
@@ -166,10 +171,10 @@ export function netWorthTab(
     ],
     footnotes: [
       copy.workbenchApproxNote,
-      copy.netWorthYearEnd,
-      copy.netWorthHomePrices,
+      wordsOn(meta, 'netWorthYearEnd'),
+      wordsOn(meta, 'netWorthHomePrices'),
       copy.netWorthLoansOnly,
-      ...(loans.length > 0 ? [copy.netWorthLoanDollars, ...(soldInView ? [copy.netWorthLoanAfterSale] : [])] : []),
+      ...(loans.length > 0 ? [wordsOn(meta, 'netWorthLoanDollars'), ...(soldInView ? [copy.netWorthLoanAfterSale] : [])] : []),
       copy.netWorthBeforeTax,
       buysLater ? `${copy.netWorthLeavesOut} ${copy.netWorthLeavesOutBought}` : copy.netWorthLeavesOut,
       ...axisPastNote(meta, rows, timeAxis),

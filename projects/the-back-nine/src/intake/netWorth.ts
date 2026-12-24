@@ -178,11 +178,11 @@ export interface NetWorthYear {
  * payment made; the run carries no unpaid part forward (`LedgerAfterRunOut`), so from that year nobody knows what is owed. A
  * working year after the run-out is not priced, and a list that can't be read says nothing, so both count as unpaid.
  */
-export function loansUnpaidFrom(rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null): number | null {
+export function loansUnpaidFrom(rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null, level: (t: number) => number = () => 1): number | null {
   const last = rows.at(-1)
   if (last?.ranOut !== true) return null
   if (after === null || !('years' in after)) return last.t
-  return after.years.find((y) => y.kind === 'working' || y.loanOwed - y.loanPaid >= 1)?.t ?? null
+  return after.years.find((y) => y.kind === 'working' || y.loanOwed - y.loanPaid >= level(y.t))?.t ?? null
 }
 
 /**
@@ -198,17 +198,20 @@ export function netWorthYears(
   startCalendarYear: number,
   /** The plan's own price frame, which the loans' payments are priced in too. */
   frame: PriceShift,
+  /** Each year's price level, where `rows` and `after` stand in each year's own dollars: the homes and loans, which come from
+   *  the plan and not the rows, take it before they are rounded, so a year still adds up. Absent, today's dollars. */
+  level: (t: number) => number = () => 1,
 ): NetWorthYear[] {
   const ends = [
     ...rows.map((r) => ({ t: r.t, savings: r.heldAtRunOut === undefined ? workingYearBottomLine(ledgerRowEndTotal(r)) : null })),
     ...laterTs.map((t) => ({ t, savings: 0 })),
   ]
   const balances = loanBalancesReal(loans, startCalendarYear, Math.max(-1, ...ends.map((e) => e.t)) + 1, frame)
-  const unpaidFrom = loansUnpaidFrom(rows, after)
+  const unpaidFrom = loansUnpaidFrom(rows, after, level)
   const sum = (parts: readonly (number | null)[]): number | null => (parts.some((p) => p === null) ? null : parts.reduce<number>((s, p) => s + p!, 0))
   return ends.map(({ t, savings }) => {
-    const own = homes.map((h) => (t >= h.fromT && (h.soldT === null || t < h.soldT) ? workingYearBottomLine(h.worthReal) : 0))
-    const next = homes.map((h) => (h.soldT !== null && t >= h.soldT ? workingYearBottomLine(h.next?.worthReal ?? 0) : 0))
+    const own = homes.map((h) => (t >= h.fromT && (h.soldT === null || t < h.soldT) ? workingYearBottomLine(h.worthReal * level(t)) : 0))
+    const next = homes.map((h) => (h.soldT !== null && t >= h.soldT ? workingYearBottomLine((h.next?.worthReal ?? 0) * level(t)) : 0))
     const owed = balances.map((b, k) => {
       const loan = loans[k]!
       const year = startCalendarYear + t
@@ -216,11 +219,11 @@ export function netWorthYears(
       if (end === null) {
         if (loan.startsThen !== true || year >= loan.balanceYear) return null
         // Not borrowed yet, so nothing is owed; one whose first payment is in January was borrowed in this December.
-        return loanOwedNow(loan, { year, month: 12 }) ? workingYearBottomLine(loan.balance / nominalDeflator(startCalendarYear, t, frame)) : 0
+        return loanOwedNow(loan, { year, month: 12 }) ? workingYearBottomLine((loan.balance / nominalDeflator(startCalendarYear, t, frame)) * level(t)) : 0
       }
       // Paid off before the run stopped paying is paid off for good.
       const paidBefore = unpaidFrom !== null && unpaidFrom > 0 && b.endByT[unpaidFrom - 1] === 0
-      return unpaidFrom !== null && t >= unpaidFrom && !paidBefore ? null : workingYearBottomLine(end)
+      return unpaidFrom !== null && t >= unpaidFrom && !paidBefore ? null : workingYearBottomLine(end * level(t))
     })
     const homesTotal = sum([...own, ...next])!
     const have = sum([savings, homesTotal])

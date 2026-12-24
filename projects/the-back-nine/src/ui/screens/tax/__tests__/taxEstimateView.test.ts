@@ -4,6 +4,7 @@ import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
+import { raisedReady } from '../../../futureDollars'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import { makesHsaDeposits, taxEstimateView, type TaxEstimateInput, type TaxEstimateView } from '../taxEstimateView'
@@ -265,5 +266,92 @@ describe('taxEstimateView', () => {
     expect(v.year).toBe(2027)
     expect(v.notes).toContain(copy.taxYearSomeNoSplit)
     expect(taxEstimateView({ chart: 'rate', year: null, plan: { ...working, rows: [bare as LedgerYearRow] }, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false })).toEqual({ kind: 'withheld', words: copy.taxYearNoSplit })
+  })
+})
+
+describe('taxEstimateView in future dollars', () => {
+  const ownInflation = rowsOf({ ...DEV_SEEDS.healthnc, ownRates: { inflationPct: 5.4 } })
+  const withLosses = rowsOf({ ...DEV_SEEDS.healthnc, lossCarryover: { amount: 200_000, year: DEV_SEEDS.healthnc.startCalendarYear } })
+  const plans: Readonly<Record<string, Ready>> = { working, retired, ownInflation, withLosses, runsOut: rowsOf(DEV_SEEDS.failing), floor: rowsOf(DEV_SEEDS.datemixed, 10, 'floor') }
+  /** Prices by hand: 2.41% a year from 2026 to 2035, then 2.4%; or his own rate from 2026. */
+  const pricesIn = (year: number, own?: number): number =>
+    own !== undefined ? (1 + own) ** (year - 2026) : 1.0241 ** (Math.min(year, 2035) - 2026) * 1.024 ** Math.max(0, year - 2035)
+
+  it('2027’s tables are the ones the IRS printed for 2027, at B9’s prices and at his own inflation', () => {
+    // Rev. Proc. 2026-35: joint and single ordinary tops, then the two gains tops.
+    const printed2027 = {
+      mfj: [[25_600, 104_050, 218_250, 416_650, 529_100, 793_650], [102_100, 633_600]],
+      single: [[12_800, 52_025, 109_125, 208_325, 264_550, 661_375], [51_050, 563_200]],
+    } as const
+    const topsOf = (rows: Drawn['brackets']) => rows.slice(0, -1).map((b) => usd(b.range.split(' to ')[1]!))
+    for (const plan of [retired, ownInflation])
+      for (const filing of ['mfj', 'single'] as const) {
+        const v = viewOf(raisedReady({ ...plan, rows: plan.rows.map((r) => ({ ...r, filing })) }, false), { year: 2027 })
+        expect([topsOf(v.brackets), topsOf(v.gainBrackets)], filing).toEqual(printed2027[filing])
+        expect(v.gainBrackets.at(-1)!.range, 'the open band starts at the last top').toContain(filing === 'mfj' ? '$633,600' : '$563,200')
+      }
+  })
+
+  it('every year: the charts, rates, shares and marks are the ones in today’s dollars; the dollars rise with prices and still add up to the tax', () => {
+    let rose = 0
+    for (const [name, plan] of Object.entries(plans)) {
+      const on = raisedReady(plan, false)
+      for (const chart of ['rate', 'bracket', 'gains'] as const) {
+        const [a, b] = [viewOf(on, { chart }), viewOf(plan, { chart })]
+        expect([a.sources, a.ticks, a.blanks, a.ranOut, a.scrubber, a.title], `${name} ${chart}`).toEqual([b.sources, b.ticks, b.blanks, b.ranOut, b.scrubber, b.title])
+      }
+      for (const [i, r] of plan.rows.entries()) {
+        const year = plan.meta.startCalendarYear + r.t
+        const who = `${name} ${year}`
+        const [a, b] = [viewOf(on, { year }), viewOf(plan, { year })]
+        const verdicts = (v: Drawn) => [v.year, v.bracketWords, v.gainWords, v.shareNote, v.filingWords, v.total.share, ...v.parts.map((p) => [p.id, p.share]), ...[...v.brackets, ...v.gainBrackets].map((x) => [x.rate, x.top, x.inside === null])]
+        expect(verdicts(a), who).toEqual(verdicts(b))
+        expect(a.parts.reduce((s, p) => s + usd(p.amount), 0), who).toBe(usd(a.total.amount))
+        const level = pricesIn(year, name === 'ownInflation' ? 0.054 : undefined)
+        // Each part rounds to the dollar on both sides, and today's rounding grows by the level.
+        expect(Math.abs(usd(a.total.amount) - usd(b.total.amount) * level), who).toBeLessThan(0.5 * a.parts.length * (1 + level))
+        if (usd(a.total.amount) > usd(b.total.amount)) rose += 1
+        if (r.ranOut) continue
+        const tax = (rows: Drawn['brackets']) => rows.reduce((s, x) => s + (x.inside === null ? 0 : usd(x.inside) * (Number(x.rate.replace('%', '')) / 100)), 0)
+        const raised = on.rows[i]!.taxParts!
+        expect(Math.abs(tax(a.brackets) - raised.ordinaryTax), `${who} ordinary`).toBeLessThan(2)
+        expect(Math.abs(tax(a.gainBrackets) - raised.gainsTax), `${who} gains`).toBeLessThan(1)
+      }
+    }
+    expect(rose, '[non-vacuity]').toBeGreaterThan(50)
+  })
+
+  it('the law’s yearly limit on past losses is $3,000 in every year’s own dollars, and what one year leaves is what the next one uses and leaves', () => {
+    const on = raisedReady(withLosses, false)
+    const losses = on.rows.map((r) => r.taxParts!.capitalLoss)
+    const full = on.rows.filter((r) => {
+      const words = viewOf(on, { year: on.meta.startCalendarYear + r.t }).yearNotes.join(' ')
+      return words.includes('$3,000 off the rest of your income')
+    })
+    expect(full.length).toBeGreaterThan(15)
+    let linked = 0
+    for (let i = 1; i < losses.length; i++) {
+      const [before, now] = [losses[i - 1], losses[i]]
+      if (before === undefined || now === undefined) continue
+      expect(before.left - (now.gains + now.other - now.kept), `t=${i}`).toBeCloseTo(now.left, 4)
+      linked += 1
+    }
+    expect(linked).toBeGreaterThan(15)
+  })
+
+  it('a later year says its income beside today’s dollars, once with the rate; the first year says neither; every other sentence is the one in today’s dollars', () => {
+    const on = raisedReady(retired, true)
+    const [first, firstOff, later, laterOff] = [viewOf(on), viewOf(retired), viewOf(on, { year: 2046 }), viewOf(retired, { year: 2046 })]
+    expect([first.incomeToday, firstOff.incomeToday, laterOff.incomeToday]).toEqual([null, null, null])
+    expect(first.yearNotes).toEqual(firstOff.yearNotes)
+    const [, shown, today] = /^About \$([\d,]+) in 2046 is about \$([\d,]+) in today’s dollars\.$/.exec(later.incomeToday!)!
+    const incomeOf = (v: Drawn) => usd(/: (.*)\.$/.exec(v.income)![1]!)
+    expect(incomeOf(later) / incomeOf(laterOff)).toBeCloseTo(1.0241 ** 9 * 1.024 ** 11, 3)
+    expect(Math.abs(usd(shown!) / incomeOf(later) - 1)).toBeLessThan(0.01)
+    expect(Math.abs(usd(today!) / incomeOf(laterOff) - 1)).toBeLessThan(0.01)
+    expect(later.yearNotes).toEqual([...laterOff.yearNotes, 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.', copy.futureIncomeLow])
+    const bands = 'Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. After 2027, each bracket’s top rises more slowly than prices.'
+    expect(later.notes).toEqual(laterOff.notes.map((n) => (n === copy.taxEstimateBandsNote ? bands : n)))
+    expect(laterOff.notes).toContain(copy.taxEstimateBandsNote)
   })
 })

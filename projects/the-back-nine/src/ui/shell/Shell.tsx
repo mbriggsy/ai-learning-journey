@@ -65,8 +65,8 @@
  *
  * SETTINGS AND THE DISPLAY DRAWER (RC18; `Settings.tsx` over `settingsView.ts`, `DisplayDrawer.tsx`): the gear opens
  * Settings, the assumptions behind the plan, on every tab (a read-only tab reads it with no door). "Today's dollars"
- * beside a value page's folder tabs opens the Display drawer; its two choices (`displaySettings.ts`: years or ages on
- * every time axis, one scale or two for Probability's balance bars) are held by IntakeApp for the session (the shell
+ * beside a value page's folder tabs opens the Display drawer; its three choices (`displaySettings.ts`: future dollars,
+ * years or ages on every time axis, one scale or two for Probability's balance bars) are held by IntakeApp for the session (the shell
  * unmounts across a save or a backup) and handed to every composer that draws a chart over the plan's years.
  *
  * RETIREMENT → ANALYSIS → COMPARISONS, SAVINGS AND RETIREMENT DETAILS (RC17; `comparisonsView.ts`, `savingsView.ts`,
@@ -98,6 +98,7 @@ import { copy, slots } from '../copy'
 import { appModel } from '../appModel'
 import { answerBeforeMove, answerPlanClock, planClockAnchor } from '../bandAnnotations'
 import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
+import { DOLLARS_ON, hasFixedIncome, raisedReady } from '../futureDollars'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import type { PageWords } from '../missingFactDoors'
@@ -189,7 +190,7 @@ import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
 import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
 import { snapshotView, steadyStats, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
-import { analysisSides, roughDropStart, type AnalysisFuture, type AnalysisInput, type PlanFan, type RoughYears } from '../screens/retirement/analysisRuns'
+import { analysisSides, raisedAnalysis, roughDropStart, type AnalysisFuture, type AnalysisInput, type PlanFan, type RoughYears } from '../screens/retirement/analysisRuns'
 import { ruleRowsOf, type SideRule } from '../screens/retirement/ruleChartView'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
@@ -851,6 +852,10 @@ export default function Shell({
   const display = displayProp ?? ownDisplay
   const setDisplay = onDisplayChange ?? setOwnDisplay
   const [displayOpen, setDisplayOpen] = useState(false)
+  // FUTURE DOLLARS (`futureDollars.ts`): a run is raised here, where it is handed to a page that turns, and nowhere before it:
+  // `results`, `planRows` and the slots feed pages that stay too. A page not raised is in today's dollars.
+  const { futureDollars } = display
+  const inFuture = futureDollars && DOLLARS_ON[screen] === 'turns'
   const openDisplay = useCallback(() => setDisplayOpen(true), [])
   // A drawer belongs to the page it was opened on: a page change (a leave ask's Go, a plain Back or Forward) closes every
   // one, so none stays open over the new page. The plan list drawer too: it draws only on Probability, and a state left
@@ -976,6 +981,7 @@ export default function Shell({
             onRetry: retryAnswer,
             steady: dials,
             timeAxis: display.timeAxis,
+            futureDollars,
             ruleClause: snapshotRuleScope(snapshot.answer),
             ...(agedBalancesYear !== undefined ? { agedBalancesYear } : {}),
             recommendation: {
@@ -987,7 +993,7 @@ export default function Shell({
             },
           })
         : null,
-    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, dials, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, recordWaiting, todayEpochDay],
+    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, dials, display.timeAxis, futureDollars, agedBalancesYear, recSave?.view, recordCard, recordWaiting, todayEpochDay],
   )
   const doorTo = (screenId: ScreenId) => {
     const to = routeOfScreen(screenId)
@@ -1115,8 +1121,8 @@ export default function Shell({
   }, [altRuleSpoken, cmpRuleSpoken, screen, announcer])
   // ── Retirement → Analysis → Confidence (RC7): the plan's fan full size and, retired, the run-out share ──────────────
   const conf = useMemo(
-    () => (screen === 'confidence' ? confidenceView({ snapshot, notes, onRetry: retryAnswer, readOnly, timeAxis: display.timeAxis }) : null),
-    [screen, snapshot, notes, retryAnswer, readOnly, display.timeAxis],
+    () => (screen === 'confidence' ? confidenceView({ snapshot, notes, onRetry: retryAnswer, readOnly, timeAxis: display.timeAxis, futureDollars }) : null),
+    [screen, snapshot, notes, retryAnswer, readOnly, display.timeAxis, futureDollars],
   )
 
   // ── Retirement → Cash Flows (RC6): its tab, drill, table and pick held here, so a page move keeps them ─────────────
@@ -1225,6 +1231,7 @@ export default function Shell({
   const rightMarket = useMarketRows(isPickedMarket(pickedMarket) && onAnalysisRuns ? slotSource(right.slot, right.view) : null, pickedMarket)
   const cfView = useMemo(() => {
     if (screen !== 'cash-flows') return null
+    const shownDollars = (rows: RunRows): RunRows => (futureDollars ? raisedReady(rows, cfAnswer !== null && hasFixedIncome(cfAnswer.draft, cfPick === 'paired' ? whatIf.shown : cfBundle)) : rows)
     const startCalendarYear = cfAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
     const otherName = cfPick === 'paired' ? leftName : cfPick === 'new' ? (cfOffers.working ?? copy.probabilityPickNew) : cfPick === 'recommended' ? copy.probabilityPickRecommended : (cfKept?.name ?? leftName)
     const years = roughWindowYears()
@@ -1268,8 +1275,8 @@ export default function Shell({
       pick: cfPick,
       offers: cfOffers,
       // In the paired form beside a stop-year lever, your plan's side at the year its rings read (KTD7).
-      plan: pairPlanRows(view, cfPick === 'paired' && leftLever),
-      ...(cfPick !== 'plan' ? { other: slotMarketRows(cfSlot.slot, cfSlot.view, view, leftMarket, startCalendarYear, snapshot.refiguring), otherName } : {}),
+      plan: shownDollars(pairPlanRows(view, cfPick === 'paired' && leftLever)),
+      ...(cfPick !== 'plan' ? { other: shownDollars(slotMarketRows(cfSlot.slot, cfSlot.view, view, leftMarket, startCalendarYear, snapshot.refiguring)), otherName } : {}),
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
       wallCalendarYear,
@@ -1298,7 +1305,7 @@ export default function Shell({
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.stateTax, cfBundle, balancesAsOf, snapshot.answer, recommendation, display.timeAxis])
+  }, [screen, futureDollars, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.stateTax, cfBundle, balancesAsOf, snapshot.answer, recommendation, display.timeAxis])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
@@ -1511,6 +1518,7 @@ export default function Shell({
     offers !== null && committedAnswer !== null && !answerBeforeMove(snapshot) ? (
       <ActionItemsTray
         id={trayId}
+        overFutureDollars={inFuture}
         open={trayOpen}
         onOpenChange={setTrayOpen}
         whatIf={whatIf}
@@ -1638,10 +1646,15 @@ export default function Shell({
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, runsMarket, planMarket, leftMarket, rightMarket, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.stateTax, readOnly, planFans, recommendation])
-  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : ownLinesOf(committedAnswer.draft) }) : null
+  // Savings and Retirement Details read their own raised copy: Comparisons, which stays, reads `runsInput`.
+  const turnedInput = useMemo(
+    () => (runsInput !== null && inFuture ? raisedAnalysis(runsInput, committedAnswer !== null && hasFixedIncome(committedAnswer.draft, [...whatIf.shown, ...rightBundle])) : runsInput),
+    [runsInput, inFuture, committedAnswer, whatIf.shown, rightBundle],
+  )
+  const rdView = turnedInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...turnedInput, chart: rdChart, cutLine: committedAnswer === null ? null : ownLinesOf(committedAnswer.draft) }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): (() => ReactNode) | undefined => {
-    if (runsInput === null) return undefined
+    if (runsInput === null || turnedInput === null) return undefined
     const onFuture = (f: AnalysisFuture): void => {
       // A rule chart no side offers any more left another chart in its place: the pick is that chart's.
       if (rdChart.startsWith('rule:') && rdView !== null && rdView.chart !== rdChart) setRdChart(rdView.chart)
@@ -1663,7 +1676,7 @@ export default function Shell({
       }
       return () => <RetirementDetailsPanel view={rdView} onChart={onRdChart} {...future} />
     }
-    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date', ...agedFirstYear })
+    const view = savingsView({ ...turnedInput, chart: savChart, working: committedAnswer?.kind === 'date', ...agedFirstYear })
     return () => <SavingsPanel view={view} onChart={setSavChart} {...future} />
   })()
 
@@ -1817,10 +1830,14 @@ export default function Shell({
   const [estimateTab, setEstimateTab] = useState<TaxEstimateTab>('estimate')
   // One chosen year across the page's two tabs.
   const [estimateYear, setEstimateYear] = useState<number | null>(null)
+  const taxPlan = ((): RunRows => {
+    const rows = planRows(run, results.steady, snapshot.refiguring)
+    return onTaxEstimate && inFuture ? raisedReady(rows, committedAnswer !== null && hasFixedIncome(committedAnswer.draft)) : rows
+  })()
   const taxEstimate = !onTaxEstimate ? null : committedAnswer !== null && run.kind === 'run' ? (
     estimateTab === 'details' ? (
       <Form1040Panel
-        view={form1040View({ year: estimateYear, plan: planRows(run, results.steady, snapshot.refiguring), stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer), cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) })}
+        view={form1040View({ year: estimateYear, plan: taxPlan, stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer), cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) })}
         onYear={setEstimateYear}
         estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
         onOpenDoor={openLiveDoor}
@@ -1830,7 +1847,7 @@ export default function Shell({
       view={taxEstimateView({
         chart: estimateChart,
         year: estimateYear,
-        plan: planRows(run, results.steady, snapshot.refiguring),
+        plan: taxPlan,
         timeAxis: display.timeAxis,
         stateClause: taxStateClause,
         ruleClause: planRuleScope(committedAnswer),
@@ -2558,6 +2575,15 @@ export default function Shell({
             {lock.sentence}
           </p>
         ) : null}
+        {/* One line for every page that stays, never on each page's own: a new page needs only its row in `DOLLARS_ON`. */}
+        {futureDollars && DOLLARS_ON[screen] === 'stays' ? (
+          <p className="rc-root mx-auto w-full max-w-[90rem] px-4 pt-2 text-label text-stone-600 wide:px-10" data-stays-today="">
+            {copy.displayStaysToday}{' '}
+            <button type="button" onClick={openDisplay} className="cursor-pointer rounded-control underline underline-offset-2 hover:text-stone-900">
+              {copy.displayStaysDoor}
+            </button>
+          </p>
+        ) : null}
         {snap !== null ? (
           <>
             {leave}
@@ -2566,6 +2592,7 @@ export default function Shell({
               view={snap}
               headingRef={headingRef}
               doors={snapshotDoors}
+              onDisplay={openDisplay}
               strategies={strategiesDoor}
               onTry={onTry}
               {...(onKeep !== undefined ? { onKeep } : {})}
@@ -2596,6 +2623,7 @@ export default function Shell({
               }}
               onChart={setChart}
               onDisplay={openDisplay}
+              futureDollars={inFuture}
               strategies={strategiesDoor}
               handle={{ label: copy.trayHandle, open: trayOpen, onOpenChange: setTrayOpen, controls: trayId }}
               {...(tray !== undefined ? { tray } : {})}
@@ -2607,7 +2635,7 @@ export default function Shell({
           <>
             {leave}
             {staleBanner}
-            <TaxEstimate headingRef={headingRef} tab={estimateTab} onTab={setEstimateTab} onDisplay={openDisplay}>
+            <TaxEstimate headingRef={headingRef} tab={estimateTab} onTab={setEstimateTab} onDisplay={openDisplay} futureDollars={inFuture}>
               {taxEstimate}
             </TaxEstimate>
           </>
@@ -2821,6 +2849,7 @@ export default function Shell({
               onFuture={setView}
               onPick={setCfPick}
               onDisplay={openDisplay}
+              futureDollars={inFuture}
             />
           </>
         ) : null}

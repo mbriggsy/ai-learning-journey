@@ -104,6 +104,8 @@ export interface TrayFocus {
 }
 
 export interface ActionItemsTrayProps {
+  /** It stands over a page in future dollars, and its boxes take today's: said at its top. */
+  readonly overFutureDollars?: boolean
   readonly id: string
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -376,6 +378,11 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
   return (
     <HeldWords.Provider value={held}>
       <Tray id={id} open={open} onOpenChange={onOpenChange} title={copy.trayHandle} closeLabel={copy.trayClose} footer={footer}>
+        {props.overFutureDollars === true ? (
+          <p className="col-span-full text-label text-stone-600" data-tray-dollars="">
+            {copy.displayTrayToday}
+          </p>
+        ) : null}
         {recommendation !== undefined ? (
           <div className="col-span-full flex flex-col items-start gap-3 laptop:col-span-2" data-tray-recommendation="">
             <p className="text-body text-stone-900">{recommendation}</p>

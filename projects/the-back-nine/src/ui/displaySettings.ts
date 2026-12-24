@@ -1,5 +1,5 @@
 /**
- * src/ui/displaySettings.ts: the Display drawer's two choices (Act 6 · RC18; plan docs/plans/6-rightcapital-ui-plan.md,
+ * src/ui/displaySettings.ts: the Display drawer's three choices (Act 6 · RC18; plan docs/plans/6-rightcapital-ui-plan.md,
  * "RC18"; ref 2.20, `rc-analysis/FRAME_display-settings-drawer.png`). Pure: no React.
  *
  * - **The time axis**: every chart drawn over the plan's years reads either the first person's age (the default, as
@@ -8,8 +8,8 @@
  *   scales draw ~$1.1mm and ~$675k the same height, `docs/landmines.md`, UI and product); off, each bar takes its own
  *   scale, and the page says the heights no longer compare.
  *
- * The dollars are today's dollars, the engine's own unit (it runs in real dollars): the drawer states it and offers no
- * future-dollars switch until `src/engine/priceIndex.ts` backs one (critique 12; plan section 6's "A future-dollars view").
+ * - **Future dollars** (off by default, so the app opens in today's dollars, the engine's own unit): the pages made of years
+ *   show each year in that year's own dollars. `futureDollars.ts` has the rule and the list of which page turns.
  *
  * The choices last for the session only (IntakeApp holds them, so the shell's unmounts keep them): no saved shape in
  * this act (plan 7.2).
@@ -20,9 +20,10 @@ export type TimeAxis = 'ages' | 'years'
 export interface DisplaySettings {
   readonly timeAxis: TimeAxis
   readonly sameScale: boolean
+  readonly futureDollars: boolean
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { timeAxis: 'ages', sameScale: true }
+export const DEFAULT_DISPLAY: DisplaySettings = { timeAxis: 'ages', sameScale: true, futureDollars: false }
 
 /**
  * One time axis's clock: the plan's first calendar year and the first person's age in it. Every chart over the plan's

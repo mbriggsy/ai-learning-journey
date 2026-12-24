@@ -57,6 +57,8 @@ import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
 import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, movedBySet, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
+import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
+import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
 
@@ -398,7 +400,9 @@ export function mapsView(input: MapsInput): MapsView {
   // Flooring each part to the dollar moves the printed sides apart by at most a dollar a part; past that the printed
   // figures don't add up (a negative part prints unsigned, so a year that balances on the signed fields can still miss
   // by twice it), and the difference is drawn and said, never called rounding.
-  const gap = (Math.abs(gapExact) >= MAP_GAP_MIN || gapDollars > ins.length + outs.length) && gapDollars > 0
+  // The snap grows with the year's price level where the page shows its own dollars.
+  const snap = MAP_GAP_MIN * levelAt(meta, r.t)
+  const gap = (Math.abs(gapExact) >= snap || gapDollars > ins.length + outs.length + snap - MAP_GAP_MIN) && gapDollars > 0
   const gapSide: 'in' | 'out' | null = !gap ? null : gapPrinted > 0 ? 'out' : 'in'
   const gapNode: Omit<MapNode, 'spoken'> | null =
     gapSide === null ? null : { id: GAP_ID, name: copy.mapsGap, dollars: gapDollars, text: textOf(gapDollars, true), column: gapSide === 'in' ? 0 : 2, group: 'gap', value: null }
@@ -448,6 +452,7 @@ export function mapsView(input: MapsInput): MapsView {
   const shows = (id: string) => outs.some((p) => p.spec.id === id)
   const notes = [
     slots.mapsApproxNote(meta.startCalendarYear),
+    ...futureLines(meta, r.t, { balances: false, income: true }),
     // The pay check's notes ride either of its two taxes (a year can owe payroll tax and no income tax on pay).
     ...(shows('tax-on-pay') || shows('payroll') ? [...payCheckNotes(meta, 'map'), ...(shows('income-tax') ? [copy.mapsIncomeTaxNote] : [])] : []),
     ...(shows('into-savings') ? [copy.mapsEmployerNote] : []),

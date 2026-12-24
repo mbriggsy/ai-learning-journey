@@ -26,13 +26,14 @@ import { ledgerLaterYears, ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRow
 import type { BandFanYear, LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
 import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { formatDeltaDollar } from '../../money'
+import { inEachYearsDollars, inTodaysDollars, levelAt, raisedByYear, raisedReady, raisedRun } from '../../futureDollars'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { marketFor } from '@intake/ownRates'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
-import type { SideRule } from './ruleChartView'
+import type { EnteredLater, RuleRows, SideRule } from './ruleChartView'
 import type { MarketView } from '../../workbench/markets'
 import type { EnteredWhy } from '../../workbench/whatIfRun'
 
@@ -141,6 +142,71 @@ export interface AnalysisInput {
    *  savings charts say their figures count pre-tax money before the heirs' tax. Optional: false where absent. */
   readonly recommendedHeirs?: boolean
 }
+
+// ── Future dollars (`futureDollars.ts`) ──────────────────────────────────────────────────────────────────────────────
+
+/** A side's rule rows with each year in its own dollars: both futures' rows and the three lists by calendar year, on a marked
+ *  copy of the lane's facts, with the rows in today's dollars beside them (`today`). `enteredSavingsLeft` is a figure for the
+ *  words, which are in today's dollars, so it stays. */
+function raisedRule(rows: RuleRows, fixedIncome: boolean): RuleRows {
+  if (rows.kind !== 'ready' || rows.today !== undefined) return rows
+  const { meta } = rows
+  const run = (of: readonly LedgerYearRow[]) => raisedRun({ rows: of, after: null, meta }, fixedIncome)
+  const steady = run(rows.steady)
+  const list = (l: EnteredLater | undefined): EnteredLater | undefined => (l === undefined ? undefined : raisedByYear(l, meta))
+  const both = (l: { readonly steady: EnteredLater | undefined; readonly rough: EnteredLater | undefined }) => ({ steady: list(l.steady), rough: list(l.rough) })
+  return {
+    ...rows,
+    steady: steady.rows,
+    rough: rows.rough === null ? null : run(rows.rough).rows,
+    meta: steady.meta,
+    ...(rows.enteredLivingFromRuleRunOut !== undefined ? { enteredLivingFromRuleRunOut: both(rows.enteredLivingFromRuleRunOut) } : {}),
+    ...(rows.ruleLivingFromRunOut !== undefined ? { ruleLivingFromRunOut: both(rows.ruleLivingFromRunOut) } : {}),
+    ...(rows.enteredLivingPaid !== undefined ? { enteredLivingPaid: both(rows.enteredLivingPaid) } : {}),
+    today: rows,
+  }
+}
+
+const eachSide = (input: AnalysisInput, f: (s: RunSide) => RunSide): AnalysisInput => ({
+  ...input,
+  compared: f(input.compared),
+  alternative: input.alternative === null ? null : f(input.alternative),
+})
+
+/** Both sides with each year in its own dollars, for Savings and Retirement Details alone: Comparisons takes the input as it
+ *  was. `fixedIncome`: `hasFixedIncome` of the plan. */
+export const raisedAnalysis = (input: AnalysisInput, fixedIncome: boolean): AnalysisInput =>
+  eachSide(input, (s) => ({
+    ...s,
+    rows: raisedReady(s.rows, fixedIncome),
+    ...(s.rule !== undefined ? { rule: { ...s.rule, rows: raisedRule(s.rule.rows, fixedIncome) } } : {}),
+  }))
+
+/** The input {@link raisedAnalysis} was handed: every sentence, share, total and picked year is read off it. */
+export const todaysAnalysis = <T extends AnalysisInput>(input: T): T => ({
+  ...input,
+  ...eachSide(input, (s) => ({
+    ...s,
+    rows: s.rows.kind === 'ready' ? inTodaysDollars(s.rows) : s.rows,
+    ...(s.rule !== undefined ? { rule: { ...s.rule, rows: (s.rule.rows.kind === 'ready' ? s.rule.rows.today : undefined) ?? s.rule.rows } } : {}),
+  })),
+})
+
+/** Whether a side came through {@link raisedAnalysis}. */
+export const isRaisedAnalysis = (input: Pick<AnalysisInput, 'compared' | 'alternative'>): boolean =>
+  [input.compared, input.alternative].some((s) => s !== null && s.rows.kind === 'ready' && inEachYearsDollars(s.rows.meta))
+
+/** One side's ready facts, as handed over. */
+export function sideMeta(input: Pick<AnalysisInput, 'compared' | 'alternative'>, id: string | undefined): TableMeta | undefined {
+  const side = input.alternative !== null && input.alternative.id === id ? input.alternative : input.compared
+  return side.rows.kind === 'ready' ? side.rows.meta : undefined
+}
+
+/** Whether any sentence quotes a dollar figure ("$0" is one in any year's dollars). */
+export const holdsDollars = (words: readonly string[]): boolean => words.some((w) => /\$[1-9]/.test(w))
+
+/** Today's series, each with the points drawn in future dollars: which series there are never differs with the dollars. */
+export const seriesFrom = <S extends { readonly id: string }>(today: readonly S[], raised: readonly S[]): readonly S[] => today.map((s) => raised.find((r) => r.id === s.id) ?? s)
 
 /** KTD16's line for a comparison that came out even on a style-only pair, else null (the comparison's own sentence
  *  stands: a real difference is never hidden). Its sides are named the way the sentence it replaces names them. `why`:
@@ -390,14 +456,16 @@ export const shownLaterYears = (rows: readonly LedgerYearRow[], after: LedgerAft
 
 /** What the years past a run-out hold and leave out, said under whatever draws them: Cash Flows' later rows and Retirement
  *  Details' income chart. */
-export function laterYearsNotes(meta: TableMeta, rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null): string[] {
+export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly LedgerYearRow[], shownAfter: LedgerAfterRunOut | null): string[] {
+  // Which sentence holds is read in today's dollars: raised with prices, Social Security steps up every year, claim or none.
+  const { rows, after, meta } = inTodaysDollars({ rows: shownRows, after: shownAfter, meta: shownMeta })
   const later = shownLaterYears(rows, after)
   const last = rows.at(-1)
   const first = after !== null && 'years' in after ? after.years[0] : undefined
   if (last === undefined || first === undefined) return []
   // The HSA's leftover, in no year shown: said beside the later years, and beside a run-out year shown as paid with none after it.
   const hsaLeft = first.kind === 'run-out' || (first.kind === 'working' && later.length > 0) ? (first.hsaLeft ?? 0) : 0
-  const hsa = formatDeltaDollar(hsaLeft) !== '0' ? [slots.afterRunOutHsaNote(formatDeltaDollar(hsaLeft))] : []
+  const hsa = formatDeltaDollar(hsaLeft) !== '0' ? [slots.afterRunOutHsaNote(formatDeltaDollar(hsaLeft * levelAt(shownMeta, first.t)))] : []
   if (later.length === 0) return hsa
   const unpaid = [first, ...later].some((y) => y.kind !== 'working' && (y.unpaidBills >= 1 || y.loanOwed - y.loanPaid >= 1))
   // An item no row before the run-out took in: it is dated in that year or later, and no later year holds it.

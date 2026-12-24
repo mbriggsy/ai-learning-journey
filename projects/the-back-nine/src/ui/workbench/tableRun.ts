@@ -38,11 +38,11 @@ import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
 import { dropAtStopHasStocks, planFacts } from '@intake/stress'
-import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type MarketAssumptions, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type LedgerAfterRunOut, type LedgerYearRow, type MarketAssumptions, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
-import { copy, slots, type EnteredStopWords, type StopTimes } from '../copy'
+import { copy, slots, type CopyKey, type EnteredStopWords, type StopTimes } from '../copy'
 import { styleName } from '../spendingStyleName'
 
 export type TableView = 'steady' | 'rough'
@@ -253,6 +253,9 @@ export interface TableMeta {
   /** Someone under 65 has a plan that isn't plain marketplace cover ({@link hasOtherCover}), so the year's premium before
    *  Medicare is not all marketplace cover ({@link coverBeforeMedicareName}). PRESENT only then. */
   readonly otherCover?: true
+  /** The run this one was raised from, in today's dollars. PRESENT only where the rows beside this meta stand in each year's own
+   *  dollars (`src/ui/futureDollars.ts`, which alone writes it), so a page tells the two apart by the run it was handed. */
+  readonly eachYear?: { readonly rows: readonly LedgerYearRow[]; readonly after: LedgerAfterRunOut | null; readonly meta: TableMeta; readonly fixedIncome: boolean }
 }
 
 /** What a year's premium before Medicare (`premiums.acaNet`) is called on every page that shows the rows. */
@@ -324,8 +327,9 @@ interface OneTimeWords {
   readonly col: string
   readonly kept: string
   readonly taxable: string
-  readonly note: string
-  readonly pairedNote: string
+  /** A key, since the sentence differs in future dollars (`futureDollarsWords.ts`). */
+  readonly note: CopyKey
+  readonly pairedNote: CopyKey
   readonly mapsKept: string
 }
 
@@ -339,8 +343,8 @@ export const ONE_TIME_WORDS: Readonly<
     col: copy.cashFlowsColOneTime,
     kept: copy.cashFlowsColOneTimeKept,
     taxable: copy.cashFlowsColOneTimeTaxable,
-    note: copy.cashFlowsOneTimeNote,
-    pairedNote: copy.cashFlowsOneTimeNotePaired,
+    note: 'cashFlowsOneTimeNote',
+    pairedNote: 'cashFlowsOneTimeNotePaired',
     mapsKept: copy.mapsOneTimeKept,
     settingsName: copy.assumptionOneTimeName,
   },
@@ -348,8 +352,8 @@ export const ONE_TIME_WORDS: Readonly<
     col: copy.cashFlowsColOneTimeSale,
     kept: copy.cashFlowsColOneTimeKeptSale,
     taxable: copy.cashFlowsColOneTimeTaxableSale,
-    note: copy.cashFlowsOneTimeNoteSale,
-    pairedNote: copy.cashFlowsOneTimeNotePairedSale,
+    note: 'cashFlowsOneTimeNoteSale',
+    pairedNote: 'cashFlowsOneTimeNotePairedSale',
     mapsKept: copy.mapsOneTimeKeptSale,
     settingsName: copy.assumptionOneTimeNameSale,
   },
@@ -357,8 +361,8 @@ export const ONE_TIME_WORDS: Readonly<
     col: copy.cashFlowsColOneTimeBoth,
     kept: copy.cashFlowsColOneTimeKeptBoth,
     taxable: copy.cashFlowsColOneTimeTaxableBoth,
-    note: copy.cashFlowsOneTimeNoteBoth,
-    pairedNote: copy.cashFlowsOneTimeNotePairedBoth,
+    note: 'cashFlowsOneTimeNoteBoth',
+    pairedNote: 'cashFlowsOneTimeNotePairedBoth',
     mapsKept: copy.mapsOneTimeKeptBoth,
     settingsName: copy.assumptionOneTimeNameBoth,
   },
@@ -366,16 +370,16 @@ export const ONE_TIME_WORDS: Readonly<
     col: copy.cashFlowsColOneTimeLife,
     kept: copy.cashFlowsColOneTimeKeptLife,
     taxable: copy.cashFlowsColOneTimeTaxableLife,
-    note: copy.cashFlowsOneTimeNoteLife,
-    pairedNote: copy.cashFlowsOneTimeNotePairedLife,
+    note: 'cashFlowsOneTimeNoteLife',
+    pairedNote: 'cashFlowsOneTimeNotePairedLife',
     mapsKept: copy.mapsOneTimeKeptLife,
   },
   lifeBeside: {
     col: copy.cashFlowsColOneTimeLifeBeside,
     kept: copy.cashFlowsColOneTimeKeptLifeBeside,
     taxable: copy.cashFlowsColOneTimeTaxableLifeBeside,
-    note: copy.cashFlowsOneTimeNoteLifeBeside,
-    pairedNote: copy.cashFlowsOneTimeNotePairedLifeBeside,
+    note: 'cashFlowsOneTimeNoteLifeBeside',
+    pairedNote: 'cashFlowsOneTimeNotePairedLifeBeside',
     mapsKept: copy.mapsOneTimeKeptLifeBeside,
   },
 }

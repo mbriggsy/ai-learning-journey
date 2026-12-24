@@ -30,6 +30,9 @@ export const CONFIDENCE_RUN_OUT_HEIGHT = 110
 /** The same two at his window while someone works: the headline above and the note under the fan take the rest of the
  *  frame (measured on the working seeds, `dateguardrails` the tallest). */
 export const CONFIDENCE_WORKING_COMPACT = { fan: 214, runOut: 86 } as const
+/** The fan at his window while it is in future dollars, by route: the lines under it take the difference. While someone works
+ *  there is none to give (at 150 the labels stood on each other), so the page scrolls a little instead. */
+export const CONFIDENCE_FUTURE_COMPACT_FAN = { headline: 208, date: CONFIDENCE_WORKING_COMPACT.fan } as const
 
 const TITLE = [{ id: 'fan', label: copy.confidenceChartTitle }] as const
 
@@ -55,7 +58,8 @@ function Notes({ view, onReconfirm }: { readonly view: ConfidenceView; readonly 
 export function ConfidencePanel({ view, onReconfirm }: { readonly view: ConfidenceView; readonly onReconfirm?: (() => void) | undefined }) {
   const compact = useCompact()
   const tight = compact && view.kind === 'chart' && view.route === 'date'
-  const fanHeight = tight ? CONFIDENCE_WORKING_COMPACT.fan : CONFIDENCE_FAN_HEIGHT
+  const turned = compact && view.kind === 'chart' && view.dollarLines !== undefined
+  const fanHeight = turned ? CONFIDENCE_FUTURE_COMPACT_FAN[view.route] : tight ? CONFIDENCE_WORKING_COMPACT.fan : CONFIDENCE_FAN_HEIGHT
   const runOutHeight = tight ? CONFIDENCE_WORKING_COMPACT.runOut : CONFIDENCE_RUN_OUT_HEIGHT
   const [box, setBox] = useState<PlotBox | null>(null)
   const onPlotBox = useCallback((next: PlotBox) => setBox((prev) => (prev !== null && prev.left === next.left && prev.right === next.right ? prev : next)), [])
@@ -77,6 +81,11 @@ export function ConfidencePanel({ view, onReconfirm }: { readonly view: Confiden
                   </Suspense>
                 </ChartBoundary>
               </div>
+              {view.dollarLines !== undefined ? (
+                <p className="text-label text-stone-600" data-fan-dollars="">
+                  {view.dollarLines.join(' ')}
+                </p>
+              ) : null}
               {view.runOut !== undefined ? (
                 <div className="flex min-w-0 flex-col gap-1" data-runout-card="">
                   <p className="text-label font-semibold text-stone-900" data-runout-title="">

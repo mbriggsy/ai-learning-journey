@@ -38,8 +38,11 @@ import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
 import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } from '@shared/model'
 import { copy, slots } from '../../copy'
+import { inEachYearsDollars, levelAt } from '../../futureDollars'
+import { buysToday, futureLines, wordsOn } from '../../futureDollarsWords'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
+import { priceFrameYear } from '@engine/priceIndex'
 import { priceFrameOfMeta, answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, movedBySet, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
@@ -619,13 +622,14 @@ function investedFields(meta: TableMeta): FieldSpec[] {
 }
 
 /** The Invested assets table's own notes, each only where the rows hold what it explains. */
-function investedNotes(rows: readonly LedgerYearRow[]): string[] {
+function investedNotes(meta: TableMeta, rows: readonly LedgerYearRow[]): string[] {
   const moved = (r: LedgerYearRow): boolean => r.conversion > 0 || r.rmdToTaxable > 0 || (r.inherited ?? []).some((e) => e.movedToTaxable > 0)
   const lost = (r: LedgerYearRow): boolean => tableFigure(ledgerRowMarketGrowth(r), { sign: 'signed', entered: false, t: r.t })?.sign === '−'
   return [
     copy.cashFlowsInvestedAccountsNote,
     copy.cashFlowsInvestedOrderNote,
-    copy.marketGrowthNote,
+    wordsOn(meta, 'marketGrowthNote'),
+    ...(inEachYearsDollars(meta) ? [copy.cashFlowsStartingRaised] : []),
     ...(rows.some(lost) ? [copy.cashFlowsGrowthLossNote] : []),
     ...(rows.some(moved) ? [copy.cashFlowsWithdrawalsMovedNote] : []),
   ]
@@ -791,12 +795,13 @@ export function headerRows(columns: readonly CfNode[]): string[][] {
   return out
 }
 
-export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: readonly string[] = []): string {
+/** `first`: the file's first line, where its figures are in each year's own dollars. Absent, the table's header opens it. */
+export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: readonly string[] = [], first: readonly string[] = []): string {
   const leaves = leavesOf(columns)
   // A header's no-break spaces hold its words together on the page (`cashFlowsColPayIncomeTax`); a file carries plain ones.
   const heads = headerRows(columns).map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' ').replace(/\u2060/g, '')))
   // The page's own lines close the file (`csvClosing`): one empty row, then each line in the first cell of its own row.
-  const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing.length > 0 ? [[], ...closing.map((l) => [l])] : [])]
+  const lines = [...first.map((l) => [l]), ...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing.length > 0 ? [[], ...closing.map((l) => [l])] : [])]
   return lines.map((cells) => cells.map(csvField).join(',')).join('\r\n')
 }
 
@@ -859,7 +864,9 @@ export function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if'
 /** The years one of them works on after the first stop (the separate-stops build's U5): what comes in after taxes and what
  *  savings pay, off the table's own rows, so it is the run's answer for the years it names. Nothing where they stop together,
  *  or where the money ran out before those years began. */
-function betweenStopsLine(meta: TableMeta, rows: readonly LedgerYearRow[]): string {
+function betweenStopsLine(meta: TableMeta, shown: readonly LedgerYearRow[]): string {
+  // A range over years is read in today's dollars: raised, a level income would print as a wide one.
+  const rows = meta.eachYear?.rows ?? shown
   const from = meta.stopYear
   const until = meta.lastStop?.year
   if (from === undefined || until === undefined) return ''
@@ -875,6 +882,7 @@ function betweenStopsLine(meta: TableMeta, rows: readonly LedgerYearRow[]): stri
     ends(between.map(({ w }) => w.pay + w.socialSecurity + w.otherIncome - w.payrollTax - w.taxOnOutsideIncome)),
     ends(between.map((b) => b.savings)),
     between.some((b) => b.premiums),
+    inEachYearsDollars(meta),
   )
 }
 
@@ -945,13 +953,13 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(pretaxMoved ? [copy.cashFlowsPretaxDrawnNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
-    ...([...behind].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
+    ...([...behind].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [wordsOn(meta, oneTimeWords(meta).note)] : []),
     ...(shown.has('total-in') && (meta.oneTime ?? []).some((i) => i.kind === 'lifeInsurance' && i.neverDue === true) ? [copy.cashFlowsLifeNotHere] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
     ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
     ...(shown.has('ira-gift') || shown.has('ira-gift-spent') || shown.has('rmd-given') ? [copy.cashFlowsIraGiftNote] : []),
-    ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
+    ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${wordsOn(meta, 'cashFlowsLoanNote')} ${copy.cashFlowsLoanPaidOffEarlyNote}` : wordsOn(meta, 'cashFlowsLoanNote')] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
 }
@@ -1035,7 +1043,7 @@ function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: Page
   return [
     page.what ?? marketCaption(input.future, runs, { steady: () => copy.workbenchSteadyWhatFile, rough: () => roughCaption(runs, input.roughYears, 'page') }),
     ...page.about,
-    copy.displayTodaysDollarsLine,
+    ...(runs.some((r) => inEachYearsDollars(r.meta)) ? [] : [copy.displayTodaysDollarsLine]),
     ...page.tableNotes,
     ...page.yearNotes,
     ...page.sourceKey.map((e) => `${e.label}: ${e.accounts}`),
@@ -1123,13 +1131,22 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ruleScope: input.ruleClause ?? null,
     netWorth: null,
   }
+  // The dollars the page shows: each year's own where the shell raised the run it hands over (`futureDollars.ts`).
+  const shownRun = paired || pick === 'plan' ? input.plan : input.other
+  const each = shownRun?.kind === 'ready' && inEachYearsDollars(shownRun.meta)
+  const fileFirst = shownRun?.kind === 'ready' && each ? [slots.futureFile(priceFrameYear(priceFrameOfMeta(shownRun.meta)))] : []
+  /** What a table in future dollars says under it, once ({@link futureLines}): the last year with money, where it shows balances. */
+  const dollarsNotes = (meta: TableMeta, rows: readonly LedgerYearRow[], lastT: number, ending: boolean, balances: boolean, income: boolean): string[] => {
+    const last = rows.findLast((r) => !r.ranOut)
+    return futureLines(meta, lastT, { balances, income, large: ending && last !== undefined ? buysToday(meta, last.t, ledgerRowEndTotal(last)) : null })
+  }
   // The file's name: the table shown, then its run (a one-run CSV has no run column): the plan select's own label, or, in
   // the paired form, the what-if it sets beside your plan.
   const runSlug = paired
     ? `your-plan-and-${fileSlug(input.otherName ?? copy.workbenchRailWhatIfLabel, 'what-if')}`
     : fileSlug(plan.items.find((i) => i.value === pick)?.label ?? '', pick === 'plan' ? 'plan' : 'what-if')
   const nameFor = (validDrill: boolean): string =>
-    `cash-flows-${paired ? 'paired' : tab === 'accounts' ? accounts : validDrill && drill !== null ? drill : tab}-${runSlug}-${future}.csv`
+    `cash-flows-${paired ? 'paired' : tab === 'accounts' ? accounts : validDrill && drill !== null ? drill : tab}-${runSlug}-${future}${each ? '-future-dollars' : ''}.csv`
   const crumbs = (valid: boolean): CashFlowsView['breadcrumb'] =>
     // The paired form is one table on either tab (it has no Accounts tables and no drills): its title names it.
     paired
@@ -1233,7 +1250,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
-      ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
+      ...(kept.has('other-inflows') ? [wordsOn(planMeta, oneTimeWords(planMeta).pairedNote)] : []),
       // No Shortage column here, so the words under the table say why Spending drops.
       ...(kept.has('spending') ? pairedSpendingNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }]) : []),
       copy.cashFlowsPairedNote,
@@ -1245,6 +1262,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       { name: whatIfName, meta: other.meta },
     ]
     const lines = aboutLines(planMeta, future, input, stops, false, runs, false)
+    const pairDollars = dollarsNotes(planMeta, input.plan.rows, Math.max(-1, ...table.rows.map((r) => r.t)), false, kept.has('end-total'), kept.has('other-income'))
     const fileLines = aboutLines(planMeta, future, input, fileStops, false, runs, false)
     // Tax and premiums stay as billed in a run-out year, so a side that could not pay them all says so, as the Summary does.
     const unpaidNote = (t: number, year: number): string[] =>
@@ -1276,10 +1294,10 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       caption: lines[0] ?? null,
       stopgaps: stopgapLines(input),
       yearNotes,
-      tableNotes: [],
+      tableNotes: pairDollars,
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs, { about: fileLines.slice(1), tableNotes: [], yearNotes, sourceKey: [], footnotes })),
+      csv: busy ? null : cashFlowsCsv(columns, rows, csvClosing(input, runs, { about: fileLines.slice(1), tableNotes: pairDollars, yearNotes, sourceKey: [], footnotes }), fileFirst),
       csvName: nameFor(false),
     }
   }
@@ -1347,7 +1365,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       if (ranOut) cells[SHORT_YEAR.id] = { text: k >= rows.length ? copy.netWorthNoSavings : rows[k]!.ranOut ? copy.cashFlowsShortYear : '', value: null }
       for (const c of tabView.columns) {
         const v = c.at(y)
-        const core = v === null ? '' : `${c.entered ? '' : APPROX}${grouped.format(Math.abs(v))}`
+        const core = v === null ? '' : `${c.entered && levelAt(meta, y.t) === 1 ? '' : APPROX}${grouped.format(Math.abs(v))}`
         cells[c.id] = { text: v !== null && v !== 0 && (c.side === 'owe' || v < 0) ? `(${core})` : core, value: v === null ? null : c.side === 'owe' ? -v + 0 : v }
       }
       // A phone shows that word and none of the figures beside it, so its cell carries net worth under it (`withShortage`'s rule).
@@ -1375,14 +1393,17 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       tableNotes: tabView.tableNotes,
       footnotes,
       sourceKey: [],
-      csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: [...(tabView.chart.lead !== null ? [tabView.chart.lead] : []), ...lines.slice(1)], tableNotes: tabView.tableNotes, yearNotes, sourceKey: [], footnotes })),
+      csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: [...(tabView.chart.lead !== null ? [tabView.chart.lead] : []), ...lines.slice(1)], tableNotes: tabView.tableNotes, yearNotes, sourceKey: [], footnotes }), fileFirst),
       csvName: nameFor(false),
     }
   }
 
   const composed = composeYearTable({ rows, meta, view: future, ...endYear })
 
-  const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1, priceFrameOfMeta(meta))
+  // The balances come off the loans, not the rows, so each takes its own year's level here: the schedule's own dollars again.
+  const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1, priceFrameOfMeta(meta)).map((b) =>
+    inEachYearsDollars(meta) ? { ...b, endByT: b.endByT.map((v, t) => (v === null ? null : v * levelAt(meta, t))) } : b,
+  )
   const later = tab === 'summary' ? shownLaterYears(rows, after) : []
   let columns: CfNode[]
   let fields: FieldSpec[]
@@ -1442,7 +1463,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const raisesALoan = runLoans.some((l) => l.startsThen !== true && input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
-  const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : tab === 'invested' && future === 'flat' ? [copy.cashFlowsFlatGrowth] : []
+  // Loan balances fall, and its own note says which dollars they are.
+  const dollars = showsLoans ? [] : dollarsNotes(meta, rows, laterShown.at(-1)?.t ?? rows.at(-1)?.t ?? 0, tab === 'invested' || showsTotal, tab === 'invested' || showsTotal, tab === 'summary')
+  const tableNotes = [...dollars, ...(leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : tab === 'invested' && future === 'flat' ? [wordsOn(meta, 'cashFlowsFlatGrowth')] : [])]
   const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
   // Neither Invested assets, Loan balances nor the printed totals have an account's own column, so none prints a key to them.
   const sourceKey = tab === 'invested' || showsLoans || input.totalsOnly === true ? [] : composed.sourceKey
@@ -1451,14 +1474,14 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, copy.cashFlowsLoanBalancesNote, ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, wordsOn(meta, 'cashFlowsLoanBalancesNote'), ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, { moved: rows.some(movedBySet), any: rows.some((r) => r.setWithdrawals !== undefined) }, behindTotals)),
     ...(behindTotals !== undefined && rows.some((r) => (r.oneTimeIn ?? 0) >= 1) ? [copy.paperOneTimeTotals] : []),
     // Where a retired year keeps nothing, the one place that can change it.
     ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),
     // The home sale's taxed gain is the gain before past losses: said where they came off one.
     ...(leavesOf(columns).some((l) => l.id === 'home-sale-taxed') && rows.some((r) => (r.homeSaleTaxedGain ?? 0) >= 1 && (r.taxParts?.capitalLoss?.gains ?? 0) >= 1) ? [meta.pastLossesLowerNc ? copy.cashFlowsHomeSalePastLossesNC : copy.cashFlowsHomeSalePastLosses] : []),
-    ...(tab === 'invested' ? investedNotes(rows) : []),
+    ...(tab === 'invested' ? investedNotes(meta, rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
     // The drill's care column is blank from the run-out on, and care that starts there draws no column at all.
     ...(paid !== undefined && fields.some((f) => f.id === 'spending') && [...rows.filter((r) => r.ranOut), ...laterShown.flatMap((y) => (y.kind === 'retired' ? [y] : []))].some((y) => (y.careCost ?? 0) > 0) ? [copy.cashFlowsCareAfterRunOutNote] : []),
@@ -1481,7 +1504,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes,
     footnotes,
     sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { ...(showsLoans ? { what: copy.cashFlowsLoanBalancesWhat } : {}), about: lines.slice(1), tableNotes, yearNotes, sourceKey, footnotes })),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { ...(showsLoans ? { what: copy.cashFlowsLoanBalancesWhat } : {}), about: lines.slice(1), tableNotes, yearNotes, sourceKey, footnotes }), fileFirst),
     csvName: nameFor(validDrill),
   }
 }

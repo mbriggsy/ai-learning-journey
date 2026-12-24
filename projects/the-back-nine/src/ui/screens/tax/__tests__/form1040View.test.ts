@@ -4,6 +4,7 @@ import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy } from '../../../copy'
+import { raisedReady } from '../../../futureDollars'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import { form1040View, type FormLine } from '../form1040View'
@@ -57,11 +58,13 @@ describe('form1040View', () => {
     expect(label(later)).toBe(copy.form1040Wages)
   })
 
-  it('every year of eight plans, three with past losses: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
+  it('every year of eight plans, three with past losses, in today’s and in future dollars: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
     const plans = [rowsOf(DEV_SEEDS.healthnc), rowsOf(DEV_SEEDS.homesale), rowsOf(DEV_SEEDS.inherited), rowsOf(DEV_SEEDS.failing), rowsOf(DEV_SEEDS.tablewidest, 4),
       rowsOf(withLoss(DEV_SEEDS.healthnc, 40_000)), rowsOf(withLoss(DEV_SEEDS.homesale, 200_000)), rowsOf(withLoss(DEV_SEEDS.tablewidest, 30_000), 4)]
     expect(plans.slice(5).every((plan) => plan.rows.some((r) => (r.taxParts!.capitalLoss?.other ?? 0) >= 1)), '[non-vacuity] each uses some against other income').toBe(true)
-    for (const plan of plans)
+    const future = plans.map((plan) => raisedReady(plan, false))
+    expect(future.every((plan, i) => plan.rows.length < 2 || plan.rows.at(-1)!.taxParts!.deduction > plans[i]!.rows.at(-1)!.taxParts!.deduction), '[non-vacuity] raised').toBe(true)
+    for (const plan of [...plans, ...future])
       for (const r of plan.rows) {
         const year = plan.meta.startCalendarYear + r.t
         const { all, n } = linesOf(plan, year)
@@ -94,6 +97,27 @@ describe('form1040View', () => {
     expect(n('12e')).toBe(35_500)
     expect(n('13a')).toBe(12_000)
     expect(linesOf(plan, 2029).n('13a'), 'the bonus ends after 2028').toBe(0)
+  })
+
+  it('in future dollars: the figures the law and the IRS print in dollars come back to the dollar, and the head names the year', () => {
+    const off = rowsOf(DEV_SEEDS.retired)
+    const on = raisedReady(off, false)
+    // The senior deduction is $6,000 a person in each year it lasts, never raised with prices (IRC §151(d)(5)(C)).
+    expect([2026, 2027, 2028, 2029].map((year) => linesOf(on, year).of('13a').amount)).toEqual(['$12,000', '$12,000', '$12,000', '$0'])
+    expect(linesOf(off, 2028).of('13a').amount, '[non-vacuity] today’s dollars show less').not.toBe('$12,000')
+    // Rev. Proc. 2026-35: $33,200 for a joint return, and $1,700 more for each spouse at 65.
+    expect(linesOf(on, 2027).of('12e').amount).toBe('$36,600')
+    const [later, first] = [formOf(on, 2045), formOf(on)]
+    expect(later.about).toBe('B9’s estimate on the lines of the 2026 form, in 2045 dollars. It uses the tax law as it stands today. Nobody can know future law. It isn’t a return to file.')
+    expect([first.about.includes('in 2026 dollars.'), formOf(off, 2045).about]).toEqual([true, copy.form1040NotAReturn])
+    // Its income in today's dollars sits under line 9: the Estimate tab's own sentence, and none in a year at today's prices.
+    const e = taxEstimateView({ chart: 'rate', year: 2045, plan: on, timeAxis: 'ages', stateClause: null, ownHsaDeposits: false })
+    expect(e.kind === 'chart' && e.incomeToday).toMatch(/ in 2045 is about \$/)
+    expect(linesOf(on, 2045).of('9').why).toBe(e.kind === 'chart' ? e.incomeToday : '')
+    expect([linesOf(on).of('9').why, linesOf(off, 2045).of('9').why]).toEqual([undefined, undefined])
+    const rate = 'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.'
+    expect(later.notes).toEqual([rate, ...formOf(off, 2045).notes])
+    expect(first.notes).toEqual(formOf(off).notes)
   })
 
   it('a line B9 can’t fill is blank with its reason, never $0', () => {

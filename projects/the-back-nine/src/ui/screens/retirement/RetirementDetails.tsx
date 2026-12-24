@@ -124,7 +124,10 @@ export function RetirementDetailsPanel({
   let metrics: readonly string[] = []
   let notes: readonly string[] = []
   // A pair that differs in its style and another lever: its style line, before the metrics (measured ruling 3's C part).
-  const lead = view.kind === 'years' || view.kind === 'donuts' || view.kind === 'grouped' ? view.lead : undefined
+  // Over it, what dollars the words are in where the chart is in future dollars.
+  const dollars = view.kind === 'years' || view.kind === 'floor-ceiling' ? view.dollars : undefined
+  const scope = view.kind === 'years' || view.kind === 'donuts' || view.kind === 'grouped' ? view.lead : undefined
+  const lead = dollars === undefined ? scope : [dollars, ...(scope !== undefined ? [scope] : [])].join(' ')
   let updating = false
   let above: ReactNode = undefined
   if (view.kind === 'years') {
@@ -140,7 +143,7 @@ export function RetirementDetailsPanel({
           ticks={view.ticks}
           valueText={value}
           pointWords={view.percent ? (n, name, v) => slots.analysisPercentPoint(view.axisTitle, n, name, String(Math.round(v * 10) / 10)) : view.pointWords}
-          words={{ ...chartWords(view.title), description: view.metrics[0] ?? view.title }}
+          words={{ ...chartWords(view.title), description: [...(view.dollars !== undefined ? [view.dollars] : []), view.metrics[0] ?? view.title].join(' ') }}
           height={height}
           axisTitle={view.axisTitle}
           axisOffset={view.axisOffset}

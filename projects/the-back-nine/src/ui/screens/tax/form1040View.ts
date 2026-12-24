@@ -7,14 +7,18 @@
  * keeps one figure for two lines, the two share a row and the row says so.
  *
  * It adds up by hand: every figure is rounded to the dollar first, then summed, as the form's own instructions allow, and
- * the page ends on the Estimate tab's own total.
+ * the page ends on the Estimate tab's own total. In future dollars (`futureDollars.ts`) every line comes off the raised row, so
+ * the same sums hold, and the head names the year's dollars.
  */
 import { copy, slots } from '../../copy'
+import { inEachYearsDollars } from '../../futureDollars'
+import { priceFrameYear } from '@engine/priceIndex'
+import { priceFrameOfMeta } from '../../workbench/tableRun'
 import type { RunRows } from '../retirement/cashFlowsView'
 import type { MapsScrubber } from '../retirement/mapsView'
 import { charitableGiving, medicalDeductionFloor } from '@engine/constants'
 import type { TableMeta } from '../../workbench/tableRun'
-import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedDeductionPartsOf, printedSigned, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedDeductionPartsOf, printedSigned, stateClauseIn, yearDollarLines, yearTaxNotes, type SplitRow } from './taxEstimateView'
 
 export interface FormLine {
   /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
@@ -22,7 +26,7 @@ export interface FormLine {
   readonly label: string
   /** The figure, or null for a line B9 leaves blank. */
   readonly amount: string | null
-  /** Why a line is blank, or how it differs from the form's. */
+  /** Why a line is blank, how it differs from the form's, or what the year's income is in today's dollars. */
   readonly why?: string
   /** `part`: shown on the form's inner column, not added again. `total`: a sum. */
   readonly role?: 'part' | 'total'
@@ -41,6 +45,8 @@ export type Form1040View =
       readonly kind: 'form'
       readonly year: number
       readonly filing: string
+      /** What the form is, and whose dollars it is in. */
+      readonly about: string
       readonly scrubber: MapsScrubber
       readonly heading: string
       readonly sections: readonly FormSection[]
@@ -62,8 +68,9 @@ const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x
 /** A share of income as its lines name it: "7.5", "0.5". */
 const percentOf = (share: number): string => String(Math.round(share * 1000) / 10)
 
-/** The form's lines for one row, in its order. `deducts`: what the plan's run could deduct (`TableMeta.deducts`). */
-export function formSections(r: SplitRow, year: number, { statePriced, deducts, pastLossesLowerNc }: Pick<TableMeta, 'statePriced' | 'deducts' | 'pastLossesLowerNc'>): readonly FormSection[] {
+/** The form's lines for one row, in its order. `deducts`: what the plan's run could deduct (`TableMeta.deducts`). `incomeToday`: said
+ *  under line 9 ({@link yearDollarLines}). */
+export function formSections(r: SplitRow, year: number, { statePriced, deducts, pastLossesLowerNc }: Pick<TableMeta, 'statePriced' | 'deducts' | 'pastLossesLowerNc'>, incomeToday: string | null): readonly FormSection[] {
   const p = r.taxParts
   const wages = sum(r.payTaxableByPerson)
   const qualified = dollars(p.qualifiedDividends)
@@ -131,7 +138,7 @@ export function formSections(r: SplitRow, year: number, { statePriced, deducts, 
         line('6b', copy.form1040SecurityTaxed, security),
         signed('7a', copy.form1040Gain, gain, lossWords.length > 0 ? { why: lossWords.join(' ') } : {}),
         line('8', copy.form1040Additional, additional, additionalWhy.length > 0 ? { why: additionalWhy.join(' ') } : {}),
-        signed('9', copy.form1040TotalIncome, total, { role: 'total' }),
+        signed('9', copy.form1040TotalIncome, total, { role: 'total', ...(incomeToday !== null ? { why: incomeToday } : {}) }),
         blank('10', copy.form1040Adjustments, sum(r.payByPerson) > 0 ? copy.form1040AdjustmentsWhy : copy.form1040NotCounted),
         signed('11a', copy.form1040Agi, total, { role: 'total' }),
       ],
@@ -181,16 +188,19 @@ export function form1040View(input: Form1040Input): Form1040View {
   if (chosen === null) return { kind: 'withheld', words: copy.taxYearNoSplit }
   const { rows, row, year, scrubber } = chosen
   const last = plan.rows.at(-1)!
+  const { incomeToday, rest } = yearDollarLines(plan.meta, row)
   return {
     kind: 'form',
     year,
     filing: row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single,
+    about: inEachYearsDollars(plan.meta) ? slots.form1040NotAReturnEach(Math.max(year, priceFrameYear(priceFrameOfMeta(plan.meta)))) : copy.form1040NotAReturn,
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,
-    sections: formSections(row, year, plan.meta),
+    sections: formSections(row, year, plan.meta, incomeToday),
     notes: [
       ...(input.cutLine != null ? [input.cutLine] : []),
       ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),
+      ...rest,
       ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []),
       ...yearTaxNotes({ ...row, earlyPretaxDraw: false }, plan.meta.stateTaxReading, plan.meta.spendingFrom), // line 23 says the early draw's
       copy.form1040PaymentsNote,

@@ -3334,9 +3334,86 @@ export const copy = {
   displayTitle: 'Display settings',
   displayLead: 'How the figures and charts look',
   displayDoorLabel: 'Display settings: today’s dollars',
-  displayTodaysDollars: 'Today’s dollars',
   displayTodaysDollarsLine:
-    'B9 shows its figures in today’s dollars: what the money would buy now, with inflation taken out. B9 can’t show future dollars yet.',
+    'B9 shows its figures in today’s dollars: what the money would buy now, with inflation taken out.',
+  // The third switch (lane-future, 2026-12-24): the pages made of years, each year in its own dollars (`futureDollars.ts`).
+  displayFutureDollars: 'Show future dollars',
+  /** The one place the name is explained. */
+  displayFutureDollarsLine: 'Future dollars are the dollars of the year shown. Pages made of years use them. Figures that add up several years stay in today’s dollars. Other pages do too. No answer changes.',
+  displayFutureDoor: 'Future dollars',
+  displayFutureDoorLabel: 'Display settings: future dollars',
+  /** Over every page that stays, while the switch is on. */
+  displayStaysToday: 'You turned on future dollars. This page doesn’t use them.',
+  displayStaysDoor: 'Change it',
+  /** Over words with a dollar figure in them, where no chart beside them turned. */
+  displayFiguresToday: 'The dollar figures here are in today’s dollars.',
+  /** Under a spending style's yearly check, whose bars are shares: each bar's own sentence also quotes its year's spending. */
+  rdRuleCheckRaised: 'Each bar’s dollar figures are in future dollars.',
+  /** The spending charts' dashed line, which climbs each year while the switch is on. */
+  rdRuleEnteredRaised: 'Spending as entered is your own figure, in future dollars.',
+  rdSpendNoteEach:
+    'Spending is what you entered, in future dollars. It includes any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
+  rdSpendNoteLoansEach:
+    'Spending is what you entered, in future dollars. It includes your loan payments and any medical costs you pay yourself. A loan’s payment stays the same in dollars. Any medical costs you entered rise each year, faster than other prices. Health premiums are marketplace premiums after the discount, Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.',
+  /** {@link copy.taxEstimateBandsNote} in future dollars, where the tops rise. */
+  taxEstimateBandsNoteEach:
+    `Taxable income is what is left after deductions. Long-term gains and qualified dividends sit on top of your other income. After ${TAX_YEAR}, each bracket’s top rises more slowly than prices.`,
+  /** In the Action items tray, over a page that turns: its boxes hold typed figures. */
+  displayTrayToday: 'The boxes here don’t use future dollars. Fill them in as you always do.',
+  /** Beside a chart that turned, over words that hold totals and single figures. */
+  displayWordsToday: 'The chart is in future dollars. The figures in the words are in today’s dollars.',
+  /** Under a chart that adds up years, so it has no one year's prices to stand in. */
+  displayChartToday: 'This chart adds up years, so it stays in today’s dollars.',
+  /** Snapshot, whose range alone turns. */
+  displayFanOnly: 'Only this chart is in future dollars. The rest of this page is in today’s dollars.',
+  /** Confidence, whose other charts hold no dollars. */
+  displayFanHere: 'This chart is in future dollars.',
+  /** Where the plan has no inflation of its own: B9's returns are net of the market's 3% and prices rise more slowly
+   *  (`docs/plans/features/future-dollars.md`), so a raised balance is under what a statement would show. */
+  futureGrowthLow: 'B9 takes 3% a year off growth, so later balances here can look low.',
+  /** The same under a chart of growth alone. */
+  futureGrowthOnlyLow: 'B9 takes 3% a year off growth, so later growth here can look low.',
+  /** The same split on income that doesn't rise with prices (`compileIncomeStreams`). */
+  futureIncomeLow: 'B9 takes more inflation off income that doesn’t rise with prices than it adds back here. So that income looks low in later years.',
+  // --- The sentences that differ while the switch is on, each beside its own key in `EACH_YEARS_WORDS` (`futureDollarsWords.ts`) ---
+  bandYAxisEach: 'Savings, in future dollars',
+  snapshotFanDescriptionEach:
+    'Your savings in future dollars, year by year. The middle line has half your futures above it and half below. The shaded areas around it hold the middle half of your futures, and eight in ten of them.',
+  /** Over Snapshot's chart while the switch is on, right before the door that says "future dollars". */
+  bandYAxisBeforeDoor: 'Savings, in',
+  fanTypedToday: 'Those spending figures are in today’s dollars.',
+  cashFlowsLoanNoteEach: 'Spending already includes loan payments. A loan’s payment stays the same in dollars until it’s paid off.',
+  cashFlowsLoanBalancesNoteEach:
+    'Each figure is about what your lender’s statement will show at the end of the year. To plan a payoff, use your lender’s figure. B9 assumes you make every payment.',
+  netWorthYearEndEach: 'Each figure is for the end of the year, in future dollars. So the first year won’t match today’s net worth on Balance Sheet.',
+  netWorthHomePricesEach: 'B9 raises a home’s worth with prices, and no faster.',
+  netWorthLoanDollarsEach: 'These loan figures are about what your lender’s statements will show.',
+  marketGrowthNoteEach: 'Growth here is only what beats inflation, so your statements show more growth. It includes interest and dividends.',
+  cashFlowsStartingRaised: 'A starting balance is last year’s ending balance, raised by any rise in prices.',
+  cashFlowsFlatGrowthEach: 'In the flat market, stocks and bonds only keep up with inflation. Any growth shown here comes from cash.',
+  cashFlowsOneTimeNoteEach:
+    'B9 adds an inheritance or gift at the end of its year. The figure is what you entered, raised with prices. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNoteSaleEach:
+    'B9 adds money kept from a home sale at the end of its year. The figure is what you entered, raised with prices. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNoteBothEach:
+    'B9 adds inheritances, gifts and money kept from home sales. Each comes at its year’s end. The figures are what you entered, raised with prices. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedEach:
+    'B9 adds an inheritance or gift at the end of its year. The figure is what you entered, raised with prices. None of it pays that year’s bills. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedSaleEach:
+    'B9 adds money kept from a home sale at the end of its year. The figure is what you entered, raised with prices. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedBothEach:
+    'B9 adds inheritances, gifts and money kept from home sales. Each comes at its year’s end. The figures are what you entered, raised with prices. None of it pays that year’s bills. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNoteLifeEach:
+    'B9 counts a life insurance payout at the end of the first year one of you is on your own. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. The policy pays the fixed amount you entered. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedLifeEach:
+    'B9 counts a life insurance payout at the end of the first year one of you is on your own. None of it pays that year’s bills. It goes into your brokerage and bank accounts. The policy pays the fixed amount you entered. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNoteLifeBesideEach:
+    'B9 counts one-time money at the end of its year. If a life insurance policy pays, the money comes in the first year one of you is on your own. A policy pays the fixed amount you entered. B9 raises the other one-time money with prices. None of this money pays that year’s bills, or the tax on a home sale. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedLifeBesideEach:
+    'B9 counts one-time money at the end of its year. If a life insurance policy pays, the money comes in the first year one of you is on your own. A policy pays the fixed amount you entered. B9 raises the other one-time money with prices. None of this money pays that year’s bills, or the tax on a home sale. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  // After a set withdrawal's yearly note, whose figures stay as he set them among a table's future dollars.
+  setShortFiguresToday: 'Both figures are in today’s dollars.',
+  setShortFigureToday: 'That figure is in today’s dollars.',
   displaySameScale: 'Same scale for both halves',
   displaySameScaleOn: 'Probability’s two balance bars share one scale, so you can compare heights.',
   displaySameScaleOff:
@@ -10634,6 +10711,36 @@ export const slots = {
   workbenchNoteThrough: (note: string, lastYear: number, within: string | null = null): string =>
     `${note} ${within === null ? 'The same' : `The amount stays within $${within} of that`} each year through ${lastYear}.`,
   // --- Retirement → Cash Flows (Act 6 · RC6) ---
+  /** A large future figure beside what it is in today's dollars. */
+  futureBuys: (fig: string, year: number, today: string): string => `About $${fig} in ${year} is about $${today} in today’s dollars.`,
+  /** The download's first line while the switch is on. `from`: the year its prices start from; an earlier row is in that year's. */
+  futureFile: (from: number): string => `These figures are in future dollars: from ${from} on, the dollars of the year in each row.`,
+  /** The same with no one figure to say it on. */
+  futureHundredBuys: (year: number, today: string): string => `In ${year}, $100 is about $${today} in today’s dollars.`,
+  /** Each turned page, once: the rate its figures rise by, and that bigger is not better. `own`: he entered it. */
+  futureRate: (pct: string, own: boolean): string =>
+    `These figures rise with ${own ? `your ${pct}% inflation` : `prices, about ${pct}% a year`}. A bigger figure here is not a better plan.`,
+  /** {@link rdSpendNoteOtherCover}, {@link rdShortDrawn} and {@link rdCareShortage} beside a chart in future dollars: the
+   *  largest shortage and its year are read in today's dollars, so the year named never differs with the dollars shown. */
+  rdSpendNoteOtherCoverEach: (loans: boolean, discount: boolean): string =>
+    `Spending is what you entered, in future dollars. It includes ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself.${loans ? ' A loan’s payment stays the same in dollars.' : ''} Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare${discount ? ', after any marketplace discount' : ''}. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
+  rdShortDrawnEach: (year: number, ages: string, market: MarketView, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
+    `In ${marketName(market)}${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. In today’s dollars, it is largest in ${most.year}: about $${most.fig}.`,
+  rdCareShortageEach: (years: readonly number[], most: { readonly fig: string; readonly year: number }): string =>
+    `Long-term care adds to the shortage in ${eachYearWords(years)}. ${years.length === 1 ? `In today’s dollars, it adds about $${most.fig}.` : `In today’s dollars, the most it adds is about $${most.fig}, in ${most.year}.`}`,
+  /** `copy.form1040NotAReturn` in future dollars: the head names the year shown. */
+  form1040NotAReturnEach: (year: number): string =>
+    `B9’s estimate on the lines of the 2026 form, in ${year} dollars. It uses the tax law as it stands today. Nobody can know future law. It isn’t a return to file.`,
+  /** The left over's caps are held level in today's dollars, so each year's dollars show them rising (`workbenchRowNotKept…`). */
+  workbenchRowNotKeptAboveCapEach: (amount: string): string =>
+    `About $${amount} of the money left over is above the yearly amount you said you save, raised with prices. B9 doesn’t count that part as saved.`,
+  workbenchRowNotKeptAboveFirstYearEach: (amount: string): string =>
+    `About $${amount} of the money left over is above your first working year’s amount, raised with prices. B9 counts no more than that as saved in a year.`,
+  workbenchRowNotKeptAboveFirstYearPurchaseEach: (amount: string): string =>
+    `${slots.workbenchRowNotKeptAboveFirstYearEach(amount)} That amount is before any purchase that does not come every year.`,
+  /** {@link workbenchNoteThrough} for a sentence that quotes a year's dollars: level in today's, so it rises as prices do. */
+  workbenchNoteThroughRising: (note: string, lastYear: number, within: string | null, today = ''): string =>
+    within === null ? `${note} The amount rises with prices each year through ${lastYear}.` : `${note} In today’s dollars that is about $${today}. It stays within $${within} of that each year through ${lastYear}.`,
   cashFlowsOther: (label: string): string => `Other income, ${label}`,
   cashFlowsPayTaxed: (label: string): string => `Pay counted for tax, ${label}`,
   cashFlowsOtherTaxed: (label: string): string => `Other income counted for tax, ${label}`,
@@ -10655,8 +10762,8 @@ export const slots = {
   netWorthKeptByWhatIf: (sale: string): string => `This what-if leaves out “${sale}”, so you keep that home to the end.`,
   netWorthNextMissing: (year: number): string =>
     `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So net worth can drop too far that year. Enter that in the home sale, under Profile → Income.`,
-  netWorthUnplaced: (year: number, home: string, fig: string, care: boolean): string =>
-    `In ${year}, ${fig} of the sale price (${home}) goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. If it goes to a loan, net worth before ${year} is too high. To fix it, add the loan under Profile → Net Worth. Then add ${fig} to the sale’s money left to invest.`,
+  netWorthUnplaced: (year: number, home: string, fig: string, care: boolean, sayToday = false): string =>
+    `In ${year}, ${fig} of the sale price (${home})${sayToday ? ', in today’s dollars,' : ''} goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. If it goes to a loan, net worth before ${year} is too high. To fix it, add the loan under Profile → Net Worth. Then add ${fig} to the sale’s money left to invest.`,
   netWorthLoanBlank: (loan: string): string => `B9 doesn’t know what you owed on ${loan} before the date of the balance you entered. Net worth is blank until then.`,
   netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
@@ -10746,11 +10853,12 @@ export const slots = {
   /** The years between the two stops, off the table's own rows (the separate-stops build's U5): what comes in after taxes,
    *  and what savings pay. A figure that moves across the years gives both ends. `premiums`: a health premium is in what
    *  savings pay (U6: a later job with no cover, or Medicare for the one who stopped). */
-  cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string], premiums: boolean): string => {
+  /** `sayToday`: the table around it is in future dollars, and a range over years is not. */
+  cashFlowsBetweenStops: (from: number, through: number, comesIn: readonly [string, string], savings: readonly [string, string], premiums: boolean, sayToday = false): string => {
     const span = ([low, high]: readonly [string, string]) => (low === high ? `about $${low}` : `about $${low} to $${high}`)
     const each = from === through ? '' : ' a year'
     const paid = savings[1] === '0' ? 'Your savings pay nothing then.' : `Your savings pay ${span(savings)}${each}${premiums ? ', health premiums included' : ''}.`
-    return `${fromThrough(from, through)}, your income after taxes is ${span(comesIn)}${each}. ${paid}`
+    return `${fromThrough(from, through)}, your income after taxes is ${span(comesIn)}${each}. ${paid}${sayToday ? ' These figures are in today’s dollars.' : ''}`
   },
   mapsStopsIn: (at: StopTimes): string => `In these figures, ${stopsIn(at)}, your date.${thenLastStop(at)}`,
   mapsNoDate: (at: StopTimes): string =>

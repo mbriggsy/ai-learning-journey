@@ -49,13 +49,14 @@ const snap = (draft: ScenarioDraft, answer: ModelAnswer): MemoryModelSnapshot =>
 const view = (
   s: MemoryModelSnapshot,
   wallCalendarYear = s.draft.startCalendarYear,
-  over: { readonly readOnly?: boolean; readonly agedBalancesYear?: number; readonly timeAxis?: TimeAxis } = {},
+  over: { readonly readOnly?: boolean; readonly agedBalancesYear?: number; readonly timeAxis?: TimeAxis; readonly futureDollars?: boolean } = {},
 ): ConfidenceView =>
   confidenceView({
     snapshot: s,
     onRetry: () => {},
     readOnly: over.readOnly ?? false,
     timeAxis: over.timeAxis ?? 'ages',
+    ...(over.futureDollars !== undefined ? { futureDollars: over.futureDollars } : {}),
     notes: composeAnswerNotes(s, {
       readOnly: over.readOnly ?? false,
       stalenessNote: false,
@@ -265,6 +266,88 @@ describe('Confidence on the retired route (`retired`, a real engine run)', () =>
   })
 })
 
+describe('Confidence in future dollars', () => {
+  const s = snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))
+  const off = chart(view(s))
+  const on = chart(view(s, undefined, { futureDollars: true }))
+  /** By hand: 2.41% a year from 2026 to 2035, then 2.4%. */
+  const prices = (k: number) => 1.0241 ** Math.min(k, 9) * 1.024 ** Math.max(0, k - 9)
+  const figures = (y: BandFanYear) => [y.p10, y.p25, y.p50, y.p75, y.p90]
+
+  it('off, asked for or left out, is one page with no line of it', () => {
+    expect(JSON.stringify(view(s, undefined, { futureDollars: false }))).toBe(JSON.stringify(off))
+    expect(off.dollarLines).toBeUndefined()
+    expect(off.labels.yAxisTitle).toBe('Savings, in today’s dollars')
+  })
+
+  it('every figure of the fan is today’s times the prices of the years to it: today’s point stays, the point ten years out has ten years in it', () => {
+    expect(RETIRED.startCalendarYear, '[test setup] the hand prices start here').toBe(2026)
+    expect(on.fan.byYear[0]).toEqual(off.fan.byYear[0])
+    expect(on.fan.byYear[10]!.p50 / off.fan.byYear[10]!.p50).toBeCloseTo(1.0241 ** 9 * 1.024, 10)
+    on.fan.byYear.forEach((y, k) => {
+      figures(y).forEach((v, i) => expect(v).toBeCloseTo(figures(off.fan.byYear[k]!)[i]! * prices(k), 3))
+      expect([y.yearsFromNow, y.cohortFraction]).toEqual([off.fan.byYear[k]!.yearsFromNow, off.fan.byYear[k]!.cohortFraction])
+    })
+  })
+
+  it('nothing else moves: the cut, the moments, the run-outs, the key figures and the notes', () => {
+    const rest = (v: typeof on) => ({ ...v, fan: null, labels: null, dollarLines: null, runOut: null })
+    expect(rest(on)).toEqual(rest(off))
+    expect(on.runOut!.points).toEqual(off.runOut!.points)
+    expect(on.runOut!.title).toBe(off.runOut!.title)
+    expect(on.labels.yAxisTitle).toBe('Savings, in future dollars')
+    expect(on.labels.description).toMatch(/^Your savings in future dollars, year by year\./)
+  })
+
+  it('under the fan: which dollars, what the middle future’s last year above $0 is in today’s, the rate, and what looks low', () => {
+    const last = off.fan.byYear.filter((y) => y.p50 > 0).at(-1)!
+    const grouped = (v: number) => (v >= 100_000 ? Math.round(v / 10_000) * 10_000 : v >= 10_000 ? Math.round(v / 1_000) * 1_000 : Math.round(v / 100) * 100).toLocaleString('en-US')
+    expect(on.dollarLines).toEqual([
+      'This chart is in future dollars.',
+      `About $${grouped(last.p50 * prices(last.yearsFromNow))} in ${2026 + last.yearsFromNow} is about $${grouped(last.p50)} in today’s dollars.`,
+      'These figures rise with prices, about 2.4% a year. A bigger figure here is not a better plan.',
+      'B9 takes 3% a year off growth, so later balances here can look low.',
+    ])
+  })
+
+  it('a middle future that runs out is quoted at its last year above $0, never at $0', () => {
+    const band = RETIRED_RUN.distribution.bandFan!
+    const byYear = band.byYear.map((y) => (y.yearsFromNow > 10 ? { ...y, p10: 0, p25: 0, p50: 0 } : { ...y, p50: 1_000_000 }))
+    const ruined = { ...RETIRED_RUN, distribution: { ...RETIRED_RUN.distribution, bandFan: { ...band, byYear } } }
+    const v = chart(view(snap(RETIRED, headlineAnswer(RETIRED, ruined)), undefined, { futureDollars: true }))
+    // 1.0241^9 x 1.024 = 1.2688.
+    expect(v.dollarLines![1]).toBe('About $1,270,000 in 2036 is about $1,000,000 in today’s dollars.')
+    expect(v.fan.byYear[11]!.p50).toBe(0)
+  })
+
+  it('his own inflation: his rate in the figures and in the words, with no line about growth; at 0% nothing rises, so nothing is said of a rate', () => {
+    const at = (inflationPct: number) => {
+      const d = { ...RETIRED, ownRates: { inflationPct } } as ScenarioDraft
+      return chart(view(snap(d, headlineAnswer(d, RETIRED_RUN)), undefined, { futureDollars: true }))
+    }
+    const v = at(4)
+    expect(v.fan.byYear[20]!.p90 / off.fan.byYear[20]!.p90).toBeCloseTo(1.04 ** 20, 10)
+    expect(v.dollarLines).toHaveLength(3)
+    expect(v.dollarLines![2]).toBe('These figures rise with your 4% inflation. A bigger figure here is not a better plan.')
+    expect(at(0).fan).toEqual(off.fan)
+    expect(at(0).dollarLines).toEqual(['This chart is in future dollars.'])
+  })
+
+  it('for the seconds after a move, the fan keeps the answered plan’s years, never the live one’s', () => {
+    const moved = { ...RETIRED, startCalendarYear: 2027 } as ScenarioDraft
+    const v = chart(view(snap(moved, headlineAnswer(RETIRED, RETIRED_RUN)), undefined, { futureDollars: true }))
+    expect(v.fan).toEqual(on.fan)
+    expect(v.dollarLines).toEqual(on.dollarLines)
+  })
+
+  it('a plan built before 2026 keeps the dollars it was typed in through 2026: ten years out holds eight years of prices', () => {
+    const old = { ...RETIRED, startCalendarYear: 2024 } as ScenarioDraft
+    const v = chart(view(snap(old, headlineAnswer(old, RETIRED_RUN)), undefined, { futureDollars: true }))
+    expect(v.fan.byYear.slice(0, 3)).toEqual(off.fan.byYear.slice(0, 3))
+    expect(v.fan.byYear[10]!.p50 / off.fan.byYear[10]!.p50).toBeCloseTo(1.0241 ** 8, 10)
+  })
+})
+
 describe('Confidence on the working route (`dip`)', () => {
   const year = (t: number): BandFanYear => ({ yearsFromNow: t, p10: 500_000, p25: 800_000, p50: 1_000_000 + t, p75: 1_300_000, p90: 1_800_000, cohortFraction: 1 })
   const reading = (offsetYears: number, qlb: number): DateOffsetReading => ({ offsetYears, survivalFraction: qlb, quantizedLowerBound: qlb, clears: qlb >= 0.85 })
@@ -324,6 +407,14 @@ describe('Confidence on the working route (`dip`)', () => {
       'On the essentials alone, without Guardrails, you stop working in 2029. The range with your Guardrails isn’t built yet. This range uses only your Essential lines and medical costs, about $60,000 a year to start. Your full spending is about $98,000.',
     )
     expect(s.metrics).toEqual(w.metrics)
+  })
+
+  it('in future dollars the note under the fan says its typed figures are in today’s, and the figures stay', () => {
+    const on = chart(view(snap(DIP, answer), undefined, { futureDollars: true }))
+    expect(on.trackNote).toBe(`${v.trackNote} Those spending figures are in today’s dollars.`)
+    expect(on.dollarLines![0]).toBe('This chart is in future dollars.')
+    expect(on.metrics).toEqual(v.metrics)
+    expect(on.moments).toEqual(v.moments)
   })
 
   it('a lifestyle-keyed band affirms the full budget under the fan (every band says whose world it draws)', () => {

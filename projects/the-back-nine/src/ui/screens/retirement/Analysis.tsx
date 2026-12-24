@@ -28,6 +28,8 @@ export type AnalysisTab = 'probability' | 'confidence' | 'comparisons' | 'analys
 export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view'> {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
   readonly onDisplay?: () => void
+  /** The page shows future dollars, so its door says so. */
+  readonly futureDollars?: boolean
   readonly view: ProbabilityView
   readonly headingRef: Ref<HTMLHeadingElement>
   /** The folder tab on show, and the move to another (a route: the shell navigates). */
@@ -55,7 +57,7 @@ const TABS = [
   { id: 'retirement-details', label: copy.retirementDetailsTab },
 ] as const
 
-export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, onOpenFact, ...panel }: AnalysisProps) {
+export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, futureDollars, runs, onOpenFact, ...panel }: AnalysisProps) {
   const intro =
     view.kind === 'reading' ? (
       <div className="flex flex-col gap-1" data-analysis-intro="">
@@ -145,7 +147,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
           onRow !== undefined || price !== null || where !== null ? (
             <span className="flex flex-wrap items-baseline gap-x-4">
               <span>
-                <DisplayDoor onOpen={onDisplay} />
+                <DisplayDoor onOpen={onDisplay} future={futureDollars === true} />
               </span>
               {price}
               {where}
@@ -156,7 +158,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
               ) : null}
             </span>
           ) : (
-            <DisplayDoor onOpen={onDisplay} />
+            <DisplayDoor onOpen={onDisplay} future={futureDollars === true} />
           )
         }
         {...(handled && handle !== undefined ? { handle } : {})}

@@ -21,17 +21,27 @@
  *   build and today, so it ships beside the sentence saying so: the oldest balance's year where one was entered in an
  *   earlier year (`agedBalancesYear`), else the build year (a re-saver's balances are this year's, the picture still runs
  *   from the build). Its door, the balances drawer's, rides only where the tab can write.
+ * - FUTURE DOLLARS (`fanInFutureDollars`; the Display drawer's switch, `futureDollars.ts`): both composers raise the range at
+ *   their exit, after its thin years are cut, so the cut and every count under it are read as entered. Its years and prices are
+ *   the ANSWERED draft's: for the seconds after a move the live one starts a year later.
  */
+import { cumulativePriceIndex } from '@engine/priceIndex'
+import { priceFrameOf } from '@intake/ownRates'
+import type { BandFan } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 import type { XAnnotation } from '@viz/bandData'
 import type { FuckOffDateView } from './answerView'
 import { copy, slots } from './copy'
+import { raisedFan } from './futureDollars'
+import { futureBuysWords, futureRateWords } from './futureDollarsWords'
 import { formatAbsoluteDollar } from './money'
 import { styleName } from './spendingStyleName'
 
 type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
-/** The fan's track note on the date route; null where no band draws. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>): string | null {
+/** The fan's track note on the date route; null where no band draws. `future`: the fan beside it stands in future dollars, and
+ *  the figures here stay as he typed them, so a note that quotes one says so. */
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>, future = false): string | null {
   const band = view.band
   if (band === undefined) return null
   const styled = view.unstyledFan
@@ -67,12 +77,28 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
           ? slots.bandPricesFullBudgetWithLevels(full, essentials, repeat)
           : slots.bandCountsWorkingYearsWithLevels(w.figure, w.last, full, essentials, repeat, view.spendsFromFirst)
   }
+  if (quotes && future) note = `${note} ${copy.fanTypedToday}`
   const loans = view.loans
   if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
   if (quotes && view.care !== undefined) note = `${note} ${copy.careBandOnTop}${view.care === 'stops' ? ` ${copy.careStopsNote}` : ''}`
   if (quotes && view.purchaseNames !== undefined) note = `${note} ${slots.bandPurchasesOnTop(view.purchaseNames)}`
   if (rule !== null && styled?.stop !== undefined) note = `${slots.fanWithoutStyle(rule, t === 'floor' ? 'floor' : 'full', styled.stop)} ${note}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note
+}
+
+/** A drawn fan with each year in its own dollars, and what the page says once beside it: what the middle future's last year
+ *  above $0 is in today's dollars, the rate, and what looks low. No lines where prices never rise. */
+export function fanInFutureDollars(fan: BandFan, draft: Pick<ScenarioDraft, 'startCalendarYear' | 'ownRates'>): { readonly fan: BandFan; readonly lines: readonly string[] } {
+  const start = draft.startCalendarYear
+  const frame = priceFrameOf(draft)
+  const byYear = raisedFan(fan.byYear, start, frame)
+  const raised = { ...fan, byYear }
+  const lastYear = start + (byYear[byYear.length - 1]?.yearsFromNow ?? 0)
+  if (cumulativePriceIndex(lastYear, frame) === 1) return { fan: raised, lines: [] }
+  const large = byYear.filter((y) => y.p50 > 0).pop()
+  const buys = large === undefined ? null : futureBuysWords(start + large.yearsFromNow, large.p50, cumulativePriceIndex(start + large.yearsFromNow, frame))
+  const lines = [buys, futureRateWords(frame, lastYear), draft.ownRates?.inflationPct === undefined ? copy.futureGrowthLow : null]
+  return { fan: raised, lines: lines.filter((l) => l !== null) }
 }
 
 /** The words in a working fan's place, on both screens that draw it, where its run found no date to stop at. */

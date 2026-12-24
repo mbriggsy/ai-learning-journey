@@ -34,19 +34,22 @@ const TABS = [
 export function TaxEstimate({
   headingRef,
   onDisplay,
+  futureDollars,
   tab,
   onTab,
   children,
 }: {
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly onDisplay?: () => void
+  /** The page shows future dollars, so its door says so. */
+  readonly futureDollars?: boolean
   readonly tab: TaxEstimateTab
   readonly onTab: (tab: TaxEstimateTab) => void
   readonly children: ReactNode
 }) {
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="tax-estimate" data-tax-estimate-tab={tab}>
-      <PageFrame title={copy.shellPageTaxEstimate} headingRef={headingRef} tabs={{ label: copy.taxEstimateTabsLabel, items: TABS, value: tab, onValueChange: onTab }} valuesNote={<DisplayDoor onOpen={onDisplay} />}>
+      <PageFrame title={copy.shellPageTaxEstimate} headingRef={headingRef} tabs={{ label: copy.taxEstimateTabsLabel, items: TABS, value: tab, onValueChange: onTab }} valuesNote={<DisplayDoor onOpen={onDisplay} future={futureDollars === true} />}>
         {children}
       </PageFrame>
     </div>
@@ -164,6 +167,11 @@ function Drawn({ view, onChart, onYear, estimate, onOpenDoor }: Omit<PanelProps,
               <p className="text-body text-stone-900 tabular-nums" data-tax-income="">
                 {view.income}
               </p>
+              {view.incomeToday !== null ? (
+                <p className="text-label text-stone-600 tabular-nums" data-tax-income-today="">
+                  {view.incomeToday}
+                </p>
+              ) : null}
               <table aria-labelledby="tax-estimate-year" className="w-full border-collapse text-body text-stone-900 tabular-nums">
                 <thead>
                   <tr className="border-b-2 border-stone-300 bg-stone-200 text-label">

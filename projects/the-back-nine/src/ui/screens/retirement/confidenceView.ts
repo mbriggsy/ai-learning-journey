@@ -30,7 +30,8 @@
  * fan's own stop year (the finish plan's step 6), on whichever spending the fan draws, then the same notes. On an aged plan (the fan draws "Plan
  * start") the column carries the premise (`fanPremise`) first, with its door to the balances drawer where the tab can write.
  *
- * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices.
+ * UNDER THE FAN, on the working route: the track note (`bandTrackNote`), whose world the range prices. In future dollars, on
+ * either route: the lines that say so (`fanInFutureDollars`), there and not in the column, which has no room at his window.
  *
  * A PLAN THAT HOLDS A SPENDING STYLE (R23; U11 round 1, D2): both charts are drawn without it, as every chart of your
  * plan's own years is, and the shared lead over the tabs speaks of the count only. All retired, the share by the last year
@@ -53,7 +54,7 @@ import { selectElevatedAnswer } from '../../answerView'
 import { answerBeforeMove } from '../../bandAnnotations'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
-import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
+import { bandTrackNote, fanInFutureDollars, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { runOutShare } from '../../runOutShare'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import { planRuleName } from '../../spendingStyleName'
@@ -93,6 +94,8 @@ export type ConfidenceView =
       readonly runOut?: RunOutView
       /** Working route only: whose world the range prices (`bandTrackNote`), under the fan. */
       readonly trackNote?: string
+      /** Present while the fan is in future dollars: the lines that say so and what that means, under the fan. */
+      readonly dollarLines?: readonly string[]
       /** An aged plan: the modelled years' premise and its door (`fanPremise`), heading the key-metric column. */
       readonly premise?: FanPremise
       readonly metrics: readonly string[]
@@ -118,6 +121,9 @@ export interface ConfidenceInput {
   readonly readOnly: boolean
   /** The Display drawer's time axis (`displaySettings.ts`): both charts' x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
+  /** The drawer's future dollars: the fan turns, and nothing else here holds a figure of a year (`fanInFutureDollars`).
+   *  Absent, today's. */
+  readonly futureDollars?: boolean
 }
 
 /** The run-out chart's view and the two metric sentences, from a retired run. */
@@ -183,7 +189,7 @@ function cutNote(raw: BandFan | undefined, lastDrawn: number, ageA: number, ageB
   return rawLast !== undefined && lastDrawn < rawLast ? [slots.confidenceCutNote(ageA + lastDrawn, ageB + lastDrawn, charts)] : []
 }
 
-export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }: ConfidenceInput): ConfidenceView {
+export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis, futureDollars = false }: ConfidenceInput): ConfidenceView {
   const title = copy.confidenceChartTitle
   // The page's notes, as Probability's key-metric column carries them; its footnote row likewise.
   const noteLines: string[] = []
@@ -209,12 +215,17 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const premise = answerBeforeMove(snapshot) ? null : fanPremise(moments, notes.agedBalancesYear, notes.planClock.startCalendarYear, readOnly)
     return premise === null ? {} : { premise }
   }
+  const drawn = (fan: BandFan): { fan: BandFan; dollarLines?: readonly string[] } => {
+    if (!futureDollars) return { fan }
+    const turned = fanInFutureDollars(fan, draft)
+    return { fan: turned.fan, dollarLines: [copy.displayFanHere, ...turned.lines] }
+  }
 
   if (elevated.kind === 'spine' && elevated.view.kind === 'reading' && answer.kind === 'headline') {
     const fan = elevated.view.band
     const moments = elevated.view.bandAnnotations
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(copy.snapshotFanNone)
-    const labels = fanLabels(draft, ageA, ageB, timeAxis)
+    const labels = fanLabels(draft, ageA, ageB, timeAxis, futureDollars)
     const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
     const headline = hostReadingFor(answer)
     const run = retiredRunOut(answer.result.distribution.depletionYears, lastDrawn, ageA, ageB, labels, timeAxis, rule, headline.kind === 'retired' ? headline.facts : null)
@@ -225,7 +236,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
       kind: 'chart',
       route: 'headline',
       title,
-      fan,
+      ...drawn(fan),
       moments,
       labels,
       ...(run !== null ? { runOut: run.view } : {}),
@@ -243,8 +254,8 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
     const fan = v.band?.fan
     const moments = v.bandAnnotations
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return words(noDate ? fanNoDateWords(v) : copy.snapshotFanNone)
-    const trackNote = bandTrackNote(v)
-    const labels = fanLabels(draft, ageA, ageB, timeAxis)
+    const trackNote = bandTrackNote(v, futureDollars)
+    const labels = fanLabels(draft, ageA, ageB, timeAxis, futureDollars)
     const lastDrawn = fan.byYear[fan.byYear.length - 1]!.yearsFromNow
     const outcome = answer.kind === 'date' && answer.outcome.kind === 'dates' ? answer.outcome : undefined
     // The fan's own run, so both charts are one stop year and one spending. A style's own date can be another year, so its
@@ -256,7 +267,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
       kind: 'chart',
       route: 'date',
       title,
-      fan,
+      ...drawn(fan),
       moments,
       labels,
       ...(run !== null ? { runOut: run.view } : {}),

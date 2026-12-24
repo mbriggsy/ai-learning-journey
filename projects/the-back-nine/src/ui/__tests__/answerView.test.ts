@@ -658,6 +658,12 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     expect(bandTrackNote({ band: band('lifestyle'), loans, care: true, workingYearFigure: w })?.endsWith(`2055. ${copy.careBandOnTop}`)).toBe(true)
     expect(bandTrackNote({ band: band('lifestyle'), loans, care: 'stops', workingYearFigure: w })?.endsWith(`${copy.careBandOnTop} ${copy.careStopsNote}`)).toBe(true)
     expect(bandTrackNote({ band: band('lifestyle'), care: true })).toBe(copy.bandPricesFullBudgetNote)
+    // Beside a fan in future dollars, the figures say they are in today's, right after them; a note with none says nothing.
+    expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w }, true)).toBe(
+      `${slots.bandCountsWorkingYearsNote('84,000', '90,000', false)} Those spending figures are in today’s dollars. ${slots.bandLoansOnTop(2055)}`,
+    )
+    expect(bandTrackNote({ band: band('lifestyle'), loans }, true)).toBe(copy.bandPricesFullBudgetNote)
+    expect(bandTrackNote({ band: band('floor'), loans }, true)).toBe(copy.bandPricesEssentialsNote)
     // While a newer run is in flight, the caption's own tail still closes the note.
     expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w, refiguring: true })?.endsWith(`2055. ${copy.answerRefiguringCaption}`)).toBe(true)
   })

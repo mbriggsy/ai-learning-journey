@@ -86,7 +86,7 @@ RightCapital handles all three. A goal is one-time or recurring, with an "annual
 **Considered and not built**
 
 - A random inflation draw per future: never (the single shared market draw, `docs/architecture.md` §3). The register's sampled-inflation build owns it.
-- The mortgage interest deduction: B9 takes the standard deduction (register *Tax is always figured with the standard deduction…*). Leaving it out over-funds, the harsh side.
+- The mortgage interest deduction: B9 took the standard deduction when this was written. It was built 2026-12-24 ([the record](tax-losses-and-deductions-build-spec.md)), for the plan's own loans, never a budget line.
 - The house as an asset, or a net worth total: property is a later map gap. A loan balance netted against the invested accounts alone would understate the household.
 - A variable rate, an adjustable mortgage or a home-equity line: today's payment is held. The drawer says the tool can't know future rates. What would change it: a household with one in its real plan.
 - An early payoff at an age or at retirement: see Key Decisions. What would change it: Briggsy asking for "pay it off when I stop".

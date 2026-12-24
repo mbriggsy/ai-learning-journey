@@ -2846,6 +2846,9 @@ export interface HealthReadoutYear {
    *  `turning65.ts`): its premiums cover part of a year, so no reader may quote one as a yearly price, and nobody is on one
    *  kind of cover all year. */
   readonly partYear?: true
+  /** PRESENT with {@link partYear}: the median months of Medicare billed that year over everyone living on it (13 for one all
+   *  year and one from December), path by path. What a monthly premium or surcharge is multiplied by in that year's bill. */
+  readonly medicareMonthsP50?: number
 }
 
 /** The per-year healthcare readout series (P3·U11). A PARALLEL observed surface (the

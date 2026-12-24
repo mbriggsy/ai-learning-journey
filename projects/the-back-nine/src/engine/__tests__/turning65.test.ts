@@ -290,11 +290,13 @@ describe('whole runs', () => {
     }
     expect(rows[7]!.premiums.acaNet).toBeGreaterThan(0)
     expect(d.healthReadout!.byYear.map((y) => y.partYear === true)).toEqual(rows.map((r) => r.t === 3 || r.t === 7))
+    // July leaves six months of the first one's year. October leaves three of the second's, beside the first one's twelve.
+    expect(d.healthReadout!.byYear.map((y) => y.medicareMonthsP50)).toEqual(rows.map((r) => (r.t === 3 ? 6 : r.t === 7 ? 15 : undefined)))
     // In every future each person's parts are the year's own money, and the dollars before the birthday sit in the bar before 65.
     const blank = resolved(couple([undefined, undefined]), true)
     const before65 = (x: typeof d) => x.healthReadout!.byPerson![1]!.bands.find((b) => b.band === 'before-65')!.premiumP50
     expect(before65(d)).toBeGreaterThan(before65(blank))
-    expect(blank.healthReadout!.byYear.some((y) => 'partYear' in y)).toBe(false)
+    expect(blank.healthReadout!.byYear.some((y) => 'partYear' in y || 'medicareMonthsP50' in y)).toBe(false)
   })
 
   it('a year after the money ran out is priced the same way', () => {

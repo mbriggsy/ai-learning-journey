@@ -477,7 +477,8 @@ interface MixedYear {
  * the line that year's income meets first. Read off the wire, never the draft's ages or `medicareEnrolledP50 === 1`
  * (insight 132: the engine decided who is priced where). Quotable already means a cohort of at least half (COHORT_FADE).
  * An applied enhanced regime has no limit, so it has no mixed year. `healthnc`: 2030 and 2031; `healthgap`: 2030 to 2050.
- * A year someone goes from the one to the other partway through (`partYear`) is not one: the card's words are of a whole year.
+ * A year someone goes from the one to the other partway through (`partYear`) is one of them: its months of cover are judged on
+ * that whole year's income, so its room and its odds count. The card's words then change ({@link mixedFact}).
  */
 export function mixedYears(
   readout: HealthReadout,
@@ -485,7 +486,7 @@ export function mixedYears(
   startCalendarYear: number,
 ): readonly MixedYear[] {
   return quotableYears(readout).flatMap((y) => {
-    if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5) || y.partYear === true) return []
+    if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5)) return []
     const calendarYear = readoutCalendarYear(startCalendarYear, y)
     const cliff = sheetCliff(enhancedSubsidies, calendarYear, startCalendarYear).cliff
     return cliff === null ? [] : [{ y, calendarYear, cliff }]
@@ -503,9 +504,13 @@ export function mixedYears(
  *    room over a year most futures have already lost sits on the wrong population (insight 141). It names the stretch,
  *    the limit, and how many years most futures are past it.
  * `printedYear` is the calendar year the room arm prints (null for the past arm): the step card points here only for it.
+ * Where any of the years is a part year, the eyebrow and the opening are the ones true of every year named (`part`): "one of
+ * you is on Medicare and the other still buys" is false of a year one person, or both, move in.
  */
-function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; readonly printedYear: number | null } | null {
+function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; readonly printedYear: number | null; readonly part: boolean } | null {
   if (years.length === 0) return null
+  const part = years.some((m) => m.y.partYear === true)
+  const eyebrow = part ? copy.healthFactMixedPart : copy.healthFactMixed
   const span = yearSpanWords(years.map((m) => m.calendarYear))
   const many = years.length > 1
   const tightest = years.reduce((low, m) => (m.cliff - m.y.acaMagiP50 < low.cliff - low.y.acaMagiP50 ? m : low))
@@ -515,12 +520,13 @@ function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; re
     const ofTen = Math.round(tightest.y.overCliffFraction * 10)
     return {
       printedYear: tightest.calendarYear,
+      part,
       fact: {
         id: 'mixed',
-        eyebrow: copy.healthFactMixed,
+        eyebrow,
         figure: slots.healthFigRoomIn(formatDollar(room), tightest.calendarYear),
         lines: [
-          slots.acaCostMixedRoom(span, many, tightest.calendarYear, formatDollar(tightest.y.acaMagiP50), formatDollar(tightest.cliff), formatDollar(room)),
+          (part ? slots.acaCostMixedRoomPart : slots.acaCostMixedRoom)(span, many, tightest.calendarYear, formatDollar(tightest.y.acaMagiP50), formatDollar(tightest.cliff), formatDollar(room)),
           ...(ofTen >= 1 ? [slots.acaCostMixedOdds(tightest.calendarYear, ofTen)] : []),
           copy.calibrationGapGuard,
         ],
@@ -530,10 +536,11 @@ function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; re
   const cliffs = years.map((m) => m.cliff)
   return {
     printedYear: null,
+    part,
     fact: {
       id: 'mixed',
-      eyebrow: copy.healthFactMixed,
-      lines: [slots.acaCostMixedPast(span, many, formatDollar(Math.min(...cliffs)), formatDollar(Math.max(...cliffs)), pastCount, years.length)],
+      eyebrow,
+      lines: [(part ? slots.acaCostMixedPastPart : slots.acaCostMixedPast)(span, many, formatDollar(Math.min(...cliffs)), formatDollar(Math.max(...cliffs)), pastCount, years.length)],
     },
   }
 }
@@ -1115,10 +1122,11 @@ export function composeHealthSheet(
     // plan clock…*, b9-cloud-27): "never before" counts from TODAY, not the plan's first year — on a plan reopened later
     // (`sincePlanBuilt`, the premium card's own clock above) a year already lived is no longer one the plan can change, so
     // the card prints this year's income at the earliest, and the bill it meets (`healthnc` reopened in 2029: 2029's income,
-    // the 2031 bill).
+    // the 2031 bill). THE FIRST BILL, a part year's or not: the first BILLED year, never the first whole one the premium card
+    // quotes (a birth month can split them), since the income two years before it is already being judged.
     const lookback = irmaa.value.magiLookbackYears
-    const anchorYear = readoutCalendarYear(draft.startCalendarYear, medicare)
-    const incomeYear = Math.max(anchorYear - lookback, draft.startCalendarYear + Math.max(0, sincePlanBuilt))
+    const firstBilledYear = draft.startCalendarYear + startsIn
+    const incomeYear = Math.max(firstBilledYear - lookback, draft.startCalendarYear + Math.max(0, sincePlanBuilt))
     const printed = quotableYears(readout).find((y) => readoutCalendarYear(draft.startCalendarYear, y) === incomeYear)
     // THE PRICE FRAME (2026-09-26): the printed row's MAGI is a FLOW earned during sim-year k − 1 (insight 134 — the era
     // lines above use the same clock), so it meets the lines compared for that calendar year: the step it quotes is the
@@ -1141,16 +1149,21 @@ export function composeHealthSheet(
       const perPersonYear = step.surchargeDeltaMonthlyPerPerson * 12
       const addEach = formatDollar(perPersonYear)
       const addBoth = formatDollar(perPersonYear * 2)
+      // A bill whose year someone's Medicare starts partway through is priced over its own months, off the wire, and said as
+      // that year's: twelve a person would name a sum no bill charges.
+      const billMonths = billRow?.partYear === true ? Math.round(billRow.medicareMonthsP50 ?? 0) : 0
+      const partBill = billMonths > 0 ? { year: stepBillYear, addFormatted: formatDollar(step.surchargeDeltaMonthlyPerPerson * billMonths), months: billMonths, bothEnrolled } : null
       // The bill's sentence (the council's words, flagged for Briggsy): only where the printed year comes before the first
       // Medicare year, so the year reads as the one that bill looks back to; null on every all-65+ household.
-      const billSentenceYear = incomeYear < anchorYear ? stepBillYear : null
+      const billSentenceYear = incomeYear < firstBilledYear ? stepBillYear : null
       // The room above is the printed year's; a LATER bill (after the first Medicare year's) the middle path already pays a
       // surcharge on (a home sale's gain, a large withdrawal) would leave "under it" standing over a cost the answer counts
       // (U11's Caddie pre-walk, 2026-11-28: `homesale`'s 2030 gain bills ~$16,900 in 2032 under "roughly ~$138,800 under
       // it"). Name the first such bill, the income year it looks back to, and how many later years pay one too. Kept after
       // the ANCHOR, not the printed year's bill (the council's Hawk veto): a 2027 bill judged on income entered for 2025 is
       // named on no other line of the sheet.
-      // Where a part year comes before the anchor, its bill is one of them too, and so is the anchor's.
+      // Where a part year comes before the anchor, the premium card quotes no figure for it, so its bill is one of them too,
+      // and so is the anchor's.
       const surchargedFrom = startsIn < medicare.yearsFromNow - 1 ? startsIn + 1 : medicare.yearsFromNow + 1
       const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow >= surchargedFrom && roundDollar(y.irmaaSurchargeP50) > 0)
       const firstLater = laterSurcharged[0]
@@ -1184,15 +1197,16 @@ export function composeHealthSheet(
               incomeYear,
               formatDollar(limitFirst),
               printed.overCliffFraction >= 0.5 ? Math.round(printed.overCliffFraction * 10) : null,
-              mixed?.printedYear === incomeYear,
+              mixed?.printedYear === incomeYear && (mixed.part ? 'part' : true),
               formatDollar(step.threshold),
               addEach,
               addBoth,
               bothEnrolled,
               billSentenceYear,
+              partBill,
             )
           : marketplaceYear && limitFirst === null
-            ? slots.irmaaStepNextDiscountShrinks(incomeYear, formatDollar(step.threshold), addEach, addBoth, bothEnrolled, billSentenceYear)
+            ? slots.irmaaStepNextDiscountShrinks(incomeYear, formatDollar(step.threshold), addEach, addBoth, bothEnrolled, billSentenceYear, partBill)
             : slots.irmaaStepNext(
                 incomeYear,
                 formatDollar(step.threshold),
@@ -1202,11 +1216,12 @@ export function composeHealthSheet(
                 addBoth,
                 bothEnrolled,
                 billSentenceYear,
+                partBill,
               )
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,
-        figure: bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
+        figure: partBill !== null ? slots.healthFigStepAddIn(partBill.addFormatted, partBill.year) : bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
         lines: [
           stepLine,
           ...(firstLater === undefined

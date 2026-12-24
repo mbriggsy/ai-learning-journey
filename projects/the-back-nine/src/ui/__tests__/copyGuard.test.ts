@@ -957,6 +957,16 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '83,900', '16,600'),
       slots.acaCostMixedRoom('in 2030', false, 2030, '67,000', '83,900', '16,900'),
     ].join(' '),
+    // Their twins where a year is one someone turns 65 in, split by their birth month: the same arms.
+    acaCostMixedRoomPart: [
+      slots.acaCostMixedRoomPart('from 2030 to 2032', true, 2032, '76,400', '84,500', '8,100'),
+      slots.acaCostMixedRoomPart('in 2030', false, 2030, '67,000', '83,900', '16,900'),
+    ].join(' '),
+    acaCostMixedPastPart: [
+      slots.acaCostMixedPastPart('from 2030 to 2032', true, '83,900', '84,600', 2, 3),
+      slots.acaCostMixedPastPart('in 2030', false, '83,900', '83,900', 1, 1),
+      slots.acaCostMixedPastPart('in 2030 and 2031', true, '83,900', '83,900', 0, 2),
+    ].join(' '),
     acaCostMixedOdds: slots.acaCostMixedOdds(2031, 1),
     acaCostMixedPast: [
       slots.acaCostMixedPast('from 2030 to 2050', true, '83,900', '83,900', 5, 21),
@@ -999,12 +1009,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     irmaaStepNext: [
       slots.irmaaStepNext(2026, '218,000', '150,000', '68,000', '1,100', '2,300', false),
       slots.irmaaStepNext(2028, '232,900', '86,800', '146,100', '1,600', '3,300', false, 2030),
+      // A part year's bill (someone turns 65 in it, their birth month in): its own price, one on Medicare and two.
+      slots.irmaaStepNext(2028, '232,900', '86,800', '146,100', '1,600', '3,300', false, 2030, { year: 2030, addFormatted: '1,000', months: 7, bothEnrolled: false }),
     ].join(' '),
     // Its marketplace-year twin (council wf_cab79ec0-d53): both odds states, both pointer states, both enrolled arms.
     irmaaStepNextLimitFirst: [
       slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false),
       slots.irmaaStepNextLimitFirst(2030, '83,900', 6, true, '232,700', '1,700', '3,400', true),
       slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030),
+      slots.irmaaStepNextLimitFirst(2026, '84,600', null, 'part', '230,000', '1,200', '2,400', true, null, { year: 2028, addFormatted: '1,300', months: 13, bothEnrolled: true }),
     ].join(' '),
     // Its no-limit twin (the step-card Caddie card, b9-cloud-28): both enrolled arms, with and without the bill's sentence.
     irmaaStepNextDiscountShrinks: [
@@ -1042,6 +1055,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthFigCents: slots.healthFigCents(22),
     healthFigStepAdd: slots.healthFigStepAdd('1,100'),
     healthFigStepAddEach: slots.healthFigStepAddEach('1,100'),
+    healthFigStepAddIn: slots.healthFigStepAddIn('1,300', 2028),
     // F10 — the R19 ceiling errors quote the statutory limit (pre-formatted by intake).
     errContributionCeiling: slots.errContributionCeiling('32,250'),
     errAdditionsCeiling: slots.errAdditionsCeiling('83,250'),

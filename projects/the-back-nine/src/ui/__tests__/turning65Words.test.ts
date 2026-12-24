@@ -1,7 +1,7 @@
 /**
  * The year someone turns 65 on the screens, where their birth month splits it (`src/engine/turning65.ts`): no page prints
- * its part-year premiums as a yearly price, says one of them is on Medicare all of it, or files its marketplace dollars under
- * Medicare. The seeds: `health` (Alex 61, Sam 59, all retired, every month blank) and `birthmonthhealth`, the same plan with
+ * its part-year premiums as a yearly price, says one of them is on Medicare all of it, files its marketplace dollars under
+ * Medicare, or leaves its income limit out. The seeds: `health` (Alex 61, Sam 59, all retired, every month blank) and `birthmonthhealth`, the same plan with
  * June and October in, so Alex splits 2030 (5 months, then 7) and Sam 2032 (9, then 3).
  */
 import { describe, expect, it } from 'vitest'
@@ -18,10 +18,10 @@ import { turning65Line, turning65Notes } from '../turning65Words'
 import { tablePerson, type TableMeta } from '../workbench/tableRun'
 
 const START = 2026
-const run = (d: ScenarioDraft): { readonly readout: HealthReadout; readonly rows: readonly LedgerYearRow[] } => {
+const run = (d: ScenarioDraft, paths = 60): { readonly readout: HealthReadout; readonly rows: readonly LedgerYearRow[] } => {
   const params = buildSpineParams(d)!
   const one = { ...params, paths: 1 }
-  const many = simulate({ ...params, paths: 60 }, 7, { healthReadout: true })
+  const many = simulate({ ...params, paths }, 7, { healthReadout: true })
   const steady = simulate(one, 7, { ledgerRows: true, namedFuture: steadyFuture(one) })
   if (many.indeterminate || many.infeasible || steady.indeterminate || steady.infeasible) throw new Error('unexpected refusal')
   return { readout: many.distribution.healthReadout!, rows: steady.distribution.ledgerRows! }
@@ -33,6 +33,11 @@ const seed = (key: 'health' | 'healthline' | 'birthmonthhealth'): ScenarioDraft 
 }
 const withMonths = (d: ScenarioDraft, months: readonly (number | undefined)[]): ScenarioDraft =>
   ({ ...d, people: d.people.map((p, i) => ({ ...p, ...(months[i] === undefined ? {} : { birthMonth: months[i] }) })) }) as unknown as ScenarioDraft
+/** `health` without its Roth plan. */
+const unconverted = (): ScenarioDraft => {
+  const { rothConversion: _roth, ...plan } = seed('health')
+  return plan as ScenarioDraft
+}
 const yearOf = (y: { readonly yearsFromNow: number } | null): number | null => (y === null ? null : START + y.yearsFromNow - 1)
 
 const known = run(seed('birthmonthhealth'))
@@ -54,10 +59,79 @@ describe('Health Care’s cards', () => {
     expect(acaAnchor({ ...known.readout, byYear: only })).toBeNull()
   })
 
-  it('“one of you is on Medicare and the other still buys marketplace cover” is said of whole years alone', () => {
+  it('a split year is a year the discount’s income limit applies in, and the words are then true of every year named', () => {
     const years = (r: HealthReadout) => mixedYears(r, false, START).map((m) => m.calendarYear)
     expect(years(blank.readout)).toEqual([2030, 2031])
-    expect(years(known.readout)).toEqual([2031])
+    expect(years(known.readout)).toEqual([2030, 2031, 2032])
+    // `health` with no conversions and $75,000 of spending: the least room is in 2032, Sam's split year, not in 2031.
+    const card = (months: readonly (number | undefined)[]) => {
+      const d = withMonths({ ...unconverted(), annualSpendingReal: 75_000 }, months)
+      return composeHealthSheet(run(d, 300).readout, d, 0, undefined).facts.find((f) => f.id === 'mixed')!
+    }
+    const split = card([6, 10])
+    expect(split.eyebrow).toBe('While you move to Medicare')
+    expect(split.figure).toBe('~$8,100 of room in 2032')
+    expect(split.lines.slice(0, 2)).toEqual([
+      'From 2030 to 2032, at least one of you still buys marketplace cover. So the income limit for the discount still applies, and it counts the whole year’s income. ' +
+        'The least room is in 2032: B9 expects about $76,400 of income, and the limit is about $84,500. That leaves about $8,100 of room. Over the limit, you lose that year’s whole discount.',
+      'In about 3 of 10 futures, 2032’s income goes over that limit, and that year’s whole discount is lost.',
+    ])
+    // With the months blank, the sentences there were, to the letter.
+    const whole = card([undefined, undefined])
+    expect(whole.eyebrow).toBe('When only one of you is on Medicare')
+    expect(whole.lines[0]).toContain('In 2030 and 2031, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies. The least room is in 2031: B9 expects about ')
+  })
+
+  it('most futures over the limit in a split year: the past words count it too', () => {
+    const over = known.readout.byYear.map((y) => (yearOf(y) === 2032 ? { ...y, overCliffFraction: 0.6 } : y))
+    const fact = composeHealthSheet({ ...known.readout, byYear: over }, seed('birthmonthhealth'), 0, undefined).facts.find((f) => f.id === 'mixed')!
+    expect([fact.eyebrow, fact.figure]).toEqual(['While you move to Medicare', undefined])
+    expect(fact.lines).toEqual([
+      'From 2030 to 2032, at least one of you still buys marketplace cover. So the income limit for the discount still applies, and it counts the whole year’s income. ' +
+        'The limit is about $84,500. In 1 of those 3 years, income is over the limit in more than half of futures. Those futures lose that year’s whole discount.',
+    ])
+  })
+
+  // The first surcharge line on 2028's bill, by hand from the 2026 figures and the Trustees' tables: Part B's $81.20 on $202.90 is
+  // the same share of 2028's $224.50, so $89.84; Part D's is $16.30. $106.14 a month in 2028's dollars, over two years of 2.41%
+  // prices, is $101.21 a month in today's.
+  it.each([
+    // Twelve months for the one of 69 and one for the one born in December: 13 x 101.21 = $1,315.70, never $2,400 "a year".
+    { ages: [67, 63], months: [undefined, 12], conversion: 170_000, billed: 13, dollars: 1_315.7, printed: '1,300', beforeFirstBill: false },
+    // June and October. The first bill is 2027's, a part year, on 2025's income, so the first income the plan can change is
+    // 2026's; it sets 2028's bill, 12 + 3 months: 15 x 101.21 = $1,518.11.
+    { ages: [64, 63], months: [6, 10], conversion: 190_000, billed: 15, dollars: 1_518.11, printed: '1,500', beforeFirstBill: true },
+  ])('the next step at ages $ages: priced on that part year’s own $billed months, as that year’s bill', (c) => {
+    const base = unconverted()
+    const people = withMonths(base, c.months).people.map((p, i) => ({ ...p, currentAge: c.ages[i]!, birthYear: START - c.ages[i]!, retirementAge: 58 }))
+    const d = { ...base, people, health: { ...base.health, irmaaMagiSeed: [100_000, 100_000] } } as unknown as ScenarioDraft
+    const { readout } = run(d, 300)
+    expect(readout.byYear.find((y) => yearOf(y) === 2028)!.medicareMonthsP50).toBe(c.billed)
+    const step = composeHealthSheet(readout, d, 0, undefined).facts.find((f) => f.id === 'step')!
+    const words = step.lines[0]!
+    expect(step.figure).toBe(`+~$${c.printed} in 2028`)
+    expect(words.startsWith('In 2026, at least one of you still buys marketplace cover')).toBe(true)
+    expect(words.includes('Medicare’s premium bill in 2028 looks back to 2026’s income.')).toBe(c.beforeFirstBill)
+    expect(words.endsWith(`Crossing it could add about $${c.printed} to your 2028 bills. In them, B9 counts ${c.billed} months of Medicare for the two of you together.`)).toBe(true)
+    // The engine's own bill, once a 2026 conversion takes 2026's income past the first line and not the second.
+    const rowsWith = (converted: number): readonly LedgerYearRow[] => {
+      const params = buildSpineParams(d)!
+      const one = { ...params, paths: 1, overlay: { ...params.overlay!, conversions: [converted] } }
+      const o = simulate(one, 7, { ledgerRows: true, namedFuture: steadyFuture(one) })
+      if (o.indeterminate || o.infeasible) throw new Error('unexpected refusal')
+      return o.distribution.ledgerRows!
+    }
+    const crossed = rowsWith(c.conversion)
+    expect(crossed[0]!.irmaaIncome, '[non-vacuity] past the first line').toBeGreaterThan(230_000)
+    expect(crossed[0]!.irmaaIncome, '[non-vacuity] under the second').toBeLessThan(274_000)
+    expect(crossed[2]!.premiums.irmaaSurcharge - rowsWith(0)[2]!.premiums.irmaaSurcharge).toBeCloseTo(c.dollars, 1)
+  })
+
+  it('the first bill with one on Medicare for seven months of it: that year’s bills, in the one’s own words', () => {
+    const step = composeHealthSheet(known.readout, seed('birthmonthhealth'), 0, undefined).facts.find((f) => f.id === 'step')!
+    expect(step.figure).toBe('+~$1,000 in 2030')
+    expect(step.lines[0]).toContain('Medicare’s premium bill in 2030 looks back to 2028’s income.')
+    expect(step.lines[0]!.endsWith('Crossing it could add about $1,000 to your 2030 bills. In them, B9 counts 7 months of Medicare.')).toBe(true)
   })
 
   it('a surcharge billed in the part year before the first whole one is still named', () => {

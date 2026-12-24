@@ -56,7 +56,8 @@ No split: the literal old expression, no `× 1`.
 - `simulate.ts` and `taxOverlay.ts` input checks: a missing price in the 65th year fails on either route, never reads $0.
 - `premiumsByPerson`: weight both sides by months. Health Care: that year is "marketplace, then Medicare", never one of the two; the yearly Medicare and marketplace prices (`medicareAnchor`, `medicareEraYear`, `acaAnchor`) are read from a FULL year; `mixedYears` never calls that year "one of you is on Medicare" unless it is true; `turning65Years` and
   the sentence "B9 counts that whole year on Medicare" keep only blank months; `solveAnchor`'s second window opens the year after. Medicare's START is dated by the year it is first billed, a part year or not;
-  its PRICE by the first whole one. The months are said on Health Care (its Medicare notes, and under each person's chart), and in Cash Flows' and Maps' notes by year (`src/ui/turning65Words.ts`).
+  its PRICE by the first whole one. A split year stays one of `mixedYears`: its cover is judged on that whole year's income, so its room and odds count, and the card then uses words true of every year it names
+  ("at least one of you still buys marketplace cover"). The next premium step reads the income of the first BILLED year, and prices a part year's bill over its own months (`medicareMonthsP50`), as that year's bill. The months are said on Health Care (its Medicare notes, and under each person's chart), and in Cash Flows' and Maps' notes by year (`src/ui/turning65Words.ts`).
 
 ### M. Proof
 By hand from 36B before the engine: one 65th year at full price and one with the discount, two people with different months. Blank bytes, timing, pictures of Health Care's 65th year.

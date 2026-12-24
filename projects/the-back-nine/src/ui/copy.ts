@@ -123,7 +123,8 @@ export const copy = {
   birthMonthLabel: 'Birth month (optional)',
   /** The list's first choice: no month given. */
   birthMonthNone: 'Not entered',
-  birthMonthHelp: 'With it, B9 counts only the months Social Security really pays in its first year.',
+  birthMonthHelp:
+    'With it, B9 counts only the months Social Security really pays in its first year. B9 also divides the year of the 65th birthday between marketplace cover and Medicare.',
   sexLegend: 'Sex',
   sexMale: 'Male',
   sexFemale: 'Female',
@@ -1595,6 +1596,9 @@ export const copy = {
    *  other's marketplace discount still binds, so the discount's limit, not a Medicare step, is the line those years'
    *  income meets first. The scope rides the eyebrow's own head noun (insight 140). Shipped flagged for Briggsy's read. */
   healthFactMixed: 'When only one of you is on Medicare',
+  /** The same card where one of its years is one someone turns 65 in, split by their birth month: true of a year one of them
+   *  moves, both move, or one is on each. */
+  healthFactMixedPart: 'While you move to Medicare',
   leverHealthRegimeReverted: 'Current law',
   leverHealthRegimeRevertedHelp:
     'The bigger discount has expired. The discount shrinks as your income rises, and ends above an income limit.',
@@ -6287,6 +6291,36 @@ const ringAt = (side: string): string => (side === copy.probabilityRuleSideAsPla
 const adverseOddsPhrase = (worstOfTen: number): string =>
   worstOfTen >= 10 ? XOFTEN_CEILING_ADVERSE : `about ${slots.xOfTen(worstOfTen)}`
 
+/** The mixed years' card's figures, room arm and past arm, the same words in a set of whole years and in one with a split year
+ *  (`slots.acaCostMixed*` and their `…Part` twins). */
+const mixedRoomWords = (many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
+  `${many ? `The least room is in ${year}: ` : ''}B9 expects about $${magiFormatted} of income${many ? '' : ' that year'}, and the limit is about $${cliffFormatted}. That leaves about $${roomFormatted} of room. Over the limit, you lose that year’s whole discount.`
+const mixedPastWords = (many: boolean, pastCount: number, count: number): string =>
+  pastCount === 0
+    ? ''
+    : many
+      ? ` In ${pastCount} of those ${count} years, income is over the limit in more than half of futures. Those futures lose that year’s whole discount.`
+      : ' In more than half of futures, that year’s income is over the limit. Those futures lose the whole discount.'
+/** The split set's own opening. */
+const stillBuysCover = (span: string): string =>
+  `${span.charAt(0).toUpperCase()}${span.slice(1)}, at least one of you still buys marketplace cover. So the income limit for the discount still applies, and it counts the whole year’s income.`
+
+/** The bill a Medicare step is priced on, where someone's Medicare starts partway through its year: what the step adds to that
+ *  year's own bills, over the months B9 counts in them. Never a yearly price. */
+export interface PartYearBill {
+  readonly year: number
+  readonly addFormatted: string
+  readonly months: number
+  readonly bothEnrolled: boolean
+}
+/** The step card's price sentence. `line`: what is crossed. */
+const irmaaStepPrice = (line: string, addEachFormatted: string, addBothFormatted: string, bothEnrolled: boolean, partBill: PartYearBill | null): string =>
+  partBill !== null
+    ? `Crossing ${line} could add about $${partBill.addFormatted} to your ${partBill.year} bills. In them, B9 counts ${monthsCount(partBill.months)} of Medicare${partBill.bothEnrolled ? ' for the two of you together' : ''}.`
+    : bothEnrolled
+      ? `Crossing ${line} could add about $${addBothFormatted} a year for the two of you.`
+      : `Crossing ${line} could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`
+
 /** The Medicare step card's bill sentence (council wf_5bb94d33-81d, 2026-12-07): where the card prints the income Medicare's
  *  first bill looks back to, it names that bill and that year, so a year before anyone's Medicare never reads as a stray.
  *  A fact the run decided (the bill's year, from the compared schedule), so it carries no hedge; never "first" (a
@@ -9124,9 +9158,7 @@ export const slots = {
    *  "from 2030 to 2050"); `many` is false for a one-year stretch, which needs no which-year clause. Shipped flagged for
    *  Briggsy's read. */
   acaCostMixedRoom: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
-    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies. ${
-      many ? `The least room is in ${year}: ` : ''
-    }B9 expects about $${magiFormatted} of income${many ? '' : ' that year'}, and the limit is about $${cliffFormatted}. That leaves about $${roomFormatted} of room. Over the limit, you lose that year’s whole discount.`,
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies. ${mixedRoomWords(many, year, magiFormatted, cliffFormatted, roomFormatted)}`,
   /** The room arm's odds line: the printed year's own share of futures past its limit (a per-year FRACTION, never a mean:
    *  insight 062), on the adverse ceiling at 10 like {@link slots.acaCostCliff}. */
   acaCostMixedOdds: (year: number, ofTen: number): string =>
@@ -9139,13 +9171,15 @@ export const slots = {
   acaCostMixedPast: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
     `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare and the other still buys marketplace cover. So the income limit for the discount still applies, at about $${cliffLowFormatted}${
       cliffLowFormatted === cliffHighFormatted ? '' : ` to $${cliffHighFormatted}, depending on the year`
-    }.${
-      pastCount === 0
-        ? ''
-        : many
-        ? ` In ${pastCount} of those ${count} years, income is over the limit in more than half of futures. Those futures lose that year’s whole discount.`
-        : ' In more than half of futures, that year’s income is over the limit. Those futures lose the whole discount.'
-    }`,
+    }.${mixedPastWords(many, pastCount, count)}`,
+  /** {@link slots.acaCostMixedRoom}'s twin where one of the years is a split one (someone turns 65 in it, their birth month
+   *  in): nobody is on Medicare "and the other" on the marketplace all year, so the words count whoever still buys cover, and
+   *  say the limit reads the whole year's income though the cover runs for part of it. */
+  acaCostMixedRoomPart: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
+    `${stillBuysCover(span)} ${mixedRoomWords(many, year, magiFormatted, cliffFormatted, roomFormatted)}`,
+  /** {@link slots.acaCostMixedPast}'s twin, as {@link slots.acaCostMixedRoomPart} is the room arm's. */
+  acaCostMixedPastPart: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
+    `${stillBuysCover(span)} The limit is about $${cliffLowFormatted}${cliffLowFormatted === cliffHighFormatted ? '' : ` to $${cliffHighFormatted}, depending on the year`}.${mixedPastWords(many, pastCount, count)}`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
    *  (cold-read 2026-07-03: "What are they before the next step?"). The wire's base/surcharge
    *  split (council Q3) earns its render seat here. Base arm: the middle path pays no
@@ -9264,7 +9298,8 @@ export const slots = {
    *  `billYear` (council wf_5bb94d33-81d, 2026-12-07, 8/10): where the printed year comes before Medicare's first bill (the
    *  income that bill looks back to), one dated sentence opens the card and names the bill, before any room (insight 140);
    *  null where the printed year is the first Medicare year itself (every all-65+ household), so that card reads as before.
-   *  Shipped flagged for Briggsy's read. */
+   *  Shipped flagged for Briggsy's read. `partBill`: the bill's own price where someone's Medicare starts partway through its
+   *  year ({@link PartYearBill}), in place of the yearly one; null for a whole year. */
   irmaaStepNext: (
     incomeYear: number,
     thresholdFormatted: string,
@@ -9274,6 +9309,7 @@ export const slots = {
     addBothFormatted: string,
     bothEnrolled: boolean,
     billYear: number | null = null,
+    partBill: PartYearBill | null = null,
   ): string =>
     (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
     `The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. B9 expects about $${magiFormatted} of income that year, about $${headroomFormatted} under it. ` +
@@ -9282,15 +9318,13 @@ export const slots = {
     // bill carries $2,429, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
     // sentence pair (insight 162's seventh shape).
     `${copy.calibrationGapGuard} ` +
-    (bothEnrolled
-      ? `Crossing that line could add about $${addBothFormatted} a year for the two of you.`
-      : `Crossing that line could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
+    irmaaStepPrice('that line', addEachFormatted, addBothFormatted, bothEnrolled, partBill),
   /** {@link slots.irmaaStepNext}'s twin where the year of the printed income is a marketplace year (council wf_cab79ec0-d53,
    *  2026-12-07, 8/10, the Honesty Hawk's veto honored): most futures still buy marketplace cover that year, so its income
    *  meets the discount's limit long before the surcharge line, and a room under the surcharge line would read as room to
    *  convert (healthnc 2030: ~$165,700 printed against ~$16,900 the limit leaves). The income-and-room clause is withheld;
    *  the limit leads, in dollars, with that year's odds where most futures are already past it (`pastOfTen` null otherwise),
-   *  and the pointer to the mixed years' card only where that card prints this very year. The dated surcharge line, its
+   *  and the pointer to the mixed years' card only where that card prints this very year (`'part'`: under its split-year name). The dated surcharge line, its
    *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s ("it" here: the line's own sentence is next to it). Shipped flagged for Briggsy's read.
    *  `billYear` is {@link slots.irmaaStepNext}'s: the bill's sentence comes after the limit (which stays the card's first
    *  word, wf_cab79ec0-d53) and just before the Medicare surcharge line it dates. */
@@ -9298,21 +9332,20 @@ export const slots = {
     incomeYear: number,
     limitFormatted: string,
     pastOfTen: number | null,
-    pointsToMixed: boolean,
+    pointsToMixed: boolean | 'part',
     thresholdFormatted: string,
     addEachFormatted: string,
     addBothFormatted: string,
     bothEnrolled: boolean,
     billYear: number | null = null,
+    partBill: PartYearBill | null = null,
   ): string =>
     `In ${incomeYear}, at least one of you still buys marketplace cover in most futures. So the income limit for the discount comes first, at about $${limitFormatted}. Over it, you lose that year’s whole discount.` +
     (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already over it.`) +
-    (pointsToMixed ? ` For that year’s room, see “${copy.healthFactMixed}”.` : '') +
+    (pointsToMixed ? ` For that year’s room, see “${pointsToMixed === 'part' ? copy.healthFactMixedPart : copy.healthFactMixed}”.` : '') +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare surcharge line for ${incomeYear}’s income is higher, about $${thresholdFormatted}. ` +
-    (bothEnrolled
-      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
+    irmaaStepPrice('it', addEachFormatted, addBothFormatted, bothEnrolled, partBill),
   /** {@link slots.irmaaStepNext}'s twin for a marketplace year under subsidy rules with no limit (the bigger discount's, a
    *  what-if the household applied): the step-card Caddie card (b9-cloud-28, ⚑ HOLDS, the council wf_5bb94d33-81d dissent's
    *  watched reading) found five of six seats taking `healthnc`'s 2028 "roughly ~$146,100 under it" as room to convert, and
@@ -9330,13 +9363,12 @@ export const slots = {
     addBothFormatted: string,
     bothEnrolled: boolean,
     billYear: number | null = null,
+    partBill: PartYearBill | null = null,
   ): string =>
     `In ${incomeYear}, at least one of you still buys marketplace cover in most futures. The bigger discount here is a what-if, not current law. More income that year makes it smaller, and enough income can end it.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. ` +
-    (bothEnrolled
-      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
+    irmaaStepPrice('it', addEachFormatted, addBothFormatted, bothEnrolled, partBill),
   /** The step card's room is the printed year's; where a bill after the first Medicare year's already pays a surcharge on the
    *  middle path (a home sale's gain, a large withdrawal), the card names that bill, the income year it looks back to, and
    *  the later years that pay one too (U11's Caddie pre-walk, 2026-11-28). The income is credited to whoever set it
@@ -9413,6 +9445,8 @@ export const slots = {
     `${who}: about $${monthlyFormatted} a month. That’s B9’s figure, not a bill. The real cost can be higher or lower. Many Medicare Advantage plans cost almost nothing.`,
   healthFigCents: (cents: number): string => `${cents}¢ on one more dollar converted`,
   healthFigStepAdd: (amountFormatted: string): string => `+~$${amountFormatted} a year`,
+  /** The hero where the bill the step is priced on is a part year's: that year's own bills, never a yearly price. */
+  healthFigStepAddIn: (amountFormatted: string, year: number): string => `+~$${amountFormatted} in ${year}`,
   /** The step card's hero on the EACH-OF-YOU arm wears its unit (the Caddie read of both
    *  Medicare cards, 2026-09-14): every other hero on the sheet is a household figure and none
    *  carries a scope word — the sheet's own convention is that the one non-household hero declares

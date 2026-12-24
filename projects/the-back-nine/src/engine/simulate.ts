@@ -2523,8 +2523,10 @@ interface HealthAgg {
   readonly copayHelp: { priced: number; within: number }
   /** Each person's collectors, in the run's people order; absent, the readout carries no person's figures. */
   readonly byPerson?: readonly HealthPersonAgg[]
-  /** The run's years in which someone's Medicare starts partway through; absent where it has none. */
+  /** The run's years in which someone's Medicare starts partway through, and each future's months of it over the living in
+   *  those years; absent where the run has none. */
   readonly partYears?: readonly (PartYear | undefined)[]
+  readonly medicareMonths?: number[][]
 }
 
 /** One person's premiums as the futures come in: a year's figures come only from futures where they are alive and the year
@@ -2668,7 +2670,7 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       overCliffFraction: priced > 0 ? (agg.overCliff[t] ?? 0) / priced : 0,
       acaPricedFraction: paths > 0 ? priced / paths : 0,
       cohortFraction: paths > 0 ? count / paths : 0,
-      ...(agg.partYears?.[t] !== undefined ? { partYear: true as const } : {}),
+      ...(agg.partYears?.[t] !== undefined ? { partYear: true as const, medicareMonthsP50: median(agg.medicareMonths?.[t] ?? []) } : {}),
     })
   }
   // PRESENT-only (the surtax build's KTD9 precedent): a run with no year priced on the marketplace in any future emits
@@ -3124,7 +3126,9 @@ export function simulate(
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
         copayHelp: { priced: 0, within: 0 },
-        ...('household' in overlayConfig && overlayConfig.household.partYears !== undefined ? { partYears: overlayConfig.household.partYears } : {}),
+        ...('household' in overlayConfig && overlayConfig.household.partYears !== undefined
+          ? { partYears: overlayConfig.household.partYears, medicareMonths: overlayConfig.household.partYears.map((): number[] => []) }
+          : {}),
         byPerson: params.people.map((person) => healthPersonAgg(person.currentAge, maxHorizon)),
       }
     : undefined
@@ -3886,6 +3890,11 @@ export function simulate(
           healthAgg.irmaaSurcharge[t]!.push(healthSink.irmaaSurcharge[t]!)
           healthAgg.medicareExtras[t]!.push(healthSink.medicareExtras[t]!)
           healthAgg.medicareEnrolled[t]!.push(healthSink.medicareEnrolled[t]!)
+          const monthsOf = healthAgg.partYears?.[t]?.medicareMonths
+          if (monthsOf !== undefined) {
+            const { alive } = healthSink.people![t]!
+            healthAgg.medicareMonths![t]!.push(monthsOf.reduce((sum, m, i) => (alive[i] === true ? sum + m : sum), 0))
+          }
           healthAgg.acaMagi[t]!.push(healthSink.acaMagi[t]!)
           healthAgg.irmaaMagi[t]!.push(healthSink.irmaaMagi[t]!)
           healthAgg.ssBenefit[t]!.push(healthSink.ssBenefit[t]!)

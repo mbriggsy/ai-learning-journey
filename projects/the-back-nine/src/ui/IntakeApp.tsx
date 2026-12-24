@@ -273,6 +273,16 @@ export default function IntakeApp({
   const persistRef = useRef<PersistState>(persist)
   persistRef.current = persist
 
+  // A NEW PLAN STARTS IN THE YEAR IT IS BEGUN. The store reads the clock once, as the page loads, so a tab left on its start
+  // page over New Year still held the old year: every age showed a year low until the first balance moved the plan. Once, at
+  // the mount and before the first read below, so nothing here sees a move; only with nothing entered, so there is none to say.
+  useState(() => {
+    if (resume !== undefined || hydrateFromVault) return
+    const { draft } = appModel.getSnapshot()
+    if (draft.enteredAccounts.length > 0 || draft.people.some((p) => p.birthYear !== undefined)) return
+    const begun = movedToYear(draft, new Date().getFullYear(), 'pick-up')
+    if (begun !== draft) appModel.update(() => begun)
+  })
   const snapshot = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   // The Save beat appears only when the draft is genuinely persistable (an indeterminate answer
   // can reach the result screen — the gate, not the screen, decides saveability).

@@ -3,7 +3,7 @@ import { converter, parse } from 'culori'
 import type { BandFan, BandFanYear } from '@shared/model'
 import { truncateFanAtThinCohort } from '../../cohort'
 import { niceLattice } from '../../bandData'
-import { FAN_CLASSES, axisTicks, FAN_SERIES, fanBandVars, fanLatticeFor, fanOptions, labelRows, labelSides, momentSeat, wordSeat, type FanLabels } from '../fanOptions'
+import { FAN_CLASSES, axisTicks, FAN_SERIES, fanBandVars, fanLatticeFor, fanOptions, labelRows, labelSides, momentSeat, wordSeat, wordSeats, type FanLabels } from '../fanOptions'
 
 /**
  * The fan's options (Act 6 · RC3, the plan's fanOptions scenarios): the y axis linear from $0 on the one humane
@@ -145,6 +145,22 @@ describe('fanOptions', () => {
     const seat = wordSeat(FAN.byYear, (y) => y.p75, (y) => y.p90)!
     expect(seat.x).toBeGreaterThanOrEqual(Math.floor(31 * 0.35))
     expect(seat.x).toBeLessThan(Math.ceil(31 * 0.7))
+  })
+
+  it('on a thin fan the two ranges’ words never stand on each other: the outer range’s go on to a later year', () => {
+    // A fan that widens every year, over a lattice of $8 million: in its year 21 of 30 the words sit at 3.86 and 2.89. At 208 px the plot is
+    // 89 px high, so a million is 11.1 px and they are 11 px apart, less than a line. At 270 px they are 18.
+    const years = Array.from({ length: 31 }, (_, t) => {
+      const at = (end: number) => 1_500_000 + ((end - 1_500_000) * t) / 20
+      return { yearsFromNow: t, p10: at(900_000), p25: at(1_600_000), p50: at(2_200_000), p75: at(3_200_000), p90: at(4_300_000), cohortFraction: 1 }
+    })
+    const roomy = wordSeats(years, 8_000_000, 270)
+    expect([roomy.outer!.x, roomy.inner!.x]).toEqual([21, 21])
+    const tight = wordSeats(years, 8_000_000, 208)
+    expect(tight.inner).toEqual(roomy.inner)
+    // Year 25 of 30, in the middle of its own range there: p75 3.625, p90 5.
+    expect(tight.outer!.x).toBe(25)
+    expect(tight.outer!.y).toBeCloseTo(4_312_500, 3)
   })
 
   it('the named moments become labelled plot lines; the bare age ticks do not', () => {

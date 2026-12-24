@@ -172,6 +172,25 @@ export function wordSeat(
   return { x: best.yearsFromNow, y: low(best) + at * (high(best) - low(best)) }
 }
 
+/** The least px between the middles of the two ranges' words, one over the other: a line of them. */
+const WORD_LINE = 15
+/** What of the chart's height is not plot: the axis, its title and the legend (measured at 208 and 270 px, 2026-12-24). */
+const AROUND_PLOT = 119
+/** How far along the fan the outer range's words go when they can't stack: past the inner ones, short of "Range ends". */
+const WORD_LATER = 0.82
+
+/** Where both ranges' words sit: each where {@link wordSeat} puts it, the inner range's a little over the median line. In future
+ *  dollars a fan only widens, so both sit in one year, on a scale its last year sets. Where that leaves less than a line between them,
+ *  the outer range's words go on to a later year, where it is wider still. Pure, so the test reads it. */
+export function wordSeats(years: readonly BandFanYear[], ceiling: number, height: number): { readonly outer: ReturnType<typeof wordSeat>; readonly inner: ReturnType<typeof wordSeat> } {
+  const outer = wordSeat(years, (y) => y.p75, (y) => y.p90)
+  const inner = wordSeat(years, (y) => y.p50, (y) => y.p75, 0.62)
+  const late = years[Math.round((years.length - 1) * WORD_LATER)]
+  if (outer === null || inner === null || late === undefined || outer.x !== inner.x) return { outer, inner }
+  const apart = ((outer.y - inner.y) / ceiling) * Math.max(0, height - AROUND_PLOT)
+  return apart < WORD_LINE && late.p90 > late.p75 ? { outer: { x: late.yearsFromNow, y: (late.p75 + late.p90) / 2 }, inner } : { outer, inner }
+}
+
 /** Where a moment's label sits: at the plot's FOOT, staggered over two rows in x order, unless the median line runs
  *  through that foot under the label (a household whose middle path is low there: RC7's look caught "Work stops" printed
  *  across the median on `dip`), when it moves to the plot's TOP. Never at the top in the fan's middle stretch, where the
@@ -359,8 +378,7 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
       axis.addPlotLine(line)
     }
   }
-  const outerSeat = wordSeat(years, (y) => y.p75, (y) => y.p90)
-  const innerSeat = wordSeat(years, (y) => y.p50, (y) => y.p75, 0.62)
+  const { outer: outerSeat, inner: innerSeat } = wordSeats(years, lattice.ceiling, height)
   const words = (seat: { x: number; y: number } | null, text: string, kind: 'outer' | 'inner'): SeriesOptionsType[] =>
     seat === null
       ? []

@@ -7,7 +7,7 @@
 // drawRoom draws in units: (0,0) is the floor at the end away from the shaft, x runs to w / scale at the shaft, up is
 // minus. The stage scales it and turns it round for the right side of the building; marks are in the same units.
 // drawToLet draws in pixels from the room's top left corner and is never turned round.
-import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TOB, at, box, cactus, canister, carton, cels, cobweb, dot, f, fill, lampy, line, rnd, seed, sign, slip, typewriter, zeds } from './pen.mjs'
+import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TOB, at, box, cactus, canister, carton, cels, cobweb, dot, f, fill, lampy, line, measure, rnd, seed, sign, slip, typewriter, zeds } from './pen.mjs'
 import { arm, chair, gaze, hand, head, leg, limb, rise, shoe, torso } from './people.mjs'
 
 export const css = `
@@ -74,9 +74,9 @@ const crumple = (x, y, r = 4) => at(x, y, slip(`M${-r},0L${-r * 0.8},${-r}L0,${-
 const dart = () => slip('M12,0L-10,-7L-5,0L-9,4Z', CHALK, 0.6, 0.4, 1.1) + line('M12,0L-5,0', 0.9)
 
 // ---- helpers: an intern is an agent of a workflow, the coat is a plain helper ----
-function intern(i, d = 0.32) {
+function intern(i) {
   const c = [INK, DUSK, TOB][i % 3], legs = (a, b) => line(`M-1,-9L${a},0M1,-9L${b},0`, 2) + line(`M${a},0h3M${b},0h3`, 2.2)
-  return cels(d, legs(-7, 6), legs(1, -1)) + slip('M-4,-8L3,-8L4,-17L-2,-17Z', c, 0.8, 0.4, 1.1) + slip('M-6,-17C-9,-29 8,-31 8,-21C8,-17 0,-15-6,-17Z', i % 2 ? HAM : CHALK, 0.8, 0.4, 1.2) + dot(3.4, -23, 1) + line('M8,-22l3,1.4', 1.3) + (i % 3 ? fill('M-7,-22C-8,-31 4,-32 7,-26Z') : line('M-2,-28l-3,-4M0,-29l0,-4', 1.2)) + slip('M5,-17L12,-18L12.6,-9L6,-8.6Z', CHALK, 0.6, 0.4, 1.1) + line('M1,-14L7,-12', 1.6)
+  return cels(0.5, legs(-7, 6), legs(1, -1)) + slip('M-4,-8L3,-8L4,-17L-2,-17Z', c, 0.8, 0.4, 1.1) + slip('M-6,-17C-9,-29 8,-31 8,-21C8,-17 0,-15-6,-17Z', i % 2 ? HAM : CHALK, 0.8, 0.4, 1.2) + dot(3.4, -23, 1) + line('M8,-22l3,1.4', 1.3) + (i % 3 ? fill('M-7,-22C-8,-31 4,-32 7,-26Z') : line('M-2,-28l-3,-4M0,-29l0,-4', 1.2)) + slip('M5,-17L12,-18L12.6,-9L6,-8.6Z', CHALK, 0.6, 0.4, 1.1) + line('M1,-14L7,-12', 1.6)
 }
 // Round and round the desk. The beats are uneven, so that two who meet pass at once and never run as one. --sp is how
 // far, --k where one stands when nothing moves.
@@ -297,7 +297,7 @@ export function drawRoom(p, L, w, h, scale) {
   const side = p.pose === 'feet' ? -13 : 0, x0 = Math.max(53, 52 + (u - 200) * 0.3) - side // where the seat is, and how much further the things beside it are
   const end = u - 10 - x0, bx = end - 15, sx = p.pose === 'neck' || p.pose === 'peer' ? 48 : bx - 33, wall = wallOf(p, L)
   // the plate's place across. While somebody types it never hangs lower than the flying hands and the sheet of paper.
-  const pw = ((w >= 200 ? 50 : 28) + (p.pct === 100 ? 7 : 0)) / scale, left = p.pose === 'peer' ? 34 : bx - 14 - pw
+  const pw = Math.max(w >= 200 ? 50 : 28, measure(`${p.pct}%${w >= 200 ? ' full' : ''}`, 13) + 4) / scale, left = p.pose === 'peer' ? 34 : bx - 14 - pw
   const over = TYPES.has(p.pose) ? (left < 67 ? 73 : left < 86 ? 56 : 0) : p.pose === 'sleep' && left < 80 ? 69 : 0
   let eyes = null
   const H = (x, y, rot, eye, mth, o = {}) => {

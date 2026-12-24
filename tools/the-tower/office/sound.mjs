@@ -3,8 +3,6 @@
 //   play(name)              canister drop lift throat switch
 //   on()                    whether sound is on
 //   toggle()                turns it over and gives the new state
-//   make(ctx, out, name)    puts one sound on any audio context, from its time now; gives its length in seconds. play()
-//                           uses it, and so can an offline context, to draw or measure a sound without a loudspeaker
 //
 // A browser stays silent until the first click or key on a page, so a remembered "on" starts there. The audio engine
 // sleeps whenever nothing sounds: left awake it costs power all day.
@@ -146,7 +144,8 @@ const SOUNDS = {
     return 0.08
   },
 }
-export function make(ctx, out, name, off = 1 + (Math.random() - 0.5) * 0.1) { // no two canisters weigh the same
+// one sound, from the context's time now; gives its length in seconds
+function make(ctx, out, name, off = 1 + (Math.random() - 0.5) * 0.1) { // no two canisters weigh the same
   const t = ctx.currentTime + 0.01
   return SOUNDS[name](ctx, out, t, off) + 0.01
 }

@@ -120,7 +120,7 @@ function moreRows() {
   text(more, n ? n + ' more' : 'back to the top')
 }
 function paintLog() {
-  const { total, rows: list } = facts.log, { log, slab } = parts, { phone } = plan
+  const { total, rows: list } = facts.log, { log, slab } = parts, { phone } = plan, atTop = log.scrollTop < ROW / 2, first = log.firstChild
   put(log, plan.log)
   log.classList.toggle('tall', phone)
   for (const [id, li] of rows) if (!list.some((m) => m.id === id)) { li.remove(); rows.delete(id) }
@@ -140,6 +140,7 @@ function paintLog() {
     tag.hidden = !m.tag
     li.toggleAttribute('data-lit', m.id === lit)
   }
+  if (atTop && log.firstChild !== first) log.scrollTop = 0 // a new message shows itself; the browser would hold on to the row it was at. Where he has scrolled to, it stays
   parts.none.hidden = list.length > 0
   put(parts.none, { x: plan.log.x + 12, y: plan.log.y + 6, w: plan.log.w - 24, h: 20 })
   put(slab, { x: plan.log.x, y: phone ? plan.log.y - 28 : plan.mail.y + plan.mail.h + 5, w: plan.log.w, h: 24 })
@@ -404,4 +405,5 @@ export function off(on) {
   if (on) { shut(true); say('') }
   under = null
   root.hidden = on
+  if (!on && facts) moreRows() // while it was hidden the list had no height to count by
 }

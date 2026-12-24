@@ -25,7 +25,7 @@ execution: code
 
 ### Summary
 
-The Office is a 1960s cartoon building with its front wall cut off. Each open session is a person in a room. Messages travel in canisters through tubes and one brass mail machine. A session that needs Briggsy walks up and stands in line at his door. Cloud sessions sit on clouds outside.
+The Office is a 1960s cartoon building with its front wall cut off. Each open session is a person in a room. Messages travel in canisters through tubes and one copper mail machine. A session that needs Briggsy walks up and stands in line at his door. Cloud sessions sit on clouds outside.
 
 ### Problem Frame
 
@@ -105,7 +105,9 @@ Not built, on purpose:
 
   An animated part has its own layer. Without one, the big drawing is painted again at each change. So never move a held pose by writing `transform`. The clock gives every animation the page's own time, so a part drawn again lands on the frame it was on (R16).
 
-  Measured in U1: a thing that travels is cheapest as one `animate()` call over its whole trip, on its own layer. Moved from code on every frame, a canister cost more than twice as much while it flew, also with `will-change`. And never set the time of an animation that reduced motion has thrown away: that brings it back (`refit` in `motion.mjs`).
+  At rest the cost follows the number of pose changes in a second. When the page was put together, rain drawn as one move and not seven, and a slower step for the interns, took it from 15.8 to 13.5%. Count them before adding a fast one.
+
+  Measured in U1: a thing that travels is cheapest as one `animate()` call over its whole trip, on its own layer. Moved from code on every frame, a canister cost more than twice as much while it flew, also with `will-change`. Its picture changes 25 times a second, as in a film, since the graphics draw the whole page again at each change. And never set the time of an animation that reduced motion has thrown away: that brings it back (`refit` in `motion.mjs`).
 - KTD4. **Rooms come from a ladder of shapes, not from "whichever draws people largest".** Each rung keeps every room of the rung below, so a growing building moves nobody.
 - KTD5. **The busiest session is marked by its furniture, not by a double room.** It gets a desk with a drawer unit, a small portrait where the pose leaves the wall free, and `busiest lately`. Who is busiest changes during a day, and a double room would then have to move people, which R11 forbids.
 - KTD6. **A room is given the first time a session has anything to do.** Until then it stands or sits in the break room. "Anything to do" is: working, needs him, an unknown state, in today's conversation (`talked`), wrap, an open question, or helpers out. A room once given is kept until the session closes, even when `talked` goes false at midnight. The break room has four places; a fifth person gets a room.
@@ -169,12 +171,12 @@ Change a name or a shape here only with the lead session's word.
 |---|---|
 | `facts`, `plan`, `sound`, `demo`, `doors` | nothing |
 | `people` | `pen` |
-| `stand`, `building` | `pen`, `people` |
-| `rooms`, `clouds` | `pen`, `people`, `stand` |
+| `rooms`, `stand`, `building` | `pen`, `people` |
+| `clouds` | `pen`, `people`, `stand` |
 | `motion` | `pen`, `people`, `stand`, and `mailRoute` and `walkRoute` of `plan` |
-| `stage` | `pen`, all drawing files, and `adopt` and `drop` of `motion` |
+| `stage` | `pen`, all drawing files, and `adopt`, `drop`, `carOf` and `restX` of `motion` |
 | `sheet` | `pen` and all drawing files |
-| `main` | everything but the drawing files |
+| `main` | everything but the drawing files, and `measure` of `pen`. `demo` and `sheet` are loaded only when the address asks for them |
 
 **Facts.** `facts.mjs` exports two functions. `read(snap, { now, away })` returns the object below. `card(facts, snap, ids, { now, away })` returns a card as a list of lines `{ t, text, label?, values?, small?, pct?, id? }`, where `t` is `h3`, `lead`, `gist`, `gauge`, `row`, `h4`, `item` or `cap`. `ids` is a list: one session, one cloud, or `week`; or the members of a folded cloud or of the bunch in line, which gives a card of names. A line with an `id` can be pressed.
 
@@ -200,7 +202,7 @@ Person  { id, name,
 
 Picture { key, ids: id[], count, name,          // key is the cloud's id, or 'fold:working'
           kind:   'working' | 'due' | 'late' | 'done' | 'asksYou' | 'asked' | 'paused' | 'stuck' | 'stopped' | 'unknown',
-          clockAt: null | [hour, minute],
+          clockAt: null | [hour, minute],       // always null for a folded cloud
           owners: id[],                         // open sessions tied to it; empty means no tube
           lines:  [string[], string[], string[]], label, link }
 ```
@@ -209,7 +211,7 @@ Picture { key, ids: id[], count, name,          // key is the cloud's id, or 'fo
 
 | `plan.mjs` | Gives |
 |---|---|
-| `newBook()`, `readBook(text)`, `bookText(book)` | what is remembered: rung, rooms, break-room places, faces, cloud places |
+| `newBook()`, `readBook(text)`, `bookText(book)` | what is remembered: rung, rooms, break-room places, faces, cloud places; `low`, since when a smaller building is enough and the most rooms needed since then; `bare`, since when nobody is open |
 | `settle(book, facts, size, now, wait = 300000)` | a new book after these facts. `size` is `{ w, h }`. `wait` is how long the building waits before it shrinks; `main` passes 5000 in the demo. The old book is not changed |
 | `layout(book, facts, size, measure)` | the plan below. `measure(text, px)` gives a width; Node passes a stand-in |
 | `mailRoute(plan, from, to)` | `{ up: [x, y][], down: [x, y][] }`, points at most 6 px apart. `up` is empty when the sender is gone, `down` when the receiver is |
@@ -224,7 +226,9 @@ Plan  { shape: '2x3@1440x731',                 // changes when anything that fab
         trunks: [[x, y][], [x, y][]],          // each riser as points, from the top ceiling pipe into the machine
         levels: { landing, f0, f1, ..., ground },           // each { y, scale, pipeY }; y is where feet stand;
                                                // pipeY is null on the landing and on the ground
-        roof: { x, y, w, h, at: { sign: { x, y, px }, count: { x, y, w, px }, said, button: { x, y, w, h }, man: { x, y, scale } } },
+        roof: { x, y, w, h, at: { sign: { x, y, px }, count: { x, y, w, px, small: { x, y } },
+                                               // small: where `1 of them in the cloud` starts
+                                             said, button: { x, y, w, h }, man: { x, y, scale } } },
         office, landing, rest, mail, log, machine, urn: { x, y, w, h },
         door:  { x, w },
         rooms: [{ key: 'r:0:1:0', f, s, c, x, y, w, h, floor, pipeX, id: null | id }],
@@ -252,16 +256,18 @@ Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 | `pen` | `INK DUSK CHALK HAM PIST TOB TAXI NIGHT`; `seed rnd f at slip line fill dot box wonk sign cels` | look A's pen, same names and arguments |
 | `pen` | `canister typewriter carton cactus lampy zeds cobweb` | things more than one file draws |
 | `pen` | `measure(text, px, lite)`, `fit(wordings, width, px, lite)` | a width; the longest wording that fits, or `''`. `lite` is the lighter face, class `lite`, which state words use |
-| `pen` | `todo(what, svg)` | marks a state that still borrows another state's drawing. The sheet then shows an empty cell with `what` in it. Take the call away with the real drawing |
-| `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which the flinch moves |
+| `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which the flinch moves. Its last argument may hold `s`, its size |
+| `people` | `rise(L, rot, flip)`, `gaze(L, x, y, rot, o)` | how far a head reaches above its chin, so that a pose can keep it under a ceiling; the point between its eyes |
 | `rooms` | `picture(person, room, { out, coming })` | a small plain object of all this drawing depends on. Its text, with the face number, `w`, `h` and `scale`, is the redraw key. `out` gives the empty chair in the dark, whatever the state. `coming` is taken off the basket |
-| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color, painted by the stage under the pipes. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
-| `stand` | `standing(pose, L)`, `walking(L, step, prop)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`. `prop` is `new`, `leaving`, `form`, `ask`, `hat` or `''` |
+| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color, painted by the stage under the pipes. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room and as wide as the words need in this font; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
+| `stand` | `standing(pose, L)`, `walking(L, step, prop, left)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`; the pose `ride` is for the lift. `prop` is `new`, `leaving`, `form`, `ask`, `hat` or `''`. `step` counts up, or is `still` for both feet on the ground. `left` says that the caller turns it to the left, so that the question mark still reads right |
+| `stand` | `STEP` | the ground covered from one drawing of the walk to the next, in units |
+| `stand` | `pilot pilotEyes hungCap tail` | the flying cap on a head, the point between its eyes, the cap with nobody in it, and the scarf; for `clouds` |
 | `clouds` | `drawCloud(picture, L, w, h, right)` | `{ svg, marks: { head, belly } }`. It flips only its own figure, so no sign or clock reads backwards |
 | `building` | `fabric(plan, facts)` | `{ sky, walls, pipes, front }`, drawn again only when `plan.shape` or the landing's wall changes |
-| `building` | `drawMachine(mood, total, w, h)`, `drawUrn(week, w, h)`, `drawLift(w, h)`, `drawRest(w, h)`, `drawRoofMan(look)`, `drawLightsOut(plan, heads, time)` | markup. The urn writes `week.lines` itself, since they hold no session's text. `time` is the hour of the last event, printed under the sign: `Last heard from at 5:36 PM` |
+| `building` | `drawMachine(mood, total, w, h)`, `drawUrn(week, w, h)`, `drawLift(w, h, taken)`, `drawRest(w, h)`, `drawRoofMan(look)`, `drawLightsOut(plan, heads, time)` | markup. `taken`: somebody rides, and the operator turns to the wall. The urn writes `week.lines` itself, since they hold no session's text. `time` is the hour of the last event, printed under the sign: `Last heard from at 5:36 PM` |
 
-Each drawing file also exports `css`, the keyframes and classes of its own moves, in look A's way. `pen` does too, for the ones that several files use: `cel`, `shake`, `rock`, `snore`, `zed`, and `still` (hidden with reduced motion). The stage puts them in one `<style>`. Rules for all of them:
+Each drawing file also exports `css`, the keyframes and classes of its own moves, in look A's way. `pen` does too, for the ones that several files use: `cel`, `shake`, `rock`, `snore`, `zed`, and `still` (hidden with reduced motion). The stage puts them in one `<style>`, so no two files may use one name for a move; the check looks. Rules for all of them:
 
 - A move sits on its own `<g>`. An animated `transform` replaces the attribute on the same element; it does not add to it.
 - No `style=`. Timing goes in `data-s`, and `motion.adopt` turns it into style right after each draw. `cels` does this by itself.
@@ -272,14 +278,16 @@ Each drawing file also exports `css`, the keyframes and classes of its own moves
 
 | Function | Does |
 |---|---|
-| `stage.mount(svg)` | makes the layers; returns `{ walkers, canisters }`, the two that `motion` draws in |
+| `stage.mount(svg)` | makes the layers; returns `{ walkers, canisters, lift }`, the three that `motion` draws in. While the lift's doors are shut the walker and the doors stand in the lift's layer, behind whoever is in line there |
 | `stage.paint(facts, plan, { walking, coming })` | draws each group whose key changed. `walking` is a set of ids; `coming` maps an id to canisters on the way |
-| `stage.flinch(id)`, `note(id, from, text)`, `machine(mood)`, `lift(y, svg)`, `ring(id)`, `lightsOut(on, time)` | one-off effects |
+| `stage.flinch(id)`, `note(id, from, text)`, `machine(mood)`, `ring(id)`, `lightsOut(on, time)` | one-off effects. `ring` and `flinch` show nothing for somebody who is on the way |
+| `stage.lift(y, svg, ms)` | the car's floor goes to `y` in `ms`. `svg` is a rider, `''` for an empty car on duty, `null` for a parked one, which the phone hides; left out, whoever is in it stays |
 | `motion.start({ calm, layers, on })` | `on` is `{ flinch, note, machine, lift, lightRow, play, repaint }`, given by `main` |
 | `motion.adopt(group)`, `drop(group)`, `pause()`, `resume()` | the clock. `adopt` pauses the group's animations and gives them the page's time, at once after each redraw |
 | `motion.take(plan, facts, how)` | starts, re-aims and ends walks. `how` is `'live'` or `'cut'`. A cut also lands every canister |
-| `motion.post(msg, plan, facts)`, `motion.coming()`, `motion.walking()` | one canister; canisters on the way, by receiver; the ids walking at this moment |
-| `doors.mount(html, { demo, sound, ring })`, `doors.paint(facts, plan, cardOf)`, `doors.say(text)`, `doors.lightRow(id)`, `doors.off(on)` | `doors` sends `/go` and `/look` itself. In the demo it sends nothing and says so. `off(true)`: no spot, button or card while the lights are out |
+| `motion.carOf(plan)`, `motion.restX(x)` | the size of the lift's car, and where feet stand on a place in the break room; for `stage` |
+| `motion.post(msg)`, `motion.coming()`, `motion.walking()` | one canister; canisters on the way, by receiver; the ids walking at this moment |
+| `doors.mount(html, { demo, sound, ring })`, `doors.paint(facts, plan, cardOf, linkOf)`, `doors.say(text)`, `doors.lightRow(id)`, `doors.off(on)` | `cardOf(ids)` gives a card's lines and `linkOf(id)` a cloud's page. `doors` sends `/go` and `/look` itself. In the demo it sends nothing and says so. `off(true)`: no spot, button or card while the lights are out |
 | `sound.play(name)`, `sound.on()`, `sound.toggle()` | `canister drop lift throat switch` |
 | `demo.crowd(now, { n, clouds, line })` | a made-up snapshot in the feed's own shape; with no counts, the crowded day. `--serve` sends it as its feed, so it stays |
 | `demo.start({ apply, sent, lost }, query)` | runs what the address asks for. `&n=`, `&clouds=`, `&line=` and `&mail=<seconds>` give any other crowd, such as `?demo=still&n=20&clouds=40&line=8` |
@@ -287,7 +295,7 @@ Each drawing file also exports `css`, the keyframes and classes of its own moves
 
 **The order of work on each snapshot**, in `main.mjs`, and every 15 seconds with the last snapshot so that minutes move on:
 
-1. `read` the facts and set the tab title. If somebody needs him who did not in the last snapshot, play `throat`, also in a hidden tab and with reduced motion, but not on the first snapshot after a page load or a lost feed. Stop here if the tab is hidden.
+1. `read` the facts and set the tab title. If somebody needs him who did not in the last snapshot, play `throat` once for each of them, 0.95 s apart, also in a hidden tab and with reduced motion, but not on the first snapshot after a page load or a lost feed. Stop here if the tab is hidden.
 2. `settle` the book. Save it when it changed. The demo never saves.
 3. `layout` the plan.
 4. `motion.take`.
@@ -313,8 +321,8 @@ flowchart TB
 | Laptop, 1440 x 731 | Pixels |
 |---|---|
 | Sky each side | 236 (16.4% of the width, 170 to 300) |
-| Roof band | 64 high: sign (20 px letters), count (34 px), the cloud words (two lines of 13 px, 215 wide), `Check now`, roof man at scale 0.6 |
-| Landing | 110 high plus a 34 slab. Office 236 to 506, door 520 to 594, line 608 to 1198 (590 wide). Lift doors on its back wall at x 720 |
+| Roof band | 64 high: sign (20 px letters), count (34 px), the cloud words (two lines of 13 px, 215 wide), `Check now` (124 wide, for `Asking the cloud`), roof man at scale 0.6. Where the window is too narrow for that, the count is 24 px and stands over the cloud words |
+| Landing | 110 high plus a 34 slab. Office 236 to 506, door 520 to 594, line 608 to 1194 (586 wide), inside the thin line of the frame. Lift doors on its back wall at x 720 |
 | Floors | 381 in all. Slab 34 each, two rows of words |
 | Shaft | 674 to 766. Tubes at 685 and 755, a lift car 44 wide between them |
 | Ground floor | 108 high plus a 34 slab. Log 18 to 500, machine 512 to 672, break room 766 to 1143, urn 1147 to 1436 |
@@ -323,10 +331,10 @@ The right-hand tube crosses at y 715, under the lift, and runs on behind the mac
 
 | Phone, 390 x 844 | Pixels |
 |---|---|
-| Roof | 104. First row: button and cloud words (240 wide; 358 when away, where there is no button). Second row: sign (14 px letters), count (28 px, or 24 px for `Nobody needs you`), man at 0.55 |
-| Landing | 110 plus a 34 slab. Office 64 wide, door 50, line 240 |
+| Roof | 104. First row: button and cloud words (220 wide; 358 when away, where there is no button). Second row: sign (14 px letters), count (28 px, or as large as `Nobody needs you` fits, 20 to 28), man at 0.55 |
+| Landing | 110 plus a 34 slab. Office 64 wide, door 50, line 234 |
 | Each floor | 118: picture 84, slab 34. One room of 165 px each side of a 44 px shaft |
-| Break room | 118, as one more floor under the rooms, two places each side |
+| Break room | 138, as one more floor under the rooms, two places each side: picture 104, with the words `Break room` over the heads, and slab 34 |
 | Clouds | 150 a row, two a row, 24 of air |
 | Machine, log, urn | 150, 502 (twelve messages, no inner scroll), 170 |
 
@@ -375,14 +383,14 @@ A folded cloud shows up to three small copies of its state's drawing, the count 
 | 18 | the same 5 and 13 done | 6 | 3 and 3 | 3 |
 | 40 | 24 done, 6 stopped, 3 working, 2 due, 2 paused, 1 stuck, 1 asked, 1 asks him | 8, after folding stopped, due, paused, working | 4 and 4 | 4 |
 
-Clouds never change the laptop page's height, so **the laptop is 731 px in all 16 cases.** The phone's height is `1188 + 118 x floors + (24 + 150 x rows when there are clouds)`:
+Clouds never change the laptop page's height, so **the laptop is 731 px in all 16 cases.** The phone's height is `1208 + 118 x floors + (24 + 150 x rows when there are clouds)`:
 
 | Phone page height | 0 clouds | 5 | 18 | 40 |
 |---|---|---|---|---|
-| 1 session | 1306 | 1780 | 1780 | 1930 |
-| 6 | 1542 | 2016 | 2016 | 2166 |
-| 14 | 2014 | 2488 | 2488 | 2638 |
-| 20 | 2368 | 2842 | 2842 | 2992 |
+| 1 session | 1326 | 1800 | 1800 | 1950 |
+| 6 | 1562 | 2036 | 2036 | 2186 |
+| 14 | 2034 | 2508 | 2508 | 2658 |
+| 20 | 2388 | 2862 | 2862 | 3012 |
 
 The first phone screen always holds the count, the line and up to ten rooms.
 
@@ -392,7 +400,7 @@ The first phone screen always holds the count, the line and up to ten rooms.
 - **A place** is as wide as the name plus 10 px, and at least 64.
 - **If all places fit** the line, everybody stands. **If not,** people stand from the front while their places plus 72 px fit. The rest are a bunch of up to four heads with `3 more`. Its card names them all, and each name is a door. Each also has a dark room with its name, so no name is lost.
 - **Space left over** is shared equally among those who stand, up to 150 px a place, also when there is a bunch.
-- **One scale for the whole line:** its narrowest place / 92, never over 0.96. The question mark is 114 units tall and must stay inside 110 px (R13).
+- **One scale for the whole line:** its narrowest place / 92, never over 0.96. At the top of its hop the question mark, or the tallest hat, reaches 105 units. That is 101 px, just under the thin line of the frame (R13); `ask` in `stand` lowers a tall head to keep to it.
 - **Words under each,** the longest that fits:
 
   | Asks for | Wordings |
@@ -403,19 +411,19 @@ The first phone screen always holds the count, the line and up to ten rooms.
 
   From one hour on, the last wording is the hours alone, `12 hr`.
 
-| In line, names up to 9 letters | Laptop, 590 px | Phone, 240 px |
+| In line, names up to 9 letters | Laptop, 586 px | Phone, 234 px |
 |---|---|---|
 | 0 | no figures | the same |
 | 1 | 1 at 150 px, scale 0.96 | the same |
-| 2 | 2 at 150 px, scale 0.96 | 2 at 120 px, scale 0.96 |
-| 3 | 3 at 150 px, scale 0.96 | 3 at 80 px, scale 0.87 |
-| 5 | 5 at 118 px, scale 0.96 | 2 stand, `3 more`, scale 0.91 |
-| 8 | 8 at 74 px, scale 0.80 | 2 stand, `6 more`, scale 0.91 |
-| 12 | 8 stand, `4 more`, scale 0.70 | 2 stand, `10 more`, scale 0.91 |
+| 2 | 2 at 150 px, scale 0.96 | 2 at 117 px, scale 0.96 |
+| 3 | 3 at 150 px, scale 0.96 | 3 at 78 px, scale 0.85 |
+| 5 | 5 at 117 px, scale 0.96 | 2 stand, `3 more`, scale 0.88 |
+| 8 | 8 at 73 px, scale 0.80 | 2 stand, `6 more`, scale 0.88 |
+| 12 | 8 stand, `4 more`, scale 0.70 | 2 stand, `10 more`, scale 0.88 |
 
 With names of 13 letters a place is 91 px: a line of 8 on the laptop is 5 and `3 more`, a line of 3 on the phone is 1 and `2 more`.
 
-The landing's wall is dark and says `Nobody needs you` only when the count is 0. With nobody in line but a cloud asking, it is lit and the count says `1 needs you`.
+The landing's wall is dark only when the count is 0. The ropes for a line are up, nobody is in it, and a tumbleweed rolls by. The words `Nobody needs you` are on the roof and are not said twice. With nobody in line but a cloud asking, it is lit and the count says `1 needs you`.
 
 ### The movement model
 
@@ -424,7 +432,7 @@ The landing's wall is dark and says `Nobody needs you` only when the count is 0.
 | What | Runs | When |
 |---|---|---|
 | Held poses | one timer, 8 steps a second, sets the time of every paused animation in view | always |
-| Walkers and canisters | every screen frame, one moving group each | only while there is one |
+| Walkers and canisters | one `animate()` call for each leg of a trip, in held poses: a step is held 112 ms at most, a canister's picture 40 ms | only while there is one |
 | Facts | on each snapshot and every 15 seconds | always |
 
 **Live or cut.** A change is shown as motion only when it was seen happening. These are cuts, where everything is simply in its new place: the first snapshot after a page load, after the feed was lost, and after the tab was hidden; and reduced motion, always. When `plan.shape` changes, everyone in motion first jumps to their goal, then this snapshot's own changes walk in the new building.
@@ -446,7 +454,7 @@ stateDiagram-v2
 
 - **Speed:** 260 px a second across a floor, 0.25 s for doors, 0.12 s a floor. The longest trip on the laptop is about 4.5 s. A longer one is sped up to end in 5.
 - **The lift** takes one person a trip, first come, first served. Others wait at its door on their floor. With three already waiting, the next change is a cut.
-- **Scale** changes only behind the lift's doors. In the car a rider is drawn at 0.6 at most, without the prop, cut off at the car's edges: a figure with its prop is up to 94 units wide and the car is 44 px.
+- **Scale** changes only behind the lift's doors. In the car a rider is drawn at 0.6 at most, without the prop, beside an operator who turns to the wall, and cut off at the car's edges: a figure with its prop is up to 94 units wide and the car is 44 px.
 - **Moving along the line,** either way, is three held steps, with no lift.
 - **The light** goes off as the person stands up and comes on as they sit down.
 
@@ -548,11 +556,12 @@ Every cloud also prints `checked 4 min ago` or `not checked yet`, and `from buil
 | Part | States |
 |---|---|
 | Count | 0, 1 (`1 needs you`), more; with or without some in the cloud |
-| Machine and clerk | still; mad. The counter holds 0 to 999 |
+| Machine and clerk | still; mad. The counter holds 0 to 9999, with a fourth digit from 1000 on |
 | Log | no messages; 1 to 12; a row not read; a question not answered; a row with no summary; a row lit |
 | Urn: level is the share used, a mark for the share of the week gone | no reading (dry, `not known yet`); behind the week, coffee man calm; ahead, biting his nails; ahead and 90% or more, panic. `up` line absent under 5 min of watching |
 | Roof man | nothing to ask (reads a paper, no button); at rest; looking; the last look failed; the guard failed; away (no button) |
-| Lift | parked; moving; with a rider |
+| Lift | parked and moving, which look the same; with a rider |
+| Landing | lit, with a line or without one; dark, with ropes and a tumbleweed |
 | Page | no sessions open (`No sessions are open on this laptop`); lights out; before the first snapshot |
 
 ---
@@ -891,11 +900,11 @@ No other file in the folder changes.
 | **Same words.** Both pages, one frozen clock, made-up snapshots that together hold every state. Compare each label, the number in the tab title, the `Check now` words, the week's words, and the rows of every card but the week's `Week gone` and `Pace` | a rule changed on the board and not in the office, or copied wrong |
 | **Rooms and faces stay put.** In Node, a scripted day: open, close, ask, answer, busiest changes, midnight, a reload | somebody losing a room or a face; two of 20 with one face; a building that grows and shrinks back and forth |
 | **Nothing on a name.** 1 to 20 sessions, lines of 0, 3 and 8, both screens, short and long names, this laptop's font and a plain one. Every caption lies inside its own room, place or cloud, meets no other, and is at least 12 px. No figure's plate touches a head | crowding, a long name, the phone's other lettering |
-| **Every state draws.** The sheet, plus a session state and a cloud state that do not exist. No page error, no empty cell, no two states with the same drawing | a missing pose that stops the page; two states that look alike by mistake |
+| **Every state draws.** The sheet, plus a session state and a cloud state that do not exist. No page error, no two states with the same drawing, no move with one name in two files | a missing pose that stops the page; two states that look alike by mistake; a drawing that plays another file's move |
 | **Once, and only once.** One `sent` with ten repeated snapshots gives one canister. A fresh load with twelve messages gives none. The same snapshot replaces no room's node. `ask` then `answer` ends with everybody seated and no walker left | replays, restarted poses, a person drawn twice or lost |
 | **The real server.** `board.mjs` on a spare port with `--home <made-up folder>` that holds no cloud task, so its timer has nothing to ask. `/office` loads with a clean console, and `/` has the same bytes as the file | a header that blocks a script, a file missing from the list, a wrong type, a changed board page |
 
-**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, once with no message and once with one every 30 seconds. `node tools/the-tower/office-check.mjs --cost` does all of this and prints both figures. Target under 15% of one core, up to 20% accepted.
+**The cost** is measured by hand in U1 and U11 and is not part of the check, since it depends on what else runs. Method: Chrome with the laptop's own graphics (`--use-angle=d3d11 --enable-gpu`), 1440 x 731 at double pixels, the crowded day, page plus graphics process time over 60 seconds, with no message, with one every 30 seconds, and with the demo's scenes running. `node tools/the-tower/office-check.mjs --cost` does all of this and prints the three figures. Target under 15% of one core, up to 20% accepted.
 
 **Also run:** `check.mjs` and `door-check.mjs` after U9; all four before U13. No check runs against `~/.claude`, and none uses port 9009 or 9010.
 

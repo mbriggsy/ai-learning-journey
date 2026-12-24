@@ -5,8 +5,7 @@
 //   &grey          with the color taken out: every state must still be told apart
 //   &only=cloud    only the parts whose heading has this word
 //
-// One cell for each row of "Every state a drawing must cover" in the plan. A state that still borrows another state's
-// drawing (todo() in pen.mjs) shows an empty cell in words.
+// One cell for each row of "Every state a drawing must cover" in the plan. A new state gets a cell here with its drawing.
 import * as pen from './pen.mjs'
 import * as people from './people.mjs'
 import * as rooms from './rooms.mjs'
@@ -21,8 +20,6 @@ body{background:${CHALK};color:${INK};padding:12px 16px;font:12px var(--face)}
 h2{font-size:15px;font-weight:normal;margin:18px 0 6px}
 .cells{display:flex;flex-wrap:wrap;gap:12px 10px}
 figure{margin:0}figcaption{max-width:230px;padding-top:3px}
-.none{display:grid;place-items:center;text-align:center;border:1.5px dashed ${INK};box-sizing:border-box;padding:6px}
-.none i{font-style:normal;font-family:var(--lite)}
 svg{display:block;overflow:hidden}
 `
 
@@ -82,23 +79,11 @@ export function mount(body, query) {
   }
   const cell = (label, cw, ch, svg, wall = DUSK) => {
     if (!row) return
-    const fig = document.createElement('figure'), cap = document.createElement('figcaption'), missing = /data-todo="([^"]*)"/.exec(svg)?.[1]
+    const fig = document.createElement('figure'), cap = document.createElement('figcaption'), box = document.createElementNS(NS, 'svg')
     cap.textContent = label
-    let box
-    if (missing) {
-      box = document.createElement('div')
-      box.className = 'none'
-      box.dataset.empty = missing
-      box.style.cssText = `width:${cw}px;height:${ch}px`
-      const why = document.createElement('i')
-      why.textContent = 'no drawing yet: ' + missing
-      box.append(why)
-    } else {
-      box = document.createElementNS(NS, 'svg')
-      box.setAttribute('width', cw); box.setAttribute('height', ch)
-      box.innerHTML = `<rect width="${cw}" height="${ch}" fill="${wall}"/>${svg}`
-      made.push(box)
-    }
+    box.setAttribute('width', cw); box.setAttribute('height', ch)
+    box.innerHTML = `<rect width="${cw}" height="${ch}" fill="${wall}"/>${svg}`
+    made.push(box)
     fig.append(box, cap)
     row.append(fig)
   }
@@ -120,7 +105,7 @@ export function mount(body, query) {
   part('The twenty-four faces, seated')
   for (let n = 0; n < 24; n++) room(`face ${n}`, p({ look: 'idle', mins: 2 }), {}, n)
   part('The twenty-four faces, standing')
-  for (let n = 0; n < 24; n++) cell(`face ${n}`, 70, 110, at(26, 104, stand.standing('hire', people.face(n)), 0, 0.8), HAM)
+  for (let n = 0; n < 24; n++) cell(`face ${n}`, 84, 110, at(36, 104, stand.standing('hire', people.face(n)), 0, 0.8), HAM)
 
   part('On their feet: in line, turned to the door')
   const up = (label, person, n) => cell(label, 150, 110, at(75, 110, stand.standing(stand.poseFor(person, 'line'), people.face(n)), 0, -0.96, 0.96), TAXI)
@@ -129,12 +114,12 @@ export function mount(body, query) {
   up('any other words, or none', p({ look: 'waiting', ask: 'other' }), 7)
   for (const n of [2, 3, 4]) cell(`a bunch of ${n}`, 90, 110, at(45, 110, stand.bunch(Array.from({ length: n }, (_, i) => people.face(i + 5))), 0, -0.96, 0.96), TAXI)
   part('On their feet: in the break room')
-  const sit = (label, person, n) => cell(label, 94, 108, at(42, 108, stand.standing(stand.poseFor(person, 'rest'), people.face(n)), 0, 0.84), HAM)
+  const sit = (label, person, n) => cell(label, 94, 108, at(stand.poseFor(person, 'rest') === 'couch' ? 51 : 35, 108, stand.standing(stand.poseFor(person, 'rest'), people.face(n)), 0, 0.84), HAM) // as the stage places them
   sit('ready', p({ look: 'ready' }), 9)
   sit('idle under 30 min', p({ look: 'idle', mins: 12 }), 10)
   sit('idle 30 min and up', p({ look: 'idle', mins: 180 }), 11)
   part('On their feet: walking')
-  for (const prop of ['new', 'leaving', 'form', 'ask', 'hat', '']) cell(`four steps, ${prop || 'nothing in hand'}`, 480, 110, [0, 1, 2, 3].map((i) => at(50 + i * 120, 108, stand.walking(people.face(6), i, prop), 0, right ? -0.92 : 0.92, 0.92)).join(''), NIGHT)
+  for (const prop of ['new', 'leaving', 'form', 'ask', 'hat', '']) cell(`four steps and a wait, ${prop || 'nothing in hand'}`, 600, 110, [0, 1, 2, 3, 'still'].map((step, i) => at((right ? 70 : 50) + i * 120, 108, stand.walking(people.face(6), step, prop, right), 0, right ? -0.92 : 0.92, 0.92)).join(''), NIGHT)
 
   const picture = (kind, count) => ({ kind, count, clockAt: kind === 'due' ? [17, 45] : kind === 'late' ? [10, 35] : null })
   for (const ch of [196, 147]) {
@@ -144,14 +129,14 @@ export function mount(body, query) {
   }
 
   part('The rest of the building')
-  for (const [mood, n] of [['still', 0], ['still', 45], ['mad', 46], ['still', 999]]) cell(`machine ${mood}, ${n}`, 160, 136, building.drawMachine(mood, n, 160, 136))
+  for (const [mood, n] of [['still', 0], ['still', 45], ['mad', 46], ['still', 1024]]) cell(`machine ${mood}, ${n}`, 172, 156, at(6, 18, building.drawMachine(mood, n, 160, 136)))
   for (const [uw, uh] of [[289, 108], [374, 170]]) {
     for (const [used, gone] of WEEKS) cell(`${used}% used, ${gone}% gone`, uw, uh, building.drawUrn({ used, gone, mood: used <= gone ? 'calm' : used >= 90 ? 'panic' : 'nervous', lines: [`${used}% used`, `${gone}% of the week gone`, 'Up 3 points in 42 min', 'Resets Mon, Dec 28'] }, uw, uh), pen.PIST)
     cell('no reading', uw, uh, building.drawUrn(null, uw, uh), pen.PIST)
   }
-  const man = (label, look) => cell(label, 110, 90, at(40, 86, building.drawRoofMan({ any: true, busy: false, failed: null, show: true, ...look })))
+  const man = (label, look) => cell(label, 130, 120, at(52, 116, building.drawRoofMan({ any: true, busy: false, failed: null, show: true, ...look })))
   man('at rest', {}); man('looking', { busy: true }); man('nothing to ask', { any: false, show: false }); man('the last look failed', { failed: 'cloud' }); man('the guard failed', { failed: 'guard' })
-  cell('the lift', 60, 100, at(8, 6, building.drawLift(44, 88)))
+  for (const [label, rider] of [['the lift', ''], ['the lift, with a rider', at(31, 86, stand.standing('ride', people.face(6)), 0, 0.6)]]) cell(label, 60, 100, at(8, 6, building.drawLift(44, 88, Boolean(rider)) + rider))
   cell('lights out', 620, 230, building.drawLightsOut({ w: 620, h: 230, phone: false }, [[80, 160], [200, 170], [400, 150], [540, 190]], '5:36 PM'))
   return made
 }

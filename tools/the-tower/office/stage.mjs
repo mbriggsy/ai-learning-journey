@@ -197,7 +197,7 @@ export function paint(facts, plan, { walking, coming }) {
     const p = facts.sky[i], key = 'cloud:' + c.key
     if (c.tube) put('tubes', 'tube:' + c.key, JSON.stringify(c.tube.map((q) => q.map(f))), {}, () => hose(c.tube))
     const it = put('clouds', key, JSON.stringify([p.kind, p.count, p.clockAt, plan.faces[c.key], c.right, f(c.w), f(c.h)]), box(c), () => clouds.drawCloud(p, L(c.key), c.w, c.h, c.right))
-    const b = it.marks.belly, mid = c.x + b.x + b.w / 2, [a, s, t] = p.lines.map((list, j) => fit(list, b.w, [14, 13, 12][j], j === 2) || cut(list.at(-1) ?? '', b.w, [14, 13, 12][j], j === 2))
+    const b = it.marks.belly, mid = c.x + b.x + b.w / 2, [a, s, t] = p.lines.map((list, j) => [list, j ? b.w : b.w - 14, [14, 13, 12][j], j === 2]).map(([list, wide, px, lite]) => fit(list, wide, px, lite) || cut(list.at(-1) ?? '', wide, px, lite)) // the first line stands where the cloud is narrower
     const words = [{ x: mid, y: c.y + b.y + 12, s: a, px: 14, c: INK, a: 'middle' }, { x: mid, y: c.y + b.y + 26.5, s, px: 13, c: INK, a: 'middle' }, { x: mid, y: c.y + b.y + 40.5, s: t, px: 12, c: INK, a: 'middle', lite: true }]
     if (p.count === 1 && a.startsWith(p.name) && a !== p.name) { // "cloud-1 from build-1": the name is the strong word
       const x = mid - (measure(p.name, 14) + 5 + measure(a.slice(p.name.length + 1), 12, true)) / 2
@@ -208,7 +208,7 @@ export function paint(facts, plan, { walking, coming }) {
 
   // the count, and the urn's own line
   const count = plan.roof.at.count, u = plan.urn
-  write('count', [{ x: count.x, y: count.y, s: facts.need.big, px: count.px }, ...(facts.need.small ? [{ x: count.x + 1, y: count.y + 16, s: facts.need.small, px: 13, lite: true }] : [])])
+  write('count', [{ x: count.x, y: count.y, s: facts.need.big, px: count.px }, ...(facts.need.small ? [{ ...count.small, s: facts.need.small, px: 13, lite: true }] : [])])
   const uy = plan.phone ? u.y + 24 : u.y + u.h + 21, uc = plan.phone ? INK : CHALK
   write('week', [{ x: u.x + 12, y: uy, s: 'Weekly limit', px: 14, c: uc }, ...(wk ? [{ x: u.x + 12 + measure('Weekly limit', 14) + 6, y: uy, s: wk.pace, px: 13, c: uc, lite: true }] : [])])
 
@@ -230,8 +230,8 @@ const hose = (tube) => {
 function placeLift(ms = 0) {
   const { plan } = last, { w, h } = carOf(plan), y = ride?.y ?? plan.levels.f0.y, x = plan.cx - w / 2, was = drawn.get('lift')
   const from = ms && was ? new DOMMatrix(getComputedStyle(was.g).transform).f : null // where it is now, also half way
-  const rider = ride?.svg ? `<svg width="${w}" height="${h}">${at(w / 2 + 8, h - 2, ride.svg, 0, Math.min(0.6, (h - 6) / 98))}</svg>` : ''
-  const it = put('lift', 'lift', JSON.stringify([w, h, rider]), { transform: `translate(${f(x)} ${f(y - h)})` }, () => building.drawLift(w, h) + rider)
+  const rider = ride?.svg ? `<svg width="${w}" height="${h}">${at(w / 2 + 9, h - 2, ride.svg, 0, Math.min(0.6, (h - 6) / 98))}</svg>` : ''
+  const it = put('lift', 'lift', JSON.stringify([w, h, rider]), { transform: `translate(${f(x)} ${f(y - h)})` }, () => building.drawLift(w, h, Boolean(rider)) + rider)
   const shown = plan.phone && typeof ride?.svg !== 'string' ? 'hidden' : 'visible'
   if (it.g.getAttribute('visibility') !== shown) it.g.setAttribute('visibility', shown)
   if (from === null) return

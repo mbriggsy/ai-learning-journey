@@ -72,32 +72,32 @@ points in 42 min. 45 messages today. The board asked the cloud 3 min ago.
 
 Sessions (name | state | window | extras):
 
-1. sitdown-14 | idle 2 min | 48% | the busiest lately
-2. build-158 | working 4 min | 48% | 3 workflow agents at work
-3. build-161 | working 11 min | 55% | 1 plain helper; also waiting on sitdown-14 for 7 min
-4. build-165 | needs you: it asked a question, 6 min | 31%
-5. build-166 | needs you: permission prompt, 1 min | 24%
-6. build-167 | working 1 min | 61%, time to wrap | 1 message not read yet
-7. sitdown-13 | idle 12 min | 38%
-8. sitdown-15 | working 22 min | 19%
-9. build-171 | working under a minute | 12% | 6 workflow agents
-10. build-159 | idle 48 min | 72%, time to wrap
-11. build-168 | idle 25 min | 44% | waiting on build-158 for 9 min
+1. lead-1 | idle 2 min | 48% | the busiest lately
+2. build-58 | working 4 min | 48% | 3 workflow agents at work
+3. build-61 | working 11 min | 55% | 1 plain helper; also waiting on lead-1 for 7 min
+4. build-65 | needs you: it asked a question, 6 min | 31%
+5. build-66 | needs you: permission prompt, 1 min | 24%
+6. build-67 | working 1 min | 61%, time to wrap | 1 message not read yet
+7. lead-2 | idle 12 min | 38%
+8. lead-3 | working 22 min | 19%
+9. build-71 | working under a minute | 12% | 6 workflow agents
+10. build-59 | idle 48 min | 72%, time to wrap
+11. build-68 | idle 25 min | 44% | waiting on build-58 for 9 min
 12. notes | idle 3 hours | 8% | standing by: not in today's conversation
-13. build-169 | ready | standing by
-14. build-170 | ready | standing by
+13. build-69 | ready | standing by
+14. build-70 | ready | standing by
 
 Cloud (name | state | last checked):
 
-1. cloud-1 | working | 4 min ago | started by build-158
-2. cloud-3 | starts 5:45 PM | not checked yet | started by sitdown-14
-3. cloud-4 | asked sitdown-14 at 5:30 PM | 3 min ago
-4. cloud-9 | paused 3:55 PM | 6 min ago | started by sitdown-13
-5. cloud-14 | stuck 3:10 PM | 6 min ago | started by build-161
+1. cloud-1 | working | 4 min ago | started by build-58
+2. cloud-3 | starts 5:45 PM | not checked yet | started by lead-1
+3. cloud-4 | asked lead-1 at 5:30 PM | 3 min ago
+4. cloud-9 | paused 3:55 PM | 6 min ago | started by lead-2
+5. cloud-14 | stuck 3:10 PM | 6 min ago | started by build-61
 6. 13 more, all done
 
-Latest messages, newest first: sitdown-14 to build-167 "Hold: build-161 has that file" (not read yet); sitdown-14 to
-cloud-1 "Pictures are in the record folder"; build-158 to sitdown-14 "Two checks failed, fixing them"; sitdown-14 to
-build-165 "Take the county picker next".
+Latest messages, newest first: lead-1 to build-67 "Hold: build-61 has that file" (not read yet); lead-1 to
+cloud-1 "Pictures are in the record folder"; build-58 to lead-1 "Two checks failed, fixing them"; lead-1 to
+build-65 "Take the county picker next".
 
-In the animated part, show this delivery: build-158 sends a message to sitdown-14.
+In the animated part, show this delivery: build-58 sends a message to lead-1.

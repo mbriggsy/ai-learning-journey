@@ -151,7 +151,7 @@ function fold(list, what) {
 }
 // The oldest look at any of them; when some were never looked at, a line of its own says so.
 function foldWords(p, now) {
-  const [words, at, blank] = p.lines, oldest = at.length ? spans(Math.min(...at), now).map((t) => `oldest check ${t} ago`) : ['not checked yet'], rest = blank && at.length ? [blank + ' not checked yet'] : []
+  const [words, at, blank] = p.lines, oldest = at.length ? ['oldest check', 'oldest'].flatMap((what) => spans(Math.min(...at), now).map((t) => `${what} ${t} ago`)) : ['not checked yet'], rest = blank && at.length ? [blank + ' not checked yet'] : []
   return { ...p, lines: [words, oldest, rest], label: [words[0] + ' in the cloud', oldest[0], ...rest].join(', ') }
 }
 // "The fold rule for clouds": done ones first, then one state at a time, only until eight pictures are enough.

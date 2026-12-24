@@ -14,8 +14,8 @@
 // http://localhost:9021/office?demo is its demo. No real session is read, and /go and /look are not there.
 //
 // --cost opens the crowded day in Chrome with the laptop's own graphics, at 1440 x 731 and double pixels, and prints the
-// processor time of the page and of the graphics process as a share of one core: once with no message, once with one
-// every 30 seconds. It is not a check, since the figure depends on what else the laptop does. Under 15% is the target.
+// processor time of the page and of the graphics process as a share of one core: with no message, with one every 30
+// seconds, and with the demo's scenes running. It is not a check, since the figure depends on what else the laptop does. Under 15% is the target.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -55,7 +55,7 @@ function serve(port, ready) {
 async function cost(seconds) {
   const { chromium } = playwright()
   const port = await new Promise((done) => serve(0, done))
-  for (const [what, query] of [['no message', '?demo=still'], ['a message every 30 seconds', '?demo=still&mail=30']]) {
+  for (const [what, query] of [['no message', '?demo=still'], ['a message every 30 seconds', '?demo=still&mail=30'], ['the demo, with somebody nearly always on the way', '?demo']]) {
     const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-gpu-rasterization'] })
     const cdp = await browser.newBrowserCDPSession()
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 731 }, deviceScaleFactor: 2 })).newPage()
@@ -337,8 +337,12 @@ async function nothingOnAName(browser, port) {
 
 // 4. Every state has a drawing, and no two have the same one.
 const drawings = async () => { // runs in the page of the sheet
-  const [sheet, people, rooms, stand, clouds, building] = await Promise.all(['sheet', 'people', 'rooms', 'stand', 'clouds', 'building'].map((name) => import(`/office/${name}.mjs`)))
-  const problems = [...document.querySelectorAll('[data-empty]')].map((e) => 'no drawing yet: ' + e.dataset.empty), L = people.face(3)
+  const [sheet, pen, people, rooms, stand, clouds, building] = await Promise.all(['sheet', 'pen', 'people', 'rooms', 'stand', 'clouds', 'building'].map((name) => import(`/office/${name}.mjs`)))
+  const problems = [], L = people.face(3)
+  // all their moves share one <style>: two files with one name for a move would play each other's
+  const from = new Map()
+  for (const [file, { css }] of Object.entries({ pen, people, rooms, stand, clouds, building })) for (const [, move] of css.matchAll(/@keyframes ([\w-]+)/g)) from.set(move, [...(from.get(move) ?? []), file])
+  for (const [move, files] of from) if (files.length > 1) problems.push(`the move "${move}" is written twice: ${files.join(' and ')}`)
   const each = (part, list) => { // [label, draw]
     const seen = new Map()
     for (const [label, draw] of list) {
@@ -364,7 +368,8 @@ const drawings = async () => { // runs in the page of the sheet
   const p = (more) => ({ look: 'waiting', ask: 'other', mins: 4, ...more }), pose = (kind, person) => () => stand.standing(stand.poseFor(person, kind), L)
   each('in line', [['a question', pose('line', p({ ask: 'question' }))], ['a permission', pose('line', p({ ask: 'permission' }))], ['other words', pose('line', p())]])
   each('in the break room', [['ready', pose('rest', p({ look: 'ready' }))], ['idle 12 min', pose('rest', p({ look: 'idle', mins: 12 }))], ['idle 40 min', pose('rest', p({ look: 'idle', mins: 40 }))]])
-  each('walking', ['new', 'leaving', 'form', 'ask', 'hat', ''].map((prop) => [prop || 'nothing in hand', () => stand.walking(L, 0, prop)]))
+  for (const step of [0, 1, 'still']) each('walking', ['new', 'leaving', 'form', 'ask', 'hat', ''].map((prop) => [prop || 'nothing in hand', () => stand.walking(L, step, prop)]))
+  each('the lift', [['empty', () => building.drawLift(44, 88)], ['with a rider', () => building.drawLift(44, 88, true) + stand.standing('ride', L)]])
   const cloud = (kind, count, h) => () => clouds.drawCloud({ kind, count, clockAt: count === 1 && ['due', 'late'].includes(kind) ? [17, 45] : null }, L, 222, h, false).svg
   for (const h of [196, 147]) for (const count of [1, 3, 6]) each(`${count} on a cloud`, sheet.CLOUDS.map((kind) => [kind, cloud(kind, count, h)]))
   each('the man on the roof', [['at rest', { any: true }], ['looking', { any: true, busy: true }], ['nothing to ask', {}], ['no answer', { any: true, failed: 'cloud' }], ['the guard failed', { any: true, failed: 'guard' }]].map(([label, look]) => [label, () => building.drawRoofMan({ any: false, busy: false, failed: null, show: Boolean(look.any), ...look })]))

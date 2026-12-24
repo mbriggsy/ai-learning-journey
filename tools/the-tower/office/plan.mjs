@@ -14,6 +14,7 @@ const FIXED = 64 + 110 + SLAB + 108 + SLAB // a laptop page less its floors
 const NARROWEST = 126 // a room
 const THINNEST = 280 // a window: a browser can say 0 for a moment while it is resized
 const CLOUD_PLACES = 8
+const PHONE_REST = 104 // the break room on the phone: the words over it, then the heads
 
 const clamp = (lo, x, hi) => Math.min(hi, Math.max(lo, x))
 const sum = (list) => list.reduce((a, b) => a + b, 0)
@@ -200,7 +201,7 @@ export function layout(book, facts, size, measure) {
   const scale = Math.min(rw / 200, ih / 101, 1.45)
   const cloudRows = [...new Set(facts.sky.map((c) => book.sky[c.key] >> 1))].sort(), rowsOfClouds = cloudRows.length // the phone leaves out an empty row
   const cloudsH = phone && rowsOfClouds ? 24 + 150 * rowsOfClouds : 0
-  const h = phone ? 104 + 144 + 118 * F + 118 + cloudsH + 150 + 502 + 170 : Math.max(size.h, FIXED + F * fh)
+  const h = phone ? 104 + 144 + 118 * F + PHONE_REST + SLAB + cloudsH + 150 + 502 + 170 : Math.max(size.h, FIXED + F * fh)
   const top = phone ? 0 : h - FIXED - F * fh // sky above a low building
   const roofH = phone ? 104 : 64, floorsY = top + roofH + 110 + SLAB, groundY = floorsY + F * fh
   const shaft = { x: cx - shaftW / 2, w: shaftW }
@@ -211,7 +212,7 @@ export function layout(book, facts, size, measure) {
   const office = box(tx, landY, officeW, 110), landing = box(tx + officeW, landY, tw - officeW, 110)
   const door = { x: tx + officeW + gap, w: doorW }, lineX = phone ? tx + officeW + doorW + 16 : door.x + doorW + gap
   const waiting = facts.people.filter((p) => p.look === 'waiting').sort((a, b) => a.since - b.since || a.name.localeCompare(b.name))
-  const line = queue(waiting, lineX, tx + tw - (phone ? 4 : 6) - lineX, measure)
+  const line = queue(waiting, lineX, tx + tw - 10 - lineX, measure) // up to the thin line inside the frame
 
   // the rooms. The book may hold a room for somebody who is not in these facts (settle, `bare`).
   const open = new Set(facts.people.map((p) => p.id)), here = (id) => (open.has(id) ? id : null)
@@ -223,10 +224,10 @@ export function layout(book, facts, size, measure) {
   })
 
   // the ground floor; on the phone the break room is one more floor, and the clouds come between it and the mail room
-  const deskY = phone ? groundY + 118 + cloudsH : groundY
-  levels.ground = { y: groundY + (phone ? 84 : 108), scale: phone ? 0.78 : 0.84, pipeY: null }
+  const deskY = phone ? groundY + PHONE_REST + SLAB + cloudsH : groundY
+  levels.ground = { y: groundY + (phone ? PHONE_REST : 108), scale: phone ? 0.78 : 0.84, pipeY: null }
   const urn = phone ? box(tx, deskY + 652, tw, 170) : box(w - 4 - 289, groundY, 289, 108)
-  const rest = phone ? box(tx, groundY, tw, 84) : box(shaft.x + shaft.w, groundY, urn.x - 4 - shaft.x - shaft.w, 108)
+  const rest = phone ? box(tx, groundY, tw, PHONE_REST) : box(shaft.x + shaft.w, groundY, urn.x - 4 - shaft.x - shaft.w, 108)
   const machine = phone ? box(cx - 80, deskY + 8, 160, 136) : box(shaft.x - 2 - 160, h - 3 - 136, 160, 136)
   const mail = phone ? box(tx, deskY, tw, 652) : box(4, groundY, shaft.x - 4, 108)
   const log = phone ? box(tx + 8, deskY + 150 + 32, tw - 16, 458) : box(18, groundY + 6, machine.x - 12 - 18, 96)
@@ -248,7 +249,7 @@ export function layout(book, facts, size, measure) {
   plan.clouds = facts.sky.map((c) => {
     const place = book.sky[c.key], right = place % 2 === 1, row = phone ? cloudRows.indexOf(place >> 1) : place >> 1
     const x = phone ? (right ? tx + tw + 4 - cw : tx - 4) : right ? w - 4 - cw : 4
-    const y = phone ? groundY + 118 + 14 + row * 150 : row * rowH + (rowH - ch) / 2
+    const y = phone ? groundY + PHONE_REST + SLAB + 14 + row * 150 : row * rowH + (rowH - ch) / 2
     const from = [right ? x + 8 : x + cw - 8, y + ch - 42], out = right ? -1 : 1 // out: towards the building
     let tube = null
     if (c.owners.length) {
@@ -280,20 +281,20 @@ export function layout(book, facts, size, measure) {
 
 // What stands on the roof. count.px is the size its words are printed at.
 function roofOf({ phone, tx, tw, top, roofH, away, big }, measure) {
-  const roof = { x: tx, y: top, w: tw, h: roofH }, right = tx + tw, B = 96 // the button
+  const roof = { x: tx, y: top, w: tw, h: roofH }, right = tx + tw, B = 124 // the button: as wide as its longest words, "Asking the cloud"
   if (phone) {
-    const px = /^N/.test(big) ? 24 : 28
+    const x = tx + 138, room = right - 48 - x, px = Math.max(20, Math.min(28, Math.floor((28 * room) / measure(big, 28)))) // the longest words are smaller, so that they stop short of the man
     return { ...roof, at: {
       button: { x: tx + 8, y: 8, w: B, h: 28 }, said: away ? { x: tx + 8, y: 6, w: tw - 16, h: 34 } : { x: tx + 8 + B + 14, y: 6, w: tw - B - 30, h: 34 },
-      sign: { x: tx + 12, y: 88, px: 14 }, count: { x: tx + 146, y: 74, w: tw - 146 - 40, px }, man: { x: right - 22, y: 100, scale: 0.55 },
+      sign: { x: tx + 12, y: 88, px: 14 }, count: { x, y: 74, w: room, px, small: { x: x + 1, y: 90 } }, man: { x: right - 22, y: 100, scale: 0.55 },
     } }
   }
   const man = { x: right - 34, y: top + 60, scale: 0.6 }, button = { x: man.x - 36 - B, y: top + 18, w: B, h: 28 }
   const saidX = button.x - 14 - 215, countX = tx + 26 + 178, sign = { x: tx + 26, y: top + 48, px: 20 }
   const fits = saidX - 14 - countX >= measure(big, 34) // a narrow window: the count goes over the words
-  if (fits) return { ...roof, at: { sign, count: { x: countX, y: top + 40, w: saidX - 14 - countX, px: 34 }, said: { x: saidX, y: top + 15, w: 215, h: 34 }, button, man } }
+  if (fits) return { ...roof, at: { sign, count: { x: countX, y: top + 40, w: saidX - 14 - countX, px: 34, small: { x: countX + 1, y: top + 56 } }, said: { x: saidX, y: top + 15, w: 215, h: 34 }, button, man } }
   const x = tx + 26 + 126
-  return { ...roof, at: { sign: { ...sign, px: 14 }, count: { x, y: top + 26, w: button.x - 14 - x, px: 24 }, said: { x, y: top + 30, w: button.x - 14 - x, h: 34 }, button, man } }
+  return { ...roof, at: { sign: { ...sign, px: 14 }, count: { x, y: top + 26, w: button.x - 14 - x, px: 24, small: { x: x + measure(big, 24) + 10, y: top + 26 } }, said: { x, y: top + 30, w: button.x - 14 - x, h: 34 }, button, man } }
 }
 
 // ---- the lines ----

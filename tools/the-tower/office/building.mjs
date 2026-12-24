@@ -7,7 +7,7 @@
 //   drawLightsOut(plan, heads, time)        page pixels; heads are the points [x, y] where eyes blink
 //
 // The staff are not sessions: they all wear the same cap and carry no name.
-import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TAXI, TOB, at, box, canister, cels, cobweb, dot, f, fill, line, seed, sign, slip, wonk } from './pen.mjs'
+import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TAXI, TOB, at, box, canister, cels, cobweb, dot, f, fill, line, rnd, seed, sign, slip, wonk } from './pen.mjs'
 import { arm, hand, head, leg, shoe, torso } from './people.mjs'
 
 export const css = `
@@ -15,6 +15,8 @@ export const css = `
 @keyframes hopping{0%,100%{transform:scale(1.05,.92)}25%{transform:rotate(-1.4deg) scale(.96,.99)}50%{transform:scale(1.04,.93)}75%{transform:rotate(1.5deg) scale(.97,.985)}}
 .knock{animation:knock .25s steps(1) infinite}
 @keyframes knock{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(4deg)}}
+.tumble{animation:tumble 11s steps(1) infinite}
+@keyframes tumble{0%{transform:translate(calc(var(--go)*0),0px) rotate(0deg);opacity:1}2.5%{transform:translate(calc(var(--go)*0.036),-9px) rotate(-42deg)}4.5%{transform:translate(calc(var(--go)*0.071),-13px) rotate(-84deg)}6.5%{transform:translate(calc(var(--go)*0.107),-7px) rotate(-126deg)}8.5%{transform:translate(calc(var(--go)*0.143),0px) rotate(-168deg)}11%{transform:translate(calc(var(--go)*0.179),-6.3px) rotate(-210deg)}13%{transform:translate(calc(var(--go)*0.214),-9.1px) rotate(-252deg)}15%{transform:translate(calc(var(--go)*0.25),-4.9px) rotate(-294deg)}17%{transform:translate(calc(var(--go)*0.286),0px) rotate(-336deg)}19.5%{transform:translate(calc(var(--go)*0.321),-9px) rotate(-378deg)}21.5%{transform:translate(calc(var(--go)*0.357),-13px) rotate(-420deg)}23.5%{transform:translate(calc(var(--go)*0.393),-7px) rotate(-462deg)}25.5%{transform:translate(calc(var(--go)*0.429),0px) rotate(-504deg)}28%{transform:translate(calc(var(--go)*0.464),-6.3px) rotate(-546deg)}30%{transform:translate(calc(var(--go)*0.5),-9.1px) rotate(-588deg)}32%{transform:translate(calc(var(--go)*0.536),-4.9px) rotate(-630deg)}34%{transform:translate(calc(var(--go)*0.571),0px) rotate(-672deg)}36.5%{transform:translate(calc(var(--go)*0.607),-9px) rotate(-714deg)}38.5%{transform:translate(calc(var(--go)*0.643),-13px) rotate(-756deg)}40.5%{transform:translate(calc(var(--go)*0.679),-7px) rotate(-798deg)}42.5%{transform:translate(calc(var(--go)*0.714),0px) rotate(-840deg)}45%{transform:translate(calc(var(--go)*0.75),-6.3px) rotate(-882deg)}47%{transform:translate(calc(var(--go)*0.786),-9.1px) rotate(-924deg)}49%{transform:translate(calc(var(--go)*0.821),-4.9px) rotate(-966deg)}51%{transform:translate(calc(var(--go)*0.857),0px) rotate(-1008deg)}53.5%{transform:translate(calc(var(--go)*0.893),-9px) rotate(-1050deg)}55.5%{transform:translate(calc(var(--go)*0.929),-13px) rotate(-1092deg)}57.5%{transform:translate(calc(var(--go)*0.964),-7px) rotate(-1134deg)}59.5%{transform:translate(var(--go),0) rotate(-1176deg);opacity:1}65.5%,100%{transform:translate(var(--go),0) rotate(-1176deg);opacity:0}}
 `
 
 const rect = (x, y, w, h, c, o = 1) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${c}"${o < 1 ? ` opacity="${o}"` : ''}/>`
@@ -67,6 +69,26 @@ function doorOf({ door, landing }) {
 }
 // the line stands in front of these, so they are only a shade of the wall
 const liftDoors = ({ cx, landing }) => at(cx, landing.y + landing.h, fill('M-24,0V-84H24V0Z', INK, 0.1) + fill('M-1,0V-81H1V0Z', INK, 0.14))
+// Nobody needs him, and the count on the roof says so. Here the ropes for the line are up all the same, and a tumbleweed
+// goes by.
+const weed = () => { // dry twigs in a tangle
+  seed('weed')
+  const on = (a, r) => `${f(Math.cos(a) * r)},${f(Math.sin(a) * r)}`
+  let light = '', dark = '', ends = ''
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.4 + rnd(), b = a + 1.5 + rnd() * 1.4, twig = `M${on(a, 13.6)}Q${on((a + b) / 2, 5 + rnd() * 9)} ${on(b, 12 + rnd() * 3)}`
+    if (i % 3) dark += twig
+    else light += twig
+    if (i % 2) ends += `M${on(a, 13)}L${on(a + 0.2, 17 + rnd() * 2.4)}l${f(rnd() * 4 - 2)},${f(rnd() * 4 - 2)}`
+  }
+  return fill('M-13,-4C-10,-15 8,-15 13,-6C16,4 7,14 -3,13C-12,12 -16,4 -13,-4Z', TOB) + line(ends, 1.5) + line(light, 1.7, HAM) + line(dark, 1.3)
+}
+function nobody({ door, landing, phone }) {
+  const y = landing.y + landing.h, x0 = door.x + door.w + (phone ? 26 : 64), x1 = landing.x + landing.w - (phone ? 26 : 64), n = phone ? 3 : 5, gap = (x1 - x0) / (n - 1), all = [...Array(n).keys()]
+  const sag = all.slice(1).map((i) => `M${f(x0 + (i - 1) * gap)},${y - 38}Q${f(x0 + (i - 0.5) * gap)},${y - 10} ${f(x0 + i * gap)},${y - 38}`).join('')
+  const post = slip('M-10,0L-7,-5L7,-5L10,0Z', HAM, 0.8, 0.5, 1.4) + line('M0,-5V-42', 5.4) + line('M0,-5V-42', 2.6, CHALK) + `<circle cx="0" cy="-45" r="4.6" fill="${CHALK}" stroke="${INK}" stroke-width="1.5"/>`
+  return line(sag, 6.4) + line(sag, 3.6, HAM) + all.map((i) => at(x0 + i * gap, y, post)).join('') + at(x1 + (phone ? 4 : 30), y - 14, `<g class="tumble" data-s="--go:${f(x0 - x1 - (phone ? 8 : 60))}px">${weed()}</g>`)
+}
 // beside the machine on the phone, where its wall is wide: pigeonholes with a few letters, and two sacks
 const rack = () => {
   let holes = ''
@@ -91,7 +113,7 @@ export function fabric(plan, facts) {
   // the landing is the one loud wall in the building: a heavy frame, and a second line inside it
   const L = { x: landing.x + 6, y: landing.y + 4, w: landing.w - 8, h: landing.h - 4 }
   walls += rect(L.x, L.y, L.w, L.h, lit ? TAXI : DUSK) + (lit ? line(`M${L.x + 4},${L.y + L.h}V${L.y + 4}H${L.x + L.w - 4}V${L.y + L.h}`, 1.6) : '') + liftDoors(plan) + doorOf(plan) + officeOf(plan)
-  if (!lit) walls += say(cx + 36, landing.y + 66, 'Nobody needs you', 16, CHALK)
+  if (!lit) walls += nobody(plan)
   if (phone) {
     walls += rect(0, mail.y, w, h - mail.y, INK) + wall({ ...mail, h: 150 }, PIST) + wall({ ...mail, y: mail.y + 150, h: 502 }, PIST) + wall({ ...urn, h: urn.h - 6 }, PIST)
     for (const x of [rest.x, shaft.x + shaft.w]) walls += wall({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h }, HAM) + skirt({ x, y: rest.y, w: shaft.x - rest.x, h: rest.h })
@@ -167,9 +189,9 @@ const CLERK = {
 const clerk = (mad) => (mad ? cels(0.5, CLERK.flat(), CLERK.blur(), CLERK.over(), CLERK.arms()) : CLERK.still())
 
 export function drawMachine(mood, total, w, h) {
-  const mad = mood === 'mad', plate = sign('MAIL ROOM', 9, 1.7), digits = String(Math.min(999, total)).padStart(3, '0')
+  const mad = mood === 'mad', plate = sign('MAIL ROOM', 9, 1.7), digits = String(Math.min(9999, total)).padStart(3, '0'), wide = digits.length > 3 ? 13.8 : 18.4 // a day of a thousand messages gets a fourth flap in the same box
   seed('machine')
-  const flap = (c, i) => rect(-27 + i * 18.4, -9, 16.8, 19, CHALK) + say(-18.6 + i * 18.4, 6.4, c, 16, INK, ' text-anchor="middle"') + line(`M${-27 + i * 18.4},.6h16.8`, 0.8)
+  const flap = (c, i) => rect(-27 + i * wide, -9, wide - 1.6, 19, CHALK) + say(-27.8 + (i + 0.5) * wide, 6.4, c, 16, INK, ' text-anchor="middle"') + line(`M${f(-27 + i * wide)},.6h${f(wide - 1.6)}`, 0.8)
   const counter = slip(box(-31, -12.5, 62, 26), INK, 0, 0) + [...digits].map(flap).join('')
   const dial = `<circle r="12.4" fill="${INK}"/><circle r="10" fill="${CHALK}"/>` + line('M-6.4,2.4A6.8,6.8 0 0 1 6.4,2.4', 1.2) + (mad ? cels(0.5, line('M0,1L6,6', 2.2), line('M0,1L-6,-4', 2.2), line('M0,1L7,-2', 2.2), line('M0,1L-1,-7', 2.2)) : line('M0,1L-6,-3', 2.2)) + dot(0, 1, 2)
   const wheel = (r) => at(0, 0, line('M-10,0H10M0,-10V10', 2.6), r)
@@ -215,10 +237,11 @@ export function drawUrn(week, w, h) {
 }
 
 // ---- the lift, with its operator; whoever rides is drawn over it by the stage ----
-export function drawLift(w, h) {
-  const L = STAFF.lift, low = h < 70, top = low ? 5 : 12
+// taken: somebody rides. Then he turns to the wall and makes himself small, so that there are two faces and not one.
+export function drawLift(w, h, taken) {
+  const L = STAFF.lift, low = h < 70, top = low ? 5 : 12, k = Math.min(taken ? 0.64 : 0.8, (h - top - 6) / 94)
   return slip(`M0,0L${w},-1L${w},${h}L0,${h}Z`, PIST, 1.4, 1, 2) + line(`M0,${top}L${w},${top - 1}`, 1.4) + (low ? '' : line(`M${w / 2 - 5},${top}q5,7 10,0`, 1.4)) +
-    at(w / 2 - 4, h - 2, legs() + body(L) + head(L, 0, -44, 0, 'calm', 'flat', { front: CAP }) + line('M20,1V-32', 2.4) + dot(20, -33, 3) + arm(L, 6, -36, 12, -24, 20, -29), 0, Math.min(0.8, (h - top - 6) / 94))
+    at(w / 2 - (taken ? 6 : 4), h - 2, legs() + body(L) + head(L, 0, -44, 0, 'calm', 'flat', { front: CAP }) + line('M20,1V-32', 2.4) + dot(20, -33, 3) + arm(L, 6, -36, 12, -24, 20, -29), 0, taken ? -k : k, k)
 }
 
 // ---- the break room ----
@@ -226,10 +249,10 @@ export function drawLift(w, h) {
 const cooler = () => fill('M-10,0L-9,-32H9L10,0Z', INK, 0.16) + line('M-10,0L-9,-32H9L10,0M-9.6,-14H9.6M-2,-32v4h6v3', 1.2) + fill('M-4,-32V-35L-9,-39V-57Q-9,-60 -6,-60H6Q9,-60 9,-57V-39L4,-35V-32Z', CHALK, 0.8) + line('M-4,-32V-35L-9,-39V-57Q-9,-60 -6,-60H6Q9,-60 9,-57V-39L4,-35V-32M-9,-52q9,3 18,0', 1.2) + [[4, -40, 1.1], [5.4, -44, 1.4], [3.6, -48, 1]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${INK}" stroke-width=".9"/>`).join('') + line('M12,-32V-22M16,-32V-22M12,-22h4M11.4,-32h5.2', 1.1)
 const table = () => line('M0,-27V-2M-9,0Q0,-5 9,0', 1.4) + fill('M-19,-30L19,-30L17,-26.4L-17,-26.4Z', TOB, 0.8) + line('M-19,-30L19,-30L17,-26.4L-17,-26.4Z', 1.1) + at(-8, -34, slip('M-3.6,-4L3.6,-4L3,4L-3,4Z', CHALK, 0.4, 0.3, 1.1) + line('M3.6,-3q4,1 0,4', 1.1)) + line('M3,-31C6,-35 13,-35 16,-31Z', 1.1)
 const plant = () => fill('M-7,0L-9,-13L9,-13L7,0Z', TOB, 0.8) + line('M-7,0L-9,-13L9,-13L7,0Z', 1.1) + line('M-1,-13C-2,-24 -6,-33 -13,-32C-17,-31 -18,-24 -17,-19M1,-13C1,-26 6,-36 13,-33C17,-31 17,-24 16,-20M0,-13C0,-24 1,-32 -1,-40', 1.3) + fill('M-17,-20q-5,5 -1,11q5,-5 1,-11ZM16,-21q-4,6 1,11q4,-6 -1,-11ZM-1,-39q-9,-1 -11,5q8,2 11,-5Z', PIST) + line('M-17,-20q-5,5 -1,11q5,-5 1,-11ZM16,-21q-4,6 1,11q4,-6 -1,-11ZM-1,-39q-9,-1 -11,5q8,2 11,-5Z', 1.1)
-// on the phone there is no air over the heads for a word, and the shaft runs through the middle
+// on the phone the shaft runs through the middle
 export function drawRest(w, h) {
-  const phone = h < 100, side = phone ? (w - 44) / 2 : w / 2, k = phone ? 0.9 : 1.1
-  return `<g opacity=".62">${at(side / 2, h, cooler(), 0, k)}${at(phone ? w - side / 2 : side, h, table(), 0, k)}${at(phone ? w - 21 : side * 1.5, h, plant(), 0, k)}</g>` + (phone ? '' : say(12, 20, 'Break room', 14))
+  const phone = h < 106, side = phone ? (w - 44) / 2 : w / 2, k = phone ? 0.9 : 1.1
+  return `<g opacity=".62">${at(side / 2, h, cooler(), 0, k)}${at(phone ? w - side / 2 : side, h, table(), 0, k)}${at(phone ? w - 21 : side * 1.5, h, plant(), 0, k)}</g>` + say(phone ? 9 : 12, phone ? 18 : 20, 'Break room', 14)
 }
 
 // ---- the feed is lost ----

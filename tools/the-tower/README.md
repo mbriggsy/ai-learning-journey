@@ -3,15 +3,16 @@
 A live picture of the Claude Code sessions open on this laptop, of the messages they send each other, and of the cloud
 sessions they started, checked or wrote to today.
 
-Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is there whenever the laptop is on.
+Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is there whenever the laptop is on. The same
+facts as a cartoon are at **http://localhost:9010/office** (see "The office" below).
 
 ## How it runs
 
 - **At sign-in**, from the `TheTower` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`:
   `conhost.exe --headless "C:\Program Files\nodejs\node.exe" "C:\Users\brigg\ai-learning-journey\tools\the-tower\board.mjs"`.
   No session owns it, and no session's close should stop it.
-- **A change to `index.html` shows on the next page load.** A change to `board.mjs` needs the server started again.
-  From PowerShell:
+- **A change to `index.html`, or to a file in `office/`, shows on the next page load.** A change to `board.mjs` or
+  `office-files.mjs` needs the server started again. From PowerShell:
 
   ```
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*tools\the-tower\board.mjs*' -and $_.CommandLine -notlike '*--port*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
@@ -123,6 +124,116 @@ Open **http://localhost:9010/**. Windows starts the board at sign-in, so it is t
 without showing real sessions. `?demo=full` adds a heavy day: eighteen cloud sessions, thirteen of them done, so the
 done ones stand behind the chip.
 
+## The office
+
+**http://localhost:9010/office** shows the same facts as a cartoon: an office building with its front wall cut off. Each
+open session is a person in a room, and messages travel through tubes. It is a second page over the board's own feed.
+The board page is not changed by it and does not link to it; the sign on the office's roof links back to the board.
+
+Every joke carries a fact, and every fact is also printed in words. Color alone never says anything. The words and the
+rules are the board's own, copied, and a check compares the two pages.
+
+### What each picture means
+
+| You see | It means |
+|---|---|
+| Somebody in line at your door, under a yellow wall | That session needs you. A question mark: it asked a question. A form with an empty ring: it wants your OK. A hat in hand: anything else, and the words say what |
+| `2 need you` on the roof | How many need you, cloud sessions included |
+| Ropes with nobody in line, and a tumbleweed | Nobody needs you |
+| A dark room with a swinging chair | Its session has gone up to you |
+| Typing | Working. Under 3 min it is calm; from 3 min it grits its teeth; from 10 min paper flies; from 20 min it plays the machine like a piano |
+| Feet on the desk, then paper planes, then asleep in the dark | Idle: under 10 min, from 10 min, from 30 min |
+| Somebody packing a cactus, or a packed box beside the desk | Time to wrap: the window is at 60% or more |
+| The stack of paper with a figure on it | How full the session's window is |
+| Canisters in the basket by the pipe | Messages it has not read yet |
+| An ear at the pipe, an eye at the pipe, or a neck as long as the wait, and a cobweb | It waits for another session's answer, 5 min or more |
+| Small people running with paper | Agents of a workflow at work, up to six drawn |
+| Two small ones in one trench coat | A plain helper. Two coats: two or more |
+| A desk with drawers, and often a portrait | The busiest session of the last three hours |
+| Somebody behind a newspaper | A state the page does not know. The word is printed |
+| `TO LET` | A free room |
+| The break room | Sessions with nothing to do yet. With a box in their arms: ready, first day. On a stool: idle. On the couch: idle for 30 min or more |
+| A box carried out of the lift, or into it | A session has just opened, or closed |
+| A canister in the tubes, and the mail clerk going mad | One message, sent just now, on its way from the sender's room to the receiver's |
+| The coffee urn | The weekly limit. The coffee is the share used, and the bar across it is the share of the week that has gone. The man bites his nails when the coffee is past the bar, and panics when it is also at 90% or more |
+| The man on the roof | The lookout. Binoculars up: he is asking the cloud. Hands up: the cloud did not answer. A padlock: the guard failed. Behind a paper: there is nothing to ask about |
+| `THE TUBES ARE DOWN`, and eyes in the dark | The page has lost its feed. It comes back by itself |
+
+The clouds beside the building are the cloud sessions. On the phone they are under it.
+
+| On the cloud | It means |
+|---|---|
+| Somebody typing | Working |
+| An empty deck chair and a clock | It starts at the time on the clock. With a spider: that time has gone by |
+| A hammock, or a pool party | Done |
+| Somebody waving, on a yellow cloud | It asks you |
+| Somebody on the telephone | It asked another session |
+| A `BACK SOON` sign | Paused |
+| Somebody in the rain | Stuck |
+| A sealed letter on an empty chair | Stopped, and its words are not read yet |
+| A cap in the fog | State not known |
+
+A tube joins a cloud to the building when an open session started it or wrote to it.
+
+### Rules worth knowing
+
+- **A session keeps its room and its face** until it closes, also when the page is loaded again. They are kept in the
+  browser, under `office-book`. A room is given the first time a session has something to do; until then it is in the
+  break room. That has four places, and a fifth session gets a room at once.
+- **The building grows with the number of rooms in use** and waits five minutes before it shrinks, so that it does not
+  jump about. Up to 24 rooms fit on the laptop's screen with no scroll.
+- **The line stands by who has waited longest.** When names no longer fit side by side, the end of the line is a bunch
+  with `3 more` under it.
+- **At most eight clouds show.** Four or more that are done become one pool party. When there are still more than
+  eight, clouds of one state fold into one picture with a count.
+- **Words never wait for a walk.** Names, states and the count change at once, and the people follow. Only one person
+  rides the lift at a time. When three already wait for it, the next one is simply there.
+
+### What you can do there
+
+- **Rest the pointer on somebody**, or tap, click or Tab to them: a card opens with what the board's strip says.
+  Escape, or a press elsewhere, closes it. A folded cloud's card, and the bunch's, lists everybody in it.
+- **Double-click, or press Enter:** a session's terminal tab comes forward, or a cloud session's page opens.
+- **`Check now`** is the board's own button.
+- **`Sound off`**, under the message list, turns on five short sounds: a canister, its landing, the lift, a light
+  switch, and one throat clearing for each new person at your door. The choice is remembered. A browser stays silent
+  until the first click or key on the page.
+- With reduced motion set in Windows, the poses change and nothing travels.
+
+### Looking at it without real sessions
+
+| Address, after `http://localhost:9010` | Shows |
+|---|---|
+| `/office?demo` | a made-up crew and every scene, one after another |
+| `/office?demo&scene=ask` | one scene. The names are in `SCENES` in `office/demo.mjs` |
+| `/office?demo=still` | a crowded day, and nothing happens |
+| `/office?demo=full` | 20 sessions, 40 cloud sessions, and a message now and then |
+| `/office?demo=still&n=6&clouds=5&line=2` | any other crowd |
+| `/office?demo=sheet` | every drawing in every state. `&size=146x61`, `&right`, `&grey` and `&only=cloud` change the sheet |
+
+### Building on it
+
+```
+node tools/the-tower/office-check.mjs --serve 9021
+```
+
+serves the page on a spare port with a made-up feed, so the live board is left alone. `docs/office/plan.md` has the
+rules and, under "The interface", what each file gives and takes. In short: `facts.mjs` turns the feed into words,
+`plan.mjs` gives everybody a place, `stage.mjs` puts the drawings there, `motion.mjs` moves them, and `doors.mjs` is
+what can be pressed. `rooms`, `stand`, `clouds`, `building` and `people` hold the drawings, and `pen` the palette and
+the ink line.
+
+- **A new state** needs its rule in `facts.mjs`, its drawing, and a cell in `sheet.mjs`. Look at it on the sheet at
+  every room size, and with `&grey`.
+- **A rule or a word that changes on the board** has to change in `facts.mjs` too. The check says where they differ.
+- **A new file** goes on the list in `office-files.mjs`. The board and the door serve only what is on it, and read it
+  when they start.
+- **A drawing never holds a session's text.** Only `stage.mjs` and `doors.mjs` write it, as plain text.
+- **The moves are held poses, stepped eight times a second by one clock.** That keeps the page cheap. Measured
+  2026-12-23 on this laptop with `--cost`, as a share of one processor core: 13.5% with nothing happening, 12.2%
+  with a message every 30 seconds, and 19.8% with somebody nearly always on the way. Runs differ by one or two
+  points. The target is 15% at rest, and up to 20% is accepted.
+
 ## Where the facts come from
 
 For its picture the board only reads. Both sources are written by Claude Code itself:
@@ -200,8 +311,8 @@ keeps no transcript, and the status file it writes while it runs is not shown as
 
 Everything else is reading, over `GET`. `POST /look` starts the lookout above; it changes nothing in the cloud (the board writes its one small file), and is a
 `POST` only so that no other page can spend tokens by asking. The other action is `POST /go?id=<session id>`, which
-the page sends on a double-click. The server refuses it unless the request names the board's own page as its origin and the id is a
-session open right now. It then runs `go.ps1` with the session's name and process id as arguments. The script walks
+the board page and the office send on a double-click. The server refuses it unless the request names the board's own
+page as its origin and the id is a session open right now. It then runs `go.ps1` with the session's name and process id as arguments. The script walks
 up from the session's process to its Windows Terminal, finds the tab whose title ends with the session's name
 (Claude Code puts a status mark in front of it), selects that tab and raises its window. If Windows keeps the window
 behind, the script taps Alt once and tries again, which is the usual way a background program is allowed to raise a
@@ -215,7 +326,8 @@ installed, and the board still answers on this laptop only.
 
 - **It listens on `127.0.0.1` only** (port 9012), so nothing on the home network or the internet can connect to it.
   The private network's own program on this laptop is the one meant to.
-- **It passes on two requests and no others:** `GET /` and `GET /events`. Every other method and path is refused at
+- **It passes on three things and no others:** the board page (`/`), the office's files (the fixed list in
+  `office-files.mjs`) and the feed (`/events`), all of them for reading only. Every other method and path is refused at
   the door and never reaches the board, so `POST /go` and `POST /look` cannot be used through it.
 - **It makes its own request to the board.** Nothing the visitor sent is passed on: no header, no query, no body.
 - **It opens for one login.** The private network puts the signed-in person's login in `Tailscale-User-Login` and
@@ -241,9 +353,9 @@ installed, and the board still answers on this laptop only.
 node tools/the-tower/door-check.mjs
 ```
 
-runs the door against a stand-in board that writes down every request that reaches it: 81 checks of who and what is
-refused, and that the board only ever sees the two requests. With the old `Host: localhost` bypass put back, 10 of
-them fail.
+runs the door against a stand-in board that writes down every request that reaches it: 125 checks of who and what is
+refused, and that the board only ever sees requests for the page, the office's files and the feed. With the old
+`Host: localhost` bypass put back, 10 of them fail.
 
 ### Switching it on
 
@@ -366,3 +478,16 @@ is off the board, or if the same facts a second time move anything. It serves th
 the live board is not touched. `--shots <folder>` saves a picture of each case. With the fit loop taken out, 10 of
 the 41 fail. For any other page change, look in a browser, at 1440 x 731 and at a phone's width, with `?demo` and
 `?demo=full`.
+
+Neither of these two opens the office's page. That has its own check:
+
+```
+node tools/the-tower/office-check.mjs
+```
+
+It runs six checks side by side on made-up sessions, in about 20 seconds: both pages say the same words about the same
+facts; nobody loses a room or a face through a made-up day; no word sits on another, is cut off or is under 12 px, for 1
+to 20 sessions on both screens and in two fonts; every state has a drawing of its own; one message is one canister and
+nobody is drawn twice; and the real `board.mjs`, on a spare port with a made-up home folder, serves the page under its
+real header and leaves `/` as it is. `--shots <folder>` also saves pictures, `--cost` measures what the page costs to
+leave open, and `--serve <port>` serves it for building.

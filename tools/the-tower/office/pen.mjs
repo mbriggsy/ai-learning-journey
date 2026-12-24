@@ -61,8 +61,6 @@ export const wonk = (x, y, w, h, j = 1.5) => {
 }
 // two, three or four drawings that take turns, once round in d seconds. A --p on a group around it shifts its beat.
 export const cels = (d, ...frames) => `<g class="n${frames.length}" data-s="--d:${d}s">${frames.map((x, i) => `<g class="cel" data-s="animation-delay:calc(${f((-(frames.length - i) * d) / frames.length * 100) / 100}s + var(--p,0s))">${x}</g>`).join('')}</g>`
-// a state that still borrows another state's drawing. The sheet shows it as an empty cell; take the mark away with the real drawing.
-export const todo = (what, svg) => `<g data-todo="${what}">${svg}</g>`
 
 // the sign painter: one wiry stroke alphabet for the few big signs. sign() gives { w, svg }, standing on y 0.
 const AB = {

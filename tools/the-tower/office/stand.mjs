@@ -13,11 +13,11 @@
 // (0,0) is where the feet stand. Everybody faces right; the caller turns them round. In line they are turned to the
 // door on the left, so a sign in a hand (the question mark) is drawn backwards here and reads right there.
 import { CHALK, DUSK, HAM, INK, PIST, TOB, at, carton, cels, dot, fill, lampy, line, slip, zeds } from './pen.mjs'
-import { arm, hand, head, limb, shoe, torso } from './people.mjs'
+import { arm, hand, head, limb, rise, shoe, torso } from './people.mjs'
 
 export const css = `
 .hop{animation:hop 1.5s steps(1) infinite}
-@keyframes hop{0%,100%{transform:none}8%{transform:scale(1.06,.93)}16%{transform:translate(0,-7px) scale(.96,1.05)}26%{transform:translate(0,-9px)}36%{transform:translate(0,-3px)}44%{transform:scale(1.05,.95)}52%{transform:none}}
+@keyframes hop{0%,100%{transform:none}8%{transform:scale(1.06,.93)}16%{transform:translate(0,-4px) scale(.97,1.02)}26%{transform:translate(0,-7px)}36%{transform:translate(0,-3px)}44%{transform:scale(1.05,.95)}52%{transform:none}}
 .beg{animation:beg 1.1s steps(1) infinite}
 @keyframes beg{0%,100%{transform:none}20%{transform:translate(3px,-3px)}40%{transform:translate(4px,-5px)}60%{transform:translate(2px,-2px)}80%{transform:translate(-1px,1px)}}
 `
@@ -68,7 +68,7 @@ export const pilotEyes = (L, x, y) => { const [, gx, gy] = CAP[L.skull] ?? CAP.e
 // the cap with nobody in it, hung up by its crown
 export const hungCap = () => fill('M18,-27C11,-31 2,-31-4,-25C-7,-16-5,-8-7,1C4,-2 15,-10 18,-27Z') + slip(CAP.egg[0], TOB, 1.2, 0.8, 1.5) + line('M-12,1q-1,5-5,7', 1.6) + goggles(7, -35)
 // and a long scarf in the wind, for the ones that have to be seen from afar
-export const collar = () => slip('M-9,-47C-3,-43 5,-43 11,-47L11,-41C5,-37-3,-37-9,-41Z', CHALK, 0.6, 0.4)
+const collar = () => slip('M-9,-47C-3,-43 5,-43 11,-47L11,-41C5,-37-3,-37-9,-41Z', CHALK, 0.6, 0.4)
 export const tail = (k) => slip(k ? 'M-6,-46C-18,-52-26,-38-42,-47L-45,-38C-30,-29-18,-42-6,-39Z' : 'M-6,-46C-18,-40-28,-52-43,-43L-44,-34C-28,-42-18,-31-6,-39Z', CHALK, 0.8, 0.5) + line(k ? 'M-34,-44L-36,-35M-29,-43L-31,-34' : 'M-35,-46L-35,-37M-30,-46L-30,-37', 1.4)
 
 // ---- the telephone ----
@@ -88,7 +88,8 @@ const upright = (L) => torso(L, 0, -18, 0, -45, 0, 10)
 const POSE = {
   // ---- in line ----
   // Each of the three is drawn round the middle of its place, so that in a tight line nobody's sign is in a neighbor's face.
-  ask: (L) => at(9, 0, `<g class="hop">${shank(-4, -24, -7, -12, -6, -5, 34)}${shank(5, -24, 7, -12, 7, -5, 34)}${at(-33, -52, qmark(), 0, -1.2, 1.2)}${arm(L, -4, -43, -26, -34, -32, -58)}${torso(L, 0, -22, 1, -49, 0, 9)}${head(L, 1, -50, -7, 'up', 'shout')}${arm(L, 6, -42, 22, -30, 0, -34)}</g>`),
+  // The landing's ceiling is low: at the top of the hop neither the sign nor the tallest hat may reach over its frame.
+  ask: (L) => at(9, 0, `<g class="hop">${shank(-4, -24, -7, -12, -6, -5, 34)}${shank(5, -24, 7, -12, 7, -5, 34)}${at(-33, -48.6, qmark(), 0, -1.2, 1.2)}${arm(L, -4, -43, -26, -34, -32, -54)}${torso(L, 0, -22, 1, -49, 0, 9)}${head(L, 1, Math.max(-50, rise(L, -7) - 98), -7, 'up', 'shout')}${arm(L, 6, -42, 22, -30, 0, -34)}</g>`),
   beg: (L) => at(-10, 0, shank(-6, -21, -14, -10, -12, -0.4) + shank(2, -21, 6, -12, 4, -0.4) + `<g class="beg">${arm(L, 14, -39, 28, -35, 40, -46)}${at(46, -46, form())}${torso(L, -5, -19, 12, -42, -4, 10)}${head(L, 15, -43, 3, 'worry', 'smile')}${arm(L, 6, -37, 20, -18, 38, -36)}</g>`),
   // toes in, shoulders up, and the brim goes round and round
   hat: (L) => at(-4, 0, shank(-5, -20, -3, -10, -10, -0.4) + line('M5,-20Q3,-10 9,-0.4', 3.6) + at(9, -0.4, shoe(0, 0), 0, -1.25, 1.25) + limb('M7,-37Q36,-41 40,-24', L.coat) + torso(L, -2, -18, 3, -43, -3, 10) + head(bare(L), 5, -41, 9, 'worry', 'wavy') +

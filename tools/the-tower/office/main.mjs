@@ -28,7 +28,7 @@ function work() {
   facts = read(snap ?? NOBODY, { now, away: AWAY })
   document.title = facts.title
   const ask = new Set([...facts.people.filter((p) => p.look === 'waiting').map((p) => p.id), ...facts.sky.filter((c) => c.kind === 'asksYou').flatMap((c) => c.ids)])
-  if (asking && [...ask].some((id) => !asking.has(id))) sound.play('throat')
+  if (asking) [...ask].filter((id) => !asking.has(id)).forEach((id, i) => setTimeout(() => sound.play('throat'), i * 950)) // one after another, as people do
   asking = ask
   if (document.hidden) return void (cut = true)
 
@@ -65,7 +65,7 @@ function apply(next) {
 }
 function sent(msg) {
   if (!plan || dark || document.hidden) return
-  motion.post(msg, plan, facts)
+  motion.post(msg)
 }
 const lastHeard = () => (heard ? new Date(heard).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
 function lost(yes) {

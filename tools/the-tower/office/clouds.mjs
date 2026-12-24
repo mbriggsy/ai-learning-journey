@@ -9,8 +9,8 @@ import { arm, chair, face, hand, leg, torso } from './people.mjs'
 import { hungCap, pilot, pilotEyes, standing, tail } from './stand.mjs'
 
 export const css = `
-.rain{animation:rain .48s steps(4) infinite}
-@keyframes rain{to{transform:translate(-4px,24px)}}
+.rain{animation:rain .5s steps(4) infinite}
+@keyframes rain{to{transform:translate(-5px,24px)}}
 .sway{animation:sway 2.6s steps(1) infinite}
 @keyframes sway{0%,100%{transform:rotate(1.6deg)}25%{transform:none}50%{transform:rotate(-1.6deg)}75%{transform:none}}
 .drift{animation:drift 6s steps(1) infinite}
@@ -54,7 +54,8 @@ const backSoon = () => {
   return at(4, 0, line('M-26,2L-22,-60M26,2L22,-60M-28,-58L28,-58', 2.8) + at(0, -58, `<g class="sway">${line('M-12,0L-14,11M12,0L14,11', 1.2)}${slip('M-34,10L33,8L35,44L-35,45Z', CHALK, 1.8, 1.2, 1.6)}${at(-a.w / 2, 25, a.svg)}${at(-b.w / 2, 40.6, b.svg)}</g>`) + at(-27, -46, hungCap(), -12, 0.74))
 }
 const rainCloud = () => slip('M-44,-68C-60,-70-58,-88-42,-86C-40,-99-18,-101-12,-91C-4,-102 20,-100 24,-89C40,-95 56,-86 48,-76C50,-66 36,-64 26,-67C6,-63-24,-64-44,-68Z', INK, 0, 0, 1.6) + line('M-38,-78q4,-8 12,-6M-6,-86q8,-8 16,-3', 1.4, CHALK)
-const rain = () => `<g class="still">${[0, 1, 2, 3, 4, 5, 6].map((i) => at(-44 + i * 15, -64 + (i % 3) * 7, `<g class="rain" data-s="animation-delay:${f(-i * 0.13)}s">${line('M0,0l-2,9', 1.8, CHALK)}</g>`)).join('')}</g>`
+// All of it is one drawing that moves down by the gap between two drops, so it costs one move and never seems to start over.
+const rain = () => `<g class="rain still">${line([0, 1, 2, 3, 4, 5, 6].flatMap((i) => [0, 1].map((k) => `M${-44 + i * 15 - k * 5},${-66 + ((i * 2) % 5) * 5 + k * 24}l-2,9`)).join(''), 1.8, CHALK)}</g>`
 // an umbrella that the wind has turned inside out
 const umbrella = () => at(44, 0, line('M0,2L3,-30', 2.2) + line('M2,-24L-13,-39M2,-24L-3,-43M2,-24L12,-42M2,-24L21,-34', 1.4) + slip('M-13,-39L-8,-34L-3,-43L4,-35L12,-42L14,-33L21,-34C17,-26 9,-22 2,-24C-5,-24-10,-31-13,-39Z', HAM, 1, 0.6), 8)
 // gone, and nobody has read what he left: a letter with the seal still on it, on his chair, and his cap on the back
@@ -128,10 +129,10 @@ const SCENE = {
   due: (p) => ({ svg: deckChair() + clockOnAPole(p.clockAt) }),
   late: (p) => ({ svg: web() + deckChair() + spider() + clockOnAPole(p.clockAt) }),
   done: (p, L) => ({ svg: standing('hammock', L), turn: true }),
-  asked: (p, L) => ({ svg: at(-10, -9, standing('phone', L)), turn: true }),
+  asked: (p, L) => ({ svg: at(-10, -7, standing('phone', L)), turn: true }),
   asksYou: (p, L) => ({ svg: standing('wave', L), eyes: pilotEyes(L, 0, -46), turn: true }),
   paused: () => ({ svg: backSoon() }),
-  stuck: (p, L) => ({ svg: rainCloud() + at(-4, 4, standing('soaked', L)) + rain() + umbrella(), eyes: pilotEyes(L, -1, -31), turn: true }),
+  stuck: (p, L) => ({ svg: at(0, 0, rainCloud() + at(-4, 4, standing('soaked', L)) + rain() + umbrella(), 0, 0.95), eyes: pilotEyes(L, -1, -31), turn: true }), // a little smaller: his rain has to fit under the window's edge
   stopped: () => ({ svg: letter() }),
   unknown: (p, L) => ({ svg: fog(L), eyes: pilotEyes(L, -8, -36), turn: true }),
 }
@@ -146,7 +147,8 @@ function few(scene, p, L) {
 }
 
 export function drawCloud(p, L, w, h, right) {
-  const body = 84, y = h - body - 4, k = Math.min(w / 218, h / 186, 1.1) * 0.96, party = p.kind === 'done' && p.count > 1
+  // k: a figure is up to 100 units tall and stands 20 deep in the cloud; it has to stay inside its own place
+  const body = 84, y = h - body - 4, k = Math.min(w / 227, h / 194, 1.05, y / 80), party = p.kind === 'done' && p.count > 1
   const scene = SCENE[p.kind] ?? SCENE.unknown, many = p.count > 1
   const it = party ? { svg: pool(p.count) } : many ? { svg: few(scene, p, L), turn: scene(p, L).turn } : scene(p, lit(L)), turned = right && it.turn
   const figure = party ? at(w / 2, y - 5, it.svg, 0, Math.min(1.1, w / 208, (y - 1) / (p.count <= 4 ? 76 : 70))) : at(w / 2, y + 20 * k, it.svg, 0, turned ? -k : k, k)

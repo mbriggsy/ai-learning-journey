@@ -8,7 +8,7 @@
 // What travels is an animate() call for each leg of a trip, which the browser runs by itself on the thing's own layer.
 //
 //   take(plan, facts, 'live' | 'cut')   who changed place walks there; a cut puts everybody where they belong
-//   post(msg, plan, facts)              one message, one canister, once
+//   post(msg)                           one message, one canister, once
 //   walking()  coming()                 who is on the way, and how many canisters are, by receiver
 //
 // A person is drawn by the stage in a place or by this file on the way, never by both and never by neither: whatever
@@ -131,7 +131,7 @@ const byLift = (w) => w.phase === 'unseen' || w.goal.kind === 'out' || w.goal.le
 const STAND = { ms: 0, kx: 1, ky: 1, dy: 0, r: 0, still: true }
 const RISE = [{ ms: 70, kx: 1.1, ky: 0.84 }, { ms: 90, kx: 0.92, ky: 1.1 }] // out of the chair
 const PACK = [{ ms: 110, kx: 1.08, ky: 0.88 }, { ms: 130, kx: 0.96, ky: 1.05 }, { ms: 110, kx: 1.07, ky: 0.9 }, { ms: 150 }] // two things dropped in the box
-const GLAD = [{ ms: 70, kx: 1.12, ky: 0.82 }, { ms: 120, kx: 0.94, ky: 1.07, dy: -13 }, { ms: 70, kx: 1.09, ky: 0.88 }] // an answer
+const GLAD = [{ ms: 70, kx: 1.12, ky: 0.82 }, { ms: 120, kx: 0.94, ky: 1.04, dy: -7 }, { ms: 70, kx: 1.09, ky: 0.88 }] // an answer
 
 const svg = (tag, parent) => parent.appendChild(document.createElementNS(NS, tag))
 
@@ -514,41 +514,42 @@ const row = (id, yes) => {
   if (yes) lit.push(id)
   on.lightRow(lit.at(-1) ?? null)
 }
+const FILM = 40 // ms a drawing of a flight is held, as in a film: a picture of the whole page is made each time it changes
 const longOf = (pts) => (pts.length ? Math.min(900, Math.max(350, pts.length * 6)) : 0)
 
 // The whole trip as the frames of one animation, which the browser runs by itself on the canister's own layer: a trip
-// moved from here, frame by frame, costs more than twice as much (measured). frame(ms, point, turn, long, wide, seen, easing)
+// moved from here, frame by frame, costs more than twice as much (measured). frame(ms, point, turn, long, wide, seen)
 function trip(up, down, scale) {
   const frames = [], t1 = longOf(up), t2 = longOf(down), start = up.length ? SQUASH : 0, enter = start + t1, leave = enter + MACHINE, all = leave + t2 + (down.length ? DROP : 0)
   let last = null
-  const frame = (ms, [x, y], turn, long = 1, wide = 1, seen = 1, easing = 'linear') => {
+  const frame = (ms, [x, y], turn, long = 1, wide = 1, seen = 1) => {
     while (last !== null && turn - last > 180) turn -= 360 // never the long way round
     while (last !== null && turn - last < -180) turn += 360
     last = turn
-    frames.push({ offset: Math.min(1, ms / all), transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${(scale * long).toFixed(3)},${(scale * wide).toFixed(3)})`, opacity: seen, easing })
+    frames.push({ offset: Math.min(1, ms / all), transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${(scale * long).toFixed(3)},${(scale * wide).toFixed(3)})`, opacity: seen, easing: 'steps(1)' })
   }
   const along = (pts, from, ms) => {
-    const n = Math.min(60, pts.length)
+    const n = Math.round(ms / FILM)
     for (let i = 0; i <= n; i++) {
       const x = ease(i / n) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(x)), [a, b] = [pts[k], pts[k + 1]], v = Math.sin((Math.PI * i) / n) // stretched where it is fast
       frame(from + (ms * i) / n, [a[0] + (b[0] - a[0]) * (x - k), a[1] + (b[1] - a[1]) * (x - k)], (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI, 1 + v * 0.5, 1 - v * 0.12)
     }
   }
-  const hidden = (ms, p) => frame(ms, p, last ?? 0, 1, 1, 0, 'steps(1)')
+  const hidden = (ms, p) => frame(ms, p, last ?? 0, 1, 1, 0)
   const [px, py] = up[0] ?? [0, 0]
   if (up.length) { // it lies in the basket, stands up, ducks, and is gone
-    frame(0, [px, py - 3], -62, 1, 1, 1, 'steps(1)')
-    frame(90, [px, py - 6], -90, 1.12, 0.94, 1, 'steps(1)')
-    frame(170, [px, py + 1], -90, 0.62, 1.35, 1, 'steps(1)')
+    frame(0, [px, py - 3], -62)
+    frame(90, [px, py - 6], -90, 1.12, 0.94)
+    frame(170, [px, py + 1], -90, 0.62, 1.35)
     along(up, SQUASH, t1)
   }
   hidden(enter, up.at(-1) ?? down[0] ?? [0, 0])
   if (down.length) { // out of the pipe's mouth, flat against the bottom, one bounce
     const [x, y] = down.at(-1)
     along(down, leave, t2)
-    frame(leave + t2, [x, y + 3], 90, 0.6, 1.4, 1, 'steps(1)')
-    frame(leave + t2 + 70, [x, y - 9], 82, 1.12, 0.94, 1, 'steps(1)')
-    frame(leave + t2 + 160, [x, y - 2], 66, 0.9, 1.1, 1, 'steps(1)')
+    frame(leave + t2, [x, y + 3], 90, 0.6, 1.4)
+    frame(leave + t2 + 70, [x, y - 9], 82, 1.12, 0.94)
+    frame(leave + t2 + 160, [x, y - 2], 66, 0.9, 1.1)
     frame(all, [x, y - 2], 66)
   } else hidden(all, up.at(-1) ?? [0, 0])
   return { frames, all, enter, leave, drop: down.length ? leave + t2 : null }

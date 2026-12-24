@@ -79,7 +79,7 @@ Hand fixtures from the worksheet: a loss used over three years; a year with only
 income is under zero; the year after one passes. Crossed with the marketplace limit, the surtax line and the convergence sweep's slope arm. Every seed and
 aged plant identical to main with a $1 plant as control. The loop timed against main.
 
-# Build B: itemizing, and giving straight from an IRA (built, saved shape 38)
+# Build B: itemizing, and giving straight from an IRA (built, saved shape 42)
 
 ## What it does
 - The same card asks for property tax a year and giving a year, each with "Is it in your expenses?"; which loans bought, built or improved the home;

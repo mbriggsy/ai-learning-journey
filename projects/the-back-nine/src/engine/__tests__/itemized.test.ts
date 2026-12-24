@@ -299,6 +299,31 @@ describe('itemizing and a carried-over loss', () => {
     // With the standard deduction $4,800 is left, so all $3,000 is.
     expect(rent(40_000, 1, { capitalLossCarryover: 10_000 }).rows[0]!.taxParts!.capitalLoss!.left).toBeCloseTo(7_000, 6)
   })
+
+  it('the year the home is sold: the loss comes off its gain first, Schedule A reads what income is left, and the year after itemizes nothing', () => {
+    // The home sells for $900,000, bought for $380,000: $520,000 less the $500,000 a couple leaves out is $20,000 of gain. Its
+    // property tax and interest count that year and no more.
+    const costs = itemize(2, { property: 20_000, interest: 15_000, giving: 10_000 })
+    const selling = (capitalLossCarryover: number) =>
+      rent(150_000, 2, {
+        itemized: { ...costs.itemized, propertyTax: [20_000, 0], homeInterest: [15_000, 0] },
+        capitalLossCarryover,
+        oneTimeInflows: [{ year: 2026, cashReal: 0, homeSale: { soldForReal: 900_000, paidDollars: 380_000, excludable: true, deflator: 1 } }],
+      }).rows
+    // A $60,000 loss: $20,000 off the gain, $3,000 off the rent, $37,000 left. $147,000 of income, so the giving is $10,000 −
+    // $735 and line 17 $44,265. Taxable $102,735: $11,600 + 22% × $1,935 = $12,025.70, and no gain to tax.
+    const [covers, after] = selling(60_000)
+    expect(covers!.taxParts!.capitalLoss).toMatchObject({ gains: expect.closeTo(20_000, 6), other: expect.closeTo(3_000, 6), left: expect.closeTo(37_000, 6) })
+    expect(covers!.taxParts!.itemized!.total).toBeCloseTo(44_265, 6)
+    expect(covers!.taxPaid).toBeCloseTo(12_025.7, 6)
+    expect(after!.taxParts!.itemized).toBeUndefined()
+    // A $15,000 loss leaves $5,000 of the gain: $155,000 of income, giving $10,000 − $775, line 17 $44,225. The rent's part,
+    // $105,775, owes $11,600 + 22% × $4,975 = $12,694.50. The gain sits over $98,900, so it owes 15%: $750.
+    const [part] = selling(15_000)
+    expect(part!.taxParts!.itemized!.total).toBeCloseTo(44_225, 6)
+    expect(part!.taxParts!.capitalLoss!.left).toBeCloseTo(0, 6)
+    expect(part!.taxPaid).toBeCloseTo(13_444.5, 6)
+  })
 })
 
 /** Every funded year of a zero-return run, by hand from its row: what each account opened with, less what left it. */
@@ -742,6 +767,22 @@ describe('the solver’s frames and the refusals', () => {
     expect(frame.committedItems!.stateTax).toBe(0)
     expect(frame.committedItems!.giving).toBeCloseTo(9_000 - (row.iraGift?.total ?? 0), 6)
     expect(itemizedYearSteady({ ...p, overlay: { ...p.overlay!, itemized: undefined } }, 0)).toBeUndefined()
+  })
+
+  it('in the year someone turns 65 partway through, the frame counts the premiums of their months on Medicare, as the run charges them', () => {
+    // `health` with one of them 63 and $300 a month beyond Part B: 65 comes in 2028. Born in August, Medicare starts there and
+    // five of the twelve months are charged; born in January, all twelve.
+    const extrasOf = (birthMonth: number) => {
+      const base = spine('health')
+      const people = base.people.map((x, i) => (i === 0 ? { ...x, currentAge: 63, birthYear: base.overlay!.startCalendarYear - 63, birthMonth } : { ...x, currentAge: 60, birthYear: base.overlay!.startCalendarYear - 60 }))
+      const { oopMedical: _paid, medicareOnsetSimYear: _at65, ...overlay } = base.overlay!
+      const p = withItems({ ...base, people, overlay: { ...overlay, medicareExtrasMonthly: [300, 0] } }, { careCounts: undefined })
+      return { frame: itemizedYearSteady(p, 2)!.items.medical, run: tableOf(p)[2]!.premiums.medicareExtras }
+    }
+    const [august, january] = [extrasOf(8), extrasOf(1)]
+    expect(january.frame).toBeGreaterThanOrEqual(3_600)
+    expect(august.frame).toBeCloseTo((january.frame * 5) / 12, 6)
+    expect([august.frame, january.frame]).toEqual([expect.closeTo(august.run, 6), expect.closeTo(january.run, 6)])
   })
 
   it('where income covers the spending, the frame’s required withdrawal is never under what the run’s gift leaves', () => {

@@ -28,7 +28,9 @@ export interface CountedDeductions {
   readonly care: boolean
   /** Giving goes straight from an IRA where the law lets it. */
   readonly fromIra: boolean
-  /** The last year property tax and the home's loans count: the year the plan sells the main home. Absent with no sale. */
+  /** The last year property tax and the home's loans count: the year the plan sells the main home owned today. Absent with no
+   *  such sale. A sale that has closed is of a home already gone: the property tax and the loans on this card are the home's
+   *  that followed it. */
   readonly homeUntil?: number
 }
 
@@ -41,7 +43,7 @@ export function countedDeductions(d: DeductionsDraft): CountedDeductions {
   const said = d.taxDeductions
   const ids = new Set(said?.homeLoanIds ?? [])
   const giving = counts(said?.giving)
-  const sales = (d.oneTimeInflows ?? []).flatMap((item) => (item.kind === 'homeSale' && item.mainHome ? [item.year] : []))
+  const sales = (d.oneTimeInflows ?? []).flatMap((item) => (item.kind === 'homeSale' && item.mainHome && item.closed !== true ? [item.year] : []))
   return {
     propertyTax: counts(said?.propertyTax),
     giving,

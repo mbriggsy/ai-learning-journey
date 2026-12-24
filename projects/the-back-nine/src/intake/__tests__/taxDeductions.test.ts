@@ -63,6 +63,24 @@ describe('what they may deduct, into the run', () => {
     expect(itemizedOf({ ...plan, oneTimeInflows: [sale(Y + 3, false)] })!.propertyTaxReal).toEqual(every(9_000))
   })
 
+  it('a sale that has closed ends neither: they are the home’s he owns now, and only that home’s own sale ends them', () => {
+    const said: TaxDeductions = { propertyTax: { amount: 9_000, inExpenses: true }, homeLoanIds: ['a'] }
+    const plan = saying(said, { ...retired, loans: [interestOnly('a', 200_000, 0.06)] })
+    const closed = { ...sale(Y, true), id: 'old-home', closed: true } as OneTimeInflow
+    // The old home closed this year. The new one's $9,000 counts every year, and so does its loan: 6% of $200,000 is $12,000,
+    // then five years of prices at 2.41%.
+    const kept = itemizedOf({ ...plan, oneTimeInflows: [closed] })!
+    expect(kept.propertyTaxReal).toEqual(every(9_000))
+    expect([kept.homeInterestReal[0], kept.homeInterestReal[5]]).toEqual([expect.closeTo(12_000, 6), expect.closeTo(12_000 / 1.0241 ** 5, 6)])
+    expect(countedDeductions({ ...plan, oneTimeInflows: [closed] })).not.toHaveProperty('homeUntil')
+    // He sells the new one four years on: both count through that year, whichever sale the list holds first.
+    for (const oneTimeInflows of [[closed, sale(Y + 4, true)], [sale(Y + 4, true), closed]]) {
+      const sold = itemizedOf({ ...plan, oneTimeInflows })!
+      expect(sold.propertyTaxReal.slice(0, 7)).toEqual([9_000, 9_000, 9_000, 9_000, 9_000, 0, 0])
+      expect(sold.homeInterestReal.slice(0, 7).map((x) => x > 0)).toEqual([true, true, true, true, true, false, false])
+    }
+  })
+
   it('one $750,000 limit over every home loan together, in the loans’ own dollars, then prices', () => {
     const loans = [interestOnly('a', 600_000, 0.05), interestOnly('b', 400_000, 0.07), interestOnly('car', 90_000, 0.08)]
     const both = itemizedOf(saying({ homeLoanIds: ['a', 'b', 'loan-gone'] }, { ...retired, loans }))!

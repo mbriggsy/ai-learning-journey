@@ -3371,6 +3371,10 @@ export const copy = {
   /** Where the plan has no inflation of its own: B9's returns are net of the market's 3% and prices rise more slowly
    *  (`docs/plans/features/future-dollars.md`), so a raised balance is under what a statement would show. */
   futureGrowthLow: 'B9 takes 3% a year off stock and bond growth for inflation, more than prices rise here. So later balances can look low.',
+  /** The range of futures' three lines, with no percent in them: a rate beside the odds reads as odds. */
+  futureFanRate: 'Future dollars count rising prices. A bigger figure here is not a better plan.',
+  futureFanRateOwn: 'Future dollars count your own inflation. A bigger figure here is not a better plan.',
+  futureFanGrowthLow: 'B9 takes more inflation off stock and bond growth than it adds back here. So later balances can look low.',
   /** The same split on income that doesn't rise with prices (`compileIncomeStreams`). */
   futureIncomeLow: 'Income that doesn’t rise with prices looks low here in later years. B9 takes more inflation off it than it adds back.',
   // --- The sentences that differ while the switch is on, each beside its own key in `EACH_YEARS_WORDS` (`futureDollarsWords.ts`) ---

@@ -305,8 +305,8 @@ describe('Confidence in future dollars', () => {
     expect(on.dollarLines).toEqual([
       'This chart is in future dollars.',
       `About $${grouped(last.p50 * prices(last.yearsFromNow))} in ${2026 + last.yearsFromNow} is about $${grouped(last.p50)} in today’s dollars.`,
-      'Future dollars count prices rising about 2.4% a year. A bigger figure here is not a better plan.',
-      'B9 takes 3% a year off stock and bond growth for inflation, more than prices rise here. So later balances can look low.',
+      'Future dollars count rising prices. A bigger figure here is not a better plan.',
+      'B9 takes more inflation off stock and bond growth than it adds back here. So later balances can look low.',
     ])
   })
 
@@ -328,7 +328,7 @@ describe('Confidence in future dollars', () => {
     const v = at(4)
     expect(v.fan.byYear[20]!.p90 / off.fan.byYear[20]!.p90).toBeCloseTo(1.04 ** 20, 10)
     expect(v.dollarLines).toHaveLength(3)
-    expect(v.dollarLines![2]).toBe('Future dollars count your 4% inflation. A bigger figure here is not a better plan.')
+    expect(v.dollarLines![2]).toBe('Future dollars count your own inflation. A bigger figure here is not a better plan.')
     expect(at(0).fan).toEqual(off.fan)
     expect(at(0).dollarLines).toEqual(['This chart is in future dollars.'])
   })

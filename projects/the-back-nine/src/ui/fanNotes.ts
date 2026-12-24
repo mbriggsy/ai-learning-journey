@@ -33,7 +33,7 @@ import type { XAnnotation } from '@viz/bandData'
 import type { FuckOffDateView } from './answerView'
 import { copy, slots } from './copy'
 import { raisedFan } from './futureDollars'
-import { futureBuysWords, futureRateWords } from './futureDollarsWords'
+import { futureBuysWords } from './futureDollarsWords'
 import { formatAbsoluteDollar } from './money'
 import { styleName } from './spendingStyleName'
 
@@ -97,7 +97,9 @@ export function fanInFutureDollars(fan: BandFan, draft: Pick<ScenarioDraft, 'sta
   if (cumulativePriceIndex(lastYear, frame) === 1) return { fan: raised, lines: [] }
   const large = byYear.filter((y) => y.p50 > 0).pop()
   const buys = large === undefined ? null : futureBuysWords(start + large.yearsFromNow, large.p50, cumulativePriceIndex(start + large.yearsFromNow, frame))
-  const lines = [buys, futureRateWords(frame, lastYear), draft.ownRates?.inflationPct === undefined ? copy.futureGrowthLow : null]
+  // No percent stands beside the odds (Confidence's own law), so these two leave their rates to the other pages.
+  const own = draft.ownRates?.inflationPct !== undefined
+  const lines = [buys, own ? copy.futureFanRateOwn : copy.futureFanRate, own ? null : copy.futureFanGrowthLow]
   return { fan: raised, lines: lines.filter((l) => l !== null) }
 }
 

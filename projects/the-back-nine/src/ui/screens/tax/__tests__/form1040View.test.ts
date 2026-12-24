@@ -4,7 +4,8 @@ import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy } from '../../../copy'
-import { raisedReady } from '../../../futureDollars'
+import { levelAt, raisedReady } from '../../../futureDollars'
+import { DEDUCTING_RETIRED } from '../../../__tests__/deductingPlans'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import { form1040View, type FormLine } from '../form1040View'
@@ -80,6 +81,25 @@ describe('form1040View', () => {
         expect(all.at(-1)!.amount, `${year}: the two tabs end on one total`).toBe(e.total.amount)
         expect(e.income).toContain(all.find((l) => l.line === '9')!.amount)
       }
+  })
+
+  it('a plan that itemizes, in future dollars: the parts still add to line 12e, line 14 to its three, and each is today’s figure in its own year’s dollars', () => {
+    const plan = rowsOf(DEDUCTING_RETIRED)
+    const future = raisedReady(plan, false)
+    let itemized = 0
+    future.rows.forEach((r, i) => {
+      const year = plan.meta.startCalendarYear + r.t
+      const { all, n } = linesOf(future, year)
+      expect(n('14'), `${year} line 14`).toBe(n('12e') + n('12f') + n('13a'))
+      const was = plan.rows[i]!.taxParts!.itemized
+      if (was === undefined) return
+      itemized++
+      const at = all.findIndex((l) => l.line === '12e')
+      const parts = all.slice(at + 1, all.findIndex((l) => l.line === '12f'))
+      expect(parts.reduce((sum, l) => sum + usd(l.amount), 0), `${year} the parts`).toBe(n('12e'))
+      expect(Math.abs(n('12e') - was.total * levelAt(future.meta, r.t)), `${year} line 12e`).toBeLessThan(5)
+    })
+    expect(itemized, '[non-vacuity] years that itemize').toBeGreaterThan(3)
   })
 
   it('a high-paid working couple: the 0.9% Medicare tax and the surtax sit on line 23, and only the rest of payroll tax is off the form', () => {

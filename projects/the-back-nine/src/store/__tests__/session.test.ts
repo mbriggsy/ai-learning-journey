@@ -38,7 +38,7 @@ import { draftFromScenario } from '@ui/draftFromScenario'
 import { scenarioFromDraft } from '@ui/scenarioFromDraft'
 // U14's moved predicate (plan U6: "The new staleness predicate is false on that draft") and build 2's moved
 // witness, its positive twin.
-import { missingRequiredFacts } from '@intake/intakeMap'
+import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
 import { workingYearLeftOverMoved } from '@intake/workingYearLeftOver'
 import { DEV_SEEDS } from '@ui/devSeeds'
 
@@ -1884,6 +1884,43 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     expect(raw.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect('workingYearLeftOver' in raw, 'an unanswered plan is written with no answer key').toBe(false)
     await session.lock()
+  })
+
+  // Two saved-shape steps that landed together: each field must come back beside the others, and only the cut reaches a run.
+  it('a plan with a Social Security cut, notes and a deleted account saves, reloads and opens as typed, twice', async () => {
+    const typed = {
+      ...DEV_SEEDS.retired,
+      socialSecurityCutPct: 20,
+      planNotes: 'Pay stub of March.\n\n  The bonus is left out.',
+      deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
+    } as const
+    const reopened = async (db: VaultDb) => {
+      const session = createSession(db)
+      expect((await session.unlock(PASSPHRASE)).ok).toBe(true)
+      const model = session.currentModel()
+      if (model === null || model.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('unlocked without a current model')
+      const opened = draftFromScenario(model)
+      if (!opened.ok) throw new Error(opened.detail)
+      return { session, draft: opened.draft }
+    }
+    const { socialSecurityCutPct, planNotes, deletedAccounts } = typed
+    const first = scenarioFromDraft(typed)
+    if (!first.ready) throw new Error(first.detail)
+    const db = await vaultHolding(first.scenario)
+    const { session, draft } = await reopened(db)
+    expect(draft).toMatchObject({ socialSecurityCutPct, planNotes, deletedAccounts })
+    expect(draft.people.map((p) => p.pia), 'the benefits stay as entered').toEqual(typed.people.map((p) => p.pia))
+    const { planNotes: _n, deletedAccounts: _d, ...cutOnly } = draft
+    const { socialSecurityCutPct: _c, ...uncut } = draft
+    expect(buildSpineParams(draft)).toEqual(buildSpineParams(cutOnly))
+    expect(buildSpineParams(draft)).not.toEqual(buildSpineParams(uncut))
+    const second = scenarioFromDraft({ ...draft, planNotes: 'New words.' })
+    if (!second.ready) throw new Error(second.detail)
+    expect((await session.save(second.scenario)).ok).toBe(true)
+    await session.lock()
+    const again = await reopened(db)
+    expect(again.draft).toEqual({ ...draft, planNotes: 'New words.' })
+    await again.session.lock()
   })
 
   // The workbench plan's U9: the schema-v6 bump's own bytes. The version-5 plan is MADE UP (a dev seed's save with its

@@ -2575,6 +2575,9 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
     expect(after(lasting([0, 0], rows))).toBe(`. In ${year(2)} your plan asks for no spending.${EARLIER}`)
     // The rule out in the plan's last year, one its plan has nothing for: no "$0", no reason, and no last of the savings.
     expect(said(lane([0], null, [0])).endsWith(` In ${year(3)}, the plan’s last year, your plan asks for no spending. With Guardrails, the money ran out that year.`)).toBe(true)
+    // Long-term care's box stops the spending in that same year: care is the reason given, not the plan's own figures.
+    const boxed = lane([0], null, [0])
+    expect(said({ ...boxed, meta: { ...boxed.meta, careStopsFrom: year(3) } }).endsWith(` In ${year(3)}, the plan’s last year, care has stopped your plan’s spending. With Guardrails, the money ran out that year.`)).toBe(true)
   })
 
   it('a blank out-of-pocket medical card: "health premiums", and any medical counted in the spending figure still to pay, in all three forms (Probability’s own words)', () => {

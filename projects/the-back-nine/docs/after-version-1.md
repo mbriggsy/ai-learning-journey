@@ -184,11 +184,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    claim on this surface. (c) the editable strings are two of **`copy.ts`'s `rothOmissionsNote*` keys** (find them by key: their line
    numbers rotted twice), and both must move together.
    ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:479`+`:567` give
-   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:990-991` scale **both** streams by
+   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:992-993` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:758-759` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:310` invites.
    It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:573-579`, full enrolled premium).
-   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2713-2714`) hedges bidirectionally on this exact fact and
+   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2718-2719`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
    — so a conversion that crosses the income line could cost more than shown."*
@@ -211,7 +211,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      gate; the scoping error was looking inside `projects/the-back-nine/` when the git root is
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1456/960` list *"the benchmark premium itself"*
-     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:991` →
+     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:993` →
      `healthOverlay.ts:470-480`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
@@ -226,7 +226,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    (`copy.ts`'s `rothOmissionsNote*` keys — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1578`, `:1587`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1570-1572`). Unfiled: `shadowRateHeadroom` (`copy.ts:7748`)
+   (gated on `statePriced` alone — `copy.ts:1570-1572`). Unfiled: `shadowRateHeadroom` (`copy.ts:7753`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -245,7 +245,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:426-427`) and the whole *held* card
    still ship and are tested; only the **live trigger** is gone, so a new arm is an addition, not a build.
-   Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:238`),
+   Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:249`),
    reached only via `engineApi.runSolve`; `engineApi.run` (`engineProtocol.ts:535` — headline/confidence)
    and `runDateSearch` (`:458` — the date) mint **no token**.
    ⚑ **The no-income-tax premise is FALSE for 5 of the 8, and it adds 7, not 8** — the register entry
@@ -253,8 +253,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    ⚑ **Real costs the partial omits.** `verify-state-tax.ts:120` loops `PRICED_STATES`, so **every state
    added is a new annual red-build gate with its own `nextDue`** (FL already carries one). Per state:
    `model.ts:504` STATE_ROSTER · a sourced(0) constants entry + profile · `copy.ts` `stateOption<X>` +
-   `verdictResidualState<X>` (the THREE exhaustive switches at `stateTaxDisclosure.ts:57-68`,
-   `stateTaxDisclosure.ts:102-113` (the standalone note, Card 4) and `stateTaxDisclosure.ts:271-280` fail
+   `verdictResidualState<X>` (the THREE exhaustive switches at `stateTaxDisclosure.ts:58-69`,
+   `stateTaxDisclosure.ts:106-117` (the standalone note, Card 4) and `stateTaxDisclosure.ts:275-284` fail
    `tsc` until written) · `recommendationView.ts:406-410` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
@@ -273,11 +273,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    every household that skipped it.
    ⚑ **2026-09-04:** "no token on the headline/date" is TRUE; "no honesty gate at all" would be FALSE — a
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
-   `stateTaxDisclosure.ts:48` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
+   `stateTaxDisclosure.ts:49` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1650` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
    2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1120-1125` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
-   (`stateTaxDisclosure.ts:93`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
+   (`stateTaxDisclosure.ts:96`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
    reads exactly one state clause, priced or unpriced; scope the roster fork against disclosure-everywhere,
    never against a silent pre-65 cohort. A THIRD token-less lane exists: `runTwoArm` (`engineProtocol.ts:591`, the U10 control
@@ -404,7 +404,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    "~89px headroom" — that is the SPINE idle frame's figure; the date arms of `verify:fit` assert ORDER + REACHABILITY only — never fit
    (spec header `vertical-fit.spec.ts line 53-54 at 1c08f2288`). `Result.tsx line 270-272 at 95c715e19`'s "covers the date route honestly" comment was FALSE (never
    minted there; a route-flip render is dropped) — swept 2026-09-04. A crowned-offset params builder ALREADY
-   exists (`buildControlPreviewParams`, `intakeMap.ts:1620-1629`), so parity's base shape is not from zero.
+   exists (`buildControlPreviewParams`, `intakeMap.ts:1639-1648`), so parity's base shape is not from zero.
    Build shape: the ⚑ Folded 2026-09-06 block directly below.
    ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 6, the date-route one-liner) — its 2026-09-04 re-verify clause, still live:** Date-route one-liner (S) via a Caddie card — words must be true on all FOUR date-hero framings
    (anchor on WORK STATUS, never "a date ahead of you"); the one token yours: does it promise parity.
@@ -425,7 +425,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     `solveDispatch.ts:150` returns `'no-pretax'` when no *conversion* candidate survives — but a
     conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:784-789`),
     and `solve.ts:651-656` already implements that exact partition for the trend-blocked case.
-    ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:189-196` mint-fails the
+    ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:209-216` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
     perturbation. So dispatching the sequencing-only field would surface `mint-failed{roster}` **live** —
     the exact state `solveDispatch.ts:139` forbids in its own comment. Making it real needs a second
@@ -466,9 +466,9 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     household (up to **14** steps — 8 unconditional + 6 gated, `steps.ts:106-131`) if the
     reader confirms the dialog, because nothing is written until Save (the D1 law; a plaintext
     draft outside the vault is a security-posture ruling, never a build) · the
-    `schemaVersion` migration ladder **does not exist as code for versions 1 and 2** — `IntakeApp.tsx:877`
+    `schemaVersion` migration ladder **does not exist as code for versions 1 and 2** — `IntakeApp.tsx:881`
     refuses anything but the current version, so a v1/v2 plan decodes ok, then meets "That didn't work. Try
-    again." over a reload that cannot succeed (`IntakeApp.tsx:1038-1055`), and its backups fail identically
+    again." over a reload that cannot succeed (`IntakeApp.tsx:1042-1059`), and its backups fail identically
     (same bytes, `backup.ts:119-128`). No build ever wrote either. *(Re-scoped 2026-10-31, b9-3: this bullet
     said a future v4 would push today's v3 vaults into that arm. The schema-v4 bump did not: version 3
     relabels to 4 at decode, a label-only step — `docs/architecture.md` §7.3.)* · there is **no general way to delete the vault** (since 2026-12-23 `clearVault` has one
@@ -482,14 +482,14 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:7659-7661` under the NUMBER AGREEMENT post-mortem at `copy.ts:7645`, covered by `copyGuard.test.ts:1222`):
+    `copy.ts:7664-7666` under the NUMBER AGREEMENT post-mortem at `copy.ts:7650`, covered by `copyGuard.test.ts:1224`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:320-321`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
     PRESCRIBED: `model.ts:3842-3844` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:329 rewriteModel`, pinned `db.test.ts:213`); today's
     ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:3152-3159`, the v1/v2 arms), and a v1 vault survives
-    every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:877`.
+    every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:881`.
     Two new defects ride with it: `session.ts:736-744` claims the writer and UNLOCKS before the version is
     judged (the recovery path claims unconditionally, `:539`), and `backup.ts:280-294` LANDS a legacy backup
     on a clean device and only then dead-ends. Size M–L, not S. His word narrows to the TERMINAL arm's
@@ -510,7 +510,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     · **no document a friend reads** — the in-app honest-limits total is two sentences, and the app tells
     them to "validate with a professional" while handing that professional nothing readable · ✅ the solve
     lane's EDIT-TIME cancel shipped 2026-09-03 (`engineClient.ts:280 createResettableEngine` +
-    `memoryModel.ts:1022-1025`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
+    `memoryModel.ts:1025-1028`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
     freezes the tab for the whole solve and says nothing — its `reset` is a documented no-op
     (`engineClient.ts:51-63`; the old `:55` anchor named nothing about freezing).
     ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 8 — icons · WebKit arm · enlarged-text arm) — its 2026-09-04 re-verify clause, still live:** ✅ PWA icons DONE 2026-09-08 (his eye audits the silhouette sheet — path in the register's device entry) · ✅ WebKit e2e
@@ -583,7 +583,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:8139` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:8144` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think

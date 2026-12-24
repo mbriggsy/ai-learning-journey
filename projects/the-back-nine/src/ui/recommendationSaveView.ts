@@ -311,7 +311,7 @@ export function savedRecordCardView(
 
   // THE SPLIT NEEDS BOTH HALVES TO AGREE — fail-CLOSED, and the conjunction is not redundancy.
   // Under the producer's own contract the two are equivalent (`causes` is empty IFF `current`,
-  // savedRecommendation.ts:53-61), so this reads as belt-and-braces. It is not: it is the ONLY
+  // savedRecommendation.ts:58-66), so this reads as belt-and-braces. It is not: it is the ONLY
   // thing that decides what a BROKEN contract renders, and the two halves fail in opposite
   // directions. A bare `status.current` would speak a memory in the present tense while its own
   // demotion causes sat populated beside it — the cardinal calm-but-wrong sin. A bare

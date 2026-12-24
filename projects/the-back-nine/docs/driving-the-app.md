@@ -3,7 +3,7 @@
 > Moved out of [`TODO.md`](../TODO.md) on 2026-12-18. The traps are in [`landmines.md`](landmines.md), *Driving the app*.
 
 `pnpm dev`, then a `?seed=` or `?vault=` param. DEV-only, DCE'd from prod. Source of truth:
-`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2340`, `AGED_PLANTS` at `devSeeds.ts:3264`.
+`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2340`, `AGED_PLANTS` at `devSeeds.ts:3265`.
 
 **Scenario seeds** — jump straight to a worded result + band:
 

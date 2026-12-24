@@ -86,7 +86,7 @@
  * A bare vintage compare answers "did the TABLE move?", never "did THIS household's answer
  * move?". Shipped defect (pilot-verified 2026-07-25): `reentryChrome.ts` pushed one healthcare
  * line off the OR-collapse of all seven healthcare clocks, so an all-65+ household — which
- * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:996-999`), ships NO
+ * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:998-1001`), ships NO
  * `enrolledPremium`, and can therefore NEVER open the engine's ACA gate
  * (`taxOverlay.ts:4122-4127`: `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0`) —
  * was told "Health-coverage rules have been updated" on a moved `acaStatus` stamp. They price
@@ -262,9 +262,9 @@ export type ExposureRead = 'priced' | 'unpriced' | 'unknown'
 export interface StalenessExposure {
   /** Did the run BUILD a tax overlay at all (`overlayBuiltForRun` — the route's own builder's
    *  `params.overlay !== undefined`)? This is the FEDERAL tax family's gate: `taxEnabled: true`
-   *  is hardcoded on every built overlay (`intakeMap.ts:963`) and `consumedConstants.ts:117`
+   *  is hardcoded on every built overlay (`intakeMap.ts:965`) and `consumedConstants.ts:117`
    *  gates the whole `tax.` family on exactly that flag — so a run that took `buildOverlay`'s
-   *  degenerate early return (`intakeMap.ts:875-881`: no accounts, no premium, no income —
+   *  degenerate early return (`intakeMap.ts:877-883`: no accounts, no premium, no income —
    *  reachable today by a save-ready Social-Security-only household) re-prices NO tax constant
    *  and is byte-identical under any tax vintage.
    *
@@ -681,7 +681,7 @@ const bucketFor = (read: ExposureRead): Bucket =>
  * neither joins {@link StalenessExposure}: each compares a stored answer with its own figure, not a
  * stamp with a table, so it says nothing about what the run priced (`stalenessExposure.ts`'s
  * built-reads-only law). Both fields REQUIRED, never optional-with-a-default (the house law at
- * `savedRecommendation.ts:83-86`): a caller that forgets one must fail to compile, never read a
+ * `savedRecommendation.ts:91-94`): a caller that forgets one must fail to compile, never read a
  * silent `false`.
  */
 export interface WorkingYearAnswerStaleness {
@@ -754,7 +754,7 @@ export function deriveStaleness(
   // `taxEnabled: true` is hardcoded on every built overlay. The first half is true; the
   // conclusion was not — a household that builds NO overlay reaches a verdict all the same
   // (`buildParams` returns params with `initialPortfolio: 0` and the inert `stockWeight ?? 0`,
-  // `intakeMap.ts:1040-1049`), so "no overlay ⇒ nothing to be stale about" was false.
+  // `intakeMap.ts:1042-1051`), so "no overlay ⇒ nothing to be stale about" was false.
   const currentTax = taxVintageStamp()
   const savedTax = scenario.taxVintageDetail
   const taxStampMoved =

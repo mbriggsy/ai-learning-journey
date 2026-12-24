@@ -476,7 +476,7 @@ describe('savedRecordCardView — the minimal card', () => {
 
   it('a BROKEN trichotomy contract renders the quieter card, in BOTH directions (the planted seam)', () => {
     // Neither input below is producible today (`causes` is empty IFF `current`,
-    // savedRecommendation.ts:54-61) — which is exactly why the split's behaviour under a broken
+    // savedRecommendation.ts:59-66) — which is exactly why the split's behaviour under a broken
     // contract is otherwise unwitnessed, and an unwitnessed fail-closed claim is a comment, not a
     // property. Both are real reports with a DOCTORED verdict, the planted-seam idiom this repo
     // uses for arms that a live run cannot reach.

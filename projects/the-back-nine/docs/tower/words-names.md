@@ -338,8 +338,9 @@ All from the entry drawer's `spendStyle*` keys.
 - **22. A year's bills, from my read of `ready/cashflows-after-2`:**
   - Tax and premiums are what a year **owed**; spending is what a year **needed**; either is set against what it **paid**. "Any tax
     or premium shown here is what the year owed, not what it paid." Not "what is owed", "as billed", "asked for".
-  - A part of a Shortage "comes from" its cause: "About $133,400 of this year's Shortage comes from long-term care." In a label:
-    "Long-term care, part of Shortage". Never a second amount beside the Shortage.
+  - One cost's part of a Shortage is said as what would change without it: "Without this year's long-term care cost, the Shortage would be about
+    $133,400 smaller", or "…there would be no Shortage". Never "comes from" or "part of": two costs in one year can each be large enough to
+    cause the whole Shortage. In a label: "Added by long-term care". Never a second amount beside the Shortage. (Changed 2026-12-23, `ready/ltc-boxes-2`.)
   - Years in a sentence go through `eachYearWords`: "in each year from 2041 to 2043". Never "in 2041 to 2043".
 
 - **23. The surcharge's "line" and "step" (replaces item 11's last bullet), from my read of `ready/tax-tidy-1`:**

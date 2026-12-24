@@ -295,6 +295,10 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const owing = { ...nc, health }
     expect(missingRequiredFacts(owing), '[non-vacuity] nothing is owed').not.toEqual([])
     expect(solveView(strategiesView(base({ snapshot: snap(owing, headlineAnswer(nc)) }))).footnotes).toEqual([copy.careVerdictNone])
+    // …and one that builds no overlay at all: no accounts, no other income.
+    const { irmaaMagiSeed: _seed, enrolledPremiumMonthlyToday: _plan, slcspMonthlyToday: _bench, ...bare } = nc.health
+    const none = { ...nc, enteredAccounts: [], incomeStreams: [], health: bare }
+    expect(solveView(strategiesView(base({ snapshot: snap(none, headlineAnswer(nc)) }))).footnotes).toEqual([copy.careVerdictNone])
     const elsewhere = { ...owing, retirementState: 'elsewhere' } as const
     expect(solveView(strategiesView(base({ snapshot: snap(elsewhere, headlineAnswer(nc)) }))).footnotes, 'a state B9 does not price: still said').toEqual([`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`])
   })

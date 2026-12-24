@@ -237,16 +237,20 @@ export const SETTLED_RESULT = 'main.result[data-answer-tier="final"]:not([data-a
 
 /**
  * Drive a dev seed to its RESOLVED, FINAL-tier answer and settle layout. The seed flow fires
- * provisional → final (IntakeApp), so `SETTLED_RESULT` waits for the LAST commit. An arm that opens a slow date household
- * cold passes `COLD_DATE_FINAL_MS`, and its landing time is logged.
+ * provisional → final (IntakeApp), so `SETTLED_RESULT` waits for the LAST commit. A slow date household
+ * (`SLOW_DATE_SEEDS`) waits `COLD_DATE_FINAL_MS` whoever opens it, since which arm opens it first, and so cold, turns on how the suite
+ * is cut; an arm that did not ask for the long wait gets the difference on its own timeout too. The landing time is logged.
  */
 export async function gotoSeedFinal(page: Page, seed: string, finalMs: number = FINAL_TIER_MS): Promise<void> {
+  const waitMs = SLOW_DATE_SEEDS.has(seed) ? Math.max(finalMs, COLD_DATE_FINAL_MS) : finalMs
+  const info = test.info()
+  if (waitMs > finalMs && info.timeout > 0) info.setTimeout(info.timeout + waitMs - finalMs)
   const opened = Date.now()
   await page.goto(`/?seed=${seed}`)
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({
-    timeout: finalMs,
+    timeout: waitMs,
   })
-  if (finalMs > FINAL_TIER_MS) console.log(`[date-final] ${seed}: the final answer landed ${Math.round((Date.now() - opened) / 1000)} s after the page opened`)
+  if (waitMs > FINAL_TIER_MS) console.log(`[date-final] ${seed}: the final answer landed ${Math.round((Date.now() - opened) / 1000)} s after the page opened`)
   await settleLayout(page)
 }
 
@@ -274,10 +278,13 @@ export const FINAL_TIER_MS = 150_000
  *  51452133891), and on both `dateinherit`, `dateloan` and `dip`, each opened cold, missed 150 s; at 5a440cc9f, on a
  *  faster runner, all three passed. Timed cold that day on a machine about as slow, two at a time: `dateinherit` 159 s,
  *  `dip` 143 s, `dateloan` 138 s, `datefixed` 136 s, `dipkept` 131 s, `datesplit` 117 s, `datetwostops` 108 s; the
- *  other unstyled date seeds timed took 84 s or less. So the styled date seeds (since 2026-12-12), the aged date plants, and the arms that
- *  open one of those seven cold in their third of the suite wait this long and log their landing time; every other wait
- *  keeps `FINAL_TIER_MS`, so a real hang still reports at 150 s. */
+ *  other unstyled date seeds timed took 84 s or less. So the styled date seeds (since 2026-12-12), the aged date plants, and those seven
+ *  wait this long and log their landing time; every other wait keeps `FINAL_TIER_MS`, so a real hang still reports at 150 s. */
 export const COLD_DATE_FINAL_MS = 2 * FINAL_TIER_MS
+
+/** Those seven. `gotoSeedFinal` picks the long wait for them itself since 2026-12-24: fit-2 at 30796f0bf went red on both tries of
+ *  a `dip` arm that had not asked for it, on a slow runner. */
+const SLOW_DATE_SEEDS: ReadonlySet<string> = new Set(['dateinherit', 'dip', 'dateloan', 'datefixed', 'dipkept', 'datesplit', 'datetwostops'])
 
 /** One reading of `main.result` by the re-figuring watch: whether the flag's attribute stood, the tier,
  *  and the hero's own words (its heading and the line under it, which only a commit writes), stamped in

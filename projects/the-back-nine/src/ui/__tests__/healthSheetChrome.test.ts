@@ -1927,7 +1927,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!
     expect(off).toBe(slots.irmaaStepNext(2028, '230,700', '92,200', '138,500', '1,700', '3,400', false, 2030))
     expect(off, 'the words typed by hand').toContain('The next Medicare surcharge line for 2028’s income is about $230,700. B9 expects')
-    expect(off).toContain(`about $138,500 under it. ${copy.calibrationGapGuard} Crossing it`)
+    expect(off).toContain(`about $138,500 under it. ${copy.calibrationGapGuard} Crossing that line`)
   })
 
   it('the discount card’s odds stay "before Medicare": a mixed year’s worse odds never raise them, and its limit never prints as a later year’s', () => {

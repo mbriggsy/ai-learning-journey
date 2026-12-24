@@ -911,7 +911,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     enteredStop: (['table', 'figures', 'chart', 'charts', 'claims', 'conversions'] as const)
       .flatMap((place) => (['without', 'only-with', 'essentials'] as const).map((kind) => slots.enteredStop(place, kind === 'essentials' ? TWO_STOPS : { year: 2035 }, { kind, rule: 'Guardrails' })))
       .join(' '),
-    stressEnteredStop: (['without', 'only-with', 'essentials'] as const).flatMap((kind) => [false, true].map((w) => slots.stressEnteredStop('if you stop in 2035', { kind, rule: 'Guardrails' }, w))).join(' '),
+    stressEnteredStop: (['without', 'only-with', 'essentials'] as const).flatMap((kind) => [[false, false], [true, false], [false, true]].map(([w, both]) => slots.stressEnteredStop('if you stop in 2035', { kind, rule: 'Guardrails' }, w, both))).join(' '),
     enteredStopOfRun: (['without', 'only-with', 'essentials'] as const)
       .flatMap((kind) => [slots.enteredStopOfRun('Your plan', true, { year: 2035 }, { kind, rule: 'Guardrails' }), slots.enteredStopOfRun('Work to 63', false, { year: 2035 }, { kind, rule: 'Floor and Ceiling' })])
       .join(' '),
@@ -2819,8 +2819,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressRefusedNoWorkYears: slots.stressRefusedNoWorkYears('Market drop when you stop', 'Market drop now'),
     stressRefusedStopsFirstYear: [slots.stressRefusedStopsFirstYear('Market drop when you stop', 'Market drop now'), slots.stressRefusedStopsFirstYear('Market drop when you stop', 'Market drop now', false)].join(' '),
     stressBarPoint: slots.stressBarPoint('Social Security', '20% less', '7 of 10'),
-    stressReadsAt: slots.stressReadsAt('if you stop in 2031'),
-    stressReadsAtNoDate: slots.stressReadsAtNoDate('if you stop in 2036'),
+    stressReadsAt: `${slots.stressReadsAt('if you stop in 2031')} ${slots.stressReadsAt('if you stop in 2031', true)}`,
+    stressReadsAtNoDate: `${slots.stressReadsAtNoDate('if you stop in 2036')} ${slots.stressReadsAtNoDate('if you stop in 2036', true)}`,
     stressBarError: slots.stressBarError('Social Security'),
     stressBarWithheld: slots.stressBarWithheld('Combined'),
     stressBarNotRun: [slots.stressBarNotRun('Combined'), slots.stressBarNotRun('Combined', true)].join(' '),

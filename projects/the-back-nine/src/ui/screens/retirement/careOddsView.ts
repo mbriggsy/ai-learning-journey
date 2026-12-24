@@ -46,7 +46,7 @@ export function careOddsView(input: CareOddsInput): CareOddsView | null {
   const lines: string[] = []
   if (plan.kind === 'offset') {
     const { caption, note } = ringFace(plan, 'as-entered', input.startCalendarYear, input.planClockYears, input.last)
-    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop, false, true) : input.noDate ? slots.stressReadsAtNoDate(caption, true) : slots.stressReadsAt(caption, true))
     if (note !== undefined) lines.push(note)
   }
   const loading = input.refiguring || waiting || (without.kind === 'ready' && without.updating)
@@ -54,6 +54,7 @@ export function careOddsView(input: CareOddsInput): CareOddsView | null {
   else if (loading) {
     // The two counts can be two answers': nothing is said of them together.
   } else if (other.count === withCare.count) lines.push(withCare.height > 0 ? slots.careOddsSame(withCare.count) : slots.careOddsSameAtFloor(withCare.count))
+  else if (other.height !== null && other.height === withCare.height) lines.push(copy.careOddsTopCount)
   else if (other.height !== null && withCare.height > other.height) lines.push(copy.careOddsHigher)
   if (named !== null && named.track === 'full') lines.push(slots.careOddsStyle(named.rule))
   const detail = slots.careOddsPlan(named)

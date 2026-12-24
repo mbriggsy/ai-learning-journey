@@ -5144,12 +5144,14 @@ export const copy = {
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
   // Health Care's two bars (long-term care's extras, A): the plan with its care cost beside the plan without it.
   careOddsTitle: 'Your odds with and without long-term care',
-  careOddsWith: 'With the care cost',
-  careOddsWithout: 'Without the care cost',
+  careOddsWith: 'With care',
+  careOddsWithout: 'Without care',
   careOddsWithoutDetail: 'the same plan',
   careOddsDescription: 'Each bar shows how many of 10 futures your money lasts in, with your care cost or without it.',
   // Rare: the care draws can lift a low income to where the marketplace discount begins.
   careOddsHigher: 'Paying for care can raise your income in a year. A higher income can bring a marketplace discount. So your odds can be higher with the care cost.',
+  // Two counts, one height: the top count is drawn at 9, as tall as "9 of 10" (`CEILING_ARC`, `ringReading.ts`).
+  careOddsTopCount: '“Better than 9 of 10” is the highest count B9 shows, so both bars stop at 9.',
   careOddsFailed: 'B9 couldn’t work out your odds without the care cost.',
   cashFlowsColCare: 'Long\u2060-\u2060term care, part\u00a0of Spending',
   // After Retirement Details' Spending note, where a shown year charges care (its row's `careCost`): the bars hold it.
@@ -8879,8 +8881,8 @@ export const slots = {
     // sentence pair (insight 162's seventh shape).
     `${copy.calibrationGapGuard} ` +
     (bothEnrolled
-      ? `Crossing it could add about $${addBothFormatted} a year for the two of you.`
-      : `Crossing it could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
+      ? `Crossing that line could add about $${addBothFormatted} a year for the two of you.`
+      : `Crossing that line could add about $${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about $${addBothFormatted} a year.`),
   /** {@link slots.irmaaStepNext}'s twin where the year of the printed income is a marketplace year (council wf_cab79ec0-d53,
    *  2026-12-07, 8/10, the Honesty Hawk's veto honored): most futures still buy marketplace cover that year, so its income
    *  meets the discount's limit long before the surcharge line, and a room under the surcharge line would read as room to
@@ -9512,11 +9514,11 @@ export const slots = {
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). `whatIf`: the bars test one, and the date B9
-   *  did not find is your plan's. */
-  stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false): string =>
+   *  did not find is your plan's. `both`: Health Care's two care bars. */
+  stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false, both = false): string =>
     stop.kind === 'essentials'
-      ? `Every bar shows your odds ${caption}. That is ${enteredDateOf(stop.kind, stop.rule)}.`
-      : enteredStopIn(`Every bar shows your odds ${caption}`, `every bar shows your odds ${caption}`, stop, null, whatIf ? 'for your plan ' : ''),
+      ? `${both ? 'Both bars show' : 'Every bar shows'} your odds ${caption}. That is ${enteredDateOf(stop.kind, stop.rule)}.`
+      : enteredStopIn(`${both ? 'Both bars show' : 'Every bar shows'} your odds ${caption}`, `${both ? 'both bars show' : 'every bar shows'} your odds ${caption}`, stop, null, whatIf ? 'for your plan ' : ''),
   /** The same of one run by its name, where two runs on a page stop in different years. `plan`: the run is your plan; B9
    *  tries no years for a what-if, so its sentence says the date it did not find is your plan's. */
   enteredStopOfRun: (run: string, plan: boolean, at: StopTimes, { kind, rule }: EnteredStopWords): string =>
@@ -11961,8 +11963,9 @@ export const slots = {
   /** The last note with a what-if that holds a spending style. `ring`: Probability's rings read a side's style. */
   stressRuleScopeWhatIf: (rule: string, ring: boolean): string =>
     `Every figure on this page is this what-if without ${rule}.${ring ? ` To see its count with ${rule}, open it on Probability.` : ''}`,
-  stressReadsAt: (caption: string): string => `Every bar shows your odds ${caption}, the year your answer uses.`,
-  stressReadsAtNoDate: (caption: string): string => `B9 found no date in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
+  /** `both`, here and below: Health Care's two care bars. */
+  stressReadsAt: (caption: string, both = false): string => `${both ? 'Both bars show' : 'Every bar shows'} your odds ${caption}, the year your answer uses.`,
+  stressReadsAtNoDate: (caption: string, both = false): string => `B9 found no date in the years it tries. So ${both ? 'both bars show' : 'every bar shows'} your odds ${caption}, the last year B9 tries.`,
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */

@@ -16,8 +16,8 @@ describe('careOddsView', () => {
   it('two named bars, each with its own count; nothing to add where the counts differ', () => {
     const v = careOddsView(input({}))!
     expect(v.bars.map((b) => [b.name, b.count, b.height])).toEqual([
-      ['With the care cost', '5 of 10', 5],
-      ['Without the care cost', '9 of 10', 9],
+      ['With care', '5 of 10', 5],
+      ['Without care', '9 of 10', 9],
     ])
     expect(v.lines).toEqual([])
     expect(v.loading).toBe(false)
@@ -30,8 +30,8 @@ describe('careOddsView', () => {
 
   it('a couple still working: both bars at the plan’s stop year, said; no date, the last year B9 tries', () => {
     const working = { plan: offset(0.75), without: ready(offset(0.95)) }
-    expect(careOddsView(input(working))!.lines[0]).toMatch(/2031.*the year your answer uses\.$/)
-    expect(careOddsView(input({ ...working, noDate: true }))!.lines[0]).toMatch(/B9 found no date.*2031.*the last year B9 tries\.$/)
+    expect(careOddsView(input(working))!.lines[0]).toMatch(/^Both bars show .*2031.*the year your answer uses\.$/)
+    expect(careOddsView(input({ ...working, noDate: true }))!.lines[0]).toMatch(/B9 found no date.*So both bars show .*2031.*the last year B9 tries\.$/)
   })
 
   it('a spending style: the plan’s bar and a line say it is left out', () => {
@@ -49,6 +49,15 @@ describe('careOddsView', () => {
 
   it('the plan’s bar the higher one: the line says how paying for care can do that', () => {
     expect(careOddsView(input({ plan: headline(7), without: ready(headline(6)) }))!.lines).toEqual([copy.careOddsHigher])
+  })
+
+  it('two counts of one height, 9 of 10 and the top count: the line says why, whichever bar holds it', () => {
+    const top: WhatIfReading = { kind: 'headline', headline: { xOfTen: { value: 9 }, outcomeState: 'over-funded' } as unknown as Headline }
+    for (const v of [careOddsView(input({ plan: headline(9), without: ready(top) }))!, careOddsView(input({ plan: top, without: ready(headline(9)) }))!]) {
+      expect(v.bars.map((b) => b.height)).toEqual([9, 9])
+      expect(v.bars[0]!.count).not.toBe(v.bars[1]!.count)
+      expect(v.lines).toEqual([copy.careOddsTopCount])
+    }
   })
 
   it('a count held from an older answer is never compared with the new one', () => {

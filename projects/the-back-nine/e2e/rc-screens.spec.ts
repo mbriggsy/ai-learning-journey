@@ -6400,6 +6400,41 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// Health Care's two care bars on the phone: a row a bar, each with its name and the plan it counts at the left. The names
+// ran into each other for a couple still working with a spending style, and touched on the other two plans (2026-12-23).
+const CARE_NAME_GAP = 6
+test.describe(`Build 1 · Health Care's two care bars on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  for (const seed of ['dateguardrails', 'retired', 'datesplit'] as const) {
+    test(`?seed=${seed} with a care cost: the two bars' names stand apart`, async ({ page }) => {
+      const finalMs = seed === 'retired' ? FINAL_TIER_MS : COLD_DATE_FINAL_MS
+      test.setTimeout(finalMs * 3)
+      // The care cost goes in before the seed's own answer lands, so the date search runs once: the bars show only on a
+      // final answer that counts the cost.
+      await page.goto(`/?seed=${seed}`)
+      await expect(page.locator('main.result[data-shell-screen="snapshot"]')).toBeAttached({ timeout: 60_000 })
+      await toProfile(page, RC13B_PAGES.goals, true)
+      await page.locator('[data-profile-card="long-term-care"]').click()
+      const drawer = page.getByRole('dialog', { name: copy.profileCareName })
+      await drawer.locator('[data-care-person="1"]').getByRole('combobox', { name: copy.careKindLabel }).click()
+      await page.getByRole('option', { name: copy.careKindNone, exact: true }).click()
+      await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(drawer).toHaveCount(0)
+      await page.evaluate(() => (location.hash = '#/retirement/health-care'))
+      const chart = '[data-chart="care-odds"]'
+      await expect(page.locator(`${chart} .highcharts-data-label`), `${seed}: a count on each bar`).toHaveCount(2, { timeout: finalMs * 2 })
+      await settleLayout(page)
+      await assertChartTextApart(page, chart, `${seed} PHONE care bars`)
+      const names = await page.locator(`${chart} .highcharts-xaxis-labels text`).evaluateAll((ts) => ts.map((t) => t.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })).sort((a, b) => a.top - b.top))
+      expect(names).toHaveLength(2)
+      const gap = names[1]!.top - names[0]!.bottom
+      console.log(`[care-names] ${seed}: ${gap.toFixed(1)} px between the two names`)
+      expect(gap, `${seed}: room between the two bars' names`).toBeGreaterThanOrEqual(CARE_NAME_GAP)
+      await noSidewaysScroll(page, `${seed} PHONE Health Care`)
+    })
+  }
+})
+
 test.describe(`RC13a · a Profile drawer's Save and Back (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 

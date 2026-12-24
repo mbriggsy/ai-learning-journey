@@ -268,7 +268,7 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the
   landing year, fires no cut and no skip. Its raise rail stays. The entered-dollars no-rails causes stay as built."
   Source: the council, 2026-12-11.
-- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:1243-1259`). That is the deeper
+- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:1251-1267`). That is the deeper
   reason a covered-year cut buys nothing. Fixing it would move every plan with surplus income. The pilot checks the
   register for it.
 - Inherited caveat: every no-budget seed's hold is the script's 60%, not a household figure.

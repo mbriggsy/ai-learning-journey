@@ -1284,7 +1284,7 @@ export const copy = {
   // The store's `plan-changed`: a plan from another first Save is stored here now. The backup comes before the reload,
   // since this tab may hold the last copy of its plan (the lock menu draws the two in that order).
   saveErrorPlanChanged:
-    'B9 saved nothing, because the plan saved in this browser changed outside this tab. This tab still holds your plan as you last saved it here. To keep it, save a backup file. A reload deletes this tab’s plan and its unsaved changes.',
+    'B9 saved nothing, because the plan saved in this browser changed outside this tab. To keep this tab’s plan, save a backup file. The file holds your plan as you last saved it here, without your unsaved changes. A reload deletes this tab’s plan and those changes.',
 
   // --- decrypt-on-return: the unlock screen — the entry chunk renders it, so its words live in `entryCopy.ts` ---
 
@@ -1340,7 +1340,7 @@ export const copy = {
   // saved it since). A device that started empty had no plan to change and asked for no replace, so it keeps the other.
   restoreReplaceAsk: 'Replace the saved plan with your backup?',
   restoreReplaceWarn:
-    'B9 checks your backup file and your recovery word first. If they don’t open the backup file, B9 changes nothing. If they also open the plan saved in this browser, B9 replaces nothing. If they open only the backup file, B9 replaces the saved plan with the one in it. Changes you made after you saved that backup file are then gone.',
+    'If your recovery word doesn’t open your backup file, B9 changes nothing. If that file also opens the saved plan, B9 replaces nothing. If not, B9 replaces the saved plan with the one in the file. You then lose any changes you made after you saved that file.',
   restoreReplaceYes: 'Replace the saved plan',
   restoreReplaceNo: 'Keep the saved plan',
   restoreReplaceChanged: 'The saved plan has changed, so B9 replaced nothing. Reload the page to open it.',
@@ -1351,7 +1351,7 @@ export const copy = {
   // unreadable by this build: B9 wrote nothing.
   restoreKeptHeading: 'B9 kept the plan in this browser',
   restoreKeptStored:
-    'Your backup file and your recovery word also opened the plan saved in this browser. B9 kept that plan, not the one in your backup file. Your new passphrase opens it from now on. To open the one in your backup file, use that file in another browser.',
+    'Your backup file and your recovery word also opened the plan saved in this browser. B9 kept that plan, not the one in your backup file. B9 can’t tell which of the two is newer. Your new passphrase opens the plan B9 kept. To open the other one, use your backup file in another browser.',
   restoreStoredUnopenable:
     'B9 changed nothing. This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it. You can also use your backup file in another browser.',
   restoreWordIntro: 'Enter the recovery word that opens your backup file. You’ll set a new passphrase next.',

@@ -72,6 +72,24 @@ describe('the runs', () => {
     expect([both.purchasesReal!.slice(4, 8), both.oneOffPurchasesReal!.slice(4, 8)]).toEqual([[40_000, 45_000, 40_000, 45_000], [0, 5_000, 0, 5_000]])
   })
 
+  it('in a year nobody works a purchase comes out of the income before that income pays the bills: 40,000 less is left, and savings pay nothing either way', () => {
+    const start = DEV_SEEDS.retired.startCalendarYear
+    const base: ScenarioDraft = {
+      ...DEV_SEEDS.retired,
+      incomeStreams: [{ type: 'other', ownerIndex: 0, annualRealToday: 300_000, startAge: DEV_SEEDS.retired.people[0].currentAge!, colaMode: 'real-flat', survivorPct: 1, taxableFraction: 1 }],
+    }
+    const row = (d: ScenarioDraft) => {
+      const params = { ...buildSpineParams(d)!, paths: 1 }
+      const out = simulate(params, d.seed!, { namedFuture: steadyFuture(params), ledgerRows: true })
+      if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+      return out.distribution.ledgerRows!.find((r) => r.t === 2031 - start)!
+    }
+    const [plain, car] = [row(base), row({ ...base, purchases: [CAR] })]
+    expect(plain.incomeNotKept, '[non-vacuity] more than the car is left').toBeGreaterThan(40_000)
+    expect(plain.incomeNotKept - car.incomeNotKept).toBeCloseTo(40_000, 0)
+    expect(car.taxPaid).toBeCloseTo(plain.taxPaid, 0)
+  })
+
   it('no tested stop moves its calendar year', () => {
     const input = buildDateInput({ ...DEV_SEEDS.date, purchases: [CAR] })!
     const [s0, s7] = [0, 7].map((y) => buildCandidateParams(input, y, 1).purchasesReal!)

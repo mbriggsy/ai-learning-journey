@@ -421,8 +421,10 @@ function shareBeforeOneOffs(y: RuleSettleYear, rate: number, side: 'low' | 'high
   if (oneOffs === undefined) return rate
   const high = Math.max(0, y.ruleDollars - oneOffs)
   if (side === 'high') return watchedRate(high, y.opening)
-  // Income covers the year, car included: nothing was drawn for it.
-  if (!(netUnclamped > 0)) return rate
+  // Income covers the year's spending, car included, so savings paid only premiums and tax. The car still took income that
+  // would have paid some of them (`TaxYearInputs.incomeAboveSpending`), at most its own dollars, and the tax on that draw is
+  // read as no more than the same again.
+  if (!(netUnclamped > 0)) return watchedRate(Math.max(0, y.ruleDollars - 2 * oneOffs), y.opening)
   return watchedRate(Math.min(high, y.ruleDollars * (Math.max(0, netUnclamped - oneOffs) / netUnclamped)), y.opening)
 }
 

@@ -467,6 +467,19 @@ describe('no dollar of the year is in the test (R5p, R5r; the fourth rails’ co
     expect(high.centreScale).toBeCloseTo(1, 12)
   })
 
+  it('a purchase that income covers still took income from the premiums: the starting share leaves it out there too', () => {
+    // Income is 5,000 above the year's spending, a 10,000 car included, and savings pay 45,000 of 50,000 of premiums. With no
+    // car, income pays 15,000 of them and savings 35,000. The raise line reads 45,000 − 20,000 = 25,000, never above that; a
+    // typed share is set against 45,000 − 10,000 = 35,000.
+    const covered = { t: 0, opening: 2_000_000, ruleDollars: 45_000, enteredDollars: 45_000, enteredCredits: 45_000, terms: { ...T80, netUnclamped: -5_000, oneOffs: 10_000 } }
+    const low = newRuleState()
+    year(low, GUARDRAILS, FACTS, covered)
+    expect(low.startingRate).toBeCloseTo(25_000 / 2_000_000, 12)
+    const high = newRuleState()
+    year(high, { ...GUARDRAILS, startingRate: 35_000 / 2_000_000 }, FACTS, covered)
+    expect(high.centreScale).toBeCloseTo(1, 12)
+  })
+
   it('a typed rate sets the scale to typed over own, so the start year can sit off its line', () => {
     // Own start-year rate 4%; typed 6% → the scale is 1.5 and the start year reads x = 1 ÷ 1.5 = 0.667, under 0.8; the
     // level line is 0.8 × 6% = 4.8%, and 4% is under it: a raise.

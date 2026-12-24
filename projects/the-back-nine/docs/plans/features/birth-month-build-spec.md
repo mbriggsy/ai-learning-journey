@@ -1,6 +1,6 @@
 # Birth months: the build plan (lane-birth-2, 2026-12-23)
 
-> Ready 1's part is the record of what shipped; Ready 2's is still the plan. Source of the law and the sizes: Part 1's report
+> Both parts are the record of what shipped. Source of the law and the sizes: Part 1's report
 > (`git log -1 --format=%B origin/ready/lane-birth-b18-1`) and its scratch patch (`git show origin/wt-lane-birth:projects/the-back-nine/scripts/birth-month/engine.patch`;
 > its arithmetic only, never its shape). The job: `git show origin/tower/lane-birth-2:projects/the-back-nine/docs/tower/lane-birth-2.md`.
 > Paths under `projects/the-back-nine/`.
@@ -32,7 +32,10 @@ The rules as built live in `docs/architecture.md` §7.7 (*Birth months*) and in 
 - **One fresh reader** read the build and confirmed six faults, all fixed: a held-back widow(er) was paid one January check (after the death, and when their own benefit starts that month); a start named on screen while pay held all of it; a start date for someone with no
   record of their own; a run-out note lost; two pages at odds in a December claim year.
 
-## Ready 2: the year someone turns 65
+## Ready 2, shipped: the year someone turns 65
+
+The rules as built live in `docs/architecture.md` §7.2's *The year someone turns 65* and in the header of `src/engine/turning65.ts`; the hand figures in
+`src/engine/__tests__/turning65.test.ts` (from 36B, Part B's printed prices and the age curve, written before the engine printed them). J and K below are the rule; L is where it landed.
 
 ### J. The rule
 Months before the birthday month (`m − 1`) stay as they were: on the marketplace, or on cover at work while the job lasts ($0 here). Medicare is billed from the birthday month. It applies when Medicare starts at 65 itself
@@ -46,12 +49,14 @@ No split: the literal old expression, no `× 1`.
 
 ### L. Sites
 - `escalateQuote` (`intakeMap.ts`): add the person's 65th-year share × `(m − 1)/12`; its ages arrive filtered, so the months arrive aligned with them.
-- `OverlayPerson` gains the month. One helper says "someone holds a marketplace policy this year", read by the year loop's gate, the run-out tail, the withdrawal-order rail and `solveAnchor.ts`.
-- `solveAcaFundedGross`, `slidingScalePtc`, `conversionLines.ts`, `magiLandscape.subsidyLossPerDollar` take the stretches.
+- `Household.partYears` holds each split year's months and stretches, worked out once by `overlayHouseholdFor` (the month never rides `OverlayPerson`: every path would work them out again). One helper,
+  `someoneOnMarketplace`, says someone holds a marketplace policy this year: the year loop's gate, the run-out tail, the withdrawal-order rail and `solveAnchor.ts` read it.
+- `solveAcaFundedGross` and `conversionLines.ts` take the stretches through `slidingScalePtcByStretch`. `magiLandscape.subsidyLossPerDollar` takes none: its one reader, Health Care's marketplace anchor, is never a split year.
 - `medicareChargeForYear`: base, surcharge and extras by each person's months. `count65`, `livingCount` and the enrolled counts stay whole (tax and household facts).
-- `simulate.ts` input checks: a missing price in the 65th year must fail, not read $0.
+- `simulate.ts` and `taxOverlay.ts` input checks: a missing price in the 65th year fails on either route, never reads $0.
 - `premiumsByPerson`: weight both sides by months. Health Care: that year is "marketplace, then Medicare", never one of the two; the yearly Medicare and marketplace prices (`medicareAnchor`, `medicareEraYear`, `acaAnchor`) are read from a FULL year; `mixedYears` never calls that year "one of you is on Medicare" unless it is true; `turning65Years` and
-  the sentence "B9 counts that whole year on Medicare" keep only blank months; `solveAnchor`'s second window opens the year after.
+  the sentence "B9 counts that whole year on Medicare" keep only blank months; `solveAnchor`'s second window opens the year after. Medicare's START is dated by the year it is first billed, a part year or not;
+  its PRICE by the first whole one. The months are said on Health Care (its Medicare notes, and under each person's chart), and in Cash Flows' and Maps' notes by year (`src/ui/turning65Words.ts`).
 
 ### M. Proof
 By hand from 36B before the engine: one 65th year at full price and one with the discount, two people with different months. Blank bytes, timing, pictures of Health Care's 65th year.

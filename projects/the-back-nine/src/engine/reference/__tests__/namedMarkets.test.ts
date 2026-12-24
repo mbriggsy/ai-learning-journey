@@ -56,23 +56,27 @@ describe('the strong market', () => {
 
 describe('the flat market', () => {
   it('a balance only falls by what is drawn: worked by subtraction, a year with nothing earned', () => {
-    // $1,000,000, $40,000 a year drawn at the start, no tax: $960,000 after one year, $600,000 after ten, whatever the mix.
+    // $1,000,000, $40,000 a year drawn at the start, no tax, no cash: $960,000 after one year, $600,000 after ten, whatever the mix.
     for (const stockWeight of [0, 0.35, 1]) {
-      const p: SimulationParams = { ...plan, overlay: undefined, initialPortfolio: 1_000_000, annualSpendingReal: 40_000, stockWeight, budget: undefined, longTermCare: undefined, maxHorizonYears: 10, longevityMode: 'fixed-horizon', people: plan.people.map((x) => ({ ...x, pia: 0 })) } as unknown as SimulationParams
+      const p: SimulationParams = { ...plan, cash: undefined, overlay: undefined, initialPortfolio: 1_000_000, annualSpendingReal: 40_000, stockWeight, budget: undefined, longTermCare: undefined, maxHorizonYears: 10, longevityMode: 'fixed-horizon', people: plan.people.map((x) => ({ ...x, pia: 0 })) } as unknown as SimulationParams
       const o = simulate({ ...p, paths: 1 }, 1, { namedFuture: future(flatFuture(p)) })
       if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
       expect(o.distribution.terminalValuesReal[0]!, `${stockWeight} in stocks`).toBeCloseTo(600_000, 4)
     }
   })
 
-  it('grows nothing in any year of a whole plan, every cost and tax in', () => {
-    const rows = rowsOf(plan, future(flatFuture(plan)))
-    expect(rows.length).toBeGreaterThan(10)
-    let last: LedgerYearRow | undefined
-    for (const r of rows) {
-      if (r.ranOut) break
-      if (last !== undefined) expect(Math.abs(r.growthScale - 1), `t ${r.t}`).toBeLessThan(1e-9)
-      last = r
+  it('grows by its cash alone in any year of a whole plan, every cost and tax in, and by nothing where it holds none', () => {
+    const { cash, ...none } = plan
+    if (cash === undefined || cash.weightByYear !== undefined) throw new Error('[test setup] the plan holds one share of cash')
+    for (const [p, factor] of [[plan, 1 + cash.weight * cash.realReturn], [none, 1]] as const) {
+      const rows = rowsOf(p, future(flatFuture(p)))
+      expect(rows.length).toBeGreaterThan(10)
+      let last: LedgerYearRow | undefined
+      for (const r of rows) {
+        if (r.ranOut) break
+        if (last !== undefined) expect(Math.abs(r.growthScale - factor), `t ${r.t}`).toBeLessThan(1e-9)
+        last = r
+      }
     }
   })
 
@@ -98,7 +102,7 @@ describe('the first-year crash', () => {
 
   it('never leaves a plan with more than the steady market does, whatever its mix', () => {
     for (const stockWeight of [0, 0.1, 0.2, 0.5, 1]) {
-      const p = { ...plan, stockWeight }
+      const p = { ...plan, stockWeight, cash: { ...plan.cash!, weight: Math.min(plan.cash!.weight, 1 - stockWeight) } }
       const end = (n: NamedFuture) => {
         const o = simulate({ ...p, paths: 1 }, 1, { namedFuture: n })
         if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)

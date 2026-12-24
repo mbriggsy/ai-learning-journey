@@ -69,7 +69,7 @@ lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market doe
   after B9's series ends beat it (1982), so its caption says both: "from 1926 to 1995", and "with few stocks".
 - **Flat** (`flatFuture`): the score at which each asset earns exactly 0 after inflation, −μ/σ off the run's own market. It
   is no milder than the rough market (it ended lower on 8 of 37 retired dev plans), so no words rank the two. Cash earns
-  the bonds' return in every run today, so it earns 0 here; a build that gives cash its own return changes this caption.
+  its own return here too, as in every market (it takes no score), so a plan that holds cash still grows a little and the caption says so.
 - **Crash** (`crashFuture`, "the crash market"): the series' worst year for stocks after inflation, 1931, on row 1, then steady. In the
   plan's market stocks lose about 37% that year. BONDS TAKE THEIR MIDDLE RETURN: 1931's own bond score is +2.04, and as one
   joint row it made the crash read better than the steady market at 20% stocks or less.

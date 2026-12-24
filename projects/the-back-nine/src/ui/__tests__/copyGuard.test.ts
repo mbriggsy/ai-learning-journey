@@ -1383,6 +1383,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assumptionWorkingCostStale: slots.assumptionWorkingCostStale('84,000'),
     // The year-by-year table (Act 5, U7).
     workbenchStrongWhat: [[], [{ name: null, year: 2035, meets: 1958 }], [{ name: 'Your plan', year: 2035, meets: 1958 }, { name: 'New what-if', year: 2060, meets: null }]].map((stops) => slots.workbenchStrongWhat({ from: 1926, through: 1995, start: 1949, end: 1978, years: 30, landsOn: 2026, stops })).join(' '),
+    workbenchFlatWhat: slots.workbenchFlatWhat('0.7%'),
     workbenchCrashWhat: (['none', 'all', 'one'] as const).map((working) => slots.workbenchCrashWhat({ year: 2026, history: 1931, from: 1926, through: 1995, pct: 37, working })).join(' '),
     workbenchRoughWhat: slots.workbenchRoughWhat(1966, 1995, 30),
     // Section R of U10's fix round 2: one run still working, two that stop apart (one past the window, the guard), and

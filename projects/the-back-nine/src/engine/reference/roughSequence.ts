@@ -152,7 +152,7 @@ export const roughFuture = (params: NamedMarketParams): NamedMarket => futureOf(
 export const strongFuture = (params: NamedMarketParams): NamedMarket => futureOf('strong', params, () => strongMarketScores(params.maxHorizonYears))
 
 /**
- * The flat future for a run: stocks and bonds each earn exactly 0 after inflation, every year. The run's return is
+ * The flat future for a run: stocks and bonds each earn exactly 0 after inflation, every year; cash takes no score, so it keeps its own return. The run's return is
  * exp(μ + σ·z) − 1 (`simpleReturnFromNormal`), so the score is −μ/σ, read off the run's own market. An asset whose swing is
  * 0 has no such score and is refused by name.
  */

@@ -8,6 +8,7 @@
 import { crashYearStockReturn, ROUGH_WINDOW_YEARS, strongWindow, worstStockYear } from '@engine/reference/roughSequence'
 import { SHILLER_1925_1995 } from '@engine/reference/shillerSeries'
 import { productionMarket } from '@engine/reference/methodology'
+import { cashReturnWords } from '../cashReturn'
 import { copy, slots } from '../copy'
 import { firstRetiredT } from '../screens/retirement/analysisRuns'
 import type { MarketView } from './markets'
@@ -73,7 +74,7 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
       return slots.workbenchStrongWhat({ ...y, ...SERIES, landsOn: first, stops })
     }
     case 'flat':
-      return copy.workbenchFlatWhat
+      return slots.workbenchFlatWhat(cashReturnWords())
     case 'crash':
       return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, ...SERIES, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })
   }

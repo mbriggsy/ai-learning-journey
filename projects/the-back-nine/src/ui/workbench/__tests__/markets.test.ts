@@ -102,7 +102,7 @@ describe('what each market says of itself', () => {
     const say = (m: MarketView) => marketCaption(m, [{ name: 'Your plan', meta: meta() }], had)
     expect([say('steady'), say('rough')]).toEqual(['STEADY', 'ROUGH'])
     expect(say('strong')).toBe('One future in a strong market, with middle lifespans, and never a forecast. From 2026, the market repeats history’s 1949 to 1978, scaled to your plan’s returns. From 1926 to 1995, no other 30 years were better to live on savings held half in stocks. It is strong because of the order its years come in, not because they earn more. With few stocks, your plan can end with less here than in the steady market. From 2056, the market is steady.')
-    expect(say('flat')).toBe('One future, in a flat market, with middle lifespans. Stocks, bonds and cash earn nothing after inflation, every year. Markets can do worse. It is never a forecast.')
+    expect(say('flat')).toBe('One future, in a flat market, with middle lifespans. Stocks and bonds earn nothing after inflation, every year. Cash earns about 0.7% a year after inflation, as in every market. Markets can do worse. It is never a forecast.')
     expect(say('crash')).toBe('One future, in a crash market, with middle lifespans. Stocks lose about 37% after inflation in 2026, as in 1931, their worst year from 1926 to 1995. Bonds earn their middle return. From 2027, the market is steady. Markets can do worse.')
   })
 

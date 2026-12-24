@@ -3815,10 +3815,9 @@ export const copy = {
   workbenchViewStrong: 'Strong market',
   workbenchViewFlat: 'Flat market',
   workbenchViewCrash: 'Crash market',
-  /** The flat market's caption (`flatFuture`). Cash earns the bonds' return in every run today, so it earns nothing here. */
-  /** Under Invested assets in the flat market, whose growth column is blank: a blank there also marks a run-out year. */
-  cashFlowsFlatGrowth: 'In the flat market, stocks and bonds grow by $0 in every year.',
-  workbenchFlatWhat: 'One future, in a flat market, with middle lifespans. Stocks, bonds and cash earn nothing after inflation, every year. Markets can do worse. It is never a forecast.',
+  /** Under Invested assets in the flat market, whose growth column holds the cash's growth alone, and is blank on a plan with
+   *  none: a blank there also marks a run-out year. */
+  cashFlowsFlatGrowth: 'In the flat market, stocks and bonds grow by $0 in every year. Any growth shown here comes from cash.',
   workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. Your answer, at the top, counts them all.`,
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
    *  which a file has no place for. */
@@ -10230,6 +10229,10 @@ export const slots = {
       'With few stocks, your plan can end with less here than in the steady market.',
       `From ${w.landsOn + w.years}, the market is steady.`,
     ].join(' '),
+  /** The flat market's caption (`flatFuture`). Cash takes no part in a market's scores, so it earns what it does in every one.
+   *  `cash` is `cashReturnWords()`. */
+  workbenchFlatWhat: (cash: string): string =>
+    `One future, in a flat market, with middle lifespans. Stocks and bonds earn nothing after inflation, every year. Cash earns about ${cash} a year after inflation, as in every market. Markets can do worse. It is never a forecast.`,
   /** The first-year crash's caption (`crashFuture`). `pct`: what stocks lose that year in the plan's market, off the engine's
    *  own transform. `working`: how many of the runs shown still work that year. */
   workbenchCrashWhat: (w: { readonly year: number; readonly history: number; readonly from: number; readonly through: number; readonly pct: number; readonly working: 'none' | 'one' | 'all' }): string =>

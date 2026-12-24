@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OUTCOME_STATES } from '@shared/model'
-import { spineMedicarePriced } from '@intake/intakeMap'
+import { missingRequiredFacts, spineMedicarePriced } from '@intake/intakeMap'
 import { formatActionableDollar, formatBracketPercent, formatDeltaDollar, formatEnteredDollar } from '../../../money'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -290,6 +290,13 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     const empty = solveView(strategiesView(base()))
     expect(empty.disclosures).toEqual([])
     expect(empty.footnotes).toEqual([`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`])
+    // A plan that owes a fact runs nothing (one just moved to a new year owes last year's income): B9 still prices NC.
+    const { irmaaMagiSeed: _owed, ...health } = nc.health
+    const owing = { ...nc, health }
+    expect(missingRequiredFacts(owing), '[non-vacuity] nothing is owed').not.toEqual([])
+    expect(solveView(strategiesView(base({ snapshot: snap(owing, headlineAnswer(nc)) }))).footnotes).toEqual([copy.careVerdictNone])
+    const elsewhere = { ...owing, retirementState: 'elsewhere' } as const
+    expect(solveView(strategiesView(base({ snapshot: snap(elsewhere, headlineAnswer(nc)) }))).footnotes, 'a state B9 does not price: still said').toEqual([`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`])
   })
 
   it('pay less tax on a run that priced health premiums: the hero counts both, and the scope disclosure says what is and isn’t counted', () => {

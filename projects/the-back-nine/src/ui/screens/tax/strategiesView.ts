@@ -36,10 +36,11 @@
  * date, the page names that year before and after a search, and a saved strategy waits for the plan's first one.
  */
 import { solverAssumedHeirBracket } from '@engine/constants'
+import { isPricedState } from '@engine/constants/stateTax'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
 import { isBaselinePlan as isPlanTodayId } from '@engine/solver/planToday'
-import { isDateRoute } from '@intake/intakeMap'
+import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -62,7 +63,7 @@ import { solveFactsFor } from '../../solveFacts'
 import { strategyStopLines, workingPickLines, type WorkingPickLines } from '../../workingPickLines'
 import { spendsFromFirstStop } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
-import { composeStrategyStateNote, composeVerdictStateNote } from '../../stateTaxDisclosure'
+import { composeStrategyStateNote } from '../../stateTaxDisclosure'
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { recommendationBundle } from '../../workbench/railChrome'
@@ -488,7 +489,11 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
-  const stateClause = composeVerdictStateNote(pricedState, false, planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
+  // A plan that owes a fact builds no run, so nothing prices its state yet. That is never "B9 doesn’t work out your state’s
+  // income tax" of a state B9 does price: a plan moved to a new year owes last year's income, and a North Carolina couple
+  // was told it (the January walk, 2026-12-24).
+  const pricedOnceRun = pricedState === undefined && draft.retirementState !== undefined && isPricedState(draft.retirementState) && missingRequiredFacts(draft).length > 0
+  const stateClause = composeStrategyStateNote(pricedState, pricedOnceRun, planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
   const record = recordFace(input)
 
   if (view.kind === 'pending') {

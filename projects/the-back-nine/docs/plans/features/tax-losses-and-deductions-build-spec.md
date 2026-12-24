@@ -95,43 +95,64 @@ improved his home; whether his giving comes straight from an IRA once each is 70
   never also a deduction.
 
 ## Decisions
-- B1. Property tax and giving hold their value with prices. Giving falls by the survivor's spending share after one passes; property tax does not.
-- B2. "Are these in your expenses?" Yes: B9 counts the deductions. No: B9 counts nothing for them and the card says to add them to Expenses first. A
-  deduction for money the plan never spends would read rosy. B9 never adds the giving to spending, so it is never charged twice.
-- B3. The $750,000 limit for every home loan (an older loan's $1,000,000 is not asked): interest × min(1, 750,000 / the year's average balance).
-- B4. Medical in years no one works: Medicare's bill, premiums beyond Part B, medical costs he pays himself and long-term care, less the HSA's spend. Marketplace
-  premiums are left out (their size depends on the income they would lower). In a working year medical is left out: B9 does not know its split. Both cautious.
-- B5. State income tax is B9's own figure for the year. Pennsylvania's tax on pay sits in the household's own cost, so it is left out there.
-- B6. Giving over 60% of income is not carried forward. Cautious.
-- B7. State returns keep today's deduction. The card says so.
-- B8. IRA gifts start the year a person is 71 all year long, use each person's own pre-tax money, required withdrawals first, never more than the giving, the yearly
-  limit, or what the year needs. Only in years no one works. The card says workplace money must be moved to an IRA first. The rest of the giving stays
-  a cash gift, for the deduction.
-- B9. The larger deduction wins, also where the minimum tax would argue otherwise (B9 does not charge it).
-- B10. Saved as `taxDeductions: { propertyTax?, giving?, inExpenses?, homeLoanIds?, givingFromIra? }`.
+- B1. Property tax and giving hold their value with prices. Giving falls to the survivor's spending share after one passes; property tax does not. Property tax and
+  home-loan interest stop after the year the main home is sold, where the plan holds that sale.
+- B2. Each of the two figures is asked beside it: "Is this in your expenses?" Yes: it counts. No, or not answered: it counts for nothing, and the card says to
+  add it to Expenses first. B9 never adds either to spending, so nothing is charged twice, and never deducts money the plan does not spend.
+- B3. Giving counts only as far as a pass spends it. The essentials-only pass counts no giving. Under a spending style it falls with the year's cut (the year's net need
+  over the entered one, never above 1).
+- B4. Medical is its own switch, "Count your medical costs and premiums", off when blank, so a typed 0 elsewhere moves nothing. In years no one works it
+  counts Medicare's bill, premiums beyond Part B and medical costs he pays himself, less the HSA's spend. Marketplace premiums (their size depends on the
+  income they would lower) and working-year medical (B9 does not know its split) are left out: cautious. Long-term care counts only with a second yes: the
+  person needs help with daily living or constant watching, and a doctor or nurse writes the plan of care (§7702B(c)).
+- B5. ONE $750,000 limit over all the home loans together: their summed interest × min(1, 750,000 / their summed average balance). Older loans' $1,000,000 is
+  not asked. Insurance premiums on the loan are left out. Both cautious.
+- B6. State income tax is B9's own figure for the year. Pennsylvania's tax on pay sits in the household's own cost, so it is left out there. A sales tax
+  choice (Florida) is not asked. Cautious.
+- B7. Giving over 60% of income is not carried forward. Cautious.
+- B8. State returns keep today's deduction, and an IRA gift still counts as income there. North Carolina's rule could not be opened from this machine. The card says so.
+- B9. IRA gifts start the year a person turns 71 (70½ is then passed by June 30 at the latest). They come from that person's own pre-tax money, at most the share of
+  it that sits in IRAs today; the same share of the required withdrawal is met by them. Never more than the giving, the yearly limit a person, or what is left
+  of the year's need after the HSA's spend (0 when income covers the need). Only in years no one works. The rest of the giving stays a cash gift.
+- B10. After a run-out the plan gives nothing: the standard deduction, no gift.
+- B11. The larger deduction wins, compared with the standard deduction plus §170(p). B9 does not charge the minimum tax; `scripts/measure-amt.ts` is run
+  again on itemized rows before the ready.
+- B12. Saved as `taxDeductions: { propertyTax?: { amount, inExpenses? }, giving?: { amount, inExpenses?, fromIra? }, homeLoanIds?: string[], medical?: true, care?: true }`.
 
-## Engine
-1. Constants by year, each cited: the SALT cap, its threshold, rate and floor; the home debt limit; the charity floor and 60%; §170(p); the 7.5%; §68's 2/37; the IRA gift
-   limit. Dollar figures the law fixes are divided by `cumulativePriceIndex`; the 37% start is the year's own top band edge.
-2. New pure module `src/engine/itemized.ts`: `itemizedDeduction(items, magi, filing, …)` → its parts and total. `ItemizedYear` = `{ propertyTax, stateTax, mortgageInterest,
-   charity, medical }`, all real dollars.
-3. `deductionStack(…, items: ItemizedYear | undefined)`: REQUIRED on every function of `taxCore.ts`, so typecheck names every caller. Undefined = today's
-   expression. Otherwise `max(standard + age 65 + §170(p), itemized) + senior deduction`.
-4. The gross-up works out the state's tax BEFORE the federal one in a pass, and hands it in as `items.stateTax`. In a working year each reading's base takes the
-   state floor's tax on the outside income, and the full reading takes the whole of it.
-5. The rails: `CommittedYearIncome.items?` carries the year's items with `stateTax: 0`, so a fill stops a little short, never over. The bisections' bound reads
-   `deductionCeiling` (the most the stack can be at any income), since a 60% limit makes the deduction rise with income.
-6. `loanSchedule` returns `interestByYear` and `averageBalanceByYear`; `loanPaymentsRealFor`'s twin sums the home loans' limited interest.
-7. IRA gifts follow the HSA's spend: sized once a year before the gross-up; off the funding need, that person's required withdrawal, pre-tax ledger and bucket, and in the
-   year's outflow. The row gains `iraGift`.
-8. `LedgerTaxParts.itemized?`: the parts and total, present in a year itemizing wins; `iraGift` on the row.
-9. The slope bound and the pass cap: an itemizing year gets the 2,048 cap; the sweep gains a medical, a phase-down and a §68 arm.
+## The run's own field (engine and intake meet here)
+`OverlayParams.itemized?: ItemizedParams`, refused without tax; ABSENT when nothing in it is above 0 (one OFF shape):
+`{ propertyTaxReal: number[]; homeInterestReal: number[]; givingReal: number; medical?: true; careCounts?: true; iraGiftShareByPerson?: number[] }`.
+The two lists span the horizon, in real dollars. `iraGiftShareByPerson` is each person's IRA dollars over their pre-tax dollars today, present only when he gives
+from an IRA. The survivor share is `survivorSpendingRatio`.
 
-## Screens
+## Engine (unit B-1)
+1. Constants, each cited to law-opened documents and pinned by year where the law does: the SALT cap (2026 to 2029, then $10,000), its threshold, 30% and floor;
+   $750,000; 0.5% and 60%; §170(p); 7.5%; 2/37; the IRA gift limit (2026, 2027, then 2027's with the chained index). Dollar figures the law freezes are divided by
+   `cumulativePriceIndex`. The 37% start is the year's own last closed band edge.
+2. New pure module `src/engine/itemized.ts`. `ItemizedYear = { propertyTax, stateTax, homeInterest, giving, medical }`, real dollars, medical before its floor.
+   `itemizedDeduction(items, agi, seniorBonus, filing, calendarYear, priceShift)` returns `{ stateAndLocal, homeInterest, giving, medical, cut, total }`.
+   §68's income is AGI less the senior deduction.
+3. `taxCore.ts`: `deductionStack`, `ordinaryPlusCapitalGainsTax`, `federalTaxParts`, `ordinaryTaxableIncome` take `items: ItemizedYear | undefined`, REQUIRED, before
+   `rateFactor`. Undefined runs today's literal expression. Every test call gains the argument.
+4. The gross-up: with items present, the year's whole state tax is worked out first (the taxable benefit comes from its own call, before either tax) and rides in
+   `items.stateTax`. In a working year each base takes the state tax on the outside income alone, and each full reading the whole state tax; Pennsylvania's
+   part on pay is never in either. Absent items keep today's order.
+5. The rails, the solver's frames and the money picture read ONE steady builder, `itemizedYearSteady(params, t)`, with `stateTax: 0` for the fill's frames, so a
+   fill stops a little short, never over. Bisection bounds read `deductionCeiling` (the most the stack can be at any income).
+6. IRA gifts follow the HSA's spend: sized once a year before the gross-up; off the funding need, that person's required withdrawal, pre-tax ledger and bucket; in the
+   year's outflow. The state's own `pretaxDistribution` still holds them (B8).
+7. The passes: the map from gross to need plus tax rises with the gross, so iterating from below reaches its lowest fixed point whatever the slope on the way; a steep band only costs
+   passes. Measure the slope of each arm (medical floor, SALT phase-down, §68) alone and with a loss, then set the itemizing year's cap from the most passes
+   seen, with room.
+8. Rows: `LedgerTaxParts.itemized?` (the parts and total) in a year itemizing wins; `LedgerTaxParts.nonItemizerGiving?` in a year it does not; `iraGift?` on the row.
+   `turns65` is not an event in a year itemizing wins. The health sink carries the year's items, so the conversion rate reads the same deduction.
+
+## Intake and screens (unit B-2)
+- `loanSchedule` returns `interestByYear` and `averageBalanceByYear`; the saved shape step; the drawer's questions; the presence rule above.
 - Form 1040: 12e says "Itemized deductions" or "Standard deduction" and why, with the parts; 12f prints §170(p); line 4a holds the IRA gift, 4b does not.
-- Tax Estimate and Calibration name the deduction used. Cash Flows shows the IRA gift on both sides. The care drawer's "not counted" line about the
-  deduction shows only while the card is blank.
+- Tax Estimate and Calibration name the deduction used. Cash Flows shows the IRA gift on both sides, so in still equals out. The care drawer's "not counted" line
+  shows unless care counts.
 
 ## Proof
-Hand fixtures: a year each side of the cap; the phase-down; a care year over the 7.5% floor; a gift that covers the whole required withdrawal; the 2030 drop. Each crossed
-with a loss. Blank card byte for byte.
+Hand fixtures: a year each side of the cap; the phase-down; a care year over the 7.5% floor; a gift that covers the whole required withdrawal; the 2030 drop; §68. Each
+crossed with a loss. Blank card byte for byte, by `engine:identity`. What it is worth on one made-up household, in the ready report.

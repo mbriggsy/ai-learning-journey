@@ -976,9 +976,9 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
   })
 
   it('the discount at stake is figured on the benchmark’s price in the anchor’s own year, never today’s quote: 12 + 10.41 = 22¢', () => {
-    // Both 60 in 2026, a $700 benchmark, the anchor 2029. By hand: 700 × 12 = 8,400, up the age curve from 60 (2.714) to 63
-    // (2.952) and by premium growth (703 ÷ 624 ÷ 1.0241 × 1.022² = 1.14903) ≈ 10,498. The household's share is 10.22% ×
-    // 1.0094² = 10.413% of 82,000 ≈ 8,539 (3.88 of the poverty line, the flat band), so ≈ 1,960 of discount is left to
+    // Both 60 in 2026, a $700 benchmark, the anchor 2029. By hand: 700 × 12 = 8,400, up the age curve from 59 (2.603) to 62
+    // (2.873), each year's age on January 1, and by premium growth (703 ÷ 624 ÷ 1.0241 × 1.022² = 1.14903) ≈ 10,653. The household's share is 10.22% ×
+    // 1.0094² = 10.413% of 82,000 ≈ 8,539 (3.88 of the poverty line, the flat band), so ≈ 2,110 of discount is left to
     // lose, at 10.41¢ a dollar. Today's 8,400 sits under the share: no discount, and the tile would read 12¢.
     const at2029: HealthReadout = {
       byYear: [year({ yearsFromNow: 4, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 82_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })],

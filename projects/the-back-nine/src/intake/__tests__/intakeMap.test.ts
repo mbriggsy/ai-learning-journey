@@ -460,17 +460,17 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
   const NO_GROWTH = new Array<number>(12).fill(1)
 
   it('prices the years between the two 65th birthdays at the YOUNGER member’s SOLO value (a flat couple scalar fails)', () => {
-    const quote = 1_000 // $/mo household, ages 62 + 64
+    const quote = 1_000 // $/mo household, reaching 62 + 64: 61 and 63 on January 1, the age the law prices
     const schedule = escalateQuote(quote, [62, 64], 6, NO_GROWTH)
 
-    const share62 = quote * (f(62) / (f(62) + f(64)))
-    const share64 = quote * (f(64) / (f(62) + f(64)))
+    const share62 = quote * (f(61) / (f(61) + f(63)))
+    const share64 = quote * (f(63) / (f(61) + f(63)))
     // t=0: both pre-65.
     expect(schedule[0]).toBeCloseTo((share62 + share64) * 12, 6)
     // t=1: the 64-yo turns 65 — the YOUNGER one's solo, age-escalated value.
-    expect(schedule[1]).toBeCloseTo(share62 * (f(63) / f(62)) * 12, 6)
-    // t=2: solo at 64 (the most-understated year under a flat scalar).
-    expect(schedule[2]).toBeCloseTo(share62 * (f(64) / f(62)) * 12, 6)
+    expect(schedule[1]).toBeCloseTo(share62 * (f(62) / f(61)) * 12, 6)
+    // t=2: solo at 63 on January 1 (the most-understated year under a flat scalar).
+    expect(schedule[2]).toBeCloseTo(share62 * (f(63) / f(61)) * 12, 6)
     // t=3: the younger turns 65 — zero from here.
     expect(schedule[3]).toBe(0)
     expect(schedule[5]).toBe(0)
@@ -483,7 +483,7 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
   it('escalates a solo member ALONG their own ages (3:1 curve rises toward 64)', () => {
     const schedule = escalateQuote(500, [55], 11, NO_GROWTH)
     for (let t = 1; t <= 9; t += 1) {
-      expect(schedule[t]).toBeGreaterThan(schedule[t - 1]!) // 56..64 strictly rising
+      expect(schedule[t]).toBeGreaterThan(schedule[t - 1]!) // 55..63 strictly rising
     }
     expect(schedule[10]).toBe(0) // 65
   })
@@ -497,10 +497,21 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
     const grown = escalateQuote(1_000, [60], 3, [1, 1.1, 1.2])
     grown.forEach((v, t) => expect(v).toBeCloseTo(flat[t]! * [1, 1.1, 1.2][t]!, 9))
     expect(() => escalateQuote(1_000, [60], 3, [1, 1.1])).toThrow(/no growth factor for sim year 2/)
-    // The plan's own list: a quote typed in 2026 at 60 reads, at 61 in 2027, the curve's step times KFF's 703 / 624 over 2.41%.
+    // The plan's own list: a quote typed for the year someone reaches 60 (59 on January 1, 2026) reads, a year on, the curve's step times KFF's 703 / 624 over 2.41%.
     const plan = marketplacePriceByYear(1_000, [60], 2026, 2)
     expect(plan[0]).toBeCloseTo(12_000, 9)
-    expect(plan[1]).toBeCloseTo((12_000 * f(61)) / f(60) * (703 / 624 / 1.0241), 6)
+    expect(plan[1]).toBeCloseTo((12_000 * f(60)) / f(59) * (703 / 624 / 1.0241), 6)
+  })
+
+  it('by hand from CMS’s curve: a price typed for a couple reaching 60 and 62, over three years, then one of them on Medicare', () => {
+    // On January 1: 59 and 61 in 2026 (2.603 + 2.810 = 5.413), 60 and 62 in 2027 (5.587), 61 and 63 in 2028 (5.762); in 2029
+    // the older reaches 65 and the younger is 62 (2.873). $1,600 a month is $19,200 a year.
+    const typed = escalateQuote(1_600, [60, 62], 6, NO_GROWTH).map((v) => Math.round(v * 100) / 100)
+    expect(typed).toEqual([19_200, 19_817.18, 20_437.91, 10_190.58, 10_470.79, 0])
+  })
+
+  it('the 64 row is never read while the 65th year is Medicare’s: the last year priced is the one they reach 64, at 63', () => {
+    expect(escalateQuote(1_000, [63], 3, NO_GROWTH).map((v) => Math.round(v))).toEqual([12_000, Math.round((12_000 * 2.952) / 2.873), 0])
   })
 })
 
@@ -520,10 +531,10 @@ describe('marketplaceSharesByYear — whose part of the quote is whose', () => {
     marketplacePriceByYear(1_500, [58], 2026, 14).forEach((w, t) => expect(all![t], `year ${t}`).toBeCloseTo(w, 6))
   })
 
-  it('the split is the age curve’s: at 62 and 58, year 0 is by the two published factors', () => {
+  it('the split is the age curve’s: reaching 62 and 58, year 0 is by the two published factors at 61 and 57, their ages on January 1', () => {
     const [older, younger] = marketplaceSharesByYear(1_000, [62, 58], 2026, 1)
-    expect(older![0]).toBeCloseTo((12_000 * f(62)) / (f(62) + f(58)), 6)
-    expect(younger![0]).toBeCloseTo((12_000 * f(58)) / (f(62) + f(58)), 6)
+    expect(older![0]).toBeCloseTo((12_000 * f(61)) / (f(61) + f(57)), 6)
+    expect(younger![0]).toBeCloseTo((12_000 * f(57)) / (f(61) + f(57)), 6)
   })
 })
 

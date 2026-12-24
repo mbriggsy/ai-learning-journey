@@ -5,7 +5,8 @@
  * reported moves.
  *
  * Outside figures (DND 012): the age factors below are the federal default age curve as CMS publishes it (the 2018-on table:
- * age 58 2.548, 60 2.714, 62 2.873, 64 and over 3.000), typed here, never read from the engine's constant.
+ * age 57 2.437, 58 2.548, 59 2.603, 61 2.810, 63 2.952), typed here, never read from the engine's constant. A plan is priced
+ * by the age on January 1 (45 CFR 147.102), a year under the age reached that the engine is handed.
  */
 import { describe, expect, it } from 'vitest'
 import { premiumsByPerson } from '../healthOverlay'
@@ -16,7 +17,7 @@ import { validationMarket } from '@engine/reference/methodology'
 import { marketplacePriceByYear } from '@intake/intakeMap'
 import { healthAgeBand, personPremiumTotal, type OverlayParams, type PersonInputs, type PersonPremiums, type SimulationParams } from '@shared/model'
 
-const CURVE = { a58: 2.548, a60: 2.714, a62: 2.873, a64: 3.0 } as const
+const CURVE = { a57: 2.437, a59: 2.603, a61: 2.81, a63: 2.952 } as const
 
 const person = (over: Partial<PersonInputs>): PersonInputs => ({
   sex: 'male', currentAge: 60, birthYear: 1966, retirementAge: 60, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 70, ...over,
@@ -57,16 +58,16 @@ describe('the split of one year', () => {
 
   it('shares the marketplace premium after the discount by the federal age factors, as the price is built', () => {
     const parts = premiumsByPerson({ ...base, ages: [62, 58] })
-    expect(parts[0]!.acaNet).toBeCloseTo((10_000 * CURVE.a62) / (CURVE.a62 + CURVE.a58), 6)
-    expect(parts[1]!.acaNet).toBeCloseTo((10_000 * CURVE.a58) / (CURVE.a62 + CURVE.a58), 6)
-    // Two years on the older one’s share has grown: 64 against 60.
-    expect(premiumsByPerson({ ...base, ages: [64, 60] })[0]!.acaNet).toBeCloseTo((10_000 * CURVE.a64) / (CURVE.a64 + CURVE.a60), 6)
+    expect(parts[0]!.acaNet).toBeCloseTo((10_000 * CURVE.a61) / (CURVE.a61 + CURVE.a57), 6)
+    expect(parts[1]!.acaNet).toBeCloseTo((10_000 * CURVE.a57) / (CURVE.a61 + CURVE.a57), 6)
+    // Two years on the older one’s share has grown: 63 against 59 on January 1.
+    expect(premiumsByPerson({ ...base, ages: [64, 60] })[0]!.acaNet).toBeCloseTo((10_000 * CURVE.a63) / (CURVE.a63 + CURVE.a59), 6)
   })
 
   it('is the price’s own proportion: each person’s share of the household price is what the price holds for them', () => {
     // Priced alone at their own part of today’s quote, each person’s path is their part of the couple’s price.
     const total = marketplacePriceByYear(2_100, [62, 58], 2026, 3)
-    const alone = marketplacePriceByYear((2_100 * CURVE.a62) / (CURVE.a62 + CURVE.a58), [62], 2026, 3)
+    const alone = marketplacePriceByYear((2_100 * CURVE.a61) / (CURVE.a61 + CURVE.a57), [62], 2026, 3)
     for (const t of [0, 1, 2]) {
       expect(premiumsByPerson({ ...base, acaNet: total[t]!, ages: [62 + t, 58 + t] })[0]!.acaNet).toBeCloseTo(alone[t]!, 6)
     }

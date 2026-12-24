@@ -8,7 +8,7 @@ new is saved.
 - **Part B and the income surcharge** are the same for each person the engine enrolled that year.
 - **Premiums beyond Part B** are each person's own figure, never a count times an average.
 - **The marketplace premium, after the discount,** follows the price's own build: the living people under 65 share it by their age
-  factors that year. The quote, its growth and the first year's ages are common to both, so they cancel. In a state that does not
+  factors that year, at their ages on January 1 (`marketplaceAge`, the age the law prices). The quote, its growth and the first year's ages are common to both, so they cancel. In a state that does not
   follow the federal age curve the split is an estimate, and the page says so.
 - **Who is covered how is the engine's word** (`cover`: marketplace, medicare or none), never read off an age.
 - **A death before 65 can't happen in a run:** the mortality table starts at 65 (`longevity.ts`). The price is built from ages alone,

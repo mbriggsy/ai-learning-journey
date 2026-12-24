@@ -610,7 +610,8 @@ describe('planted households, each a shape no seed holds', () => {
     // Dana is 61 and Lee 59 in 2026, $66,000 a year with $4,000 of medical in it, every claim ahead of them.
     // 2031: no income, so no tax. Dana, 66, is on Medicare with the typical extra coverage. Lee, 64, is alone on the
     // marketplace, and at no income, under the poverty line, pays the full premium: his share of the $1,600 a month for two
-    // at 61 and 59, moved by the age curve from 59 to 64 and by five years of premium growth.
+    // in the year they reach 61 and 59, moved by the age curve and by five years of premium growth. A plan is priced by the
+    // age on January 1 (45 CFR 147.102): 60 and 58 in 2026, and 63 for Lee in 2031.
     const d = draftTable(
       household({
         people: [retiree('Dana', 'female', 61, 28_000, 67), retiree('Lee', 'male', 59, 22_000, 67)],
@@ -620,10 +621,10 @@ describe('planted households, each a shape no seed holds', () => {
       }),
     )
     expect(Y + lastRow(d).t, '[test setup] out of money in 2030').toBe(2030)
-    const marketplace = ((12 * 1_600 * ageFactor(64)) / (ageFactor(61) + ageFactor(59))) * premiumGrowth(2031)
+    const marketplace = ((12 * 1_600 * ageFactor(63)) / (ageFactor(60) + ageFactor(58))) * premiumGrowth(2031)
     const bills = marketplace + standardPremium(2031) + extrasIn(2031)
     const asked = 66_000 + medicalGrowthByHand(4_000, [61, 59], 2031)
-    expect([marketplace, standardPremium(2031), extrasIn(2031), bills].map(cents)).toEqual([12_770.75, 2_898.66, 3_435.57, 19_104.98])
+    expect([marketplace, standardPremium(2031), extrasIn(2031), bills].map(cents)).toEqual([12_927.03, 2_898.66, 3_435.57, 19_261.26])
     expectYear(retiredYear(d, 5), {
       kind: 'retired', t: 5, alive: [true, true], socialSecurity: 0, otherIncomeByPerson: [{ gross: 0, taxable: 0 }, { gross: 0, taxable: 0 }], taxBilled: 0,
       premiums: { acaNet: marketplace, medicare: standardPremium(2031), irmaaSurcharge: 0, medicareExtras: extrasIn(2031) },
@@ -664,8 +665,8 @@ describe('planted households, each a shape no seed holds', () => {
       expect([y.spendingPaid, y.loanPaid, y.taxBilled], `${year}`).toEqual([0, 0, 0])
       expect(y.loanOwed, `${year}`).toBeCloseTo(loan(year), 6)
     }
-    // 2034: Gwen, 65, is on Medicare; Neil, 64, pays the full marketplace premium. 2035: both are on Medicare.
-    const in2034 = ((12 * 1_300 * ageFactor(64)) / (ageFactor(57) + ageFactor(56))) * premiumGrowth(2034) + standardPremium(2034) + extrasIn(2034)
+    // 2034: Gwen, 65, is on Medicare; Neil, 64 that year and priced at 63 (his age on January 1), pays the full marketplace premium. 2035: both are on Medicare.
+    const in2034 = ((12 * 1_300 * ageFactor(63)) / (ageFactor(56) + ageFactor(55))) * premiumGrowth(2034) + standardPremium(2034) + extrasIn(2034)
     expect(retiredYear(d, 8).unpaidBills).toBeCloseTo(in2034, 6)
     expect(retiredYear(d, 9).unpaidBills).toBeCloseTo(2 * (standardPremium(2035) + extrasIn(2035)), 6)
     // 2036: Gwen's $30,000 (untaxed: half of it is under §86's line) pays both Medicare bills first, and what is left,

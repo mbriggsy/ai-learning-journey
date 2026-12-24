@@ -317,15 +317,11 @@ export const copy = {
   healthQuoteLeadWorking: 'When cover at work ends, B9 uses these prices until each of you turns 65.',
   // Where the prices are for one of the two, wait for COBRA to end, or are charged while the other still works.
   healthQuoteLeadOtherCover: 'B9 uses these prices for marketplace cover, until Medicare starts at 65.',
-  healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
   // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
   healthQuoteFullPrice:
     'Enter the full price, before any discount. B9 takes off the discount itself, so a discounted plan price makes your answer look too good.',
   healthQuoteTaxCredit: 'healthcare.gov calls that discount a premium tax credit.',
   healthQuoteBenchmark: 'The benchmark plan is the second-cheapest Silver plan where you live. It sets your discount.',
-  // KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
-  healthQuoteKff:
-    'The KFF calculator below gives the benchmark price. Enter your ZIP, your ages and any income. Use the price “without financial help”.',
   // Note 26b: he picks his county and B9 fills in both prices (`src/intake/marketplaceFigures.ts`). A blank box is B9's own.
   healthPricesCountyLabel: 'Your county',
   healthPricesAverageLabel: 'Prices to use',
@@ -336,7 +332,6 @@ export const copy = {
   healthPricesAverageHelp: 'Choose the average. B9 then enters both prices for your ages. Prices in your own county can be higher or lower.',
   healthPricesNeedFamily: 'To have B9 enter the prices, first enter your state and birth years on Family.',
   healthPricesElsewhere: 'B9 has prices for North Carolina, Florida and Pennsylvania only. Enter your own prices below.',
-  healthPricesTooYoung: 'B9’s prices start at age 21. Enter your own prices below.',
   healthPriceB9: 'This is B9’s price. You can change it.',
   healthPriceYours: 'This is your price. To use B9’s price again, clear the box.',
   // Note 26a: no plan picked yet, the benchmark stands in for the plan you'd buy.
@@ -8601,11 +8596,19 @@ export const slots = {
   /** Note 26b: the state's average, where B9 has no county list for it. */
   healthPricesStateAverage: (state: string): string => `${state}’s average`,
   /** B9's price as its list prints it, under the boxes: `average` for a state's, `who` it covers (both of them, the one still
-   *  under 65, or a household of one). `agesIn`: the plan's own year, whose ages it priced; a saved plan keeps that year, so
+   *  under 65, or a household of one). `agesIn`: the plan's own year, whose January 1 ages it priced (`marketplaceAge`); a saved plan keeps that year, so
    *  "today" would go false at the next New Year. */
-  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string => `At your ${p.agesIn} ages, the ${p.average ? 'average ' : ''}benchmark plan in ${p.place} costs $${p.monthly} a month in ${p.year}. That is for ${{ both: 'both of you', one: 'the one of you under 65', you: 'you' }[p.who]}.`,
+  healthPriceList: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly monthly: string; readonly who: 'both' | 'one' | 'you'; readonly agesIn: number }): string => `At your ages on January 1, ${p.agesIn}, the ${p.average ? 'average ' : ''}benchmark plan in ${p.place} costs $${p.monthly} a month in ${p.year}. That is for ${{ both: 'both of you', one: `the one of you still under 65 at the end of ${p.agesIn}`, you: 'you' }[p.who]}.`,
   /** Why B9's boxes hold less than the list's price: the run raises premiums each year itself (`quoteInPlanYear`). */
   healthPriceTakenBack: (planYear: number): string => `In the boxes, B9 takes that back to ${planYear}, because it adds each yearly rise itself.`,
+  /** Who a quote is for, and at which age: insurers price a year by the age on January 1 (`healthOverlay.marketplaceAge`), and
+   *  the run leaves out whoever turns 65 in it. `planYear`: the plan's first year, never "today", which expires. */
+  healthQuoteWho: (planYear: number): string => `Get one quote for everyone still under 65 at the end of ${planYear}. Use your ages on January 1, ${planYear}.`,
+  /** KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
+   *  The same January 1 ages as {@link healthQuoteWho}. */
+  healthQuoteKff: (planYear: number): string => `The KFF calculator below gives the benchmark price. Enter your ZIP, your ages on January 1, ${planYear}, and any income. Use the price “without financial help”.`,
+  /** B9's lists start at 21, by the age on January 1 (`tooYoungForList`), so someone 21 today can still be under it. */
+  healthPricesTooYoung: (planYear: number): string => `B9’s prices start at age 21. One of you was under 21 on January 1, ${planYear}. Enter your own prices below.`,
   /** Which year's price to type, while quotes are already for the year after the plan's (`listYearAhead`): the run raises a
    *  typed price for that year too, the cautious side. */
   healthQuoteYear: (planYear: number, listYear: number): string => `Enter a ${planYear} price if you have one. A ${listYear} price makes your costs look too high, because B9 adds the ${listYear} rise itself.`,

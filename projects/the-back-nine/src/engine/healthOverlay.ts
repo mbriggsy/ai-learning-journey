@@ -1354,24 +1354,41 @@ export function hsaQualifiedSpend(args: {
 // Who pays which part of a year's premiums
 // =========================================================================
 
-/** What an insurer charges a person of this age, as a multiple of a 21-year-old's price (the federal default curve; 64 and
- *  up read the 64 row). Intake builds the marketplace price from it (`intakeMap.escalateQuote`) and
+/** The age a marketplace plan is priced at in the calendar year someone REACHES `ageReached`: their age on January 1, a year
+ *  less. The one home of the rule: every price, split and rescaling by age goes through it.
+ *
+ *  THE LAW (45 CFR, October 1, 2025 edition, govinfo.gov, opened 2026-12-24; no later rule amends either section).
+ *  §147.102(a)(1)(iii): "the enrollee's age as of the date of policy issuance or renewal must be used." §144.103, Policy year
+ *  (2), a plan that isn't grandfathered: "a calendar year for which health insurance coverage provides coverage for health
+ *  benefits." CMS's enrollment manual (October 1, 2026, section 2.5.1) says it outright: "Issuers must use the annual renewal
+ *  date of January 1 to age rate enrollees when coverage continues into the next plan year", and nobody's own
+ *  birthday re-rates a plan in between. The benchmark follows the same age (26 CFR 1.36B-3(e)).
+ *
+ *  Three readings a little low, the rosy side. Someone born on January 1 is a year older that day (B9 asks no day of birth).
+ *  Cover first bought after a birthday in mid-year is priced at the age that day, and so is a younger spouse when the older
+ *  one leaves their policy for Medicare (the manual, same section): B9 works in whole years.
+ *
+ *  Medicare is the other age: it starts in the year someone REACHES 65, so that year has no marketplace price, except the
+ *  months before the birthday where the birth month is in (`turning65.ts`), priced at 64. */
+export function marketplaceAge(ageReached: number): number {
+  return Math.max(0, Math.trunc(ageReached) - 1)
+}
+
+/** What an insurer charges someone in the year they REACH this age, as a multiple of a 21-year-old's price: the federal
+ *  default curve at their {@link marketplaceAge} (64 and up read the 64 row). It takes the age reached, never one already
+ *  taken back to January 1. Intake builds the marketplace price from it (`intakeMap.escalateQuote`) and
  *  {@link premiumsByPerson} splits the price by it. */
-export function marketplaceAgeFactor(age: number): number {
-  // Whole-year convention: currentAge is always integer, but escalateQuote is an
-  // exported test seam — floor a fractional age so the curve lookup resolves
-  // instead of throwing "no factor for 64.5". The throw stays for a genuinely
-  // out-of-domain input (e.g. a negative age).
-  const a = Math.trunc(age)
+export function marketplaceAgeFactor(ageReached: number): number {
+  const a = marketplaceAge(ageReached)
   if (a <= 14) return acaAgeRatingCurve.value.childFactorThrough14
   const row = acaAgeRatingCurve.value.factors.find((r) => r.age === Math.min(a, 64))
-  if (row === undefined) throw new Error(`[healthOverlay] no age-curve factor for age ${age}`)
+  if (row === undefined) throw new Error(`[healthOverlay] no age-curve factor for age ${a}`)
   return row.factor
 }
 
 /** A year's premiums as charged, and who could owe them. */
 export interface PremiumSplitInputs {
-  /** Each person's age in the year, and whether they are alive in it, in the run's people order. */
+  /** The age each person reaches in the year, and whether they are alive in it, in the run's people order. */
   readonly ages: readonly number[]
   readonly alive: readonly boolean[]
   /** The living people the year's Medicare bill was priced on. */
@@ -1397,7 +1414,7 @@ export interface PremiumSplitInputs {
  *  - Part B and the surcharge are the same for each person on Medicare, so the bill is shared equally.
  *  - The premiums beyond Part B are each person's own figure, never a count times an average.
  *  - The marketplace premium, after the discount, is shared by the living people under 65 in the proportion the price was
- *    built in: their age factors that year (the quote, its growth and the first year's ages are common to both and cancel).
+ *    built in: their age factors that year, by the age on January 1 (the quote, its growth and the first year's ages are common to both and cancel).
  *    Where one under 65 has died, the one still under 65 carries the whole charge: nobody who has died has a cost, and no
  *    charged dollar is lost. (The price is built from ages alone, so it would still hold the one who died. No run reaches
  *    that: the mortality table starts at 65, so nobody is sampled to die before it, `longevity.ts`.)

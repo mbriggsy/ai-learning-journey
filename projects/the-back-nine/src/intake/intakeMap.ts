@@ -23,7 +23,8 @@
  *
  * THE ESCALATOR (D1 §3b — the single per-age→per-year owner): the household
  * today's-quote scalars split per member by the federal age-curve ratio at
- * TODAY's ages, escalate along each member's OWN ages, and the flattened
+ * the plan's first year, escalate along each member's OWN ages (the age on
+ * January 1, `healthOverlay.marketplaceAge`), and the flattened
  * per-year value sums only members pre-65 at t — so the staggered Medicare
  * exit prices the younger spouse's SOLO value between the two 65th birthdays
  * (a flat couple-level scalar misprices direction-indeterminately). Applies to
@@ -549,7 +550,9 @@ export function householdStockWeight(d: ScenarioDraft): number | null {
 // ---------------------------------------------------------------------------
 
 /** Expand a household monthly today's-quote into the AGE-ANCHORED per-sim-year
- *  ANNUAL schedule (the escalator + the staggered-exit composition). `growth`: how far
+ *  ANNUAL schedule (the escalator + the staggered-exit composition). `ages`: the age each
+ *  person REACHES in the plan's first year; the curve reads each year's age on January 1
+ *  (`marketplaceAgeFactor`), and the year someone reaches 65 is Medicare's. `growth`: how far
  *  premiums for one fixed age have outgrown prices by each sim year
  *  (`healthOverlay.marketplaceGrowthFactors`), required, so no caller can price a later
  *  year at today's quote without saying so. `birthMonths`: each one's, in step with `ages`

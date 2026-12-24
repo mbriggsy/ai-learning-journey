@@ -566,7 +566,7 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.dialog.querySelector('[data-health-limit]'), 'the discount’s limit stays').not.toBeNull()
     await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
     expect(d.plan()).toHaveValue('')
-    expect(d.dialog).toHaveTextContent(copy.healthQuoteKff)
+    expect(d.dialog).toHaveTextContent(slots.healthQuoteKff(2026))
     cleanup()
     const typed = open(nc({ enrolledPremiumMonthlyToday: 1_500 }))
     expect(within(typed.dialog).getByRole('combobox', { name: copy.healthPricesCountyLabel })).toHaveTextContent(copy.healthPricesOwn)
@@ -576,14 +576,14 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
   it('a county fills both boxes, says what the list prints and why the box holds less, and saves the county alone', async () => {
     const d = open(nc())
     await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
-    // $2,577.27 a month in 2027 at 58 and 60 (`marketplaceFigures.test.ts` works it by hand), taken back to 2026 by 624/703.
-    expect(d.plan()).toHaveValue('2,288')
-    expect(d.benchmark()).toHaveValue('2,288')
+    // $2,468.54 a month in 2027 at 57 and 59, their ages on January 1, 2026 (`marketplaceFigures.test.ts` works it by hand), taken back to 2026 by 624/703.
+    expect(d.plan()).toHaveValue('2,191')
+    expect(d.benchmark()).toHaveValue('2,191')
     expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent(
-      'At your 2026 ages, the benchmark plan in Mecklenburg County costs $2,577 a month in 2027. That is for both of you. In the boxes, B9 takes that back to 2026, because it adds each yearly rise itself.',
+      'At your ages on January 1, 2026, the benchmark plan in Mecklenburg County costs $2,469 a month in 2027. That is for both of you. In the boxes, B9 takes that back to 2026, because it adds each yearly rise itself.',
     )
     expect(within(d.dialog).queryByRole('button', { name: copy.healthSameAsBenchmark }), 'the plan’s box already holds it').toBeNull()
-    expect(d.dialog).not.toHaveTextContent(copy.healthQuoteKff)
+    expect(d.dialog).not.toHaveTextContent(slots.healthQuoteKff(2026))
     expect(d.dialog).toHaveTextContent(slots.healthPriceChange(2026))
     expect(d.dialog, 'the picker’s own help went with the choice').not.toHaveTextContent(copy.healthPricesHelp)
     d.save()
@@ -592,12 +592,20 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.saved().slcspMonthlyToday).toBeUndefined()
   })
 
+  it('in the year one of them turns 65, the price says whom it is for: both are under 65 on January 1', async () => {
+    const base = nc({ marketplaceArea: '37119' })
+    const d = open({ ...base, people: [{ ...base.people[0], currentAge: 65 }, base.people[1]] })
+    expect(d.dialog.querySelector('[data-health-b9-list]')).toHaveTextContent('That is for the one of you still under 65 at the end of 2026.')
+    await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
+    expect(d.dialog).toHaveTextContent('Get one quote for everyone still under 65 at the end of 2026. Use your ages on January 1, 2026.')
+  })
+
   it('typed over, a price is his and saves; cleared, B9’s comes back', () => {
     const d = open(nc({ marketplaceArea: '37119' }))
     d.type(d.plan(), '1,900')
     expect(d.dialog).toHaveTextContent(copy.healthPriceYours)
     d.type(d.plan(), '')
-    expect(d.plan()).toHaveValue('2,288')
+    expect(d.plan()).toHaveValue('2,191')
     d.type(d.plan(), '1,900')
     d.save()
     expect(d.saved()).toMatchObject({ marketplaceArea: '37119', enrolledPremiumMonthlyToday: 1_900 })
@@ -671,7 +679,7 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     const d = open(nc({ marketplaceArea: '37119', enrolledPremiumMonthlyToday: 1_900 }))
     await d.pick(copy.healthPricesCountyLabel, 'Wake County')
     expect(d.plan()).toHaveValue('1,900')
-    expect(d.benchmark(), 'B9’s own moves with the county').not.toHaveValue('2,288')
+    expect(d.benchmark(), 'B9’s own moves with the county').not.toHaveValue('2,191')
     await d.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
     expect(d.plan()).toHaveValue('1,900')
     expect(d.benchmark()).toHaveValue('')
@@ -685,12 +693,12 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     expect(d.dialog).toHaveTextContent(slots.healthQuoteYear(2026, 2027))
     d.type(d.plan(), '1,2,3')
     await d.pick(copy.healthPricesCountyLabel, 'Mecklenburg County')
-    expect(d.plan()).toHaveValue('2,288')
+    expect(d.plan()).toHaveValue('2,191')
     expect(d.plan()).not.toHaveAttribute('data-typed-refused')
     cleanup()
     const caughtUp = open({ ...nc(), startCalendarYear: 2027 })
     await caughtUp.pick(copy.healthPricesCountyLabel, copy.healthPricesOwn)
-    expect(caughtUp.dialog).toHaveTextContent(copy.healthQuoteKff)
+    expect(caughtUp.dialog).toHaveTextContent(slots.healthQuoteKff(2027))
     expect(caughtUp.dialog).not.toHaveTextContent('makes your costs look too high')
   })
 
@@ -702,9 +710,11 @@ describe('Health care before Medicare: B9 fills in both prices for the county he
     open({ ...base, people: [{ ...base.people[0], currentAge: undefined }, base.people[1]] })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesNeedFamily)
     cleanup()
-    open({ ...base, people: [base.people[0], { ...base.people[1], currentAge: 20 }] })
-    expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesTooYoung)
-    cleanup()
+    for (const currentAge of [20, 21]) {
+      open({ ...base, people: [base.people[0], { ...base.people[1], currentAge }] })
+      expect(document.querySelector('[data-health-places]'), `reaching ${currentAge}`).toHaveTextContent(slots.healthPricesTooYoung(2026))
+      cleanup()
+    }
     open({ ...base, retirementState: 'elsewhere' })
     expect(document.querySelector('[data-health-places]')).toHaveTextContent(copy.healthPricesElsewhere)
   })
@@ -829,7 +839,7 @@ describe('Health care before Medicare: whose cover is what (health cover before 
     d.pick(0, copy.healthCoverFormer)
     expect(d.quote(), 'Sam alone now').toEqual(['', ''])
     expect(d.dialog).toHaveTextContent(slots.healthQuoteWhoOnly('Sam'))
-    expect(d.dialog).not.toHaveTextContent(copy.healthQuoteWho)
+    expect(d.dialog).not.toHaveTextContent(slots.healthQuoteWho(2026))
     d.type(within(d.dialog).getByLabelText(copy.slcspLabel), '700')
     d.pick(0, copy.healthCoverMarketplace)
     expect(d.quote()).toEqual(['1,800', '1,900'])

@@ -3284,7 +3284,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(intro(zero)).toBe(
       'Floor and Ceiling never cuts your spending below the part of your spending that can’t be cut. That’s $46,800 a year in today’s dollars while you are both living. Once one of you is on your own, it’s $35,100. The lower limit is above that: 100% of what your plan spends. That’s $78,000 a year for the two of you and $58,500 for one of you. Your money can still run out. Then, once one of you is on your own, half the years spend about $25,200 or less.',
     )
-    // The same where the pick ran out with no funded year on a limit (the measured state: 244 of 2,000 run out).
+    // The same where the pick ran out with no funded year on a limit (the measured state: 249 of 2,000 run out).
     expect(intro(view(zeroDraft, runWith(headline(9), read({ ...shaped, deepest: { ranOut: true, limit: undefined } }, headline(9)))))).toContain('The lower limit is above that: 100% of what your plan spends. That’s $78,000 a year')
     // A floor the draft's limit does not clear: no sentence.
     expect(intro(view(zeroDraft, runWith(headline(9), read({ ...shaped, deepest: undefined, coupleEssentials: { low: 78_000, high: 78_000 } }, headline(9)))))).not.toContain('The lower limit')

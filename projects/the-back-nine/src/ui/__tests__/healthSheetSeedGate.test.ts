@@ -425,8 +425,9 @@ describe('the conversions that take their years past the line, through the real 
     // Re-measured 2026-12-23 on the 2027 tax tables (ledger v30): the tax moved by under $50 over the four years, inside the
     // $100 grain, so every figure of 2026-12-19 stood (the first household spends more, so its 2026 is its own). And
     // 2026-12-24 on the age on January 1 (ledger v31): a typed price keeps 2026's figures and moves the later years.
+    // With cash's own return (2026-12-24, ledger v33) `healthnc`'s cost and tax round $100 lower.
     ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '61,000', tax: '11,500', discount: '49,500', first: '13,200' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,800', tax: '15,400', discount: '49,400', first: '14,300' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,700', tax: '15,300', discount: '49,400', first: '14,300' }],
     ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '64,300', tax: '15,300', discount: '49,000', first: '14,300' }],
     ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,500', tax: '11,500', discount: '48,000', first: '12,800' }],
   ] as const) {

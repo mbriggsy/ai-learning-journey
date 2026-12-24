@@ -4413,7 +4413,7 @@ test.describe(`RC7 · Confidence at his window (${REAL.width}×${REAL.height} @ 
   // 803.5 with the narrow column; `floorceiling` 681.8).
   for (const [seed, rule, runOuts] of [
     ['budgetguardrails', copy.spendStyleGuardrails, 'Over the whole plan, about 12 of 100 futures run out of money with your Guardrails. Without it, about 31 of 100 do.'],
-    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 of 100 futures run out of money with your Floor and Ceiling. Without it, about 12 of 100 do.'],
+    ['floorceiling', copy.spendStyleFloorCeiling, 'Over the whole plan, about 2 of 100 futures run out of money with your Floor and Ceiling. Without it, about 11 of 100 do.'],
   ] as const) {
     test(`?seed=${seed}: the whole plan's run-outs with the style and without it, and the charts' basis line, in the key-metric column at the wider share; one frame to the run-out chart`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 90_000)
@@ -11308,7 +11308,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
       const costWords =
         seed === 'floorceiling'
           ? FLOOR_CEILING_LIVE.price
-          : 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 18 of 100 futures fall to your Essential lines, the middle one for 9 years.'
+          : 'The cost is less spending: the middle future spends 85% of your plan when Alex is 90. About 17 of 100 futures fall to your Essential lines, the middle one for 9 years.'
       const card = page.locator('[data-ring-card]')
       await expect(card.locator('[data-ring-reading]'), `${seed}: the ring reads the count with ${rule}`).toContainText(household.expect.count === '9 of 10' ? copy.outcomeOnTrack : copy.styledTopWord)
       await assertRuleLineShown(page, card.locator('[data-ring-basis]'), `${seed} Snapshot, both counts`)

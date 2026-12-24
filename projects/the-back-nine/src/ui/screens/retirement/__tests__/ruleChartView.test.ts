@@ -1351,7 +1351,7 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
     // By hand from the household's fields: Alex is 68 in 2026 and lives to 91 (the lane's middle lifespans), so 2026 + 23.
     const alex = l.meta.people[0]!
     expect([l.meta.startCalendarYear, alex.currentAge, alex.lastAge], '[test setup] the household').toEqual([2026, 68, 91])
-    // Both are living in 2042: Alex 68 + 16 = 84, Sam 70 + 16 = 86 ($482,000 to $518,000 run out that year: re-measured 2026-12-24, the printed 2027 figures (ledger v30)).
+    // Both are living in 2042: Alex 68 + 16 = 84, Sam 70 + 16 = 86 ($479,000 to $513,000 run out that year: re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
     expect(guard(chart(l, 'rough')).metrics).toContain(
       'In the rough market, with Guardrails, the money ran out in 2042, at ages 84 and 86. That year is hatched on both charts. From then on the spending chart shows what each year still spends. The plan runs to Alex’s age 91, in 2049.',
     )
@@ -1360,7 +1360,7 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
     const base = S.floorceiling!
     const draft: ScenarioDraft = { ...base, enteredAccounts: base.enteredAccounts.map((a) => ({ ...a, valueToday: 710_000 })) }
     const l = laneFor(headlineAnswer(draft), 'floorceiling, $710,000')
-    // Sam is 65 in 2026 and lives to 91: 2026 + 26. $700,000 to $722,000 run out in 2047 (re-measured 2026-12-24, the printed 2027 figures (ledger v30)).
+    // Sam is 65 in 2026 and lives to 91: 2026 + 26. $701,000 to $723,000 run out in 2047 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
     const sam = l.meta.people[1]!
     expect([l.meta.startCalendarYear, sam.currentAge, sam.lastAge], '[test setup] the household').toEqual([2026, 65, 91])
     const v = floorCeilingChart(chart(l, 'steady'))
@@ -2405,8 +2405,8 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     const g = guard(inputOf(lane('budgetguardrails').settings, readyOf(lane('budgetguardrails').rows), 'rough'))
     expect(dashed(g).slice(-7).map(Math.round)).toEqual([51_500, 18_655, 7_387, 7_033, 6_672, 6_302, 5_925])
     // One year holding both (2053): the step in what was entered is said before the line leaves it. The household is
-    // dateguardrails with $1,100,000 in its first account. $1,084,000 to $1,129,000 hold both; as shipped ($1,130,000) it
-    // now runs out as entered in 2054 (re-measured 2026-12-24, the printed 2027 figures (ledger v30)).
+    // dateguardrails with $1,100,000 in its first account. $1,079,000 to $1,125,000 hold both; as shipped ($1,130,000) it
+    // now runs out as entered in 2054 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
     const date = S.dateguardrails!
     const both = laneFor(dated({ ...date, enteredAccounts: date.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_100_000 } : a)) }, 7), 'dateguardrails, $1,100,000')
     expect([readyOf(both.rows).enteredRanOut!.rough, START + both.meta.people[1]!.lastAge - both.meta.people[1]!.currentAge + 1], '[test setup] both in 2053').toEqual([2053, 2053])
@@ -2457,7 +2457,8 @@ describe('a figure entered for two is never credited to the household as typed f
     expect(one(until(2))).toContain(`In ${year(3)}, the plan’s last year, your plan asks for about $52,000 for one of you. With Guardrails, the money ran out that year,`)
     expect(one(until(40))).toContain(`In ${year(3)}, the plan’s last year, spending as entered is about $52,000. With Guardrails`)
     // The engine's own household: budgetguardrails with $842,000 in its IRA, at a typed 5.5%, steady, out in 2049, Alex alone since 2043.
-    // Its last year spends about $30,000 with Guardrails, so the line's step is $1,000 here too, and $51,500 prints as $52,000.
+    // The line's parts add up on $1,000 (1,448,000 + 28,000 = 1,476,000; 1,322,000 + 52,000 = 1,374,000), so its $51,500 a year
+    // prints as about $52,000. The run-out year pays $27,801; about $22,060 took the $10 step.
     const base = BG_842
     const l = laneFor(headlineAnswer({ ...base, spendingStyle: { ...(base.spendingStyle as GuardrailsSettings), startingRate: 0.055 } } as ScenarioDraft), 'budgetguardrails typed 5.5%')
     const v = guard({ ...inputOf(l.settings, readyOf(l.rows), 'steady'), lineEnds: l.lineEnds })

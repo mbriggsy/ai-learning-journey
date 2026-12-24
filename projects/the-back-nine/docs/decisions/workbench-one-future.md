@@ -65,7 +65,7 @@ lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market doe
   the earlier year: 1949, 7.74% a year. Standardized, then steady after year 30. It is strong by the ORDER of its years: its
   standardized stock years average +0.005 and its bond years −0.141, so a balance nobody draws on grows a little less than
   in the steady market. No words may say its returns are higher. With few stocks it
-  ends BELOW the steady market (`retired` at 10% stocks: about $171,000 against $211,000; above it from 20%), and starts
+  ends BELOW the steady market (`retired` at 10% stocks: about $185,000 against $210,000; above it from 20%), and starts
   after B9's series ends beat it (1982), so its caption says both: "from 1926 to 1995", and "with few stocks".
 - **Flat** (`flatFuture`): the score at which each asset earns exactly 0 after inflation, −μ/σ off the run's own market. It
   is no milder than the rough market (it ended lower on 8 of 37 retired dev plans), so no words rank the two. Cash earns

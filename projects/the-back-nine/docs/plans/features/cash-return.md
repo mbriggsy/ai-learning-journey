@@ -47,8 +47,8 @@ on one rounding step: CBO's prices print 2.2% in every year from 2027 to 2034.
 ## Forks taken
 
 - The page's "Grows like" column went: each part now grows as itself, so it repeated the column beside it.
-- A saved recommendation's card leads with the method's sentence, and the numbers' sentence beside it says "may". The record holds one
-  opaque fingerprint, so B9 cannot tell a new method from a changed number.
+- A saved recommendation says B9 can't tell whether the numbers changed too, where the method did (main's own `inputs-unknown` cause). The
+  record holds one opaque fingerprint.
 - Settings' measured spending-style figures ("about 0.4% a year at 60% stocks") stay. By hand, a tenth of the savings moved from
   bonds to cash changes that gap by less than 0.01 points.
 
@@ -56,6 +56,20 @@ on one rounding step: CBO's prices print 2.2% in every year from 2027 to 2034.
 
 Measured on the same futures: 2,000 retired, 16,000 at each stop year while someone works. The whole table is the commit on
 `ready/lane-cash-measure`.
+
+Measured again on 2026-12-24 over the printed 2027 figures (ledger 30; cash is ledger 31, solver 36). Made-up plans at 55% stocks, the cash
+taken out of the bonds, 16,000 futures, odds in 100:
+
+| Plan | Cash grown as bonds | 0% | 7% | 20% | 40% |
+|---|---|---|---|---|---|
+| Retired, on track or nearly | 85.41 | 85.41 | 85.46 | 85.48 | 85.22 |
+| Retired, off the line | 66.14 | 66.14 | 66.06 | 65.89 | 65.34 |
+| Retired, off the line, line by line | 67.67 | 67.67 | 67.59 | 67.29 | 66.84 |
+| Working: the date, years from the plan's first | 9 | 9 | 9 | 9 | 9 |
+| Working: stopping at once | 28.9 | 28.9 | 28.4 | 27.9 | 27.0 |
+| Working: stopping at the date | 85.6 | 85.6 | 85.7 | 85.8 | 85.4 |
+
+The lines below were measured before the 2027 figures.
 
 - 37 retired seeds, 7% to 20% in cash: the odds move by 0.4 points or less, either way, and no "N of 10" count changes.
 - Working seeds with 5% in cash: at most 0.24 points at any stop year. `dateguardrails` and `datefloorceiling` sit on the line, and
@@ -67,4 +81,4 @@ Measured on the same futures: 2,000 retired, 16,000 at each stop year while some
 - `simulate()` against its parent, six runs a side in turn, medians: 1.33 s and 1.22 s (retired), 2.33 s and 2.31 s (someone working). Flat.
 - The math tests are years worked by hand in three parts (`cashShare.test.ts`).
 - Two tests tuned to one figure were measured again: `solvePayloadIdentity.health` moved from 96 to 144 futures, and
-  `allInWitnessHl50` asks for the crown on its ranking seed alone, because its other seed no longer ties at any nearby spending.
+  `allInWitnessHl50` pins each seed's own crown, because its second seed no longer ties at any nearby spending.

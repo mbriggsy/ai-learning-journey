@@ -12,7 +12,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { asOfYear } from '@store/setupDraft'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSpineParams, healthcarePriced, missingRequiredFacts } from '../intakeMap'
-import { b9Prices, marketplaceFigures, marketplacePlaces, overdueMarketplaceYear } from '../marketplaceFigures'
+import { b9Prices, marketplaceFigures, marketplacePlaces, otherCoverPrice, overdueMarketplaceYear } from '../marketplaceFigures'
 
 const MECKLENBURG = '37119'
 const AT_58 = 1_247.98
@@ -79,6 +79,16 @@ describe('marketplaceFigures: a typed price wins, and a blank one beside a picke
     expect(b9.takenBackTo).toBeNull()
     // The curve at 59 and 61: 2.603 and 2.810.
     expect(b9.benchmarkMonthly).toBeCloseTo(1_274.92 + 1_376.31, 2)
+  })
+
+  it('that 2027 plan with one of them on a former employer’s plan: the list’s price is the other one’s alone, and the plan’s own price takes the year’s step', () => {
+    const base = couple()
+    const one = couple({ health: { ...base.health, preMedicareCoverByPerson: [{ kind: 'former-employer', premiumMonthlyToday: 420 }, { kind: 'marketplace' }] } })
+    const next = asOfYear(one, 2027)
+    expect(marketplaceFigures(next).b9).toMatchObject({ covers: 1, coverageYear: 2027, takenBackTo: null })
+    // The curve at 61 is 2.810.
+    expect(marketplaceFigures(next).b9!.benchmarkMonthly).toBeCloseTo(1_376.31, 2)
+    expect(otherCoverPrice(next, 0)).toBeCloseTo(420 / TO_2026, 9)
   })
 })
 

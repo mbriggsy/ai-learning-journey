@@ -8,7 +8,7 @@
  * total holds or leaves out. A month opens its drawer. "More" and "less" are words; a line he overspent is also heavier,
  * never a colour. The one door opens Retirement expenses' own drawer.
  */
-import { Fragment, type Ref } from 'react'
+import type { Ref } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Button, cn, PageFrame } from '../../kit'
 import { copy } from '../../copy'
@@ -89,9 +89,8 @@ function Comparison({ table }: { readonly table: PastTable }) {
             ) : null}
           </tr>
         </thead>
-        <tbody>
           {table.sections.map((s) => (
-            <Fragment key={s.id}>
+            <tbody key={s.id}>
               {s.title !== null ? (
                 <tr className="border-b border-stone-300 text-body font-semibold text-stone-900" data-past-section={s.id}>
                   <th scope="rowgroup" className="pt-4 pb-1.5 text-left align-top font-semibold">
@@ -104,13 +103,16 @@ function Comparison({ table }: { readonly table: PastTable }) {
               {s.rows.map((r) => (
                 <Row key={r.key} row={r} table={table} />
               ))}
-            </Fragment>
+            </tbody>
           ))}
-          {table.total !== null ? <Row row={table.total} table={table} total /> : null}
-        </tbody>
+          {table.total !== null ? (
+            <tbody>
+              <Row row={table.total} table={table} total />
+            </tbody>
+          ) : null}
       </table>
-      {table.under.map((l) => (
-        <p key={l} className="text-label text-stone-900" data-past-under="">
+      {table.under.map((l, i) => (
+        <p key={i} className="text-label text-stone-900" data-past-under="">
           {l}
         </p>
       ))}

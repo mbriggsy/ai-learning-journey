@@ -120,8 +120,8 @@ export function PastMonthDrawer({ month, model, open, readOnly, leaveAsk, onClos
         </DrawerFields>
         {readOnly ? null : (
           <div className="flex flex-col gap-4">
-            {form.added.map((a) => (
-              <div key={a.key} data-past-new={a.key} className="flex flex-col gap-1">
+            {form.added.map((a, i) => (
+              <div key={a.key} role="group" aria-label={slots.pastSpendNewLine(i + 1)} data-past-new={a.key} className="flex flex-col gap-1">
                 <DrawerFields>
                   <TextInput
                     label={copy.pastSpendNameLabel}
@@ -132,7 +132,7 @@ export function PastMonthDrawer({ month, model, open, readOnly, leaveAsk, onClos
                   />
                   {amount(a.key, copy.pastSpendAmountLabel, null)}
                 </DrawerFields>
-                <Button variant="quiet" size="sm" className="-ml-3 self-start" onClick={() => drop(a.key)}>
+                <Button variant="quiet" size="sm" className="-ml-3 self-start" aria-label={`${copy.pastSpendDelete}: ${a.name === '' ? slots.pastSpendNewLine(i + 1) : a.name}`} onClick={() => drop(a.key)}>
                   {copy.pastSpendDelete}
                 </Button>
               </div>

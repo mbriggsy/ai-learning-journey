@@ -58,7 +58,7 @@ describe('Past Spending — a full year beside Retirement expenses, by hand', ()
   it('the couple spent $20,240 of $19,200, line by line, with the lawn care in no line and the car in neither total', () => {
     const v = viewOf(COUPLE)
     expect(v.lead).toBe('You spent $20,240 from December 2025 to November 2026.')
-    expect(v.answer).toEqual(['That is $1,040 more than the $19,200 a year in Retirement expenses.', '$540 of it is not in Retirement expenses.'])
+    expect(v.answer).toEqual(['That is $1,040 more than the $19,200 a year in Retirement expenses.', '$540 of what you spent is not in that $19,200.'])
     expect(rows(v)).toEqual([
       ['Groceries', '$860 a month / $10,320 a year', '$800 a month / $9,600 a year', '$60 more a month / $720 more a year'],
       ['Electricity', '$157 a month / $1,880 a year', '$150 a month / $1,800 a year', '$7 more a month / $80 more a year'],
@@ -68,20 +68,21 @@ describe('Past Spending — a full year beside Retirement expenses, by hand', ()
     ])
     expect(section(v, 'own')).toMatchObject({ title: 'Not in Retirement expenses', sum: { figure: '$540 a year' } })
     expect(v.table!.total).toMatchObject({ spent: { figure: '$20,240 a year' }, budget: { figure: '$19,200 a year' }, difference: { figure: '$1,040 more', way: 'more' } })
-    expect(plain(v.table!.under)).toEqual(['B9 leaves out “Car”, because it does not come every year. Retirement expenses hold $30,000 every 8 years for it. You entered nothing for it.'])
+    expect(plain(v.table!.under)).toEqual(['B9 leaves out “Car”, because it does not come every year. Retirement expenses hold $30,000 every 8 years for it. You entered nothing for it in these months.'])
     expect(v.notes.join(' ')).toContain('Prices have gone up since')
   })
 
   it('a car he bought is in neither total, with both figures named', () => {
     const v = viewOf(withPast(COUPLE, [...CATEGORIES, { n: 6, name: 'Car', lineId: 'car' }], MONTHS.map((m, k) => ({ ...m, spent: [...m.spent, [6, k === 3 ? 28_500 : 0] as const] }))))
     expect(v.table!.total!.spent.figure).toBe('$20,240 a year')
+    expect(v.answer).toContain('You also spent $28,500 on “Car”. That is not in these totals.')
     expect(plain(v.table!.under)).toEqual(['B9 leaves out “Car”, because it does not come every year. Retirement expenses hold $30,000 every 8 years for it. You spent $28,500 on it.'])
   })
 
   it('March not finished: no difference and no total anywhere, nothing scaled up, and March is named', () => {
     const v = viewOf(withPast(COUPLE, CATEGORIES, MONTHS.map((m) => (m.month === '2026-03' ? { month: m.month, spent: m.spent } : m))))
     expect(v.lead).toBe('11 of the 12 months to November 2026 are finished.')
-    expect(v.answer[0]).toBe('March 2026 is missing.')
+    expect(v.answer[0]).toBe('March 2026 is not finished.')
     expect(v.table).toMatchObject({ differences: false, total: null })
     // Eleven months: groceries 860 on average; electricity (3 at 210 + 8 at 130) / 11 = 1,670 / 11 = 151.8.
     expect(rows(v)).toEqual([
@@ -108,10 +109,10 @@ describe('Past Spending — a full year beside Retirement expenses, by hand', ()
     expect(viewOf(withPast(COUPLE, CATEGORIES, all), Date.UTC(2027, 2, 1) / 86_400_000).answer).toContain('The last of these months ended more than a year ago.')
   })
 
-  it('three summer months: the averages and sums so far, and nine missing', () => {
+  it('three summer months: the averages and sums so far, and nine not finished', () => {
     const v = viewOf(withPast(COUPLE, CATEGORIES, MONTHS.slice(6, 9)))
     expect(v.lead).toBe('3 of the 12 months to August 2026 are finished.')
-    expect(v.answer[0]).toBe('9 months are missing.')
+    expect(v.answer[0]).toBe('9 months are not finished.')
     expect(rows(v)[2]).toEqual(['Property tax', '$0 / in 3 months', '$4,800 a year', ''])
     expect(v.notes).toContain('A line you keep by the year shows what you spent so far, not a full year.')
   })
@@ -127,25 +128,40 @@ describe('Past Spending — a full year beside Retirement expenses, by hand', ()
 })
 
 describe('Past Spending — where a low budget could look right', () => {
-  it('a line added in June: its row shows no difference, and the page says its whole year is in the total', () => {
+  it('a line added in June: its row shows no difference, and its budget is not in the total', () => {
     const internet = line({ id: 'internet', label: 'Internet', annualAmountReal: 1_200, amountPeriod: 'month' })
     const v = viewOf(withPast({ ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, internet] }, [...CATEGORIES, { n: 6, name: 'Internet', lineId: 'internet' }], MONTHS.map((m, k) => (k < 6 ? m : { ...m, spent: [...m.spent, [6, 100] as const] }))))
     expect(rows(v)[3]).toEqual(['Internet', '$600 / in 6 of the 12 months', '$100 a month / $1,200 a year', 'Not compared'])
-    // 20,240 + 600 spent, 19,200 + 1,200 in the card.
-    expect(v.answer[0]).toBe('That is $440 more than the $20,400 a year in Retirement expenses.')
-    expect(plain(v.table!.under)).toEqual(['“Internet” has a figure in 6 of the 12 months, so B9 does not compare that line. Its $1,200 a year is in the Retirement expenses total.'])
+    // 20,240 + 600 spent, beside the 19,200 whose lines have all twelve months: never the $440 the whole 20,400 would leave.
+    expect(v.answer.slice(0, 2)).toEqual(['That is $1,640 more than the $19,200 a year in Retirement expenses.', '$1,140 of what you spent is not in that $19,200.'])
+    expect(plain(v.table!.under)).toEqual(['“Internet” has a figure in 6 of the 12 months, so B9 does not compare that line. Its $1,200 a year is not in the total.'])
   })
 
   it('the plan moved to 2027: a line that starts then has no month in the year, so it does not hide the $1,040', () => {
     const travel = line({ id: 'travel', label: 'Travel', annualAmountReal: 6_000, startYear: 1 })
     const before: ScenarioDraft = { ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, travel] }
-    expect(plain(viewOf(before).table!.under)).toEqual(['B9 leaves out “Travel”, because it starts later. Retirement expenses hold $6,000 a year for it. You entered nothing for it.'])
+    expect(plain(viewOf(before).table!.under)).toEqual(['B9 leaves out “Travel”, because it starts later. Retirement expenses hold $6,000 a year for it. You entered nothing for it in these months.'])
     const after = movedToYear(before, 2027, 'pick-up')
     expect(after.pastSpending).toEqual(COUPLE.pastSpending)
     expect(after.budget!.find((l) => l.id === 'travel')!.startYear, 'the move makes it a line of every year').toBe(0)
     const v = viewOf(after, Date.UTC(2027, 0, 5) / 86_400_000)
     expect(v.answer[0]).toBe('That is $1,040 more than the $19,200 a year in Retirement expenses.')
-    expect(section(v, 'lines')!.rows[3]).toMatchObject({ name: 'Travel', note: 'You added this line after these months, so it is in neither total.', difference: { figure: 'Not compared' } })
+    expect(section(v, 'lines')!.rows[3]).toMatchObject({ name: 'Travel', note: 'This line has no figure in these months, so its budget is not in the total.', difference: { figure: 'Not compared' } })
+    // December and January finished with $0 of travel: the year moves on two months, and the $6,000 still hides nothing.
+    const zero = (month: string, k: number): PastMonth => ({ ...typed(k), month, spent: [...typed(k).spent, [6, 0]] })
+    const later = withPast(after, [...CATEGORIES, { n: 6, name: 'Travel', lineId: 'travel' }], [...MONTHS, zero('2026-12', 0), zero('2027-01', 1)])
+    expect(viewOf(later, Date.UTC(2027, 1, 3) / 86_400_000).answer[0]).toBe('That is $1,040 more than the $19,200 a year in Retirement expenses.')
+  })
+
+  it('his own line with the name of one that starts later: it stays in the total, and the page never says he entered nothing', () => {
+    const v = viewOf({ ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, line({ id: 'lawn', label: 'Lawn care', annualAmountReal: 900, startYear: 3 })] })
+    expect(v.table!.total!.spent.figure).toBe('$20,240 a year')
+    expect(plain(v.table!.under)).toEqual(['“Lawn care” starts later in Retirement expenses, so the $900 a year there is not in the total.'])
+  })
+
+  it('a gap too small for a month shows in the year’s words', () => {
+    const v = viewOf(withPast(COUPLE, CATEGORIES, MONTHS.map((m, k) => ({ ...m, spent: m.spent.map(([n, x]) => [n, n === 1 ? (k === 0 ? 805 : 800) : x] as const) }))))
+    expect(v.table!.sections[0]!.rows[0]!.difference).toEqual({ figure: '$5 more a year', way: 'more' })
   })
 
   it('medical not answered: no total is compared, and the page names what is missing', () => {
@@ -197,6 +213,8 @@ describe('Past Spending — the ways he can enter Retirement expenses', () => {
     expect(section(v, 'working')).toMatchObject({ sum: { figure: '$1,200 a year' }, rows: [{ name: 'Commuting' }] })
     expect(section(v, 'own')!.sum!.figure).toBe('$540 a year')
     expect(v.answer[0]).toBe('That is $2,240 more than the $19,200 a year in Retirement expenses.')
+    // 540 + 1,200.
+    expect(v.answer[1]).toBe('$1,740 of what you spent is not in that $19,200.')
     expect(v.table!.under[0]).toBe('You pay for “Commuting” now, under Expenses while you work. That $1,200 stays in the total you spent.')
   })
 })

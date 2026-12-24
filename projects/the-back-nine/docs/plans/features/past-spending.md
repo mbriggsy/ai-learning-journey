@@ -13,10 +13,10 @@ typed months alone. Still out: bank links, an import, a list of single purchases
 - **Only 12 finished months in a row are compared**, the newest such run. With fewer there is no difference and no total, and nothing is
   scaled up to a year: a line kept by the month shows its average so far, a line kept by the year its sum so far.
 - **A month with no tick is in no total.** The tick is not offered until the month is over. It writes $0 in each blank box, in sight.
-- **No figure is never $0.** A line with a figure in fewer than 12 of the months shows no difference, and the page says its whole year is in
-  the total. A line with none was added after those months, so its budget is in neither total. Without that rule a line that starts in 2027
-  would join the budget when the plan moves to 2027 and hide what 2026 overspent.
-- Lines that start later or come back every few years are in neither total, and are named with both figures.
+- **No figure is never $0.** A line with a figure in fewer than 12 of the months shows no difference, and its budget stays out of the total
+  until it has all twelve. What he spent on it stays in. Without that rule a line that starts in 2027 would join the budget when the plan
+  moves to 2027, and its $6,000 would hide what 2026 overspent.
+- Lines that start later or come back every few years are in neither total, and are named with both figures. What he spent on one is also said beside the page's first sentence.
 - What he pays now under Expenses while you work alone stays in the total, under its own heading.
 - Medical costs not answered: no total is compared. One figure: the total alone, since B9 can't know what it holds.
 - Dollars are as he paid them, never restated. The page says prices have gone up since.
@@ -31,8 +31,8 @@ typed months alone. Still out: bank links, an import, a list of single purchases
 
 ## The saved record (`pastSpending`, saved shape 43)
 
-- Categories with a small number each, and months of `[number, whole dollars]` pairs. Thirty years of 25 lines is 105 KB. Measured then: under
-  20 ms for a Save, an open, or one typed month.
+- Categories with a small number each, and months of `[number, whole dollars]` pairs. Thirty years of 25 lines is 105 KB. Measured then: at
+  most 20 ms for a Save, an open, or one typed month.
 - No run reads it. The drawer writes with `model.update` alone, and `withoutHomeWorth` keeps it off the two side-run keys.
   `historyAndNotesInert.test.ts` proves it on every seed.
 - The codec and the drawer read the same limits (`src/shared/nameBounds.ts`), which may only rise.

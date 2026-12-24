@@ -257,8 +257,8 @@ export interface PastRow {
   readonly budget?: number
   readonly period: SpendEntryPeriod
   readonly line?: BudgetLineItem
-  /** Its budget is in the year's total: a budgeted row with a figure in at least one of the twelve months. A line added after
-   *  them all was no cost of that year, and its budget would hide what he overspent on the others. */
+  /** Its budget is in the year's total: a budgeted row with a figure in all twelve months. A line added part way was no cost of
+   *  the whole year, and its whole budget would hide what he overspent on the others. What he spent on it stays in. */
   readonly counted: boolean
 }
 
@@ -329,7 +329,7 @@ export function comparePast(d: ScenarioDraft, now: string, medicalName: string):
         ...(budget !== undefined ? { budget: Math.round(budget) } : {}),
         period: b.line !== undefined ? linePeriodOf(b.line) : b.kind === 'medical' && d.spendEntryPeriod === 'month' ? 'month' : 'year',
         ...(b.line !== undefined ? { line: b.line } : {}),
-        counted: onBudget && at !== undefined,
+        counted: onBudget && at?.months === 12,
       },
     ]
   })

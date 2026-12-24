@@ -18,7 +18,7 @@ import { pastMonthWords } from '../../dashboard/pastSpendingView'
 import type { FieldErrors } from './drawerSave'
 
 export interface MonthBox extends PastBox {
-  /** Its name, with the line's amount where two lines share one. */
+  /** Its name, with the line's amount (or its place) where two share one. */
   readonly label: string
   /** Last month's figure, in words. */
   readonly last: string | null
@@ -45,12 +45,14 @@ export function monthBoxes(d: ScenarioDraft, month: string): readonly MonthBox[]
   const here = new Set(record?.spent.map(([n]) => n))
   const shown = pastBoxes(d, copy.profileMedicalName).filter((b) => !b.hidden || (b.n !== undefined && here.has(b.n)))
   const names = shown.map((b) => sameName(b.name))
-  return shown.map((b) => {
+  return shown.map((b, i) => {
     const was = b.n === undefined ? undefined : last.get(b.n)
-    const twin = b.line !== undefined && names.filter((n) => n === sameName(b.name)).length > 1
+    const same = names.filter((n) => n === sameName(b.name)).length > 1
+    // The second saved line of one name and later ones wear their place among them.
+    const place = names.slice(0, i + 1).filter((n) => n === sameName(b.name)).length
     return {
       ...b,
-      label: twin ? slots.pastSpendTwin(b.name, foldedLineAmount(b.line!)) : b.name,
+      label: same && b.line !== undefined ? slots.pastSpendTwin(b.name, foldedLineAmount(b.line)) : place > 1 ? slots.pastSpendTwin(b.name, String(place)) : b.name,
       last: was === undefined ? null : slots.pastSpendLast(slots.workbenchFactDollars(formatMoney(was)), pastMonthWords(before)),
       off: b.kind !== 'own' && b.kind !== 'working' ? null : b.kind === 'own' && b.n !== undefined && b.line === undefined && !here.has(b.n) && !spentElsewhere(d, b.n, month) ? 'delete' : 'hide',
     }
@@ -153,6 +155,6 @@ export function buildMonth(d: ScenarioDraft, month: string, form: MonthForm): { 
 /** What to leave out of a month and what to count: the Retirement expenses card's own list, so the two sides hold the same
  *  costs. While anyone works, also what comes off pay. */
 export function monthLeaveOut(d: ScenarioDraft): { readonly lead: string; readonly items: readonly string[]; readonly countHere: readonly string[] } {
-  const { lead, items, countHere } = spendLeaveOutFor(d, 'one')
-  return { lead, items: isDateRoute(d) ? [...items, copy.pastSpendLeavePayTaxes, copy.workingCostLeaveOutSavings] : items, countHere }
+  const { items, countHere } = spendLeaveOutFor(d, 'one')
+  return { lead: copy.pastSpendLeaveOutLead, items: isDateRoute(d) ? [...items, copy.pastSpendLeavePayTaxes, copy.workingCostLeaveOutSavings] : items, countHere }
 }

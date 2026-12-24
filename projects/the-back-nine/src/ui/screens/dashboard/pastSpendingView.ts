@@ -87,7 +87,7 @@ function rowOf(r: PastRow, year: boolean): PastTableRow {
   const budget = inFull === null || year ? inFull : { figure: inFull.figure }
   const base = { key: r.key, name: r.name, budget }
   if (r.months === 0) {
-    return { ...base, spent: { figure: copy.pastSpendNoFigure }, difference: r.budget === undefined ? null : { figure: copy.pastSpendNotCompared, way: 'none' }, ...(year ? { note: copy.pastSpendAddedAfter } : {}) }
+    return { ...base, spent: { figure: copy.pastSpendNoFigure }, difference: r.budget === undefined ? null : { figure: copy.pastSpendNotCompared, way: 'none' }, ...(year ? { note: copy.pastSpendNoFigureNote } : {}) }
   }
   if (!year) {
     const monthly = r.budget !== undefined && r.period === 'month'
@@ -105,7 +105,8 @@ function rowOf(r: PastRow, year: boolean): PastTableRow {
   return {
     ...base,
     spent: inUnit(r.spent, r.period),
-    difference: r.period === 'month' ? { figure: slots.pastSpendAMonth(gapWords(monthGap)), under: slots.pastSpendAYear(gapWords(gap)), way: wayOf(gap) } : { figure: gapWords(gap), way: wayOf(gap) },
+    // A gap too small to show in a month shows in the year's words alone.
+    difference: r.period === 'month' && monthGap === 0 && gap !== 0 ? { figure: slots.pastSpendAYear(gapWords(gap)), way: wayOf(gap) } : r.period === 'month' && gap !== 0 ? { figure: slots.pastSpendAMonth(gapWords(monthGap)), under: slots.pastSpendAYear(gapWords(gap)), way: wayOf(gap) } : { figure: gapWords(gap), way: wayOf(gap) },
   }
 }
 
@@ -129,8 +130,10 @@ function tableOf(d: ScenarioDraft, c: PastCompare): PastTable | null {
     ? linesAside(d).map((line) => {
         const name = lineDisplayName(line)
         const row = c.rows.find((r) => r.line === line)
-        if (row?.kind === 'working' || (row === undefined && working.some((r) => sameName(r.name) === sameName(name)))) return slots.pastSpendAsidePaidNow(name, foldedLineAmount(line))
-        return slots.pastSpendAside(name, line.startYear > 0 ? 'starts' : 'repeats', foldedLineAmount(line), row === undefined ? null : money(row.spent))
+        const why = line.startYear > 0 ? 'starts' : 'repeats'
+        // Paid now on a line that is in the total, his own or a working one: never "you entered nothing".
+        if (row?.kind !== 'aside' && inTotal.some((r) => sameName(r.name) === sameName(name))) return slots.pastSpendAsidePaidNow(name, why, foldedLineAmount(line))
+        return slots.pastSpendAside(name, why, foldedLineAmount(line), row === undefined ? null : money(row.spent))
       })
     : []
   if (sections.length === 0 && asides.length === 0) return null
@@ -150,7 +153,7 @@ function tableOf(d: ScenarioDraft, c: PastCompare): PastTable | null {
           difference: budgets ? (gap === null ? { figure: copy.pastSpendNotCompared, way: 'none' } : { figure: gapWords(gap), way: wayOf(gap) }) : null,
         },
     under: [
-      ...(c.year ? c.rows.filter((r) => r.counted && r.months < 12 && r.budget !== undefined).map((r) => slots.pastSpendPart(r.name, r.months, money(r.budget!))) : []),
+      ...(c.year ? c.rows.filter((r) => r.months > 0 && r.months < 12 && r.budget !== undefined).map((r) => slots.pastSpendPart(r.name, r.months, money(r.budget!))) : []),
       ...(budgets && c.year && working.length > 0 ? [slots.pastSpendWorking(working.map((r) => r.name), money(sumOf(working)))] : []),
       ...asides,
     ],
@@ -200,7 +203,8 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
       ...list,
     }
   }
-  const own = c.face === 'lines' ? sumOf(c.rows.filter((r) => r.kind === 'own')) : 0
+  const uncounted = c.face === 'lines' && c.budget !== undefined ? sumOf(c.rows.filter((r) => r.kind !== 'aside' && !r.counted)) : 0
+  const aside = c.rows.filter((r) => r.kind === 'aside')
   const gap = c.budget === undefined ? null : c.spent - c.budget
   const against =
     c.face === 'blank'
@@ -211,9 +215,9 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
   const ends = c.face === 'lines' ? linesThatEnd(d).map(lineDisplayName) : []
   return {
     lead: slots.pastSpendLead(money(c.spent), pastMonthWords(c.from), pastMonthWords(c.to)),
-    answer: [against, ...(own > 0 ? [slots.pastSpendOwnPart(money(own))] : []), ...old],
+    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...old],
     table,
-    notes: [...later, ...(c.face === 'blank' ? [] : [copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
+    notes: [...later, ...(c.face === 'blank' ? [] : [copy.pastSpendBothLeaveOut, copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
     ...list,
   }
 }

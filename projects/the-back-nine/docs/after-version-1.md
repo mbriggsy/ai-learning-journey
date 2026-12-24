@@ -153,29 +153,29 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 1. ✅ **SHIPPED 2026-08-14 (`863747d6`) — the employer-coverage premise is ASKED; the answer it cannot price is REFUSED.** Register Tier 0 carries the closed half.
 
 2. **Pre-65 ACA premiums are priced real-flat — the sin the Medicare council ruled solver-BLOCKING.**
-   `intakeMap.ts:539-562` (`escalateQuote`) builds both the enrolled premium and the SLCSP benchmark from
+   `intakeMap.ts:540-563` (`escalateQuote`) builds both the enrolled premium and the SLCSP benchmark from
    `acaAgeRatingCurve` factors alone — **no cost-trend term**. Part B was fixed for exactly this reason;
    `oracleToken.ts:112-133` writes the argument out (*"disclose-and-ship is FORBIDDEN — a disclosure fixes
    a number, never a mis-ranking"*). The same argument holds at the 400%-FPL cliff, where the household
    eats the full premium. The token has an ACA **legislative freshness** clause and **no ACA pricing-mode
    clause**.
    ⚑ **Audit corrections 2026-08-02 — three anchors were wrong and the fix shape is NOT Part B's:**
-   (a) `healthOverlay.ts:564` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:4022` plus `taxOverlay.ts:4293-4301`
-   → `healthOverlay.ts:535`. (b) `copy.ts:1466` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
+   (a) `healthOverlay.ts:569` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:4148` plus `taxOverlay.ts:4424-4432`
+   → `healthOverlay.ts:540`. (b) `copy.ts:1466` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
    the coupling is priced are **`copy.ts:1419-1422`**. (c) the excess-APTC field moved to
    `aca-last-verified.json:43` (was `:21`) and `scripts/verify-aca-status.ts:40-103` declares and REQUIRES the key
    (`adjacentButSharp` at `:90`, `needProse` at `:169`, since 2026-08-03) — **the gate is presence-only**: nothing checks that the prose models the uncapped clawback.
    ✅ **The cost growth was BUILT 2026-12-19 (ledger row v25; the engine owns the table, intake multiplies it in). What follows about it is the record.**
    ⚑ **STRUCTURAL — this is why it isn't a Part B copy-paste:** Part B's schedule is built INSIDE the
    engine, which is why the oracle token can witness it. The ACA escalator lives in **intake**
-   (`intakeMap.ts:539-562`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
+   (`intakeMap.ts:540-563`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
    intakeMap would be the exact lying-mirror `oracleToken.ts:114-122` warns about. The honest fix moves the
-   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:3420`).
+   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:3527`).
    ⚑ **Re-tag: BLOCKED ON RESEARCH.** No sourced ACA cost-trend primary exists in the repo, so a solver
    block would hold for months over the whole pre-65 population.
    ⚑ **2026-08-03 double-blind — the pricing defect is REAL and confirmed; the near-term copy move as filed
    was WRONG THREE WAYS.** (a) *"stop claiming the coupling is fully priced"* — **the coupling IS fully
-   priced.** A conversion enters `nonSSordinary` → `acaMagi` (`healthOverlay.ts:126-128`) → `slidingScalePtc`
+   priced.** A conversion enters `nonSSordinary` → `acaMagi` (`healthOverlay.ts:131-133`) → `slidingScalePtc`
    → net premium, in both preview arms. The fault is the **closed "Not counted here:" list** omitting the
    held-price modeling choice, while the sibling health-sheet list ONCE named the benchmark — struck 2026-08-03 as FALSE in
    both lists (`copy.ts:1531-1572`); what is genuinely unmodelled about it is the COST TREND (`copy.ts:1574-1576`). (b) *"priced real-flat"* **understates what IS modelled** — `escalateQuote` climbs with the
@@ -183,11 +183,11 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    **do NOT borrow `verdictResidualTail`'s "held flat in today's dollars"** — verbatim it is a NEW false
    claim on this surface. (c) the editable strings are two of **`copy.ts`'s `rothOmissionsNote*` keys** (find them by key: their line
    numbers rotted twice), and both must move together.
-   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:474`+`:562` give
-   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:986-987` scale **both** streams by
+   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:479`+`:567` give
+   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:990-991` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:758-759` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:310` invites.
-   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:568-574`, full enrolled premium).
+   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:573-579`, full enrolled premium).
    The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2713-2714`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
@@ -211,8 +211,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      gate; the scoping error was looking inside `projects/the-back-nine/` when the git root is
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1456/960` list *"the benchmark premium itself"*
-     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:987` →
-     `healthOverlay.ts:465-475`) — the same false-negation shape O16 fixed on the Roth strings.
+     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:991` →
+     `healthOverlay.ts:470-480`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
    ⚑ **The open fork is his, and it is not the copy.** The Medicare council's standing law
@@ -221,12 +221,12 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    conversion ranking **with** the new disclosure (what the BLOCKED-ON-RESEARCH tag silently assumes), or
    does the token gain an **ACA pricing-mode clause** that withholds the ranking — as Medicare's did — until
    a sourced trend lands?
-   ⚑ **2026-09-04 anchors + two unfiled facts:** `escalateQuote` is `intakeMap.ts:539-562` (not `:273-293`);
+   ⚑ **2026-09-04 anchors + two unfiled facts:** `escalateQuote` is `intakeMap.ts:540-563` (not `:273-293`);
    the "Not counted here" pair is `copy.ts:1368` / `:1380` (not `:911/:913`) and the surface is SIX strings
    (`copy.ts`'s `rothOmissionsNote*` keys — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1578`, `:1587`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1570-1572`). Unfiled: `shadowRateHeadroom` (`copy.ts:7726`)
+   (gated on `statePriced` alone — `copy.ts:1570-1572`). Unfiled: `shadowRateHeadroom` (`copy.ts:7748`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -240,7 +240,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    used to cite — the NC certification block — **is retired**; (b) the withhold machinery gates `solve()`
    ONLY, so a withhold-only fix still ships a **state-blind headline / fuck-off date**.
    ⚑ **2026-08-03 double-blind — diagnosis CONFIRMED, and the "cheap partial" is not cheap and not sound.**
-   Pricing is membership-keyed at `taxOverlay.ts:2546`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
+   Pricing is membership-keyed at `taxOverlay.ts:2623`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
    flip is pinned live at `optimalityOracle.test.ts:300-311` (NC crowns the 12%-top anchor, the state-absent
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:426-427`) and the whole *held* card
@@ -258,9 +258,9 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    `tsc` until written) · `recommendationView.ts:406-410` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
-   the compile tie.** `_V3FieldsCover` (`model.ts:5750-5756`) covers only `keyof CurrentScenario`;
-   `checkStateTaxVintageV3` (`scenarioCodec.ts:1565-1570`) is hand-written and compels no `needString`. Safe
-   because `scenarioCodec.ts:1818-1819` gates `retirementState` via `needVocab(STATE_ROSTER)`, so no
+   the compile tie.** `_V3FieldsCover` (`model.ts:5774-5780`) covers only `keyof CurrentScenario`;
+   `checkStateTaxVintageV3` (`scenarioCodec.ts:1568-1573`) is hand-written and compels no `needString`. Safe
+   because `scenarioCodec.ts:1821-1822` gates `retirementState` via `needVocab(STATE_ROSTER)`, so no
    pre-widening vault can *be* a household in a newly-priced state. The prescribed remedy — loosening
    `stateTax.ts:429-433` — would **re-open the exact hole that tie was minted to close** (`:424-428`).
    ⚑ **His call, sharpened:** does the refusal reach the **headline + date** (`engineProtocol.ts:535`/`:585`)
@@ -289,7 +289,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 5. **Smaller, each self-contained** *(all four re-anchored by the 2026-08-02 audit)*:
 
    - **Post-65 non-qualified HSA money is silently forfeited.** ✅ The false *"(conservative, disclosed)"*
-     claim at `healthOverlay.ts:1253` is **corrected 2026-08-02** — it now says the direction is safe but
+     claim at `healthOverlay.ts:1258` is **corrected 2026-08-02** — it now says the direction is safe but
      the disclosure does **not** exist, and asks whoever adds it to fix the comment in the same change.
      **The disclosure itself is still OWED** (candidate home: the new "What this leaves out" section below).
    - **Account balances have no magnitude sanity rule** while spend and PIA each got one (real range
@@ -322,12 +322,12 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      and the fit gate's panel arm (`vertical-fit.spec.ts line 2524-2553 at 95c715e19`) asserts only that the dialog box fits
      **and** `scrollHeight > clientHeight` — content growth makes the second assertion *more* true.
      ⚑ **The drafted HSA sentence would have DENIED the very forfeit it discloses — do not ship "stays
-     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:4872-4873` sets
-     `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:3580` `terminalHsaReal = 0` →
+     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:5021-5022` sets
+     `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:3615` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:66` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
-     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1253-1256` (which says
-     fix-or-it-re-rots) **and** `taxOverlay.ts:4847-4849`, which still calls post-65 HSA-as-ordinary-income
+     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1258-1261` (which says
+     fix-or-it-re-rots) **and** `taxOverlay.ts:4996-4998`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
      ⚑ **The genuine ruling here is scope, not wording** (tone is Caddie-chair under the batched-oracle law):
@@ -340,8 +340,8 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1720-1730` (keys `:1732-1979`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
-     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1252-1256` and
-     `src/engine/taxOverlay.ts:4846-4849` (there is no `overlays/` dir). NIIT's two homes confirmed
+     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1257-1261` and
+     `src/engine/taxOverlay.ts:4995-4998` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1577-1578`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-63`): a leaves-out row is a hand-rolled
@@ -349,7 +349,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
      the constants falsify (`health.ts:77/:112/:120/:135/:337` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
-     branches (`taxOverlay.ts:4860-4879`, `:4919-4927`, `:5103-5133`): on each, EVERY bucket is zeroed
+     branches (`taxOverlay.ts:5009-5028`, `:5068-5076`, `:5252-5282`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")
      names a state the engine cannot reach; the honest harm is that the plan is COUNTED AS HAVING RUN OUT
      while HSA dollars remain unspent (understated survival), because HSA outflow is qualified-medical-only
@@ -357,7 +357,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
      `copyGuard.ts:256`; `FALSE_CERTAINTY_INTERNAL` (`copyGuard.ts:146-158`) is universal and
      non-suppressible — "can't run out while the HSA lasts" reds. TRAP 4 — `verify:doc-stats` reds on ANY
      added test until README `:82` + roadmap `:165` move in the same commit. Sweep THREE comment spans (the
-     `healthOverlay.ts:1253-1255` "a sweep found NO user-facing disclosure" clause becomes false the moment the
+     `healthOverlay.ts:1258-1260` "a sweep found NO user-facing disclosure" clause becomes false the moment the
      section ships — rewrite the whole `:900-909`). Caddie walk before "shipped".
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11
@@ -404,7 +404,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
    "~89px headroom" — that is the SPINE idle frame's figure; the date arms of `verify:fit` assert ORDER + REACHABILITY only — never fit
    (spec header `vertical-fit.spec.ts line 53-54 at 1c08f2288`). `Result.tsx line 270-272 at 95c715e19`'s "covers the date route honestly" comment was FALSE (never
    minted there; a route-flip render is dropped) — swept 2026-09-04. A crowned-offset params builder ALREADY
-   exists (`buildControlPreviewParams`, `intakeMap.ts:1615-1624`), so parity's base shape is not from zero.
+   exists (`buildControlPreviewParams`, `intakeMap.ts:1620-1629`), so parity's base shape is not from zero.
    Build shape: the ⚑ Folded 2026-09-06 block directly below.
    ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 6, the date-route one-liner) — its 2026-09-04 re-verify clause, still live:** Date-route one-liner (S) via a Caddie card — words must be true on all FOUR date-hero framings
    (anchor on WORK STATUS, never "a date ahead of you"); the one token yours: does it promise parity.
@@ -423,7 +423,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 
 9. **A modest-pre-tax household is refused a withdrawal-order answer the engine could compute.**
     `solveDispatch.ts:150` returns `'no-pretax'` when no *conversion* candidate survives — but a
-    conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:778-783`),
+    conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:784-789`),
     and `solve.ts:651-656` already implements that exact partition for the trend-blocked case.
     ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:189-196` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
@@ -482,13 +482,13 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:7637-7639` under the NUMBER AGREEMENT post-mortem at `copy.ts:7623`, covered by `copyGuard.test.ts:1222`):
+    `copy.ts:7659-7661` under the NUMBER AGREEMENT post-mortem at `copy.ts:7645`, covered by `copyGuard.test.ts:1222`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
-    live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:316-317`) — and no test
+    live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:320-321`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
-    PRESCRIBED: `model.ts:3832-3834` mints synthetic entered accounts from the old aggregates "so the ladder
+    PRESCRIBED: `model.ts:3842-3844` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:329 rewriteModel`, pinned `db.test.ts:213`); today's
-    ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:3127-3134`, the v1/v2 arms), and a v1 vault survives
+    ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:3152-3159`, the v1/v2 arms), and a v1 vault survives
     every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:877`.
     Two new defects ride with it: `session.ts:736-744` claims the writer and UNLOCKS before the version is
     judged (the recovery path claims unconditionally, `:539`), and `backup.ts:280-294` LANDS a legacy backup
@@ -510,7 +510,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     · **no document a friend reads** — the in-app honest-limits total is two sentences, and the app tells
     them to "validate with a professional" while handing that professional nothing readable · ✅ the solve
     lane's EDIT-TIME cancel shipped 2026-09-03 (`engineClient.ts:280 createResettableEngine` +
-    `memoryModel.ts:1019-1022`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
+    `memoryModel.ts:1022-1025`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
     freezes the tab for the whole solve and says nothing — its `reset` is a documented no-op
     (`engineClient.ts:51-63`; the old `:55` anchor named nothing about freezing).
     ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 8 — icons · WebKit arm · enlarged-text arm) — its 2026-09-04 re-verify clause, still live:** ✅ PWA icons DONE 2026-09-08 (his eye audits the silhouette sheet — path in the register's device entry) · ✅ WebKit e2e
@@ -565,9 +565,9 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     riders, the open copy obligations, the deferred richer market draw, and the `dateinvert` (c) mint —
     its own session, a size-L parameter hunt.
     ⚑ **2026-09-04:** two bullets were half-dead and are closed — the `partBTrendVintage` "no exposure gate"
-    clause was swept in `staleness.ts:859-862` but still lived verbatim at `model.ts:5680` (swept), and
+    clause was swept in `staleness.ts:859-862` but still lived verbatim at `model.ts:5703` (swept), and
     Plan 4's "the record carries `seedA`/`seedB`" (`plans/4-recommendation.md:283`) had outlived its own
-    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:4949-4971`) has no seed
+    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:4972-4994`) has no seed
     field (struck in the plan). ⚑ (b)'s SOURCE twin outlived that close — `heldOutSeed.ts:13-14` still said
     the U17 record stores the seed — and was swept 2026-09-25 (the register bullet is closed with it).
     ✅ **NC's RETIRED CERTIFICATION CHECKPOINT — SWEPT 2026-08-14.** Six shipped surfaces (not the
@@ -583,7 +583,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:8117` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:8139` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think
@@ -610,7 +610,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
     flag) and BOTH candidate fixes cost something — "mint through `update()`" turns a deferred false-arm
     into an immediate one; an eager mint in `createMemoryModel` breaks the WRITTEN contract #1b (mint at the
     FIRST ENGINE RUN, `plans/2-first-answer.md:57`) with no test that would catch it. His ruling, framed as
-    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:5680` and
+    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:5703` and
     `plans/4-recommendation.md:283`.
 
 ---

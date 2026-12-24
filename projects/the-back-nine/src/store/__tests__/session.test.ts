@@ -202,16 +202,17 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
   describe.each(['unlock', 'recoveryUnlock'] as const)('%s names the one way on from a plan it cannot read', (via) => {
     const open = (session: VaultSession) => session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)
 
-    it('a missing wrap beside a whole model → restore, and never a delete: another key may still open that plan', async () => {
+    it('both wraps missing beside a whole model → restore, and never a delete: a backup’s key may still open that plan', async () => {
       const { db, session } = await vaultedSession()
       await session.lock()
-      await deleteRecord(db, via === 'unlock' ? 'recoveryWrap' : 'passphraseWrap')
+      await deleteRecord(db, 'recoveryWrap')
+      await deleteRecord(db, 'passphraseWrap')
       expect(await open(session)).toEqual({
         ok: false,
         reason: 'data-damaged',
         remedy: 'restore',
         canStartNew: false,
-        detail: 'vault holds 2 of 3 records',
+        detail: 'vault holds 1 of 3 records',
       })
     })
 
@@ -689,6 +690,16 @@ async function restoredElsewhere(db: VaultDb, file: string): Promise<VaultSessio
   return other
 }
 
+/** What `file` and the word bring back on a device that holds nothing. */
+async function planIn(file: string, word = RECOVERY_PASSPHRASE): Promise<AnyScenario | null> {
+  globalThis.indexedDB = new IDBFactory()
+  const db = await openVaultDb()
+  const session = createSession(db)
+  expect(await session.restore(file, word, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+  expect((await session.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+  return session.currentModel()
+}
+
 /** Rot one byte of the stored recovery wrap: still whole in shape, and no word opens it. */
 async function rotRecoveryWrap(db: VaultDb): Promise<void> {
   const loaded = await loadVault(db)
@@ -805,15 +816,6 @@ describe('exportBackup — the file always holds the plan this tab has open', ()
     if (!exported.ok) throw new Error(`exportBackup refused: ${exported.reason}`)
     return exported.file
   }
-  /** What `file` and the recovery word bring back on a device that holds nothing. */
-  async function planIn(file: string): Promise<AnyScenario | null> {
-    globalThis.indexedDB = new IDBFactory()
-    const db = await openVaultDb()
-    const session = createSession(db)
-    expect(await session.restore(file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
-    expect((await session.unlock(NEW_PASSPHRASE)).ok).toBe(true)
-    return session.currentModel()
-  }
 
   it.each(['firstSave', 'unlock', 'recoveryUnlock', 'save'] as const)('a healthy disk after %s: the file is exportVault’s, byte for byte, and nothing is written', async (via) => {
     const { db, session } = await vaultedSession()
@@ -896,13 +898,14 @@ describe('exportBackup — the file always holds the plan this tab has open', ()
     expect(await planIn(file)).toEqual(SAVED)
   })
 
-  it('a view-only tab over a rotted model: a good file, and nothing written', async () => {
+  it('PLANTED-FAIL: a view-only tab over a rotted model: a good file, and nothing written, not even the backup note', async () => {
     const { db } = await openTab()
     const tabB = createSession(db)
     expect(await tabB.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
     await rotModel(db)
     const before = await rawStore(db)
     const file = await fileFrom(tabB, db)
+    await tabB.recordBackupMade()
     expect(await rawStore(db)).toEqual(before)
     expect(await planIn(file)).toEqual(SAVED)
   })
@@ -951,6 +954,252 @@ describe('exportBackup — the file always holds the plan this tab has open', ()
     expect(await exportVault(db)).toEqual({ ok: true, file })
     expect(session.currentModel()).toEqual(later)
     expect(await planIn(file)).toEqual(later)
+  })
+})
+
+describe('a whole plan beside ONE lost wrap opens by the credential that is left', () => {
+  const EDITED = { ...MODEL, annualSpendingReal: 54_000 }
+  const NEW_WORD = 'saffron anvil turret meadow 71 gondola'
+  const NOT_WRITABLE = { ok: false, reason: 'not-writable' } as const
+  const NEEDS_WORD = { ok: true, readOnly: false, needsRecoveryWord: true } as const
+  const HARMS = [
+    { what: 'missing', lose: (db: VaultDb, key: 'passphraseWrap' | 'recoveryWrap') => deleteRecord(db, key) },
+    { what: 'malformed', lose: async (db: VaultDb, key: 'passphraseWrap' | 'recoveryWrap') => void (await db.put(VAULT_STORE_NAME, { salt: new Uint8Array(16) }, key)) },
+  ]
+
+  async function lockedPlan(): Promise<{ db: VaultDb; session: VaultSession }> {
+    const opened = await vaultedSession()
+    await opened.session.lock()
+    return opened
+  }
+  async function records(db: VaultDb) {
+    const loaded = await loadVault(db)
+    if (loaded.kind !== 'vault') throw new Error(`expected vault, got ${loaded.kind}`)
+    return loaded
+  }
+
+  it.each(HARMS)('the passphrase’s record is $what: the recovery word opens the plan, nothing is written before the new passphrase, and then both open it', async ({ lose }) => {
+    const { db, session } = await lockedPlan()
+    await lose(db, 'passphraseWrap')
+    const before = await rawStore(db)
+    expect(await session.recoveryUnlock(RECOVERY_PASSPHRASE)).toEqual({ ok: true })
+    expect(session.status()).toBe('recovery-unlocked')
+    expect(session.currentModel()).toEqual(MODEL)
+    expect(await session.save(EDITED)).toEqual(NOT_WRITABLE)
+    expect(await rawStore(db)).toEqual(before)
+    expect(await session.setNewPassphrase(await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+    expect((await session.save(EDITED)).ok, 'the new passphrase wrap is the one this tab knows').toBe(true)
+    await records(db)
+    await session.lock()
+    expect(await session.unlock(NEW_PASSPHRASE)).toEqual({ ok: true, readOnly: false })
+    expect(session.currentModel()).toEqual(EDITED)
+    await session.lock()
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+  })
+
+  it.each(HARMS)('PLANTED-FAIL: the recovery word’s record is $what: the passphrase opens the plan, every write is refused until a word is set, and then both open it', async ({ lose }) => {
+    const { db, session } = await vaultedSession()
+    await session.recordBackupMade()
+    await session.lock()
+    const old = await records(db)
+    await lose(db, 'recoveryWrap')
+    const before = await rawStore(db)
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    expect(session.currentModel()).toEqual(MODEL)
+    // Exactly this refusal: the gate itself, never the write's own judge.
+    expect(await session.save(EDITED)).toEqual(NOT_WRITABLE)
+    expect(await session.setNewPassphrase(await floorPass(NEW_PASSPHRASE))).toEqual({ ok: false, reason: 'no-session-key' })
+    expect(await session.exportBackup(db), 'there is no word this file could open with').toMatchObject({ ok: false, reason: 'damaged' })
+    expect(await rawStore(db)).toEqual(before)
+
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
+    const now = await records(db)
+    expect(now.model).toEqual(old.model)
+    expect(now.passphraseWrap.salt, 'the passphrase is the same').toEqual(old.passphraseWrap.salt)
+    expect(now.passphraseWrap.iv, 'and its record is a fresh one').not.toEqual(old.passphraseWrap.iv)
+    const fresh = createSession(db)
+    expect(await fresh.hasBackupRecord(), 'no file on record opens with the new word').toBe(false)
+    expect((await session.save(EDITED)).ok, 'this tab knows both records it wrote').toBe(true)
+    const exported = await session.exportBackup(db)
+    if (!exported.ok) throw new Error(exported.reason)
+    await session.lock()
+    expect(await session.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: false })
+    await session.lock()
+    expect((await session.recoveryUnlock(NEW_WORD)).ok).toBe(true)
+    expect(session.currentModel()).toEqual(EDITED)
+    await session.lock()
+    expect(await session.recoveryUnlock(RECOVERY_PASSPHRASE)).toEqual({ ok: false, reason: 'wrong-recovery-passphrase' })
+    expect(await planIn(exported.file, NEW_WORD)).toEqual(EDITED)
+  })
+
+  it('PLANTED-FAIL: the passphrase itself is refused as the recovery word, nothing is written, and a good word then lands', async () => {
+    const { db, session } = await lockedPlan()
+    await deleteRecord(db, 'recoveryWrap')
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    const before = await rawStore(db)
+    expect(await session.setNewRecoveryWord(await floorPass(PASSPHRASE))).toEqual({ ok: false, reason: 'recovery-equals-passphrase' })
+    expect(await rawStore(db)).toEqual(before)
+    expect(session.status()).toBe('unlocked')
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
+  })
+
+  it('the same recovery word may be set again: an older backup file still opens with it', async () => {
+    const { db, session } = await lockedPlan()
+    const older = await exportVault(db)
+    if (!older.ok) throw new Error('export failed')
+    await deleteRecord(db, 'recoveryWrap')
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    expect(await session.setNewRecoveryWord(await floorPass(RECOVERY_PASSPHRASE))).toEqual({ ok: true })
+    expect(await planIn(older.file)).toEqual(MODEL)
+  })
+
+  it('PLANTED-FAIL: a recovery word that works is never replaced: refused on a whole plan, on a locked session and after a recovery unlock', async () => {
+    const { db, session } = await vaultedSession()
+    const REFUSED = { ok: false, reason: 'no-session-key' } as const
+    const before = await rawStore(db)
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual(REFUSED)
+    await session.lock()
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual(REFUSED)
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual(REFUSED)
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  it('a second press while the first works is refused, and a lock cancels the first before anything is written', async () => {
+    const { db, session } = await lockedPlan()
+    await deleteRecord(db, 'recoveryWrap')
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    const before = await rawStore(db)
+    const word = await floorPass(NEW_WORD)
+    const first = session.setNewRecoveryWord(word)
+    expect(session.status()).toBe('securing')
+    expect(await session.setNewRecoveryWord(word)).toEqual({ ok: false, reason: 'op-in-flight' })
+    await session.lock()
+    expect(await first).toEqual({ ok: false, reason: 'cancelled' })
+    expect(session.status()).toBe('locked')
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  it('PLANTED-FAIL: beside a tab that has the plan open it opens view-only and asks for no word, and that tab’s Save puts the old one back', async () => {
+    const { db, session: tabA } = await vaultedSession()
+    await deleteRecord(db, 'recoveryWrap')
+    const before = await rawStore(db)
+    const tabB = createSession(db)
+    expect(await tabB.unlock(PASSPHRASE)).toEqual({ ok: true, readOnly: true })
+    expect(await tabB.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: false, reason: 'open-in-another-tab' })
+    expect(await tabB.exportBackup(db)).toMatchObject({ ok: false, reason: 'damaged' })
+    expect(await rawStore(db)).toEqual(before)
+    expect((await tabA.save(EDITED)).ok).toBe(true)
+    await tabA.lock()
+    await tabB.lock()
+    expect((await tabB.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+  })
+
+  it('PLANTED-FAIL: a tab that never answered still holds the old recovery wrap: its Save is refused, and the new word lives', async () => {
+    // Tab A is deaf and dumb on the channel, as a frozen tab is, so tab B hears no writer.
+    class Mute {
+      postMessage(): void {}
+      addEventListener(): void {}
+      removeEventListener(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal('BroadcastChannel', Mute)
+    let opened: Awaited<ReturnType<typeof vaultedSession>>
+    try {
+      opened = await vaultedSession()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const { db, session: tabA } = opened
+    await deleteRecord(db, 'recoveryWrap')
+    const tabB = createSession(db)
+    expect(await tabB.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    expect(await tabB.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
+    const before = await rawStore(db)
+    expect(await tabA.save(EDITED)).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await rawStore(db)).toEqual(before)
+    await tabB.lock()
+    expect((await tabB.recoveryUnlock(NEW_WORD)).ok).toBe(true)
+    expect(tabB.currentModel()).toEqual(MODEL)
+  })
+
+  it('PLANTED-FAIL: another tab put the recovery wrap back while the word was typed: refused, and the old word lives', async () => {
+    const { db, session } = await lockedPlan()
+    const { recoveryWrap } = await records(db)
+    await deleteRecord(db, 'recoveryWrap')
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    await db.put(VAULT_STORE_NAME, recoveryWrap, 'recoveryWrap')
+    const before = await rawStore(db)
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await rawStore(db)).toEqual(before)
+    expect(session.status()).toBe('unlocked')
+  })
+
+  it.each([
+    { via: 'unlock', key: 'passphraseWrap', typed: PASSPHRASE },
+    { via: 'recoveryUnlock', key: 'recoveryWrap', typed: RECOVERY_PASSPHRASE },
+  ] as const)('$via over a plan whose $key is lost names the other credential, never damage', async ({ via, key, typed }) => {
+    const { db, session } = await lockedPlan()
+    await deleteRecord(db, key)
+    expect(await session[via](typed)).toEqual({ ok: false, reason: 'other-credential' })
+    expect(session.status()).toBe('locked')
+  })
+
+  it.each([
+    { via: 'unlock', key: 'recoveryWrap', typed: PASSPHRASE, wrong: 'wrong-passphrase' },
+    { via: 'recoveryUnlock', key: 'passphraseWrap', typed: RECOVERY_PASSPHRASE, wrong: 'wrong-recovery-passphrase' },
+  ] as const)('$via with the $key lost still refuses a wrong credential, and a plan this build cannot decode, with nothing written', async ({ via, key, typed, wrong }) => {
+    const { db, session } = await lockedPlan()
+    await deleteRecord(db, key)
+    const before = await rawStore(db)
+    expect(await session[via]('not the credential at all')).toEqual({ ok: false, reason: wrong })
+    expect(await rawStore(db)).toEqual(before)
+
+    globalThis.indexedDB = new IDBFactory()
+    const newer = await undecodableVault()
+    await deleteRecord(newer, key)
+    const stored = await rawStore(newer)
+    expect(await createSession(newer)[via](typed)).toMatchObject({ reason: 'data-damaged', remedy: 'newer-version', canStartNew: false })
+    expect(await rawStore(newer)).toEqual(stored)
+  })
+
+  it.each([
+    { via: 'unlock', key: 'recoveryWrap', typed: PASSPHRASE },
+    { via: 'recoveryUnlock', key: 'passphraseWrap', typed: RECOVERY_PASSPHRASE },
+  ] as const)('PLANTED-FAIL: the model is rotted too ($via): no proof is set, so the restore asks no other tab, and the delete refuses', async ({ via, key, typed }) => {
+    const { db } = await vaultedSession() // left OPEN: a restore that had a proof would refuse beside it
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    await rotModel(db)
+    await deleteRecord(db, key)
+    const session = createSession(db)
+    expect(await session[via](typed)).toEqual({
+      ok: false,
+      reason: 'data-damaged',
+      remedy: 'restore',
+      canStartNew: false,
+      detail: 'model ciphertext failed authentication',
+    })
+    const before = await rawStore(db)
+    expect(await session.deleteUnreadablePlan()).toEqual({ ok: false, reason: 'vault-exists' })
+    expect(await rawStore(db)).toEqual(before)
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+  })
+
+  it('a kept restore from an OLDER file puts the older word back: that word opens the plan, and the newer one is refused', async () => {
+    const { db, session } = await lockedPlan()
+    const older = await exportVault(db)
+    if (!older.ok) throw new Error('export failed')
+    await deleteRecord(db, 'recoveryWrap')
+    expect(await session.unlock(PASSPHRASE)).toEqual(NEEDS_WORD)
+    expect(await session.setNewRecoveryWord(await floorPass(NEW_WORD))).toEqual({ ok: true })
+    expect((await session.save(EDITED)).ok).toBe(true)
+    await session.lock()
+    await deleteRecord(db, 'passphraseWrap')
+    expect(await session.restore(older.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true, kept: 'stored' })
+    expect(await session.recoveryUnlock(NEW_WORD)).toEqual({ ok: false, reason: 'wrong-recovery-passphrase' })
+    expect((await session.recoveryUnlock(RECOVERY_PASSPHRASE)).ok).toBe(true)
+    expect(session.currentModel()).toEqual(EDITED)
   })
 })
 

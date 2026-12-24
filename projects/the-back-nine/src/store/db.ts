@@ -259,8 +259,12 @@ export async function writeVault(db: VaultDb, records: VaultRecords): Promise<Va
   })
 }
 
-/** The two wraps as the caller's session last read or wrote them: its proof that the plan stored now is still its own. */
-export type KnownWraps = Pick<VaultRecords, 'passphraseWrap' | 'recoveryWrap'>
+/** The two wraps as the caller's session last read or wrote them: its proof that the plan stored now is still its own.
+ *  Null for one that was missing or malformed when the session opened the plan by the other credential. */
+export interface KnownWraps {
+  readonly passphraseWrap: WrapRecord | null
+  readonly recoveryWrap: WrapRecord | null
+}
 
 /** The stored wraps are not the caller's: a restore put a plan from another first Save here, another tab deleted the
  *  plan, or both wraps went bad at once. The caller's data key cannot be the one they open, so its write would leave a
@@ -271,19 +275,25 @@ export type PlanChangedRefusal = { readonly ok: false; readonly reason: 'plan-ch
  * Whether a write under the caller's data key belongs beside the stored wraps. Judged INSIDE the write's own
  * transaction, so a tab that was frozen or never answered a probe is caught too.
  *
- * The recovery wrap names the data key: only `writeVault` writes it, and it never changes for the life of a key. A stored
- * one that differs has two causes, and the PASSPHRASE wrap tells them apart. Every restore mints a new passphrase wrap,
- * so beside the caller's own passphrase wrap it is rot, never a restore: `heal` puts the good copy back in the same
- * transaction (refused, he would reload and take the rotted one as his own). Anything else is another plan, or none at
- * all: a tab that slept through the delete of an unreadable plan is told the plan changed, and offered its backup.
+ * The recovery wrap names the data key: `writeVault` writes it, and `setRecoveryWrap` where it was lost. A stored one that
+ * differs from the caller's has three causes, and the PASSPHRASE wrap tells them apart. Every restore and every new
+ * recovery word mints a new passphrase wrap, so beside the caller's own passphrase wrap it is rot, never either of those:
+ * `heal` puts the good copy back in the same transaction (refused, he would reload and take the rotted one as his own).
+ * Anything else is another plan, a new recovery word, or no plan at all: a tab that slept through the delete of an
+ * unreadable plan is told the plan changed, and offered its backup.
  * The caller's own copy is trusted as read: a tab that opened by passphrase AFTER the rot holds the rotted wrap, and
  * nothing can see that without the recovery word.
+ *
+ * A NULL known wrap proves nothing, and it must never reach the store: `put` takes `unknown`, so no type stops one. With no
+ * recovery wrap of its own the caller has nothing to write beside; with no passphrase wrap it can match, never heal.
  */
 function judgeWraps(
   stored: { readonly passphraseWrap: unknown; readonly recoveryWrap: unknown },
   known: KnownWraps,
 ): 'same' | 'heal' | 'plan-changed' {
+  if (known.recoveryWrap === null) return 'plan-changed'
   if (isWrapRecord(stored.recoveryWrap) && sameWrap(stored.recoveryWrap, known.recoveryWrap)) return 'same'
+  if (known.passphraseWrap === null) return 'plan-changed'
   if (isWrapRecord(stored.passphraseWrap) && sameWrap(stored.passphraseWrap, known.passphraseWrap)) return 'heal'
   return 'plan-changed'
 }
@@ -332,6 +342,41 @@ export function replacePassphraseWrap(
   known: KnownWraps,
 ): Promise<VaultWrite | PlanChangedRefusal> {
   return rewriteBeside(db, 'passphraseWrap', wrap, 'model', known)
+}
+
+/**
+ * Put a NEW recovery wrap where the stored one was lost: the only writer of one beside `writeVault`, for a session that
+ * opened the plan by its passphrase. Judged inside its one transaction, and refused `plan-changed` with nothing written
+ * unless all three hold:
+ * - the stored model is the very record the caller's key opened, which proves that key is this plan's;
+ * - the stored passphrase wrap is the caller's own, or is missing or malformed too. A whole one that differs is a restore
+ *   or a new passphrase;
+ * - the stored recovery wrap is missing or malformed. A whole one means another tab put the good one back, or a restore
+ *   landed: a recovery word that still opens the plan is never written over.
+ *
+ * `next.passphraseWrap` must be a FRESH record (the same passphrase, a new iv). An open tab that still holds the old
+ * recovery wrap then matches neither stored wrap and is refused; beside its own passphrase wrap it would heal the old
+ * word back over the new one. The backup note goes too: no file on record opens with the new word.
+ */
+export function setRecoveryWrap(
+  db: VaultDb,
+  next: Pick<VaultRecords, 'recoveryWrap' | 'passphraseWrap'>,
+  expect: Pick<VaultRecords, 'model' | 'passphraseWrap'>,
+): Promise<VaultWrite | PlanChangedRefusal> {
+  return inWriteTransaction<PlanChangedRefusal>(db, async (store) => {
+    const [model, passphraseWrap, recoveryWrap] = await Promise.all([
+      store.get('model'),
+      store.get('passphraseWrap'),
+      store.get('recoveryWrap'),
+    ])
+    const ownModel = isModelRecord(model) && sameModel(model, expect.model)
+    const ownPassphrase = !isWrapRecord(passphraseWrap) || sameWrap(passphraseWrap, expect.passphraseWrap)
+    if (!ownModel || !ownPassphrase || isWrapRecord(recoveryWrap)) return { ok: false, reason: 'plan-changed' }
+    void store.put(next.recoveryWrap, 'recoveryWrap').catch(() => undefined)
+    void store.put(next.passphraseWrap, 'passphraseWrap').catch(() => undefined)
+    void store.delete(BACKUP_NOTE_KEY).catch(() => undefined)
+    return null
+  })
 }
 
 /** Read the sibling backup-note's export count. Returns 0 for ABSENT or MALFORMED — the safe

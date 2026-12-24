@@ -84,6 +84,16 @@ export const entryCopy = {
   // The honesty-critical error copy (keys match unlockCopy.ts UnlockCopyKey).
   unlockWrongCredential:
     'That didn’t open it. Check for typos and look-alikes: a one and an l, a zero and an O. If your passphrase and your recovery word both fail here, the saved plan may be damaged. Then use your backup file in another browser.',
+  // One credential is all this browser has left (2026-12-23): the stored record the other one opened was lost. The two faces
+  // that say so (`UnlockScreen` and `RecoveryFlow` with `lost`) draw this one in place of `unlockWrongCredential`, whose
+  // "both fail here" cannot happen there, and a quiet lead-in to `coldStartRestoreAction`.
+  unlockLostRecoveryIntro:
+    'Your plan is saved in this browser, encrypted. B9 can’t use your recovery word in this browser any more. Enter your passphrase to open your plan. B9 may then ask you to set a recovery word again.',
+  unlockWrongOnlyCredential:
+    'That didn’t open it. Check for typos and look-alikes: a one and an l, a zero and an O. If you’re sure you typed it right, the saved plan may be damaged. Then restore from your backup.',
+  lostRestorePrompt: 'Have a backup file and the recovery word that opens it?',
+  // The record this card's credential opens was lost while the card stood. A reload brings the card that can open the plan.
+  unlockStoreChanged: 'The saved plan has changed. Reload the page to open it.',
   unlockDataDamaged:
     'B9 can’t read the plan saved in this browser. It looks damaged. Your backup file and your recovery word can bring back the plan in your backup.',
   // The plan decrypted whole and this build could not decode it (2026-12-23): not damage, so it never says so, and its
@@ -94,7 +104,7 @@ export const entryCopy = {
   startNewPrompt: 'Can’t use a backup file?',
   startNewAsk: 'Delete the saved plan and start a new one?',
   startNewWarn:
-    'B9 can’t read the plan saved in this browser. If another tab still shows your plan, go to that tab first. If it says “View only”, write down your figures. If not, save a backup file there. You can’t undo the delete. If you find a backup file later, restore it before you save a new plan here.',
+    'B9 can’t read the plan saved in this browser. If another tab still shows your plan, go to that tab first and save a backup file there. You can’t undo the delete. If you find a backup file later, restore it before you save a new plan here.',
   startNewNo: 'Keep the saved plan',
   startNewYes: 'Delete the saved plan',
   startNewOpenElsewhere:

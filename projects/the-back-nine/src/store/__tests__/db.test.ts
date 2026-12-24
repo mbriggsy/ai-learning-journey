@@ -34,7 +34,9 @@ import {
   readStoredModel,
   replacePassphraseWrap,
   rewriteModel,
+  setRecoveryWrap,
   writeVault,
+  type KnownWraps,
   type VaultDb,
 } from '../db'
 
@@ -260,8 +262,8 @@ describe('both in-place writers judge the stored wraps inside their own transact
   const NEW_MODEL: ModelRecord = { iv: bytes(40), ciphertext: bytes(41, 42) }
   const NEW_WRAP: WrapRecord = { salt: bytes(61), iv: bytes(62), wrappedDataKey: bytes(63, 64) }
   const WRITERS = [
-    { writer: 'rewriteModel', write: (db: VaultDb) => rewriteModel(db, NEW_MODEL, fixtureVault()), landed: { model: NEW_MODEL }, beside: 'passphraseWrap' },
-    { writer: 'replacePassphraseWrap', write: (db: VaultDb) => replacePassphraseWrap(db, NEW_WRAP, fixtureVault()), landed: { passphraseWrap: NEW_WRAP }, beside: 'model' },
+    { writer: 'rewriteModel', write: (db: VaultDb, known: KnownWraps = fixtureVault()) => rewriteModel(db, NEW_MODEL, known), landed: { model: NEW_MODEL }, beside: 'passphraseWrap' },
+    { writer: 'replacePassphraseWrap', write: (db: VaultDb, known: KnownWraps = fixtureVault()) => replacePassphraseWrap(db, NEW_WRAP, known), landed: { passphraseWrap: NEW_WRAP }, beside: 'model' },
   ] as const
 
   /** The fixture vault with the given records put over it (`undefined` deletes one). */
@@ -314,6 +316,67 @@ describe('both in-place writers judge the stored wraps inside their own transact
       const db = await stored({ [beside]: undefined })
       const before = await rawStore(db)
       expect(await write(db)).toEqual({ ok: false, reason: 'no-vault' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+
+    // `put` takes `unknown`, so only the judge stands between a null and the store. Exactly `plan-changed`: a
+    // `write-failed` here would be a throw on the null.
+    it.each([
+      { what: 'whole', over: {} },
+      { what: 'missing', over: { recoveryWrap: undefined } },
+      { what: 'malformed', over: { recoveryWrap: { salt: bytes(1) } } },
+    ])('PLANTED-FAIL: a caller with no recovery wrap of its own is refused, the stored one $what: a null is never written', async ({ over }) => {
+      const db = await stored(over)
+      const before = await rawStore(db)
+      expect(await write(db, { ...fixtureVault(), recoveryWrap: null })).toEqual({ ok: false, reason: 'plan-changed' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+
+    it.each(RECOVERY_WRAPS)('PLANTED-FAIL: a caller with no passphrase wrap of its own never heals a recovery wrap with $what', async ({ recoveryWrap }) => {
+      const db = await stored({ recoveryWrap })
+      const before = await rawStore(db)
+      expect(await write(db, { ...fixtureVault(), passphraseWrap: null })).toEqual({ ok: false, reason: 'plan-changed' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+  })
+
+  it.each([
+    { what: 'missing', passphraseWrap: undefined },
+    { what: 'malformed', passphraseWrap: { salt: bytes(1) } },
+  ])('a new passphrase wrap lands where the stored one is $what, for a caller that never had it', async ({ passphraseWrap }) => {
+    const db = await stored({ passphraseWrap })
+    expect(await replacePassphraseWrap(db, NEW_WRAP, { ...fixtureVault(), passphraseWrap: null })).toMatchObject({ ok: true })
+    expect(await rawStore(db)).toEqual({ ...fixtureVault(), passphraseWrap: NEW_WRAP })
+  })
+
+  describe('setRecoveryWrap — a new recovery wrap only where the stored one was lost', () => {
+    const NEXT = { recoveryWrap: OTHER_WRAP, passphraseWrap: NEW_WRAP }
+    const set = (db: VaultDb) => setRecoveryWrap(db, NEXT, fixtureVault())
+
+    it.each([
+      { what: 'the recovery wrap missing', over: { recoveryWrap: undefined } },
+      { what: 'the recovery wrap malformed', over: { recoveryWrap: { salt: bytes(1) } } },
+      { what: 'the passphrase wrap missing too', over: { recoveryWrap: undefined, passphraseWrap: undefined } },
+      { what: 'the passphrase wrap malformed too', over: { recoveryWrap: undefined, passphraseWrap: { salt: bytes(1) } } },
+    ])('$what: both wraps land beside the untouched model, and the backup note goes', async ({ over }) => {
+      const db = await stored({ backupNote: { exportedCount: 2 }, ...over })
+      expect(await readBackupNote(db), '[non-vacuity] a backup was on record').toBe(2)
+      expect(await set(db)).toMatchObject({ ok: true })
+      expect(await rawStore(db)).toEqual({ model: fixtureVault().model, ...NEXT })
+      expect(await readBackupNote(db)).toBe(0)
+    })
+
+    it.each([
+      { what: 'another model', over: { recoveryWrap: undefined, model: NEW_MODEL } },
+      { what: 'a malformed model', over: { recoveryWrap: undefined, model: { iv: bytes(1) } } },
+      { what: 'no model', over: { recoveryWrap: undefined, model: undefined } },
+      { what: 'another WHOLE passphrase wrap', over: { recoveryWrap: undefined, passphraseWrap: OTHER_WRAP } },
+      { what: 'a whole recovery wrap', over: {} },
+      { what: 'nothing at all', over: { recoveryWrap: undefined, passphraseWrap: undefined, model: undefined } },
+    ])('PLANTED-FAIL: $what stored → `plan-changed`, and nothing is written', async ({ over }) => {
+      const db = await stored({ backupNote: { exportedCount: 2 }, ...over })
+      const before = await rawStore(db)
+      expect(await set(db)).toEqual({ ok: false, reason: 'plan-changed' })
       expect(await rawStore(db)).toEqual(before)
     })
   })

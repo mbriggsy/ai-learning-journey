@@ -27,7 +27,7 @@ const keeper = vi.hoisted(() => ({ probe: vi.fn(async (): Promise<unknown> => ({
 vi.mock('../setupKeeper', () => ({ setupKeeper: keeper }))
 // Widened past the default 'vault' so a test can drive the no-vault (ColdStart) and damaged branches. A `damaged` answer
 // carries the whole records, as `loadVault` does: `model` present means the plan may still be read.
-type Probe = { kind: 'vault' | 'damaged' | 'no-vault'; model?: object }
+type Probe = { kind: 'vault' | 'damaged' | 'no-vault'; model?: object; passphraseWrap?: object; recoveryWrap?: object }
 const probeVault = vi.fn(async (): Promise<Probe> => ({ kind: 'vault' }))
 const deleteUnreadablePlan = vi.fn()
 vi.mock('../vaultSession', () => ({
@@ -51,8 +51,8 @@ vi.mock('../IntakeApp', () => ({
 // the wiped-device survivor. A null-stub left it unpinned at every level: flipping it to
 // hydrate:false dropped the survivor into a blank fresh intake and survived the suite.
 vi.mock('../RecoveryFlow', () => ({
-  RecoveryFlow: ({ onRecovered, onRestoreBackup, onStartNew }: { onRecovered: () => void; onRestoreBackup?: (canStartNew: boolean) => void; onStartNew?: () => void }) => (
-    <div data-testid="recovery-flow">
+  RecoveryFlow: ({ onRecovered, onRestoreBackup, onStartNew, lost }: { onRecovered: () => void; onRestoreBackup?: (canStartNew: boolean) => void; onStartNew?: () => void; lost?: string }) => (
+    <div data-testid="recovery-flow" data-lost={lost ?? 'none'}>
       <button type="button" onClick={onRecovered}>
         recovery-recovered
       </button>
@@ -68,14 +68,27 @@ vi.mock('../RecoveryFlow', () => ({
     </div>
   ),
 }))
+// Echoes its two ways out: `onDone` (the word is set and the backup is saved) and `onExit` (back to the unlock card).
+vi.mock('../SetRecoveryWord', () => ({
+  SetRecoveryWord: ({ onDone, onExit }: { onDone: () => void; onExit: () => void }) => (
+    <div data-testid="set-recovery">
+      <button type="button" onClick={onDone}>
+        set-recovery-done
+      </button>
+      <button type="button" onClick={onExit}>
+        set-recovery-exit
+      </button>
+    </div>
+  ),
+}))
 // A PROPS-ECHO stub (insight 066), not a swallowing null: it echoes whether App wired an `onBack`
 // (the cold-vs-damaged signal) into a data-attribute, and renders a Back button ONLY when onBack was
 // passed — so a test can drive the real App round trip (restore-cold → Back → cold) through it. The
 // same for `replaces` and `onCancel` (the mount over a plan proven damaged), for `onStartNew` (over a plan nothing can
 // read), and its `onRestored`.
 vi.mock('../RestoreFlow', () => ({
-  RestoreFlow: ({ onBack, replaces = false, onCancel, onStartNew, onRestored }: { onBack?: () => void; replaces?: boolean; onCancel?: () => void; onStartNew?: () => void; onRestored: (notice: null) => void }) => (
-    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)} data-replaces={String(replaces)} data-has-onstartnew={String(onStartNew !== undefined)}>
+  RestoreFlow: ({ onBack, replaces = false, lost = false, onCancel, onStartNew, onRestored, onExitToUnlock }: { onBack?: () => void; replaces?: boolean; lost?: boolean; onExitToUnlock: () => void; onCancel?: () => void; onStartNew?: () => void; onRestored: (notice: null) => void }) => (
+    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)} data-replaces={String(replaces)} data-lost={String(lost)} data-has-onstartnew={String(onStartNew !== undefined)}>
       {onStartNew && (
         <button type="button" onClick={onStartNew}>
           restore-start-new
@@ -93,6 +106,9 @@ vi.mock('../RestoreFlow', () => ({
       )}
       <button type="button" onClick={() => onRestored(null)}>
         restore-restored
+      </button>
+      <button type="button" onClick={onExitToUnlock}>
+        restore-exit-to-unlock
       </button>
     </div>
   ),
@@ -309,6 +325,7 @@ describe('App — a plan proven damaged at the unlock opens the restore that may
   it('from the unlock face: the mount asks (`replaces`), passes no onBack, and its cancel returns to the unlock', async () => {
     const flow = await failThenRestore()
     expect(flow).toHaveAttribute('data-replaces', 'true')
+    expect(flow).toHaveAttribute('data-lost', 'false') // the plan was proven damaged, so the intro says so
     expect(flow).toHaveAttribute('data-has-onstartnew', 'false') // the store never said the plan may be deleted
     expect(flow).toHaveAttribute('data-has-onback', 'false') // onBack would swap in the cold start's words
     expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
@@ -383,7 +400,7 @@ describe('App — a plan proven damaged at the unlock opens the restore that may
     })
 
     it('PLANTED-FAIL: the startup mount offers it only where no whole model is stored; keeping the plan returns there, offer and all', async () => {
-      probeVault.mockResolvedValue({ kind: 'damaged', model: {} }) // a wrap is gone, and the plan may still be read
+      probeVault.mockResolvedValue({ kind: 'damaged', model: {} }) // both wraps are gone, and a backup’s key may still open the plan
       render(<App />)
       expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-has-onstartnew', 'false')
       cleanup()
@@ -427,6 +444,98 @@ describe('App — a plan proven damaged at the unlock opens the restore that may
       expect(await screen.findByText(says)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
     })
+  })
+})
+
+describe('App — a whole plan beside one lost wrap: the card of the credential that is left', () => {
+  const PASSPHRASE_LOST: Probe = { kind: 'damaged', model: {}, recoveryWrap: {} }
+  const WORD_LOST: Probe = { kind: 'damaged', model: {}, passphraseWrap: {} }
+  const lostIntro = () => screen.findByText(copy.unlockLostRecoveryIntro)
+  async function openThePlan() {
+    fireEvent.change(await screen.findByLabelText(copy.unlockLabel), { target: { value: 'plinth otter vivid casket 92' } })
+    fireEvent.click(screen.getByRole('button', { name: copy.unlockButton }))
+  }
+
+  it('the passphrase’s record is lost: the recovery flow, told so, under the app’s h1', async () => {
+    probeVault.mockResolvedValue(PASSPHRASE_LOST)
+    render(<App />)
+    expect(await screen.findByTestId('recovery-flow')).toHaveAttribute('data-lost', 'passphrase')
+    expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'recovery-recovered' }))
+    expect(await screen.findByText('intake stub')).toHaveAttribute('data-hydrate', 'true')
+  })
+
+  it('the recovery word’s record is lost: the unlock card, told so, with no link to the recovery word', async () => {
+    probeVault.mockResolvedValue(WORD_LOST)
+    render(<App />)
+    expect(await lostIntro()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.unlockForgot })).toBeNull()
+  })
+
+  it('PLANTED-FAIL: no whole model, whatever wraps are left: the restore as ever, and the delete', async () => {
+    probeVault.mockResolvedValue({ kind: 'damaged', passphraseWrap: {}, recoveryWrap: {} })
+    render(<App />)
+    expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-has-onstartnew', 'true')
+  })
+
+  it.each([
+    { what: 'the startup check already knew', probe: WORD_LOST },
+    { what: 'PLANTED-FAIL: the record was lost after a healthy startup check', probe: { kind: 'vault' } as Probe },
+  ])('the unlock says a recovery word is needed ($what): it is set before the plan opens', async ({ probe }) => {
+    probeVault.mockResolvedValue(probe)
+    unlock.mockResolvedValue({ ok: true, readOnly: false, needsRecoveryWord: true })
+    render(<App />)
+    await openThePlan()
+    expect(await screen.findByTestId('set-recovery')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
+    expect(screen.queryByText('intake stub')).toBeNull()
+    // Its Back: the card of the passphrase, which is still the only way in.
+    fireEvent.click(screen.getByRole('button', { name: 'set-recovery-exit' }))
+    expect(await lostIntro()).toBeInTheDocument()
+    await openThePlan()
+    fireEvent.click(await screen.findByRole('button', { name: 'set-recovery-done' }))
+    const stub = await screen.findByText('intake stub')
+    expect(stub).toHaveAttribute('data-hydrate', 'true')
+    expect(stub).toHaveAttribute('data-read-only', 'false')
+  })
+
+  it('beside a tab that has the plan open it opens view-only, and no word is asked for', async () => {
+    probeVault.mockResolvedValue(WORD_LOST)
+    unlock.mockResolvedValue({ ok: true, readOnly: true })
+    render(<App />)
+    await openThePlan()
+    expect(await screen.findByText('intake stub')).toHaveAttribute('data-read-only', 'true')
+    expect(screen.queryByTestId('set-recovery')).toBeNull()
+  })
+
+  it('the quiet restore link: the mount with the ask and its own intro, no delete, and its cancel returns to the SAME card', async () => {
+    probeVault.mockResolvedValue(WORD_LOST)
+    render(<App />)
+    await lostIntro()
+    fireEvent.click(screen.getByRole('button', { name: copy.coldStartRestoreAction }))
+    const flow = await screen.findByTestId('restore-flow')
+    expect(flow).toHaveAttribute('data-replaces', 'true')
+    expect(flow).toHaveAttribute('data-lost', 'true')
+    expect(flow).toHaveAttribute('data-has-onback', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'restore-cancel' }))
+    expect(await lostIntro()).toBeInTheDocument()
+
+    // A committed restore leaves the store whole, so its fallback is the PLAIN unlock card.
+    fireEvent.click(screen.getByRole('button', { name: copy.coldStartRestoreAction }))
+    fireEvent.click(await screen.findByRole('button', { name: 'restore-exit-to-unlock' }))
+    expect(await screen.findByText(copy.unlockIntro)).toBeInTheDocument()
+  })
+
+  it('the same from the recovery flow; a `lost` card never carries the delete on, whatever it is told', async () => {
+    probeVault.mockResolvedValue(PASSPHRASE_LOST)
+    render(<App />)
+    await screen.findByTestId('recovery-flow')
+    fireEvent.click(screen.getByRole('button', { name: 'recovery-restore-unreadable' }))
+    const flow = await screen.findByTestId('restore-flow')
+    expect(flow).toHaveAttribute('data-lost', 'true')
+    expect(flow).toHaveAttribute('data-has-onstartnew', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'restore-cancel' }))
+    expect(await screen.findByTestId('recovery-flow')).toHaveAttribute('data-lost', 'passphrase')
   })
 })
 

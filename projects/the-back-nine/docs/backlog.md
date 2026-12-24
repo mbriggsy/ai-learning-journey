@@ -7383,19 +7383,31 @@ re-clear it from this list.
   `src/store/session.ts`): the stored model record is missing or malformed, or the three stored records are byte for byte the three
   this session proved unreadable (a credential opened its wrap, and the model then failed to decrypt twice). It is judged again in the
   same serialized step as the clear, and another tab with the plan open refuses it. **Still dead ends:**
-  - A whole model beside a bad wrap. The other credential is never tried, so the link never shows there: (f) below.
+  - A whole model beside a bad wrap. The link never shows there: the credential that is left opens that plan, (f) below.
   - Both words refused, and no backup. That looks the same as a typo, so the link never shows; the way on is another browser.
   - A frozen tab is not heard before the delete. The ask tells him to look there first, and when it wakes it can still save a
     backup file of its plan (`saveErrorPlanChanged`).
-  - A view-only tab is not heard either, and it offers no backup: he can only read the plan there, and a reload loses it. The way
-    on is small: `session.exportBackup` already makes the file from memory in such a tab, and only the lock menu withholds it
-    (`composeLockMenu`'s `readOnly` arm; `IntakeApp` passes no `onBackup`).
+  - A view-only tab is not heard either. ✅ **Its backup is BUILT 2026-12-23 (b9-168):** its lock menu offers "Save a backup file",
+    made from the plan the tab holds, and the tab still writes nothing to the disk, not even the backup note
+    (`recordBackupMade`). The ask (`startNewWarn`) sends him there first.
   - A tab standing at the recovery card's new-passphrase step answers the probe, but has no "Save a backup file" until that step
     is done.
-- **(f) A stored plan that is whole with one bad wrap must open by the surviving credential.** Owner: pilot. Ordered by the tower on
-  2026-12-23, to land before the first real save. Its plan: `plan-f.md`, record folder `b9-167-ship2/`. Today `unlock` and
-  `recoveryUnlock` stop at a `damaged` store before they try the credential (`src/store/session.ts`). `loadVault`'s `damaged` answer
-  already hands over the records that are whole. Until it lands, the delete link never shows for such a plan.
+- ✅ **(f) BUILT 2026-12-23 (b9-168): a stored plan that is whole beside ONE missing or malformed wrap opens by the credential that
+  is left.** Ordered by the tower the same day. Its plan: `plan-f.md`, record folder `b9-167-ship2/`. With the passphrase wrap lost the
+  page opens on the recovery word, and a new passphrase is set before the plan opens. With the recovery wrap lost the passphrase
+  opens the plan, and a recovery word and a new backup file come before it shows (`src/ui/SetRecoveryWord.tsx`,
+  `session.setNewRecoveryWord`, `setRecoveryWrap` in `src/store/db.ts`). A wrap that rotted in its BYTES keeps its shape and is not seen
+  here. **What is left:**
+  - Dead ends still: the passphrase wrap lost and the recovery word forgotten; and either case with the model rotted too and no
+    backup file. Nothing opens those plans, and the delete rightly refuses a whole model record.
+  - A second record that goes bad inside the recovery flow, between the word and the new passphrase, is refused `plan-changed`.
+    The tab holds the plan and offers only Reload.
+  - A full disk keeps a plan whose recovery wrap was lost shut until space is freed: the word can't be written, and the plan never
+    opens without one.
+  - The passphrase wrap lost while another tab has the plan open: the recovery card says to close that tab, and that tab's own Save
+    is refused (`no-vault`), so its unsaved changes go. Its "Save a backup file" holds the plan as last saved.
+  - A whole model beside TWO bad wraps is still replaced from the startup restore with no ask, though an older backup of the same
+    first Save could open it (that restore keeps the stored plan; a file from another first Save replaces it).
 
 ### The solve lane — long runs, the interactive tier, and a silently frozen tab (the edit-time cancel shipped 2026-09-03)
 
@@ -8057,7 +8069,8 @@ re-clear it from this list.
   that replace only; a tab that did not answer, a frozen one included, is stopped later, when its own Save finds another plan's
   wraps stored and is refused inside the write (below). The file and the word are proven first, and the
   damaged plan goes only in the one write that lands the restored one. A refused passphrase or word still gets no door (it
-  cannot tell a typo from damage), and a plan that decrypts whole but will not decode gets the door to a newer version instead
+  cannot tell a typo from damage), except on the two cards where one credential is all that is left ((f), later the same day:
+  the link stands there from the start, and the restore asks first), and a plan that decrypts whole but will not decode gets the door to a newer version instead
   (`unlockDataUnopenable`). **The pre-clear stays killed:** the one production caller of `clearVault` is the delete of a plan nothing
   can read (`session.deleteUnreadablePlan`, later the same day), never a restore. The other findings are untouched.
 - ✅ **BUILT 2026-12-23 (b9-167): the four prescriptions left by that day's review** (`review-damaged.md`, record folder
@@ -8085,8 +8098,8 @@ re-clear it from this list.
     beside the lock menu, which shows the true sentence.
   - A recovery wrap that rotted BEFORE this tab opened the plan by passphrase can't be seen without the recovery word. The
     backup file then carries the rotted wrap, and no word opens it.
-  - A stored plan under ANOTHER first Save, which the typed recovery word could open, is still replaced by a restore. Root:
-    `recoveryUnlock` stops at a `damaged` store before it tries the word (`src/store/session.ts`).
+  - A stored plan under ANOTHER first Save, which the typed recovery word could open, is still replaced by a restore. Since (f) the
+    recovery word opens such a plan where only its passphrase wrap was lost, and that restore asks first.
   - A restore keeps the stored plan even where the file's is newer (a second browser's later work). The file still holds the
     newer one, and the kept step says to use it in another browser.
   - A new passphrase refused because another first Save's plan was stored meanwhile (`recoverPlanChanged`) offers only Reload,

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ColdStart } from '@intake/coldStart'
 import { entryCopy } from './entryCopy'
+import type { VaultRecords } from '@store/db'
 import type { KeptSetup, SetupProbe } from '@store/setupDraft'
 import { UpdateToast } from './UpdateToast'
 import { UnlockScreen } from './UnlockScreen'
@@ -14,8 +15,8 @@ import type { UnlockCopyKey } from './unlockCopy'
  * intake (with the provisional answer strip co-existing above the questions, cross-cutting #6).
  *
  * THE THREE-WAY ENTRY (U8 decrypt-on-return). On mount (when there is no dev `?seed`/`?vault`)
- * `probeVault()` reads IndexedDB: `vault` → the Unlock screen; `damaged` → the restore flow, whose file
- * step says what happened; `no-vault` (fresh or evicted) → ColdStart. A brief neutral hold
+ * `probeVault()` reads IndexedDB: `vault` → the Unlock screen; `damaged` → the card of the one credential
+ * that may still open the plan, or the restore flow, whose file step says what happened (`damagedEntry`); `no-vault` (fresh or evicted) → ColdStart. A brief neutral hold
  * covers the probe so a returning user never flashes "brand new?" and a fresh user never flashes
  * "welcome back". The probe is a DYNAMIC import so `vaultSession`'s crypto/KDF/backup graph stays out
  * of the entry chunk (it warms off the first-paint path here, ready by the time Unlock's submit needs it).
@@ -30,7 +31,7 @@ import type { UnlockCopyKey } from './unlockCopy'
  */
 /**
  * ONE MEMOIZED LOADER PER CHUNK — a CORRECTNESS constraint, not a tidy-up. Do not inline these back
- * into the `lazy()` calls, and do not call `import()` for these three anywhere else.
+ * into the `lazy()` calls, and do not call `import()` for these four anywhere else.
  *
  * Every chunk below is imported from TWO places: the `lazy()` initializer, and the warm effect that
  * fires when its launching surface shows. Those two calls can OVERLAP — and under Vitest an
@@ -79,13 +80,25 @@ const loadRestoreFlow = (): Promise<typeof import('./RestoreFlow')> =>
     throw err
   }))
 
+let setRecoveryWordChunk: Promise<typeof import('./SetRecoveryWord')> | null = null
+const loadSetRecoveryWord = (): Promise<typeof import('./SetRecoveryWord')> =>
+  (setRecoveryWordChunk ??= import('./SetRecoveryWord').catch((err: unknown) => {
+    setRecoveryWordChunk = null
+    throw err
+  }))
+
 const IntakeApp = lazy(loadIntakeApp)
 
-/** Lazy for the ENTRY BUDGET, not rarity: both flows statically pull PassphraseStep → the
+/** Lazy for the ENTRY BUDGET, not rarity: these flows statically pull PassphraseStep → the
  *  zxcvbn floor seam, which must not ride the entry chunk. Each is warmed when its launching
  *  surface shows, so the click into it never visibly waits. */
 const RecoveryFlow = lazy(() => loadRecoveryFlow().then((m) => ({ default: m.RecoveryFlow })))
 const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.RestoreFlow })))
+const SetRecoveryWord = lazy(() => loadSetRecoveryWord().then((m) => ({ default: m.SetRecoveryWord })))
+
+/** The two cards that ask for a credential. `lost` names the OTHER one, whose stored record is missing or malformed beside a
+ *  whole model: this card is then the only way in (2026-12-23). */
+type CredentialCard = { readonly kind: 'unlock'; readonly lost?: 'recovery-word' } | { readonly kind: 'recover'; readonly lost?: 'passphrase' }
 
 /** Where the entry router is. `began` mounts IntakeApp — `hydrate` distinguishes a decrypt-on-return
  *  (read the unlocked vault's model) from a cold/seed start (hydrate from ColdStart or the dev seed);
@@ -96,21 +109,38 @@ const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.Resto
  *  and its whisper routes here to the SAME RestoreFlow the `damaged` branch mounts (backup file +
  *  recovery word → a fresh passphrase → auto-unlock), only with a Back that returns to `cold`.
  *  `restore-damaged` (2026-12-23) is the same flow over a plan the unlock or recovery face found
- *  unreadable: it asks once before it replaces that plan, and its way back is `unlock`.
+ *  unreadable: it asks once before it replaces that plan. The quiet link on a `lost` card opens it too. `back` is the card its
+ *  cancel returns to: `unlock` from the plain cards, and the same `lost` card from one of those.
+ *  `set-recovery` stands between an unlock that found no recovery wrap and the plan (`SetRecoveryWord.tsx`).
  *  `canStartNew` on both damaged mounts is the store's word that no build could ever read the stored plan: only then is the
- *  flow given its link to `start-new`, the ask that deletes that plan. `back` is the face to return to when he keeps it
+ *  flow given its link to `start-new`, the ask that deletes that plan. Its own `back` is the face to return to when he keeps it
  *  (`damaged` only from the startup's own mount). */
 type Entry =
   | { readonly kind: 'probing' }
   | { readonly kind: 'planting' }
   | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' | 'unread' }
   | { readonly kind: 'restore-cold' }
-  | { readonly kind: 'restore-damaged'; readonly canStartNew: boolean }
-  | { readonly kind: 'unlock' }
-  | { readonly kind: 'recover' }
+  | { readonly kind: 'restore-damaged'; readonly canStartNew: boolean; readonly back: CredentialCard }
+  | CredentialCard
+  | { readonly kind: 'set-recovery' }
   | { readonly kind: 'damaged'; readonly canStartNew: boolean }
   | { readonly kind: 'start-new'; readonly back: 'unlock' | 'damaged' }
   | { readonly kind: 'began'; readonly hydrate: boolean; readonly notice: UnlockCopyKey | null; readonly resume?: KeptSetup }
+
+/** The startup's face over a damaged store. No whole model means nothing there holds the plan, so it may be deleted. A whole
+ *  model beside ONE lost wrap goes to the card of the credential that is left. With both lost only a backup may open it. */
+const damagedEntry = (v: Partial<VaultRecords>): Entry => {
+  if (v.model === undefined) return { kind: 'damaged', canStartNew: true }
+  if (v.recoveryWrap !== undefined) return { kind: 'recover', lost: 'passphrase' }
+  if (v.passphraseWrap !== undefined) return { kind: 'unlock', lost: 'recovery-word' }
+  return { kind: 'damaged', canStartNew: false }
+}
+
+/** The restore over the plan stored here, from a card. A `lost` card never carries the delete: its plan may be whole. */
+const restoreFrom = (card: CredentialCard, canStartNew: boolean): Entry =>
+  card.lost === undefined
+    ? { kind: 'restore-damaged', canStartNew, back: { kind: 'unlock' } }
+    : { kind: 'restore-damaged', canStartNew: false, back: card }
 
 /** The cold start, by what the browser holds of an unsaved setup. */
 const coldFor = (probe: SetupProbe): Entry => (probe.kind === 'none' ? { kind: 'cold' } : { kind: 'cold', kept: probe.kind })
@@ -145,10 +175,14 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
   // Warm each flow chunk once its launching surface is up — the forgot link's destination, and the
   // restore surface behind ALL its doors: the damaged branch, ColdStart's quiet restore whisper
   // (warm on `cold` so the wiped user's tap into restore-cold never visibly waits), and the unlock
-  // screen, whose damaged face (and the recovery flow's, reached from it) opens `restore-damaged`.
+  // screen, whose damaged face (and the recovery flow's) opens `restore-damaged`. Any unlock may answer that the plan needs
+  // a recovery word again.
   useEffect(() => {
-    if (entry.kind === 'unlock') void loadRecoveryFlow()
-    if (entry.kind === 'damaged' || entry.kind === 'cold' || entry.kind === 'unlock') void loadRestoreFlow()
+    if (entry.kind === 'unlock') {
+      void loadRecoveryFlow()
+      void loadSetRecoveryWord()
+    }
+    if (entry.kind === 'damaged' || entry.kind === 'cold' || entry.kind === 'unlock' || entry.kind === 'recover') void loadRestoreFlow()
   }, [entry.kind])
 
   // The startup vault probe (skipped when a dev seed/vault drives the mount). Dynamic import keeps the
@@ -163,8 +197,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         const v = await probeVault()
         if (cancelled) return
         if (v.kind !== 'no-vault') {
-          // No whole model on the disk means nothing there holds the plan. With one, a credential or a backup may open it.
-          setEntry(v.kind === 'vault' ? { kind: 'unlock' } : { kind: 'damaged', canStartNew: v.model === undefined })
+          setEntry(v.kind === 'vault' ? { kind: 'unlock' } : damagedEntry(v))
           return
         }
         const cold = await readCold()
@@ -246,6 +279,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
   const showAppTitleH1 =
     entry.kind === 'unlock' ||
     entry.kind === 'recover' ||
+    entry.kind === 'set-recovery' ||
     entry.kind === 'damaged' ||
     entry.kind === 'restore-cold' ||
     entry.kind === 'restore-damaged' ||
@@ -284,8 +318,11 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
           initialPassphrase={devPrefill}
           onUnlocked={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
           onForgot={() => setEntry({ kind: 'recover' })}
-          onRestoreBackup={(canStartNew) => setEntry({ kind: 'restore-damaged', canStartNew })}
+          onRestoreBackup={(canStartNew) => setEntry(restoreFrom(entry, canStartNew))}
           onStartNew={() => setEntry({ kind: 'start-new', back: 'unlock' })}
+          // With or without `lost`: the wrap can go while the plain card stands, so the unlock's own answer decides.
+          onNeedsRecoveryWord={() => setEntry({ kind: 'set-recovery' })}
+          {...(entry.lost !== undefined ? { lost: entry.lost } : {})}
         />
       )}
       {entry.kind === 'recover' && (
@@ -295,19 +332,31 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
             // holding the writer makes recoveryUnlock REFUSE, never open read-only) — no notice.
             onRecovered={() => setEntry({ kind: 'began', hydrate: true, notice: null })}
             onExit={() => setEntry({ kind: 'unlock' })}
-            onRestoreBackup={(canStartNew) => setEntry({ kind: 'restore-damaged', canStartNew })}
+            onRestoreBackup={(canStartNew) => setEntry(restoreFrom(entry, canStartNew))}
             onStartNew={() => setEntry({ kind: 'start-new', back: 'unlock' })}
+            {...(entry.lost !== undefined ? { lost: entry.lost } : {})}
+          />
+        </Suspense>
+      )}
+      {entry.kind === 'set-recovery' && (
+        <Suspense fallback={null}>
+          <SetRecoveryWord
+            // Writable by construction: beside another tab the unlock asks for no word, it opens view-only.
+            onDone={() => setEntry({ kind: 'began', hydrate: true, notice: null })}
+            onExit={() => setEntry({ kind: 'unlock', lost: 'recovery-word' })}
           />
         </Suspense>
       )}
       {entry.kind === 'restore-damaged' && (
         <Suspense fallback={null}>
-          {/* A plan is stored here and it was proven unreadable: the flow asks once before it replaces it. */}
+          {/* A plan is stored here, unreadable or beside a lost wrap: the flow asks once before it replaces it. The restore
+              leaves the store whole, so its fallback is the plain unlock card; its cancel is the card he came from. */}
           <RestoreFlow
             replaces
+            lost={entry.back.lost !== undefined}
             onRestored={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
             onExitToUnlock={() => setEntry({ kind: 'unlock' })}
-            onCancel={() => setEntry({ kind: 'unlock' })}
+            onCancel={() => setEntry(entry.back)}
             {...(entry.canStartNew ? { onStartNew: () => setEntry({ kind: 'start-new', back: 'unlock' }) } : {})}
           />
         </Suspense>

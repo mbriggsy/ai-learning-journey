@@ -15,7 +15,8 @@
  *   closed under the tab refuses every retry, and the file is then the only way to keep this tab's plan);
  *   or Reload alone, where the refusal says only a reload can save here: a retry would re-refuse, insight 054. Where
  *   another plan is stored here now, or none is (`saveErrorPlanChanged`), it is Back up, then Reload: the reload drops this tab's plan, so the file comes first;
- * - read-only (a second tab holds the plan): the reason, and no Save, no Back up (plan 4.0's read-only rule);
+ * - read-only (a second tab holds the plan): the reason, no Save, and Back up. The file is built from the plan this tab
+ *   holds and writes nothing here, and if the stored plan has gone bad this may be the last good copy (2026-12-23);
  * - not saveable (an answer missing facts): the reason, and no Save.
  * Lock itself is left out: the app has no in-session lock today, and a dead control is never drawn. Since RC4 the menu is
  * also the old answer page's backup door: on a returning, writable session with no backup file on record its sentence
@@ -46,7 +47,7 @@ export interface LockMenuView {
 export interface LockMenuInput {
   readonly save: ResultSaveView
   readonly readOnly: boolean
-  /** A vault exists in this session and the tab can write: the existing backup step can run. */
+  /** A vault exists in this session: the existing backup step can run, in a read-only tab too. */
   readonly canBackUp: boolean
   /** The re-offer (RC4, the old answer page's backup door): a returning, writable session with no backup file on record.
    *  The menu says so after the state's sentence, beside its Back up. */
@@ -57,11 +58,11 @@ export interface LockMenuInput {
 }
 
 export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = false, answerOwed = false }: LockMenuInput): LockMenuView {
-  const backup: readonly LockMenuItem[] = canBackUp && !readOnly ? [{ action: 'backup', label: copy.backupDoorCta }] : []
+  const backup: readonly LockMenuItem[] = canBackUp ? [{ action: 'backup', label: copy.backupDoorCta }] : []
   // The re-offer's lead rides only where its Back up does (a promise with its door, insight 100).
   const offered = (sentence: string): string => (backupOffered && backup.length > 0 ? `${sentence} ${copy.backupDoorLead}` : sentence)
   // A read-only tab derives `none` (resultSave.ts), the same as an answer that can't be saved: the reason differs.
-  if (readOnly) return { state: 'view-only', word: copy.lockWordViewOnly, sentence: copy.saveErrorReadOnly, alert: false, items: [] }
+  if (readOnly) return { state: 'view-only', word: copy.lockWordViewOnly, sentence: copy.saveErrorReadOnly, alert: false, items: backup }
   switch (save.kind) {
     case 'none':
       return { state: 'none', word: copy.lockWordNotSaved, sentence: copy.lockNoneNote, alert: false, items: [] }

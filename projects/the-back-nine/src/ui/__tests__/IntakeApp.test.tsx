@@ -84,6 +84,11 @@ vi.mock('../shell/ShellSlot', () => ({
           save-backup-stub
         </button>
       )}
+      {shell.onBackup !== undefined && (
+        <button type="button" onClick={shell.onBackup}>
+          lock-menu-backup-stub
+        </button>
+      )}
     </div>
   ),
 }))
@@ -588,6 +593,16 @@ describe('IntakeApp — the re-offer backup door (U8-tail: hydrated + writable +
     await affirmGate(true)
     const stub = await screen.findByText('result stub')
     expect(stub).toHaveAttribute('data-backup', 'none')
+  })
+
+  it('PLANTED-FAIL: a READ-ONLY return still has the lock menu’s backup: it opens the step and comes back, still view-only', async () => {
+    render(<IntakeApp hydrateFromVault readOnly />)
+    await affirmGate(true)
+    fireEvent.click(await screen.findByRole('button', { name: 'lock-menu-backup-stub' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'finish-backup-stub' }))
+    const back = await screen.findByText('result stub')
+    expect(back).toHaveAttribute('data-read-only', 'true')
+    expect(back).toHaveAttribute('data-save-kind', 'none')
   })
 
   it('finishing the backup step DISSOLVES the door and returns to the answer', async () => {

@@ -192,6 +192,83 @@ describe('RecoveryFlow — the word step', () => {
   })
 })
 
+describe('RecoveryFlow — the last credential (`lost`): the stored passphrase wrap is gone', () => {
+  const restoreControls = () => screen.queryAllByRole('button', { name: copy.coldStartRestoreAction })
+  const leadIn = () => screen.queryByText(copy.lostRestorePrompt, { exact: false })
+  function mount(over: { onExit?: () => void; onRecovered?: () => void; onRestoreBackup?: () => void } = {}) {
+    render(<RecoveryFlow lost="passphrase" onRecovered={over.onRecovered ?? vi.fn()} onExit={over.onExit ?? vi.fn()} onRestoreBackup={over.onRestoreBackup ?? vi.fn()} />)
+  }
+  async function failWith(result: object) {
+    recoveryUnlock.mockResolvedValue({ ok: false, ...result })
+    mount()
+    fireEvent.change(wordField(), { target: { value: WORD } })
+    fireEvent.click(openBtn())
+    return screen.findByRole('alert')
+  }
+
+  it('its own intro and note, NO Back (there is no card to go back to), and the quiet restore link', () => {
+    const onRestoreBackup = vi.fn()
+    mount({ onRestoreBackup })
+    expect(screen.getByText(copy.recoverLostPassphraseIntro)).toBeInTheDocument()
+    expect(screen.queryByText(copy.recoverIntro)).toBeNull()
+    expect(screen.getByText(copy.recoverOnlyWordNote)).toBeInTheDocument()
+    expect(screen.queryByText(copy.recoverBothLostNote)).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.flowBack })).toBeNull()
+    expect(leadIn()).toBeInTheDocument()
+    fireEvent.click(restoreControls()[0]!)
+    expect(onRestoreBackup).toHaveBeenCalledWith(false)
+  })
+
+  it.each([
+    { face: 'a refused word', result: { reason: 'wrong-recovery-passphrase' }, says: copy.unlockWrongOnlyCredential, controls: 1, link: true },
+    { face: 'PLANTED-FAIL: a plan proven damaged', result: { reason: 'data-damaged', remedy: 'restore', canStartNew: false, detail: '' }, says: copy.unlockDataDamaged, controls: 1, link: false },
+    { face: 'PLANTED-FAIL: a plan this build cannot decode', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: '' }, says: copy.unlockDataUnopenable, controls: 0, link: false },
+    { face: 'PLANTED-FAIL: the plan open in another tab', result: { reason: 'open-in-another-tab' }, says: copy.unlockOpenElsewhere, controls: 0, link: false },
+  ])('$face: $controls restore control(s), the quiet link drawn $link', async ({ result, says, controls, link }) => {
+    expect((await failWith(result)).textContent).toBe(says)
+    expect(restoreControls()).toHaveLength(controls)
+    expect(leadIn() !== null).toBe(link)
+  })
+
+  it('PLANTED-FAIL: backing out of set-new locks once and starts THIS flow again, empty; the word then opens the plan again', async () => {
+    lock.mockResolvedValue(undefined)
+    setNewPassphrase.mockResolvedValue({ ok: true })
+    const onExit = vi.fn()
+    const onRecovered = vi.fn()
+    mount({ onExit, onRecovered })
+    await reachSetNew()
+    fireEvent.click(screen.getByRole('button', { name: copy.flowBack }))
+    expect(await screen.findByLabelText(copy.recoverPassphraseLabel)).toHaveValue('')
+    expect(lock).toHaveBeenCalledTimes(1)
+    expect(onExit).not.toHaveBeenCalled()
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    await waitFor(() => expect(onRecovered).toHaveBeenCalledTimes(1))
+  })
+
+  it('PLANTED-FAIL: a cancelled re-mint starts the flow again: never a pending card that stays for good', async () => {
+    lock.mockResolvedValue(undefined)
+    setNewPassphrase.mockResolvedValue({ ok: false, reason: 'cancelled' })
+    const onExit = vi.fn()
+    mount({ onExit })
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    expect(await screen.findByLabelText(copy.recoverPassphraseLabel)).toHaveValue('')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(onExit).not.toHaveBeenCalled()
+  })
+})
+
+it('RecoveryFlow: the word’s own record was lost while the plain card stood: not damage, and a reload to the card that can open the plan', async () => {
+  recoveryUnlock.mockResolvedValue({ ok: false, reason: 'other-credential' })
+  render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} onRestoreBackup={vi.fn()} />)
+  fireEvent.change(wordField(), { target: { value: WORD } })
+  fireEvent.click(openBtn())
+  expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockStoreChanged)
+  expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: copy.coldStartRestoreAction })).toBeNull()
+})
+
 describe('RecoveryFlow — the set-new step and the negative-pairing gate', () => {
   it('PLANTED-FAIL: a new passphrase equal to the recovery word bounces and the re-mint is NEVER attempted', async () => {
     render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} />)

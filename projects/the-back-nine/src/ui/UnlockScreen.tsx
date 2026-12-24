@@ -8,8 +8,8 @@
  * RAW-STRING single field (no confirm, no floor gate — unlock derives whatever is typed; the floor only guards a SET
  * path, kdf.ts), distinct from the reused `PassphraseStep`.
  *
- * THE RESTORE DOOR, ON ONE FACE ONLY (2026-12-23). `unlockDataDamaged` names the backup, so it carries the button to the
- * restore (`onRestoreBackup`), beside the alert and never inside it. It can work there and nowhere else on this screen:
+ * THE RESTORE DOOR (2026-12-23). On the plain card it stands on ONE face. `unlockDataDamaged` names the backup, so it carries the button to the
+ * restore (`onRestoreBackup`), beside the alert and never inside it. It can work there and nowhere else on that card:
  * the passphrase opened the wrap and the plan still failed, and that proof is what lets the store replace it
  * (`restoreVault`'s `replacing`). A refused passphrase gets no door: it cannot tell a typo from damage, and a restore
  * over a healthy plan is refused by the store after the file, the word and a new passphrase (insight 054: a remedy that
@@ -19,6 +19,14 @@
  * THE WAY ON WITH NO BACKUP (2026-12-23) stands under that button: "Start a new plan" (`StartNewPlan.tsx`), which asks, then
  * deletes the saved plan. It is drawn only where the store's answer says no build could ever read the plan (`canStartNew`):
  * a whole plan beside a lost wrap is named damaged too, and it gets the restore alone.
+ *
+ * THE LAST CREDENTIAL (`lost`, 2026-12-23). The stored recovery wrap was lost, so the passphrase is the only way in: the
+ * intro says so, the link to the recovery word is not drawn (that flow could never open), and a refused passphrase no longer
+ * sends him to try both. A quiet link to the restore stands from the start (`LostRestoreLink.tsx`). It is safe there: he
+ * has no other credential to try, the restore asks before it writes, and it keeps the saved plan where the file opens it.
+ *
+ * A PLAN THAT OPENED WITH NO RECOVERY WORD (`onNeedsRecoveryWord`) goes to the screen that sets one, never straight to the
+ * plan. That hangs on the unlock's RESULT, never on `lost`: the wrap can go while the plain card stands.
  *
  * CRYPTO STAYS OUT OF THE ENTRY BUNDLE. `vaultSession` statically pulls the crypto/KDF/backup graph;
  * App imports THIS component into the entry chunk, so `getVaultSession` is loaded via a DYNAMIC
@@ -45,12 +53,15 @@ import { FieldNote, PassphraseField, TextLink, VaultCard, VaultHeading, VaultPag
 import { describeUnlockFailure, describeUnlockReadOnly, type UnlockCopyKey } from './unlockCopy'
 import { NewerVersionDoor } from './NewerVersionDoor'
 import { StartNewLink } from './StartNewPlan'
+import { LostRestoreLink } from './LostRestoreLink'
 
 export function UnlockScreen({
   onUnlocked,
   onForgot,
   onRestoreBackup,
   onStartNew,
+  onNeedsRecoveryWord,
+  lost,
   initialPassphrase,
 }: {
   /** Called once the vault is open (the session's `currentModel()` is populated); App transitions to
@@ -64,6 +75,11 @@ export function UnlockScreen({
   readonly onRestoreBackup?: (canStartNew: boolean) => void
   /** The ask that deletes a plan nothing can read. Drawn only where the store said so (`canStartNew`); omitted, no link. */
   readonly onStartNew?: () => void
+  /** The plan opened and its stored recovery wrap was lost: a recovery word is set before the plan shows. Called in place
+   *  of `onUnlocked`. */
+  readonly onNeedsRecoveryWord?: () => void
+  /** The stored recovery wrap is already known to be lost (the startup check). */
+  readonly lost?: 'recovery-word'
   /** DEV-only: pre-fill the field (the `?vault` plant passes the known dev passphrase so opening a
    *  planted vault is one click). Undefined in prod — the field starts empty. */
   readonly initialPassphrase?: string
@@ -100,13 +116,17 @@ export function UnlockScreen({
       const session = await getVaultSession()
       const result = await session.unlock(passphrase)
       if (result.ok) {
+        if (result.needsRecoveryWord) {
+          onNeedsRecoveryWord?.()
+          return
+        }
         // Success — hydration is IntakeApp's job; the read-only caveat rides up as the seam's
         // verdict (the notice key or null) for App's standing banner (Fork C ii). Leave `busy`
         // true: the pending state persists through the unmount into IntakeApp's restoring beat.
         onUnlocked(describeUnlockReadOnly(result))
         return
       }
-      const message = describeUnlockFailure(result)
+      const message = describeUnlockFailure(result, lost !== undefined)
       if (message.kind === 'plain') {
         setFailure({ key: message.key, canStartNew: result.reason === 'data-damaged' && result.canStartNew })
         announcer.announce(entryCopy[message.key])
@@ -132,7 +152,7 @@ export function UnlockScreen({
           <section className="flex flex-col gap-6" data-unlock="">
             <div className="flex flex-col gap-2">
               <VaultHeading ref={headingRef}>{entryCopy.unlockHeading}</VaultHeading>
-              <p className="text-body text-stone-600">{entryCopy.unlockIntro}</p>
+              <p className="text-body text-stone-600">{lost ? entryCopy.unlockLostRecoveryIntro : entryCopy.unlockIntro}</p>
             </div>
 
             <PassphraseField
@@ -155,6 +175,11 @@ export function UnlockScreen({
             >
               {errorKey !== null && <FieldNote id={errId}>{entryCopy[errorKey]}</FieldNote>}
               {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
+              {errorKey === 'unlockStoreChanged' && (
+                <Button variant="secondary" className="self-start" onClick={() => window.location.reload()}>
+                  {entryCopy.restoreRetry}
+                </Button>
+              )}
               {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
                 <Button variant="secondary" className="self-start" onClick={() => onRestoreBackup(failure?.canStartNew === true)}>
                   {entryCopy.coldStartRestoreAction}
@@ -167,8 +192,9 @@ export function UnlockScreen({
               <Button variant="primary" className="w-full" aria-disabled={passphrase === ''} onClick={() => void handleUnlock()}>
                 {entryCopy.unlockButton}
               </Button>
-              {onForgot && <TextLink onClick={onForgot}>{entryCopy.unlockForgot}</TextLink>}
+              {onForgot && !lost && <TextLink onClick={onForgot}>{entryCopy.unlockForgot}</TextLink>}
             </div>
+            {lost && onRestoreBackup && <LostRestoreLink errorKey={errorKey} onRestore={() => onRestoreBackup(false)} />}
           </section>
         )}
       </VaultCard>

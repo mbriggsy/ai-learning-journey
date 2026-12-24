@@ -1231,9 +1231,10 @@ export default function IntakeApp({
         <ShellSlot
           shell={{
             save: saveProp(view),
-            // The lock menu's Back up: the existing backup step, wherever a vault exists in this session and the tab
-            // can write (a read-only tab writes nothing, not even a backup note).
-            ...(persist.kind !== 'unsaved' && !readOnly ? { onBackup: () => toCeremony('backup') } : {}),
+            // The lock menu's Back up: the existing backup step, wherever a vault exists in this session. A read-only tab
+            // has it too: it may hold the last good copy of the plan. The session writes nothing from there, not even the
+            // backup note.
+            ...(persist.kind !== 'unsaved' ? { onBackup: () => toCeremony('backup') } : {}),
             // The re-offer (U8-tail, the old answer page's backup door): a writable return with no backup note.
             backupOffered: needsBackup,
             route,

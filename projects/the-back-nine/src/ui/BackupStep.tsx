@@ -1,8 +1,8 @@
 /**
  * U8-tail re-offer backup step — the EXISTING {@link ExportConfirm} seated in the house save
  * shell with its OWN polite live region, mirroring how SaveFlow mounts the same component on its
- * export step. Reached from the Result backup door when a returning, WRITABLE session has no
- * backup-note on record (IntakeApp's `backup` phase). `onFinish` returns to the result screen;
+ * export step. Reached from the lock menu's "Save a backup file" (IntakeApp's `backup` phase), in a view-only
+ * tab too: there the session records no note. `onFinish` returns to the result screen;
  * the ceremony's channels (ExportConfirm) record the sentinel, so the door dissolves on return.
  *
  * Lazy-loaded by IntakeApp exactly like SaveFlow, so the export/crypto graph stays off the intake
@@ -18,8 +18,8 @@
  * file") over the quiet stone page (`VaultGround`; the shell unmounts across it, as before). Its X, Escape and scrim are
  * the step's own "Not now": the invited offer declines in one press and records nothing, so every close is that, UNTIL a
  * channel is confirmed. From then the backup IS made (ExportConfirm's channel already recorded the note), so the X,
- * Escape, the scrim and "Not now" all finish the step: a decline there would keep "You haven’t saved a backup file from
- * here yet." in the lock menu for the session (milestone 4's review, V2).
+ * Escape, the scrim and "Not now" all finish the step: a decline there would keep "B9 has no record of a backup file
+ * that your recovery word opens." in the lock menu for the session (milestone 4's review, V2).
  */
 import { useRef } from 'react'
 import { Download } from 'lucide-react'

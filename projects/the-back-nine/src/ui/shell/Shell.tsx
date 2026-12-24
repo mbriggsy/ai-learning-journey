@@ -219,7 +219,7 @@ export interface ShellLeaveAsk {
 export interface ShellProps {
   /** The plan's save control, derived by IntakeApp from the one save machine. A read-only tab gets `none`. */
   readonly save: ResultSaveProp
-  /** Present where a vault exists and the tab can write: the lock menu's Back up opens the existing backup step. */
+  /** Present where a vault exists, in a read-only tab too: the lock menu's Back up opens the existing backup step. */
   readonly onBackup?: () => void
   /** The re-offer: a returning, writable session with no backup file on record (IntakeApp's `needsBackup`). The lock
    *  menu says so beside its Back up (the old answer page's backup door, RC4). */

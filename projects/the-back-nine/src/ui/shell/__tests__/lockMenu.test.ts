@@ -89,10 +89,11 @@ describe('lockMenu — each save state', () => {
     expect(actions(failed)).toEqual(['reload'])
   })
 
-  it('read-only gives no Save and no Back up, in every state, and says why', () => {
+  it('read-only gives no Save, in every state, and says why; Back up stays where a plan is saved: this tab may hold the last good copy', () => {
     for (const save of VIEWS) {
       const view = composeLockMenu({ save, readOnly: true, canBackUp: true })
-      expect(view.items, save.kind).toEqual([])
+      expect(view.items, save.kind).toEqual([{ action: 'backup', label: copy.backupDoorCta }])
+      expect(actions(save, true, false), 'no plan saved: nothing to back up').toEqual([])
       expect(view.word).toBe(copy.lockWordViewOnly)
       expect(view.sentence).toBe(copy.saveErrorReadOnly)
     }
@@ -112,7 +113,7 @@ describe('lockMenu — each save state', () => {
     const offered = composeLockMenu({ save: { kind: 'clean' }, readOnly: false, canBackUp: true, backupOffered: true })
     expect(offered.sentence).toBe(`${copy.savedBadge} ${copy.backupDoorLead}`)
     expect(offered.items.map((i) => i.action)).toEqual(['backup'])
-    // No Back up (no vault, or a read-only tab): no lead promising one.
+    // No Back up (no vault): no lead promising one. A read-only tab has the Back up and its own sentence, never the lead.
     expect(composeLockMenu({ save: { kind: 'clean' }, readOnly: false, canBackUp: false, backupOffered: true }).sentence).toBe(copy.savedBadge)
     expect(composeLockMenu({ save: { kind: 'clean' }, readOnly: true, canBackUp: true, backupOffered: true }).sentence).toBe(copy.saveErrorReadOnly)
     // Not offered: the plain sentence.

@@ -204,6 +204,78 @@ describe('UnlockScreen — the returning-user door', () => {
     })
   })
 
+  describe('the last credential (`lost`): the stored recovery wrap is gone', () => {
+    const restoreControls = () => screen.queryAllByRole('button', { name: copy.coldStartRestoreAction })
+    const leadIn = () => screen.queryByText(copy.lostRestorePrompt, { exact: false })
+    async function failWith(result: object) {
+      unlock.mockResolvedValue({ ok: false, ...result })
+      const onRestoreBackup = vi.fn()
+      render(<UnlockScreen lost="recovery-word" onUnlocked={vi.fn()} onForgot={vi.fn()} onRestoreBackup={onRestoreBackup} />)
+      fireEvent.change(field(), { target: { value: 'x' } })
+      fireEvent.click(openBtn())
+      return { alert: await screen.findByRole('alert'), onRestoreBackup }
+    }
+
+    it('says so, draws no link to the recovery word, and offers the restore quietly from the start', () => {
+      const onRestoreBackup = vi.fn()
+      render(<UnlockScreen lost="recovery-word" onUnlocked={vi.fn()} onForgot={vi.fn()} onRestoreBackup={onRestoreBackup} />)
+      expect(screen.getByText(copy.unlockLostRecoveryIntro)).toBeInTheDocument()
+      expect(screen.queryByText(copy.unlockIntro)).toBeNull()
+      expect(screen.queryByRole('button', { name: copy.unlockForgot })).toBeNull()
+      expect(leadIn()).toBeInTheDocument()
+      expect(restoreControls()).toHaveLength(1)
+      expect(restoreControls()[0]).not.toHaveAttribute('data-variant') // a link, never a peer of Open
+      fireEvent.click(restoreControls()[0]!)
+      expect(onRestoreBackup).toHaveBeenCalledWith(false)
+    })
+
+    it('a refused passphrase never sends him to the recovery word, drawn or spoken; the link stays', async () => {
+      const { alert } = await failWith({ reason: 'wrong-passphrase' })
+      expect(alert.textContent).toBe(copy.unlockWrongOnlyCredential)
+      expect(screen.queryByText(copy.unlockWrongCredential)).toBeNull()
+      expect(restoreControls()).toHaveLength(1)
+      expect(leadIn()).toBeInTheDocument()
+    })
+
+    it('PLANTED-FAIL: a plan proven damaged draws ONE restore control: the alert’s own button', async () => {
+      const { alert } = await failWith({ reason: 'data-damaged', remedy: 'restore', canStartNew: false, detail: '' })
+      expect(alert.textContent).toBe(copy.unlockDataDamaged)
+      expect(restoreControls()).toHaveLength(1)
+      expect(restoreControls()[0]).toHaveAttribute('data-variant', 'secondary')
+      expect(leadIn()).toBeNull()
+    })
+
+    it.each([
+      { face: 'a plan this build cannot decode', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: '' }, says: copy.unlockDataUnopenable },
+      { face: 'a plan a newer version saved', result: { reason: 'newer-version', got: CURRENT_SCHEMA_VERSION + 1 }, says: copy.unlockNewerVersion },
+    ])('PLANTED-FAIL: $face gets no restore: it cannot work there', async ({ result, says }) => {
+      expect((await failWith(result)).alert.textContent).toBe(says)
+      expect(restoreControls()).toHaveLength(0)
+      expect(leadIn()).toBeNull()
+    })
+  })
+
+  it('PLANTED-FAIL: a plan that opened with no recovery word goes to `onNeedsRecoveryWord`, never `onUnlocked`, on the plain card too', async () => {
+    unlock.mockResolvedValue({ ok: true, readOnly: false, needsRecoveryWord: true })
+    const onUnlocked = vi.fn()
+    const onNeedsRecoveryWord = vi.fn()
+    render(<UnlockScreen onUnlocked={onUnlocked} onNeedsRecoveryWord={onNeedsRecoveryWord} />)
+    fireEvent.change(field(), { target: { value: 'plinth otter vivid casket 92' } })
+    fireEvent.click(openBtn())
+    await waitFor(() => expect(onNeedsRecoveryWord).toHaveBeenCalledTimes(1))
+    expect(onUnlocked).not.toHaveBeenCalled()
+  })
+
+  it('this credential’s record was lost while the card stood: not damage, and a reload to the card that can open the plan', async () => {
+    unlock.mockResolvedValue({ ok: false, reason: 'other-credential' })
+    render(<UnlockScreen onUnlocked={vi.fn()} onRestoreBackup={vi.fn()} />)
+    fireEvent.change(field(), { target: { value: 'x' } })
+    fireEvent.click(openBtn())
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockStoreChanged)
+    expect(screen.getByRole('button', { name: copy.restoreRetry })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: copy.coldStartRestoreAction })).toBeNull()
+  })
+
   it('a THROWN unlock surfaces the calm generic — never "damaged" — and the remounted form regains heading focus', async () => {
     unlock.mockRejectedValue(new Error('boom'))
     render(<UnlockScreen onUnlocked={vi.fn()} />)

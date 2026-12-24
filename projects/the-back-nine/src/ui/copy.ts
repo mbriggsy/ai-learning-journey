@@ -1186,10 +1186,10 @@ export const copy = {
   savedBadge: 'Saved in this browser.',
 
   // --- the re-offer backup DOOR (U8-tail): a returning, writable session with no backup-note on
-  //     record gets a QUIET, subordinate line + CTA on the result (never a badge, never alarm; the
+  //     record (none was ever saved here, or a new recovery word was set since) gets a QUIET, subordinate line + CTA on the result (never a badge, never alarm; the
   //     plan itself is already saved — this is only the off-device second copy). "backup"-prefixed →
   //     outside every verdict/control scope, so only the universal ban-gates apply. ---
-  backupDoorLead: 'You haven’t saved a backup file from here yet.',
+  backupDoorLead: 'B9 has no record of a backup file that your recovery word opens.',
   backupDoorCta: 'Save a backup file',
   backupNotNow: 'Not now',
 
@@ -1264,9 +1264,11 @@ export const copy = {
   exportFinish: 'Finish',
   // The rare case where no backup file is built. Since 2026-12-23 an open session builds the file from the plan it
   // holds, so this shows only when the call itself throws or no session holds a key. A retry is offered, never a
-  // silent dead-end on this mandatory gate.
+  // silent dead-end on this mandatory gate. `exportNoRecoveryWord` is the one refusal no retry can change: a view-only tab
+  // that opened a plan whose recovery wrap was lost has no word to give the file, and the tab it stands beside has.
   exportUnavailable:
     'B9 couldn’t make your backup file. Try again. If it fails again, reload the page to check your saved plan.',
+  exportNoRecoveryWord: 'B9 can’t make a backup file in this tab. Make one in the other tab where your plan is open.',
   exportRetry: 'Try again',
 
   // --- step 5: complete ---
@@ -1284,7 +1286,7 @@ export const copy = {
   // The store's `plan-changed`: a plan from another first Save is stored here now, or none is. The backup comes before the reload,
   // since this tab may hold the last copy of its plan (the lock menu draws the two in that order).
   saveErrorPlanChanged:
-    'B9 saved nothing, because the plan saved in this browser changed outside this tab. To keep this tab’s plan, save a backup file. The file holds your plan as you last saved it here, without your unsaved changes. A reload deletes this tab’s plan and those changes.',
+    'B9 saved nothing, because the plan saved in this browser changed outside this tab. To keep this tab’s plan, save a backup file. The file holds your plan as you last saved it here, without your unsaved changes. It opens with the recovery word this tab opened with. A reload deletes this tab’s plan and those changes.',
 
   // --- decrypt-on-return: the unlock screen — the entry chunk renders it, so its words live in `entryCopy.ts` ---
 
@@ -1309,7 +1311,26 @@ export const copy = {
   // 2026-06-30: no-backdoor truth + steer to the export file, never "it's gone"; there is no
   // attempt counter, so the no-lockout reassurance is honest). Wording ⚑ Briggsy's cold-read.
   recoverBothLostNote:
-    'There is no limit on tries. Your recovery word also opens your backup file on any device. If you lose both your passphrase and your recovery word, nobody can open your plan, not even B9.',
+    'There is no limit on tries. Your recovery word also opens any backup file you saved after you set it, on any device. If you lose both your passphrase and your recovery word, nobody can open your plan, not even B9.',
+
+  // The same flow where the recovery word is all that is left (2026-12-23): the stored record the passphrase opened was
+  // lost. The note names the word alone, since here the passphrase opens nothing.
+  recoverLostPassphraseIntro:
+    'B9 can’t use your passphrase in this browser any more. Enter your recovery word to open your plan. Next, you set a passphrase again: the same one or a new one.',
+  recoverOnlyWordNote:
+    'There is no limit on tries. Only a recovery word can open your plan and your backup file now. Without one, nobody can open them, not even B9.',
+
+  // --- set a recovery word again (2026-12-23, `SetRecoveryWord.tsx`): the passphrase opened a plan whose stored recovery
+  //     wrap was lost. It stands before the plan, then the backup step. The word step reuses the first Save's field words
+  //     and steer, never its intro ("after you pass", "you will both remember"). An older file keeps the older word. ---
+  resetRecoveryHeading: 'Set a recovery word again',
+  resetRecoveryIntro:
+    'Your passphrase opened your plan. Your recovery word can’t open it in this browser any more. Set your recovery word again: the same word or a new one. A backup file you saved before still needs the word you had then.',
+  resetRecoveryButton: 'Save my recovery word',
+  resetRecoveryBackupLead:
+    'You set your recovery word. Now save a new backup file, which that word opens. An older backup file still needs the word you had then.',
+  resetRecoveryPlanChanged:
+    'B9 didn’t save your recovery word, because the plan saved in this browser changed outside this tab. Reload the page.',
 
   // --- restore from backup (Fork A — the damaged-vault door; the survivor's re-entry) ---
   // R17 grade holds: consume-side of "the file + the word you kept", never "you're covered".
@@ -1325,6 +1346,10 @@ export const copy = {
   // an honest opener for a device that starts empty. (RestoreFlow picks by whether onBack is set.)
   restoreColdIntro:
     'To get your plan back, you need your backup file and your recovery word. Your plan comes back as it was when you made that file.',
+  // The restore opened from a card where one credential is left: the saved plan may be whole, so nothing here calls it
+  // damaged. It names the FILE as what opens the plan: one recovery word used for two first Saves opens both.
+  restoreLostIntro:
+    'You need your backup file and the recovery word that opens it. If your backup file also opens the plan saved in this browser, B9 keeps that plan. If not, your plan comes back as it was when you made your backup file.',
   restoreFileLabel: 'Backup file',
   restoreFileReadError: 'B9 couldn’t open that file. Choose the backup file you saved.',
   restoreFileDamaged:
@@ -1332,7 +1357,7 @@ export const copy = {
   // The file's plan opened whole and this build could not read it: never "damaged", and the door to a newer version beside it.
   restoreFileUnopenable: 'This version of B9 can’t open this backup file. A newer version of B9 may open it.',
   restoreWrongCredential:
-    'That recovery word didn’t open this backup file. Check for typos and look-alikes: a one and an l, a zero and an O. If you’re sure it’s right, this copy of the file may be damaged. Another copy may open.',
+    'That recovery word didn’t open this backup file. A file needs the recovery word you had when you saved it. Check for typos and look-alikes: a one and an l, a zero and an O. If you’re sure it’s right, this copy of the file may be damaged. Another copy may open.',
   restoreVaultExists: 'This browser already has a saved plan. Reload the page, then open it with your passphrase.',
   // The restore that REPLACES a damaged plan (2026-12-23): the one ask before it, and the refusal while another tab has
   // the plan open. The warning's order is the store's own (`backup.ts`): the file and the word are proven, then one write.
@@ -1351,7 +1376,7 @@ export const copy = {
   // unreadable by this build: B9 wrote nothing.
   restoreKeptHeading: 'B9 kept the plan in this browser',
   restoreKeptStored:
-    'Your backup file and your recovery word also opened the plan saved in this browser. B9 kept that plan, not the one in your backup file. B9 can’t tell which of the two is newer. Your new passphrase opens the plan B9 kept. To open the other one, use your backup file in another browser.',
+    'Your backup file and your recovery word also opened the plan saved in this browser. B9 kept that plan, not the one in your backup file. B9 can’t tell which of the two is newer. Your new passphrase and the recovery word you just entered open the plan B9 kept. To open the other one, use your backup file in another browser.',
   restoreStoredUnopenable:
     'B9 changed nothing. This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it. You can also use your backup file in another browser.',
   restoreWordIntro: 'Enter the recovery word that opens your backup file. You’ll set a new passphrase next.',

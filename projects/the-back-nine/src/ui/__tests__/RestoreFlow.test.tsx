@@ -15,14 +15,16 @@ import { copy } from '../copy'
  */
 const restore = vi.fn()
 const unlock = vi.fn()
+const lock = vi.fn(async () => undefined)
 vi.mock('../vaultSession', () => ({
-  getVaultSession: () => Promise.resolve({ restore, unlock }),
+  getVaultSession: () => Promise.resolve({ restore, unlock, lock }),
 }))
 
 afterEach(() => {
   cleanup()
   restore.mockReset()
   unlock.mockReset()
+  lock.mockClear()
 })
 
 // Floor-clearing credentials (proven against the real floor in vaultRoundTrip.test.ts).
@@ -314,6 +316,19 @@ describe('RestoreFlow — the one restore call and its seam-routed failures', ()
     await waitFor(() => expect(onExitToUnlock).toHaveBeenCalledTimes(1))
   })
 
+  it('PLANTED-FAIL: an auto-unlock that needs a recovery word again never opens the plan: the session is locked, then the unlock screen', async () => {
+    restore.mockResolvedValue({ ok: true })
+    unlock.mockResolvedValue({ ok: true, readOnly: false, needsRecoveryWord: true })
+    const onRestored = vi.fn()
+    const onExitToUnlock = vi.fn()
+    render(<RestoreFlow onRestored={onRestored} onExitToUnlock={onExitToUnlock} />)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    await waitFor(() => expect(onExitToUnlock).toHaveBeenCalledTimes(1))
+    expect(lock, 'an unlocked session refuses the next unlock').toHaveBeenCalledTimes(1)
+    expect(onRestored).not.toHaveBeenCalled()
+  })
+
   it('a committed restore whose auto-unlock THROWS also falls back to the unlock screen — NEVER "Saving didn’t finish"', async () => {
     // The restore COMMITTED; a thrown post-commit unlock (rethrown programming error / transient
     // read) must not be misbucketed into the pre-commit catch and mislabel a durable write as
@@ -396,6 +411,17 @@ describe('RestoreFlow — over a plan found damaged (`replaces`): one ask before
     expect(screen.queryByText(copy.restoreColdIntro)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: copy.flowBack }))
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('PLANTED-FAIL: from a card where one credential is left (`lost`) the intro never calls the saved plan damaged, and the ask still stands', async () => {
+    render(<RestoreFlow replaces lost onRestored={vi.fn()} onExitToUnlock={vi.fn()} onCancel={vi.fn()} />)
+    expect(screen.getByText(copy.restoreLostIntro)).toBeInTheDocument()
+    expect(screen.queryByText(copy.restoreIntro)).toBeNull()
+    expect(copy.restoreLostIntro).not.toMatch(/damag|can’t read/i)
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    expect(await screen.findByRole('alertdialog', { name: copy.restoreReplaceAsk })).toBeInTheDocument()
+    expect(restore).not.toHaveBeenCalled()
   })
 
   it('PLANTED-FAIL: the ask stands before any restore call; it says what goes, and the button that keeps the plan comes first and holds the focus', async () => {

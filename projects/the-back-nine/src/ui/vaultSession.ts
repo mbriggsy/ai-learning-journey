@@ -8,7 +8,7 @@
  * Everything here is dark backend plumbing the UI drives:
  *   - `probeVault()` — the startup has-vault check (App entry: vault → Unlock, else ColdStart).
  *   - `getVaultSession()` — `firstSave` (the ceremony) / `unlock` / `recoveryUnlock` /
- *     `setNewPassphrase` (decrypt-on-return).
+ *     `setNewPassphrase` / `setNewRecoveryWord` (decrypt-on-return).
  *   - `exportVaultFile()` — the mandatory backup: the plan the session holds, as last saved (so it runs
  *     AFTER `firstSave`, per the as-built ordering reconciled in the U8 plan).
  */
@@ -42,7 +42,7 @@ export function getVaultSession(): Promise<VaultSession> {
 }
 
 /** The startup has-vault check: `no-vault` (fresh or evicted) → ColdStart; `vault` →
- *  the Unlock screen; `damaged` → the restore-from-backup path. */
+ *  the Unlock screen; `damaged` → the card of the one credential that is left, or the restore-from-backup path. */
 export async function probeVault(): Promise<VaultLoad> {
   return loadVault(await getVaultDb())
 }

@@ -31,11 +31,13 @@ export type UnlockFailure = FailArm<UnlockResult> | FailArm<RecoveryUnlockResult
 
 export type UnlockCopyKey =
   | 'unlockWrongCredential' // GCM-ambiguous: typo-first, damage-second, never "corrupt"
+  | 'unlockWrongOnlyCredential' // the same refusal where this credential is the only one the browser has left
   | 'unlockDataDamaged' // distinguishable damage (credential already authenticated) — a restore may replace it
   | 'unlockDataUnopenable' // decrypted whole, refused by this build's decoder — a newer version may open it, NEVER "damaged"
   | 'unlockNewerVersion' // saved by a newer app version — NEVER "damaged"
   | 'unlockNoVault' // the vault is gone (evicted between load and unlock)
   | 'unlockOpenElsewhere' // open in another tab — close it there first
+  | 'unlockStoreChanged' // this credential's stored record is gone, the other's is whole — a reload shows the card for it
   | 'unlockReadOnly' // a read-only OPEN succeeded (2nd tab holds the writer) — reload to edit
   | 'unlockGeneric' // not-locked / unexpected — a calm catch-all, no alarm
 
@@ -60,9 +62,10 @@ function damagedKey(remedy: DamageRemedy): 'unlockDataDamaged' | 'unlockDataUnop
 /**
  * Map a decrypt-on-return failure to the calm message the screen should show. The
  * exhaustive switch is the contract: every reason is named, and the GCM-ambiguous vs
- * newer distinction is encoded HERE, once.
+ * newer distinction is encoded HERE, once. `onlyCredential` is the screen's own prop: the stored record of the other
+ * credential was lost, so a refusal never sends him to try that one.
  */
-export function describeUnlockFailure(failure: UnlockFailure): UnlockMessage {
+export function describeUnlockFailure(failure: UnlockFailure, onlyCredential = false): UnlockMessage {
   // Switch on the captured discriminant (not `failure.reason` inline) so the default narrows a
   // string-literal union to `never` — narrowing the whole `failure` object to `never` instead makes
   // `.reason` an error on `never` rather than the clean exhaustiveness binding below.
@@ -75,8 +78,10 @@ export function describeUnlockFailure(failure: UnlockFailure): UnlockMessage {
     // recovery credential hedges both ways exactly like a wrong daily passphrase.
     case 'wrong-passphrase':
     case 'wrong-recovery-passphrase':
-      return { kind: 'plain', key: 'unlockWrongCredential' }
+      return { kind: 'plain', key: onlyCredential ? 'unlockWrongOnlyCredential' : 'unlockWrongCredential' }
 
+    case 'other-credential':
+      return { kind: 'plain', key: 'unlockStoreChanged' }
     case 'data-damaged':
       return { kind: 'plain', key: damagedKey(failure.remedy) }
     case 'newer-version':

@@ -267,12 +267,12 @@ describe('the shell’s history', () => {
     expect(screenShown(), 'the Back moved the page (never absorbed as if a ceremony were open)').toBe('snapshot')
   })
 
-  it('a read-only tab gets the shell, with no control that writes', async () => {
+  it('a read-only tab gets the shell, with no control that writes the plan; its lock menu offers the backup file alone', async () => {
     await landHydrated(true)
     expect(saveState()).toBe('view-only')
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${copy.lockMenuLabel}`) }))
     expect(await screen.findByText(copy.saveErrorReadOnly)).toBeInTheDocument()
-    expect(screen.queryAllByRole('menuitem')).toEqual([])
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([copy.backupDoorCta])
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     // A Profile page: every fact on its card, and a drawer that opens with no control that writes (plan 4.0).
     goToFacts()

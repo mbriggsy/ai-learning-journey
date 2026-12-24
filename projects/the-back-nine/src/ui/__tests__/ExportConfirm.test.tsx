@@ -12,9 +12,12 @@ import { copy } from '../copy'
  * The mandatory-gate mechanics (Finish stays aria-disabled until a channel clears) live in the
  * SaveFlow seam + the live Playwright pass; this file owns only the new sentinel wiring.
  */
-const { recordSpy } = vi.hoisted(() => ({ recordSpy: vi.fn(() => Promise.resolve()) }))
+const { recordSpy, exportSpy } = vi.hoisted(() => ({
+  recordSpy: vi.fn(() => Promise.resolve()),
+  exportSpy: vi.fn(async (): Promise<object> => ({ ok: true, file: '{"stub":"backup"}' })),
+}))
 vi.mock('../vaultSession', () => ({
-  exportVaultFile: () => Promise.resolve({ ok: true, file: '{"stub":"backup"}' }),
+  exportVaultFile: exportSpy,
   recordBackupMade: recordSpy,
 }))
 
@@ -75,6 +78,28 @@ describe('ExportConfirm — every confirmed channel records the backup sentinel 
     // The fallback text area appears; the sentinel is only written by a CONFIRMED channel.
     await screen.findByRole('textbox')
     expect(recordSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('ExportConfirm — no file could be made', () => {
+  it('PLANTED-FAIL: a tab that holds no recovery word says where the file CAN be made, and offers no retry: none can work', async () => {
+    exportSpy.mockResolvedValueOnce({ ok: false, reason: 'damaged', detail: '' })
+    render(<ExportConfirm announcer={announcer} onFinish={vi.fn()} onCancel={vi.fn()} />)
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.exportNoRecoveryWord)
+    expect(screen.queryByRole('button', { name: copy.exportRetry })).toBeNull()
+    expect(screen.queryByRole('link', { name: copy.exportDownload })).toBeNull()
+    expect(screen.getByRole('button', { name: copy.backupNotNow }), 'the way out stays').toBeInTheDocument()
+  })
+
+  it.each([
+    { what: 'any other refusal', fail: async () => ({ ok: false, reason: 'no-vault' }) },
+    { what: 'a throw', fail: async () => Promise.reject(new Error('read failed')) },
+  ])('$what keeps the plain sentence, and its Try again makes the file', async ({ fail }) => {
+    exportSpy.mockImplementationOnce(fail)
+    render(<ExportConfirm announcer={announcer} onFinish={vi.fn()} />)
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.exportUnavailable)
+    fireEvent.click(screen.getByRole('button', { name: copy.exportRetry }))
+    expect(await screen.findByRole('link', { name: copy.exportDownload })).toBeInTheDocument()
   })
 })
 

@@ -24,6 +24,9 @@
  * plan. The `kept` step says so before the plan opens, so he knows which of the two he got. It stands
  * here, never on `onRestored`'s notice: a notice makes the opened plan view-only.
  *
+ * FROM A CARD WHERE ONE CREDENTIAL IS LEFT (`lost`, 2026-12-23) it is the `replaces` flow, ask and all, with an intro that
+ * does not call the saved plan damaged: the credential that is left may still open it.
+ *
  * NO USABLE BACKUP (`onStartNew`, 2026-12-23): the file step then offers "Start a new plan" under its buttons, which leaves
  * this flow for the ask that deletes the plan (`StartNewPlan.tsx`). App passes it only where the store said no build could
  * ever read what is stored, and never on the cold start's mount.
@@ -72,6 +75,7 @@ export function RestoreFlow({
   onExitToUnlock,
   onBack,
   replaces = false,
+  lost = false,
   onCancel,
   onStartNew,
 }: {
@@ -94,6 +98,8 @@ export function RestoreFlow({
   /** A plan is stored here and this session proved it unreadable: ask once before the restore replaces it. Never
    *  `onBack`, whose presence means a device with NO plan and swaps in that intro. */
   readonly replaces?: boolean
+  /** With `replaces`: opened from a card whose other credential was lost, so the saved plan may be whole. */
+  readonly lost?: boolean
   /** With `replaces`: the way out that keeps the stored plan (the file step's Back and the ask's first button). */
   readonly onCancel?: () => void
   /** The ask that deletes a stored plan nothing can read. App passes it only over such a plan; omitted, no link. */
@@ -119,6 +125,8 @@ export function RestoreFlow({
   const wordErrId = useId()
   const askId = useId()
   const warnId = useId()
+
+  const intro = onBack ? 'cold' : lost ? 'lost' : 'damaged'
 
   // The file step's way out: to the cold start, or back to the unlock screen with the stored plan untouched.
   const leave = onBack ?? (replaces ? onCancel : undefined)
@@ -172,10 +180,12 @@ export function RestoreFlow({
       const { getVaultSession } = await import('./vaultSession')
       const session = await getVaultSession()
       const opened = newPass === null ? null : await session.unlock(newPass.value)
-      if (opened?.ok) {
+      if (opened?.ok && !opened.needsRecoveryWord) {
         onRestored(describeUnlockReadOnly(opened))
         return
       }
+      // The recovery wrap went bad again in between: the unlock screen owns what comes next, and it needs a locked session.
+      if (opened?.ok) await session.lock()
     } catch {
       // A THROWN post-commit unlock (rethrown programming error / transient read) is the same
       // situation as a refused one: the vault is healthy — fall through to the unlock door.
@@ -259,8 +269,8 @@ export function RestoreFlow({
             <div className="flex flex-col gap-2">
               <VaultHeading ref={headingRef}>{copy.restoreHeading}</VaultHeading>
               {/* Cold entry (onBack set) serves a no-vault device — the damaged intro would misread it. */}
-              <p className="text-body text-stone-600" data-restore-intro={onBack ? 'cold' : 'damaged'}>
-                {onBack ? copy.restoreColdIntro : copy.restoreIntro}
+              <p className="text-body text-stone-600" data-restore-intro={intro}>
+                {intro === 'cold' ? copy.restoreColdIntro : intro === 'lost' ? copy.restoreLostIntro : copy.restoreIntro}
               </p>
             </div>
 

@@ -49,6 +49,19 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
     expect(recovery).toEqual({ kind: 'plain', key: 'unlockWrongCredential' })
   })
 
+  it('where one credential is all that is left, a refusal of it never names the other', () => {
+    for (const reason of ['wrong-passphrase', 'wrong-recovery-passphrase'] as const) {
+      expect(describeUnlockFailure({ ok: false, reason }, true)).toEqual({ kind: 'plain', key: 'unlockWrongOnlyCredential' })
+    }
+    // Nothing else changes with it.
+    expect(describeUnlockFailure({ ok: false, reason: 'no-vault' }, true)).toEqual({ kind: 'plain', key: 'unlockNoVault' })
+  })
+
+  it('a credential whose stored record is gone beside a whole one of the other’s is a changed plan, never damage', () => {
+    expect(describeUnlockFailure({ ok: false, reason: 'other-credential' })).toEqual({ kind: 'plain', key: 'unlockStoreChanged' })
+    expect(copy.unlockStoreChanged).not.toMatch(/damag|corrupt/i)
+  })
+
   it('a newer-version vault is NEVER reported as damaged (the calm-but-wrong sin)', () => {
     const m = describeUnlockFailure({ ok: false, reason: 'newer-version', got: 9 })
     expect(m).toEqual({ kind: 'plain', key: 'unlockNewerVersion' })
@@ -93,6 +106,7 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
       { ok: false, reason: 'no-vault' },
       { ok: false, reason: 'open-in-another-tab' },
       { ok: false, reason: 'not-locked' },
+      { ok: false, reason: 'other-credential' },
     ]
     for (const f of allReasons) {
       const m = describeUnlockFailure(f) // throws (never default) if a reason is ever left unmapped
@@ -145,7 +159,7 @@ describe('the copy CONTENT law — keys are routed above; these pin the WORDS (u
   })
 
   it('the GCM-ambiguous credential copy HEDGES — damage may be mentioned only as a maybe, never asserted', () => {
-    for (const s of [copy.unlockWrongCredential, copy.restoreWrongCredential]) {
+    for (const s of [copy.unlockWrongCredential, copy.unlockWrongOnlyCredential, copy.restoreWrongCredential]) {
       expect(s).toMatch(/\b(may|might|could)\b/i) // the hedge marker must survive any rewording
       expect(s).not.toMatch(/\bis (damaged|corrupt)\b/i) // never a bare assertion of damage
     }

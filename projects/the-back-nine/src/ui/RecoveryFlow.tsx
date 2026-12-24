@@ -28,6 +28,12 @@
  * A PLAN THE WORD OPENED AND B9 STILL CANNOT READ (2026-12-23) gets the same two doors as the unlock screen, by the same
  * law (`UnlockScreen.tsx`): the restore on `unlockDataDamaged`, a newer version on `unlockDataUnopenable`, and none on a
  * refused word. The link that deletes a plan nothing can read follows the same law there too (`canStartNew`).
+ *
+ * THE LAST CREDENTIAL (`lost`, 2026-12-23). The stored passphrase wrap was lost, so App opens this flow at startup: no
+ * passphrase can open the plan. Its words say so, a quiet link to the restore stands on the word step (`LostRestoreLink.tsx`
+ * has the reason), and there is no unlock screen to go back to. So the word step has no Back, and the two ways out of a
+ * later step lock the session and start this flow again HERE. They never call `onExit`: App would set the entry it already
+ * has, React would keep this component, and he would sit on a step whose session is gone.
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { copy } from './copy'
@@ -37,6 +43,7 @@ import { describeUnlockFailure, type UnlockCopyKey } from './unlockCopy'
 import { PassphraseStep } from './PassphraseStep'
 import { NewerVersionDoor } from './NewerVersionDoor'
 import { StartNewLink } from './StartNewPlan'
+import { LostRestoreLink } from './LostRestoreLink'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'word' | 'setNew' | 'securing' | 'error'
@@ -60,6 +67,7 @@ export function RecoveryFlow({
   onExit,
   onRestoreBackup,
   onStartNew,
+  lost,
 }: {
   /** The re-mint committed and the session is unlocked (`currentModel()` is populated by the
    *  recovery decode); App transitions to IntakeApp with `hydrateFromVault`. */
@@ -73,6 +81,8 @@ export function RecoveryFlow({
   readonly onRestoreBackup?: (canStartNew: boolean) => void
   /** The ask that deletes a plan nothing can read. Drawn only where the store said so (`canStartNew`); omitted, no link. */
   readonly onStartNew?: () => void
+  /** The stored passphrase wrap is known to be lost (the startup check): this flow is the only way in. */
+  readonly lost?: 'passphrase'
 }) {
   const [step, setStep] = useState<Step>('word')
   const [word, setWord] = useState('')
@@ -117,7 +127,7 @@ export function RecoveryFlow({
         setStep('setNew')
         return
       }
-      const message = describeUnlockFailure(result)
+      const message = describeUnlockFailure(result, lost !== undefined)
       if (message.kind === 'plain') {
         setFailure({ key: message.key, canStartNew: result.reason === 'data-damaged' && result.canStartNew })
         announcer.announce(copy[message.key])
@@ -156,7 +166,8 @@ export function RecoveryFlow({
       if (result.reason === 'cancelled') {
         // A lock landed mid-re-mint (the insight-030 gen check): the session is locked again, so
         // the unlock screen is the only honest destination. Silent, like a cancelled unlock.
-        onExit()
+        if (lost) await handleBail()
+        else onExit()
         return
       }
       setRemintError(remintErrorKey(result.reason))
@@ -167,6 +178,16 @@ export function RecoveryFlow({
       setRemintError('saveErrorFailed')
       setStep('error')
     }
+  }
+
+  /** With `lost`, the way out of a later step: this flow from its start, with nothing typed left behind. */
+  function startAgain() {
+    wordRef.current = null
+    setWord('')
+    setReveal(false)
+    setFailure(null)
+    setPairError(null)
+    setStep('word')
   }
 
   /** Bail out of a recovery-unlocked session: LOCK (drop the decrypted model + writer claim, back
@@ -180,7 +201,8 @@ export function RecoveryFlow({
       // lock() is best-effort here — a failed lock still exits; the session's own finally drops
       // secrets, and a reload re-runs the probe against the untouched on-disk vault.
     }
-    onExit()
+    if (lost) startAgain()
+    else onExit()
   }
 
   return (
@@ -194,7 +216,7 @@ export function RecoveryFlow({
             <section className="flex flex-col gap-6" data-recovery-step="word">
               <div className="flex flex-col gap-2">
                 <VaultHeading ref={headingRef}>{copy.recoverHeading}</VaultHeading>
-                <p className="text-body text-stone-600">{copy.recoverIntro}</p>
+                <p className="text-body text-stone-600">{lost ? copy.recoverLostPassphraseIntro : copy.recoverIntro}</p>
               </div>
 
               <PassphraseField
@@ -217,6 +239,11 @@ export function RecoveryFlow({
               >
                 {errorKey !== null && <FieldNote id={errId}>{copy[errorKey]}</FieldNote>}
                 {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
+                {errorKey === 'unlockStoreChanged' && (
+                  <Button variant="secondary" className="self-start" onClick={() => window.location.reload()}>
+                    {copy.restoreRetry}
+                  </Button>
+                )}
                 {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
                   <Button variant="secondary" className="self-start" onClick={() => onRestoreBackup(failure?.canStartNew === true)}>
                     {copy.coldStartRestoreAction}
@@ -229,14 +256,17 @@ export function RecoveryFlow({
                 <Button variant="primary" aria-disabled={word === ''} onClick={() => void handleWord()}>
                   {copy.recoverButton}
                 </Button>
-                <Button variant="neutral" onClick={onExit}>
-                  {copy.flowBack}
-                </Button>
+                {!lost && (
+                  <Button variant="neutral" onClick={onExit}>
+                    {copy.flowBack}
+                  </Button>
+                )}
               </div>
+              {lost && onRestoreBackup && <LostRestoreLink errorKey={errorKey} onRestore={() => onRestoreBackup(false)} />}
 
               {/* Fork C(i): the STANDING both-credentials-lost line — always present, never an
                   alert. No-backdoor truth + the export-file steer + the honest no-lockout note. */}
-              <p className="border-t border-stone-300 pt-4 text-label text-stone-600">{copy.recoverBothLostNote}</p>
+              <p className="border-t border-stone-300 pt-4 text-label text-stone-600">{lost ? copy.recoverOnlyWordNote : copy.recoverBothLostNote}</p>
             </section>
           ))}
 

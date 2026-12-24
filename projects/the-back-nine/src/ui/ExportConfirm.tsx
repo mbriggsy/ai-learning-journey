@@ -26,6 +26,7 @@ export function ExportConfirm({
   announcer,
   onCancel,
   onExported,
+  lead,
 }: {
   readonly onFinish: () => void
   readonly announcer: Announcer
@@ -36,6 +37,8 @@ export function ExportConfirm({
   /** OPTIONAL: told once a channel is confirmed (the note is already recorded by then). The backup drawer reads it so a
    *  close after a confirmed export finishes the step instead of declining it (milestone 4's review, V2). */
   readonly onExported?: () => void
+  /** OPTIONAL: the caller's own first paragraph, where this step follows something other than a first Save. */
+  readonly lead?: string
 }) {
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   useEffect(() => focusHeading(headingRef.current), [])
@@ -45,13 +48,15 @@ export function ExportConfirm({
   const [exported, setExported] = useState(false)
   const [showText, setShowText] = useState(false)
   const [confirmKey, setConfirmKey] = useState<'exportDownloaded' | 'exportCopied' | null>(null)
-  const [exportError, setExportError] = useState(false)
+  const [exportError, setExportError] = useState<'failed' | 'no-recovery-word' | null>(null)
 
   // Build the backup file from the plan the open session holds (`exportVaultFile`; since 2026-12-23 it no longer
   // trusts a read of the stored plan). A failure here is RARE, but it MUST surface: the {ok:false} arm OR a rejected
   // read (an IndexedDB read transaction can throw) would otherwise leave `fileText` null, disabling
   // every channel and leaving Finish un-clearable with NO error — stranding the user on the one gate
   // whose whole purpose is the survivor's off-device artifact. A calm message + retry, never silence.
+  // `damaged` is the one refusal no retry can change: this tab opened the plan without a recovery wrap (session.ts
+  // `exportBackup`), so it has no word to give the file. The tab it stands beside has, and the sentence points there.
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -60,15 +65,15 @@ export function ExportConfirm({
     }
   }, [])
   const loadBackup = useCallback(() => {
-    setExportError(false)
+    setExportError(null)
     void exportVaultFile()
       .then((r) => {
         if (!mounted.current) return
         if (r.ok) setFileText(r.file)
-        else setExportError(true)
+        else setExportError(r.reason === 'damaged' ? 'no-recovery-word' : 'failed')
       })
       .catch(() => {
-        if (mounted.current) setExportError(true)
+        if (mounted.current) setExportError('failed')
       })
   }, [])
   useEffect(() => loadBackup(), [loadBackup])
@@ -120,13 +125,16 @@ export function ExportConfirm({
     <section className="flex flex-col gap-6" data-export-step="">
       <div className="flex flex-col gap-2">
         <VaultHeading ref={headingRef}>{copy.exportHeading}</VaultHeading>
+        {lead !== undefined && <p className="text-body text-stone-600">{lead}</p>}
         <p className="text-body text-stone-600">{copy.exportIntro}</p>
         {/* Council-mandated substance (2026-06-30): the entropy downgrade + the estate handoff. */}
         <p className="text-body text-stone-600">{copy.exportEntropyNote}</p>
         <p className="text-body text-stone-600">{copy.exportEstateNote}</p>
       </div>
 
-      {exportError ? (
+      {exportError === 'no-recovery-word' ? (
+        <FieldNote>{copy.exportNoRecoveryWord}</FieldNote>
+      ) : exportError === 'failed' ? (
         <div className="flex flex-col gap-3">
           <FieldNote>{copy.exportUnavailable}</FieldNote>
           <Button variant="primary" className="self-start" onClick={loadBackup}>

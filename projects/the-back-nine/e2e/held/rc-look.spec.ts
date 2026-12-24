@@ -1729,14 +1729,15 @@ for (const size of SIZES) {
       await expect(page.getByRole('heading', { name: copy.recoverHeading })).toBeVisible({ timeout: 30_000 })
       await shot(page, findings, 'vault-recovery', 'retired', size.tag)
 
-      // The damaged-vault notice: one of the vault's three records taken away, then a reload.
+      // The damaged-vault notice: the plan's own record taken away, then a reload. (A lost wrap beside a whole plan opens the
+      // card of the credential that is left.)
       await page.evaluate(
         () =>
           new Promise<void>((resolve, reject) => {
             const open = indexedDB.open('the-back-nine-vault')
             open.onsuccess = () => {
               const tx = open.result.transaction('vault', 'readwrite')
-              tx.objectStore('vault').delete('recoveryWrap')
+              tx.objectStore('vault').delete('model')
               tx.oncomplete = () => {
                 open.result.close()
                 resolve()

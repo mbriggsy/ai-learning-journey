@@ -4,6 +4,7 @@
  * Medicare, or leaves its income limit out. The seeds: `health` (Alex 61, Sam 59, all retired, every month blank) and `birthmonthhealth`, the same plan with
  * June and October in, so Alex splits 2030 (5 months, then 7) and Sam 2032 (9, then 3).
  */
+import { irmaa } from '@engine/constants'
 import { describe, expect, it } from 'vitest'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { lineYearAbsences } from '@intake/conversionLines'
@@ -123,7 +124,7 @@ describe('Health Care’s cards', () => {
     }
     const crossed = rowsWith(c.conversion)
     expect(crossed[0]!.irmaaIncome, '[non-vacuity] past the first line').toBeGreaterThan(230_000)
-    expect(crossed[0]!.irmaaIncome, '[non-vacuity] under the second').toBeLessThan(274_000)
+    expect(crossed[0]!.irmaaIncome, '[non-vacuity] under the second').toBeLessThan(irmaa.value.tiers[1]!.mfjMagiThreshold)
     expect(crossed[2]!.premiums.irmaaSurcharge - rowsWith(0)[2]!.premiums.irmaaSurcharge).toBeCloseTo(c.dollars, 1)
   })
 

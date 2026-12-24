@@ -151,6 +151,7 @@ import {
 } from '@engine/magiLandscape'
 import { premiumsByPerson, solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, medicareExtrasGrowth, marketplaceIncome, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
+import { someoneOnMarketplace, type PartYear } from '@engine/turning65'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import { framePriceStep, type PriceShift, priceShiftFor } from '@engine/priceIndex'
@@ -215,6 +216,10 @@ export interface Household {
    *  `totalTaxPaidReal`. A recognised-but-unbuilt roster code or `'elsewhere'` also takes the `+ 0`
    *  branch (never the module — a computed-then-zeroed value would perturb the float lineage). */
   readonly retirementState?: RetirementState
+  /** The years someone goes from marketplace cover (or cover at work) to Medicare partway through, by sim year
+   *  (`turning65.partYearsFor`, worked out once per run by `simulate.overlayHouseholdFor`). ABSENT where no birth month makes
+   *  one: every year is then priced whole, by the literal whole-year expressions. */
+  readonly partYears?: readonly (PartYear | undefined)[]
 }
 
 /**
@@ -1178,8 +1183,9 @@ export interface MedicareChargeInputs {
   readonly premiumFactor: number | undefined
 }
 
-/** One person's own premiums beyond Part B for a year, at the year's growth ({@link medicareExtrasGrowth}). */
-const medicareExtrasForYear = (monthly: readonly number[], person: number, growth: number): number => (monthly[person] ?? 0) * 12 * growth
+/** One person's own premiums beyond Part B for a year, at the year's growth ({@link medicareExtrasGrowth}); `months`: how many
+ *  of its twelve they are on Medicare. */
+const medicareExtrasForYear = (monthly: readonly number[], person: number, growth: number, months = 12): number => (monthly[person] ?? 0) * months * growth
 
 const NO_MEDICARE_YEAR_CHARGE: MedicareYearCharge = Object.freeze({ cost: 0, surcharge: 0, extras: 0 })
 
@@ -1195,6 +1201,9 @@ const NO_MEDICARE_YEAR_CHARGE: MedicareYearCharge = Object.freeze({ cost: 0, sur
  * itself lagged). The extras are each enrolled member's OWN premium, by canonical index, so a person's
  * extras end at their death (count × average is the forbidden shape — it under-charges the surviving
  * high-premium spouse), grown from today's figure to the year billed ({@link medicareExtrasGrowth}).
+ *
+ * In a year someone's Medicare starts partway through (`Household.partYears`), the base, the surcharge and the extras are
+ * billed for each person's own months; the surcharge's line is still read on the whole look-back year's income.
  *
  * THROWS (burned/062, insight 010) when the lagged read lands on a bridge year with no finite working-
  * year override (a clamped year's computed MAGI is ≈$0 — a silent lowest tier), or when the MAGI it
@@ -1243,6 +1252,7 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
   }
   // One tier lookup prices the bill and its surcharge slice, at the year's own trend scales — the
   // readout's base = cost − surcharge is exact by construction.
+  const months = household.partYears?.[t]?.medicareMonths
   const bill = medicareAnnualCharge(
     magiForBill,
     filingForBill,
@@ -1250,11 +1260,12 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
     billSchedule,
     partBYear.baseMonthlyReal,
     partBYear.scales,
+    months === undefined ? undefined : year.medicareEnrolledIndices.reduce((sum, i) => sum + months[i]!, 0),
   )
   let extras = 0
   if (inputs.medicareExtrasMonthly !== undefined) {
     const growth = medicareExtrasGrowth(household.startCalendarYear, household.startCalendarYear + t)
-    for (const idx of year.medicareEnrolledIndices) extras += medicareExtrasForYear(inputs.medicareExtrasMonthly, idx, growth)
+    for (const idx of year.medicareEnrolledIndices) extras += medicareExtrasForYear(inputs.medicareExtrasMonthly, idx, growth, months?.[idx])
   }
   return { cost: bill.cost, surcharge: bill.surcharge, extras }
 }
@@ -2764,8 +2775,8 @@ interface RunOutTailInputs {
  *  - where healthcare is on, Medicare is {@link medicareChargeForYear} on the history, two years back, at that year's
  *    filing status, and each year's own IRMAA income ({@link recordedIrmaaIncome}) is written to a COPY of the history
  *    before any later year bills on it (D + 1 and D + 2 bill on the loop's own entries);
- *  - a year under 65 on the marketplace (the loop's own gate: healthcare on, an enrolled premium above 0, someone living
- *    under 65) pays the premium after its credit from {@link solveAcaFundedGross}, called as the loop calls it: on the
+ *  - a year on the marketplace (the loop's own gate: healthcare on, an enrolled premium above 0, someone living who holds a
+ *    policy in it, {@link someoneOnMarketplace}) pays the premium after its credit from {@link solveAcaFundedGross}, called as the loop calls it: on the
  *    year's funding need at net 0 (its Medicare bill and extras), the year's benchmark, the coverage year's poverty line
  *    for the people living and its table, and the same gross-up. Under 100% of the line that is the full premium. The tax
  *    stays the gross-up at net 0, never the marketplace solve's gross, which holds the premium;
@@ -2870,7 +2881,8 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
       // line or over the cliff), and its components are the gross-up's at net 0, the ones the history entry reads.
       let acaNet = 0
       const enrolled = inputs.enrolledPremium[t]
-      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && regime.livingCount - regime.count65 > 0) {
+      const partYear = household.partYears?.[t]
+      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && someoneOnMarketplace(regime, partYear)) {
         if (inputs.bridgeYearMask[t] === true) {
           throw new Error(
             `[taxOverlay] a priced ACA year cannot land on BRIDGE year ${t} — ACA-MAGI is wage-blind ` +
@@ -2886,6 +2898,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
           acaTableFor(regime.calendarYear),
           (netTotal) => solveGrossWithdrawal(netTotal, ctx),
           0, // nobody works in a priced tail year (a clamped one is walked above, never priced)
+          partYear?.stretches,
         ).netPremium
       }
       premiums = { acaNet, medicare: charge.cost, irmaaSurcharge: charge.surcharge, medicareExtras: charge.extras }
@@ -3330,6 +3343,14 @@ export function runTaxAwareDecumulation(
       const e = enrolledPremium[t]
       if (e !== undefined && Number.isFinite(e) && e > 0 && !Number.isFinite(slcsp[t]))
         throw new Error('[taxOverlay] slcsp must cover every enrolled-premium year — a priced year needs a finite §36B benchmark (burned/062)')
+    }
+    // A year someone's Medicare starts partway through owes a marketplace price for the months before it: an absent one would
+    // read as $0 there (validateParams' twin).
+    if ((config.taxEnabled || config.rmdEnabled) && config.household.partYears !== undefined) {
+      config.household.partYears.forEach((y, t) => {
+        if (y !== undefined && t < netWithdrawals.length && !(Number.isFinite(enrolledPremium[t]) && Number.isFinite(slcsp[t])))
+          throw new Error(`[taxOverlay] enrolledPremium and slcsp must cover sim year ${t}, the year someone turns 65 (0 where they buy no marketplace cover) (burned/062)`)
+      })
     }
   }
 
@@ -3844,7 +3865,9 @@ export function runTaxAwareDecumulation(
       // U12: an inherited ledger's heir-death exit reads the heir's canonical slot (the SIXTH consumer).
       (ledgers !== undefined && household !== undefined) ||
       // Gap 5's U2: a one-person item's heir rule reads the heir's canonical slot too (the SEVENTH; KTD12).
-      (oneTimeItems !== undefined && household !== undefined)
+      (oneTimeItems !== undefined && household !== undefined) ||
+      // The year someone turns 65 bills each person's own months by canonical slot (the EIGHTH).
+      household?.partYears !== undefined
     ) {
       alive = aliveCanonical(people, householdYears, t)
       const injected = householdYears[t]
@@ -4141,10 +4164,9 @@ export function runTaxAwareDecumulation(
               : net + medicareCostThisYear + medicareExtrasThisYear,
         })
       }
-      // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member is pre-65. With every living
-      // member ≥ 65 (all on Medicare) there is no marketplace household — zero the ACA cost (post-65 is
-      // IRMAA's job above), never a phantom subsidy. pre65 = livingCount − living-65+.
-      const pre65 = regime.livingCount - regime.count65
+      // AGE GATE (red-team blocker): ACA prices ONLY when ≥1 living member holds a marketplace policy in the year: under 65
+      // at its end, or with months before their Medicare starts in it. With everyone living on Medicare all year there is no
+      // marketplace household — zero the ACA cost (post-65 is IRMAA's job above), never a phantom subsidy.
       const enrolledThisYear = enrolledPremium[t]
       // The per-year ACA price/skip gate (`acaTableFor !== undefined` IS the healthcareEnabled gate; the
       // up-front backstop already rejected any PRESENT non-finite/negative enrolled/slcsp). A priced year
@@ -4158,7 +4180,7 @@ export function runTaxAwareDecumulation(
         enrolledThisYear !== undefined &&
         Number.isFinite(enrolledThisYear) &&
         enrolledThisYear > 0 &&
-        pre65 > 0
+        someoneOnMarketplace(regime, config.household.partYears?.[t])
       if (acaPricedThisYear) {
         // §6 EMPTY-OVERLAP INVARIANT (C2): a priced ACA year can NEVER carry a contribution. In
         // the v1 model contributions occupy the working years and ACA pricing the retired pre-65
@@ -4429,6 +4451,7 @@ export function runTaxAwareDecumulation(
           before.aca.table,
           fundNet,
           before.aca.outsideIncome,
+          before.household.partYears?.[t]?.stretches,
         )
         solved = { grossUpCtx, components: aca.components, aca: { netPremium: aca.netPremium, overCliff: aca.overCliff } }
         grossWithdrawal = aca.gross
@@ -4473,7 +4496,7 @@ export function runTaxAwareDecumulation(
         enrolledForRail !== undefined &&
         Number.isFinite(enrolledForRail) &&
         enrolledForRail > 0 &&
-        yearRegime.livingCount - yearRegime.count65 > 0
+        someoneOnMarketplace(yearRegime, household.partYears?.[t])
           ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))
           : null
       // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
@@ -4880,6 +4903,7 @@ export function runTaxAwareDecumulation(
         ? undefined
         : (aliveNow: readonly boolean[]): readonly PersonPremiums[] => {
             const startYear = household.startCalendarYear
+            const months = household.partYears?.[t]
             return premiumsByPerson({
               ages: people.map((p) => ageInSimYear(p, startYear, t)),
               alive: aliveNow,
@@ -4889,7 +4913,10 @@ export function runTaxAwareDecumulation(
               medicare: medicareCostThisYear,
               irmaaSurcharge: irmaaSurchargeThisYear,
               medicareExtrasOf: (i) =>
-                medicareExtrasMonthly === undefined || medicareExtrasThisYear === 0 ? 0 : medicareExtrasForYear(medicareExtrasMonthly, i, medicareExtrasGrowth(startYear, startYear + t)),
+                medicareExtrasMonthly === undefined || medicareExtrasThisYear === 0
+                  ? 0
+                  : medicareExtrasForYear(medicareExtrasMonthly, i, medicareExtrasGrowth(startYear, startYear + t), months?.medicareMonths[i]),
+              ...(months !== undefined ? { months } : {}),
             })
           }
     const recordLedgerRow =

@@ -5,6 +5,8 @@
  *
  * EVERY SPLIT IS THE ENGINE'S (`healthOverlay.premiumsByPerson`). This page divides no dollar and reads no one's cover off
  * an age: cover at work can delay Medicare. A year where the engine priced no premium for a person draws no bar, never a $0.
+ * The year someone turns 65 with their birth month in holds both kinds of cover: one bar, named as both, with its months
+ * said under the chart; its marketplace dollars stand in the bar before 65.
  *
  * TWO SHAPES. Across the futures ({@link peopleFromReadout}) every figure is a middle of futures' own figures: a year's, over
  * the futures where that person is alive and the year was paid; an age band's, each future's own sum, over the futures that
@@ -15,11 +17,12 @@
  * THE TWO GATES, per person (`healthCareView.ts` has the household's): a year or a band draws only while at least half of ALL
  * futures (`COHORT_FADE.full`) have that person alive and the money paying.
  */
-import { healthAgeBand, HEALTH_AGE_BANDS, personPremiumTotal, type HealthAgeBand, type HealthPersonReadout, type LedgerYearRow } from '@shared/model'
+import { HEALTH_AGE_BANDS, personPremiumTotal, premiumsByAgeBand, type HealthAgeBand, type HealthPersonReadout, type HealthPersonYear, type LedgerYearRow, type PremiumCover } from '@shared/model'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots } from '../../copy'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import { turning65Line } from '../../turning65Words'
 import type { TablePerson } from '../../workbench/tableRun'
 
 export interface HealthPeopleBar {
@@ -80,11 +83,10 @@ export interface HealthPeopleContext {
   readonly spendsFromFirst?: boolean
 }
 
-type Cover = 'marketplace' | 'medicare' | 'none'
 interface PersonYear {
   readonly t: number
   readonly value: number
-  readonly cover: Cover
+  readonly cover: PremiumCover
 }
 interface PersonBand {
   readonly id: HealthAgeBand
@@ -105,6 +107,14 @@ const BAND_NAME: Readonly<Record<HealthAgeBand, string>> = {
 }
 const BAND_STARTS: Readonly<Record<HealthAgeBand, number>> = { 'before-65': 0, '65-79': 65, '80-on': 80 }
 
+/** A year's cover across the futures. Most of the futures that pay for it have to buy the cover, or its middle is a $0 nobody
+ *  was charged. Both kinds in one year are the year they turn 65, the same in every future. */
+export function coverOf(y: HealthPersonYear): PremiumCover {
+  const both = y.marketplaceFraction > 0 && y.medicareFraction > 0
+  if ((both ? y.medicareFraction : y.marketplaceFraction + y.medicareFraction) * 2 < y.payingFraction) return 'none'
+  return both ? 'marketplace-then-medicare' : y.medicareFraction > y.marketplaceFraction ? 'medicare' : 'marketplace'
+}
+
 /** Each person across the futures. Undefined where the readout carries no person's figures. */
 export function peopleFromReadout(byPerson: readonly HealthPersonReadout[] | undefined, ctx: HealthPeopleContext, someRunOut: boolean): HealthPeopleView | undefined {
   if (byPerson === undefined || byPerson.length !== ctx.people.length) return undefined
@@ -117,8 +127,7 @@ export function peopleFromReadout(byPerson: readonly HealthPersonReadout[] | und
         // Readout row k is sim-year k − 1.
         t: y.yearsFromNow - 1,
         value: y.premiumP50,
-        // Most of the futures that pay for the year have to buy the cover, or its middle is a $0 nobody was charged.
-        cover: (y.marketplaceFraction + y.medicareFraction) * 2 < y.payingFraction ? 'none' : y.medicareFraction > y.marketplaceFraction ? 'medicare' : 'marketplace',
+        cover: coverOf(y),
       })),
       bands: priced.filter((b) => b.reachedFraction >= COHORT_FADE.full).map((b) => ({ id: b.band, value: b.premiumP50 })),
       thin: priced.filter((b) => b.reachedFraction < COHORT_FADE.full).map((b) => b.band),
@@ -137,10 +146,13 @@ export function peopleFromRows(rows: readonly LedgerYearRow[], ctx: HealthPeople
         const part = r.premiumsByPerson[i]!
         return { t: r.t, value: personPremiumTotal(part), cover: part.cover }
       })
+    const banded = rows.flatMap((r) =>
+      r.alive[i] === true ? premiumsByAgeBand(person.currentAge + r.t, r.premiumsByPerson[i]!).map((b) => ({ ...b, cover: r.premiumsByPerson[i]!.cover })) : [],
+    )
     const sum = (of: readonly PersonYear[]): number => of.reduce((a, y) => a + y.value, 0)
     const bands = HEALTH_AGE_BANDS.flatMap((id): PersonBand[] => {
-      const inBand = years.filter((y) => healthAgeBand(person.currentAge + y.t) === id)
-      return inBand.some((y) => y.cover !== 'none') ? [{ id, value: sum(inBand) }] : []
+      const inBand = banded.filter((y) => y.id === id)
+      return inBand.some((y) => y.cover !== 'none') ? [{ id, value: inBand.reduce((a, y) => a + y.dollars, 0) }] : []
     })
     return { lifetime: sum(years), years, bands, thin: [] }
   })
@@ -191,16 +203,21 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
         point: slots.healthPersonBandPoint(person.label, BAND_NAME[b.id], fig(b.value), steady),
       })),
       yearsTitle: slots.healthPersonYears(ctx.calendarAxis ? undefined : slots.claimsAgeAxis(person.possessive)),
-      years: bars[i]!.map((y) => ({
-        age: person.currentAge + y.t,
-        year: start + y.t,
-        value: y.value,
-        point: slots.healthPersonYearPoint(ageTitle, person.currentAge + y.t, start + y.t, y.cover === 'medicare', formatDeltaDollar(y.value), steady),
-      })),
+      years: bars[i]!.flatMap((y) =>
+        y.cover === 'none'
+          ? []
+          : [{
+              age: person.currentAge + y.t,
+              year: start + y.t,
+              value: y.value,
+              point: slots.healthPersonYearPoint(ageTitle, person.currentAge + y.t, start + y.t, y.cover, formatDeltaDollar(y.value), steady),
+            }],
+      ),
       ages: { first: person.currentAge, last: person.currentAge + lastT },
       axisTitle: ctx.calendarAxis ? copy.chartAxisYear : ageTitle,
       axisOffset: ctx.calendarAxis ? start - person.currentAge : 0,
       lines: [
+        ...f.years.flatMap((y) => turning65Line(person, y.t, y.cover, start + y.t) ?? []),
         ...unpriced.map((span) => slots.healthPersonNoPremium(person.mid, span)),
         ...f.thin.map((id) => slots.healthPersonBandThin(person.mid, BAND_STARTS[id])),
       ],
@@ -209,9 +226,9 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
   const bandLattice = niceLattice(Math.max(1, ...figures.flatMap((f) => f.bands.map((b) => b.value))))
   const yearLattice = niceLattice(Math.max(1, ...bars.flatMap((b) => b.map((y) => y.value))))
   const some = (t: (y: PersonYear) => boolean): boolean => figures.some((f) => f.years.some(t))
-  const both = (cover: Cover): boolean => {
+  const both = (...covers: readonly PremiumCover[]): boolean => {
     const [a, b] = bars
-    return a !== undefined && b !== undefined && a.some((y) => y.cover === cover && b.some((z) => z.t === y.t && z.cover === cover))
+    return a !== undefined && b !== undefined && a.some((y) => covers.includes(y.cover) && b.some((z) => z.t === y.t && covers.includes(z.cover)))
   }
   return {
     title: copy.healthPeopleTitle,
@@ -225,7 +242,7 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
     yearDollar: mmAxisFormatterFor(yearLattice.ceiling),
     lines: [
       ...reading,
-      ...(both('marketplace') ? [copy.healthPeopleMarketplaceSplit, copy.healthPeopleMarketplaceStates] : []),
+      ...(both('marketplace', 'marketplace-then-medicare') ? [copy.healthPeopleMarketplaceSplit, copy.healthPeopleMarketplaceStates] : []),
       ...(both('medicare') ? [copy.healthPeopleMedicareSplit] : []),
       ...(ctx.workEnds !== undefined && some((y) => y.cover === 'none' && ctx.startCalendarYear + y.t < ctx.workEnds!) ? [ctx.spendsFromFirst === true ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : []),
       copy.healthPeopleOwnMedical,

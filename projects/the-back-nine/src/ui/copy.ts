@@ -4641,6 +4641,9 @@ export const copy = {
   healthSteadyAloneStyle: `${HEALTH_STEADY_ALONE} This page shows all the futures only when your spending style is “Keeps pace with inflation”.`,
   /** The date page's first years, where cover through work holds one of them or both: no bar draws for it
    *  (`workingLedgerCostPremiumsInW` is where those premiums sit). */
+  /** After the line or lines that say how a year's months divide (`slots.healthTurning65Both`, `healthTurning65Medicare`). */
+  healthTurning65Bars: 'That year’s bars show those months, not a full year’s price.',
+  healthTurning65BarsMany: 'Those years’ bars show those months, not a full year’s price.',
   healthCoverThroughWork: 'While cover comes through work, its premiums belong in “Expenses while you work”, not in these charts.',
   /** The same where Retirement expenses start at the first of two stops: which figure holds them then depends on the year. */
   healthCoverThroughWorkFirst: 'While cover comes through work, these charts leave its premiums out.',
@@ -5855,6 +5858,11 @@ function countWord(n: number): string {
   return Number.isInteger(n) && n >= 0 && n < words.length ? words[n]! : String(n)
 }
 
+/** A count of a year's months: "1 month", "7 months". */
+function monthsCount(n: number): string {
+  return n === 1 ? '1 month' : `${n} months`
+}
+
 /** A distance as the reader counts it — "seven years from now" — for a line that ALSO names the
  *  calendar year (Briggsy's 2026-09-24 eye on the Medicare card: "years out" from WHAT?). */
 function yearsFromNowPhrase(n: number): string {
@@ -6792,8 +6800,8 @@ const yearsLead = (years: readonly number[]): string => {
  *  - `on-medicare`: the marketplace limit, in a year everyone living is on Medicare: `both` (a couple, both living),
  *    `one` (a household of one), `one-of-two` (a couple of whom one is living in the steady market);
  *  - `turning-65`: the marketplace limit, in the year the last of them turns 65, which the tool counts whole on
- *    Medicare though the months before the birthday are marketplace cover (`who` as `working`'s, without the Medicare
- *    split);
+ *    Medicare while their birth month is blank (or it is the plan's first year), though the months before the birthday are
+ *    marketplace cover (`who` as `working`'s, without the Medicare split);
  *  - `no-limit-rules`: the marketplace limit, priced under the bigger discount's rules, which have no limit;
  *  - `before-first-bill` / `after-last-bill`: a Medicare line, in a year before the first bill's income year or after
  *    the plan's last bill's (each bill is set from the income `incomeYear`, two years before `billYear`);
@@ -12324,8 +12332,22 @@ export const slots = {
   healthPersonYears: (ageTitle: string | undefined): string => (ageTitle === undefined ? 'Each year' : `Each year, by ${ageTitle}`),
   healthPersonBandPoint: (name: string, band: string, fig: string, steady: boolean): string =>
     `${name}, ${band === copy.healthBandBefore65 ? band.toLowerCase() : band}: about $${fig} in health premiums in ${steady ? 'the steady market' : 'the middle future'}`,
-  healthPersonYearPoint: (axis: string, age: number, year: number, medicare: boolean, fig: string, steady: boolean): string =>
-    `${axis} ${age}, in ${year}. ${medicare ? 'Medicare and the premiums beyond Part B' : 'Marketplace cover, after the discount'}: about $${fig} in ${steady ? 'the steady market' : 'the middle future'}`,
+  /** `cover` `marketplace-then-medicare`: the year they turn 65 with their birth month in, one bar holding both. */
+  healthPersonYearPoint: (axis: string, age: number, year: number, cover: 'marketplace' | 'medicare' | 'marketplace-then-medicare', fig: string, steady: boolean): string =>
+    `${axis} ${age}, in ${year}. ${
+      cover === 'medicare'
+        ? 'Medicare and the premiums beyond Part B'
+        : cover === 'marketplace'
+          ? 'Marketplace cover, after the discount'
+          : 'Marketplace cover after the discount, then Medicare and the premiums beyond Part B'
+    }: about $${fig} in ${steady ? 'the steady market' : 'the middle future'}`,
+  /** The year someone turns 65, with their birth month in: how its months divide (`turning65Words.ts`). `year` null: the line
+   *  already sits under its year. */
+  healthTurning65Both: (year: number | null, mid: string, before: number): string =>
+    `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(before)} of marketplace cover for ${mid}, then ${monthsCount(12 - before)} of Medicare.`,
+  /** The same year where B9 adds no marketplace cover before it: cover at work held them until then. */
+  healthTurning65Medicare: (year: number | null, mid: string, after: number): string =>
+    `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(after)} of Medicare for ${mid}.`,
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>

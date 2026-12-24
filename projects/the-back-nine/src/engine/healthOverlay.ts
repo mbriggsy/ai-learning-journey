@@ -479,6 +479,37 @@ export function slidingScalePtc(
   return Math.max(0, slcsp - contribution)
 }
 
+/** Months of a year in which the same people hold marketplace cover, and their part of the year's price by the age curve (the
+ *  enrolled premium and the benchmark are built in one proportion, so one share serves both). A SHARE, never dollars: a copy of
+ *  a plan that raises its prices keeps its stretches. */
+export interface CoverStretch {
+  readonly months: number
+  readonly share: number
+}
+
+/**
+ * The §36B credit of a year whose people are covered for different months (`turning65.ts`), cliff-removed as
+ * {@link slidingScalePtc} is: each month's is the lesser of that month's premium and its benchmark less a twelfth of the
+ * applicable percentage times the WHOLE year's income (26 U.S.C. 36B(b)(2)), and the year's is their sum. Every month of a
+ * stretch is alike, so a stretch is netted whole; two stretches never are: a month whose benchmark is under the household's
+ * share gives nothing and takes nothing from another. `slcsp` and `enrolled` are the YEAR's figures.
+ */
+export function slidingScalePtcByStretch(
+  magi: number,
+  slcsp: number,
+  enrolled: number,
+  fplDollar: number,
+  table: AcaApplicablePercentageTable,
+  stretches: readonly CoverStretch[],
+): number {
+  const fplFraction = magi / fplDollar
+  if (fplFraction < table.eligibilityFloorFplFraction) return 0
+  const contribution = applicableContributionFraction(fplFraction, table) * magi
+  let credit = 0
+  for (const s of stretches) credit += Math.min(enrolled * s.share, Math.max(0, slcsp * s.share - (contribution * s.months) / 12))
+  return credit
+}
+
 /**
  * The FPL-fraction thresholds where the applicable-% schedule JUMPS — a band whose low % differs from the
  * previous band's high %. The ACA residual netPremium(P)−P is monotone WITHIN a band but jumps UP at such a
@@ -536,6 +567,9 @@ const needOf = (sol: GrossUpSolution): number => (sol.incomeLeft === undefined ?
  * and funding the full one lands it over, so no premium is the one its own income owes. Such a year pays the FULL premium
  * and funds it (the cautious reading: no discount on income that only the full premium brings), with pay or without. The
  * probe the bisection stops on is never returned: it funded thousands less than it charged, and the gap read as tax.
+ *
+ * `stretches`: the year's months of cover, where someone goes to Medicare partway through it ({@link slidingScalePtcByStretch});
+ * absent in every whole year. The net premium still never falls as income rises, so the search above holds.
  */
 export function solveAcaFundedGross(
   baseNet: number,
@@ -545,6 +579,7 @@ export function solveAcaFundedGross(
   table: AcaApplicablePercentageTable,
   fundNet: FundNet,
   outsideIncome: number,
+  stretches?: readonly CoverStretch[],
 ): AcaSolution {
   // (1) R19 backstop — finiteness FIRST (a NaN sails through every relational guard; insight 010).
   // validateParams shields `simulate`; this is the engine's own fail-loud backstop for a direct
@@ -563,7 +598,8 @@ export function solveAcaFundedGross(
     const sol = fundNet(baseNet + p)
     const magi = marketplaceIncome(sol.components, outsideIncome)
     if (!Number.isFinite(magi)) throw new Error('[healthOverlay] non-finite ACA-MAGI in the ACA solve (insight 010 — finiteness before any compare)')
-    const ptc = slidingScalePtc(magi, slcsp, fplDollar, table)
+    const ptc =
+      stretches === undefined ? slidingScalePtc(magi, slcsp, fplDollar, table) : slidingScalePtcByStretch(magi, slcsp, enrolled, fplDollar, table, stretches)
     const netPremium = Math.max(0, enrolled - Math.min(ptc, enrolled))
     return { sol, magi, ptc, netPremium }
   }
@@ -1221,10 +1257,14 @@ export function medicareAnnualCharge(
   partBBaseMonthly: number,
   /** The billed year's surcharge trend scales (the trend unit's per-program disaggregation). */
   scales: IrmaaSurchargeScales,
+  /** The months billed over everyone enrolled, in a year someone's Medicare starts partway through (`turning65.ts`); absent,
+   *  twelve for each. */
+  personMonths?: number,
 ): MedicareAnnualCharge {
   assertComparedIrmaaSchedule(schedule, 'medicareAnnualCost')
   if (enrolledCount <= 0) return NO_MEDICARE_CHARGE
   const surchargeMonthly = irmaaTierSurchargeMonthly(irmaaMagiForBill, filing, schedule, scales)
+  if (personMonths !== undefined) return { cost: personMonths * (partBBaseMonthly + surchargeMonthly), surcharge: personMonths * surchargeMonthly }
   return {
     cost: enrolledCount * (partBBaseMonthly + surchargeMonthly) * 12,
     surcharge: enrolledCount * surchargeMonthly * 12,
@@ -1339,6 +1379,9 @@ export interface PremiumSplitInputs {
   readonly irmaaSurcharge: number
   /** Each enrolled person's own premiums beyond Part B that year. */
   readonly medicareExtrasOf: (person: number) => number
+  /** Each person's months of marketplace cover and of Medicare, in a year someone's Medicare starts partway through
+   *  (`turning65.ts`); absent in a whole year. */
+  readonly months?: { readonly marketplaceMonths: readonly number[]; readonly medicareMonths: readonly number[] }
 }
 
 /**
@@ -1350,11 +1393,18 @@ export interface PremiumSplitInputs {
  *    Where one under 65 has died, the one still under 65 carries the whole charge: nobody who has died has a cost, and no
  *    charged dollar is lost. (The price is built from ages alone, so it would still hold the one who died. No run reaches
  *    that: the mortality table starts at 65, so nobody is sampled to die before it, `longevity.ts`.)
+ *  - In a year someone's Medicare starts partway through, each part follows each person's own months as well, so the discount is
+ *    shared as each one's full price for the year stands. Someone with months of both is `marketplace-then-medicare`.
  * Throws where a charge has nobody to carry it: a defect, or a direct caller's people who are not the household's own.
  */
 export function premiumsByPerson(inputs: PremiumSplitInputs): readonly PersonPremiums[] {
-  const { ages, alive, medicareEnrolledIndices: enrolled } = inputs
-  const factors = ages.map((age, i) => (inputs.marketplacePriced && alive[i] === true && age < 65 ? marketplaceAgeFactor(age) : 0))
+  const { ages, alive, medicareEnrolledIndices: enrolled, months } = inputs
+  const factors = ages.map((age, i) => {
+    if (!inputs.marketplacePriced || alive[i] !== true) return 0
+    return months !== undefined ? months.marketplaceMonths[i]! * marketplaceAgeFactor(age) : age < 65 ? marketplaceAgeFactor(age) : 0
+  })
+  const personMonths = months === undefined ? 0 : enrolled.reduce((sum, i) => sum + months.medicareMonths[i]!, 0)
+  const medicareShare = (bill: number, i: number): number => (months === undefined ? bill / enrolled.length : bill * (months.medicareMonths[i]! / personMonths))
   const factorSum = factors.reduce((a, b) => a + b, 0)
   if ((inputs.acaNet > 0 && !(factorSum > 0)) || (inputs.medicare > 0 && enrolled.length === 0)) {
     throw new Error('[healthOverlay] a premium was charged in a year with nobody in the household to carry it — a defect')
@@ -1364,10 +1414,10 @@ export function premiumsByPerson(inputs: PremiumSplitInputs): readonly PersonPre
     const onMedicare = enrolled.includes(i)
     return {
       acaNet: factor > 0 ? inputs.acaNet * (factor / factorSum) : 0,
-      medicare: onMedicare ? inputs.medicare / enrolled.length : 0,
-      irmaaSurcharge: onMedicare ? inputs.irmaaSurcharge / enrolled.length : 0,
+      medicare: onMedicare ? medicareShare(inputs.medicare, i) : 0,
+      irmaaSurcharge: onMedicare ? medicareShare(inputs.irmaaSurcharge, i) : 0,
       medicareExtras: onMedicare ? inputs.medicareExtrasOf(i) : 0,
-      cover: onMedicare ? 'medicare' : factor > 0 ? 'marketplace' : 'none',
+      cover: onMedicare ? (factor > 0 ? 'marketplace-then-medicare' : 'medicare') : factor > 0 ? 'marketplace' : 'none',
     }
   })
 }

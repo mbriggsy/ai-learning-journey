@@ -40,6 +40,7 @@ import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
+import { partYearsFor, type PartYear } from '@engine/turning65'
 import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
@@ -88,7 +89,7 @@ import {
   type DepletionYear,
   type Distribution,
   HEALTH_AGE_BANDS,
-  healthAgeBand,
+  premiumsByAgeBand,
   type HealthAgeBand,
   type HealthPersonReadout,
   type HealthReadout,
@@ -543,7 +544,8 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
  * regime, whose living sets must hold THESE references: the overlay matches them by identity). With a
  * per-year stream supplied, `household.owner`/`spouse` are never read for the resolution (only
  * `startCalendarYear` is); the config is the EXHAUSTIVE-OFF pass-through (no household) unless tax or RMD
- * is on. No overlay ⇒ no people.
+ * is on. No overlay ⇒ no people. Where a birth month splits the year someone turns 65, the household carries that year's
+ * months (`turning65.partYearsFor`), worked out here once for every path.
  */
 export function overlayHouseholdFor(params: SimulationParams): {
   readonly people: readonly OverlayPerson[]
@@ -555,6 +557,7 @@ export function overlayHouseholdFor(params: SimulationParams): {
     : []
   const owner = overlayPeople[0]
   const spouse = overlayPeople[1]
+  const partYears = overlay ? partYearsFor(params.people, overlay.medicareOnsetSimYear) : undefined
   const config: TaxOverlayConfig =
     overlay && (overlay.taxEnabled || overlay.rmdEnabled) && owner
       ? {
@@ -570,6 +573,9 @@ export function overlayHouseholdFor(params: SimulationParams): {
             // keys pricing on `isPricedState` membership; the BUILT `params.overlay.retirementState`
             // is what the S5 producer's-output predicate reads (never a geography re-derivation).
             ...(overlay.retirementState !== undefined ? { retirementState: overlay.retirementState } : {}),
+            // The years someone's Medicare starts partway through: presence-keyed, so a run with none keeps the whole-year
+            // expressions.
+            ...(partYears !== undefined ? { partYears } : {}),
           } satisfies Household,
         }
       : { taxEnabled: false, rmdEnabled: false }
@@ -2096,10 +2102,11 @@ export function validateParams(params: SimulationParams): string | null {
       // gives no cover for both): the discount's income holds the pay after its own pre-tax deposits.
       if (o.healthcareEnabled) {
         const enrolled = o.enrolledPremium ?? []
+        const partYears = partYearsFor(params.people, o.medicareOnsetSimYear)
         for (let t = 0; t < enrolled.length; t++) {
           const e = enrolled[t]
           if (e === undefined || !Number.isFinite(e) || e <= 0) continue
-          if (!params.people.some((pp) => pp.currentAge + t < 65)) continue
+          if (!params.people.some((pp) => pp.currentAge + t < 65) && partYears?.[t] === undefined) continue
           if (params.people.some((pp) => t < pp.retirementAge - pp.currentAge)) continue
           const anyContribution = acc.contributionsByPerson.some((pc) =>
             [pc.taxable, pc.pretax, pc.roth, pc.hsa, pc.employerMatch].some((s) => (s?.[t] ?? 0) > 0),
@@ -2158,6 +2165,13 @@ export function validateParams(params: SimulationParams): string | null {
         const e = enrolled[t]
         if (e !== undefined && Number.isFinite(e) && e > 0 && !Number.isFinite(slcsp[t]))
           return 'overlay slcsp must cover every enrolled-premium year'
+      }
+      // The year someone turns 65, where a birth month splits it: the months before Medicare owe a marketplace price, and an
+      // absent one would read as $0. An explicit 0 is "no marketplace cover" (cover at work). On every route: the coverage rule
+      // below stops at the last whole year under 65.
+      for (const [t, partYear] of (partYearsFor(params.people, o.medicareOnsetSimYear) ?? []).entries()) {
+        if (partYear !== undefined && t < params.maxHorizonYears && !(Number.isFinite(enrolled[t]) && Number.isFinite(slcsp[t])))
+          return `overlay enrolledPremium/slcsp must cover sim-year ${t} (the year someone turns 65, before their birthday month) — an absent entry silently prices those months at ZERO (enter 0 explicitly for no marketplace cover)`
       }
       // IRMAA seed COVERAGE (M4; mirrors the overlay backstop — the "fail-loud at BOTH layers" rule): a
       // year t < lookback whose surcharge keys off pre-sim IRMAA-MAGI[t−lookback] needs `irmaaMagiSeed[t]`
@@ -2509,6 +2523,8 @@ interface HealthAgg {
   readonly copayHelp: { priced: number; within: number }
   /** Each person's collectors, in the run's people order; absent, the readout carries no person's figures. */
   readonly byPerson?: readonly HealthPersonAgg[]
+  /** The run's years in which someone's Medicare starts partway through; absent where it has none. */
+  readonly partYears?: readonly (PartYear | undefined)[]
 }
 
 /** One person's premiums as the futures come in: a year's figures come only from futures where they are alive and the year
@@ -2551,11 +2567,14 @@ export function foldHealthPerson(agg: HealthPersonAgg, person: number, paid: Non
     const premium = personPremiumTotal(part)
     lifetime += premium
     agg.premium[t]!.push(premium)
-    if (part.cover === 'marketplace') agg.marketplace[t]!++
-    if (part.cover === 'medicare') agg.medicare[t]!++
-    const id = healthAgeBand(agg.currentAge + t)
-    const band = bands.get(id) ?? { sum: 0, covered: false }
-    bands.set(id, { sum: band.sum + premium, covered: band.covered || part.cover !== 'none' })
+    // The year they turn 65 with their month in counts in both.
+    const both = part.cover === 'marketplace-then-medicare'
+    if (part.cover === 'marketplace' || both) agg.marketplace[t]!++
+    if (part.cover === 'medicare' || both) agg.medicare[t]!++
+    for (const { id, dollars } of premiumsByAgeBand(agg.currentAge + t, part)) {
+      const band = bands.get(id) ?? { sum: 0, covered: false }
+      bands.set(id, { sum: band.sum + dollars, covered: band.covered || part.cover !== 'none' })
+    }
   }
   agg.lifetime.push(lifetime)
   for (const [id, band] of bands) {
@@ -2649,6 +2668,7 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       overCliffFraction: priced > 0 ? (agg.overCliff[t] ?? 0) / priced : 0,
       acaPricedFraction: paths > 0 ? priced / paths : 0,
       cohortFraction: paths > 0 ? count / paths : 0,
+      ...(agg.partYears?.[t] !== undefined ? { partYear: true as const } : {}),
     })
   }
   // PRESENT-only (the surtax build's KTD9 precedent): a run with no year priced on the marketplace in any future emits
@@ -3104,6 +3124,7 @@ export function simulate(
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
         copayHelp: { priced: 0, within: 0 },
+        ...('household' in overlayConfig && overlayConfig.household.partYears !== undefined ? { partYears: overlayConfig.household.partYears } : {}),
         byPerson: params.people.map((person) => healthPersonAgg(person.currentAge, maxHorizon)),
       }
     : undefined

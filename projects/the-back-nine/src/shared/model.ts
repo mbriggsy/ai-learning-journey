@@ -100,7 +100,8 @@ export interface PersonInputs {
   readonly birthYear: number
   /** Birth month, 1 (January) to 12 (schema version 36). Optional, and never "still needed". Absent: every rule keeps its
    *  whole-year reading (a claim year pays twelve months), byte for byte. Present: `src/engine/birthMonth.ts` counts the
-   *  claim year by the checks that arrive, and the earnings test places full retirement age in its month. */
+   *  claim year by the checks that arrive, and the earnings test places full retirement age in its month; and
+   *  `src/engine/turning65.ts` splits the year they turn 65 into marketplace months and Medicare months. */
   readonly birthMonth?: number
   /** Whole-year age at which this person's earned income stops (retirement). */
   readonly retirementAge: number
@@ -2841,6 +2842,10 @@ export interface HealthReadoutYear {
   /** Fraction of ALL paths whose household still exists at this year (the {@link BandFanYear}
    *  semantics — the thin-cohort honesty gate reads this). */
   readonly cohortFraction: number
+  /** PRESENT only in a year someone's Medicare starts partway through (they turn 65 in it and their birth month is in,
+   *  `turning65.ts`): its premiums cover part of a year, so no reader may quote one as a yearly price, and nobody is on one
+   *  kind of cover all year. */
+  readonly partYear?: true
 }
 
 /** The per-year healthcare readout series (P3·U11). A PARALLEL observed surface (the
@@ -2865,8 +2870,10 @@ export interface HealthReadout {
 }
 
 /** How a person's premiums were priced in a year, as the engine decided it (never read off an age: cover at work can delay
- *  Medicare). `none`: B9 priced no premium for them that year (cover through work, or they have died). */
-export type PremiumCover = 'marketplace' | 'medicare' | 'none'
+ *  Medicare). `none`: B9 priced no premium for them that year (cover through work, or they have died).
+ *  `marketplace-then-medicare`: the year they turn 65, with their birth month in: `acaNet` is the months before it, the rest
+ *  the months from it. */
+export type PremiumCover = 'marketplace' | 'medicare' | 'marketplace-then-medicare' | 'none'
 
 /** One person's part of a year's health premiums (`healthOverlay.premiumsByPerson` makes the split). The four figures mean
  *  what the household's do: `medicare` already holds `irmaaSurcharge`. */
@@ -2885,6 +2892,13 @@ export const personPremiumTotal = (p: PersonPremiums): number => p.acaNet + p.me
 export const HEALTH_AGE_BANDS = ['before-65', '65-79', '80-on'] as const
 export type HealthAgeBand = (typeof HEALTH_AGE_BANDS)[number]
 export const healthAgeBand = (age: number): HealthAgeBand => (age < 65 ? 'before-65' : age < 80 ? '65-79' : '80-on')
+
+/** A person's premiums for the year they reach `age` in, by the age band they pay them in. One band, but for the year they
+ *  turn 65 on both kinds of cover: the marketplace months are before 65, the Medicare months from 65. */
+export const premiumsByAgeBand = (age: number, p: PersonPremiums): readonly { readonly id: HealthAgeBand; readonly dollars: number }[] =>
+  p.cover === 'marketplace-then-medicare'
+    ? [{ id: 'before-65', dollars: p.acaNet }, { id: healthAgeBand(age), dollars: p.medicare + p.medicareExtras }]
+    : [{ id: healthAgeBand(age), dollars: personPremiumTotal(p) }]
 
 /** One person's premiums across the futures. Every figure is the middle of a set of futures' own figures, so two people's
  *  need not add up to the household's. Real dollars. */
@@ -2906,7 +2920,8 @@ export interface HealthPersonYear {
   readonly livingFraction: number
   /** The share of ALL futures where they are alive and the year was funded. */
   readonly payingFraction: number
-  /** The shares of ALL futures where B9 priced their marketplace cover, or their Medicare, in a funded year. */
+  /** The shares of ALL futures where B9 priced their marketplace cover, or their Medicare, in a funded year. Both hold only in
+   *  the year they turn 65 with their birth month in: Medicare's start is the run's, the same in every future. */
   readonly marketplaceFraction: number
   readonly medicareFraction: number
 }

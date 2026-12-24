@@ -15,10 +15,11 @@ import {
   type SimulationParams,
 } from '@shared/model'
 import { irmaa } from '@engine/constants/health'
-import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc } from '@engine/healthOverlay'
+import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc, slidingScalePtcByStretch } from '@engine/healthOverlay'
 import { bracketTopLineValue, marketplaceLimitLineValue, medicareLineValue } from '@engine/magiLandscape'
 import { overlayHouseholdFor, priceShiftOfRun } from '@engine/simulate'
 import { medicareBillsIncomeYear, overlayYearContext } from '@engine/taxOverlay'
+import { monthsBeforeMedicare } from '@engine/turning65'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { buildControlPreviewParams } from './intakeMap'
 
@@ -53,8 +54,9 @@ export function lineYearsInRun(params: SimulationParams | null, line: Conversion
  *    nothing (a quote of $0): no reason the household would recognise, so the pages add nothing;
  *  - `all-medicare`: the marketplace limit, in a year everyone is on Medicare (the engine's own enrolment,
  *    `overlayYearContext` over the run's onsets); `turning65` names the people whose Medicare starts that year at 65
- *    (their onset is their 65th year), whose cover before the birthday month is still marketplace cover the engine
- *    prices as Medicare (the register's *Ages are whole years from the birth year alone…*);
+ *    (their onset is their 65th year) and whose months before the birthday B9 still counts as Medicare: their birth month
+ *    is blank, or the year is the plan's first. A known month prices those months (the year then has the line), and January
+ *    has none;
  *  - `no-limit-rules`: the marketplace limit, in a year priced on the marketplace under rules with no limit (the bigger
  *    discount's);
  *  - `before-first-bill`: a Medicare line, in a year before `firstIncomeSimYear`, the first year whose income a Medicare
@@ -126,8 +128,12 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     }
     const year0 = overlayYearContext(household, [], t, priceShiftOfRun(params), overlay.medicareOnsetSimYear)
     if (year0.medicareEnrolledCount >= year0.livingCount) {
-      // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work).
-      const turning65 = params.people.flatMap((p, i) => (65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t ? [i] : []))
+      // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work), counted whole.
+      const turning65 = params.people.flatMap((p, i) =>
+        65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t && (p.birthMonth === undefined || (t === 0 && monthsBeforeMedicare(p.birthMonth) > 0))
+          ? [i]
+          : [],
+      )
       return { kind: 'all-medicare', turning65 }
     }
     const working = params.people.map((p) => t < p.retirementAge - p.currentAge)
@@ -164,7 +170,8 @@ export interface LinePlace {
    *  the bill this income year sets, and who is on Medicare for that bill (indices into the run's people). */
   readonly medicare?: { readonly monthly: number; readonly billYear: number; readonly enrolled: readonly number[] }
   /** The marketplace limit: the year's discount at the limit, which one dollar over it ends (the run's own benchmark and
-   *  enrolled premium, the year loop's own sum: `min(enrolled, slidingScalePtc(limit, …))`). */
+   *  enrolled premium, the year loop's own sum: `min(enrolled, slidingScalePtc(limit, …))`, by the month in the year someone
+   *  turns 65). */
   readonly discount?: number
 }
 
@@ -198,7 +205,11 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
   const enrolled = overlay.enrolledPremium?.[t]
   const slcsp = overlay.slcsp?.[t]
   if (limit === null || enrolled === undefined || slcsp === undefined) return undefined
-  return { year, value: limit, discount: Math.min(enrolled, slidingScalePtc(limit, slcsp, fplForHousehold(ctx.livingCount, year, priceShift), table)) }
+  const fplDollar = fplForHousehold(ctx.livingCount, year, priceShift)
+  const stretches = household.partYears?.[t]?.stretches
+  const discount =
+    stretches === undefined ? Math.min(enrolled, slidingScalePtc(limit, slcsp, fplDollar, table)) : slidingScalePtcByStretch(limit, slcsp, enrolled, fplDollar, table, stretches)
+  return { year, value: limit, discount }
 }
 
 /** The lines the Action Items tray offers a Roth plan (KTD12, KTD2): of the offered lines (the 10 to 32% tops, the first to

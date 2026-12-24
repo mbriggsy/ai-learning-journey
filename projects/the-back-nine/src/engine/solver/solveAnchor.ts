@@ -60,6 +60,7 @@ import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
+import { partYearsFor, someoneOnMarketplace } from '@engine/turning65'
 import { irmaa, solverAmountsPerWindow } from '@engine/constants'
 import {
   enumerateCandidates,
@@ -239,16 +240,18 @@ export function deriveConversionAnchor(base: SimulationParams, window: Conversio
 
   // The ACA-cliff rail — active in each window year that prices ACA under a cliff regime, the engine's
   // exact per-year predicate (taxOverlay bracket-fill site): healthcare on + a cliff exists in the year's table
-  // (not the enhanced regime) + a positive enrolled premium THAT year + a living pre-65 member THAT year. Each
+  // (not the enhanced regime) + a positive enrolled premium THAT year + someone living with a policy in it. Each
   // priced year's cliff is its own coverage year's limit (gap 6's U12: the guidelines and the table are keyed by
   // coverage year), on the both-alive household's poverty line.
   const acaTableFor = activeAcaTableFor(base)
+  const partYears = partYearsFor(people, overlay.medicareOnsetSimYear)
   const acaPricedYears: number[] = []
   const acaCliffMagiByPricedYear: number[] = []
   if (acaTableFor !== undefined) {
     windowYears.forEach((f, i) => {
       const enrolled = overlay.enrolledPremium?.[window.startYearOffset + i]
-      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && livingCount - f.count65 > 0) {
+      const year = { livingCount, count65: f.count65, medicareEnrolledIndices: people.map((_, p) => p) }
+      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && someoneOnMarketplace(year, partYears?.[window.startYearOffset + i])) {
         const cliff = cliffMagiFor(acaTableFor(f.calendarYear), fplForHousehold(livingCount, f.calendarYear, f.priceShift))
         if (cliff !== null) {
           acaPricedYears.push(f.calendarYear)
@@ -325,7 +328,8 @@ export function conversionWindowFor(base: SimulationParams): ConversionWindow {
 /**
  * The conversion windows of a household with someone still working, whose plan stops its main jobs at sim year
  * `firstStop`: one from that stop, and one from the year both are 65 when that comes later (the household's own goal
- * can be low income until Medicare, so a plan that waits for it has to be in the search). Both run to the first required
+ * can be low income until Medicare, so a plan that waits for it has to be in the search), or from the year after where a
+ * birth month leaves that one marketplace months (`turning65.ts`). Both run to the first required
  * withdrawal or the horizon, as {@link conversionWindowFor}'s does.
  *
  * May be EMPTY, where that one clamps to a year: with required withdrawals begun by the stop there is no year left to
@@ -340,7 +344,11 @@ export function workingWindowsFor(base: SimulationParams, firstStop: number): re
   const ageNow = (p: SimulationParams['people'][number]): number => simAge0(p.birthYear, overlay.startCalendarYear)
   const end = Math.min(base.maxHorizonYears, ...base.people.map((p) => rmdStartAgeForBirthYear(p.birthYear) - ageNow(p)))
   const bothAre65 = Math.max(firstStop, ...base.people.map((p) => 65 - ageNow(p)))
-  const starts = bothAre65 === firstStop ? [firstStop] : [firstStop, bothAre65]
+  // A known birth month can leave that year marketplace months, and then its discount still has an income limit: wait for the
+  // first year with none.
+  const stillPriced = partYearsFor(base.people, overlay.medicareOnsetSimYear)?.[bothAre65] !== undefined && (overlay.enrolledPremium?.[bothAre65] ?? 0) > 0
+  const onMedicare = stillPriced ? bothAre65 + 1 : bothAre65
+  const starts = onMedicare === firstStop ? [firstStop] : [firstStop, onMedicare]
   return starts.filter((s) => s < end).map((s) => ({ startYearOffset: s, years: end - s }))
 }
 

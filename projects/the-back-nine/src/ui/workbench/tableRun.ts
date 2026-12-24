@@ -56,6 +56,8 @@ export interface TablePerson {
   readonly currentAge: number
   /** This person's age in the last year they are alive in the table's future (both views share the lifespans). */
   readonly lastAge: number
+  /** Their birth month, where it is in. */
+  readonly birthMonth?: number
 }
 
 /** One inherited IRA as its run names it (the Act 5 plan's U13), in `OverlayParams.inheritedIras`' order, which is the
@@ -424,13 +426,15 @@ export function firstDeathHalfwayOffset(people: readonly LongevityPerson[]): num
 
 export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number, lastAge: number): TablePerson {
   const entered = draft.people[i]?.name?.trim()
+  const birthMonth = draft.people[i]?.birthMonth
+  const years = { currentAge, lastAge, ...(birthMonth !== undefined ? { birthMonth } : {}) }
   if (entered !== undefined && entered !== '') {
     const possessive = `${entered}’s`
-    return { label: entered, mid: entered, possessive, pronoun: possessive, you: false, currentAge, lastAge }
+    return { label: entered, mid: entered, possessive, pronoun: possessive, you: false, ...years }
   }
   return i === 0
-    ? { label: copy.personYou, mid: 'you', possessive: 'your', pronoun: 'yours', you: true, currentAge, lastAge }
-    : { label: copy.personSpouse, mid: 'your spouse', possessive: 'your spouse’s', pronoun: 'your spouse’s', you: false, currentAge, lastAge }
+    ? { label: copy.personYou, mid: 'you', possessive: 'your', pronoun: 'yours', you: true, ...years }
+    : { label: copy.personSpouse, mid: 'your spouse', possessive: 'your spouse’s', pronoun: 'your spouse’s', you: false, ...years }
 }
 
 /** An entered account by the name the household gave it (schema version 17), else by its owner and its kind ("your Roth

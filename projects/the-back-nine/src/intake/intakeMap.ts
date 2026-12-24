@@ -32,6 +32,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
+import { monthsBeforeMedicare } from '@engine/turning65'
 import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
 import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
@@ -526,14 +527,19 @@ export function householdStockWeight(d: ScenarioDraft): number | null {
  *  ANNUAL schedule (the escalator + the staggered-exit composition). `growth`: how far
  *  premiums for one fixed age have outgrown prices by each sim year
  *  (`healthOverlay.marketplaceGrowthFactors`), required, so no caller can price a later
- *  year at today's quote without saying so. Exported for the test battery. */
+ *  year at today's quote without saying so. `birthMonths`: each one's, in step with `ages`
+ *  (undefined where blank): with one in, their 65th year holds the months before their Medicare starts
+ *  (`turning65.monthsBeforeMedicare`); blank, or January, holds none. Exported for the test battery. */
 export function escalateQuote(
   monthlyToday: number,
   ages: readonly number[],
   horizonYears: number,
   growth: readonly number[],
+  birthMonths?: readonly (number | undefined)[],
 ): readonly number[] {
   const members = ages.filter((a) => a < 65)
+  // Read before the filter's places move: in step with `members`.
+  const monthsAt65 = ages.flatMap((a, i) => (a < 65 ? [monthsBeforeMedicare(birthMonths?.[i])] : []))
   if (members.length === 0) return new Array<number>(horizonYears).fill(0)
   const factorSum = members.reduce((s, a) => s + ageFactor(a), 0)
   const out: number[] = []
@@ -541,11 +547,13 @@ export function escalateQuote(
     let yearTotal = 0
     const grown = growth[t]
     if (grown === undefined) throw new Error(`[intakeMap] escalateQuote: no growth factor for sim year ${t}`)
-    for (const age of members) {
+    for (const [i, age] of members.entries()) {
       const ageAtT = age + t
-      if (ageAtT >= 65) continue // their 65th sim-year ends their ACA pricing
+      const months = ageAtT === 65 ? monthsAt65[i]! : 0
+      if (ageAtT >= 65 && months === 0) continue // their 65th sim-year ends their ACA pricing
       const share = monthlyToday * (ageFactor(age) / factorSum)
-      yearTotal += share * (ageFactor(ageAtT) / ageFactor(age))
+      const price = share * (ageFactor(ageAtT) / ageFactor(age))
+      yearTotal += months > 0 ? (price * months) / 12 : price
     }
     out.push(yearTotal * 12 * grown)
   }
@@ -560,8 +568,9 @@ export function marketplacePriceByYear(
   ages: readonly number[],
   startCalendarYear: number,
   horizonYears: number,
+  birthMonths?: readonly (number | undefined)[],
 ): readonly number[] {
-  return escalateQuote(monthlyToday, ages, horizonYears, marketplaceGrowthFactors(startCalendarYear, horizonYears))
+  return escalateQuote(monthlyToday, ages, horizonYears, marketplaceGrowthFactors(startCalendarYear, horizonYears), birthMonths)
 }
 
 // ---------------------------------------------------------------------------
@@ -884,7 +893,10 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   const hsaAccounts = accounts.filter((a) => a.kind === 'hsa')
   const hsaOwnerIndex = hsaAccounts.length > 0 ? hsaAccounts[0]!.ownerIndex : undefined
 
-  const ages = d.people.map((p) => p.currentAge!).filter((a) => Number.isFinite(a))
+  // Filtered together, so each month stays beside its own age.
+  const aged = d.people.filter((p) => Number.isFinite(p.currentAge))
+  const ages = aged.map((p) => p.currentAge!)
+  const birthMonths = aged.map((p) => p.birthMonth)
   // The authoritative gate is healthcarePriced (single-sourced with the U11 door — insight
   // 020/027); the two presence conjuncts restate its own first clauses ONLY so TypeScript
   // narrows `enrolled`/`slcsp` for the spread below — they cannot disagree with it.
@@ -979,8 +991,8 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     ...(healthcareOn
       ? {
           healthcareEnabled: true,
-          enrolledPremium: marketplacePriceByYear(enrolled, ages, d.startCalendarYear, horizonYears),
-          slcsp: marketplacePriceByYear(slcsp, ages, d.startCalendarYear, horizonYears),
+          enrolledPremium: marketplacePriceByYear(enrolled, ages, d.startCalendarYear, horizonYears, birthMonths),
+          slcsp: marketplacePriceByYear(slcsp, ages, d.startCalendarYear, horizonYears, birthMonths),
           // P3·U11 — the enhanced-subsidy what-if regime, spread-if-present (absence IS the
           // statutory reverted regime — the engine's `?? false` default stays byte-identical).
           ...(d.enhancedSubsidies === true ? { enhancedSubsidies: true } : {}),

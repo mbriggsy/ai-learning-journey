@@ -2839,7 +2839,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthPersonLifetime: slots.healthPersonLifetime('your spouse’s', 'essentials'),
     healthPersonYears: slots.healthPersonYears('Alex’s age'),
     healthPersonBandPoint: slots.healthPersonBandPoint('Alex', copy.healthBandBefore65, '41,000', false),
-    healthPersonYearPoint: slots.healthPersonYearPoint('Alex’s age', 72, 2037, true, '6,500', false),
+    healthPersonYearPoint: [
+      slots.healthPersonYearPoint('Alex’s age', 72, 2037, 'medicare', '6,500', false),
+      slots.healthPersonYearPoint('Alex’s age', 65, 2030, 'marketplace-then-medicare', '9,500', true),
+    ].join(' '),
+    healthTurning65Both: [slots.healthTurning65Both(2030, 'Alex', 5), slots.healthTurning65Both(null, 'you', 11)].join(' '),
+    healthTurning65Medicare: [slots.healthTurning65Medicare(2030, 'Alex', 7), slots.healthTurning65Medicare(null, 'you', 1)].join(' '),
     healthPersonNoPremium: slots.healthPersonNoPremium('Alex', '2026 to 2028'),
     healthPersonBandThin: slots.healthPersonBandThin('your spouse', 80),
     healthChartsStop: slots.healthChartsStop('Alex’s age', 85),

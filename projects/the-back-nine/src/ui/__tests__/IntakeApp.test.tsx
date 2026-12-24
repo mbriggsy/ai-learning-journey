@@ -1096,6 +1096,25 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     await waitFor(async () => expect(await record()).toMatchObject({ completed: true, draft: { annualSpendingReal: appModel.getSnapshot().draft.annualSpendingReal } }))
   })
 
+  // The store reads the clock once, as the page loads: a tab left on its start page over New Year held the old year.
+  it('a new plan begun after New Year in a tab opened before it starts in the new year, with nothing said, kept or warned of', () => {
+    const year = new Date().getFullYear()
+    const before = appModel.getSnapshot().draft
+    const keep = vi.spyOn(setupKeeper, 'keep')
+    try {
+      appModel.update((d) => ({ ...d, people: [{}, {}], enteredAccounts: [], startCalendarYear: year - 1 }))
+      render(<IntakeApp />)
+      expect(screen.getByText('flow stub')).toBeInTheDocument()
+      expect(appModel.getSnapshot().draft.startCalendarYear).toBe(year)
+      expect(document.querySelector('[data-plan-moved]')).toBeNull()
+      expect(keep).not.toHaveBeenCalled()
+      expect(warns()).toBe(false)
+    } finally {
+      keep.mockRestore()
+      appModel.update(() => before)
+    }
+  })
+
   it('picks up a kept setup at its step, with its figures, and nothing to warn about', async () => {
     const thisYear = new Date().getFullYear()
     const kept = { draft: { ...DEV_SEEDS.retired, annualSpendingReal: 61_200, startCalendarYear: thisYear }, step: 'savings', completed: false }

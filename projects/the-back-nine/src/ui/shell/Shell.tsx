@@ -1902,13 +1902,15 @@ export default function Shell({
     const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock, ruleClause, rule: planRuleName(claimsAnswer.draft) }
     const picked = claimPicks(claimChoices.strategies, claimsA, claimsB)
     const a = claimChoices.strategies.find((st) => st.id === picked.a)!
+    const started = claimChoices.people.some((p) => p.claimed)
     return {
       kind: 'choices',
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock),
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
-      tight: clock > 0 || (claimChoices.people.some((p) => p.claimed) && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
+      tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
+      started,
     }
     // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
   }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])

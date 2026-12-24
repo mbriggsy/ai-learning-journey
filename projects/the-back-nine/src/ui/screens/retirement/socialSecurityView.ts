@@ -415,7 +415,7 @@ export type ClaimsComparisonView =
       readonly hero: string
       readonly heroLine: string
       readonly description: string
-      /** Who is fixed and which strategies coincide: beside the key metric, or first under the chart on a tight page. */
+      /** Who is fixed and which strategies coincide: beside the key metric, or first under the chart on a tight page where someone has started. */
       readonly fixed: readonly string[]
       /** Under the chart: the lifespans the steady market uses, the working route's stop year, the state clause. */
       readonly notes: readonly string[]

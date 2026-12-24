@@ -264,7 +264,7 @@ export function deriveConversionAnchor(base: SimulationParams, window: Conversio
   // priced year's cliff is its own coverage year's limit (gap 6's U12: the guidelines and the table are keyed by
   // coverage year), on the both-alive household's poverty line.
   const acaTableFor = activeAcaTableFor(base)
-  const partYears = partYearsFor(people, overlay.medicareOnsetSimYear)
+  const partYears = partYearsFor(people, overlay.medicareOnsetSimYear, overlay.medicareMidFirstYear)
   const acaPricedYears: number[] = []
   const acaCliffMagiByPricedYear: number[] = []
   if (acaTableFor !== undefined) {
@@ -366,7 +366,7 @@ export function workingWindowsFor(base: SimulationParams, firstStop: number): re
   const bothAre65 = Math.max(firstStop, ...base.people.map((p) => 65 - ageNow(p)))
   // A known birth month can leave that year marketplace months, and then its discount still has an income limit: wait for the
   // first year with none.
-  const stillPriced = partYearsFor(base.people, overlay.medicareOnsetSimYear)?.[bothAre65] !== undefined && discountRulesInYear(overlay.enrolledPremium?.[bothAre65], overlay.slcsp?.[bothAre65], overlay.preMedicareCover)
+  const stillPriced = partYearsFor(base.people, overlay.medicareOnsetSimYear, overlay.medicareMidFirstYear)?.[bothAre65] !== undefined && discountRulesInYear(overlay.enrolledPremium?.[bothAre65], overlay.slcsp?.[bothAre65], overlay.preMedicareCover)
   const onMedicare = stillPriced ? bothAre65 + 1 : bothAre65
   const starts = onMedicare === firstStop ? [firstStop] : [firstStop, onMedicare]
   return starts.filter((s) => s < end).map((s) => ({ startYearOffset: s, years: end - s }))

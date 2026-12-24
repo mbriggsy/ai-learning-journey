@@ -904,6 +904,11 @@ export interface OverlayParams {
    *  `pre65` denominator stay BIOLOGICAL (a 65+ worker still gets the age-65 deduction and is still
    *  not a marketplace member). The HSA contribution zeroing keys off the contributing OWNER's onset. */
   readonly medicareOnsetSimYear?: readonly number[]
+  /** Who turns 65 in the plan's FIRST year with the months before their birthday priced, aligned by index to `people`: their year is
+   *  split into those months and then Medicare, as any later one is (`turning65.partYearsFor`). `true` only where B9 holds what
+   *  the months cost (a price in the two lists above, or an explicit 0 for cover at work): intake decides it, and on the date route
+   *  each tested stop does (`healthcareStreams.ts`). ABSENT ⇒ the first year is whole, byte for byte. */
+  readonly medicareMidFirstYear?: readonly boolean[]
   /** Per-year ADDITIVE working-year IRMAA-MAGI override (real $, C3 §3b), indexed by ABSOLUTE year:
    *  the overlay records `irmaaMagiHistory[t] = override[t] + computed irmaaMagi` — ADDITIVE, never
    *  replacement (a working-year Roth conversion, claimed-while-working SS, or a 73+ worker's RMD

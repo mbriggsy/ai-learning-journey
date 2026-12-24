@@ -382,7 +382,7 @@ export function itemizedYearSteady(params: SimulationParams, t: number, required
     if (overlay.healthcareEnabled === true && overlay.medicareExtrasMonthly !== undefined) {
       const growth = medicareExtrasGrowth(overlay.startCalendarYear, year)
       // In the year someone turns 65 partway through, their premiums start with their Medicare, as the bill's do.
-      const months = partYearsFor(params.people, overlay.medicareOnsetSimYear)?.[t]?.medicareMonths
+      const months = partYearsFor(params.people, overlay.medicareOnsetSimYear, overlay.medicareMidFirstYear)?.[t]?.medicareMonths
       params.people.forEach((p, i) => {
         if (t >= (overlay.medicareOnsetSimYear?.[i] ?? 65 - p.currentAge)) medical += medicareExtrasForYear(overlay.medicareExtrasMonthly!, i, growth, months?.[i])
       })
@@ -677,7 +677,7 @@ export function overlayHouseholdFor(params: SimulationParams): {
     : []
   const owner = overlayPeople[0]
   const spouse = overlayPeople[1]
-  const partYears = overlay ? partYearsFor(params.people, overlay.medicareOnsetSimYear, overlay.preMedicareCover) : undefined
+  const partYears = overlay ? partYearsFor(params.people, overlay.medicareOnsetSimYear, overlay.medicareMidFirstYear, overlay.preMedicareCover) : undefined
   const config: TaxOverlayConfig =
     overlay && (overlay.taxEnabled || overlay.rmdEnabled) && owner
       ? {
@@ -2154,6 +2154,13 @@ export function validateParams(params: SimulationParams): string | null {
       if (o.medicareOnsetSimYear.length !== params.people.length)
         return 'overlay medicareOnsetSimYear length must match people'
     }
+    // A first year split at a 65th birthday: only for someone who is 65 in it, with months before the birthday. The check on
+    // the two price lists below then demands a finite price for them.
+    if (o.medicareMidFirstYear !== undefined) {
+      if (o.medicareMidFirstYear.length !== params.people.length) return 'overlay medicareMidFirstYear length must match people'
+      if (!o.medicareMidFirstYear.every((x, i) => x === false || (x === true && params.people[i]!.currentAge === 65 && (params.people[i]!.birthMonth ?? 1) > 1)))
+        return 'overlay medicareMidFirstYear invalid (true only for someone who is 65 in the first year, with a birth month after January)'
+    }
     // C3 §3b — the working-year IRMAA-MAGI override: a real-dollar MAGI, finite ≥ 0 (holes legal —
     // the coverage arm below decides WHICH years need it). NaN-first, mirroring its stream siblings.
     if (o.irmaaMagiOverride !== undefined && !o.irmaaMagiOverride.every(finiteNonNeg))
@@ -2317,7 +2324,7 @@ export function validateParams(params: SimulationParams): string | null {
       // gives no cover for both): the discount's income holds the pay after its own pre-tax deposits.
       if (o.healthcareEnabled) {
         const enrolled = o.enrolledPremium ?? []
-        const partYears = partYearsFor(params.people, o.medicareOnsetSimYear)
+        const partYears = partYearsFor(params.people, o.medicareOnsetSimYear, o.medicareMidFirstYear)
         for (let t = 0; t < enrolled.length; t++) {
           const e = enrolled[t]
           if (e === undefined || !Number.isFinite(e) || e <= 0) continue
@@ -2384,7 +2391,7 @@ export function validateParams(params: SimulationParams): string | null {
       // The year someone turns 65, where a birth month splits it: the months before Medicare owe a marketplace price, and an
       // absent one would read as $0. An explicit 0 is "no marketplace cover" (cover at work). On every route: the coverage rule
       // below stops at the last whole year under 65.
-      for (const [t, partYear] of (partYearsFor(params.people, o.medicareOnsetSimYear) ?? []).entries()) {
+      for (const [t, partYear] of (partYearsFor(params.people, o.medicareOnsetSimYear, o.medicareMidFirstYear) ?? []).entries()) {
         if (partYear !== undefined && t < params.maxHorizonYears && !(Number.isFinite(enrolled[t]) && Number.isFinite(slcsp[t])))
           return `overlay enrolledPremium/slcsp must cover sim-year ${t} (the year someone turns 65, before their birthday month) — an absent entry silently prices those months at ZERO (enter 0 explicitly for no marketplace cover)`
       }

@@ -46,7 +46,7 @@ import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@e
 import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
-import { buildHealthcareStreams, type EnteredHealthSchedules, type PersonCoverInput } from '@engine/healthcareStreams'
+import { buildHealthcareStreams, type EnteredHealthSchedules, type FirstYearCover, type PersonCoverInput } from '@engine/healthcareStreams'
 import type { PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
 import { conversionRequested, planAsEntered } from '@shared/model'
@@ -123,6 +123,9 @@ export interface DateSearchInput {
    *  are composed from it (`healthcareStreams.composeCover`), because COBRA is counted from that candidate's own stop. Absent
    *  ⇒ the entered lists, window-gated, byte-identical. */
   readonly coverByPerson?: readonly PersonCoverInput[]
+  /** What B9 knows of the months before the birthday of someone who turns 65 in the plan's first year ({@link FirstYearCover}): each
+   *  candidate's own stop settles whether they split that year. Absent ⇒ byte-identical. */
+  readonly firstYearCover?: readonly FirstYearCover[]
   /** The working-year pay check (2026-10-21, KTD2): W, the household's yearly cost while anyone
    *  works. Y-INVARIANT; `buildCandidateParams` lands it on every candidate's rebuilt construct.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
@@ -283,6 +286,7 @@ export function buildCandidateParams(
     ...(overlay.slcsp ? { slcsp: overlay.slcsp } : {}),
     ...(overlay.oopMedical ? { oopMedical: overlay.oopMedical } : {}),
     ...(input.coverByPerson !== undefined ? { coverByPerson: input.coverByPerson } : {}),
+    ...(input.firstYearCover !== undefined ? { firstYearCover: input.firstYearCover } : {}),
     ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
   const streams = buildHealthcareStreams(
@@ -317,6 +321,7 @@ export function buildCandidateParams(
     preMedicareCover: _c,
     oopMedical: _o,
     medicareOnsetSimYear: _m,
+    medicareMidFirstYear: _f,
     irmaaMagiOverride: _w,
     accumulation: _a,
     ...overlayBase
@@ -360,6 +365,7 @@ export function buildCandidateParams(
         : {}),
     },
     medicareOnsetSimYear: streams.medicareOnsetSimYear,
+    ...(streams.medicareMidFirstYear ? { medicareMidFirstYear: streams.medicareMidFirstYear } : {}),
     ...(streams.enrolledPremium ? { enrolledPremium: streams.enrolledPremium } : {}),
     ...(streams.slcsp ? { slcsp: streams.slcsp } : {}),
     ...(streams.preMedicareCover ? { preMedicareCover: streams.preMedicareCover } : {}),

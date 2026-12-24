@@ -271,7 +271,7 @@ describe('deriveStaleness — the tax clock', () => {
   it('is EXPOSURE-GATED on the overlay existing, NOT on healthcare — a run with a tax overlay and no healthcare still fires (the clock reads its OWN bit)', () => {
     // THE REPLACED CLAIM (U17 §S4's F-pass): this arm used to assert the federal clock takes NO
     // exposure gate, on the premise "a household without an overlay reaches no verdict to be
-    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:1012-1035) returns a full
+    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:1014-1037) returns a full
     // params object for the $0-portfolio/no-overlay household and it gets a real verdict. A test
     // that pins a defect is the defect's second copy, so it is rewritten, not relaxed.
     //
@@ -443,8 +443,8 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     ['part-b', { partBStandardMonthly: hv.partBStandardMonthly + 10 }],
     ['part-b-trend', { partBTrendVintage: 'part-b-trend-2025x' }],
     // THE F1 CORRECTION, pinned as an equal member of the family. `irmaaTopTierFrozenThrough`
-    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2064,
-    // solveAnchor.ts:280-297 and taxOverlay.ts:3363, and consumedConstants.ts:136 consumes the
+    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2067,
+    // solveAnchor.ts:280-297 and taxOverlay.ts:3367, and consumedConstants.ts:136 consumes the
     // whole `health.` family on `healthcareEnabled`. Re-bucketing it to the aggregate reds here.
     ['irmaa-freeze', { irmaaTopTierFrozenThrough: hv.irmaaTopTierFrozenThrough + 1 }],
   ] as const)(
@@ -458,7 +458,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
       expect(named.rulesMoved).toBe(true)
       // The SWEPT part-b-trend comment claimed "no exposure gate: the trend prices every
       // Medicare-bearing year both routes reach". FALSE: `partBPricingByT` is built only under
-      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:3371-3372). Reverting it to ungated
+      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:3375-3376). Reverting it to ungated
       // reds this arm.
       const silent = deriveStaleness(moved, TODAY, NO_OVERLAY, ANSWERS_FRESH)
       expect(silent.healthcare.movedClocks).toEqual([])
@@ -503,7 +503,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     })
   })
 
-  it('`coverage-year` dates BOTH tables (model.ts:5539) — it names each family the run PRICED, and only those', () => {
+  it('`coverage-year` dates BOTH tables (model.ts:5556) — it names each family the run PRICED, and only those', () => {
     // It is the ONLY marker for every annually-re-indexed health figure with no stamp of its own
     // (the four interior IRMAA thresholds, the ACA applicable-percentage bands, the age-rating
     // curve), so bucketing it nameless hid the annual re-key from the pre-65 planner it hits
@@ -651,7 +651,7 @@ describe('deriveStaleness — every healthcare clock names exactly the families 
 
   /** WHICH SENTENCE each clock is allowed to speak — the law, restated by hand. */
   const FAMILY: Readonly<Record<HealthcareClock, { readonly aca: boolean; readonly medicare: boolean; readonly ratedSpending: boolean }>> = {
-    'coverage-year': { aca: true, medicare: true, ratedSpending: false }, // "the ACA/IRMAA tables" (model.ts:5539)
+    'coverage-year': { aca: true, medicare: true, ratedSpending: false }, // "the ACA/IRMAA tables" (model.ts:5556)
     'aca-status': { aca: true, medicare: false, ratedSpending: false },
     'fpl-guideline': { aca: true, medicare: false, ratedSpending: false },
     'irmaa-freeze': { aca: false, medicare: true, ratedSpending: false }, // dates the IRMAA schedule (the F1 ruling)

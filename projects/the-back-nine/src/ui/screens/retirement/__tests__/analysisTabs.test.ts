@@ -673,7 +673,7 @@ describe('Retirement Details', () => {
     expect(v.metrics).toHaveLength(1)
     expect(v.metrics[0]).toMatch(new RegExp(`^In the steady market the money ran out in ${START}, .* At its largest it is about \\$36,000, in ${START + 1}\\.$`))
     // Nothing to draw past it: the other two charts, an unread list, money still shut until 59½, someone working later.
-    const WORDS = `In the steady market the money ran out in ${START} on your plan. This chart has no fully paid year to show. ${PLAN_RUNS_TO}.`
+    const WORDS = `In the steady market the money ran out in ${START} on your plan. This chart shows the years with no one working, until the money runs out. Here there are none. ${PLAN_RUNS_TO}.`
     const held = rows.map((r) => ({ ...r, heldAtRunOut: 5_000 }))
     const working = { years: [out, { kind: 'working', t: 1 }] } as unknown as LedgerAfterRunOut
     for (const w of [view(after, rows, 'rate:compared'), view(after, rows, 'spending:compared'), view({ unread: true, reason: 'x' }), view(null), view(working)]) expect(w).toMatchObject({ kind: 'words', words: WORDS })
@@ -716,7 +716,7 @@ describe('Retirement Details', () => {
     const v = rd('income:compared', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 1), WORKING_META)) })
     expect(v.kind).toBe('words')
     if (v.kind !== 'words') return
-    expect(v.words).toContain(`In the steady market the money ran out in ${START + 1} on your plan. This chart has no fully paid year to show. ${PLAN_RUNS_TO}.`)
+    expect(v.words).toContain(`In the steady market the money ran out in ${START + 1} on your plan. This chart shows the years with no one working, until the money runs out. Here there are none. ${PLAN_RUNS_TO}.`)
     expect(v.words).not.toMatch(/hatched/)
   })
 
@@ -1624,7 +1624,7 @@ describe('R23 on the comparing tabs (gap 9’s U9)', () => {
     }
     // Words in a chart's place (out before any retired year).
     const gone = retirementDetailsView({ ...input({ compared: { ...side('compared', ready(ranOutAt(RETIRED.rows, 0))), plan: true, holds: G } }), chart: 'income:compared' })
-    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money ran out in ${START} on your plan. This chart has no fully paid year to show. `)).toBe(true)
+    expect(gone.kind === 'words' && gone.words.startsWith(`In the steady market, with spending as entered, the money ran out in ${START} on your plan. This chart shows the years with no one working, until the money runs out. Here there are none. `)).toBe(true)
   })
 
   it('a plan dated only on the essentials (the track `floor`): every run of it is said on the essentials alone, never “with spending as entered”, which such a plan can run out on years sooner', () => {

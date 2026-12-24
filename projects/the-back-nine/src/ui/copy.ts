@@ -2602,9 +2602,9 @@ export const copy = {
    *  grade checks that gap: it reads the odds, or the average dollars where nearly every future lasts. A pick $173 ahead in
    *  one set of futures was level or behind in 10 of 21 others. So each line names what was checked and what was not, never
    *  who came out ahead on the odds ({@link SURVIVAL_CLAIMS}'s law: a third strategy can hold better ones). */
-  recommendGradeOddsOnly: 'B9 checked the odds against the runner-up’s. It didn’t check whether the dollar gap holds in other futures.',
+  recommendGradeOddsOnly: 'B9 isn’t sure this strategy ranks first. It checked only the odds, not the dollar gap to the runner-up.',
   recommendGradeAverageOnly:
-    'B9 checked the average dollars against the runner-up’s. It didn’t check whether the gap in the middle future holds in other futures.',
+    'B9 isn’t sure this strategy ranks first. It checked the average dollars, not the gap to the runner-up in the middle future.',
   recommendGradeCoinFlip: 'A close call',
   /** With someone still working, where no cause follows: the rule picks among plans close on the odds, so the call is close
    *  with the runner-up, never with the plan today. */
@@ -12910,7 +12910,7 @@ export const slots = {
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. That year is hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** Words in place of a chart on a side whose money runs out before any retired year is paid: why no year shows. */
   rdRanOutNoneShown: (run: { readonly name: string; readonly year: number }, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
-    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart has no fully paid year to show.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart shows the years with no one working, until the money runs out. Here there are none.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** The income chart's run-out line where the chart draws the years after it. `most`: the largest yearly shortage drawn, and
    *  its year. */
   rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>

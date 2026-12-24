@@ -50,9 +50,9 @@ describe('the rule, in counts', () => {
 
   it('a confident grade says what was checked and what was not, never that the ranking is sure', () => {
     const odds = { gradeStatistic: 'survival' } as const
-    expect(viewOf(workingRec({}, odds)).grade).toMatchObject({ word: 'B9 checked the odds against the runner-up’s. It didn’t check whether the dollar gap holds in other futures.', signalState: 'ungraded' })
+    expect(viewOf(workingRec({}, odds)).grade).toMatchObject({ word: 'B9 isn’t sure this strategy ranks first. It checked only the odds, not the dollar gap to the runner-up.', signalState: 'ungraded' })
     // Nearly every future lasts: the grade read averages, and the pick was chosen on the middle future.
-    expect(viewOf(workingRec()).grade).toMatchObject({ word: 'B9 checked the average dollars against the runner-up’s. It didn’t check whether the gap in the middle future holds in other futures.', signalState: 'ungraded' })
+    expect(viewOf(workingRec()).grade).toMatchObject({ word: 'B9 isn’t sure this strategy ranks first. It checked the average dollars, not the gap to the runner-up in the middle future.', signalState: 'ungraded' })
     // The no-dollar card names no strategy and shows no dollars.
     const none = viewOf(workingRec({ pick: { middleReal: 523_000, lasting: 13_503 } }, odds))
     expect([none.mode, none.grade.word, none.grade.signalState]).toEqual(['no-change', undefined, 'ungraded'])

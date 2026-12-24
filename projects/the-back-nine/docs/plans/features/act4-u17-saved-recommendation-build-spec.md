@@ -75,7 +75,7 @@ refusal (`RothLever.tsx line 49 at 7f56682e9`).
 
 `Result.tsx` derives the anchor from `startCalendarYear`, which is the plan's **BUILD** year (written once
 at `memoryModel.ts:631`, never re-anchored, survives every re-save). Four separate comments already forbade
-attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:184`, `copy.ts:8013`,
+attributing that quantity to the save (`staleness.ts:29`, `resultSave.ts:184`, `copy.ts:8015`,
 `FuckOffDate.tsx line 112 at 95c715e19`) — and the band's `'saved'` label did exactly that.
 
 - **Renamed** `elapsedPlanYears` → **`yearsSincePlanBuilt`**, with zero orphans left behind, and every
@@ -170,7 +170,7 @@ Shipped 2026-07-25, commit `e4754134`, CI green by explicit run id 30136387827.
 
 **The coverage hole this closed.** `rothPlanEcho` had **zero** aged coverage: both its tests ran at
 elapsed 0, one comparing the slot against its own output — pinning routing, not the sentence — and the
-other a bare string in the copy guard (`copyGuard.test.ts:860`). **The `RothLever` sheet echo had no assertions of any kind**, and
+other a bare string in the copy guard (`copyGuard.test.ts:861`). **The `RothLever` sheet echo had no assertions of any kind**, and
 while `RothLever` did receive a `savedAnchor`, it routed it only to `composeTwoFutures`; the echo sentence
 three lines above never saw it. The same verifier lesson landed on this stage's own first cut: the
 sheet-echo test's `toBe(slots.…)` was the insight-081 tautology and a tense-arm swap sailed through it, so
@@ -223,7 +223,7 @@ originally derived from
 (`8d4d4e58`, council wf_457f0930-dba) made that derivation wrong: a both-dated household is still
 `'split'`, but its band now rides the LIFESTYLE crown, so the old question answered `true` and painted
 "Essentials date" onto a marker sitting at the lifestyle year. The name now reads the band's own published
-track — `band.track === 'floor'` (`answerView.ts:202`), the same authority tag the offset one line below
+track — `band.track === 'floor'` (`answerView.ts:201`), the same authority tag the offset one line below
 already reads. The lesson is insight 081 in its sharper form, and it is recorded in that file: the old code
 DID consume the shared producer and was still wrong, because it asked that producer a question about
 split-ness when the thing it needed to know was which track the band drew.

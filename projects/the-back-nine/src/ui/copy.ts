@@ -1662,7 +1662,7 @@ export const copy = {
     'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:980` builds `slcsp` into the overlay params, `taxOverlay.ts:365` calls it "the
+  // `intakeMap.ts:981` builds `slcsp` into the overlay params, `taxOverlay.ts:365` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:465-475) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1671,7 +1671,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:243`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:985-988`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:986-989`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //

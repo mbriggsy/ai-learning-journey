@@ -221,7 +221,7 @@ export function deriveRecommendationSave(input: RecommendationSaveInput): Recomm
  * `slots`, so every string still ships from the swept catalog — and buys two structural binds the
  * direct read does not have:
  *   1. `Record<SavedRecommendationSupersededCause, string>` is EXHAUSTIVE. The day the store adds a
- *      fifth supersession cause, the assembly site fails to compile (TS2741) instead of this
+ *      new supersession cause, the assembly site fails to compile (TS2741) instead of this
  *      composer silently emitting a card with a missing clause — the "arm whose gate is nulled
  *      downstream" shape (insight 029) applied to copy.
  *   2. label and cost line arrive as ONE value with the heading, so a partial register cannot exist.
@@ -305,7 +305,7 @@ export function savedRecordCardView(
 
   // EVERY CAUSE THAT HOLDS, IN THE PRODUCER'S OWN DECLARATION ORDER — insight 101 is binding: a
   // warning that names one cause when two hold describes its poster child, not the predicate's
-  // whole extension. `causes` is already stably ordered (inputs → solver → rules) and carries no
+  // whole extension. `causes` is already stably ordered (goal → inputs → solver → rules) and carries no
   // priority meaning, so this maps and never sorts, filters or truncates.
   const clauses = status.causes.map((cause) => text.causes[cause])
 

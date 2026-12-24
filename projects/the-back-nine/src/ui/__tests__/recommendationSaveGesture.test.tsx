@@ -808,6 +808,16 @@ describe('the save gesture — a FAILED write claims nothing (the operand is the
   })
 })
 
+describe('another goal chosen since the save', () => {
+  it('the card says the goal changed, and never that his numbers did', async () => {
+    const record = diskRecord()
+    const other = record.goal === 'pay-less-tax' ? 'leave-more' : 'pay-less-tax'
+    await mountReturning({ ...DISK_READY.scenario, chosenGoal: other, savedRecommendation: record }, { kind: 'idle' })
+    expect(savedRecordCard()?.textContent).toContain(copy.recommendRecordSupersededGoal)
+    expect(savedRecordCard()?.textContent).not.toContain(copy.recommendRecordSupersededInputs)
+  })
+})
+
 // =================================================================================================
 // (4) THE ZERO-WORK SHORT-CIRCUIT — the record-free frame pays nothing (the fit-frame contract)
 // =================================================================================================

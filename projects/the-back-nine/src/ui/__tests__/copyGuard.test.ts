@@ -451,9 +451,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     moved and no reference table re-dated. So its three lines never speak the rules register (the
   //     hero's "B9 used today’s rules" echo is for law — insight 074 inverted), never "reference
   //     data" (that is the aggregate's sentence, and nothing was re-dated), never "improved / refined /
-  //     corrected" (each reads as "your number got better"), and never a DIRECTION: a rosier and a
-  //     harsher move read the same; the recompute itself carries the verdict. Checked against the shipped
-  //     strings: none carries "more" or "less", so the direction net needs no narrowing. ---
+  //     corrected" (each reads as "your number got better"), and never ONE DIRECTION: no past
+  //     answer is kept, so B9 can't say which way his moved. The two method lines say it can be better or
+  //     worse, in one phrase the direction net leaves out. ---
   const PRICING_PHRASES = [
     copy.stalenessPricingTax,
     copy.stalenessPricingStateTax,
@@ -472,16 +472,18 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   const RULES_REGISTER = /\brules?\b/i
   const REFERENCE_DATA = /reference data/i
   const IMPROVEMENT = /\b(improv|refin|correct)/i
+  const EITHER_WAY = 'better or worse than the one you last saw'
   const DIRECTION = /\b(better|worse|rosier|harsher|higher|lower|more|less)\b/i
 
-  it('the engine-method lines never speak the rules register, "reference data", an improvement, or a direction', () => {
+  it('the engine-method lines never speak the rules register, "reference data", an improvement, or one direction', () => {
     for (const line of ENGINE_METHOD_LINES) {
       expect(line, 'no law moved — never the rules register').not.toMatch(RULES_REGISTER)
       expect(line, 'nothing was re-dated — never the aggregate’s sentence').not.toMatch(REFERENCE_DATA)
       expect(line, 'never "your number got better"').not.toMatch(IMPROVEMENT)
-      expect(line, 'never a direction — the recompute carries the verdict').not.toMatch(DIRECTION)
+      expect(line.replace(EITHER_WAY, ''), 'never one direction').not.toMatch(DIRECTION)
       expect(lintCopy(line, ['false-certainty', 'advice-verb', 'superlative', 'free-numeral']), line).toEqual([])
     }
+    for (const line of [...METHOD_LINES, copy.stalenessPricingHedged]) expect(line, 'his answer may have moved, either way').toContain(EITHER_WAY)
     // CONTROLS (burned/070): every net bites a real sentence, or the sweep above is theatre.
     expect(copy.stalenessHeroNote, 'the rules register is real and this regex finds it').toMatch(RULES_REGISTER)
     expect(copy.stalenessReferenceTables, 'the aggregate’s sentence trips the reference-data net').toMatch(REFERENCE_DATA)

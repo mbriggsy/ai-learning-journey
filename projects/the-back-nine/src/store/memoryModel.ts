@@ -69,6 +69,7 @@ import type {
   IncomeStream,
   OutcomeState,
   PersonInputsV3,
+  RecommendationGoal,
   CurrentScenario,
   SimulationParams,
   SimulationResult,
@@ -567,8 +568,10 @@ export interface MemoryModel {
    *  `deriveSavedRecommendationStatus`: what the draft would solve NOW. The two are equal at the
    *  mint and diverge afterwards, and that divergence IS the staleness mechanism. Minting from
    *  this side instead would stamp the record with inputs the recommendation was never computed
-   *  against — on a stale draft, a calm-but-wrong memory rather than a detectable one. */
-  currentDraftFingerprint(): SolverRunFingerprint | null
+   *  against — on a stale draft, a calm-but-wrong memory rather than a detectable one.
+   *
+   *  `goal`: the same run at another goal (a saved pick's own), to tell a changed goal from changed numbers. */
+  currentDraftFingerprint(goal?: RecommendationGoal): SolverRunFingerprint | null
 }
 
 // ---------------------------------------------------------------------------
@@ -933,10 +936,10 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   // the SAME injected builder dispatchSolve uses, so the fresh identity is never a bespoke
   // re-derivation of the run. With someone still working it is judged at the HELD stop year, so a
   // pick stands while an edit's new date is worked out; the final date judges it again (`commit`).
-  const currentDraftFingerprint = (): SolverRunFingerprint | null => {
+  const currentDraftFingerprint = (goal?: RecommendationGoal): SolverRunFingerprint | null => {
     const build = deps.builders.buildSolveDispatch
     if (build === undefined) return null
-    const request = build(draft, heldDate())
+    const request = build(goal === undefined ? draft : { ...draft, chosenGoal: goal }, heldDate())
     return typeof request === 'string' ? null : fingerprintOf(request)
   }
 

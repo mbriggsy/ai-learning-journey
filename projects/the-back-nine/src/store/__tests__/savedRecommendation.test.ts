@@ -121,6 +121,29 @@ describe('the trichotomy — conjunct 1: the household inputs', () => {
   })
 })
 
+describe('the trichotomy — conjunct 1: the goal, told apart from the numbers', () => {
+  const causesAt = (chosenGoal: CurrentScenario['chosenGoal'], freshFingerprint: string | null, freshFingerprintAtRecordGoal?: string | null) => {
+    const { chosenGoal: _g, ...rest } = freshSave()
+    const s: CurrentScenario = { ...rest, ...(chosenGoal !== undefined ? { chosenGoal } : {}) }
+    return deriveSavedRecommendationStatus({
+      record: recordFor(s),
+      scenario: s,
+      freshFingerprint,
+      ...(freshFingerprintAtRecordGoal !== undefined ? { freshFingerprintAtRecordGoal } : {}),
+      todayEpochDay: TODAY,
+      exposure: EXPOSURE,
+    }).causes
+  }
+
+  it('the goal alone, a number alone, both, and no run', () => {
+    expect(causesAt('pay-less-tax', 'other', FINGERPRINT), 'the goal alone').toEqual(['goal-changed'])
+    expect(causesAt('leave-more', 'other'), 'a number alone').toEqual(['inputs-changed'])
+    expect(causesAt('pay-less-tax', 'other', 'moved'), 'both').toEqual(['goal-changed', 'inputs-changed'])
+    expect(causesAt('pay-less-tax', 'other'), 'nobody built the second run: both, never the goal alone').toEqual(['goal-changed', 'inputs-changed'])
+    expect(causesAt('pay-less-tax', null, null), 'no run').toEqual(['inputs-unavailable'])
+  })
+})
+
 describe('the trichotomy — conjunct 2: the solver code version (`!==`, never `<`)', () => {
   it('an OLDER record version ⇒ solver-changed', () => {
     const s = freshSave()

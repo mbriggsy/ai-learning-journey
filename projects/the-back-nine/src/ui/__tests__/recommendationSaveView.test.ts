@@ -426,6 +426,7 @@ const TEXT: SavedRecordCopy = {
   heading: 'HEADING',
   stillHolds: 'STILL-HOLDS',
   causes: {
+    'goal-changed': 'CAUSE-GOAL-CHANGED',
     'inputs-changed': 'CAUSE-INPUTS-CHANGED',
     'inputs-unavailable': 'CAUSE-INPUTS-UNAVAILABLE',
     'solver-changed': 'CAUSE-SOLVER-CHANGED',

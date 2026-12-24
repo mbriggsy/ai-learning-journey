@@ -2332,8 +2332,8 @@ export const copy = {
   // off `src/engine/pricingVersion.ts`'s ledger). A change to how the ENGINE CODE works a figure out,
   // with no reference table re-dated — so these lines never say "rules" (no law moved — insight 074
   // inverted), never "reference data" (nothing was re-dated), never "improved" / "refined" /
-  // "corrected" (each reads as "your number got better"), and never a direction: a rosier and a
-  // harsher move read the same, the recompute itself carries the verdict. They feed `anyStale` only —
+  // "corrected" (each reads as "your number got better"), and never ONE direction: no past
+  // answer is kept, so each line says his answer can be better or worse, and never which. They feed `anyStale` only —
   // never the hero's "today's rules" echo, never the record card's "rules have moved". PILOT-DRAFTED
   // WORDS: what these lines may not say, above, is the law; the words themselves are open.
   //
@@ -2358,7 +2358,7 @@ export const copy = {
   // day), or crossed with exposure no producer read can decide. Code-true: it never claims reference
   // data moved (the aggregate's sentence would be false here) and never names a figure.
   stalenessPricingHedged:
-    'B9 changed how it works out some figures around the time you saved. It can’t tell whether that affects your own numbers.',
+    'B9 changed how it works out some figures around the time you saved. It can’t tell whether that affects your own numbers. If it does, your answer can be better or worse than the one you last saw.',
   // The INPUT re-confirm (the ledger's `reconfirm-input` rows — the 2026-07-10 / -11 Medicare flips):
   // a vault saved before the plan priced these premiums itself may still carry them inside its typed
   // spending, a double count (conservative). Conditional, never a directive; it mirrors the intake's
@@ -2480,10 +2480,10 @@ export const copy = {
   //
   // WHY "may … fit" AND NOT THE TIDY MIRROR. "It no longer matches your plan" is FALSE on the
   // 'inputs-unavailable' cause, which says the opposite — that we cannot line it up at all. The hedge
-  // is therefore load-bearing rather than soft: this sentence must be true across FIVE arms, not four
-  // — the four named causes plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:322-325),
+  // is therefore load-bearing rather than soft: this sentence must be true across SIX arms, not five
+  // — the five named causes plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:322-325),
   // where the card renders this line ALONE over an empty list. "May no longer fit" is honest on all
-  // five, including the one where the honest content is our own uncertainty, and it claims no
+  // six, including the one where the honest content is our own uncertainty, and it claims no
   // knowledge the trichotomy does not have. It speaks the household's frame ("the two of you"), never
   // the mechanism's.
   //
@@ -2503,6 +2503,7 @@ export const copy = {
   recommendRecordSuperseded: 'It may no longer fit the two of you.',
   // ONE clause per `SavedRecommendationSupersededCause`. Each names WHAT moved, in the reader's
   // frame, with no blame register — "your numbers have changed" is neutral, never a fault.
+  recommendRecordSupersededGoal: 'You have chosen another goal since then.',
   recommendRecordSupersededInputs: 'Your numbers have changed since then.',
   /** The same with someone still working: the run was made at the year work stops, and that year can move on its own. */
   recommendRecordSupersededInputsWorking: 'Your numbers, or the year you stop working, have changed since then.',
@@ -9416,7 +9417,8 @@ export const slots = {
     [
       ...groups.map((g, i) => (i === 0 ? `After you saved, B9 changed how it works out ${g}.` : `It did the same for ${g}.`)),
       ...(medicare ? [copy.stalenessPricingMedicareLevels] : []),
-      'B9 now uses the new method.',
+      'B9 now uses the new method, so your answer can be better or worse than the one you last saw.',
+      'B9 doesn’t keep old answers, so it can’t say which.',
     ].join(' '),
   /** The date hero's ANCHORED framing (U13): the relative years re-derived against wall
    *  time + the wall-time-stable calendar label — the calendar year never decays, the "~N

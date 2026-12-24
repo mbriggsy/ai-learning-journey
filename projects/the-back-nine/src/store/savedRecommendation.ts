@@ -33,9 +33,11 @@ import type { SolverRunFingerprint } from '@engine/validation/solverRunFingerpri
 import { deriveStaleness, type StalenessExposure, type StalenessReport } from './staleness'
 
 /** Why a saved recommendation may no longer be re-presented as current. Each names a DIFFERENT
- *  repair: re-solve (inputs), finish the answer (unavailable), re-solve under this build
+ *  repair: re-solve (goal, inputs), finish the answer (unavailable), re-solve under this build
  *  (solver), re-solve under today's rules (rules). */
 export type SavedRecommendationSupersededCause =
+  /** The plan's goal is no longer the one this pick was ranked for. */
+  | 'goal-changed'
   /** The fresh solver-run fingerprint differs from the record's — a ranking-affecting household
    *  input moved since the run. */
   | 'inputs-changed'
@@ -56,7 +58,7 @@ export interface SavedRecommendationStatus {
   /** EVERY cause that holds, never just the first one found — INSIGHT 101 IS BINDING: a warning
    *  that names one cause when two hold describes its poster child, not the predicate's whole
    *  extension, and S4's copy register is built directly on this output. Empty IFF `current`.
-   *  Order is the stable declaration order above (inputs → solver → rules), so the copy layer can
+   *  Order is the stable declaration order above (goal → inputs → solver → rules), so the copy layer can
    *  compose deterministically; it carries NO priority meaning. */
   readonly causes: readonly SavedRecommendationSupersededCause[]
   /** The FULL staleness report computed against the RECORD's era — carried out (not just its
@@ -76,6 +78,9 @@ export interface SavedRecommendationStatusInput {
   /** The freshly-built fingerprint of what a solve WOULD run on right now, or `null` when no run
    *  can be built (the fail-closed arm). Injected — the store owns the builder seam. */
   readonly freshFingerprint: SolverRunFingerprint | null
+  /** The same fingerprint built at the RECORD's goal, handed over only where the plan's goal differs from it: a match says
+   *  the goal is all that moved. Absent there reads as no match, so both causes are named (fail-closed). */
+  readonly freshFingerprintAtRecordGoal?: SolverRunFingerprint | null
   /** Wall-clock epoch-day, injected (this module reads no clock). */
   readonly todayEpochDay: number
   /** What the run this household would get TODAY actually prices — the producer's-output
@@ -94,7 +99,7 @@ export interface SavedRecommendationStatusInput {
 export function deriveSavedRecommendationStatus(
   input: SavedRecommendationStatusInput,
 ): SavedRecommendationStatus {
-  const { record, scenario, freshFingerprint, todayEpochDay, exposure } = input
+  const { record, scenario, freshFingerprint, freshFingerprintAtRecordGoal, todayEpochDay, exposure } = input
 
   // ── conjunct 3's basis: the scenario re-dressed in the RECORD's era ───────────────────────
   // THE OVERLAY IS TYPED SO THAT OMITTING ANY ERA-BEARING KEY IS A COMPILE ERROR.
@@ -137,7 +142,13 @@ export function deriveSavedRecommendationStatus(
   // want different words from S4 ("your answer changed" vs "we can't check — finish the answer"),
   // and collapsing them would make the copy claim knowledge the store does not have.
   if (freshFingerprint === null) causes.push('inputs-unavailable')
-  else if (freshFingerprint !== record.fingerprint) causes.push('inputs-changed')
+  else if (freshFingerprint !== record.fingerprint) {
+    // The goal is in the fingerprint, and choosing another one changes no number of his: its own cause, and the numbers are
+    // named only where they moved too.
+    const goalMoved = scenario.chosenGoal !== undefined && scenario.chosenGoal !== record.goal
+    if (goalMoved) causes.push('goal-changed')
+    if (!goalMoved || freshFingerprintAtRecordGoal !== record.fingerprint) causes.push('inputs-changed')
+  }
 
   // ── conjunct 2: the ranking CODE ──────────────────────────────────────────────────────────
   // `!==`, NOT `<` (a dated override of solverCodeVersion.ts's own prediction, swept in the same

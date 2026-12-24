@@ -613,6 +613,10 @@ export default function IntakeApp({
         // COMMITTED run's — the two are equal at the mint and diverge after, and that divergence
         // IS the mechanism (memoryModel.ts's `currentDraftFingerprint` doc).
         freshFingerprint: appModel.currentDraftFingerprint(),
+        // A second build only where the goals differ: it tells another goal from changed numbers.
+        ...(saveReady.scenario.chosenGoal !== undefined && saveReady.scenario.chosenGoal !== record.goal
+          ? { freshFingerprintAtRecordGoal: appModel.currentDraftFingerprint(record.goal) }
+          : {}),
         todayEpochDay: currentEpochDay(),
         exposure: exposureForDraft(snapshot.draft),
       }),

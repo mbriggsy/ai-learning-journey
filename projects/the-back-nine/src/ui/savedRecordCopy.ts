@@ -4,8 +4,8 @@
  * strategy slot (`Result.tsx`) and Snapshot's Recommendations card (Act 6 · RC3). Moved out of `Result.tsx` so the two
  * can never word one record differently.
  *
- * The cause map is typed `Record<SavedRecommendationSupersededCause, string>`, EXHAUSTIVE: the day the store adds a
- * fifth supersession cause THIS literal fails to compile (TS2741) instead of a card silently missing a clause.
+ * The cause map is typed `Record<SavedRecommendationSupersededCause, string>`, EXHAUSTIVE: the day the store adds
+ * another supersession cause THIS literal fails to compile (TS2741) instead of a card silently missing a clause.
  */
 import { isDateRoute } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -17,6 +17,7 @@ const SAVED_RECORD_COPY: SavedRecordCopy = {
   heading: copy.recommendRecordHeading,
   stillHolds: copy.recommendRecordHolds,
   causes: {
+    'goal-changed': copy.recommendRecordSupersededGoal,
     'inputs-changed': copy.recommendRecordSupersededInputs,
     'inputs-unavailable': copy.recommendRecordSupersededUnavailable,
     'solver-changed': copy.recommendRecordSupersededSolver,

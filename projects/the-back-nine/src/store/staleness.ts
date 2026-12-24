@@ -86,7 +86,7 @@
  * A bare vintage compare answers "did the TABLE move?", never "did THIS household's answer
  * move?". Shipped defect (pilot-verified 2026-07-25): `reentryChrome.ts` pushed one healthcare
  * line off the OR-collapse of all seven healthcare clocks, so an all-65+ household — which
- * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:986-989`), ships NO
+ * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:988-991`), ships NO
  * `enrolledPremium`, and can therefore NEVER open the engine's ACA gate
  * (`taxOverlay.ts:3996-4001`: `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0`) —
  * was told "Health-coverage rules have been updated" on a moved `acaStatus` stamp. They price
@@ -118,7 +118,7 @@
  * add-ons feed `buildPartBPricingSchedule`), and
  * `consumedConstants.ts:136` puts the ENTIRE `health.` family in the consumed set on
  * `healthcareEnabled === true`. This repo's own tripwire
- * (`irmaaTopTierReindex.tripwire.test.ts:32-43`) prescribes that the 2028 re-index "bump the
+ * (`irmaaTopTierReindex.tripwire.test.ts:36-47`) prescribes that the 2028 re-index "bump the
  * `irmaa` constant + its constants.shape pins, then move `topTierFrozenThrough` forward" — the
  * priced table and its marker move TOGETHER, by construction. Under the heuristic a returning
  * `?seed=retired` vault would then read `unattributed:['irmaa-freeze']`, `rulesMoved:false`, the
@@ -262,9 +262,9 @@ export type ExposureRead = 'priced' | 'unpriced' | 'unknown'
 export interface StalenessExposure {
   /** Did the run BUILD a tax overlay at all (`overlayBuiltForRun` — the route's own builder's
    *  `params.overlay !== undefined`)? This is the FEDERAL tax family's gate: `taxEnabled: true`
-   *  is hardcoded on every built overlay (`intakeMap.ts:953`) and `consumedConstants.ts:117`
+   *  is hardcoded on every built overlay (`intakeMap.ts:955`) and `consumedConstants.ts:117`
    *  gates the whole `tax.` family on exactly that flag — so a run that took `buildOverlay`'s
-   *  degenerate early return (`intakeMap.ts:868-874`: no accounts, no premium, no income —
+   *  degenerate early return (`intakeMap.ts:870-876`: no accounts, no premium, no income —
    *  reachable today by a save-ready Social-Security-only household) re-prices NO tax constant
    *  and is byte-identical under any tax vintage.
    *
@@ -293,7 +293,7 @@ export interface StalenessExposure {
    *  owner actually contribute (`contributionsPricedForRun`)? The date route is NOT sufficient
    *  on its own: `dateSearch.ts:328` forces `accumulation` onto EVERY candidate, but it
    *  truncates the BASE overlay's streams, and `contributionStreamsFor` returns `{}` for a
-   *  non-working owner (`intakeMap.ts:709-712`) — so a date-route household whose accounts all
+   *  non-working owner (`intakeMap.ts:711-714`) — so a date-route household whose accounts all
    *  belong to the retired spouse carries EMPTY streams on every candidate and reads no
    *  contribution limit (`consumedConstants.ts:170` gates the `contributions.` family on the
    *  construct's presence; the limits are read only inside `contributionStreamsFor`, the per-year deposit
@@ -754,7 +754,7 @@ export function deriveStaleness(
   // `taxEnabled: true` is hardcoded on every built overlay. The first half is true; the
   // conclusion was not — a household that builds NO overlay reaches a verdict all the same
   // (`buildParams` returns params with `initialPortfolio: 0` and the inert `stockWeight ?? 0`,
-  // `intakeMap.ts:1029-1038`), so "no overlay ⇒ nothing to be stale about" was false.
+  // `intakeMap.ts:1031-1040`), so "no overlay ⇒ nothing to be stale about" was false.
   const currentTax = taxVintageStamp()
   const savedTax = scenario.taxVintageDetail
   const taxStampMoved =
@@ -802,8 +802,8 @@ export function deriveStaleness(
   //     the Medicare-only branch ships NO quote pair, so it can never open — an all-65+
   //     household prices ZERO ACA and must stay SILENT on it.
   //   · Medicare family → `exposure.medicare`.
-  //   · `coverage-year` dates BOTH tables, so it names each family the run priced (and only
-  //     those). The withdrawn "no engine reader ⇒ aggregate" heuristic is dead — see the header.
+  //   · `coverage-year` names Medicare alone (the header says why), and only where the run priced it.
+  //     The withdrawn "no engine reader ⇒ aggregate" heuristic is dead — see the header.
   const currentHealth = healthcareVintageStamp()
   const savedHealth = scenario.healthcareVintage
   /** Read the exposure governing one family — the ONE place a family maps to its read. */
@@ -899,7 +899,7 @@ export function deriveStaleness(
   // gate keeps the CLAIM honest: "every date candidate carries the accumulation construct
   // (`dateSearch.ts:328`) ⇒ structurally exposed" is necessary but NOT sufficient, because the
   // forced construct is filled from the BASE overlay's streams and `contributionStreamsFor`
-  // returns `{}` for a non-working owner (`intakeMap.ts:709-712`). A 66/retired + 62/working couple
+  // returns `{}` for a non-working owner (`intakeMap.ts:711-714`). A 66/retired + 62/working couple
   // whose accounts all belong to the retired spouse is on the date route with EMPTY streams:
   // `workingYearsContribute` is false (`intakeMap.ts`), no `accumulation` reaches the base
   // overlay, and the limit tables' only pricing read (the §415(c) match trim) never runs.

@@ -35,7 +35,7 @@ still 3; see the U17 build spec's ruling 2). Every new field landed in ONE
 atomic change with: `ScenarioV3` type + `SCENARIO_V3_FIELDS` + `checkV3Fields` + the draft shape +
 `DRAFT_DISPOSITIONS` entry (R7 compile gate) + codec tolerant-reader + planted-fail codec arms (burned/063).
 
-1. **`savedAt?: number`** (model.ts:4656) — finite integer **epoch-day**, encrypted in the model. The unit is
+1. **`savedAt?: number`** (model.ts:4658) — finite integer **epoch-day**, encrypted in the model. The unit is
    the household's **LOCAL** calendar day, not UTC: `currentEpochDay()` (scenarioFromDraft.ts:62) mints it
    local because the persisted `startCalendarYear` is local-minted, and a UTC day expired budget windows a
    few hours early every Dec 31 for any household behind UTC (the ultramode review's basis-mismatch catch,
@@ -48,25 +48,25 @@ atomic change with: `ScenarioV3` type + `SCENARIO_V3_FIELDS` + `checkV3Fields` +
    - Stamped by `scenarioFromDraft` at the **atomic save-commit**, from the ui layer's clock.
    - **THE NORMALIZER (the clerk's determinism catch):** `scenarioFromDraft`'s output is BOTH the disk
      payload AND the dirty/clean compare operand — a fresh `savedAt` per call would make every session
-     permanently dirty. ONE shared normalizer, `scenarioIdentity` (model.ts:5485), strips ONLY `savedAt`;
+     permanently dirty. ONE shared normalizer, `scenarioIdentity` (model.ts:5487), strips ONLY `savedAt`;
      the dirty compare goes through its key-order-insensitive serialization `scenarioIdentityKey`
-     (model.ts:5522) so key order and absent-vs-undefined cannot read as a change. Both consumers — the
+     (model.ts:5524) so key order and absent-vs-undefined cannot read as a change. Both consumers — the
      unsaved-buffer dirty compare and the draft↔scenario round-trip guard — import it; neither
      re-implements it.
    - **Absent `savedAt`** (every vault saved before U13): the "~N years since your save" claim is
      SUPPRESSED — never fabricated from `startCalendarYear`, never defaulted to "today".
-2. **`taxVintageDetail?: TaxVintageV3`** — atomic object minted by **`taxVintageStamp()`** (tax.ts:481),
+2. **`taxVintageDetail?: TaxVintageV3`** — atomic object minted by **`taxVintageStamp()`** (tax.ts:595),
    the `healthcareVintageStamp` mirror. Keyed on `TAX_YEAR` + the legal basis string. The legacy opaque
    `taxVintage: string` stayed untouched (add-only).
    - Neither the RMD-age rule nor the senior-bonus sunset is stamped, and **neither got a clock** — the
      ratified plan's "derived read-time note" for both was withdrawn during the build. The RMD banded table
-     (`rmdStartAge`, tax.ts:191 — the figures live there, never re-typed here) is birth-year-cohort-keyed
+     (`rmdStartAge`, tax.ts:262 — the figures live there, never re-typed here) is birth-year-cohort-keyed
      and STATIC, so a re-derivation under any wall-clock prices the identical rule; a change to the RULE
      arrives as a new `legalBasis`/`taxYear` and fires the tax clock instead. The senior-bonus ruling is the ultramode review's, recorded below.
 3. **`dateVintage?: DateVintageV3`** — `{ contributionYear, blendSnapshotAsOf }`, minted by
    `dateVintageStamp()` in `src/engine/constants/index.ts` (assembled there because its two figures span
    modules).
-   - `contributionYear` from the existing `CONTRIBUTION_YEAR` (contributions.ts:28).
+   - `contributionYear` from the existing `CONTRIBUTION_YEAR` (contributions.ts:30).
    - `blendSnapshotAsOf` is the aggregate export `BLEND_SNAPSHOT_AS_OF` (tickerBlend.ts:1573) — one MAX
      per-row `asOf` over the whole ticker table. It lives under the blend single-source gate, NOT under
      `CONSTANTS_VINTAGE`. That the stamp is one MAX across all rows is why no per-row attribution exists,
@@ -81,7 +81,7 @@ atomic change with: `ScenarioV3` type + `SCENARIO_V3_FIELDS` + `checkV3Fields` +
 
 ## Phase B — the staleness reader (`src/store/staleness.ts`, pure)
 
-- **Input** (`deriveStaleness`, staleness.ts:701-706): the RAW-decoded `ScenarioV3` captured **ONCE at
+- **Input** (`deriveStaleness`, staleness.ts:700-705): the RAW-decoded `ScenarioV3` captured **ONCE at
   unlock** (red-team constraint (a) — BEFORE `draftFromScenario`/`scenarioFromDraft` normalize or re-stamp;
   reading the post-resave draft cries wolf, reading the normalized persist never fires), an injected
   `todayEpochDay`, and — added by the U17 §S4 exposure gate below — a `StalenessExposure` read of what the
@@ -256,7 +256,7 @@ future builder would otherwise re-derive.*
    in either world. **Do not re-file it.** The engine gap was filed REQUIRED, build-tripwired, and
    **CLOSED the same day** — council-ratified 8/10 (wf_a5ccd576-048, no veto; the honesty hawk's opening
    seat crashed on a schema mismatch and its rebuttal-round seat voted RATIFY explicitly — recorded,
-   insight-019 handling). `seniorBonusFor` (taxCore.ts:239) now prices the bonus ONLY in calendar years
+   insight-019 handling). `seniorBonusFor` (taxCore.ts:222) now prices the bonus ONLY in calendar years
    [effectiveFrom .. sunsetAfter] = [2025 .. 2028], read from the constant's own metadata behind a
    fail-loud non-integer guard, symmetric shape pins on both ends; the calendar (`startCalendarYear + t`)
    threads `deductionStack`/`ordinaryIncomeTax`/`ordinaryPlusCapitalGainsTax`/`CommittedYearIncome`/

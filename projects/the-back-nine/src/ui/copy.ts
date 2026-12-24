@@ -13388,7 +13388,7 @@ export const slots = {
   lifeWorkBefore65: (whose: string | null, mid: string, you: boolean, mainJob: boolean): string =>
     `In B9, neither of you passes before 65. If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose === null ? 'this policy' : `${whose} policy`} never pays in your plan.`,
   /** The card's own sentence for each policy, after `copy.lifeCardBefore65` has opened for both. */
-  lifeCardEndsBy65: (whose: string): string => `${upperFirst(whose)} policy ends by then, so it never pays in your plan.`,
+  lifeCardEndsBy65: (whose: string): string => `${upperFirst(whose)} policy ends by 65, so it never pays in your plan.`,
   lifeCardWorkBy65: (whose: string, mid: string, you: boolean, mainJob: boolean): string => `If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose} policy never pays in your plan.`,
   /** Cover from a job, where a smaller job follows the main one. */
   lifeWorkMainJob: (whose: string | null): string => `B9 ends ${whose === null ? 'this policy' : `${whose} policy`} with the main job, not with the smaller job after it.`,

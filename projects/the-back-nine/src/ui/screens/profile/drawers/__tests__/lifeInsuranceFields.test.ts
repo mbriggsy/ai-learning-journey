@@ -73,7 +73,8 @@ describe('the card', () => {
     const JOB = { amount: 500_000, ends: 'work', paysOther: true } as const
     const noteOf = (a: LifePolicy, b: LifePolicy) => card({ ...both, lifeInsuranceByPerson: [a, b] }).note
     expect(noteOf(AGE, AGE)).toBe('In B9, neither of you passes before 65, so neither policy pays in your plan.')
-    expect(noteOf(AGE, JOB)).toBe('In B9, neither of you passes before 65. Pat’s policy ends by then, so it never pays in your plan. If Sam stops working by 65, Sam’s policy never pays in your plan.')
+    expect(noteOf(AGE, JOB)).toBe('In B9, neither of you passes before 65. Pat’s policy ends by 65, so it never pays in your plan. If Sam stops working by 65, Sam’s policy never pays in your plan.')
+    expect(noteOf(JOB, AGE)).toBe('In B9, neither of you passes before 65. If Pat stops working by 65, Pat’s policy never pays in your plan. Sam’s policy ends by 65, so it never pays in your plan.')
     expect(noteOf(JOB, JOB)).toBe('In B9, neither of you passes before 65. If Pat stops working by 65, Pat’s policy never pays in your plan. If Sam stops working by 65, Sam’s policy never pays in your plan.')
     // One that pays someone else is stopped by that, not by the age: each says its own reason.
     expect(noteOf(AGE, { ...AGE, paysOther: false })).toBe('In B9, neither of you passes before 65, so Pat’s policy never pays in your plan. B9 does not count Sam’s policy, because the money goes to someone else.')

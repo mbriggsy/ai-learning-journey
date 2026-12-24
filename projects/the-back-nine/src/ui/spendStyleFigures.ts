@@ -98,7 +98,8 @@ export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap |
  *    where it prints as the box's own.
  *  - `moves`: a typed share whose scale no figure here can give: on a plan still working (each future's own first-year
  *    share sets its own), before the plan's own share is known, or with the box blank. Words only, no figure.
- *    `oneTime`: this year holds a cost the starting share leaves out, so the words say the draw is counted without it.
+ *    `oneTime`: this year holds a cost the starting share leaves out, so the Living drawer's words say the draw is counted without it
+ *    (Settings' start line says it for its row).
  * Null for a blank or impossible trigger (the box then prints no line).
  */
 export type TriggerReading =

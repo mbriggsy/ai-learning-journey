@@ -108,7 +108,7 @@ export function spendRuleRows(
               g.cutBeforeAge,
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
-              triggerReadingOf('cut', g.cutTriggerShare, start, now, working, oneTime.length > 0),
+              triggerReadingOf('cut', g.cutTriggerShare, start, now, working),
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
               care,
             )
@@ -121,7 +121,7 @@ export function spendRuleRows(
               g.raiseBeforeAge,
               pctOf(g.raiseSize),
               pctOf(g.raiseTriggerShare),
-              triggerReadingOf('raise', g.raiseTriggerShare, start, now, working, oneTime.length > 0),
+              triggerReadingOf('raise', g.raiseTriggerShare, start, now, working),
               // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
               // working starts in each future's own year, so no figure (today's multiple stands).
               // A typed start is exact; its line "about" only where the box's grain moved it (U11 round 2, S3).

@@ -74,7 +74,7 @@ import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { formatPercent } from '@intake/moneyFormat'
 import { laterStopFor, yearsToSpending } from '@intake/laterStop'
-import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
+import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, purchasesToCome, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { spendsFromFirstStopUnder } from '@intake/laterStop'
@@ -2170,7 +2170,7 @@ function headlineRows(
     // What the survivor's spending is read without, said on the line too (R8 and B16 of the U11 cold read): where both halves
     // carry it, it is said once under both, after the rule's caption, so its "This" alone could bind to the caption. Read
     // once for the page (`survivorLine`), so the two halves' lines stay one shared line from the first frame on.
-    const basis = spendingBasisLine(s.spendingBasis, survivorLine.without, false, survivorLine.care)
+    const basis = spendingBasisLine(s.spendingBasis, survivorLine.without, false, survivorLine.care, survivorLine.purchases)
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
     // then what the survivor's income does, where it steps down by a figure that prints.
     const stepDown = stepDownLine(s, survivorLine.noBenefit)
@@ -2192,6 +2192,7 @@ function headlineRows(
 interface SurvivorLineFacts {
   readonly without: { readonly rule: string } | 'either' | null
   readonly care: boolean
+  readonly purchases: boolean
   /** The household's own Social Security cut (`cutLineOf`): the step-down's two incomes hold the smaller benefit. */
   readonly cutLine: string | null
   /** The plan counts no Social Security at all, so no benefit can end. */
@@ -2217,7 +2218,7 @@ function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined
   const count = reading === undefined ? null : countWords({ kind: 'offset', reading, track: ring.track })
   if (count === null) return [...lead]
   const stepDown = stepDownLine(survivor, true)
-  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care), stepDown, stepDown === null ? null : survivorLine.cutLine]
+  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care, survivorLine.purchases), stepDown, stepDown === null ? null : survivorLine.cutLine]
   return [...lead, survivorRow(count, lead.find((r) => r.rule !== undefined)?.rule?.survivor, notes)]
 }
 
@@ -2575,8 +2576,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  law is (never from a landing): two different styles on the halves, "either side's spending style"; one style on either
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
-  // No what-if changes a care cost, so your plan's answer speaks for both halves.
-  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson), cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
+  // No what-if changes a care cost or a purchase, so your plan's answer speaks for both halves.
+  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson), purchases: purchasesToCome(answer.draft).length > 0, cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
     if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)
@@ -3230,12 +3231,14 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const loans = loansBesideSpending(answer.draft.loans)
     // …and its long-term care cost, on top of that spend the same way.
     const care = planCountsCare(answer.draft.longTermCareByPerson)
+    // …and the purchases still to pay for.
+    const purchases = purchasesToCome(answer.draft).length > 0
     const planRuleName = planStyle !== undefined ? styleName(planStyle) : undefined
     // The plan's own room, trim or hold clause reads it with spending as entered, said at its head where the plan holds a
     // style (U10's walk, B-W2 and C-W7), and, where the style was read, named as the plan without it: the ring beside the
     // clause reads the style. A plan with no style reads as before.
     const styleRead = headline.kind === 'retired'
-    const verdict = raw === null ? null : composeVerdictReading(raw, 'as-entered', spend, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care)
+    const verdict = raw === null ? null : composeVerdictReading(raw, 'as-entered', spend, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care, purchases)
     // "Room to spend more" is the plan's without its style. Under a ring whose style reads lower it would offer more
     // spending to a plan the style already takes below, so it leaves, with the line held for it.
     const roomGone = raw?.direction === 'room' && headline.kind === 'retired' && (headline.state === 'lower' || headline.state === 'ceiling')
@@ -3246,7 +3249,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // Held while pending AND once sized: the reserve is the sized sentence at its widest figure, so the landed clause
     // sits inside the box the pending one held (measured: dropping the reserve at the landing moved the R13 caveat
     // 40 px up on `surplus`). The reserve carries the plan's rules and the loans too, or the landed clause outgrows it.
-    if (raw !== null && !roomGone && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care) ?? undefined
+    if (raw !== null && !roomGone && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans, planRuleName, ending, styleRead, care, purchases) ?? undefined
     if (spend !== undefined && !roomGone) spendState = spend.kind
   } else if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view

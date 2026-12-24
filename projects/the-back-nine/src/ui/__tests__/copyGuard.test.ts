@@ -842,6 +842,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ].join(' ')
     })(),
     careVerdictOnTop: [slots.verdictTrimClause('6,500', slots.careVerdictOnTop(false)), slots.verdictRoomSized('6,500', '7,800', slots.verdictLoans(2055) + slots.careVerdictOnTop(true))].join(' '),
+    purchasesVerdictOnTop: [slots.verdictTrimClause('6,500', slots.purchasesVerdictOnTop(false)), slots.verdictRoomSized('6,500', '7,800', slots.verdictLoans(2055) + slots.careVerdictOnTop(true, true) + slots.purchasesVerdictOnTop(true))].join(' '),
     // Gap 4's U13: every clause form that quotes the entered spend, with the loan payments after it (with an end year,
     // with none), and with the first-year words before them.
     verdictLoans: (() => {
@@ -2198,8 +2199,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     laterStopYearsHelp: [slots.laterStopYearsHelp('Alex'), slots.laterStopYearsHelp(copy.laterStopFirst)].join(' '),
     laterStopCoversNoNote: [slots.laterStopCoversNoNote('Alex'), slots.laterStopCoversNoNote('Alex', true)].join(' '),
     irmaaSeedLabel: slots.irmaaSeedLabel(2024),
-    profileLimitFamilyIra: slots.profileLimitFamilyIra(),
     irmaaSeedEstimateHelp: slots.irmaaSeedEstimateHelp(2026),
+    profileLimitFamilyIra: slots.profileLimitFamilyIra(),
     profileLimitFamilyHsa: slots.profileLimitFamilyHsa(),
     profileLimitNone: slots.profileLimitNone(),
     profileRefusedElsewhere: slots.profileRefusedElsewhere('Alex’s 401(k)', 'That’s more than this year’s legal contribution limit.'),

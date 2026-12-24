@@ -3286,6 +3286,11 @@ describe('W’s stale after-work sentence under a budget with a line that change
     for (const d of [budgetOf({}), budgetOf({ growthRate: 0.05 }), withLoans(budgetOf({}))]) {
       expect(lineText(d)).not.toContain(copy.careOnTopNote)
       expect(lineText({ ...d, longTermCareByPerson: care })).toContain(copy.careOnTopNote)
+      // And a purchase still to pay for; one before the plan's first year is not.
+      const car = (year: number): ScenarioDraft => ({ ...d, purchases: [{ id: 'car', name: 'New car', year, amount: 40_000 }] })
+      expect(lineText(d)).not.toContain(copy.purchasesOnTopNote)
+      expect(lineText(car(d.startCalendarYear + 3))).toContain(copy.purchasesOnTopNote)
+      expect(lineText(car(d.startCalendarYear - 1))).not.toContain(copy.purchasesOnTopNote)
     }
     expect(slots.workingCostStaleAfterWork('90,000', true, true)).toBe('After you both stop working, it already uses your spending of $90,000 a year. It also counts any loan payments still running.')
     expect(slots.workingCostStaleAfterWork('90,000', false, true)).toBe('After you both stop working, it already uses “Retirement expenses”, about $90,000 a year to start. It also counts any loan payments still running.')

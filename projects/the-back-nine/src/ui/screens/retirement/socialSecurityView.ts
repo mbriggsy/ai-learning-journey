@@ -415,8 +415,8 @@ export type ClaimsComparisonView =
       readonly hero: string
       readonly heroLine: string
       readonly description: string
-      /** Beside the key metric: who is fixed and which strategies coincide. */
-      readonly side: readonly string[]
+      /** Who is fixed and which strategies coincide: beside the key metric, or first under the chart on a tight page. */
+      readonly fixed: readonly string[]
       /** Under the chart: the lifespans the steady market uses, the working route's stop year, the state clause. */
       readonly notes: readonly string[]
       readonly updating: boolean
@@ -473,7 +473,7 @@ export function claimsComparisonView(input: ClaimsComparisonInput): ClaimsCompar
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     description: cumulativeChart ? copy.claimsCumulativeDescription : copy.claimsAnnualDescription,
-    side: fixedNotes,
+    fixed: fixedNotes,
     notes,
     updating: ra.updating || rb.updating,
   }
@@ -551,7 +551,10 @@ export type ClaimsSummaryView =
       readonly heroLine: string
       readonly oddsLine: string
       readonly description: string
+      /** Beside the key metric: what the odds under the bars are. */
       readonly side: readonly string[]
+      /** As {@link ClaimsComparisonView}'s. */
+      readonly fixed: readonly string[]
       readonly notes: readonly string[]
       readonly updating: boolean
     }
@@ -610,7 +613,8 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
           ? slots.claimsSummaryOddsPlan(said(planBar), rule)
           : '',
     description: copy.claimsBarsDescription,
-    side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : []), ...fixedNotes],
+    side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
+    fixed: fixedNotes,
     notes,
     updating: ready.some((r) => r.updating) || shownReadings.some((r) => r.updating),
   }

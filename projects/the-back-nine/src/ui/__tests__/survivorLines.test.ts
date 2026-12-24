@@ -38,6 +38,10 @@ describe('the survivor row’s spending-basis line (ruled 2026-10-14)', () => {
     // The count holds a long-term care cost and the figure does not, so the line says so; no line, no care words.
     expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true }, null, false, true)).toBe(`${line('4,880', '6,500')} B9 adds your long-term care cost in the last years of life.`)
     expect(spendingBasisLine(undefined, null, false, true)).toBeNull()
+    // A purchase is in the count and not in the figure either.
+    const PURCHASES = 'B9 adds your purchases in the years you pay for them.'
+    expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true }, null, false, false, true)).toBe(`${line('4,880', '6,500')} ${PURCHASES}`)
+    expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: true }, null, false, true, true)).toBe(`${line('4,880', '6,500')} B9 adds your long-term care cost in the last years of life. ${PURCHASES}`)
     expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: 6_500, steady: false }, null)).toBeNull()
     expect(spendingBasisLine({ survivorMonthlyReal: Number.NaN, coupleMonthlyReal: 6_500, steady: true }, null)).toBeNull()
     expect(spendingBasisLine({ survivorMonthlyReal: 4_875, coupleMonthlyReal: Number.POSITIVE_INFINITY, steady: true }, null)).toBeNull()

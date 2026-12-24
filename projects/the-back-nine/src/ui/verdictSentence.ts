@@ -106,12 +106,13 @@ export function reserveClauseFor(
   ending?: FirstYearEnding | null,
   styleRead = false,
   care = false,
+  purchases = false,
 ): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
   // The first-year words and the loans ride the reserve too, so the landed clause still fits the box (gap 4's U15, U13);
   // so does the plan's rule, where it holds one (U10's walk, B-W2), and a line that ends (U10's small read, P-H2).
-  const q = qualifierWords(firstYear, loans, ending, care)
+  const q = qualifierWords(firstYear, loans, ending, care, purchases)
   if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules, rule)
   if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules, rule, styleRead)
   return null
@@ -128,10 +129,12 @@ function firstYearWords(firstYear: FirstYearRepeat | null | undefined, ending: F
 
 /** Everything said right after "$X a month": the first-year words, then the loan payments that come on top of the figure
  *  (gap 4's U13, R12: the spend never holds a loan, so a sentence quoting it names them, with their last year), then a
- *  long-term care cost (`care`, `planCountsCare`), charged on top of it as the loans are. Empty with none of these, which leaves every clause as it was. */
-function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: LoansBesideSpending | null | undefined, ending: FirstYearEnding | null | undefined, care: boolean): string {
+ *  long-term care cost (`care`, `planCountsCare`), charged on top of it as the loans are, then the
+ *  purchases still to pay for (`purchases`, `purchasesToCome`), as one list. Empty with none of these, which leaves every clause as it was. */
+function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: LoansBesideSpending | null | undefined, ending: FirstYearEnding | null | undefined, care: boolean, purchases: boolean): string {
   const l = loans === null || loans === undefined ? '' : slots.verdictLoans(loans.lastYear)
-  return firstYearWords(firstYear, ending) + l + (care ? slots.careVerdictOnTop(l !== '') : '')
+  const c = care ? slots.careVerdictOnTop(l !== '', purchases) : ''
+  return firstYearWords(firstYear, ending) + l + c + (purchases ? slots.purchasesVerdictOnTop(l + c !== '') : '')
 }
 
 /** The verdict's second line — the dollar grammar. Every $/month enters through a slot
@@ -162,12 +165,13 @@ function magnitudeClause(
   ending: FirstYearEnding | null | undefined,
   styleRead: boolean,
   care: boolean,
+  purchases: boolean,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
   // (gap 4's U15) or a line that ends (U10's small read, P-H2) and the loans that come on top of it (U13); the hold and
   // rethink clauses quote no figure.
-  const q = qualifierWords(firstYear, loans, ending, care)
+  const q = qualifierWords(firstYear, loans, ending, care, purchases)
   const solved = spend?.kind === 'sized' ? formatSolvedSpend(spend.monthlyReal, spend.failedAtMonthlyReal - spend.monthlyReal) : null
   switch (direction) {
     case 'room':
@@ -220,12 +224,13 @@ export function composeVerdictReading(
   ending?: FirstYearEnding | null,
   styleRead = false,
   care = false,
+  purchases = false,
 ): VerdictReading | null {
   const word = outcomeWord(shown.outcomeState, readWith)
   if (word === null) return null
   return {
     word,
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.outcomeState, shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending, styleRead, care),
+    clause: magnitudeClause(shown.outcomeState, shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans, rule, ending, styleRead, care, purchases),
   }
 }

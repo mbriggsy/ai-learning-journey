@@ -6,7 +6,7 @@
  * read-backs, and the first-year words where a repeat is charged in year 0.
  */
 import { copy, slots, type CopyKey } from '@ui/copy'
-import type { BudgetLineItem as BudgetLine, SpendEntryPeriod } from '@shared/model'
+import type { BudgetLineItem as BudgetLine, PurchaseRecord, SpendEntryPeriod } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
@@ -338,6 +338,9 @@ export interface SpendLeaveOut {
   /** What the run never adds, so it is counted here: Part A, and an unpriced state's income tax. */
   readonly countHere: readonly string[]
 }
+
+/** The purchases the plan still charges, from its first year to its last: what comes on top of a spending figure. */
+export const purchasesToCome = (draft: ScenarioDraft): readonly PurchaseRecord[] => purchasesAhead(draft, oneTimeYearRange(draft).last ?? draft.startCalendarYear + 100)
 
 export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): SpendLeaveOut {
   const statePriced = spendStatePriced(draft)

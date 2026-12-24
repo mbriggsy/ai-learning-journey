@@ -15,7 +15,7 @@
  */
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowUpRight, SquarePen } from 'lucide-react'
-import { Button, ChartTitle, LoadingVeil, Ring, Select } from '../../kit'
+import { Button, ChartTitle, cn, LoadingVeil, Ring, Select } from '../../kit'
 import { copy, slots } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -292,34 +292,39 @@ function Half({
   const ids = [rowId, rowId !== undefined ? sharedCaptionId : undefined, half.side === 'compared' ? ruleDateId : undefined].filter((id) => id !== undefined)
   const ruleIds = ids.length === 0 ? undefined : ids.join(' ')
   const describedBy = ruleIds
+  // A run in flight fades the note, the bar and the rows with the ring (ref 2.7's refresh state): the numbers stay put until
+  // the new reading. The veil and its word are the ring's alone.
+  const fade = cn('transition-opacity duration-200 ease-settle', half.loading && 'opacity-40')
   return (
     // Compact mode's gaps a step tighter (the frame's whitespace rung, U10's fix round 2: 2 px a gap, so a styled pair's
     // rule captions close inside his window with the bars' title over the halves).
     <section className="flex min-w-0 flex-col items-center gap-3 text-center compact:gap-1.5" data-half={half.side} aria-label={half.title}>
       <div className="flex min-h-12 w-full items-end justify-center compact:min-h-10">{header}</div>
-      <LoadingVeil loading={half.loading} label={copy.probabilityLoading}>
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <div
-            role="group"
-            aria-label={half.title}
-            {...(describedBy !== undefined ? { 'aria-describedby': describedBy } : {})}
-            className="flex flex-col items-center gap-2"
-            data-ring-half={half.side}
-          >
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <div
+          role="group"
+          aria-label={half.title}
+          {...(describedBy !== undefined ? { 'aria-describedby': describedBy } : {})}
+          className="flex flex-col items-center gap-2"
+          data-ring-half={half.side}
+        >
+          <LoadingVeil loading={half.loading} label={copy.probabilityLoading} place="top">
             {ring.kind === 'face' ? (
               <Ring value={ring.face.arc} {...(ring.face.centre !== undefined ? { centre: ring.face.centre } : {})} caption={ring.face.caption} />
             ) : (
               <Ring value={undefined} caption={ring.caption} />
             )}
-            {ring.kind === 'face' && ring.face.note !== undefined ? (
-              <p className="text-label text-stone-600" data-ring-note="">
-                {ring.face.note}
-              </p>
-            ) : null}
-          </div>
+          </LoadingVeil>
+          {ring.kind === 'face' && ring.face.note !== undefined ? (
+            <p className={cn('text-label text-stone-600', fade)} data-ring-note="">
+              {ring.face.note}
+            </p>
+          ) : null}
+        </div>
+        <div className={fade} aria-busy={half.loading || undefined}>
           <Bar bars={bars} half={half} />
         </div>
-      </LoadingVeil>
+      </div>
       {half.status !== undefined ? (
         <p className="text-label text-stone-600" data-half-status="">
           {half.status}
@@ -328,8 +333,7 @@ function Half({
       {half.rows.length > 0 ? (
         // The rows as one block: their headlines read as one list (a split household's two rows, a gap apart, ran the
         // R13 caveat past his window).
-        // A run in flight fades them with the ring (ref 2.7's refresh state): the numbers stay put until the new reading.
-        <div className={half.loading ? 'flex flex-col gap-1 opacity-40 transition-opacity duration-200 ease-settle' : 'flex flex-col gap-1 transition-opacity duration-200 ease-settle'}>
+        <div className={cn('flex flex-col gap-1', fade)}>
           {half.rows.map((row) => (
             <Row key={row.kind} row={row} captionShared={captionShared} />
           ))}

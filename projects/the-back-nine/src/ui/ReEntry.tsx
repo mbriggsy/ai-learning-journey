@@ -26,6 +26,9 @@
  * Medicare-spending re-confirm when they apply (the Q1 disclosure; reentryChrome.ts
  * composes them). The hero carries only the standing one-line echo.
  *
+ * ON THE PHONE the pair is a bar fixed to the bottom of the screen, so it is in view however long the notes and balances run.
+ * The page keeps room under its last line for it. In the code it stays where it was: a screen reader hears the notes first.
+ *
  * Act 6 · RC19: its own page in the first-run stepper's frame (the white bar with the wordmark, the page's title, the
  * content on the stepper's 90rem column). Two halves in reading order, side by side past the laptop seam: what changed
  * (the intro, the elapsed line, the notes) on the left, and on the right the read-back in a card with the decision pair
@@ -75,6 +78,10 @@ function ReadbackGroup({ legend, rows }: { legend: string; rows: ReentryView['ba
 
 /** A gate note's paragraph (the notes' one class, so a test can read a note whole). */
 const NOTE = 'reentry-note'
+/** The pair's bar below the `wide` tier, and the room the page keeps under its end: more than the bar with both labels on two
+ *  lines. */
+const BAR = 'max-wide:fixed max-wide:inset-x-0 max-wide:bottom-0 max-wide:z-10 max-wide:border-t max-wide:border-stone-300 max-wide:bg-bg max-wide:px-4 max-wide:pt-3 max-wide:pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+const BAR_ROOM = 'max-wide:pb-48'
 /** The decision pair's buttons: a label wider than the phone wraps and its box grows (the kit never cuts a label). */
 const PAIR = 'h-auto min-h-10 w-full shrink whitespace-normal py-2 text-center wide:w-auto'
 
@@ -100,7 +107,7 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate, newYear }: ReEntry
         </div>
       </header>
       <main className="flex flex-1 flex-col">
-        <section className="reentry mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-4 pt-6 pb-10 wide:px-10 wide:pt-10 compact:gap-3 compact:pt-4">
+        <section className={`reentry mx-auto flex w-full max-w-[90rem] flex-col gap-5 px-4 pt-6 pb-10 wide:px-10 wide:pt-10 compact:gap-3 compact:pt-4 ${BAR_ROOM}`}>
           <h2 className="text-chart-title font-semibold text-stone-900 outline-none wide:text-page-title compact:text-chart-title" tabIndex={-1} ref={headingRef}>
             {copy.reentryHeading}
           </h2>
@@ -139,7 +146,7 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate, newYear }: ReEntry
             <div className="reentry-confirm flex min-w-0 flex-col gap-5 self-start rounded-card border border-stone-300 bg-bg p-4 wide:p-6 compact:gap-3 compact:p-4">
               <ReadbackGroup legend={copy.reentryBalancesLegend} rows={view.balanceRows} />
               <ReadbackGroup legend={copy.reentryBenefitsLegend} rows={view.benefitRows} />
-              <div className="reentry-actions flex flex-col gap-3 wide:flex-row wide:flex-wrap wide:items-center">
+              <div className={`reentry-actions flex flex-col gap-3 wide:flex-row wide:flex-wrap wide:items-center ${BAR}`}>
                 {readOnly ? (
                   <Button variant="primary" className={PAIR} onClick={onAffirm}>
                     {view.continueLabel}
@@ -159,7 +166,7 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate, newYear }: ReEntry
                   lands right under them and at a wide window it fills the column's room below them. The scope sentence
                   describes the affirm button: it records nothing about W. */}
               {door !== null && (
-                <section className="reentry-door flex flex-col gap-1 border-t border-stone-300 pt-4" aria-labelledby={`${doorId}-heading`}>
+                <section className="reentry-door flex flex-col gap-1 wide:border-t wide:border-stone-300 wide:pt-4" aria-labelledby={`${doorId}-heading`}>
                   <h3 className="reentry-door__heading text-body font-semibold text-stone-900" id={`${doorId}-heading`}>
                     {door.heading}
                   </h3>

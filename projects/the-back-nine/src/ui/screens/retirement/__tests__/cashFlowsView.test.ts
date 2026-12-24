@@ -418,6 +418,12 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
         ['2029', '~60,000', '~60,000', '~4,000', '~70,000', '~64,000', '~6,000', '~0', ''],
       ])
       expect(v.csv).toContain('~63,000')
+      // On a phone the word's own cell carries the Shortage column's figure: none in a year without one, or where the table
+      // holds no such column. Never in the download, whose own column has it.
+      const under = (over: Partial<CashFlowsInput>) => tableOf(run(over)).rows.map((r) => r.cells['short-year']!.under)
+      for (const drill of [null, 'expenses'] as const) expect(under({ drill })).toEqual([undefined, [copy.shortageName, '~13,000'], ['~63,000'], undefined])
+      expect(under({ drill: 'income' })).toEqual([undefined, undefined, undefined, undefined])
+      expect(v.csv!.split(copy.shortageName + ',')).toHaveLength(2)
       expect(texts(run({ drill: 'expenses' }), ['spending', 'loan-payments', 'shortage'])).toEqual([['60,000', '12,000', ''], ['~47,000', '~12,000', '~13,000'], ['~0', '~0', '~63,000'], ['~60,000', '~12,000', '~0']])
       // The mark stands right after Age, wherever a later year is a row.
       for (const drill of [null, 'income', 'expenses'] as const) expect(leafIds(tableOf(run({ drill })).columns).slice(0, 3)).toEqual(['year', 'age', 'short-year'])

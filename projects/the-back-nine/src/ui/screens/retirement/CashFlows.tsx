@@ -138,6 +138,7 @@ function kitColumns(nodes: readonly CfNode[], onDrill: (drill: SummaryDrill) => 
       id: n.id,
       header: n.header,
       value: (row) => row.cells[n.id]?.text ?? '',
+      under: (row) => row.cells[n.id]?.under,
       numeric: n.numeric,
       ...(n.lead === true ? { lead: true } : {}),
       ...(n.pin === true ? { pin: true } : {}),

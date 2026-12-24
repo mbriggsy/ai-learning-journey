@@ -20,12 +20,11 @@
  */
 import { lastYearTried } from '@engine/dateSearch'
 import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
-import { isDateRoute, oneTimeYearRange } from '@intake/intakeMap'
+import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
-import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
+import { firstYearRepeatNote, purchasesToCome, ratedLevelShiftAt } from '@intake/budgetForm'
 import { planCountsCare } from '@intake/longTermCare'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
-import { purchasesAhead } from '@intake/purchases'
 import { laterStopFor, spendsFromFirstStop, yearsToSpending } from '@intake/laterStop'
 import { enteredStopOf } from '@intake/stopYears'
 import type { StopTimes } from './copy'
@@ -241,7 +240,7 @@ function dateBand(
   // 2026-12-09, which retired b9-56's narrower arm for a run without it).
   const loans = loansBesideSpending(draft.loans) ?? undefined
   // The purchases the plan still charges, on the same terms.
-  const purchaseNames = purchasesAhead(draft, oneTimeYearRange(draft).last ?? draft.startCalendarYear + 100).map((p) => p.name)
+  const purchaseNames = purchasesToCome(draft).map((p) => p.name)
   return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}), ...(purchaseNames.length > 0 ? { purchaseNames } : {}), ...(spendsFromFirstStop(draft) ? { spendsFromFirst: true as const } : {}), ...(planCountsCare(draft.longTermCareByPerson) ? { care: true as const } : {}) }
 }
 

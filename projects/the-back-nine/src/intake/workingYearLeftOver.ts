@@ -76,7 +76,7 @@ import {
   writeConfirmedWorkingYearCost,
 } from './workingYearQuote'
 import { LEFT_OVER_FACE, LEFT_OVER_MOVED, LEFT_OVER_W_CLAUSE } from './workingYearLeftOverState'
-import { hasRatedLineAtYearZero } from './budgetForm'
+import { hasRatedLineAtYearZero, purchasesToCome } from './budgetForm'
 import { oneOffsInYear } from './purchases'
 import { spendsFromFirstStop } from './laterStop'
 import { planCountsCare } from './longTermCare'
@@ -505,13 +505,13 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const first = spendsFromFirstStop(d)
   // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
   const loans = (d.loans?.length ?? 0) > 0
-  // A long-term care cost is on top of it too.
-  const care = planCountsCare(d.longTermCareByPerson) ? ` ${copy.careOnTopNote}` : ''
+  // A long-term care cost is on top of it too, and so is a purchase still to pay for.
+  const onTop = `${planCountsCare(d.longTermCareByPerson) ? ` ${copy.careOnTopNote}` : ''}${purchasesToCome(d).length > 0 ? ` ${copy.purchasesOnTopNote}` : ''}`
   if (!fromSpending && hasRatedLineAtYearZero(d.budget)) {
-    if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + care
-    return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + care
+    if (first) return (loans ? copy.workingCostStaleAfterFirstRatedLoans : copy.workingCostStaleAfterFirstRated) + onTop
+    return (loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated) + onTop
   }
-  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans, first) + care
+  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans, first) + onTop
 }
 /** The either-way lead, in the draft's act (`WORKING_COST_ACT_COPY`). */
 const eitherWayLead = (d: ScenarioDraft): string => copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].eitherWay]

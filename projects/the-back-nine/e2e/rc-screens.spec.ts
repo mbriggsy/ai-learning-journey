@@ -1012,6 +1012,50 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await assertStyleOnlyTabs(page, 'floorceiling', { kind: 'both' }, 'retired')
   })
 
+  for (const [seed, dollars] of [['date', 2_000], ['surplus', 2_000]] as const) {
+    test(`?seed=${seed}: while a changed what-if waits, “Loading…” sits in the ring above its words and touches none of them`, async ({ page }) => {
+      test.setTimeout(3 * COLD_DATE_FINAL_MS + 120_000)
+      await liveEngine(page)
+      await gotoSeedFinal(page, seed, COLD_DATE_FINAL_MS)
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
+      await showPage(page, ANALYSIS)
+      await trayHandle(page).click()
+      const box = tray(page).locator('[data-tray-row="spending:total"] input')
+      await box.scrollIntoViewIfNeeded()
+      const refresh = async (to: number): Promise<void> => {
+        await box.fill(String(to))
+        await box.press('Enter')
+        await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+      }
+      const was = Number((await box.inputValue()).replace(/[^0-9]/g, ''))
+      const half = page.locator('[data-ring-half="alternative"]')
+      const word = half.getByRole('status')
+      await refresh(was - dollars)
+      await expect(half.locator('[data-ring-centre]'), 'the first what-if landed').toBeVisible({ timeout: COLD_DATE_FINAL_MS })
+      await expect(word).toBeEmpty({ timeout: COLD_DATE_FINAL_MS })
+      await refresh(was - 2 * dollars)
+      await expect(word).toHaveText(copy.probabilityLoading)
+      const r = await half.evaluate((h) => {
+        const ink = (el: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const b = range.getBoundingClientRect()
+          return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }
+        }
+        const ring = h.querySelector('svg')!.getBoundingClientRect()
+        const centre = h.querySelector('[data-ring-centre]')!
+        return { word: ink(h.querySelector('[role="status"]')!), centre: ink(centre), caption: ink(centre.nextElementSibling!), text: centre.textContent, ring: { top: ring.top, mid: (ring.left + ring.right) / 2, radius: ring.width / 2 - 8 } }
+      })
+      console.log(`[loading word] ${seed}: ${JSON.stringify(r)}`)
+      if (seed === 'surplus') expect(r.text, 'a long count').toBe(slots.xOfTenAtCeiling())
+      expect(r.word.bottom, 'above the count').toBeLessThanOrEqual(r.centre.top)
+      expect(r.word.bottom, 'above the caption').toBeLessThanOrEqual(r.caption.top)
+      // Inside the ring's own stroke: the word's top corners are nearer the middle than its inner edge.
+      const mid = r.ring.top + r.ring.radius + 8
+      expect(Math.hypot(r.word.right - r.ring.mid, mid - r.word.top), 'inside the ring').toBeLessThanOrEqual(r.ring.radius)
+    })
+  }
+
   test('?seed=budgetguardrails: a non-style what-if over the styled plan (an extra line lowered) keeps each half’s own caption from Refresh on; the rule rows, captions, difference cell and caveat hold still at the landing; every row and caption inside the frame', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 240_000)
     await liveEngine(page)
@@ -3751,6 +3795,34 @@ test.describe(`Cash Flows: the Summary on the phone holds no total (${PHONE.widt
       await expect(page.locator('[data-table-more]')).toHaveText(copy.cashFlowsMoreColumns)
     }
   })
+  test('?seed=retired, rough market: a year after the money runs out shows its Shortage in the first screen’s width, the Shortage column’s own figure; a year without one shows no line', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCashFlows(page, 'retired', true)
+    await pickCf(page, copy.workbenchViewLegend, copy.workbenchViewRough)
+    await cfLanded(page)
+    const rows = await cfFrame(page).evaluate((f) => {
+      const heads = [...f.querySelectorAll('thead th[data-col]')].map((h) => (h as HTMLElement).dataset.col)
+      const right = f.getBoundingClientRect().right
+      return [...f.querySelectorAll('tbody tr')].map((tr) => {
+        const mark = tr.children[heads.indexOf('short-year')]!
+        const under = [...mark.querySelectorAll<HTMLElement>('[data-cell-under]')]
+        return {
+          word: (mark.firstChild?.textContent ?? '').trim(),
+          under: under.map((u) => u.innerText.trim()),
+          inView: under.every((u) => u.getBoundingClientRect().height > 0 && u.getBoundingClientRect().right <= right),
+          shortage: (tr.children[heads.indexOf('shortage')]!.textContent ?? '').trim(),
+        }
+      })
+    })
+    const ranOut = rows.findIndex((r) => r.word === copy.cashFlowsShortYear)
+    expect(ranOut, '[non-vacuity] the money runs out').toBeGreaterThan(0)
+    expect(rows[ranOut]!.under).toEqual([copy.shortageName, rows[ranOut]!.shortage])
+    const later = rows.slice(ranOut + 1)
+    expect(later.length, '[non-vacuity] years follow').toBeGreaterThan(0)
+    for (const r of later) expect(r.under, r.word).toEqual(r.word === copy.shortageName ? [r.shortage] : [])
+    for (const r of rows.slice(0, ranOut)) expect(r.under).toEqual([])
+    expect(rows.every((r) => r.inView), 'every amount is in view with no swipe').toBe(true)
+  })
   test('?seed=surplus: every table opens on whole columns with no swipe: both other tabs and each drill of the Summary', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await toCashFlows(page, 'surplus', true)
@@ -4783,6 +4855,55 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
     await claimsChartDrawn(page, 'claims-summary')
     await assertClaimsFrame(page, `${plant} Summary`)
+  })
+
+  // One still working beside one whose Social Security has started, on savings no date is found for: the page's longest notes.
+  // No seed is this couple, so it is reached by the drawers, as he would; then again on a plan opened a year later.
+  const startedCouple = async (page: Page, savings?: string): Promise<void> => {
+    const edit = async (hash: string, card: string, label: string, value: string): Promise<void> => {
+      await page.evaluate((h) => (window.location.hash = h), hash)
+      await page.locator(`[data-profile-card="${card}"]`).first().click()
+      const box = page.getByRole('dialog').getByLabel(label, { exact: true }).first()
+      await box.fill(value)
+      await box.blur()
+      await page.getByRole('dialog').getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    await edit('#/profile/family', 'person-1', copy.birthYearLabel, '1963')
+    await edit('#/profile/income', 'ss-1', copy.ssClaimLabel, '62')
+    if (savings !== undefined) await edit('#/profile/net-worth', 'account-0', copy.accountValueLabel, savings)
+    await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
+    await showPage(page, CLAIMS_PAGE)
+    await claimsChartDrawn(page, 'claims-annual')
+    const notes = page.locator('[data-claims-note]')
+    await expect(notes, 'the notes run on as one paragraph').toHaveCount(1)
+    await expect(notes).toContainText('has already started')
+    await expect(notes).toContainText('found no date')
+  }
+  const bothTabs = async (page: Page, who: string): Promise<void> => {
+    await settleLayout(page)
+    await assertClaimsFrame(page, `${who} Comparison`)
+    await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
+    await claimsChartDrawn(page, 'claims-summary')
+    await expect(page.locator('[data-claims-odds-line]')).toBeVisible()
+    await assertClaimsFrame(page, `${who} Summary`)
+  }
+  test('one still working, one whose Social Security has started, no date found: each tab one frame to the handle', async ({ page }) => {
+    test.setTimeout(COLD_DATE_FINAL_MS + 600_000)
+    await gotoSeedFinal(page, 'date')
+    await startedCouple(page, '300000')
+    await bothTabs(page, 'a started couple')
+  })
+  test('the same couple on a plan opened a year later: each tab one frame to the handle', async ({ page }) => {
+    test.setTimeout(2 * COLD_DATE_FINAL_MS + 600_000)
+    // No balance is entered alone in a later year, so this is the seed whose savings are already too low for a date.
+    await pinDay(page, Date.UTC(2027, 0, 15) / 86_400_000)
+    await page.goto('/?vault=dateborder')
+    await page.getByRole('button', { name: 'Open my plan' }).click({ timeout: 30_000 })
+    await page.getByRole('button', { name: slots.reentryAffirmNewYear(2026), exact: true }).click({ timeout: 30_000 })
+    await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
+    await startedCouple(page)
+    await bothTabs(page, 'a started couple, a year later')
   })
 
   test('?seed=healthss (both already claiming): no tabs and no handle; the no-choice-left line, each one’s benefit and the lifetime total, in frame', async ({ page }) => {
@@ -10404,6 +10525,33 @@ async function assertStandingInBanner(page: Page, line: Locator): Promise<void> 
   expect(order.last, 'the standing line is the banner stack’s last line').toBe(true)
   expect(order.aboveHeading, 'the banner stack sits above the page’s heading').toBe(true)
 }
+
+// The gate on the phone: the pair is a bar at the foot of the screen, however long the notes and balances run, and the
+// page's last line scrolls clear of it.
+test.describe(`the re-entry gate on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  for (const key of ['yearwork', 'yearlines', 'datecoststale'] as const) {
+    test(`?vault=${key}: both buttons whole in the first screen; at the end, the last line clear of them`, async ({ page }) => {
+      await pinPlantDay(page, key)
+      await unlockToGate(page, key)
+      const read = () =>
+        page.evaluate(() => ({
+          buttons: [...document.querySelectorAll('.reentry-actions button')].map((b) => b.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })),
+          bar: document.querySelector('.reentry-actions')!.getBoundingClientRect().top,
+          card: document.querySelector('.reentry-confirm')!.getBoundingClientRect().bottom,
+          left: document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+        }))
+      const first = await read()
+      expect(first.buttons).toHaveLength(2)
+      expect(first.left, '[non-vacuity] the page is longer than the screen').toBeGreaterThan(0)
+      for (const b of first.buttons) expect(b.top >= first.bar && b.bottom <= PHONE.height, `whole in the first screen (${b.top} to ${b.bottom})`).toBe(true)
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      const end = await read()
+      expect(end.card, 'the last line clear of the bar').toBeLessThanOrEqual(end.bar)
+      await noSidewaysScroll(page, `?vault=${key} gate`)
+    })
+  }
+})
 
 for (const u of PAY_CHECK_UNLOCKS) {
   test.describe(`the pay check’s unlock line (?vault=${u.key}) — one note, the decision pair in frame (${REAL.width}×${REAL.height})`, () => {

@@ -5318,6 +5318,8 @@ export const copy = {
   // The verdict's last sentence where no priced state's clause carries the fact (`stateTaxDisclosure.ts`).
   careVerdictNone: 'B9 counts no long-term care cost.',
   careOnTopNote: 'B9 adds your long-term care cost in the last years of life.',
+  // The same two lines on a plan with a purchase still to pay for.
+  purchasesOnTopNote: 'B9 adds your purchases in the years you pay for them.',
   // Health Care's two bars (long-term care's extras, A): the plan with its care cost beside the plan without it.
   careOddsTitle: 'Your odds with and without long-term care',
   careOddsWith: 'With care',
@@ -8479,7 +8481,11 @@ export const slots = {
   verdictLoans: (lastYear: number | null): string => `, on top of your loan payments${lastYear === null ? '' : ` through ${lastYear}`}`,
   /** The same place in the clause on a plan with a long-term care cost, which the quoted spend never holds either (Build
    *  1's follow-up). `afterLoans`: it joins the loan words. */
-  careVerdictOnTop: (afterLoans: boolean): string => (afterLoans ? ' and your long-term care cost' : ', on top of your long-term care cost'),
+  careVerdictOnTop: (afterLoans: boolean, beforePurchases = false): string =>
+    afterLoans ? `${beforePurchases ? ',' : ' and'} your long-term care cost` : ', on top of your long-term care cost',
+  /** The same place on a plan with a purchase still to pay for, last of the list. Never its name: naming each loan once
+   *  pushed the page past his window ({@link verdictLoans}). `afterOthers`: it joins the loan or care words. */
+  purchasesVerdictOnTop: (afterOthers: boolean): string => (afterOthers ? ' and your purchases' : ', on top of your purchases'),
   /** direction 'rethink' — already-failing (0 of 10, unfundable from the start). FIGURE-LESS and
    *  LEVER-AGNOSTIC (it also renders for an already-RETIRED household, so it names no accumulation
    *  lever): the shortfall is structural, not a trim away — a single sufficient-sounding figure here
@@ -12859,14 +12865,14 @@ export const slots = {
     `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both.${spendsFirst ? '' : ' B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.'}`,
   /** The look-back income, by the tax return's own year. */
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
+  /** Under the later of the two boxes: until he files, last year's return doesn't exist. */
+  irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed for ${year} yet, enter an estimate. Change it after you file.`,
   bpHidden: (labels: readonly string[]): string => `Hidden: ${labels.join(', ')}. Edit shows them again.`,
   /** The whole plan's share where the charts stop before the plan does: why they stop, then the longer span named, so
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one
    *  without it ({@link styledRunOutsWhole}), in the share's place. */
   confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null, both: string | null = null): string =>
     `The charts stop at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
-  /** Under the later of the two boxes: until he files, last year's return doesn't exist. */
-  irmaaSeedEstimateHelp: (year: number): string => `If you haven’t filed for ${year} yet, enter an estimate. Change it after you file.`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs. A side's `title` opens a sentence as
   // its picker shows it; `mid` is its name inside one (a built-in name in lower case, a kept what-if's as typed). Every
   // figure arrives in the delta dialect, every share as a whole percent; each window is named in the sentence (insight

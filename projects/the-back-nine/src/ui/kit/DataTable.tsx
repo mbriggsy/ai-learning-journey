@@ -45,6 +45,8 @@ export interface DataColumn<Row> {
   readonly id: string
   readonly header: string
   readonly value: (row: Row) => number | string
+  /** Lines under the value below the laptop tier only: another column's figure, where that column is a swipe away. */
+  readonly under?: (row: Row) => readonly string[] | undefined
   /** Right-aligned and printed through the table's number format. */
   readonly numeric?: boolean
   /** A leading column (Year, Age): sticky at the left while the rest scrolls. At most two, first in the list. */
@@ -325,6 +327,11 @@ export function DataTable<Row extends RowData>({
         return (
           <td key={spec.id} className={cn(classes, 'whitespace-nowrap')}>
             {text}
+            {spec.under?.(row)?.map((line) => (
+              <span key={line} className="block laptop:hidden" data-cell-under="">
+                {line}
+              </span>
+            ))}
           </td>
         )
       })}

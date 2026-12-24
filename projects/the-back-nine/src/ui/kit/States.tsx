@@ -13,7 +13,8 @@
  *
  * `LoadingVeil`: no spinner and no skeleton. The old figure fades to 40% while a small "Loading…" sits over it, then the
  * new values come in. Its status region is always mounted, so the words are announced when they land (burned/045: a
- * live region mounted already populated may never be read).
+ * live region mounted already populated may never be read). Over a figure with words at its middle (the ring), `place="top"`
+ * sets the word at the top, clear of them.
  */
 import type { ReactNode } from 'react'
 import { History, type LucideIcon } from 'lucide-react'
@@ -78,15 +79,17 @@ export interface LoadingVeilProps {
   readonly label: string
   /** The figure or chart that stays visible under the veil. */
   readonly children: ReactNode
+  /** Where the word sits over the figure: its middle by default. */
+  readonly place?: 'top'
   readonly className?: string
 }
 
-export function LoadingVeil({ loading, label, children, className }: LoadingVeilProps) {
+export function LoadingVeil({ loading, label, children, place, className }: LoadingVeilProps) {
   return (
     <div className={cn('relative', className)} aria-busy={loading || undefined}>
       <div className={cn('transition-opacity duration-200 ease-settle', loading && 'opacity-40')}>{children}</div>
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span role="status" className={cn('text-label font-semibold text-stone-600', loading && 'rounded-bar bg-bg/80 px-2')}>
+      <div className="pointer-events-none absolute inset-0 flex justify-center">
+        <span role="status" className={cn('text-label font-semibold text-stone-600', place === 'top' ? 'mt-4 self-start compact:mt-3.5' : 'self-center', loading && place === undefined && 'rounded-bar bg-bg/80 px-2')}>
           {loading ? label : null}
         </span>
       </div>

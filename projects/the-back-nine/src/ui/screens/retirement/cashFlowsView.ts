@@ -71,6 +71,8 @@ export type RunRows =
 export interface CfCell {
   readonly text: string
   readonly value: number | null
+  /** Lines under the words below the laptop tier only ({@link withShortage}). Never in the download, whose own column holds them. */
+  readonly under?: readonly string[]
 }
 
 export interface CfLeaf {
@@ -671,11 +673,20 @@ const ageCell = (meta: TableMeta, r: Pick<LedgerYearRow, 't' | 'alive'>): CfCell
   value: null,
 })
 
+/** A phone shows the run-out word and not the Shortage, whose column stands at the far right, so the word's own cell carries
+ *  that column's figure under it. Only where the table holds the column and the year has a shortage. */
+function withShortage(cells: Record<string, CfCell>): Record<string, CfCell> {
+  const mark = cells[SHORT_YEAR.id]
+  const shortage = cells['shortage']
+  if (mark === undefined || mark.text === '' || shortage === undefined || (shortage.value ?? 0) < 1) return cells
+  return { ...cells, [SHORT_YEAR.id]: { ...mark, under: [...(mark.text === copy.shortageName ? [] : [copy.shortageName]), shortage.text] } }
+}
+
 function singleRows(meta: TableMeta, rows: readonly LedgerYearRow[], fields: readonly FieldSpec[]): CfRow[] {
   return rows.map((r) => {
     const cells: Record<string, CfCell> = { year: yearCell(meta.startCalendarYear + r.t), age: ageCell(meta, r) }
     for (const f of fields) cells[f.id] = fieldCell(f, r)
-    return { key: String(r.t), cells }
+    return { key: String(r.t), cells: withShortage(cells) }
   })
 }
 
@@ -684,7 +695,7 @@ function laterRows(meta: TableMeta, later: readonly LaterYear[], fields: readonl
   return later.map((y) => {
     const cells: Record<string, CfCell> = { year: yearCell(meta.startCalendarYear + y.t), age: ageCell(meta, y) }
     for (const f of fields) cells[f.id] = f.word !== undefined ? { text: f.afterWord?.(y) ?? '', value: null } : cellOf(laterFigureOf(f, y))
-    return { key: String(y.t), cells }
+    return { key: String(y.t), cells: withShortage(cells) }
   })
 }
 

@@ -55,7 +55,7 @@ const S = DEV_SEEDS as unknown as Record<string, ScenarioDraft>
  * THE FIGURES THAT MOVED WHEN CASH GOT ITS OWN RETURN (2026-12-23, `cashRealReturn`), and how each was worked. A year’s growth is
  * rebuilt outside the engine: the lognormal middle of each leg, the replayed years’ scores from the committed Shiller series, and
  * 0.68% on the share in cash (9.61% of `budgetguardrails`’ savings). What each year draws is the ledger’s, from the build before.
- * Worked again 2026-12-24 on the printed 2027 figures (ledger v31 on v30): “while cash grew as bonds” is v30’s own run.
+ * Worked again 2026-12-24 on the printed 2027 figures (ledger v33 on v32): “while cash grew as bonds” is v32’s own run.
  *  - Steady: cash earns 0.68% where bonds’ middle year earns 0.82%, so the savings grow by 0.0137 points a year less.
  *  - Rough: the replay is 1966 to 1995, at the plan's own market. Its bonds lose most to prices in 1974, 1975, 1979 and 1980
  *    (4.9%, 7.1%, 2.1% and 5.6%, on 2034, 2035, 2039 and 2040), and cash does not. They win from 1982 on (6.1% to 8.7% a
@@ -1351,7 +1351,7 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
     // By hand from the household's fields: Alex is 68 in 2026 and lives to 91 (the lane's middle lifespans), so 2026 + 23.
     const alex = l.meta.people[0]!
     expect([l.meta.startCalendarYear, alex.currentAge, alex.lastAge], '[test setup] the household').toEqual([2026, 68, 91])
-    // Both are living in 2042: Alex 68 + 16 = 84, Sam 70 + 16 = 86 ($479,000 to $513,000 run out that year: re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
+    // Both are living in 2042: Alex 68 + 16 = 84, Sam 70 + 16 = 86 ($479,000 to $513,000 run out that year: re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)).
     expect(guard(chart(l, 'rough')).metrics).toContain(
       'In the rough market, with Guardrails, the money ran out in 2042, at ages 84 and 86. That year is hatched on both charts. From then on the spending chart shows what each year still spends. The plan runs to Alex’s age 91, in 2049.',
     )
@@ -1360,7 +1360,7 @@ describe('U11’s H2: the rule chart’s run-out line names the year the plan ru
     const base = S.floorceiling!
     const draft: ScenarioDraft = { ...base, enteredAccounts: base.enteredAccounts.map((a) => ({ ...a, valueToday: 710_000 })) }
     const l = laneFor(headlineAnswer(draft), 'floorceiling, $710,000')
-    // Sam is 65 in 2026 and lives to 91: 2026 + 26. $701,000 to $723,000 run out in 2047 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
+    // Sam is 65 in 2026 and lives to 91: 2026 + 26. $701,000 to $723,000 run out in 2047 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)).
     const sam = l.meta.people[1]!
     expect([l.meta.startCalendarYear, sam.currentAge, sam.lastAge], '[test setup] the household').toEqual([2026, 65, 91])
     const v = floorCeilingChart(chart(l, 'steady'))
@@ -2406,7 +2406,7 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     expect(dashed(g).slice(-7).map(Math.round)).toEqual([51_500, 18_655, 7_387, 7_033, 6_672, 6_302, 5_925])
     // One year holding both (2053): the step in what was entered is said before the line leaves it. The household is
     // dateguardrails with $1,100,000 in its first account. $1,079,000 to $1,125,000 hold both; as shipped ($1,130,000) it
-    // now runs out as entered in 2054 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
+    // now runs out as entered in 2054 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)).
     const date = S.dateguardrails!
     const both = laneFor(dated({ ...date, enteredAccounts: date.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_100_000 } : a)) }, 7), 'dateguardrails, $1,100,000')
     expect([readyOf(both.rows).enteredRanOut!.rough, START + both.meta.people[1]!.lastAge - both.meta.people[1]!.currentAge + 1], '[test setup] both in 2053').toEqual([2053, 2053])

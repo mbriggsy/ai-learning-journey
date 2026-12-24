@@ -57,7 +57,7 @@ on one rounding step: CBO's prices print 2.2% in every year from 2027 to 2034.
 Measured on the same futures: 2,000 retired, 16,000 at each stop year while someone works. The whole table is the commit on
 `ready/lane-cash-measure`.
 
-Measured again on 2026-12-24 over the printed 2027 figures (ledger 30; cash is ledger 31, solver 36). Made-up plans at 55% stocks, the cash
+Measured again on 2026-12-24 over the printed 2027 figures (ledger 30; cash is ledger 33, solver 38). Made-up plans at 55% stocks, the cash
 taken out of the bonds, 16,000 futures, odds in 100:
 
 | Plan | Cash grown as bonds | 0% | 7% | 20% | 40% |

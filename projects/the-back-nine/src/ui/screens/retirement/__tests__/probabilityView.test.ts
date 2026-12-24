@@ -2547,7 +2547,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   it('pass 3b, the medical clause in the lower form and the tie (the review’s T1, T4): every dollar leaves the medical out, so it says so', () => {
     // `budgetguardrails` on Floor and Ceiling, its own engine run: $6,000 of out-of-pocket medical.
     const real = view(B_FC, realRun(B_FC))
-    // Its 1-in-10 pick ran out (458 of 2,000, 22.9, about 23 of 100, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)): the caption
+    // Its 1-in-10 pick ran out (458 of 2,000, 22.9, about 23 of 100, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)): the caption
     // leads with the run-out lead (the ran-out caption council), and the pinned form with its medical clause is fact 2's.
     expect(real.sharedRule?.caption).toMatch(/^About 23 of 100 futures run out of money with Floor and Ceiling\. After that, each one spends only what’s left of your income\. Floor and Ceiling reacts to the markets\. Its four facts are below/)
     expect(real.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ of 100 futures have at least one year cut. About \d+ of 100 have a year cut to the lower limit, 85% of what your plan spends\. That’s \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you, plus medical costs\./)
@@ -2638,7 +2638,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // figure each; 3b printed the car year's $71,910 and a "changes from year to year" sentence.
     const car0 = { ...B_FC, budget: [...bg.budget!, { id: 'line-car', category: 'transportation', label: 'New car', annualAmountReal: 25_000, tier: 'discretionary', startYear: 0, endYear: 0 }], annualSpendingReal: 65_600 + 25_000 } as ScenarioDraft
     const c = view(car0, realRun(car0))
-    // Its 1-in-10 pick ran out (524 of 2,000 run out, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)): the caption leads with the run-out lead, the pinned form is fact 2's.
+    // Its 1-in-10 pick ran out (524 of 2,000 run out, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)): the caption leads with the run-out lead, the pinned form is fact 2's.
     expect(c.sharedRule?.caption.startsWith('About 26 of 100 futures run out of money with Floor and Ceiling. After that, each one spends only what’s left of your income')).toBe(true)
     expect(c.facts![0]!.facts[1]!.text).toMatch(/^With Floor and Ceiling, about \d+ of 100 futures have at least one year cut. About \d+ of 100 have a year cut to the lower limit, 85% of what your plan spends\. That’s \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you, plus medical costs\./)
     expect(c.facts![0]!.facts[1]!.text).not.toContain('from year to year')
@@ -2646,7 +2646,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // caption names the lower limit alone (3b: "or to your Essential lines, whichever is higher"), its range the counted years'.
     const rated = { ...B_FC, budget: bg.budget!.map((l) => (l.category === 'food' ? { ...l, growthRate: 0.06 } : l.category === 'travel' ? { ...l, growthRate: 0 } : l)) } as ScenarioDraft
     const r = view(rated, realRun(rated))
-    // The same: its pick ran out (593 of 2,000, 29.65, about 30 of 100, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31); 588 while cash grew as bonds), so the caption is the run-out lead and the pinned form fact 2's. The low end
+    // The same: its pick ran out (593 of 2,000, 29.65, about 30 of 100, re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33); 588 while cash grew as bonds), so the caption is the run-out lead and the pinned form fact 2's. The low end
     // is 2027's, by hand: $59,600 + $12,000 × (1 ÷ 1.0241 − 1) + $9,600 × (1.06 ÷ 1.0241 − 1) = $59,654.14, × 85% = $50,706;
     // for one, $51,500 and 75% of those two steps = $51,540.60, × 85% = $43,810.
     expect(r.sharedRule?.caption.startsWith('About 30 of 100 futures run out of money with Floor and Ceiling. After that, each one spends only what’s left of your income')).toBe(true)
@@ -3307,7 +3307,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const draft = DEV_SEEDS.floorceiling
     const v = view(draft, realRun(draft))
     // The one live seed that must read better than 9 of 10. Its IRA went to $1,170,000 on 2026-12-19 to keep it there with
-    // medical growth. 47 of its 2,000 futures run out (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v31)).
+    // medical growth. 47 of its 2,000 futures run out (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)).
     expect(ringOf(v.halves.compared)).toEqual(['better than 9 of 10', 'Well on track'])
     expect(ruleRow(v.halves.compared)!.text).toBe('Without Floor and Ceiling: 9 of 10')
     // The engine's own reading of the seed: the pinned form, its count from the engine (a REGRESSION PIN: 1,125 of 2,000

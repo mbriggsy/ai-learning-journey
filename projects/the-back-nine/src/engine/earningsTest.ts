@@ -620,7 +620,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           const january = offsets[i]!.ownStart!.owed >= MONTHS * t ? widow : fullOwn[i]![0]! + fullAux[i]![0]!
           // (Someone turning 60 this January has no check for the December before it.)
           if (january > 0 && people[i]!.currentAge + t > 60 && earnerKind(i, t - 1) === 'before') {
-            const unpaid = MONTHS * january - excessDollars(payInYear(offsets[i]!.earnedIncomeReal, t - 1), 'before', 0, exempt) * 100
+            const unpaid = MONTHS * january - excessDollars(payInYear(offsets[i]!.earnedIncomeReal, t - 1), 'before', 0, exemptIn(t - 1)) * 100
             if (unpaid < january) withheldCents += january - (unpaid <= 0 ? 0 : floorToDollarCents(unpaid))
           }
           carryOwn[i] = noCarry

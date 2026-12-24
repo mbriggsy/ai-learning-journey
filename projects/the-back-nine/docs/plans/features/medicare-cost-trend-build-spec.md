@@ -17,7 +17,7 @@ status: shipped
 >
 > **What this unit did:** lifted THE STANDING BLOCKER on every conversion-bearing ranking. It
 > sourced `medicareCostTrend`, flipped `PART_B_PRICING_MODE` `'real-flat'→'trended'`
-> (`taxOverlay.ts:3223`) with genuine per-year consumption (074: a stamp nothing reads prices
+> (`taxOverlay.ts:3228`) with genuine per-year consumption (074: a stamp nothing reads prices
 > nothing; 081: the label flip and the pricing change are ONE commit or the mirror lies),
 > re-wired the two solver seams the U15 tripwire named (both pinned at `solve.test.ts:246-269`),
 > re-calibrated the conversion-near-tie demotion margin on a Medicare-bearing post-flip world
@@ -116,11 +116,11 @@ status: shipped
   table contract fail-loud — ascending contiguous from anchor+1, the Part D rows on the SAME year
   lattice, every figure finite > 0 (burned/062). The (b)-content twin table existed only in the
   working tree for the S3 probe and died with the ruling — it never shipped as dead code.
-- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:3724-3727`)
+- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:3738-3741`)
   became the per-year resolved pair at `startCalendarYear + t`, gated on the healthcare-priced arm;
   `medicareAnnualCost` + the readout split's `irmaaTierSurchargeMonthly` BOTH read the same
   resolved pair (the base-vs-surcharge split stays single-producer by construction — the scales are
-  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:3223`), flipped in
+  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:3228`), flipped in
   the same commit as the pricing (081). Gross-up/bracket-fill rails: thresholds untouched;
   convergence re-verified under year-varying premiums (013 watch) — see S3 for the measurement.
 - **S2 — the solver seams (the tripwire's named pair).** `solve.ts`'s rankable partition derives
@@ -205,7 +205,7 @@ status: shipped
   TWICE the same day — the interim wording narrowed the still-flat referent to the extra-coverage
   premiums *plus* the drug-plan surcharge piece, and the Part D sourcing pass below narrowed it to
   the extra-coverage premiums ALONE (the shipped string is `verdictResidualTail`,
-  `src/ui/copy.ts:1735-1736`, mirrored in the monolith `verdictMedicareResidual` at `:1707`), with the roth
+  `src/ui/copy.ts:1742-1743`, mirrored in the monolith `verdictMedicareResidual` at `:1714`), with the roth
   note pricing the drug-plan piece's climb and naming the >2035 hold as its modeling choice.
   Architecture §7.2 was re-written to the trended contract; roadmap, TODO and the council-log
   action cell synced.

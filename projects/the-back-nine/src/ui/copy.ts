@@ -6340,7 +6340,7 @@ const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
 /** A figure a plan's move leaves as he entered it, by the word `planMovedYear` and `balancesMoveCheck` name it with. Which ones
  *  a plan holds is `figuresToCheck`'s (`planMove.ts`). */
-export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost'
+export type MovedFigure = 'balances' | 'pay' | 'spending' | 'deposits' | 'long-term care cost' | 'purchases'
 const checkForYear = (year: number, figures: readonly MovedFigure[]): string => `Check your ${andList(figures)} for ${year}.`
 /** What a changed kind can take off a saved account, and each one's words. */
 export type AccountDrop = 'funds' | 'ticker' | 'mix' | 'basis' | 'forms'
@@ -10059,6 +10059,10 @@ export const slots = {
     `Each dollar figure stays as you entered it.${figures.length === 0 ? '' : ` ${checkForYear(year, figures)}`}`,
   /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
   balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
+  /** A purchase with a payment in a year the move passes (`purchasesLeftBehind`): the moved plan never charges it. `later`: it
+   *  has payments still to come. One that repeats keeps its first year, which sets every later one. */
+  balancesMovePurchase: (name: string, years: readonly number[], later: boolean, repeats: boolean): string =>
+    `Did you pay for “${name}” in ${andList(years.map(String))}? After the move, B9 ${later ? 'charges only the later ones' : 'does not charge it'}. If you have not paid yet, ${repeats ? 'add it as a new purchase' : 'change its year'} under Profile → Goals.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
     `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. ${names.length === 1 ? 'If it is done, delete it on Expenses' : 'On Expenses, delete each one that is done'}.`,

@@ -5,7 +5,7 @@ import { computedAskedFigure } from '@intake/inheritedIra'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { EnteredAccount } from '@shared/model'
+import type { EnteredAccount, PurchaseRecord } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { movedToYear } from '../../../../planMove'
@@ -258,6 +258,17 @@ describe('a later year owes every balance before the plan moves', () => {
     const extra = (d: ScenarioDraft) => moveChecks(d, 2027).filter((s) => !moveChecks(plain, 2027).includes(s))
     expect(extra(until(2028))).toEqual([slots.balancesMoveCheckMix(2027)])
     for (const over of [2027, 2026]) expect(extra(until(over)), String(over)).toEqual([slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(over, 2027))])
+  })
+
+  it('a purchase he was to pay for in a year the move passes: it asks whether he paid, once each; one still to come, or one every year, asks nothing', () => {
+    const of = (p: Partial<PurchaseRecord>, to = 2027): readonly string[] =>
+      moveChecks({ ...working, purchases: [{ id: 'car', name: 'New car', year: 2026, amount: 40_000, ...p }] }, to).filter((s) => !moveChecks(working, to).includes(s))
+    expect(of({})).toEqual(['Did you pay for “New car” in 2026? After the move, B9 does not charge it. If you have not paid yet, change its year under Profile → Goals.'])
+    // Every 5 years: its first year sets every later one, so it is never told to move it.
+    expect(of({ everyYears: 5 })).toEqual(['Did you pay for “New car” in 2026? After the move, B9 charges only the later ones. If you have not paid yet, add it as a new purchase under Profile → Goals.'])
+    expect(of({ year: 2021, everyYears: 5, throughYear: 2026 })[0]).toContain('B9 does not charge it.')
+    expect(of({ everyYears: 2 }, 2029)[0], 'a plan opened three years on').toContain('in 2026 and 2028?')
+    for (const none of [{ year: 2027 }, { year: 2025 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
   })
 
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {

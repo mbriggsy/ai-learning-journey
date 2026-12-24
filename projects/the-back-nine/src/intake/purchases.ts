@@ -69,5 +69,18 @@ export function purchasesAhead(d: Pick<ScenarioDraft, 'purchases' | 'startCalend
   return (d.purchases ?? []).filter((p) => purchaseYears(p, d.startCalendarYear, lastYear).length > 0)
 }
 
+/** What a move of the plan's first year to `year` leaves behind: each purchase with a payment in the years it passes, except one
+ *  that comes every year. A moved plan never charges those payments, so the move asks about each one (`moveChecks`). `later`:
+ *  it has payments still to come. */
+export function purchasesLeftBehind(
+  d: Pick<ScenarioDraft, 'purchases' | 'startCalendarYear'>,
+  year: number,
+): readonly { readonly purchase: PurchaseRecord; readonly years: readonly number[]; readonly later: boolean }[] {
+  return (d.purchases ?? []).flatMap((purchase) => {
+    const years = comesEveryYear(purchase) ? [] : purchaseYears(purchase, d.startCalendarYear, year - 1)
+    return years.length === 0 ? [] : [{ purchase, years, later: purchase.everyYears !== undefined && purchaseYears(purchase, year, year + purchase.everyYears).length > 0 }]
+  })
+}
+
 /** The one-off purchases the plan charges in one calendar year. */
 export const oneOffsInYear = (d: Pick<ScenarioDraft, 'purchases'>, year: number): readonly PurchaseRecord[] => purchasesInYear(d, year).filter((p) => !comesEveryYear(p))

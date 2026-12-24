@@ -58,6 +58,8 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
     // A year's care at the old first year's prices; how many of the last years it lasts needs no change.
     'long-term care cost': planCountsCare(d.longTermCareByPerson),
+    // What each would cost today. One the move passed counts too: a setup picked up after New Year has no other line for it.
+    purchases: d.purchases !== undefined && d.purchases.length > 0,
   }
-  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'purchases'] as const).filter((f) => held[f])
 }

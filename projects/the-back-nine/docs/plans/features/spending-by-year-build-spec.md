@@ -13,7 +13,7 @@ Two features from Briggsy's menu, Build 2 (2026-12-21), which are RightCapital's
 counts it in his date. If the two of them stop in different years, he can say Retirement expenses start at the first stop. A plan that
 leaves both blank gets today's answer to the byte.
 
-## The saved shape (version 29, one step for both)
+## The saved shape (version 30, one step for both)
 
 - `CurrentScenario.purchases`: a list, absent when there are none. Each has a stable id, a name, a calendar year, an amount above $0 in
   today's dollars, and may repeat (`everyYears` 1 to 50, `throughYear`) and rise at its own rate. A blank repeat means once, so 1 is the
@@ -54,6 +54,12 @@ leaves both blank gets today's answer to the byte.
 - A year between charges full spending on both counts, as every working year does, so the essentials-only date reads late (the careful side).
 - The spending style starts when nobody works. The years between spend as entered.
 - After a death in a year between, the premiums are held whole (the careful side).
+
+## A plan that moves to a new year
+
+A purchase keeps its calendar year when the plan's first year rises (`asOfYear`), and so does the start of Retirement expenses, which counts
+from a stop. A payment in a year the move passes is never charged by the moved plan, so the balances drawer asks about each one before he
+saves (`purchasesLeftBehind`). A purchase's cost joins the dollar figures the move tells him to check (`figuresToCheck`).
 
 ## Not built
 

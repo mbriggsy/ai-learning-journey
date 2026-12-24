@@ -34,6 +34,7 @@ import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
+import { purchasesLeftBehind } from '@intake/purchases'
 import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -109,6 +110,7 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  *  - a mix that changes over the years. It starts from the accounts' own mix, which a move leaves as he last entered it.
  *    One that is over by `year` runs no more: B9 then holds that mix for life, often more stocks than he planned, so the
  *    Goals card's own words for it are said here, before he saves (the review's finding 5);
+ *  - a purchase he was to pay for in a year the move passes: the moved plan never charges it, so he is asked whether he paid;
  *  - each fact the new year alone puts against a rule on another card (a deposit over a new age's limit), in the frame's
  *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
  */
@@ -120,6 +122,7 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
     ...(d.mixPath === undefined
       ? []
       : [mixPathPassed(moved) ? slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(d.mixPath.byYear, year)) : slots.balancesMoveCheckMix(year)]),
+    ...purchasesLeftBehind(d, year).map((p) => slots.balancesMovePurchase(p.purchase.name, p.years, p.later, p.purchase.everyYears !== undefined)),
     ...problemsBroughtIn(d, moved).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }

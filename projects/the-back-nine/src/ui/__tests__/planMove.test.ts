@@ -1,11 +1,12 @@
 // First: the clock is a day in the seeds' own year before any module that reads it loads.
 import { pinDay, pinSeedDay } from './pinSeedClock'
 import { describe, expect, it } from 'vitest'
+import { buildCandidateParams } from '@engine/dateSearch'
 import { cpiGrowth } from '@engine/priceIndex'
-import { validateParams } from '@engine/simulate'
-import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
+import { simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
-import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord, type PurchaseRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
@@ -114,10 +115,81 @@ describe('what a move tells him to check: only the figures the plan holds', () =
     expect(figuresToCheck({ ...family, longTermCareByPerson: [{ kind: 'none' }, { kind: 'none' }] }, false)).toEqual([])
   })
 
+  it('a purchase’s cost is a dollar figure too', () => {
+    expect(figuresToCheck({ ...family, purchases: [{ id: 'car', name: 'New car', year: 2031, amount: 40_000 }] }, false)).toEqual(['purchases'])
+    expect(figuresToCheck({ ...family, purchases: [] }, false)).toEqual([])
+  })
+
   it('a retired couple: spending and balances, by one figure or by lines', () => {
     expect(figuresToCheck(DEV_SEEDS.retired, true)).toEqual(['balances', 'spending'])
     const { annualSpendingReal: _total, ...lines } = DEV_SEEDS.budget
     expect(figuresToCheck(lines, false)).toEqual(['spending'])
+  })
+})
+
+describe('a purchase keeps its calendar year through a move', () => {
+  const car = (over: Partial<PurchaseRecord>): PurchaseRecord => ({ id: 'car', name: 'New car', year: 2031, amount: 40_000, ...over })
+  /** What the plan's run charges in each calendar year it charges anything. */
+  const charged = (d: ScenarioDraft): readonly (readonly [number, number])[] =>
+    (buildSpineParams(d)!.purchasesReal ?? []).flatMap((x, t) => (x > 0 ? [[d.startCalendarYear + t, x] as const] : []))
+
+  it('one in 2031 stays in 2031; one in 2026 was the old plan’s and is not charged again; every 5 years from 2026 keeps its turns', () => {
+    const plan = couple([LIVING], 66_000)
+    for (const by of MOVERS) {
+      const after = (p: PurchaseRecord): ScenarioDraft => withLookBack(movedToYear({ ...plan, purchases: [p] }, 2027, by))
+      expect(charged({ ...plan, purchases: [car({})] }), '[non-vacuity] before the move').toEqual([[2031, 40_000]])
+      expect(charged(after(car({}))), by).toEqual([[2031, 40_000]])
+      expect(charged({ ...plan, purchases: [car({ year: 2026 })] }), '[non-vacuity] the old plan charges it').toEqual([[2026, 40_000]])
+      expect(charged(after(car({ year: 2026 }))), by).toEqual([])
+      expect(after(car({ year: 2026 })).purchases, `${by}: it stays on his list`).toEqual([car({ year: 2026 })])
+      expect(charged(after(car({ year: 2026, everyYears: 5, throughYear: 2036 }))), by).toEqual([[2031, 40_000], [2036, 40_000]])
+      expect(engineSays(after(car({})))).toBeNull()
+    }
+  })
+
+  it('the moved plan saves and opens with the purchase as it was', () => {
+    const moved = withLookBack(movedToYear({ ...couple([LIVING], 66_000), purchases: [car({}), car({ id: 'old', year: 2026 })] }, 2027, 'drawer'))
+    const saved = scenarioFromDraft(moved)
+    if (!saved.ready) throw new Error(`[test setup] ${saved.detail}`)
+    const read = decodeScenario(encodeScenario(saved.scenario))
+    if (!read.ok) throw new Error(read.reason)
+    const opened = draftFromScenario(read.scenario)
+    expect(opened.ok && opened.draft.purchases).toEqual(moved.purchases)
+  })
+})
+
+describe('when Retirement expenses start, through a move', () => {
+  // Alex works 3 more years at a smaller job. Retirement expenses: $50,000 a year, and $20,000 more in their first two years.
+  const plan: ScenarioDraft = {
+    ...DEV_SEEDS.datetwostops,
+    budget: [line({ id: 'living', annualAmountReal: 50_000 }), line({ id: 'early', annualAmountReal: 20_000, endYear: 1 })],
+    annualSpendingReal: 70_000,
+    health: { ...DEV_SEEDS.datetwostops.health, oopMedicalAnnual: 0 },
+    laterStop: { ...DEV_SEEDS.datetwostops.laterStop!, spendingStarts: 'first-stop' },
+    purchases: [{ id: 'car', name: 'New car', year: 2028, amount: 40_000 }],
+  }
+  /** Each calendar year's spending where the first of them stops in `stopYear`. */
+  const spending = (d: ScenarioDraft, stopYear: number): Readonly<Record<number, number>> => {
+    const params = { ...buildCandidateParams(buildDateInput(d)!, stopYear - d.startCalendarYear, 1), paths: 1 }
+    const out = simulate(params, d.seed!, { namedFuture: steadyFuture(params), ledgerRows: true })
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    return Object.fromEntries(out.distribution.ledgerRows!.slice(0, 7).map((r) => [d.startCalendarYear + r.t, Math.round(r.spending!)]))
+  }
+
+  it('the first of them stops in 2027, the moved plan’s own first year: the same calendar years cost the same, the car once', () => {
+    // 2027 and 2028: 50,000 + 20,000. The car is 40,000 on top in 2028. From 2029 on, 50,000, through the last stop in 2030.
+    const years = { 2027: 70_000, 2028: 110_000, 2029: 50_000, 2030: 50_000, 2031: 50_000, 2032: 50_000 }
+    expect(spending(plan, 2027)).toMatchObject(years)
+    for (const by of MOVERS) {
+      const moved = movedToYear(plan, 2027, by)
+      expect(moved.laterStop, by).toEqual(plan.laterStop)
+      expect(spending(moved, 2027), by).toMatchObject(years)
+    }
+  })
+
+  it('[non-vacuity] from the last stop, those years cost what a working year does, $36,000', () => {
+    const last = spending({ ...plan, laterStop: { ...plan.laterStop!, spendingStarts: 'second-stop' } }, 2027)
+    expect([last[2027], last[2028]]).toEqual([36_000, 76_000])
   })
 })
 

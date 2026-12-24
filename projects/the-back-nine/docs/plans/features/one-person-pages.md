@@ -2,6 +2,20 @@
 
 Lane `lane-oneperson-2`, on `wt-stack-b30` (`b651c5a57`). Part 1 is [`one-person-engine.md`](one-person-engine.md); the engine there is built. In this plan **left** is the one who is left, **late** is the one who passed, **typed** is the stored plan of two people, **plan for one** is what every run and results page reads.
 
+
+> **STATE (2026-12-24, lane `lane-oneperson-2`, first session, FULL).** The core is built and pushed on `wt-lane-oneperson-2`. The pages' words are not. Sections 1 to 10 are the design; read 10 with 2.
+>
+> **Built:** shape 49 and its floor · `src/shared/passed.ts` (who is living, `undoPassed`) · `src/intake/planForOne.ts` (`planForOne`, `storedPerson`, `runnableWhatIfs`, `withPlanOf`) · `src/intake/applyForOne.ts` (`applyToStored`, `savedForOne`, `savingForOne`, `cardOpenedForOne`) · the store's `planOf`, IntakeApp's `planSnapshot`, the shell's `typedDraft` · the missing-fact doors · the Social Security stress · kept what-ifs of the other head count · the mark on a person's drawer (`PassedSection.tsx`, `passedFields.ts`) · the four cards that step down, with their notes (`passedNotes.ts`) · Family's cards · the savings range (`secondAge`) · Estate's one step.
+>
+> **LEFT, in order.** The tables of sentences are in `one-person-maps/` (delete that folder before the ready).
+> 1. **Wrong figures or false words first** (`resultsB.md`, `resultsA.md`): `irmaaStepPrice` prints double for one person (`healthSheetChrome.ts`, `bothEnrolled` needs a third state) · Social Security says "no benefit" where only the late one's record pays, and shows the left one's own figure where the survivor benefit is larger (`socialSecurityView.ts` S1, S2; `hasBenefitToStart`) · `careHealthNote` names a spouse with no cost · `homeSaleReadBack` and Settings' sale line say $250,000 where the run leaves out $500,000 through the year after the passing · `settingsView.ts` `medicare-extras` loops `[0, 1]`, and its Social Security door opens index 0 of the stored plan (use `storedPerson`) · `rothLinePlan.ts` "for each of you on Medicare" · `spendRuleRows.ts` `agePast` · Snapshot's `isDateRoute` reads are already right (it plans for one inside).
+> 2. **The words, page by page:** Analysis, Cash Flows, Stress Test, tray (`resultsA.md` 4 to 10) · Tax, Social Security, Health Care, Settings, re-entry, SaveFlow (`resultsB.md` 1 to 8). Give a sentence its twin and choose by `draft.forOne !== undefined`, or by head count where the page has only the run. Drop Health Care's "Each of you" tab for one.
+> 3. **New lines:** the first year's single rates on Tax Estimate, 1040 and Calibration, where the year is `forOne.year` · the survivor benefit's start on Social Security, and that it starts the January after a passing in the plan's first year · Social Security's newer-income line on Health Care.
+> 4. **Profile** (`profile.md`): the late one's Social Security card (its "Starts at" rows read wrong), care, Medicare and life insurance rows and sections; new owners default to the left one; the lines on cost basis, the 59½ rule (only where it is on), life insurance, and an account or gift that goes to someone else; Expenses' "share if one of you is on your own" box; Blueprint's two columns; the page intros. The Working cost, Living and Health drawers still ask about two people inside.
+> 5. **The seed `passed`** and its costs (`tests.md` 1), the page crawl (`tests.md` 5) with an arm for a passing in the plan's first year and one for person 0, one year worked by hand, `one-person-engine.md`'s first lines, `architecture.md` 7.3 (step 49 and the chart), `app-words.md`, the register's half.
+> 6. **Looked at in a browser once** (device scale 1, `?seed=retired`, Sam passed in 2026): the mark's card at both sizes, Family after the Save, and Snapshot, which showed one person's odds and range. Family still says “age 65” of the one who passed. No fit arm was run: `-g "RC13a"` measures that drawer, which now has a line more at its foot.
+> 7. One fresh reader, the rebase, the printed page, the ready as `ready/lane-oneperson-b30-2`.
+
 ## 1. What is saved (shape 49)
 One optional top-level key on the plan, `passed` (`PassedRecordV49`, `src/shared/model.ts`). Absent: every plan is what it was, to the byte.
 
@@ -87,7 +101,7 @@ Every sentence that says two people gets a form for one (the four maps' tables h
 1. Figures a Save replaced are kept in the record, so Undo is true to the couple's plan. The brief named only the list of cards.
 2. An inherited IRA or gift he answered goes "to someone else" is not counted.
 3. The late one's outside interest and dividends count as the left one's.
-4. `Not built`: a home sold for care by the year after the passing, where the late one had four years in care, still leaves out $500,000 (small, rosy; needs an engine field). COBRA counts 18 months from the left one's own stop; the law allows 36 after a passing, and the Health card says so.
+4. COBRA counts 18 months from the year of the passing; the law allows 36, and the Health card says so.
 
 ## 10. After the three readers (39 faults, all "after fixes"; the ones checked and taken)
 - **Social Security stress:** it cuts the draft's people and drops the plan's own cut, so it cuts `forOne.record` too, counts it in "no benefit" and in the figures it prints. One test.

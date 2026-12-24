@@ -644,12 +644,13 @@ describe('the SHIPPED consumer binds to this seam (source-bind, not replication)
     // (build 2's U14) is the moved core's ONE value over the same draft — computed once into
     // `leftOverMoved`, which the gate's left-over sentence reads too, so the fact can never arrive
     // without its sentence (obligation (f)). A literal `false` here would leave every moved answer
-    // silent at unlock: this pattern is the arm that reds on it.
+    // silent at unlock: this pattern is the arm that reds on it. `plan` is the hydrated draft itself, or, where one of the two
+    // has passed, the plan for the one left (`planForOne`): the one draft every read here takes.
     expect(src, 'the report is derived with the seam’s own record').toMatch(
-      /deriveStaleness\(\s*model,\s*currentEpochDay\(\),\s*exposureForDraft\(hydrated\.draft\),\s*\{\s*costStale:\s*isWorkingYearCostStale\(hydrated\.draft\),\s*leftOverStale:\s*leftOverMoved\s*!==\s*null,?\s*\},?\s*\)/,
+      /deriveStaleness\(\s*withPlanOf\(model, plan\),\s*currentEpochDay\(\),\s*exposureForDraft\(hydrated\.draft\),\s*\{\s*costStale:\s*isWorkingYearCostStale\(plan\),\s*leftOverStale:\s*leftOverMoved\s*!==\s*null,?\s*\},?\s*\)/,
     )
     expect(src, 'the moved core runs ONCE over the hydrated draft, into the one local both reads take').toMatch(
-      /const leftOverMoved = workingYearLeftOverMoved\(hydrated\.draft\)/,
+      /const plan = planForOne\(hydrated\.draft\)\s*const leftOverMoved = workingYearLeftOverMoved\(plan\)/,
     )
     expect(src.match(/workingYearLeftOverMoved\(/g), 'never a second call to disagree with the first').toHaveLength(1)
     expect(src, 'the gate’s sentences read that same local').toMatch(

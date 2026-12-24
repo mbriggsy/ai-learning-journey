@@ -4935,6 +4935,7 @@ export function runTaxAwareDecumulation(
     if (rulePass !== undefined) {
       const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
       rulePassSettle(rulePass, t, ruleWatched, ruleYearReturn(yearStockWeight, rs, rb, shockYear, dropRatio))
+      if (rulePass.shareRun?.year === t) break // the short run that finds a starting share: its year has settled
     }
 
     // ACA net premium accrues ONLY for a year the portfolio actually funded — AFTER the depletion check,

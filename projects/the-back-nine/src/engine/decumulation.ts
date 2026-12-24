@@ -230,6 +230,7 @@ export function runDecumulation(
       const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
       const dropRatio = totalBeforeDrop > 0 ? ruleOpening / totalBeforeDrop : undefined
       rulePassSettle(rulePass, t, net, ruleYearReturn(yearStockWeight, rs, rb, shockYear, dropRatio))
+      if (rulePass.shareRun?.year === t) break // the short run that finds a starting share: its year has settled
     }
   }
 

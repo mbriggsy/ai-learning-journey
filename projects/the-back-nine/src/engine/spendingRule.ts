@@ -392,6 +392,9 @@ export interface RuleSettleYear {
   readonly steadyGrowth: number
   /** The year's terms, the ones its `m` was applied to. */
   readonly terms: SpendingRuleYearTerms
+  /** The share of savings this same year would have drawn without its one-off purchases ({@link withSharesWithoutOneOffs}).
+   *  Handed in where Guardrails sets its starting share in a year that holds one. */
+  readonly shareWithoutOneOffs?: number
   /** Next year's terms, the year a cut or a skip fired here lands in; `undefined` in the future's last year, where
    *  nothing lands. Guardrails reads them for four things: whether income covers that year (R5n's gate,
    *  {@link ruleYearCovered}, also where a raise lands); what a move does to that year's recorded spending (the label
@@ -411,21 +414,17 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
  * The year's watched share without its one-off purchases: what Guardrails sets a starting share from. A car bought in the
  * first year nobody works is not the share the household draws from then on. `rate` itself, bit for bit, in a year with none.
  *
- * What the savings would have paid without the car is not known exactly: its withdrawal carried tax of its own. Two readings
- * bracket it, and each use takes the careful one. The LOW one takes the car's share of the whole need off the dollars, tax
- * and premiums included; the level line a raise must pass under reads it, so a raise is never easier. The HIGH one takes the
- * car's own dollars off and leaves its tax in; a typed share is set against it, so a cut never comes later.
+ * It is worked out, never estimated: the future is run to that year once more without the purchase, so the share carries that
+ * year's own conversion, tax, premiums and HSA ({@link withSharesWithoutOneOffs}). No share of the car's price can stand in
+ * for that. One more dollar drawn can lose a whole marketplace discount, and in a converting year with income to spare the
+ * car costs savings nothing.
  */
-function shareBeforeOneOffs(y: RuleSettleYear, rate: number, side: 'low' | 'high'): number {
-  const { oneOffs, netUnclamped } = y.terms
-  if (oneOffs === undefined) return rate
-  const high = Math.max(0, y.ruleDollars - oneOffs)
-  if (side === 'high') return watchedRate(high, y.opening)
-  // Income covers the year's spending, car included, so savings paid only premiums and tax. The car still took income that
-  // would have paid some of them (`TaxYearInputs.incomeAboveSpending`), at most its own dollars, and the tax on that draw is
-  // read as no more than the same again.
-  if (!(netUnclamped > 0)) return watchedRate(Math.max(0, y.ruleDollars - 2 * oneOffs), y.opening)
-  return watchedRate(Math.min(high, y.ruleDollars * (Math.max(0, netUnclamped - oneOffs) / netUnclamped)), y.opening)
+function shareBeforeOneOffs(y: RuleSettleYear, rate: number): number {
+  if (y.terms.oneOffs === undefined) return rate
+  if (y.shareWithoutOneOffs === undefined) {
+    throw new Error(`[spendingRule] shareBeforeOneOffs: year ${y.t} holds a one-off purchase and no share for the year without it — a defect (\`withSharesWithoutOneOffs\` runs before the pass)`)
+  }
+  return y.shareWithoutOneOffs
 }
 
 /**
@@ -510,14 +509,14 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
     if (!state.anchored) {
       state.anchored = true
       if (rule.startingRate === 'calculated') {
-        state.startingRate = shareBeforeOneOffs(y, rate, 'low')
+        state.startingRate = shareBeforeOneOffs(y, rate)
         if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: state.startingRate }
         state.centreScale = 1
       } else {
         // The typed rate over the future's own start-year rate. Where that own rate is 0 the scale stays 1, and the
         // typed rate is the level line only.
         state.startingRate = rule.startingRate
-        const own = shareBeforeOneOffs(y, rate, 'high')
+        const own = shareBeforeOneOffs(y, rate)
         if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: own }
         state.centreScale = own > 0 ? rule.startingRate / own : 1
       }
@@ -526,7 +525,7 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
       // The restart (R5f). `m` carries; the scale takes it, so the survivor's next test reads their savings against
       // the steady path from here, whatever was cut or raised before.
       state.steadySavings = y.opening
-      state.startingRate = shareBeforeOneOffs(y, rate, 'low')
+      state.startingRate = shareBeforeOneOffs(y, rate)
       if (y.terms.oneOffs !== undefined) state.startingShare = { year: y.t, share: state.startingRate }
       state.centreScale = state.m
       events |= RULE_EVENT.reset
@@ -1158,6 +1157,49 @@ export interface RulePass {
    *  year after it, with no working marker from the start year on, inside the rule pass's catch (R6). The fold reads it
    *  in its two per-year pushes and fact 3's pairs ({@link foldRuleFuture}, KTD5, KTD7). */
   readonly runOutTail?: RunOutTailEntry[]
+  /** By sim year, the share of savings that year would have drawn without its one-off purchases
+   *  ({@link withSharesWithoutOneOffs}). Absent on every pass that sets no starting share in a year with one. */
+  readonly sharesWithoutOneOffs?: ReadonlyMap<number, number>
+  /** PRESENT only on the short run that finds one of those shares: the loop stops once `year` has settled, and the settle
+   *  leaves that year's watched share here. */
+  readonly shareRun?: { readonly year: number; share: number | undefined }
+}
+
+/**
+ * `pass` with the starting shares it will need for a year that holds a one-off purchase, or `pass` itself where it needs none.
+ *
+ * Guardrails sets its starting share in its first year and again at a first death. Where that year holds a one-off purchase,
+ * the share is what the SAME year would have drawn without it. `run` (the future's own year loop) finds it: the same future,
+ * with the purchase taken out of that one year, run through that year and stopped. Up to that year the two runs are one, so
+ * it opens on the same savings at the same multiplier. The first year's share is found first, since the run to a later first
+ * death starts from it.
+ *
+ * A run of its own on purpose, and never a second settle inside the loop: every plan runs that loop, and the few lines a
+ * second settle needs there slowed plans with no rule by 3% to 12% (2026-12-23). This way only Guardrails with a one-off
+ * purchase in such a year pays. A run that ends before the year leaves no share, and the pass ends before it too.
+ */
+export function withSharesWithoutOneOffs(pass: RulePass, run: (shareRun: RulePass) => unknown): RulePass {
+  const { facts, terms } = pass
+  if (pass.rule.style !== 'guardrails') return pass
+  let shares: Map<number, number> | undefined
+  for (const year of [facts.startYear, facts.firstDeathYear]) {
+    if (year === undefined || year < facts.startYear || shares?.has(year) === true) continue
+    const held = terms[year]
+    if (held?.oneOffs === undefined) continue
+    const { oneOffs, ...rest } = held
+    const { runOutTail: _tail, ...base } = pass
+    const shareRun: { readonly year: number; share: number | undefined } = { year, share: undefined }
+    run({
+      ...base,
+      terms: terms.map((x, t) => (t === year ? { ...rest, netUnclamped: held.netUnclamped - oneOffs } : x)),
+      state: newRuleState(),
+      tally: newRuleFutureTally(),
+      ...(shares !== undefined ? { sharesWithoutOneOffs: shares } : {}),
+      shareRun,
+    })
+    if (shareRun.share !== undefined) (shares ??= new Map()).set(year, shareRun.share)
+  }
+  return shares === undefined ? pass : { ...pass, sharesWithoutOneOffs: shares }
 }
 
 /** What a year loop is handed for a rule (both loops alike): the entered pass's record to write, or the rule's pass
@@ -1295,7 +1337,8 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   if (nextTerms === undefined && t + 1 < pass.terms.length) {
     throw new Error(`[spendingRule] rulePassSettle: year ${t + 1} has no terms — a defect (from the start year on every year carries them, R5a)`)
   }
-  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: steadyGrowthAt(pass.steadyGrowth, t), terms, nextTerms, skipFactor }
+  const shareWithoutOneOffs = pass.sharesWithoutOneOffs?.get(t)
+  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: steadyGrowthAt(pass.steadyGrowth, t), terms, nextTerms, skipFactor, ...(shareWithoutOneOffs !== undefined ? { shareWithoutOneOffs } : {}) }
   const before: RuleState | undefined = rule.style === 'guardrails' && rule.cutSize > 0 ? { ...state } : undefined
   const events = settleRuleYear(state, rule, facts, y)
   tally.events[t] = events
@@ -1313,6 +1356,7 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   if ((events & RULE_EVENT.heldAtEssentials) !== 0) tally.yearsAtEssentials++
   if ((events & RULE_EVENT.atLowerBound) !== 0) tally.yearsAtLowerBound++
   if ((events & RULE_EVENT.atUpperBound) !== 0) tally.yearsAtUpperBound++
+  if (pass.shareRun?.year === t) pass.shareRun.share = watchedRate(ruleDollars, opening)
 }
 
 /**

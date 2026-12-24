@@ -4,7 +4,7 @@
  * ORACLES: every expected dollar is the arithmetic in its comment (DND 012).
  */
 import { describe, expect, it } from 'vitest'
-import { cashTermsForYear, personOffsetsFor, survivorSpendingBasis, validateParams } from '@engine/simulate'
+import { cashTermsForYear, personOffsetsFor, simulate, survivorSpendingBasis, validateParams } from '@engine/simulate'
 import type { MarketAssumptions, PersonInputs, SimulationParams } from '@shared/model'
 
 const H = 30
@@ -59,6 +59,31 @@ describe('a year the run draws for charges the purchase on both tracks', () => {
     expect(withIt).toEqual({ netUnclamped: 50_000, living: 40_000, cuttable: 15_000, oneOffs: 10_000 })
     expect('oneOffs' in at(4, paramsWith({ spendingRule: rule })).spendingRuleTerms!, 'one that comes every year is no one-off').toBe(false)
     expect('oneOffs' in at(5, paramsWith({ spendingRule: rule, oneOffPurchasesReal: SERIES })).spendingRuleTerms!).toBe(false)
+  })
+})
+
+describe('Guardrails’ starting share with no tax in the run', () => {
+  // 40,000 of 1,000,000 a year and a 40,000 car in year 0, markets flat. The share without the car is 4%, what was typed, so
+  // no year is off its line and living spending never moves. With the car in it the share would be 8%, twice what was typed,
+  // and a cut would come at once.
+  const typed = {
+    style: 'guardrails', cutBeforeAge: 100, raiseBeforeAge: 100, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1,
+    skipInflationAfterLoss: false, startingRate: 0.04, holdFigureReal: 25_000,
+  } as const
+  const base = paramsWith({ maxHorizonYears: 12, purchasesReal: SERIES.slice(0, 12).map((x, t) => (t === 0 ? x : 0)), spendingRule: typed })
+  const oneOff = { ...base, oneOffPurchasesReal: base.purchasesReal! }
+  const taxOff = { taxEnabled: false, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, filing: 'mfj' } as const
+  const lowest = (params: SimulationParams): readonly number[] => {
+    const out = simulate(params, 7)
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    const rule = out.distribution.rule!
+    if (!('lowestRatio' in rule)) throw new Error(JSON.stringify(rule))
+    return rule.lowestRatio
+  }
+  it.each([['the spine', oneOff], ['an overlay with tax off', { ...oneOff, overlay: taxOff }]] as const)('%s: the car is left out, so no cut comes', (_name, params) => {
+    expect(new Set(lowest(params as SimulationParams))).toEqual(new Set([1]))
+    const { oneOffPurchasesReal: _drop, ...counted } = params as SimulationParams
+    expect(Math.max(...lowest(counted)), '[non-vacuity] with the car counted in the share, every future is cut').toBeLessThan(1)
   })
 })
 

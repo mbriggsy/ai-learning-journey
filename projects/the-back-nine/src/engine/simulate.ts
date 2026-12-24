@@ -49,7 +49,7 @@ import {
   newRuleReadingBins,
   newRuleState,
   ruleLowerLimitLiving,
-  runOutYearPaid,
+  runOutYearPaid, withSharesWithoutOneOffs,
   type RuleEnteredRecord,
   type RuleFutureFacts,
   type RulePass,
@@ -3603,7 +3603,7 @@ export function simulate(
               ...ruleTaxInputs,
               ...above(aboveFull),
               spendingRule: { pass },
-              ...(ruleLedger ? { ledgerOut: ruleLedger } : {}),
+              ...(ruleLedger && pass.shareRun === undefined ? { ledgerOut: ruleLedger } : {}),
               ...(overlayConfig.taxEnabled && pass.runOutTail !== undefined ? { runOutTailOut: pass.runOutTail } : {}),
             },
             params.drawdownOrder,
@@ -3690,7 +3690,7 @@ export function simulate(
     // run infeasible, with its own catch and its own finite check. The first failure in any future voids the whole
     // reading, never a part of it; the pass stops for the futures after it; the entered answer above stands.
     if (ruleRun !== undefined && runRulePass !== undefined && ruleTerms !== undefined && enteredRecord !== undefined) {
-      const pass: RulePass = {
+      let pass: RulePass = {
         rule: ruleRun.rule,
         facts: ruleFutureFacts(people, offsets, deathOffsets, horizon, res.depletionYear),
         terms: ruleTerms,
@@ -3704,6 +3704,8 @@ export function simulate(
       }
       const plant = rulePlant !== undefined && rulePlant.pathIndex === p ? rulePlant.fault : undefined
       try {
+        // Guardrails' starting share in a year with a one-off purchase, found before the pass that reads it.
+        pass = withSharesWithoutOneOffs(pass, runRulePass)
         const out = runRulePass(pass)
         if (plant === 'throw') throw new Error('a fault planted in the rule’s pass (test-only `_spendingRulePlant`)')
         // The year after a run-out (KTD5, R6): the tail must hold the run-out year and every year after it, with no working

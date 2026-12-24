@@ -15,7 +15,7 @@
  * ONE TAB KEEPS. Each write carries a fresh token and lands only over the token this tab last read or wrote, so a second
  * tab can't silently drop the first one's cards: it stops (`elsewhere`) and says so.
  */
-import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, rothPlanOf, rothStretches, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import { climbSetupDraft } from '@shared/scenarioCodec'
 import { freshStableId, withMissingIds } from '@shared/stableIds'
 import { clearSetupRecord, readSetupRecord, serializeVaultWrite, writeSetupRecord, type VaultDb } from './db'
@@ -81,12 +81,16 @@ export function linesPassedBy(draft: ScenarioDraft, year: number): readonly Budg
   return draft.budget.filter((l) => l.endYear !== undefined && nextDue(l, gap) > l.endYear)
 }
 
-/** A Roth plan `gap` years on: the calendar years he typed, those already past taken off; none left, no plan. */
-const rothPlanOn = (plan: RothConversionPlan, gap: number): RothConversionPlan | undefined => {
-  const start = plan.startYearOffset - gap
-  const years = plan.years + Math.min(0, start)
-  return years < 1 ? undefined : { ...plan, startYearOffset: Math.max(0, start), years }
-}
+/** A Roth plan `gap` years on: each stretch's calendar years as he typed them, those already past taken off. A stretch with
+ *  none left goes; no stretch left, no plan. */
+const rothPlanOn = (plan: RothConversionPlan, gap: number): RothConversionPlan | undefined =>
+  rothPlanOf(
+    rothStretches(plan).flatMap((s) => {
+      const start = s.startYearOffset - gap
+      const years = s.years + Math.min(0, start)
+      return years < 1 ? [] : [{ ...s, startYearOffset: Math.max(0, start), years }]
+    }),
+  )
 
 /** A retired couple's budget line `gap` years on: the calendar years he typed. */
 const lineOn = <L extends BudgetLineItem>(l: L, gap: number): L => {

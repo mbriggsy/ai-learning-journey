@@ -10,7 +10,7 @@
  * anchor CALLS `cliffMagiFor`/`irmaa`/`selectRmdDivisor`, never a re-typed threshold.
  */
 import { describe, expect, it } from 'vitest'
-import { expandRothConversion, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
+import { expandRothConversion, rothStretches, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
 import { committedIncomeForYear, deriveConversionAnchor, conversionWindowFor, enumerateSolveCandidates, workingWindowsFor } from '../solveAnchor'
 import { applyCandidate, sameDecumulationPlan, solverCandidateId } from '../candidates'
 import { cliffMagiFor, taxableIncomeAtFill } from '@engine/magiLandscape'
@@ -555,7 +555,7 @@ describe('enumerateSolveCandidates — someone still working', () => {
       { startYearOffset: 7, years: 8 },
     ])
     const { candidates } = enumerateSolveCandidates(base, undefined, 5)!
-    const grid = candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? [c.conversion] : []))
+    const grid = candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? rothStretches(c.conversion) : []))
     expect(new Set(grid.map((c) => `${c.startYearOffset}+${c.years}`))).toEqual(new Set(['5+10', '7+8']))
     const ids = candidates.map(solverCandidateId)
     expect(new Set(ids).size, 'no two plans share an id').toBe(ids.length)

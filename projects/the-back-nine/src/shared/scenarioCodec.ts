@@ -144,8 +144,11 @@
  *   · 36 → 37 (lane tax-b5: a capital loss carried over from past years, `lossCarryover`), LABEL ONLY: it refuses first a
  *     plan whose disk label is 3 to 36 and that carries it (a writer bug, named), then relabels to its LITERAL successor,
  *     37, and reads version 36 forever.
+ *   · 37 → 38 (lane-roth: a Roth plan of several stretches, `rothConversion.stretches`, in any of the plan's three
+ *     homes), LABEL ONLY: it refuses first a plan whose disk label is 3 to 37 and that carries one (a writer bug, named),
+ *     then relabels to its LITERAL successor, 38, and reads version 37 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 37 carry, plus the fields versions 5 to 37 added).
+ *     field GENERATION, which versions 4 to 38 carry, plus the fields versions 5 to 38 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -1212,6 +1215,35 @@ function checkBudgetLineItemV3(v: unknown, path: string): void {
  *  Roth lever. */
 function checkRothConversionPlanV3(v: unknown, path: string): void {
   needObject(v, path)
+  if (v.stretches === undefined) return checkRothStretch(v, path)
+  // Schema version 38: a LIST of stretches, each one of the two arms above. One stretch is written bare, so a list holds two
+  // or more, in order and never sharing a year (two in one year have no meaning the engine's one entry a year can hold), and
+  // two that touch and convert the same way are one (`rothPlanOf`, the one writer, joins them).
+  refuseFields(v, ['line', 'annualAmountReal', 'startYearOffset', 'years'], path, 'a list of stretches carries its figures inside each stretch')
+  needArray(v.stretches, `${path}.stretches`)
+  const stretches: readonly unknown[] = v.stretches
+  if (stretches.length < 2) throw new Corrupt(`${path}.stretches: expected two or more stretches (one is written bare, none as absence)`)
+  let free = 0
+  let lastStart = -1
+  stretches.forEach((s, i) => {
+    const at = `${path}.stretches[${i}]`
+    needObject(s, at)
+    refuseFields(s, ['stretches'], at, 'a stretch holds no list of its own')
+    checkRothStretch(s, at)
+    const start = s.startYearOffset as number
+    if (start <= lastStart) throw new Corrupt(`${at}.startYearOffset: the stretches must be in order of first year`)
+    if (start < free) throw new Corrupt(`${at}.startYearOffset: this stretch shares a year with the one before it`)
+    const before = stretches[i - 1] as Obj | undefined
+    if (before !== undefined && start === free && s.line === before.line && s.annualAmountReal === before.annualAmountReal) {
+      throw new Corrupt(`${at}: this stretch carries on the one before it — the two are written as one`)
+    }
+    lastStart = start
+    free = start + (s.years as number)
+  })
+}
+
+/** One stretch of a Roth plan: the amount arm or the line arm ({@link checkRothConversionPlanV3}). */
+function checkRothStretch(v: Obj, path: string): void {
   if (v.line !== undefined) {
     needVocab(v, 'line', CONVERSION_LINES, path)
     refuseFields(v, ['annualAmountReal'], path, 'a line plan carries no amount — the engine sizes each year to its line')
@@ -2318,30 +2350,27 @@ function versionTwelveFieldIn(o: Obj): string | undefined {
  *  Read by the 12 → 13 step BEFORE any field is checked, so every access is guarded; the arms judge the shapes
  *  afterwards. A choice's plan is read whatever its kind (a `none` carrying a plan is refused either way). */
 function versionThirteenFieldIn(o: Obj): string | undefined {
-  const lineOn = (plan: unknown, path: string): string | undefined =>
-    isObj(plan) && plan.line !== undefined ? `${path}.line` : undefined
-  const choiceLineOn = (choice: unknown, path: string): string | undefined =>
-    isObj(choice) ? lineOn(choice.plan, `${path}.plan`) : undefined
-  const own = lineOn(o.rothConversion, 'scenario.rothConversion')
-  if (own !== undefined) return own
+  return rothPlansIn(o).find(([plan]) => isObj(plan) && plan.line !== undefined)?.[1].concat('.line')
+}
+
+/** Every Roth plan a raw plan holds, with its path: its own, the saved recommendation's, each kept what-if's Roth lever, in
+ *  that order. Nothing is checked yet, so every access is guarded. A choice's plan is read whatever its kind. */
+function rothPlansIn(o: Obj): readonly (readonly [plan: unknown, path: string])[] {
+  const out: (readonly [unknown, string])[] = [[o.rothConversion, 'scenario.rothConversion']]
+  const choice = (c: unknown, path: string): void => {
+    if (isObj(c)) out.push([c.plan, `${path}.plan`])
+  }
   const record = o.savedRecommendation
-  if (isObj(record) && isObj(record.action)) {
-    const hit = choiceLineOn(record.action.rothConversion, 'scenario.savedRecommendation.action.rothConversion')
-    if (hit !== undefined) return hit
-  }
+  if (isObj(record) && isObj(record.action)) choice(record.action.rothConversion, 'scenario.savedRecommendation.action.rothConversion')
   if (Array.isArray(o.keptWhatIfs)) {
-    for (let k = 0; k < o.keptWhatIfs.length; k++) {
-      const kept = o.keptWhatIfs[k]
-      if (!isObj(kept) || !Array.isArray(kept.levers)) continue
-      for (let j = 0; j < kept.levers.length; j++) {
-        const lever = kept.levers[j]
-        if (!isObj(lever) || lever.kind !== 'roth') continue
-        const hit = choiceLineOn(lever.conversion, `keptWhatIfs[${k}].levers[${j}].conversion`)
-        if (hit !== undefined) return hit
-      }
-    }
+    o.keptWhatIfs.forEach((kept: unknown, k) => {
+      if (!isObj(kept) || !Array.isArray(kept.levers)) return
+      kept.levers.forEach((lever: unknown, j) => {
+        if (isObj(lever) && lever.kind === 'roth') choice(lever.conversion, `keptWhatIfs[${k}].levers[${j}].conversion`)
+      })
+    })
   }
-  return undefined
+  return out
 }
 
 /** The path of the field only version 14 writes (the loans list) — `undefined` when the plan carries none. Read by the
@@ -2573,6 +2602,12 @@ function versionThirtySixFieldIn(o: Obj): string | undefined {
 
 /** The path of the field only version 37 writes (a capital loss carried over) — `undefined` when the plan doesn't carry it. */
 const versionThirtySevenFieldIn = (o: Obj): string | undefined => (o.lossCarryover !== undefined ? 'scenario.lossCarryover' : undefined)
+
+/** The path of the first Roth plan only version 38 writes (a list of stretches), or undefined: the three homes. Read BEFORE
+ *  any field is checked, so every access is guarded. */
+function versionThirtyEightFieldIn(o: Obj): string | undefined {
+  return rothPlansIn(o).find(([plan]) => isObj(plan) && plan.stretches !== undefined)?.[1].concat('.stretches')
+}
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3100,6 +3135,19 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 37
     version = 37
+  }
+  // 37 → 38, LABEL ONLY (lane-roth): version 38 adds a third form of the Roth plan, a list of stretches, so a version-37 plan
+  // is a version-38 plan holding none (a plan of one stretch keeps its bytes). Refused first where a plan labeled 3 to 37
+  // carries one in any of the three homes. The LITERAL successor again. Read forever.
+  if (version === 37) {
+    const newer = versionThirtyEightFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 38
+    version = 38
   }
   return { version, stepDrops }
 }

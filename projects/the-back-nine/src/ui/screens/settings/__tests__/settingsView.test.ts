@@ -94,6 +94,10 @@ describe('each line follows its value', () => {
     const plan = row({ ...RETIRED, rothConversion: { annualAmountReal: 30_000, startYearOffset: 1, years: 5 } }, 'roth-conversion')
     expect(plan.values).toEqual([slots.rothPlanEcho('30,000', RETIRED.startCalendarYear + 1, false, 5)])
     expect(plan.lines).toEqual([copy.settingsRothPlanLine])
+    // Several stretches: a value line each.
+    const start = RETIRED.startCalendarYear
+    const several = row({ ...RETIRED, rothConversion: { stretches: [{ annualAmountReal: 30_000, startYearOffset: 1, years: 2 }, { line: 'bracket-22', startYearOffset: 5, years: 2 }] } }, 'roth-conversion')
+    expect(several.values).toEqual([slots.rothPlanEcho('30,000', start + 1, false, 2), slots.rothStretchEchoLine(copy.conversionLineBracket22, start + 5, start + 6, null)])
   })
 
   // Gap 6's U3 (KTD11): a line plan's echo names the line and the years the committed rows fill to it, never an amount.

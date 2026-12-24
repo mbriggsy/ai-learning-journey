@@ -299,43 +299,84 @@ export interface RothConversionLinePlan {
   readonly years: number
 }
 
-/** The persisted Roth plan: an amount (the arm every save before gap 6 carries, unchanged on disk with no discriminant
- *  written) or a line to fill to (KTD2). Narrow with {@link isRothLinePlan}. */
-export type RothConversionPlan = RothConversionAmountPlan | RothConversionLinePlan
+/** One stretch of conversions: an amount each year, or a line to fill to, over its own years. */
+export type RothConversionStretch = RothConversionAmountPlan | RothConversionLinePlan
 
-/** The plan fills to a line (narrowing by shape: only the line arm carries `line`). */
+/** The Roth plan's third form (saved since schema version 38): two or more stretches, in order of first year, none
+ *  overlapping another. The years between two stretches convert nothing. A plan of ONE stretch is never written as a list:
+ *  it stays the bare form every earlier save carries. Build one with {@link rothPlanOf}, read any form with
+ *  {@link rothStretches}. */
+export interface RothConversionStretchesPlan {
+  readonly stretches: readonly RothConversionStretch[]
+}
+
+/** The persisted Roth plan: an amount (the arm every save before gap 6 carries, unchanged on disk with no discriminant
+ *  written), a line to fill to (KTD2), or a list of either. ONE key holds all three: a second conversions key beside this
+ *  one would ride unseen through every place that strips or swaps the plan's conversions. */
+export type RothConversionPlan = RothConversionStretch | RothConversionStretchesPlan
+
+/** The plan is ONE stretch that fills to a line (narrowing by shape: only the line arm carries `line`). A list is never
+ *  one, whatever its stretches hold: a page that names a line reads {@link rothStretches}. */
 export const isRothLinePlan = (plan: RothConversionPlan): plan is RothConversionLinePlan => 'line' in plan
 
-/** Do two Roth plans describe the SAME plan: the same kind, the same amount or line, and the same window. The one
- *  comparison every reader shares (the solver's `sameDecumulationPlan`, the Winner card's and Tax's `sameConversion`),
- *  so a line plan and an amount plan are never the same plan. */
+/** The plan is a list of stretches. */
+export const isRothStretches = (plan: RothConversionPlan): plan is RothConversionStretchesPlan => 'stretches' in plan
+
+/** Do two stretches convert the same way: the same amount, or the same line. */
+const sameRothChoice = (a: RothConversionStretch, b: RothConversionStretch): boolean =>
+  isRothLinePlan(a) ? isRothLinePlan(b) && a.line === b.line : !isRothLinePlan(b) && a.annualAmountReal === b.annualAmountReal
+
+/** Neighbours that touch and convert the same way, as the one long stretch they are. */
+function joinTouching(stretches: readonly RothConversionStretch[]): readonly RothConversionStretch[] {
+  const out: RothConversionStretch[] = []
+  for (const s of stretches) {
+    const last = out[out.length - 1]
+    if (last !== undefined && last.startYearOffset + last.years === s.startYearOffset && sameRothChoice(last, s)) {
+      out[out.length - 1] = { ...last, years: last.years + s.years }
+    } else out.push(s)
+  }
+  return out
+}
+
+/** THE ONE READER of a Roth plan's stretches, whatever its form: a bare plan is a list of itself. Two that touch and
+ *  convert the same way come back as one, so every page says of them what it says of one long stretch. */
+export const rothStretches = (plan: RothConversionPlan): readonly RothConversionStretch[] =>
+  isRothStretches(plan) ? joinTouching(plan.stretches) : [plan]
+
+/** THE ONE WRITER: a Roth plan from its stretches, in order of first year. None is no plan, one is the bare form, and more
+ *  are a list. The caller has already refused two that share a year. */
+export function rothPlanOf(stretches: readonly RothConversionStretch[]): RothConversionPlan | undefined {
+  const joined = joinTouching([...stretches].sort((a, b) => a.startYearOffset - b.startYearOffset))
+  return joined.length <= 1 ? joined[0] : { stretches: joined }
+}
+
+/** Do two Roth plans describe the SAME plan: stretch by stretch, the same kind, the same amount or line, and the same
+ *  window. The one comparison every reader shares (the solver's `sameDecumulationPlan`, the Winner card's and Tax's
+ *  `sameConversion`), so a line plan and an amount plan are never the same plan. */
 export function sameRothConversionPlan(a: RothConversionPlan, b: RothConversionPlan): boolean {
-  if (a.startYearOffset !== b.startYearOffset || a.years !== b.years) return false
-  if (isRothLinePlan(a)) return isRothLinePlan(b) && a.line === b.line
-  return !isRothLinePlan(b) && a.annualAmountReal === b.annualAmountReal
+  const x = rothStretches(a)
+  const y = rothStretches(b)
+  return x.length === y.length && x.every((s, i) => s.startYearOffset === y[i]!.startYearOffset && s.years === y[i]!.years && sameRothChoice(s, y[i]!))
 }
 
 /** Expand the persisted lever inputs into the engine's per-year `conversions` vector
- *  (indexed by absolute sim-year, zero before the window, truncated at the horizon).
+ *  (indexed by absolute sim-year, zero before and between the stretches, truncated at the horizon).
  *  Pure + shared: the intake builder and the two-arm orchestrator (roth.ts) both derive
  *  from THIS one function, so the lever and the comparison can never disagree about
- *  which years convert. Returns undefined when the window lies entirely past the
+ *  which years convert. Returns undefined when every stretch lies entirely past the
  *  horizon — absence stays the reduce-to-spine signal, never a zero-fill.
- *  An amount plan compiles to a plain `number[]` (the same bits as before gap 6); a line plan writes a fresh
- *  `{ line }` target in each window year and $0 before it (KTD1: one key, two entry shapes). */
+ *  An amount compiles to plain numbers (the same bits as before gap 6); a line writes a fresh
+ *  `{ line }` target in each of its years (KTD1: one key, two entry shapes). */
 export function expandRothConversion(plan: RothConversionAmountPlan, horizonYears: number): readonly number[] | undefined
 export function expandRothConversion(plan: RothConversionPlan, horizonYears: number): readonly ConversionEntry[] | undefined
 export function expandRothConversion(plan: RothConversionPlan, horizonYears: number): readonly ConversionEntry[] | undefined {
-  const start = plan.startYearOffset
-  if (start >= horizonYears) return undefined
-  const end = Math.min(start + plan.years, horizonYears) // exclusive
-  if (isRothLinePlan(plan)) {
-    const out = new Array<ConversionEntry>(end).fill(0)
-    for (let t = start; t < end; t++) out[t] = { line: plan.line }
-    return out
+  const inside = rothStretches(plan).filter((s) => s.startYearOffset < horizonYears)
+  const last = inside[inside.length - 1]
+  if (last === undefined) return undefined
+  const out = new Array<ConversionEntry>(Math.min(last.startYearOffset + last.years, horizonYears)).fill(0)
+  for (const s of inside) {
+    for (let t = s.startYearOffset; t < s.startYearOffset + s.years && t < horizonYears; t++) out[t] = isRothLinePlan(s) ? { line: s.line } : s.annualAmountReal
   }
-  const out = new Array<number>(end).fill(0)
-  for (let t = start; t < end; t++) out[t] = plan.annualAmountReal
   return out
 }
 
@@ -4566,7 +4607,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36 and 36 → 37), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37 and 37 → 38), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4577,7 +4618,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 37
+export const CURRENT_SCHEMA_VERSION = 38
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4604,7 +4645,7 @@ export interface LossCarryover {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 36 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 37 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4623,7 +4664,8 @@ export interface LossCarryover {
  *  cut at 31; the accounts he deleted, with their dated balances, and his notes on the plan, at
  *  32; where a retired year's left over income goes at 33;
  *  the long-term care card's boxes at 34; the new-purchase lever kind at 35;
- *  each person's birth month at 36; a capital loss carried over from past years at 37 — and relabel at decode).
+ *  each person's birth month at 36; a capital loss carried over from past years at 37;
+ *  a Roth plan of several stretches at 38 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

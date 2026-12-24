@@ -28,7 +28,7 @@
  */
 import { simulate, type SimOutput } from '@engine/simulate'
 import type { Distribution, RecommendationGoal, SimulationParams } from '@shared/model'
-import { CONVERSION_LINES, DRAWDOWN_POLICIES, isRothLinePlan } from '@shared/model'
+import { CONVERSION_LINES, DRAWDOWN_POLICIES, isRothLinePlan, isRothStretches, type RothConversionStretch } from '@shared/model'
 import { applyCandidate, candidateConversionToken, type CandidateStrategy } from '../solver/candidates'
 import { afterTaxBequestPerPath, goalMiddleReal, lifetimeAllInCostPerPath, mean as headlineMean } from '../solver/objectiveHeadline'
 
@@ -210,13 +210,23 @@ export function evaluateCandidates(
  *  ascending (the conversion-0 arm first), then window years. Pure candidate-shape order —
  *  no seeded coin is needed anywhere in the harness.
  *  A LINE plan (gap 6's KTD8, only ever the injected user baseline) sorts after every amount plan of its policy, then
- *  by the closed vocabulary's order, then window years — so the amount-only order is exactly as before. */
+ *  by the closed vocabulary's order, then window years — so the amount-only order is exactly as before. A LIST of
+ *  stretches (only ever that same baseline) sorts after both. */
 export function candidateTieBreak(a: CandidateStrategy, b: CandidateStrategy): number {
   const pa = DRAWDOWN_POLICIES.indexOf(a.policy)
   const pb = DRAWDOWN_POLICIES.indexOf(b.policy)
   if (pa !== pb) return pa - pb
-  const la = a.conversion !== null && isRothLinePlan(a.conversion) ? a.conversion : undefined
-  const lb = b.conversion !== null && isRothLinePlan(b.conversion) ? b.conversion : undefined
+  const listA = a.conversion !== null && isRothStretches(a.conversion)
+  const listB = b.conversion !== null && isRothStretches(b.conversion)
+  if (listA || listB) {
+    if (listA !== listB) return listA ? 1 : -1
+    const [ta, tb] = [candidateConversionToken(a.conversion), candidateConversionToken(b.conversion)]
+    return ta === tb ? 0 : ta < tb ? -1 : 1
+  }
+  const ca = a.conversion as RothConversionStretch | null
+  const cb = b.conversion as RothConversionStretch | null
+  const la = ca !== null && isRothLinePlan(ca) ? ca : undefined
+  const lb = cb !== null && isRothLinePlan(cb) ? cb : undefined
   if ((la === undefined) !== (lb === undefined)) return la === undefined ? -1 : 1
   if (la !== undefined && lb !== undefined) {
     const ia = CONVERSION_LINES.indexOf(la.line)
@@ -224,10 +234,10 @@ export function candidateTieBreak(a: CandidateStrategy, b: CandidateStrategy): n
     if (ia !== ib) return ia - ib
     return la.years - lb.years
   }
-  const aa = a.conversion !== null && !isRothLinePlan(a.conversion) ? a.conversion.annualAmountReal : 0
-  const ab = b.conversion !== null && !isRothLinePlan(b.conversion) ? b.conversion.annualAmountReal : 0
+  const aa = ca !== null && !isRothLinePlan(ca) ? ca.annualAmountReal : 0
+  const ab = cb !== null && !isRothLinePlan(cb) ? cb.annualAmountReal : 0
   if (aa !== ab) return aa - ab
-  return (a.conversion?.years ?? 0) - (b.conversion?.years ?? 0)
+  return (ca?.years ?? 0) - (cb?.years ?? 0)
 }
 
 /**

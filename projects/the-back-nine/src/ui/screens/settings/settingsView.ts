@@ -24,7 +24,7 @@
  */
 import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
-import { isRothLinePlan, owesBalance, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
+import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
@@ -205,18 +205,19 @@ export function settingsRows(
     } as const),
   }
   const roth = d.rothConversion
-  const rothStart = roth === undefined ? undefined : rothPlanStartFor(anchor, roth.startYearOffset)
   const rothRow: SettingsRow = {
     seat: 'roth-conversion',
     name: copy.assumptionRothName,
-    values: [
-      roth === undefined || rothStart === undefined
-        ? copy.assumptionNoneApplied
-        : isRothLinePlan(roth)
-          ? // A line plan (gap 6's KTD11): the line and the years the committed rows fill to it, never an amount.
-            lineEchoWords(roth, committedRows)
-          : slots.rothPlanEcho(formatMoney(roth.annualAmountReal), rothStart.year, rothStart.passed, roth.years),
-    ],
+    values:
+      roth === undefined
+        ? [copy.assumptionNoneApplied]
+        : // One line a stretch.
+          rothStretches(roth).map((s) => {
+            // A line plan (gap 6's KTD11): the line and the years the committed rows fill to it, never an amount.
+            if (isRothLinePlan(s)) return lineEchoWords(s, committedRows, { plan: roth, startCalendarYear: d.startCalendarYear })
+            const start = rothPlanStartFor(anchor, s.startYearOffset)
+            return slots.rothPlanEcho(formatMoney(s.annualAmountReal), start.year, start.passed, s.years)
+          }),
     // With no pre-tax money, the line says nothing moves (a saved plan converts nothing until there is some to move). The
     // none-line names the tray only where the tray draws the Roth row (a committed reading, and `rothDoorOpen` on its
     // draft), and "apply it there" only where the tab can apply.

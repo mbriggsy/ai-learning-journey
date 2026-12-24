@@ -33,10 +33,10 @@ import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRou
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
+import { isMedicareLine, isRothLinePlan, isRothStretches, MARKETPLACE_LIMIT_LINE, rothPlanOf, rothStretches, sameRothConversionPlan, WHAT_IF_STOCK_FALLS } from '@shared/model'
 import type { LaterStopV23, LoanRecord, PurchaseRecord, WhatIfAccountV24, WhatIfIncomeStreamV24, WhatIfStockFall, SpendingStart } from '@shared/model'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
-import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, RothConversionStretch, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots, type EnteredStopWords, type LineAbsentRun, type StopTimes } from '../../copy'
@@ -76,7 +76,7 @@ import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFie
 import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
-import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, lineYears, type CommittedPlanRows } from '../../rothLinePlan'
+import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, lineStretchesOf, lineYears, rothGapYears, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -435,24 +435,29 @@ export function rothNotes(
 function rothLineNotes(
   draft: ScenarioDraft,
   runOffset: number | undefined,
-  held: RothConversionLinePlan | undefined,
-  own: RothConversionLinePlan | undefined,
+  held: readonly { readonly stretch: RothConversionLinePlan; readonly window: ReturnType<typeof heldLineWindow> }[],
+  own: readonly { readonly stretch: RothConversionLinePlan; readonly absent: readonly LineAbsentRun[] }[],
+  /** The plan `own` belongs to: where it is a list, a stretch with no line speaks of its own years alone. */
+  ownPlan: RothConversionPlan | undefined,
   lineAbsent: string | undefined,
-  either: readonly (RothConversionLinePlan | undefined)[],
-  ownAbsent: readonly LineAbsentRun[],
-  heldWindow: ReturnType<typeof heldLineWindow>,
+  shown: readonly RothConversionLinePlan[],
 ): readonly string[] {
-  const shown = either.filter((p): p is RothConversionLinePlan => p !== undefined)
   if (shown.length === 0 && lineAbsent === undefined) return []
   const out: string[] = []
   // The pending bundle's refusal rides the row's own announced slot (`TrayRowView.refusal`), never a plain line.
-  if (lineAbsent === undefined && held === undefined && own !== undefined) {
+  if (lineAbsent === undefined && own.length > 0) {
     const params = buildControlPreviewParams(draft, runOffset)
-    if (params !== null && !linePlanHasLineYear(params, own)) out.push(slots.rothPlanEchoLine(conversionLineName(own.line), []))
-    if (ownAbsent.length > 0) out.push(slots.linePlanWindowWhy(ownAbsent))
+    for (const { stretch, absent } of own) {
+      if (params !== null && !linePlanHasLineYear(params, stretch)) {
+        const from = draft.startCalendarYear + stretch.startYearOffset
+        const name = conversionLineName(stretch.line)
+        out.push(ownPlan !== undefined && isRothStretches(ownPlan) ? slots.rothStretchEchoLine(name, from, from + stretch.years - 1, []) : slots.rothPlanEchoLine(name, []))
+      }
+      if (absent.length > 0) out.push(slots.linePlanWindowWhy(absent))
+    }
   }
-  if (lineAbsent === undefined && held !== undefined && heldWindow !== null && heldWindow.lineYears.length > 0 && heldWindow.absent.length > 0) {
-    out.push(slots.linePlanHeldWindow(conversionLineName(held.line), heldWindow.lineYears, heldWindow.absent))
+  for (const { stretch, window } of lineAbsent === undefined ? held : []) {
+    if (window !== null && window.lineYears.length > 0 && window.absent.length > 0) out.push(slots.linePlanHeldWindow(conversionLineName(stretch.line), window.lineYears, window.absent))
   }
   if (shown.some((p) => isMedicareLine(p.line))) out.push(copy.trayRothMedicareLineNote)
   if (shown.length > 0) out.push(...yieldEstimateFlags(draft, true).filter((f) => f.source === 'estimate').map((f) => f.line))
@@ -759,10 +764,14 @@ export function trayView(input: TrayInput): TrayView {
     if (shows('roth')) {
       const lever = find(pending, 'roth')
       const held = lever?.kind === 'roth' ? (lever.conversion.kind === 'plan' ? lever.conversion.plan : 'none') : undefined
-      const heldLine = linePlanOf(held === 'none' ? undefined : held)
-      const planLine = linePlanOf(plan)
+      const heldLines = lineStretchesOf(held === 'none' ? undefined : held)
+      const planLines = lineStretchesOf(plan)
+      const shownPlan = held === 'none' ? undefined : (held ?? plan)
+      const gap = shownPlan === undefined ? [] : rothGapYears(shownPlan, draft.startCalendarYear)
+      const several = [plan, held === 'none' ? undefined : held].some((p) => p !== undefined && isRothStretches(p))
+      const heldParams = heldLines.length > 0 && applied !== null && applied.ok ? { params: buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), start: applied.draft.startCalendarYear } : null
       // From the plan clock's first year not yet passed (an aged plan is never offered a line whose only years are gone).
-      const lineChoices = offeredConversionLines(draft, runOffset, (heldLine ?? planLine)?.line, firstOpenSimYear(anchor))
+      const lineChoices = offeredConversionLines(draft, runOffset, (heldLines.length > 0 ? heldLines : planLines).map((s) => s.line), firstOpenSimYear(anchor))
       strategies.push({
         id: 'roth',
         lever: 'roth',
@@ -774,28 +783,27 @@ export function trayView(input: TrayInput): TrayView {
         notes: [
           // The years the plan's line plan converts in are read off its table, at the date without its style: said where the
           // stop row above names another year.
-          ...(input.committedStop !== undefined && plan !== undefined && isRothLinePlan(plan) && (lineYears(plan, input.committedRows)?.fills.length ?? 0) > 0
+          ...(input.committedStop !== undefined && plan !== undefined && planLines.some((s) => (lineYears(s, input.committedRows, plan)?.fills.length ?? 0) > 0)
             ? [slots.enteredStop('conversions', input.committedStop.at, input.committedStop.stop)]
             : []),
           ...rothLineNotes(
             draft,
             runOffset,
-            heldLine,
-            held === undefined ? planLine : undefined,
-            lineAbsent,
-            [heldLine, planLine],
-            planLine === undefined ? [] : lineAbsentRuns(planLine, input.committedRows),
             // The held plan on the what-if's own copy, at the offset its run and Apply read (`applyBundle`'s own check).
-            heldLine !== undefined && applied !== null && applied.ok
-              ? heldLineWindow(heldLine, buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), applied.draft.startCalendarYear)
-              : null,
+            heldLines.map((stretch) => ({ stretch, window: heldParams === null ? null : heldLineWindow(stretch, heldParams.params, heldParams.start) })),
+            held === undefined && plan !== undefined ? planLines.map((stretch) => ({ stretch, absent: lineAbsentRuns(stretch, input.committedRows, plan) })) : [],
+            plan,
+            lineAbsent,
+            [...heldLines, ...planLines],
           ),
+          ...(gap.length > 0 ? [slots.trayRothGapYears(gap)] : []),
           // The discount line names the fill up to the marketplace limit only where this row offers it and neither column
           // already fills to it (the b9-38 fix read: a plan filling to it can still cross, from an earlier conversion's
           // tax), and None only where the what-if doesn't already hold it.
           ...((held !== undefined && held !== 'none') || plan !== undefined
             ? rothNotes(draft, crownedOffset, committed, input.copayHelp, input.discountEnds ?? null, {
-                fill: lineChoices.some((o) => o.line === MARKETPLACE_LIMIT_LINE) && planLine?.line !== MARKETPLACE_LIMIT_LINE && heldLine?.line !== MARKETPLACE_LIMIT_LINE,
+                // Beside several stretches the row's box has no fill to choose, and the others would go on converting.
+                fill: !several && lineChoices.some((o) => o.line === MARKETPLACE_LIMIT_LINE) && ![...heldLines, ...planLines].some((s) => s.line === MARKETPLACE_LIMIT_LINE),
                 showNone: held !== 'none',
                 readAt: input.committedStop ?? null,
               })
@@ -1479,23 +1487,90 @@ export function rothCommit(
   wallCalendarYear: number,
 ): RothCommit {
   if (mode === 'none') return { kind: 'lever', lever: plan === undefined ? null : { kind: 'roth', conversion: { kind: 'none' } } }
+  const read = rothStretchOf(mode, fields, draftStartCalendarYear, anchor, wallCalendarYear)
+  return read.kind === 'wait' ? read : rothLeverFor(plan, read.stretch)
+}
+
+/** The lever a Roth plan makes beside the plan's own: none where the two are the same plan. */
+const rothLeverFor = (plan: RothConversionPlan | undefined, next: RothConversionPlan): RothCommit => ({
+  kind: 'lever',
+  // The kind too (gap 6): a set amount never matches a plan that fills to a line.
+  lever: plan !== undefined && sameRothConversionPlan(plan, next) ? null : { kind: 'roth', conversion: { kind: 'plan', plan: next } },
+})
+
+/** One stretch from its boxes, or the words for what stops it. `holds`: the plan's own stretches, where the row has several:
+ *  one of them that has already started may stay, or change how long it runs, though a first year behind the clock is
+ *  otherwise refused. */
+function rothStretchOf(
+  mode: Exclude<RothMode, 'none'>,
+  fields: RothFields,
+  draftStartCalendarYear: number,
+  anchor: BandPlanClockAnchor,
+  wallCalendarYear: number,
+  holds: readonly RothConversionStretch[] = [],
+): { readonly kind: 'stretch'; readonly stretch: RothConversionStretch } | { readonly kind: 'wait'; readonly words: string } {
   // The kind's own field first, then the window's (the amount arm's order, `rothPlanMissingField`); the line arm reads the
   // window's own two checks (`rothPlanWindowMissingField`), so the two kinds can never word a blank window differently.
   const missing = mode === 'line' ? (fields.line === undefined ? 'line' : rothPlanWindowMissingField(fields)) : rothPlanMissingField(fields)
   if (missing !== null) return { kind: 'wait', words: copy[ROTH_NEEDS[missing]] }
   const startYearOffset = fields.startYear! - draftStartCalendarYear
-  if (rothPlanStartFor(anchor, startYearOffset).passed) return { kind: 'wait', words: slots.workbenchRailRothStartPast(wallCalendarYear) }
-  const next: RothConversionPlan =
+  const stretch: RothConversionStretch =
     mode === 'line' ? { line: fields.line!, startYearOffset, years: fields.years! } : { annualAmountReal: fields.amount!, startYearOffset, years: fields.years! }
-  // The kind too (gap 6): a set amount never matches a plan that fills to a line.
-  const same = plan !== undefined && sameRothConversionPlan(plan, next)
-  return { kind: 'lever', lever: same ? null : { kind: 'roth', conversion: { kind: 'plan', plan: next } } }
+  const running = holds.some((h) => sameRothConversionPlan({ ...h, years: stretch.years }, stretch))
+  if (rothPlanStartFor(anchor, startYearOffset).passed && !running) return { kind: 'wait', words: slots.workbenchRailRothStartPast(wallCalendarYear) }
+  return { kind: 'stretch', stretch }
+}
+
+/** One stretch's boxes, as the row holds them. */
+export interface RothStretchForm {
+  readonly mode: Exclude<RothMode, 'none'>
+  readonly fields: RothFields
+}
+
+/** The Roth row's stretches, whole and never sharing a year, as one lever (`rothPlanOf`: in order, and two that touch and
+ *  convert the same way are one). One stretch beside a plan of one is today's row ({@link rothCommit}); none is None. */
+export function rothStretchesCommit(
+  plan: RothConversionPlan | undefined,
+  forms: readonly RothStretchForm[],
+  draftStartCalendarYear: number,
+  anchor: BandPlanClockAnchor,
+  wallCalendarYear: number,
+): RothCommit {
+  const first = forms[0]
+  if (first === undefined) return rothCommit(plan, 'none', {}, draftStartCalendarYear, anchor, wallCalendarYear)
+  if (forms.length === 1 && (plan === undefined || !isRothStretches(plan))) return rothCommit(plan, first.mode, first.fields, draftStartCalendarYear, anchor, wallCalendarYear)
+  const holds = plan === undefined ? [] : rothStretches(plan)
+  const stretches: RothConversionStretch[] = []
+  for (const [i, f] of forms.entries()) {
+    const read = rothStretchOf(f.mode, f.fields, draftStartCalendarYear, anchor, wallCalendarYear, holds)
+    if (read.kind === 'wait') return { kind: 'wait', words: forms.length === 1 ? read.words : slots.trayRothStretchNeeds(i + 1, read.words) }
+    stretches.push(read.stretch)
+  }
+  stretches.sort((a, b) => a.startYearOffset - b.startYearOffset)
+  const shared = stretches.find((s, i) => i > 0 && s.startYearOffset < stretches[i - 1]!.startYearOffset + stretches[i - 1]!.years)
+  if (shared !== undefined) return { kind: 'wait', words: slots.trayRothShareYear(draftStartCalendarYear + shared.startYearOffset) }
+  return rothLeverFor(plan, rothPlanOf(stretches)!)
+}
+
+/** The boxes a new stretch opens with: a set amount, still blank, for five years, from the year after the last stretch ends
+ *  (never a year behind the clock). */
+export function nextStretchForm(forms: readonly RothStretchForm[], wallCalendarYear: number): RothStretchForm {
+  const free = forms.map((f) => (f.fields.startYear ?? 0) + (f.fields.years ?? 0))
+  return { mode: 'amount', fields: { startYear: Math.max(wallCalendarYear, ...free), years: 5 } }
+}
+
+/** The Roth row's stretches as it opens: the held plan's, else the plan's. Empty for none. */
+export function rothFormsFor(held: RothConversionPlan | 'none' | undefined, plan: RothConversionPlan | undefined, draftStartCalendarYear: number, wallCalendarYear: number): readonly RothStretchForm[] {
+  const shown = held === 'none' ? undefined : (held ?? plan)
+  return shown === undefined
+    ? []
+    : rothStretches(shown).map((s) => ({ mode: isRothLinePlan(s) ? ('line' as const) : ('amount' as const), fields: rothFieldsFor(s, undefined, draftStartCalendarYear, wallCalendarYear) }))
 }
 
 /** The Roth row's fields as the row opens: the held plan's, else the plan's, else this year for five years. A line plan
  *  (gap 6) has no amount: its line and window, so "A set amount" opens with the amount blank; an amount plan has no line,
  *  so "Fill up to a line" opens with its picker unchosen. */
-export function rothFieldsFor(held: RothConversionPlan | 'none' | undefined, plan: RothConversionPlan | undefined, draftStartCalendarYear: number, wallCalendarYear: number): RothFields {
+export function rothFieldsFor(held: RothConversionStretch | 'none' | undefined, plan: RothConversionStretch | undefined, draftStartCalendarYear: number, wallCalendarYear: number): RothFields {
   const p = held === 'none' ? undefined : (held ?? plan)
   if (p === undefined) return { startYear: wallCalendarYear, years: 5 }
   const window = { startYear: draftStartCalendarYear + p.startYearOffset, years: p.years }
@@ -1503,7 +1578,7 @@ export function rothFieldsFor(held: RothConversionPlan | 'none' | undefined, pla
 }
 
 /** The Roth row's mode as it opens: none, the line plan it shows, or a set amount. */
-export function rothModeFor(shown: RothConversionPlan | undefined): RothMode {
+export function rothModeFor(shown: RothConversionStretch | undefined): RothMode {
   if (shown === undefined) return 'none'
   return isRothLinePlan(shown) ? 'line' : 'amount'
 }

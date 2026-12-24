@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { CURRENT_SCHEMA_VERSION, SETUP_DRAFT_KEY, VAULT_STORE_NAME } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, SETUP_DRAFT_KEY, VAULT_STORE_NAME, type RothConversionStretch } from '@shared/model'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
@@ -113,6 +113,11 @@ describe('what he typed comes back', () => {
       [0, 0], // passed, kept in the first year and never dropped
     ])
     // A plan already under way keeps the years it has left, and one whose years have all passed goes.
+    // Several stretches: each keeps its calendar years, and one whose years have all passed goes.
+    const list = (a: RothConversionStretch, b: RothConversionStretch) => asOfYear({ ...retired, rothConversion: { stretches: [a, b] } }, 2028).rothConversion
+    const later = { line: 'bracket-22' as const, startYearOffset: 5, years: 4 }
+    expect(list({ annualAmountReal: 20_000, startYearOffset: 1, years: 3 }, later)).toEqual({ stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, { ...later, startYearOffset: 3 }] })
+    expect(list({ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, later), 'one left is a plan of one stretch').toEqual({ ...later, startYearOffset: 3 })
     const under = (years: number) => asOfYear({ ...retired, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years } }, 2027).rothConversion
     expect(under(3)).toEqual({ annualAmountReal: 20_000, startYearOffset: 0, years: 2 })
     expect(under(1)).toBeUndefined()
@@ -522,5 +527,15 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
     expect(read(37, withLoss)).toStrictEqual({ kind: 'kept', kept: { draft: withLoss, step: 'income', completed: false } })
     for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]) expect(read(label, withLoss).kind, String(label)).toBe('unreadable')
+  })
+
+  it('a half-typed setup kept at any version from 23 opens as typed at 38; several stretches of Roth conversions open only under their own', () => {
+    const several: ScenarioDraft = { ...half, rothConversion: { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 3 }, { line: 'bracket-22', startYearOffset: 5, years: 4 }] } }
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const own = 38
+    const before = Array.from({ length: own - 23 }, (_, i) => 23 + i)
+    for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    expect(read(own, several)).toStrictEqual({ kind: 'kept', kept: { draft: several, step: 'income', completed: false } })
+    for (const label of before) expect(read(label, several).kind, String(label)).toBe('unreadable')
   })
 })

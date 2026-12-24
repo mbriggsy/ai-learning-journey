@@ -695,6 +695,18 @@ describe('the conversion tile on a plan that fills to a line, through the real e
     expect(tiny.fact.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026], [2027, 2028, 2029, 2030, 2031])])
   }, 180_000)
 
+  it('several stretches, one filling to the limit: a crossing by another is the second run’s to price; with none, the limit’s words speak of its own years and say the rest is not priced', () => {
+    const plan = (amount: number): ScenarioDraft => ({ ...DEV_SEEDS.health, rothConversion: { stretches: [{ annualAmountReal: amount, startYearOffset: 0, years: 2 }, { line: 'marketplace-limit', startYearOffset: 2, years: 2 }] } })
+    const crossing = tileOf(plan(20_000))
+    expect(conversionCounterRequest(plan(20_000), crossing.readout, DEV_SEEDS.health.seed!)!.params.overlay!.conversions).toEqual([0, 0, 0, 0])
+    expect(crossing.fact.lines, 'no counter in hand: the block’s own could-not words, never the limit’s').not.toContain(crossing.fill.echo)
+    const under = tileOf(plan(1_000))
+    expect(conversionCounterRequest(plan(1_000), under.readout, DEV_SEEDS.health.seed!)).toBeNull()
+    expect(under.fact.lines[0]).toBe(slots.rothStretchEchoLine(copy.conversionLineMarketplaceLimit, 2028, 2029, [2028, 2029]))
+    expect(under.fact.lines.at(-1)).toBe(copy.healthConversionOtherStretches)
+    expect(under.fact.figure, 'no cents-a-dollar figure beside a year at the limit').toBeUndefined()
+  }, 180_000)
+
   it('a 12%-top plan whose conversions cross the marketplace limit keeps the block, priced over every marketplace year it converts', () => {
     const d: ScenarioDraft = { ...DEV_SEEDS.health, rothConversion: { line: 'bracket-12', startYearOffset: 0, years: 4 } }
     const params = buildSpineParams(d)!

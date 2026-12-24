@@ -654,7 +654,7 @@ Screens: `rc-cashflow-tax/help-tax-tax-strategies-roth-conversion-strategy-51.pn
     gains bracket" charts moved to map gap 10.*
   - The "fill to a line" conversion type is U19 (map gap 6). Built 2026-12-07 by the same plan: the tray's Roth row
     offers "Fill up to a line" (the 10, 12, 22, 24 or 32% top, Medicare lines 1 to 4, the marketplace limit); several
-    periods and the accounts to convert from are not built (the register's Tier 3 *The Roth plan holds one window…*).
+    periods since 2026-12-24. The accounts to convert from are not built (the register's Tier 3 *The Roth plan holds one window…*).
 
 ### 2.18 Tax → Tax Estimate (map gap 10)
 

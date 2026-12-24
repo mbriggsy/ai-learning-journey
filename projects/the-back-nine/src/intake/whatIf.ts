@@ -97,7 +97,7 @@ import type {
   WhatIfStockFall,
 } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
-import { isRothLinePlan } from '@shared/model'
+import { isRothLinePlan, isRothStretches, rothStretches, sameRothConversionPlan, type RothConversionStretch } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
 import { bothWork, withoutLaterStop } from './laterStop'
 import { linePlanHasLineYear } from './conversionLines'
@@ -775,15 +775,22 @@ export function applyBundle(
   // A plan whose OWN line its own run already lacks is the plan's state, not this bundle's (the Roth row says so, and the
   // engine converts $0): a bundle is refused only where it chose the line plan (a Roth lever) or took the line away.
   const roth = w.draft.rothConversion
-  if (bundle.length > 0 && roth !== undefined && isRothLinePlan(roth)) {
+  const lines = roth === undefined ? [] : rothStretches(roth).filter(isRothLinePlan)
+  if (bundle.length > 0 && lines.length > 0) {
     const offset = w.stopOffsetYears ?? crownedOffsetYears
     const runOf = (d: ScenarioDraft, at: number | undefined) => (isDateRoute(d) && at === undefined ? null : buildControlPreviewParams(d, at))
     // No params (no crowned run on the date route, or a copy that builds none): nothing to read, so no refusal.
     const params = runOf(w.draft, offset)
     const chosen = bundle.some((l) => l.kind === 'roth')
-    if (params !== null && !linePlanHasLineYear(params, roth) && (chosen || linePlanHasLineYear(runOf(draft, crownedOffsetYears), roth))) {
-      const firstYear = w.draft.startCalendarYear + roth.startYearOffset
-      return { ok: false, refusal: { kind: 'roth-line-absent', line: roth.line, firstYear, lastYear: firstYear + roth.years - 1 } }
+    // Stretch by stretch where a plan is a list, each on its own years. Every edit of a list writes the whole list, so a
+    // stretch the plan already holds unchanged was not chosen here.
+    const own = draft.rothConversion
+    const listed = own !== undefined && roth !== undefined && (isRothStretches(own) || isRothStretches(roth))
+    const kept = (s: RothConversionStretch): boolean => listed && rothStretches(own).some((o) => sameRothConversionPlan(o, s))
+    const absent = params === null ? undefined : lines.find((s) => !linePlanHasLineYear(params, s) && ((chosen && !kept(s)) || linePlanHasLineYear(runOf(draft, crownedOffsetYears), s)))
+    if (absent !== undefined) {
+      const firstYear = w.draft.startCalendarYear + absent.startYearOffset
+      return { ok: false, refusal: { kind: 'roth-line-absent', line: absent.line, firstYear, lastYear: firstYear + absent.years - 1 } }
     }
   }
   if (w.depositIndices.length > 0) {

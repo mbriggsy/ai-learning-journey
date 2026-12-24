@@ -34,7 +34,7 @@ import {
   BRACKET_TOP_LINES,
   isBracketTopLine,
   isMedicareLine,
-  isRothLinePlan,
+  isRothStretches,
   MARKETPLACE_LIMIT_LINE,
   MEDICARE_LINE_NUMBER,
   MEDICARE_LINES,
@@ -55,7 +55,7 @@ import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
-import { conversionLineName } from '../../rothLinePlan'
+import { conversionLineName, lineStretchesOf } from '../../rothLinePlan'
 import { marketplaceCrossing } from '../../marketplaceCrossing'
 import { sentenceDollars } from '../../yieldDollars'
 import { taxableYieldProfile } from '@intake/taxableYield'
@@ -308,7 +308,7 @@ function chartRows(chart: CalibrationChart, meta: TableMeta, rows: readonly Ledg
 
 /** The lines a chart draws (KTD10): the lines that bound its income, judged in each year's own frame (insight 139: a
  *  line's value and the income it is weighed against are the same year's): in every year of either run, the highest
- *  line under that year's income and the lowest line at or over it; plus the plan's own line where it is this chart's.
+ *  line under that year's income and the lowest line at or over it; plus the plan's own lines where they are this chart's.
  *  A first death halves a bracket top, so a range taken across years would draw lines no year comes near and flatten
  *  the scale (measured: all five Medicare lines up to about $775,000 over incomes under $260,000). Lowest first.
  *  `incomes` is each run's income by the shown year's index (undefined where that run has no such year). */
@@ -316,7 +316,7 @@ function drawnLines(
   chart: CalibrationChart,
   values: ReadonlyMap<CalibrationLineId, readonly number[]>,
   incomes: readonly (readonly (number | undefined)[])[],
-  planLine: ConversionLine | undefined,
+  planLines: readonly ConversionLine[],
 ): CalibrationLineId[] {
   // Each chart's lines rise in every year (the 10% top under the 12%, line 1 under line 2), so the family's order is
   // each year's order.
@@ -332,7 +332,7 @@ function drawnLines(
       if (over !== undefined) keep.add(over)
     })
   }
-  if (planLine !== undefined && family.includes(planLine)) keep.add(planLine)
+  for (const line of planLines) if (family.includes(line)) keep.add(line)
   return family.filter((l) => keep.has(l))
 }
 
@@ -534,7 +534,8 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
   if (plan === undefined) return null
   if (!(r.conversion >= 1)) return slots.calibrationConvertsNothing(year)
   const fig = formatActionableDollar(r.conversion)
-  if (isRothLinePlan(plan) && r.lineFill !== undefined) {
+  // `lineFill` is on a row only in a year its plan fills to a line.
+  if (r.lineFill !== undefined) {
     // The search stopped at the pre-tax money it may convert (`taxOverlay.ts`'s cMax: the opening pre-tax less the
     // year's required withdrawal), within a cent: it did not reach its line, so the sentence never says "up to" it.
     const line = conversionLineName(r.lineFill.kind)
@@ -709,11 +710,11 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     const w = withoutShown.findIndex((x) => x.t === r.t)
     return w === -1 ? undefined : withoutIncomes[w]
   })
-  const planLine = input.rothPlan !== undefined && isRothLinePlan(input.rothPlan) ? input.rothPlan.line : undefined
+  const planLines = lineStretchesOf(input.rothPlan)
   // The 15% gains top sits about six times the 0% top, so it is drawn only where some year's income comes near it: drawn for
   // every plan, it set a $600,000 axis over incomes under $65,000. The readout still names it in a year it bounds.
   const nearTop = values.get('gains-15')?.some((top, i) => Math.max(planIncomes[i]!, withoutByIndex[i] ?? 0) >= top / 2) ?? false
-  const drawn = drawnLines(chart, values, [planIncomes, withoutByIndex], planLine).filter((l) => l !== 'gains-15' || nearTop)
+  const drawn = drawnLines(chart, values, [planIncomes, withoutByIndex], planLines.map((s) => s.line)).filter((l) => l !== 'gains-15' || nearTop)
   const lines: CalibrationLine[] = drawn.map((id) => ({
     id,
     end: endLabel(id),
@@ -755,8 +756,10 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const yearIncome = planIncomes[index]!
   const shownIncome = drawnIncome(r, yearIncome)
   // The readout names the chosen year's own bounding lines (the one under its income and the one at or over it) and the
-  // plan's own line: where this year sits, not every line the chart draws for other years.
-  const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
+  // plan's own line: where this year sits, not every line the chart draws for other years. Of a list's lines, the one whose
+  // stretch holds the year.
+  const ownLines = input.rothPlan !== undefined && isRothStretches(input.rothPlan) ? planLines.filter((s) => r.t >= s.startYearOffset && r.t < s.startYearOffset + s.years) : planLines
+  const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], ownLines.map((s) => s.line))
   const source = input.yieldSource ?? 'estimate'
   const frame = frames.get(r.t)!
   // The gains chart names its own two tops alone: the other charts' lines are read against other incomes.

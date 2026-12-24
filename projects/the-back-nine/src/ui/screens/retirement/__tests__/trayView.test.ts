@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { ConversionLine, LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, WhatIfLeverV6 } from '@shared/model'
+import type { ConversionLine, LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -52,9 +52,14 @@ import {
   orderCommit,
   paceCommit,
   pickReadsLower,
+  nextStretchForm,
   rothCommit,
   rothFieldsFor,
+  rothFormsFor,
   rothModeFor,
+  rothStretchesCommit,
+  type RothCommit,
+  type RothStretchForm,
   copayHelpReach,
   discountEndsReach,
   discountEndsWords,
@@ -352,6 +357,51 @@ describe('the other levers’ commits', () => {
       kind: 'lever',
       lever: { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 2, years: 5 } } },
     })
+  })
+})
+
+describe('the Roth row holding several stretches', () => {
+  const start = retired.startCalendarYear
+  const amount = (a: number, from: number, years: number): RothStretchForm => ({ mode: 'amount', fields: { amount: a, startYear: from, years } })
+  const planOf = (c: RothCommit) => (c.kind === 'lever' && c.lever?.kind === 'roth' && c.lever.conversion.kind === 'plan' ? c.lever.conversion.plan : c)
+  const commit = (plan: RothConversionPlan | undefined, forms: readonly RothStretchForm[], anchor = ANCHOR, wall = start) => rothStretchesCommit(plan, forms, start, anchor, wall)
+
+  it('makes one lever in order of first year; two that touch at one amount are one stretch; one is today’s plan; none is None', () => {
+    const line: RothStretchForm = { mode: 'line', fields: { line: 'bracket-22', startYear: start, years: 2 } }
+    expect(planOf(commit(undefined, [amount(20_000, start + 5, 3), line]))).toEqual({ stretches: [{ line: 'bracket-22', startYearOffset: 0, years: 2 }, { annualAmountReal: 20_000, startYearOffset: 5, years: 3 }] })
+    const long = { annualAmountReal: 20_000, startYearOffset: 0, years: 5 }
+    expect(planOf(commit(undefined, [amount(20_000, start, 2), amount(20_000, start + 2, 3)]))).toEqual(long)
+    expect(commit(long, [amount(20_000, start, 2), amount(20_000, start + 2, 3)]), 'the plan’s own, typed in two').toEqual({ kind: 'lever', lever: null })
+    expect(commit(undefined, [amount(20_000, start, 5)])).toEqual(rothCommit(undefined, 'amount', { amount: 20_000, startYear: start, years: 5 }, start, ANCHOR, start))
+    expect(commit(long, [])).toEqual({ kind: 'lever', lever: { kind: 'roth', conversion: { kind: 'none' } } })
+  })
+
+  it('waits on a stretch not whole yet, by its number, and on two that share a year, by the year', () => {
+    const blank = nextStretchForm([amount(20_000, start, 3)], start)
+    expect(blank).toEqual({ mode: 'amount', fields: { startYear: start + 3, years: 5 } })
+    expect(commit(undefined, [amount(20_000, start, 3), blank])).toEqual({ kind: 'wait', words: slots.trayRothStretchNeeds(2, copy.trayRothNeedsAmount) })
+    expect(commit(undefined, [amount(20_000, start, 3), amount(5_000, start + 2, 1)])).toEqual({ kind: 'wait', words: slots.trayRothShareYear(start + 2) })
+    expect(nextStretchForm([amount(20_000, start, 1)], start + 4).fields.startYear, 'never a year already passed').toBe(start + 4)
+  })
+
+  it('a stretch the plan holds that has already begun stays, or changes its length; another passed first year is refused', () => {
+    const plan: RothConversionPlan = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 4 }, { annualAmountReal: 9_000, startYearOffset: 6, years: 2 }] }
+    const wall = start + 2
+    const aged = planClockAnchor(start, wall)
+    const [begun, later] = rothFormsFor(undefined, plan, start, wall)
+    expect(commit(plan, [begun!, later!], aged, wall)).toEqual({ kind: 'lever', lever: null })
+    expect(planOf(commit(plan, [begun!], aged, wall)), 'the later one deleted').toEqual({ annualAmountReal: 20_000, startYearOffset: 0, years: 4 })
+    expect(planOf(commit(plan, [amount(20_000, start, 3), later!], aged, wall))).toMatchObject({ stretches: [{ years: 3 }, {}] })
+    expect(commit(plan, [amount(21_000, start, 4), later!], aged, wall)).toEqual({ kind: 'wait', words: slots.trayRothStretchNeeds(1, slots.workbenchRailRothStartPast(wall)) })
+  })
+
+  it('names each stretch in the compared column and the years between them; its fill advice stays off beside several', () => {
+    const plan: RothConversionPlan = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, { line: 'medicare-1', startYearOffset: 4, years: 2 }] }
+    const r = row(trayView(input({ ...retired, rothConversion: plan })), 'roth')!
+    expect(r.compared).toBe(`$20,000 a year for 2 years, starting in ${start}; then up to ${copy.conversionLineMedicare1}, in ${start + 4} and ${start + 5}`)
+    expect(r.notes).toContain(slots.trayRothGapYears([start + 2, start + 3]))
+    expect(r.notes, 'a caution for a Medicare fill holds for one of several').toContain(copy.trayRothMedicareLineNote)
+    expect(row(trayView(input({ ...retired, rothConversion: plan }, { pending: [{ kind: 'roth', conversion: { kind: 'none' } }] })), 'roth')!.notes).not.toContain(slots.trayRothGapYears([start + 2, start + 3]))
   })
 })
 
@@ -690,7 +740,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     // Back to the plan: the plan's own kind and fields (an amount plan opens with no line, a line plan with no amount).
     const amountPlan = { annualAmountReal: 20_000, startYearOffset: 0, years: 4 }
     expect([rothModeFor(amountPlan), rothFieldsFor(undefined, amountPlan, start, start)]).toEqual(['amount', { amount: 20_000, startYear: start, years: 4 }])
-    expect([rothModeFor(healthline.rothConversion), rothFieldsFor(undefined, healthline.rothConversion, start, start)]).toEqual([
+    expect([rothModeFor(healthline.rothConversion as RothConversionLinePlan), rothFieldsFor(undefined, healthline.rothConversion as RothConversionLinePlan, start, start)]).toEqual([
       'line',
       { line: 'marketplace-limit', startYear: start, years: 8 },
     ])

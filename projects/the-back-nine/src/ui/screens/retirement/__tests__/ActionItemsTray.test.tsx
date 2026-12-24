@@ -755,6 +755,32 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
     await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothNone }))
     await waitFor(() => expect(within(row()).queryByText(copy.rothFundingNote)).toBeNull())
   })
+
+  it('Add another stretch, fill it, and the what-if holds both; the years between are named; deleting one brings today’s row back', async () => {
+    const user = userEvent.setup()
+    openTray(DEV_SEEDS.retired)
+    const start = DEV_SEEDS.retired.startCalendarYear
+    const row = (id = 'roth') => tray().querySelector(`[data-tray-row="${id}"]`) as HTMLElement
+    const add = () => within(tray()).queryByRole('button', { name: copy.trayRothAddStretch })
+    expect(add(), 'None: nothing to add to').toBeNull()
+    await user.click(within(row()).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothAmount }))
+    typeIn(copy.leverRothAmountLabel, '20,000')
+    typeIn(copy.leverRothYearsLabel, '2')
+    await user.click(add()!)
+    const second = (label: string) => `${slots.trayRothStretch(2)}, ${label}`
+    expect(within(row()).getByText(slots.trayRothStretchNeeds(2, copy.trayRothNeedsAmount))).toBeInTheDocument()
+    expect(within(row()).getByRole('combobox')).toHaveTextContent(slots.trayRothInStretches(2))
+    typeIn(second(copy.leverRothAmountLabel), '9,000')
+    typeIn(second(copy.leverRothStartLabel), String(start + 4))
+    await waitFor(() => expect(within(row()).getByText(slots.trayRothGapYears([start + 2, start + 3]))).toBeInTheDocument())
+    typeIn(second(copy.leverRothStartLabel), String(start + 1))
+    expect(within(row()).getByText(slots.trayRothShareYear(start + 1))).toBeInTheDocument()
+    await user.click(within(tray()).getByRole('button', { name: slots.trayRothDeleteStretch(1) }))
+    await waitFor(() => expect(within(row()).getByRole('combobox')).toHaveTextContent(copy.workbenchRailRothAmount))
+    expect(within(tray()).getByLabelText(copy.leverRothAmountLabel), 'the second’s figures stay its own').toHaveValue('9,000')
+    expect(row('roth:2')).toBeNull()
+  })
 })
 
 // The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*): the Shell

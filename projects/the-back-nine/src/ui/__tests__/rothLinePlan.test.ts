@@ -8,7 +8,7 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { tableRunFor } from '../workbench/tableRun'
-import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineAbsentRuns, lineEchoWords, lineFillYears, lineYears, linePlanOf, type CommittedPlanRows } from '../rothLinePlan'
+import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineAbsentRuns, lineEchoWords, lineFillYears, lineYears, lineStretchesOf, rothGapYears, type CommittedPlanRows } from '../rothLinePlan'
 import { lineYearAbsences, lineYearsInRun, type LineAbsence } from '@intake/conversionLines'
 import { buildSpineParams } from '@intake/intakeMap'
 import type { DateSearchOutcome } from '@shared/model'
@@ -315,10 +315,61 @@ describe('the lines’ names', () => {
     expect(conversionLineName('bracket-22')).toBe(copy.conversionLineBracket22)
   })
 
-  it('linePlanOf narrows to a line plan only', () => {
-    expect(linePlanOf(LIMIT)).toBe(LIMIT)
-    expect(linePlanOf({ annualAmountReal: 1, startYearOffset: 0, years: 1 })).toBeUndefined()
-    expect(linePlanOf(null)).toBeUndefined()
-    expect(linePlanOf(undefined)).toBeUndefined()
+  it('lineStretchesOf gives the stretches that fill to a line, of any plan', () => {
+    const amount = { annualAmountReal: 1, startYearOffset: 6, years: 1 }
+    expect(lineStretchesOf(LIMIT)).toEqual([LIMIT])
+    expect(lineStretchesOf({ stretches: [LIMIT, amount] })).toEqual([LIMIT])
+    expect(lineStretchesOf(amount)).toEqual([])
+    expect(lineStretchesOf(null)).toEqual([])
+    expect(lineStretchesOf(undefined)).toEqual([])
+  })
+})
+
+describe('a plan of several stretches', () => {
+  const row = (t: number, kind?: RothConversionLinePlan['line'], conversion = 18_000): LedgerLoopRow =>
+    ({ t, conversion, ...(kind !== undefined ? { lineFill: { kind, target: 86_000 } } : {}) }) as unknown as LedgerLoopRow
+  const early: RothConversionLinePlan = { line: 'bracket-22', startYearOffset: 0, years: 2 }
+  const late: RothConversionLinePlan = { line: 'bracket-22', startYearOffset: 5, years: 2 }
+  const plan = { stretches: [early, { annualAmountReal: 20_000, startYearOffset: 2, years: 1 }, late] }
+  const committed: CommittedPlanRows = { plan, rows: [row(0, 'bracket-22'), row(1, 'bracket-22', 0), row(2), row(3, undefined, 0), row(4, undefined, 0), row(5, 'bracket-22', 0), row(6, 'bracket-22', 0)], startCalendarYear: 2026 }
+
+  it('each stretch reads its own years alone, and only from rows its whole plan ran', () => {
+    expect(lineYears(early, committed, plan)).toEqual({ fills: [2026], none: [2027] })
+    expect(lineYears(late, committed, plan)).toEqual({ fills: [], none: [2031, 2032] })
+    expect(lineYears(early, committed), 'asked as a plan of its own').toBeNull()
+    expect(lineYears(early, { ...committed, plan: early }, plan), 'rows of another plan').toBeNull()
+  })
+
+  it('a stretch that converts nothing says so of its own years, never of the plan', () => {
+    const words = lineEchoWords(late, committed, { plan, startCalendarYear: 2026 })
+    expect(words).toBe(slots.rothStretchEchoLine(copy.conversionLineBracket22, 2031, 2032, [], [2031, 2032]))
+    expect(words).not.toContain('any year')
+    expect(lineEchoWords(early, null, { plan, startCalendarYear: 2026 })).toBe(slots.rothStretchEchoLine(copy.conversionLineBracket22, 2026, 2027, null))
+  })
+
+  it('names the years between stretches, and none for one stretch or two that touch', () => {
+    expect(rothGapYears(plan, 2026)).toEqual([2029, 2030])
+    expect(rothGapYears(early, 2026)).toEqual([])
+  })
+
+  it('the run carries why a year has no line for every line its stretches fill to, and one stretch’s run is as it was', () => {
+    const d = DEV_SEEDS.healthline
+    const two = { stretches: [{ line: 'marketplace-limit' as const, startYearOffset: 0, years: 3 }, { line: 'medicare-1' as const, startYearOffset: 4, years: 3 }] }
+    const run = tableRunFor({ kind: 'headline', tier: 'final', draft: { ...d, rothConversion: two }, inputKey: 'k' } as unknown as ModelAnswer)
+    const one = tableRunFor({ kind: 'headline', tier: 'final', draft: d, inputKey: 'k' } as unknown as ModelAnswer)
+    if (run.kind !== 'run' || one.kind !== 'run') throw new Error('no run')
+    expect([run.meta.lineAbsences?.line, run.meta.moreLineAbsences?.map((a) => a.line)]).toEqual(['marketplace-limit', ['medicare-1']])
+    expect('moreLineAbsences' in one.meta).toBe(false)
+  })
+
+  it('through the app’s own calls: each stretch converts in its own years, a line year stays under its line, the years between convert nothing', () => {
+    const d: ScenarioDraft = { ...DEV_SEEDS.health, rothConversion: { stretches: [{ annualAmountReal: 12_000, startYearOffset: 0, years: 2 }, { line: 'marketplace-limit', startYearOffset: 3, years: 2 }] } }
+    const c = committedOf(d)
+    const conv = c.rows.slice(0, 6).map((r) => Math.round(r.conversion))
+    expect([conv[0], conv[1], conv[2], conv[5]]).toEqual([12_000, 12_000, 0, 0])
+    for (const t of [3, 4]) {
+      expect(conv[t]).toBeGreaterThan(0)
+      expect(c.rows[t]!.acaIncome!).toBeLessThanOrEqual(c.rows[t]!.lineFill!.target)
+    }
   })
 })

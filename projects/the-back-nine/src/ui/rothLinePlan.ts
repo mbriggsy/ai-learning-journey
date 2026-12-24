@@ -12,12 +12,15 @@
 import {
   isMedicareLine,
   isRothLinePlan,
+  isRothStretches,
+  rothStretches,
   MARKETPLACE_LIMIT_LINE,
   sameRothConversionPlan,
   type ConversionLine,
   type LedgerLoopRow,
   type RothConversionLinePlan,
   type RothConversionPlan,
+  type RothConversionStretch,
   type SimulationParams,
 } from '@shared/model'
 import { lineYearAbsences, type LineAbsence, type LinePlace } from '@intake/conversionLines'
@@ -79,6 +82,8 @@ export interface CommittedPlanRows {
   /** Why each sim year of the rows' own run has no line (`TableMeta.lineAbsences`, the run's params), present where the
    *  plan fills to a line: {@link lineAbsentRuns} reads it with the rows. Absent: no reason is named. */
   readonly lineAbsences?: TableLineAbsences
+  /** The same for each further line its stretches fill to (`TableMeta.moreLineAbsences`). */
+  readonly moreLineAbsences?: readonly TableLineAbsences[]
 }
 
 /** The committed rows from a steady view's own rows and meta: the ONE builder the shell and Health Care share, so every
@@ -86,9 +91,9 @@ export interface CommittedPlanRows {
 export function committedPlanRows(
   plan: RothConversionPlan | undefined,
   rows: readonly LedgerLoopRow[],
-  meta: Pick<TableMeta, 'startCalendarYear' | 'lineAbsences'>,
+  meta: Pick<TableMeta, 'startCalendarYear' | 'lineAbsences' | 'moreLineAbsences'>,
 ): CommittedPlanRows {
-  return { plan, rows, startCalendarYear: meta.startCalendarYear, ...(meta.lineAbsences !== undefined ? { lineAbsences: meta.lineAbsences } : {}) }
+  return { plan, rows, startCalendarYear: meta.startCalendarYear, ...(meta.lineAbsences !== undefined ? { lineAbsences: meta.lineAbsences } : {}), ...(meta.moreLineAbsences !== undefined ? { moreLineAbsences: meta.moreLineAbsences } : {}) }
 }
 
 /** A line plan's years as its committed rows give them (KTD11), in calendar years: `fills`, the years whose row records
@@ -107,22 +112,35 @@ export interface LineYears {
  * known from rows in hand: no rows, or rows run under a different Roth plan than the one being named (a draft edited
  * since the reading, or a what-if's plan), so a page never names years another plan's run produced. Both lists empty is
  * a real answer: no year of the plan has the line (KTD12).
+ *
+ * `of`: the WHOLE plan the stretch belongs to, where that plan is a list. The rows answer only where they ran that whole
+ * plan, since another stretch's conversions move this one's years; only this stretch's own years are read.
  */
-export function lineYears(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): LineYears | null {
+export function lineYears(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined, of: RothConversionPlan = plan): LineYears | null {
   if (committed === null || committed === undefined) return null
-  if (committed.plan === undefined || !sameRothConversionPlan(committed.plan, plan)) return null
+  if (committed.plan === undefined || !sameRothConversionPlan(committed.plan, of)) return null
   const fills: number[] = []
   const none: number[] = []
+  const listed = isRothStretches(of)
   for (const r of committed.rows) {
-    if (r.lineFill === undefined || r.lineFill.kind !== plan.line) continue
+    if (r.lineFill === undefined || r.lineFill.kind !== plan.line || (listed && !inStretch(plan, r.t))) continue
     ;(r.conversion >= 1 ? fills : none).push(committed.startCalendarYear + r.t)
   }
   return { fills, none }
 }
 
+/** Is sim year `t` one of the stretch's own. */
+const inStretch = (s: RothConversionStretch, t: number): boolean => t >= s.startYearOffset && t < s.startYearOffset + s.years
+
 /** A line plan's echo, wherever a page names the plan as it stands (Settings, the Winner card, Health Care's tile): the
- *  line, the years it converts in and the years it converts nothing ({@link lineYears}). */
-export function lineEchoWords(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): string {
+ *  line, the years it converts in and the years it converts nothing ({@link lineYears}). `of`: the list this stretch is
+ *  one of, with the plan's first year; its words then speak of the stretch's own years, never of the whole plan. */
+export function lineEchoWords(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined, of?: { readonly plan: RothConversionPlan; readonly startCalendarYear: number }): string {
+  if (of !== undefined && isRothStretches(of.plan)) {
+    const ly = lineYears(plan, committed, of.plan)
+    const from = of.startCalendarYear + plan.startYearOffset
+    return slots.rothStretchEchoLine(conversionLineName(plan.line), from, from + plan.years - 1, ly?.fills ?? null, ly?.none, lineAbsentRuns(plan, committed, of.plan))
+  }
   const ly = lineYears(plan, committed)
   return slots.rothPlanEchoLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none, lineAbsentRuns(plan, committed))
 }
@@ -149,10 +167,10 @@ export function lineEchoWords(plan: RothConversionLinePlan, committed: Committed
  * `[]` where the rows are not in hand, ran another plan, or carry no reading for this line, so a page says nothing it
  * cannot ground.
  */
-export function lineAbsentRuns(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): readonly LineAbsentRun[] {
-  if (committed === null || committed === undefined || committed.plan === undefined || !sameRothConversionPlan(committed.plan, plan)) return []
-  const meta = committed.lineAbsences
-  if (meta === undefined || meta.line !== plan.line || committed.rows.length === 0) return []
+export function lineAbsentRuns(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined, of: RothConversionPlan = plan): readonly LineAbsentRun[] {
+  if (committed === null || committed === undefined || committed.plan === undefined || !sameRothConversionPlan(committed.plan, of)) return []
+  const meta = [committed.lineAbsences, ...(committed.moreLineAbsences ?? [])].find((a) => a?.line === plan.line)
+  if (meta === undefined || committed.rows.length === 0) return []
   const start = committed.startCalendarYear
   const byT = new Map(committed.rows.map((r) => [r.t, r]))
   const last = committed.rows.reduce((a, r) => (r.t > a.t ? r : a))
@@ -286,6 +304,15 @@ export function lineFillYears(plan: RothConversionLinePlan, committed: Committed
   return lineYears(plan, committed)?.fills ?? null
 }
 
-/** The line plan held in `plan`, else undefined (a narrowing the composers share). */
-export const linePlanOf = (plan: RothConversionPlan | null | undefined): RothConversionLinePlan | undefined =>
-  plan !== null && plan !== undefined && isRothLinePlan(plan) ? plan : undefined
+/** The stretches of `plan` that fill to a line, in order: none, one for a line plan, or a list's own. */
+export const lineStretchesOf = (plan: RothConversionPlan | null | undefined): readonly RothConversionLinePlan[] =>
+  plan === null || plan === undefined ? [] : rothStretches(plan).filter(isRothLinePlan)
+
+/** The calendar years between a plan's stretches: it converts nothing in them. */
+export function rothGapYears(plan: RothConversionPlan, startCalendarYear: number): readonly number[] {
+  const stretches = rothStretches(plan)
+  return stretches.slice(1).flatMap((s, i) => {
+    const free = stretches[i]!.startYearOffset + stretches[i]!.years
+    return Array.from({ length: s.startYearOffset - free }, (_, k) => startCalendarYear + free + k)
+  })
+}

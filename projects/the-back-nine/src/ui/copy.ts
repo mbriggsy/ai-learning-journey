@@ -1569,6 +1569,7 @@ export const copy = {
   healthFactConversion: 'Roth conversions in those years',
   /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
    *  it fills to the limit) are not in hand: the price of one more dollar, with no year and no figure. */
+  healthConversionOtherStretches: 'Your plan’s other stretches of conversions count as income too. B9 doesn’t price them here.',
   healthConversionLineDiscountAny: 'In a year when conversions fill up to that limit, one more dollar of income would cost the whole discount.',
   // RE-SCOPED 2026-09-14 on Briggsy's ruling ("eyebrow") after the Medicare-cards Caddie read: four cold
   // readers bound "Medicare premiums" to their whole Medicare bill while the hero is Part B + any income
@@ -3515,6 +3516,8 @@ export const copy = {
   trayRothMedicareLineNote:
     'Medicare sets the surcharge line for a year’s income only after that year ends. So B9 fills to the line already published that year, about one year of inflation lower. The year stays under its own line unless prices fall or the law changes. For later years, the published line is B9’s own forecast too. If prices barely rise, one of those years could land a little over its line.',
   trayRothNeedsStart: 'Enter the year Roth conversions start.',
+  trayRothAddStretch: 'Add another stretch',
+  trayRothDelete: 'Delete',
   trayRothNeedsYears: 'Enter how many years to convert.',
   // The inherited-IRA pace (the Act 5 plan's U17, KTD21). The pilot's drafts, shipped flagged for Briggsy's read. No
   // word says a faster or slower pace helps or costs (R20): the left half's counts say what it does.
@@ -6652,6 +6655,9 @@ const yearRuns = (years: readonly number[]): [number, number][] => {
 const eachYearWords = (years: readonly number[]): string =>
   andList(yearRuns(years).flatMap(([a, b]) => (a === b ? [String(a)] : b === a + 1 ? [String(a), String(b)] : [`each year from ${a} to ${b}`])))
 
+/** One stretch's own years, first to last, in running text: "in 2030", "in 2030 and 2031", "from 2030 to 2033". */
+const stretchYears = (from: number, to: number): string => (from === to ? `in ${from}` : to === from + 1 ? `in ${from} and ${to}` : `from ${from} to ${to}`)
+
 /** What the year after a skipped raise for inflation did, read off the rule's own rows (`ruleChartView.ts`,
  *  `skipNextOf`): `same`, spending stood still in dollars, the skip alone; `raise` / `cut`, the rule made that move in the
  *  same year, so spending rose or fell in dollars; `entered`, the spending as entered changed into that year; `part`, only
@@ -8890,6 +8896,19 @@ export const slots = {
       .join('')
     return `Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
   },
+  /** {@link rothPlanEchoLine} for ONE stretch of several: it speaks of that stretch's years, since the plan's other stretches
+   *  convert in theirs. `from`, `to`: the stretch's first and last year. */
+  rothStretchEchoLine: (line: string, from: number, to: number, years: readonly number[] | null, none: readonly number[] = [], absent: readonly LineAbsentRun[] = []): string => {
+    const span = upperFirst(stretchYears(from, to))
+    if (years === null) return `${span}, your plan converts as much as can fit under ${line}, where it applies.`
+    if (years.length > 0) return slots.rothPlanEchoLine(line, years, none, absent)
+    const why = absent.length > 0 ? ` ${slots.linePlanWindowWhy(absent)}` : ''
+    return `${span}, your plan is set to convert as much as can fit under ${line}. In the steady market, it converts nothing in ${from === to ? 'that year' : 'those years'}.${why}`
+  },
+  /** The Winner card where the household's plan is a list of stretches: Apply swaps the whole list for the pick's one. */
+  rothPlanReplacesStretches: (count: number): string => `That would replace all ${count} stretches of conversions in your plan.`,
+  /** The same where the pick converts nothing. */
+  rothPlanTakenOutStretches: (count: number): string => `Your plan has ${count} stretches of Roth conversions. This strategy would drop them all.`,
   /** Why a line plan's window runs past its line's years (`rothLinePlan.lineAbsentRuns`; the register's Tier 2 *A line
    *  plan the tray holds…*, its applied-window half), one sentence per reason in calendar order: the echo's tail
    *  (`rothPlanEchoLine`), and the tray's Roth row note beside the plan's own "First year" and "For how many
@@ -8903,6 +8922,14 @@ export const slots = {
    *  line would be named as converting (the applied echo's U11 law). The tray's Roth row note. Flagged for Briggsy. */
   linePlanHeldWindow: (line: string, years: readonly number[], absent: readonly LineAbsentRun[]): string =>
     `In this what-if, ${line} applies ${lineYearsPhrase(years)}. ${absent.map(lineAbsentSentence).join(' ')}`,
+  /** The tray's Roth row where the conversions run in several stretches: the box's own choice, each stretch's row, its
+   *  Delete, what one still needs, two that share a year, and the years between them. */
+  trayRothInStretches: (count: number): string => `In ${count} stretches`,
+  trayRothStretch: (n: number): string => `Stretch ${n}`,
+  trayRothDeleteStretch: (n: number): string => `Delete stretch ${n}`,
+  trayRothStretchNeeds: (n: number, words: string): string => `Stretch ${n}: ${words}`,
+  trayRothShareYear: (year: number): string => `Two stretches convert in ${year}. Change a year so only one does.`,
+  trayRothGapYears: (years: readonly number[]): string => `B9 converts nothing in ${eachYearWords(years)}, between your stretches.`,
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */
@@ -10093,6 +10120,14 @@ export const slots = {
     if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in the steady market`
     if (years.length === 0) return `Up to ${line}, which no year of your plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
+  },
+  /** A list of stretches as the tray's compared value and the rail's words: one after another, each with its years. */
+  workbenchFactRothStretches: (stretches: readonly string[]): string => upperFirst(stretches.join('; then ')),
+  /** One of those stretches, filling to a line: the years it converts in, or its own years where they are not known yet. */
+  workbenchFactRothStretchLine: (line: string, from: number, to: number, years: readonly number[] | null): string => {
+    if (years === null) return `up to ${line}, ${stretchYears(from, to)}`
+    if (years.length === 0) return `up to ${line} ${stretchYears(from, to)}, which converts nothing in the steady market`
+    return `up to ${line}, ${lineYearsPhrase(years)}`
   },
   /** A line as the tray's picker offers it and its box shows it (gap 6's U7): its name, opening a choice ("The top of the
    *  22% tax bracket"). Where it sits and what crossing it costs ride under it in the list (the `trayRothLineDetail*`
@@ -11872,6 +11907,8 @@ export const slots = {
   /** Your plan today's conversion when it fills to a line (gap 6's KTD11): the line, never an amount (none exists until
    *  the engine runs each year); its years are on Settings and the Winner card, never in a row. */
   taxStratRothRowLine: (line: string): string => `Roth: up to ${line}`,
+  /** Your plan today's conversions when they are a list of stretches: how many. Each one's figure is on Settings. */
+  taxStratRothRowStretches: (count: number): string => `Roth: your ${count} stretches`,
   /** The conversion demotion's hinge when the plan it read is in ANOTHER order than the recommended one (council
    *  wf_be96737b-9a7; the whole lines and the reasons live at `copy.recGradeNoteHingeNoConversionPlanToday`). `order` is
    *  that plan's order label and `winnerOrder` the recommended plan's, each `copy[WINNER_STRATEGY_KEY[policy]]` (the

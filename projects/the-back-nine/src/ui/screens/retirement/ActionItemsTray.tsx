@@ -21,8 +21,8 @@
  * only: a line needs a budget to sit in). A record added only in this what-if wears the green "+" dot with words, and its
  * name is a link back to its drawer.
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Undo2 } from 'lucide-react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Plus, Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type PurchaseRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
@@ -63,9 +63,10 @@ import {
   paceCommit,
   policyHelp,
   policyLabel,
-  rothCommit,
+  nextStretchForm,
   rothFieldsFor,
-  rothModeFor,
+  rothFormsFor,
+  rothStretchesCommit,
   stopCommit,
   stopsCommit,
   stopsFormFrom,
@@ -81,6 +82,7 @@ import {
   type StockFallChoice,
   type RothFields,
   type RothMode,
+  type RothStretchForm,
   type StopsForm,
   type StyleChoice,
   type TrayRowView,
@@ -937,27 +939,37 @@ function RothRows({
   readonly common: Common
   readonly back: (onBack: () => void) => ReactNode
 }) {
-  const shownPlan = held === 'none' ? undefined : (held ?? plan)
-  const [mode, setMode] = useState<RothMode>(rothModeFor(shownPlan))
-  const [fields, setFields] = useState<RothFields>(() => rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
+  // Each stretch keeps its own key, so deleting one never moves another's typed text into its boxes.
+  const nextKey = useRef(0)
+  const keyed = (forms: readonly RothStretchForm[]): readonly KeyedStretch[] => forms.map((f) => ({ ...f, key: nextKey.current++ }))
+  const seed = (h: typeof held, p: typeof plan) => rothFormsFor(h, p, draft.startCalendarYear, wallCalendarYear)
+  const [stretches, setDrawn] = useState<readonly KeyedStretch[]>(() => keyed(seed(held, plan)))
+  // The newest list, read by each press: a box's blur and the press that caused it can share one task, with no render between
+  // them (insight 149), and the press would then write the list without the figure just typed.
+  const latest = useRef(stretches)
+  const setStretches = (next: readonly KeyedStretch[]) => {
+    latest.current = next
+    setDrawn(next)
+  }
+  // The window a first stretch opens with, kept while the row reads None.
+  const [spare, setSpare] = useState<RothFields>(() => stretches[0]?.fields ?? rothFieldsFor(undefined, undefined, draft.startCalendarYear, wallCalendarYear))
   const [wait, setWait] = useHeldWords(row.id)
   // As the pace row's: after an Apply the plan's own conversion moves once the refigured answer lands; re-seed then, but
   // only a row still showing the plan it was seeded from, so a choice made while the answer was being refigured stays.
   const planKey = JSON.stringify(plan ?? null)
   const [seen, setSeen] = useState({ key: planKey, plan })
   if (seen.key !== planKey) {
-    const untouched =
-      mode === rothModeFor(seen.plan) &&
-      JSON.stringify(fields) === JSON.stringify(rothFieldsFor(held, seen.plan, draft.startCalendarYear, wallCalendarYear))
+    const untouched = JSON.stringify(stretches.map(({ mode, fields }) => ({ mode, fields }))) === JSON.stringify(seed(held, seen.plan))
     setSeen({ key: planKey, plan })
     if (untouched) {
-      setMode(rothModeFor(shownPlan))
-      setFields(rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
+      setStretches(keyed(seed(held, plan)))
       setWait(undefined)
     }
   }
-  const send = (m: RothMode, f: RothFields) => {
-    const out = rothCommit(plan, m, f, draft.startCalendarYear, anchor, wallCalendarYear)
+  const send = (next: readonly KeyedStretch[]) => {
+    setStretches(next)
+    if (next[0] !== undefined) setSpare(next[0].fields)
+    const out = rothStretchesCommit(plan, next, draft.startCalendarYear, anchor, wallCalendarYear)
     if (out.kind === 'wait') {
       setWait(out.words)
       return
@@ -965,79 +977,130 @@ function RothRows({
     setWait(undefined)
     set('roth', out.lever)
   }
-  const field = <K extends keyof RothFields>(key: K) => (v: RothFields[K]) => {
-    const next = { ...fields, [key]: v }
-    setFields(next)
-    send(mode, next)
+  // The row's box offers other choices beside several stretches than beside one. Add and Delete cross between the two while the
+  // box is closed, and a Select whose shown choice leaves its list falls back to the first one ("None") and says so: a new
+  // box, never the old one with its list changed under it.
+  const [box, setBox] = useState(0)
+  const press = (next: readonly KeyedStretch[]) => {
+    if (next.length > 1 !== latest.current.length > 1) setBox((n) => n + 1)
+    send(next)
   }
-  const fieldRow = (key: keyof RothFields, label: string, input: ReactNode) => (
-    <TrayRow rowId={`roth:${key}`} group="roth" indent label={label} compared="" control={input} />
-  )
+  const several = stretches.length > 1
+  const planForms = seed(undefined, plan)
+  const kinds = [
+    { value: 'amount' as const, label: copy.workbenchRailRothAmount },
+    // Gap 6's U7: a fill to a line, where the run has a line to offer (or the row already holds one).
+    ...(choices.length > 0 || stretches.some((s) => s.mode === 'line') ? [{ value: 'line' as const, label: copy.workbenchRailRothFill }] : []),
+  ]
+  const boxes = (s: KeyedStretch, i: number) => {
+    const id = (key: keyof RothFields) => (several ? `roth:${i + 1}:${key}` : `roth:${key}`)
+    // With several, each box names its stretch to a screen reader: the labels repeat.
+    const named = (label: string) => (several ? `${slots.trayRothStretch(i + 1)}, ${label}` : label)
+    const field = <K extends keyof RothFields>(key: K) => (v: RothFields[K]) => send(latest.current.map((x) => (x.key === s.key ? { ...x, fields: { ...x.fields, [key]: v } } : x)))
+    const fieldRow = (key: keyof RothFields, label: string, input: ReactNode) => <TrayRow rowId={id(key)} group="roth" indent label={label} compared="" control={input} />
+    return (
+      <>
+        {s.mode === 'line'
+          ? fieldRow(
+              'line',
+              copy.trayRothLineLabel,
+              // Sized to its cell up to a max, never a fixed width: a fixed width is its column's floor (insight 180's
+              // landmine, the 1088 seam).
+              <Select<ConversionLine>
+                label={named(copy.trayRothLineLabel)}
+                hideLabel
+                items={choices}
+                value={s.fields.line ?? null}
+                placeholder={copy.profileChoose}
+                changed={row.changed}
+                onValueChange={(l) => field('line')(l)}
+                className={LINE_BOX}
+              />,
+            )
+          : fieldRow('amount', copy.leverRothAmountLabel, <MoneyInput label={named(copy.leverRothAmountLabel)} hideLabel value={s.fields.amount} changed={row.changed} invalidMessage={copy.errBudgetAmountNonFinite} onCommit={field('amount')} className={WIDE_BOX} />)}
+        {fieldRow('startYear', copy.leverRothStartLabel, <WholeInput label={named(copy.leverRothStartLabel)} hideLabel value={s.fields.startYear} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('startYear')} className={NARROW_BOX} />)}
+        {fieldRow('years', copy.leverRothYearsLabel, <WholeInput label={named(copy.leverRothYearsLabel)} hideLabel value={s.fields.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
+      </>
+    )
+  }
+  const setKind = (key: number, mode: RothStretchForm['mode']) => send(latest.current.map((x) => (x.key === key ? { ...x, mode } : x)))
   return (
     <>
       <TrayRow
-          back={back(() => {
-              setMode(rothModeFor(plan))
-              setFields(rothFieldsFor(undefined, plan, draft.startCalendarYear, wallCalendarYear))
-              setWait(undefined)
-              set('roth', null)
-            })}
+        back={back(() => {
+          setStretches(keyed(planForms))
+          setSpare(planForms[0]?.fields ?? rothFieldsFor(undefined, undefined, draft.startCalendarYear, wallCalendarYear))
+          setWait(undefined)
+          set('roth', null)
+        })}
         {...common}
         {...(wait !== undefined || row.notes.length > 0 || row.refusal !== undefined ? { notes: <Notes notes={row.notes} error={wait} refusal={row.refusal} /> } : {})}
         control={
-          <>
-            <Select<RothMode>
-              label={row.label}
-              hideLabel
-              items={[
-                { value: 'none', label: copy.workbenchRailRothNone },
-                { value: 'amount', label: copy.workbenchRailRothAmount },
-                // Gap 6's U7: a fill to a line, where the run has a line to offer (or the row already holds one).
-                ...(choices.length > 0 || mode === 'line' ? [{ value: 'line' as const, label: copy.workbenchRailRothFill }] : []),
-              ]}
-              value={mode}
-              changed={row.changed}
-              onValueChange={(m) => {
-                setMode(m)
-                send(m, fields)
-              }}
-              className="min-w-0"
-            />
-          </>
+          <Select<RothMode | 'several'>
+            key={box}
+            label={row.label}
+            hideLabel
+            items={[
+              { value: 'none', label: copy.workbenchRailRothNone },
+              // Several stretches each choose their own kind in their own row.
+              ...(several ? [{ value: 'several' as const, label: slots.trayRothInStretches(stretches.length) }] : kinds),
+            ]}
+            value={several ? 'several' : (stretches[0]?.mode ?? 'none')}
+            changed={row.changed}
+            onValueChange={(m) => {
+              if (m === 'none') send([])
+              else if (m === 'several') return
+              else if (stretches[0] !== undefined) setKind(stretches[0].key, m)
+              else send(keyed([{ mode: m, fields: spare }]))
+            }}
+            className="min-w-0"
+          />
         }
       />
-      {mode === 'line' ? (
-        <>
-          {fieldRow(
-            'line',
-            copy.trayRothLineLabel,
-            // Sized to its cell up to a max, never a fixed width: a fixed width is its column's floor (insight 180's
-            // landmine, the 1088 seam).
-            <Select<ConversionLine>
-              label={copy.trayRothLineLabel}
-              hideLabel
-              items={choices}
-              value={fields.line ?? null}
-              placeholder={copy.profileChoose}
-              changed={row.changed}
-              onValueChange={(l) => field('line')(l)}
-              className={LINE_BOX}
-            />,
-          )}
-          {fieldRow('startYear', copy.leverRothStartLabel, <WholeInput label={copy.leverRothStartLabel} hideLabel value={fields.startYear} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('startYear')} className={NARROW_BOX} />)}
-          {fieldRow('years', copy.leverRothYearsLabel, <WholeInput label={copy.leverRothYearsLabel} hideLabel value={fields.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
-        </>
-      ) : null}
-      {mode === 'amount' ? (
-        <>
-          {fieldRow('amount', copy.leverRothAmountLabel, <MoneyInput label={copy.leverRothAmountLabel} hideLabel value={fields.amount} changed={row.changed} invalidMessage={copy.errBudgetAmountNonFinite} onCommit={field('amount')} className={WIDE_BOX} />)}
-          {fieldRow('startYear', copy.leverRothStartLabel, <WholeInput label={copy.leverRothStartLabel} hideLabel value={fields.startYear} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('startYear')} className={NARROW_BOX} />)}
-          {fieldRow('years', copy.leverRothYearsLabel, <WholeInput label={copy.leverRothYearsLabel} hideLabel value={fields.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
-        </>
+      {stretches.map((s, i) => (
+        <Fragment key={s.key}>
+          {several ? (
+            <TrayRow
+              rowId={`roth:${i + 1}`}
+              group="roth"
+              label={slots.trayRothStretch(i + 1)}
+              indent
+              compared=""
+              control={<Select<RothStretchForm['mode']> label={slots.trayRothStretch(i + 1)} hideLabel items={kinds} value={s.mode} changed={row.changed} onValueChange={(m) => setKind(s.key, m)} className="min-w-0" />}
+              back={
+                <Button variant="quiet" size="sm" aria-label={slots.trayRothDeleteStretch(i + 1)} onClick={() => {
+                  press(latest.current.filter((x) => x.key !== s.key))
+                  // The pressed button goes with its stretch: focus stays in the row.
+                  document.querySelector<HTMLElement>('[data-tray-row="roth:add"] button')?.focus()
+                }}>
+                  {copy.trayRothDelete}
+                </Button>
+              }
+            />
+          ) : null}
+          {boxes(s, i)}
+        </Fragment>
+      ))}
+      {stretches.length > 0 ? (
+        <TrayRow
+          rowId="roth:add"
+          group="roth"
+          indent
+          label=""
+          compared=""
+          control={
+            <Button variant="quiet" size="sm" icon={<Plus size={16} strokeWidth={1.5} aria-hidden="true" />} onClick={() => press([...latest.current, ...keyed([nextStretchForm(latest.current, wallCalendarYear)])])}>
+              {copy.trayRothAddStretch}
+            </Button>
+          }
+        />
       ) : null}
     </>
   )
 }
+
+/** One stretch's boxes with the row's own key for them. */
+type KeyedStretch = RothStretchForm & { readonly key: number }
 
 /** One of the plan's loans: a higher payment and an earlier payoff year, two boxes over one lever. A figure that can't run
  *  is held here with its words, so Refresh and Apply stop on it; a blank box is the plan's own figure (`loanCommit`). */

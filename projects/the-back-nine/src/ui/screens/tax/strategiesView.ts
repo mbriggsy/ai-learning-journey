@@ -43,7 +43,7 @@ import { isDateRoute, stateTaxForRun } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
-import { RECOMMENDATION_GOALS, isRothLinePlan, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
+import { RECOMMENDATION_GOALS, isRothLinePlan, isRothStretches, rothStretches, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
 import { selectElevatedAnswer } from '../../answerView'
 import { answerPlanClock, planClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
@@ -273,6 +273,8 @@ export function armLevers(arm: SolveArm, isBaseline: boolean, startCalendarYear:
   const order = copy[WINNER_STRATEGY_KEY[arm.policy]]
   const c = arm.conversion
   if (c === null) return [order, copy.taxStratNoConversion]
+  // A list of stretches (only ever your plan today's own): how many, since a row has no room for each one's figure.
+  if (isRothStretches(c)) return [order, slots.taxStratRothRowStretches(rothStretches(c).length)]
   // A line plan (gap 6's KTD11; only ever your plan today's own): its line, never an amount and never its years in a row.
   if (isRothLinePlan(c)) return [order, slots.taxStratRothRowLine(conversionLineName(c.line))]
   if (isBaseline) return [order, slots.taxStratRothRowOwn(formatEnteredDollar(c.annualAmountReal))]

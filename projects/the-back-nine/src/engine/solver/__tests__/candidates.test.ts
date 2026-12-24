@@ -743,8 +743,7 @@ describe('enumerateCandidates — the full set + the RMD-first legality filter',
     expect(candidates).toHaveLength(4 * (1 + nAmounts))
     for (const c of candidates) {
       if (c.conversion !== null) {
-        expect(c.conversion.startYearOffset).toBe(4)
-        expect(c.conversion.years).toBe(4)
+        expect(c.conversion).toMatchObject({ startYearOffset: 4, years: 4 })
         expect(c.anchoredRail).toBeDefined()
       }
     }

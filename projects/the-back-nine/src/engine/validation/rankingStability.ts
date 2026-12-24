@@ -28,7 +28,7 @@
  *     recorded as infeasible-whole-candidate (ranked worst downstream), never a throw that
  *     aborts the batch; an INDETERMINATE output still throws (enumerator bug — evaluate.ts).
  */
-import { isRothLinePlan, type Distribution, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
+import { type Distribution, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
 import type { CandidateOutcome } from './evaluate'
 import { runEvalSync, type EvalSteps } from './evalSteps'
 import { applyCandidate, type CandidateStrategy } from '../solver/candidates'
@@ -253,9 +253,9 @@ export function* rankingStabilitySteps(opts: RankingStabilityOpts): EvalSteps<Ra
   const perturbed = candidates[perturbIndex]
   const sibling = candidates[siblingIndex]
   // The perturbed plan must be an AMOUNT (gap 6's KTD8): the household's line plan rides the roster as its user
-  // baseline, but a +$1,000 step has no meaning on a line, so a line here is the pair misconfigured, never perturbed.
+  // baseline, but a +$1,000 step has no meaning on a line (or on a list of stretches), so either here is the pair misconfigured, never perturbed.
   const perturbedAmount: RothConversionAmountPlan | undefined =
-    perturbed?.conversion != null && !isRothLinePlan(perturbed.conversion) ? perturbed.conversion : undefined
+    perturbed?.conversion != null && 'annualAmountReal' in perturbed.conversion ? perturbed.conversion : undefined
   const pairWellFormed = !(perturbedAmount === undefined || sibling === undefined || perturbIndex === siblingIndex)
   const variant: CandidateStrategy | undefined = pairWellFormed
     ? {

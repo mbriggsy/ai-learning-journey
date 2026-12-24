@@ -1047,3 +1047,26 @@ describe('calibrationView: a plan whose mix shifts with age', () => {
     expect(lines(true)).toEqual(lines(false))
   })
 })
+
+describe('a plan of several stretches', () => {
+  const start = seed('health').startCalendarYear
+  const plan = withPlan(seed('health'), { stretches: [{ line: 'bracket-22', startYearOffset: 0, years: 2 }, { annualAmountReal: 5_000, startYearOffset: 3, years: 1 }, { line: 'bracket-24', startYearOffset: 5, years: 2 }] })
+
+  it('draws every line its stretches fill to; a year names its own stretch’s line, its own amount, or nothing between', () => {
+    const at = (year: number) => viewOf(plan, 'brackets', { year })
+    expect(at(start).lines.map((l) => l.id)).toEqual(expect.arrayContaining(['bracket-22', 'bracket-24']))
+    expect([at(start), at(start + 3), at(start + 5)].map((v) => v.readout.lines.filter((l) => l.id === 'bracket-24').length), 'the later stretch’s line, in its own years alone').toEqual([0, 0, 1])
+    expect(at(start).readout.conversion).toContain(copy.conversionLineBracket22)
+    expect(at(start + 2).readout.conversion).toBe(slots.calibrationConvertsNothing(start + 2))
+    expect(at(start + 3).readout.conversion).toBe(slots.calibrationConverts(start + 3, '5,000'))
+    expect(at(start + 5).readout.conversion).toContain(copy.conversionLineBracket24)
+  })
+
+  it('two stretches that touch at one amount read as one long stretch on every year of every chart', () => {
+    const one = withPlan(seed('health'), { annualAmountReal: 9_000, startYearOffset: 0, years: 4 })
+    const two = withPlan(seed('health'), { stretches: [{ annualAmountReal: 9_000, startYearOffset: 0, years: 2 }, { annualAmountReal: 9_000, startYearOffset: 2, years: 2 }] })
+    for (const chart of ['brackets', 'medicare', 'marketplace'] as const) {
+      for (const year of [start, start + 2, start + 4]) expect(JSON.stringify(viewOf(two, chart, { year }))).toBe(JSON.stringify(viewOf(one, chart, { year })))
+    }
+  })
+})

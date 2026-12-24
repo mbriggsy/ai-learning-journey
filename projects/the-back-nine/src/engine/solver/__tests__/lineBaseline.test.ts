@@ -20,6 +20,7 @@ import {
   type ConversionEntry,
   type DepletionYear,
   type RothConversionLinePlan,
+  type RothConversionPlan,
   type SimulationParams,
 } from '@shared/model'
 import { buildArmParams } from '@engine/roth'
@@ -115,6 +116,35 @@ describe('the line baseline’s id (KTD8: a line token, never `:0`)', () => {
     expect(candidates.filter((c) => c.provenance !== 'user-baseline').every((c) => c.conversion === null || 'annualAmountReal' in c.conversion)).toBe(true)
     const ids = candidates.map(solverCandidateId)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('the household’s own plan as several stretches', () => {
+  const list = (years: number): RothConversionPlan => ({ stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years }, { line: 'bracket-22', startYearOffset: 5, years: 2 }] })
+  const own = (conversion: RothConversionPlan): CandidateStrategy => ({ policy: 'proportional', conversion, provenance: 'user-baseline' })
+
+  it('two different lists are two ids; neither is a number, nor any other plan’s', () => {
+    expect(solverCandidateId(own(list(3)))).toBe('baseline:proportional:20000@0x3+line=bracket-22@5x2')
+    expect(solverCandidateId(own(list(2)))).not.toBe(solverCandidateId(own(list(3))))
+    expect(isBaselinePlan(solverCandidateId(own(list(3))), { id: 'baseline:proportional:0', policy: 'proportional', conversion: null })).toBe(false)
+  })
+
+  it('rides whole: the baseline runs every stretch, and each strategy B9 tries runs none of them', () => {
+    const { candidates } = enumerateSolveCandidates(base, list(3))!
+    const mine = candidates.filter((c) => c.provenance === 'user-baseline')
+    expect(mine.map((c) => c.conversion)).toEqual([list(3)])
+    expect(applyCandidate(base, mine[0]!).overlay!.conversions).toEqual([20_000, 20_000, 20_000, 0, 0, { line: 'bracket-22' }, { line: 'bracket-22' }])
+    for (const c of candidates.filter((x) => x.provenance !== 'user-baseline')) expect(carriesLine(applyCandidate(base, c).overlay!.conversions)).toBe(false)
+  })
+
+  it('is never the plan the ranking check steps by $1,000, and sorts after every amount and line', () => {
+    const amount: CandidateStrategy = { policy: 'proportional', conversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 3 }, provenance: 'grid' }
+    const none: CandidateStrategy = { policy: 'taxable-first', conversion: null, provenance: 'conventional-baseline' }
+    expect(perturbationPair([own(list(3)), none, amount])).toEqual({ perturbIndex: 2, siblingIndex: 1 })
+    expect(perturbationPair([own(list(3)), none])).toBeNull()
+    for (const other of [amount, lineBaseline()]) expect([candidateTieBreak(other, own(list(3))) < 0, candidateTieBreak(own(list(3)), other) > 0]).toEqual([true, true])
+    expect(sameDecumulationPlan(own(list(3)), own(list(2)))).toBe(false)
+    expect(sameDecumulationPlan(own(list(3)), { ...own(list(3)), provenance: 'grid' })).toBe(true)
   })
 })
 

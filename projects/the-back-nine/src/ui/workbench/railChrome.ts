@@ -65,7 +65,7 @@ import type {
   WhatIfLeverKind,
   WhatIfLeverV6,
   WhatIfStockFall, LaterStopV23 } from '@shared/model'
-import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan } from '@shared/model'
+import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan, isRothStretches, rothStretches } from '@shared/model'
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
@@ -999,7 +999,7 @@ export function paceWords(pace: InheritedPace, lawLastYear: number): string {
   return pace.kind === 'even' ? slots.trayPaceEven(lawLastYear) : slots.trayPaceEvenTo(pace.lastYear)
 }
 
-/** A Roth plan in words, on the plan's clock. A line plan (gap 6's KTD11) names its line and the years the committed
+/** A Roth plan in words, on the plan's clock: a list's stretches one after another, each with its own years. A line plan (gap 6's KTD11) names its line and the years the committed
  *  answer's rows fill to it (`rothLinePlan.lineYears`; `committed` absent or null: the line alone), never an amount. */
 export function rothWords(
   plan: RothConversionPlan | undefined,
@@ -1008,6 +1008,16 @@ export function rothWords(
   committed: CommittedPlanRows | null = null,
 ): string {
   if (plan === undefined) return copy.workbenchRailRecRothNone
+  if (isRothStretches(plan)) {
+    return slots.workbenchFactRothStretches(
+      rothStretches(plan).map((s) => {
+        if (!isRothLinePlan(s)) return rothWords(s, startCalendarYear, anchor)
+        const ly = lineYears(s, committed, plan)
+        const from = startCalendarYear + s.startYearOffset
+        return slots.workbenchFactRothStretchLine(conversionLineName(s.line), from, from + s.years - 1, ly?.fills ?? null)
+      }),
+    )
+  }
   if (isRothLinePlan(plan)) {
     const ly = lineYears(plan, committed)
     return slots.workbenchFactRothLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none)

@@ -216,20 +216,20 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
  *  fourth Medicare surcharge lines, the marketplace limit), every one the run the tray compares against
  *  (`buildControlPreviewParams` at `runOffsetYears`, the offset the what-if's own run and Apply read on the date route)
  *  has in some year a plan can still start in (`fromSimYear`: the plan clock's first year not yet passed, so an aged plan
- *  is never offered a line whose only years are gone), in the vocabulary's order, plus `own` (the row's own line: the
+ *  is never offered a line whose only years are gone), in the vocabulary's order, plus `own` (the row's own lines: the
  *  pending what-if's, else the plan's) even where the run no longer has it, so a pick is never dropped. */
 export function offeredConversionLines(
   d: ScenarioDraft,
   runOffsetYears: number | undefined,
-  own: ConversionLine | undefined,
+  own: readonly ConversionLine[],
   fromSimYear: number,
 ): readonly OfferedConversionLine[] {
   // No offset on the date route (no run there yet): null, so only the row's own line.
   const params = buildControlPreviewParams(d, runOffsetYears)
   return CONVERSION_LINES.flatMap((line) => {
-    const firstYear = TRAY_OFFERED_LINES.has(line) || line === own ? firstLineYear(params, line, fromSimYear) : undefined
+    const firstYear = TRAY_OFFERED_LINES.has(line) || own.includes(line) ? firstLineYear(params, line, fromSimYear) : undefined
     const place = firstYear === undefined ? undefined : linePlace(params, line, firstYear)
-    return firstYear !== undefined || line === own ? [{ line, firstYear, ...(place !== undefined ? { place } : {}) }] : []
+    return firstYear !== undefined || own.includes(line) ? [{ line, firstYear, ...(place !== undefined ? { place } : {}) }] : []
   })
 }
 

@@ -6,7 +6,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { composeVerdictStateNote } from '../../../stateTaxDisclosure'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
-import { armFigure, goalLeadPremiseHolds, heroWords, rankedList, strategiesView, DEFAULT_HEIR_BRACKET, type StrategiesInput, type StrategiesView, type WinnerView } from '../strategiesView'
+import { armFigure, armLevers, goalLeadPremiseHolds, heroWords, rankedList, strategiesView, DEFAULT_HEIR_BRACKET, type StrategiesInput, type StrategiesView, type WinnerView } from '../strategiesView'
 import { compactDollars, summaryView } from '../summaryView'
 import type { GradeResult } from '@engine/validation/gradeCalibration'
 import type { SolveRecommendation } from '@engine/solver/solve'
@@ -140,6 +140,8 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     })
     const rows = rankedList(own, false, 2026).rows
     expect(rows[2]!.levers).toEqual([copy.leverPolicyProportional, slots.taxStratRothRowLine(copy.conversionLineBracket22)])
+    const list = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, { line: 'bracket-22' as const, startYearOffset: 4, years: 2 }] }
+    expect(armLevers({ ...payLessRec().noActionBaseline, conversion: list }, true, 2026)[1]).toBe('Roth: your 2 stretches')
     expect(rows[2]!.levers.join(' ')).not.toMatch(/\$|\d+ years?\b|\b20\d\d\b/)
   })
 

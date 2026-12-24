@@ -32,7 +32,7 @@ import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
 import { dropAtStopHasStocks, planFacts } from '@intake/stress'
-import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -203,8 +203,10 @@ export interface TableMeta {
   /** Where the run's draft holds a Roth plan that fills to a line (gap 6), why each sim year of this run has no such line
    *  (`conversionLines.lineYearAbsences` on this run's own params, `null` where it has it): the pages that name the plan's
    *  years say why its window runs past them from these, read with the rows (`rothLinePlan.lineYears`' `absent`). PRESENT
-   *  only for a line plan. */
+   *  only for a plan that fills to a line. */
   readonly lineAbsences?: TableLineAbsences
+  /** The same for each further line, where the plan's stretches fill to more than one. PRESENT only then. */
+  readonly moreLineAbsences?: readonly TableLineAbsences[]
   /** Where the run charges loans and one of them carries an early payoff year (b9-56, the loan half's review): that year's
    *  loan cell holds what was still owed, paid at once, and Cash Flows' loan note says so. PRESENT only then. */
   readonly loanPaidOffEarly?: true
@@ -659,6 +661,7 @@ export function tableRequestsOn(
   // A home sold when care begins comes last, as each future's list has it.
   const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item): OneTimeItemMeta => ({ name: item.name, kind: item.kind })) : undefined
   const oneTime = params.careHome?.homeSale !== undefined ? [...(listed ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : listed
+  const absences = (roth === undefined ? [] : [...new Set(rothStretches(roth).filter(isRothLinePlan).map((s) => s.line))]).map((line) => ({ line, years: lineYearAbsences(params, line) }))
   return {
     meta: {
       sources: base.sources,
@@ -694,7 +697,8 @@ export function tableRequestsOn(
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),
       ...(params.careHome?.stopLiving !== undefined ? { careStops: true as const, ...careStopsFromOf(params, ages, draft.startCalendarYear) } : {}),
-      ...(roth !== undefined && isRothLinePlan(roth) ? { lineAbsences: { line: roth.line, years: lineYearAbsences(params, roth.line) } } : {}),
+      ...(absences[0] !== undefined ? { lineAbsences: absences[0] } : {}),
+      ...(absences.length > 1 ? { moreLineAbsences: absences.slice(1) } : {}),
     },
     views: {
       steady: { kind: 'run', request: { params, seed: TABLE_SEED, options: options(steady) } },

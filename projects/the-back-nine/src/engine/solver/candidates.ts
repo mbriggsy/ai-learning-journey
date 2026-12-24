@@ -43,10 +43,13 @@ import {
   DRAWDOWN_POLICIES,
   expandRothConversion,
   isRothLinePlan,
+  isRothStretches,
+  rothStretches,
   sameRothConversionPlan,
   type DrawdownOrderKey,
   type DrawdownPolicy,
   type RothConversionPlan,
+  type RothConversionStretch,
   type SimulationParams,
 } from '@shared/model'
 import {
@@ -241,7 +244,7 @@ export const solverCandidateId = (c: CandidateStrategy): string =>
  *  so `planToday.isBaselinePlan` never reads one as "no conversion". Grid plans only: the household's own plan is one per
  *  roster and keeps its id, and a retired household's grid starts at year 0, so every id it ever had stands. */
 const gridStartSuffix = (c: CandidateStrategy): string =>
-  c.provenance === 'grid' && c.conversion !== null && c.conversion.startYearOffset > 0 ? `@${c.conversion.startYearOffset}` : ''
+  c.provenance === 'grid' && c.conversion !== null && !isRothStretches(c.conversion) && c.conversion.startYearOffset > 0 ? `@${c.conversion.startYearOffset}` : ''
 
 /** The id's third field (gap 6's KTD8): an amount plan's whole-dollar amount (0 for the conversion-0 arm), exactly as
  *  before; a line plan's LINE TOKEN `line=<line id>` (`baseline:proportional:line=marketplace-limit`). A line plan
@@ -249,10 +252,13 @@ const gridStartSuffix = (c: CandidateStrategy): string =>
  *  written as 0 would read as that baseline (and `planToday.isBaselinePlan` parses the field as a number). The token
  *  never parses as a number and holds no `:`, so the three-field grammar and every amount id stay as they were. The
  *  window is not in the token: one roster holds at most one line plan (the injected baseline), and a grid amount's start
- *  is the id's own suffix ({@link gridStartSuffix}). */
+ *  is the id's own suffix ({@link gridStartSuffix}). A LIST of stretches (only ever the household's own) names each one,
+ *  its years included, so two different lists are two ids: `20000@0x3+line=bracket-22@5x4`. No `:` and never a number. */
 export function candidateConversionToken(conversion: RothConversionPlan | null): string {
   if (conversion === null) return '0'
-  return isRothLinePlan(conversion) ? `line=${conversion.line}` : String(conversion.annualAmountReal)
+  const stretches = rothStretches(conversion)
+  const token = (s: RothConversionStretch): string => (isRothLinePlan(s) ? `line=${s.line}` : String(s.annualAmountReal))
+  return stretches.length === 1 ? token(stretches[0]!) : stretches.map((s) => `${token(s)}@${s.startYearOffset}x${s.years}`).join('+')
 }
 
 /**
@@ -866,7 +872,7 @@ export function applyCandidate(base: SimulationParams, candidate: CandidateStrat
     // byte-identical duplicate under a conversion-bearing id (the double-scoring the
     // legality filter forbids, and a phantom "conversion" presented as real).
     throw new Error(
-      `[candidates] the conversion window (startYearOffset ${candidate.conversion.startYearOffset}) lies ` +
+      `[candidates] the conversion window (startYearOffset ${rothStretches(candidate.conversion)[0]!.startYearOffset}) lies ` +
         `entirely past the ${base.maxHorizonYears}-year horizon — a caller bug; refusing the silent ` +
         `conversion-free degrade (fail loud, never a quiet twin)`,
     )

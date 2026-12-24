@@ -25,7 +25,7 @@
  *
  * PURE: strings from copy.ts, figures pre-formatted by money.ts — no clock, no state, no re-derivation.
  */
-import { isRothLinePlan, NEVER_DEPLETED, sameRothConversionPlan, type DrawdownPolicy, type RecommendationGoal } from '@shared/model'
+import { isRothLinePlan, isRothStretches, NEVER_DEPLETED, rothStretches, sameRothConversionPlan, type RothConversionAmountPlan, type DrawdownPolicy, type RecommendationGoal } from '@shared/model'
 import { solverSelectionTieZ } from '@engine/constants'
 import type { PricedState } from '@engine/constants/stateTax'
 import type { WithheldReason } from '@engine/validation/oracleToken'
@@ -576,6 +576,12 @@ function heldView(payload: SolveTokenWithheld): RecommendationView {
   }
 }
 
+/** A ranked amount plan's sentence (`rothPlanRanked`: it never says a plan they have not adopted has started). */
+function rankedWords(plan: RothConversionAmountPlan, planClock: BandPlanClockAnchor): string {
+  const start = rothPlanStartFor(planClock, plan.startYearOffset)
+  return slots.rothPlanRanked(formatActionableDollar(plan.annualAmountReal), plan.years, start.year, start.passed, plan.startYearOffset === 0)
+}
+
 /**
  * The WINNING-PLAN card — ACTIVE register only, and that scoping is the correctness argument itself,
  * not a scope cut. Three of the 2026-08-03 design panel's five problems are settled here by
@@ -641,24 +647,39 @@ function winnerActionView(
 
   let conversionLine: string | undefined
   let conversionNote: string | undefined
+  const drops = theirs !== null && isRothStretches(theirs) ? rothStretches(theirs).length : 0
   // A LINE plan (gap 6's KTD11) is only ever the household's own (the injected baseline): the card names its line and the
   // years the committed rows fill to it, never an amount. A line plan and an amount plan are never the same plan.
-  if (ours !== null && isRothLinePlan(ours)) {
+  // A LIST of stretches is only ever the household's own too: each stretch in words, and where another plan replaces it, how
+  // many go (Apply swaps the whole plan, never one stretch of it).
+  if (ours !== null && isRothStretches(ours)) {
+    conversionLine = rothStretches(ours)
+      .map((s) => {
+        if (isRothLinePlan(s)) return lineEchoWords(s, committedRows, { plan: ours, startCalendarYear: planClock.startCalendarYear })
+        const start = rothPlanStartFor(planClock, s.startYearOffset)
+        return slots.rothPlanEcho(formatEnteredDollar(s.annualAmountReal), start.year, start.passed, s.years)
+      })
+      .join(' ')
+  } else if (ours !== null && theirs !== null && isRothStretches(theirs)) {
+    conversionLine = isRothLinePlan(ours) ? lineEchoWords(ours, committedRows) : rankedWords(ours, planClock)
+    conversionNote = slots.rothPlanReplacesStretches(drops)
+  } else if (theirs !== null && isRothStretches(theirs)) {
+    conversionLine = slots.rothPlanTakenOutStretches(drops)
+  } else if (ours !== null && isRothLinePlan(ours)) {
     conversionLine = lineEchoWords(ours, committedRows)
     if (theirs !== null && !sameRothConversionPlan(theirs, ours)) {
       conversionNote = isRothLinePlan(theirs)
         ? slots.rothPlanReplacesLine(conversionLineName(theirs.line), lineFillYears(theirs, committedRows))
         : slots.rothPlanReplaces(formatEnteredDollar(theirs.annualAmountReal))
     }
-  } else if (ours !== null && !isRothLinePlan(ours)) {
+  } else if (ours !== null) {
     // NOT `rothPlanEcho` — the echo describes a schedule the household OWNS, where its passed arm
     // ("started in 2026") is TRUE. This card describes a plan they have never adopted, and with everyone
     // retired every grid conversion anchors at offset 0 = the plan's BUILD year, so that arm fires on EVERY
     // vault more than a year old. `rothPlanRanked` makes no commencement claim on the passed side. With
     // someone still working the window opens at the year work stops or at 65 instead.
-    const start = rothPlanStartFor(planClock, ours.startYearOffset)
     const oursFormatted = formatActionableDollar(ours.annualAmountReal)
-    conversionLine = slots.rothPlanRanked(oursFormatted, ours.years, start.year, start.passed, ours.startYearOffset === 0)
+    conversionLine = rankedWords(ours, planClock)
     if (theirs !== null && isRothLinePlan(theirs)) {
       // The household's plan fills to a line: an amount always differs from it (`scheduleDiffers` is always true), and
       // the two LOOK different (a line against a figure), so the replacement is always said.

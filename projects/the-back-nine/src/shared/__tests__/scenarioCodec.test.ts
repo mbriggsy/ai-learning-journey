@@ -67,6 +67,7 @@ import {
   type MixPath,
   type LoanRecord,
   type RothConversionLinePlan,
+  type RothConversionPlan,
   type SavedRecommendationV3,
   type SpendingStyleV15,
   type Scenario,
@@ -565,6 +566,15 @@ const WITH_V35: CurrentScenario = {
 const WITH_V36: CurrentScenario = { ...WITH_V35, people: WITH_V35.people.map((p, i) => (i === 0 ? { ...p, birthMonth: 12 } : p)) }
 /** Version 37 (lane tax-b5): a loss carried over from past years, and the year it is carried into. Made up. */
 const WITH_V37: CurrentScenario = { ...WITH_V36, lossCarryover: { amount: 24_000, year: 2026 } }
+/** Version 38 (lane-roth): a Roth plan of several stretches. */
+const STRETCHES: RothConversionPlan = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 3 }, { line: 'bracket-22', startYearOffset: 5, years: 4 }] }
+const WITH_V38: CurrentScenario = { ...WITH_V37, rothConversion: STRETCHES }
+/** The list in each of the Roth plan's three homes, alone, over `plan`. */
+const stretchHomes = (plan: CurrentScenario): readonly (readonly [path: string, CurrentScenario])[] => [
+  ['scenario.rothConversion', { ...plan, rothConversion: STRETCHES }],
+  ['scenario.savedRecommendation.action.rothConversion.plan', { ...plan, savedRecommendation: recordWith({ kind: 'plan', plan: STRETCHES }) }],
+  ['keptWhatIfs[0].levers[0].conversion.plan', { ...plan, keptWhatIfs: [{ id: 'kept-s', name: 'Stretches', levers: [{ kind: 'roth', conversion: { kind: 'plan', plan: STRETCHES } }] }] }],
+]
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1461,13 +1471,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v37 bump's own literal (lane tax-b5). Under a reverted constant (36) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 37: a plan labeled with the literal 37 decodes as version 37 (the schema-v37 bump’s one typed literal here), a loss of $0 and one from an older year included', () => {
+  // The schema-v37 bump's own literal (lane tax-b5).
+  it('THE ABSOLUTE PIN AT 37: a plan labeled with the literal 37 opens in this build (the schema-v37 bump’s one typed literal here), a loss of $0 and one from an older year included', () => {
     for (const plan of [WITH_V37, { ...WITH_V37, lossCarryover: { amount: 0, year: 2026 } }, { ...WITH_V37, lossCarryover: { amount: 9_000.5, year: 2024 } }, WITH_V36]) {
       const decoded = decodeScenario(asVersion(plan, 37))
       expect(decoded.ok, 'a version-37 save must open in this build and in every later one').toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(37)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.droppedAtoms).toEqual([])
       expect(decoded.scenario).toEqual(plan)
     }
@@ -1497,6 +1507,45 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
         detail: `scenario.lossCarryover: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
       })
     }
+  })
+
+  // The schema-v38 bump's own literal (lane-roth). Under a reverted constant (37) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 38: a plan labeled with the literal 38 decodes as version 38, a list of stretches kept in each home', () => {
+    for (const [path, plan] of stretchHomes(WITH_V38)) {
+      const decoded = decodeScenario(asVersion(plan, 38))
+      expect(decoded.ok, path).toBe(true)
+      if (!decoded.ok) return
+      expect(decoded.scenario.schemaVersion).toBe(38)
+      expect(decoded.scenario).toEqual(plan)
+    }
+  })
+
+  it('a plan labeled 37, 36 or 23 that carries a list of stretches is refused as a writer bug naming its home; the same plan with one stretch opens as typed', () => {
+    for (const [label, base] of [[37, WITH_V37], [36, WITH_V36], [23, WITH_V23]] as const) {
+      for (const [path, plan] of stretchHomes(base)) {
+        expect(refusalOf(asVersion(plan, label))).toBe(`${path}.stretches: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`)
+      }
+    }
+    const one: CurrentScenario = { ...WITH_V37, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 3 } }
+    const decoded = decodeScenario(asVersion(one, 37))
+    expect(decoded.ok && decoded.scenario).toEqual({ ...one, schemaVersion: CURRENT_SCHEMA_VERSION })
+  })
+
+  it('a list of stretches is refused, each by name: one or none, a figure beside the list, a list inside it, out of order, a shared year, two that are one, and any fault of a stretch', () => {
+    const refused = (rothConversion: unknown): string => refusalOf(asVersion({ ...WITH_V38, rothConversion: rothConversion as RothConversionPlan }, 38))
+    const a = { annualAmountReal: 20_000, startYearOffset: 0, years: 3 }
+    const b = { annualAmountReal: 9_000, startYearOffset: 5, years: 2 }
+    const at = 'scenario.rothConversion'
+    expect(refused({ stretches: [] })).toContain('expected two or more stretches')
+    expect(refused({ stretches: [a] })).toContain('expected two or more stretches')
+    expect(refused({ stretches: [a, b], years: 3 })).toContain(`${at}.years`)
+    expect(refused({ stretches: [a, { stretches: [a, b] }] })).toContain(`${at}.stretches[1].stretches`)
+    expect(refused({ stretches: [b, a] })).toContain('in order of first year')
+    expect(refused({ stretches: [a, { ...b, startYearOffset: 2 }] })).toContain('shares a year with the one before it')
+    expect(refused({ stretches: [a, { ...a, startYearOffset: 3 }] })).toContain('written as one')
+    expect(decodeScenario(asVersion({ ...WITH_V38, rothConversion: { stretches: [a, { ...b, startYearOffset: 3 }] } }, 38)).ok, 'touching at another amount is two').toBe(true)
+    expect(refused({ stretches: [a, { ...b, annualAmountReal: 0 }] })).toContain(`${at}.stretches[1].annualAmountReal: must be > 0`)
+    expect(refused({ stretches: [a, { line: 'bracket-37', startYearOffset: 5, years: 1 }] })).toContain(`${at}.stretches[1].line`)
   })
 
   // The schema-v28 bump's own literal (a loan that starts later).
@@ -2143,7 +2192,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

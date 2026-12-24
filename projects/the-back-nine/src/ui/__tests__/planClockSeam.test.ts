@@ -286,7 +286,7 @@ describe('U17 §S0.1 — ONE exported arrived predicate, consumed (never re-type
     // RE-BOUND IN ACT 6's RC18 (the bind moves with the call): the assumption panel's Roth row left; Settings' Roth row
     // (`settingsView.ts`) echoes the plan now.
     const panel = read('../screens/settings/settingsView.ts')
-    expect(panel, 'Settings’ Roth row derives through the producer').toMatch(/rothPlanStartFor\(anchor, roth\.startYearOffset\)/)
+    expect(panel, 'Settings’ Roth row derives through the producer').toMatch(/rothPlanStartFor\(anchor, s\.startYearOffset\)/)
     // ⚠️ THIS WAS `/rothPlanEcho\([^)]*startYearOffset/` and could never fire: `[^)]*` halts at
     // the `)` of `formatMoney(...)`, which is argument ONE, so arguments 2+ — exactly where a
     // raw offset or a re-typed year sum would be handed in — were unreachable by it. An

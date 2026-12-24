@@ -7,6 +7,8 @@ import {
   DRAWDOWN_POLICIES,
   DRAWDOWN_ORDER_KEYS,
   expandRothConversion,
+  rothPlanOf,
+  rothStretches,
   isRothLinePlan,
   sameRothConversionPlan,
   scenarioIdentity,
@@ -366,5 +368,36 @@ describe('scenarioIdentityKey — key-order-INSENSITIVE, array-order-SENSITIVE d
     const nul = { ...base(), annualSpendingReal: null as unknown as number } as CurrentScenario
     const keys = new Set([scenarioIdentityKey(nan), scenarioIdentityKey(inf), scenarioIdentityKey(nul)])
     expect(keys.size).toBe(3)
+  })
+})
+
+describe('a Roth plan of several stretches', () => {
+  const amount = (a: number, startYearOffset: number, years: number) => ({ annualAmountReal: a, startYearOffset, years })
+  const line = (startYearOffset: number, years: number) => ({ line: 'bracket-22' as const, startYearOffset, years })
+
+  it('fills each stretch’s own years, $0 before and between, cut at the horizon', () => {
+    const plan = { stretches: [amount(20_000, 1, 2), line(4, 3)] }
+    expect(expandRothConversion(plan, 30)).toEqual([0, 20_000, 20_000, 0, { line: 'bracket-22' }, { line: 'bracket-22' }, { line: 'bracket-22' }])
+    expect(expandRothConversion(plan, 5)).toEqual([0, 20_000, 20_000, 0, { line: 'bracket-22' }])
+    expect(expandRothConversion(plan, 4), 'a stretch past the plan’s end drops as a plan of its own does').toEqual(expandRothConversion(amount(20_000, 1, 2), 4))
+    expect(expandRothConversion(plan, 1)).toBeUndefined()
+  })
+
+  it('two that touch at one amount, or one line, are one long stretch: read, compared, expanded and written alike', () => {
+    for (const [parts, whole] of [[[amount(20_000, 0, 2), amount(20_000, 2, 3)], amount(20_000, 0, 5)], [[line(1, 2), line(3, 1)], line(1, 3)]] as const) {
+      const two = { stretches: parts }
+      expect(rothStretches(two)).toEqual([whole])
+      expect(sameRothConversionPlan(two, whole)).toBe(true)
+      expect(expandRothConversion(two, 30)).toEqual(expandRothConversion(whole, 30))
+      expect(rothPlanOf([...parts].reverse())).toEqual(whole)
+    }
+    const apart = [amount(20_000, 0, 2), amount(20_000, 3, 2)]
+    expect(rothPlanOf(apart), 'a year between them: two').toEqual({ stretches: apart })
+    expect(sameRothConversionPlan({ stretches: apart }, amount(20_000, 0, 5))).toBe(false)
+  })
+
+  it('one stretch is written bare, and none is no plan', () => {
+    expect(rothPlanOf([amount(20_000, 0, 2)])).toEqual(amount(20_000, 0, 2))
+    expect(rothPlanOf([])).toBeUndefined()
   })
 })

@@ -679,6 +679,18 @@ describe('a line plan whose window has no year of its line is refused by name (g
     expect(applyBundle(enhanced, [limitPlan(0, 8)], BALANCES_YEAR).ok).toBe(false)
   })
 
+  it('of several stretches, one with no year of its line is refused by its own years; one the plan already holds unchanged is not this bundle’s choice', () => {
+    const amount = { annualAmountReal: 9_000, startYearOffset: 0, years: 2 }
+    const gone = { line: 'marketplace-limit' as const, startYearOffset: 6, years: 2 }
+    const lever = (first: typeof amount): WhatIfLeverV6 => ({ kind: 'roth', conversion: { kind: 'plan', plan: { stretches: [first, gone] } } })
+    expect(applyBundle(DEV_SEEDS.health, [lever(amount)], BALANCES_YEAR)).toEqual({
+      ok: false,
+      refusal: { kind: 'roth-line-absent', line: 'marketplace-limit', firstYear: 2032, lastYear: 2033 },
+    })
+    const holds: ScenarioDraft = { ...DEV_SEEDS.health, rothConversion: { stretches: [amount, gone] } }
+    expect(applyBundle(holds, [lever({ ...amount, annualAmountReal: 12_000 })], BALANCES_YEAR).ok).toBe(true)
+  })
+
   it('an amount plan and a bracket top are never refused: a top is in every year', () => {
     expect(applyBundle(DEV_SEEDS.health, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR).ok).toBe(true)
     const top: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'bracket-22', startYearOffset: 40, years: 3 } } }

@@ -30,7 +30,7 @@
  * PURE (engine-purity lint): no clock, entropy, or environment — a deterministic function of `(token,
  * input)`. The heir bracket + goal ride `input.ranking` (the engine params are goal-agnostic).
  */
-import { isRothLinePlan } from '@shared/model'
+import { isRothLinePlan, rothStretches } from '@shared/model'
 import type { ConversionLine, Distribution, DrawdownOrderKey, DrawdownPolicy, RothConversionPlan, SimulationParams } from '@shared/model'
 import { solverBFamilySize } from '@engine/constants'
 import type { OracleGoal } from '../validation/evaluate'
@@ -316,19 +316,19 @@ export function enumerateWithheldConversionLevers(
   // The trend clause returns null only when the trend is sourced AND Part-B pricing consumes it —
   // in which case conversions are no longer withheld and this enumeration is empty by construction.
   if (reason === null) return []
-  return conversionCandidates.map((c) => {
+  return conversionCandidates.flatMap((c) => {
     if (c.conversion === null) {
       throw new Error('[solve] enumerateWithheldConversionLevers: a non-conversion candidate was passed as withheld')
     }
-    return {
+    return rothStretches(c.conversion).map((s) => ({
       id: solverCandidateId(c),
       policy: c.policy,
-      ...(isRothLinePlan(c.conversion) ? { line: c.conversion.line } : { annualAmountReal: c.conversion.annualAmountReal }),
-      startYearOffset: c.conversion.startYearOffset,
-      years: c.conversion.years,
+      ...(isRothLinePlan(s) ? { line: s.line } : { annualAmountReal: s.annualAmountReal }),
+      startYearOffset: s.startYearOffset,
+      years: s.years,
       reason,
       anchoredRail: c.anchoredRail,
-    }
+    }))
   })
 }
 

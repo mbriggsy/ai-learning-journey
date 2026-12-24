@@ -28,9 +28,9 @@
  * council condition Q1).
  */
 import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
-import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE, planAsEntered } from '@shared/model'
+import { conversionRequested, isRothLinePlan, isRothStretches, MARKETPLACE_LIMIT_LINE, planAsEntered, rothStretches } from '@shared/model'
 import { marketplacePlaceName } from './screens/profile/profileView'
-import { conversionLineName, lineAbsentRuns, lineYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
+import { conversionLineName, lineAbsentRuns, lineEchoWords, lineStretchesOf, lineYears, type CommittedPlanRows } from './rothLinePlan'
 import {
   cliffMagiFor,
   marginalOrdinaryRate,
@@ -418,8 +418,8 @@ export function conversionCounterRequest(
   seed: number,
 ): { readonly params: SimulationParams; readonly seed: number; readonly options: { readonly healthReadout: true } } | null {
   // A plan that fills to the marketplace limit is priced by its own arm ({@link marketplaceLineFact}, gap 6's KTD13), which
-  // reads no second run.
-  if (fillsToMarketplaceLimit(draft.rothConversion)) return null
+  // reads no second run. A list that also converts another way is priced by the second run wherever one is owed.
+  if (fillsOnlyToMarketplaceLimit(draft.rothConversion)) return null
   const years = conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear)
   if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
@@ -928,10 +928,11 @@ export function composeHealthSheet(
     const perDollar: HealthFact = past
       ? { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateTaxOnly(cents)] }
       : { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateLine(cents)] }
+    const blockOwed = cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear) !== null
     facts.push(
-      marketplaceLine !== undefined
+      marketplaceLine !== undefined && (marketplaceLine.others !== true || (!blockOwed && marketplaceLine.years?.length !== 0))
         ? marketplaceLineFact(readout, marketplaceLine, draft.startCalendarYear, draft.enhancedSubsidies)
-        : cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear) !== null
+        : blockOwed
         ? conversionBlockFact(
             readout.byYear,
             marketplaceConversionYears(readout),
@@ -1334,13 +1335,20 @@ export function composeMedicareExtrasLines(
 // Gap 6's U7 (KTD13, AE6): the conversion tile on a plan that fills to the marketplace limit.
 // ---------------------------------------------------------------------------
 
-/** The plan fills to the marketplace discount's income limit (gap 6's KTD13): the conversion tile's own arm. */
-export const fillsToMarketplaceLimit = (plan: RothConversionPlan | undefined): boolean =>
-  plan !== undefined && isRothLinePlan(plan) && plan.line === MARKETPLACE_LIMIT_LINE
+/** Every stretch of the plan fills to the marketplace discount's income limit (gap 6's KTD13): the conversion tile's own
+ *  arm. A list that also holds another stretch takes it only where no conversion takes a marketplace year past the limit:
+ *  such a year's cost is the second run's to price. */
+const fillsOnlyToMarketplaceLimit = (plan: RothConversionPlan | undefined): boolean =>
+  plan !== undefined && rothStretches(plan).every((s) => isRothLinePlan(s) && s.line === MARKETPLACE_LIMIT_LINE)
 
 /** A plan that fills to the marketplace limit, as the conversion tile prices it (gap 6's KTD13). The page's host reads
  *  it from the plan's own run ({@link marketplaceLineFillFor}). */
 export interface MarketplaceLineFill {
+  /** The plan's words where it is a list of stretches: each stretch that fills to the limit, in its own years. Absent: one
+   *  stretch, said from the fields below. */
+  readonly echo?: string
+  /** The plan also holds a stretch that converts another way. The tile prices the limit's stretches alone, and says so. */
+  readonly others?: true
   /** The calendar years the plan fills to the limit (`rothLinePlan.lineFillYears`, KTD11's one helper over the committed
    *  rows: the years it converts in), `null` where those rows are not in hand (and the plan's own run has the limit in some year), `[]` where no
    *  year of the plan has the limit. */
@@ -1376,8 +1384,9 @@ export interface MarketplaceLineFill {
  */
 function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, startCalendarYear: number, enhancedSubsidies: boolean | undefined): HealthFact {
   const eyebrow = copy.healthFactConversion
-  const echo = slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years, fill.none, fill.absent)
-  if (fill.years === null) return { id: 'conversion', eyebrow, lines: [echo, copy.healthConversionLineDiscountAny] }
+  const echo = fill.echo ?? slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years, fill.none, fill.absent)
+  const others = fill.others === true ? [copy.healthConversionOtherStretches] : []
+  if (fill.years === null) return { id: 'conversion', eyebrow, lines: [echo, copy.healthConversionLineDiscountAny, ...others] }
   const quotable = quotableYears(readout)
   const priced = fill.years.flatMap((year) => {
     if (fill.turning65Years.includes(year)) return []
@@ -1391,13 +1400,13 @@ function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, 
     const discount = full - y.acaNetPremiumP50
     return roundDollar(discount) > 0 ? [{ year, discount }] : []
   })
-  if (priced.length === 0) return { id: 'conversion', eyebrow, lines: [echo] }
+  if (priced.length === 0) return { id: 'conversion', eyebrow, lines: [echo, ...others] }
   const low = formatDollar(Math.min(...priced.map((p) => p.discount)))
   const high = formatDollar(Math.max(...priced.map((p) => p.discount)))
   return {
     id: 'conversion',
     eyebrow,
-    lines: [echo, slots.healthConversionLineDiscount(yearsInWords(priced.map((p) => p.year)), priced.length > 1, low, high)],
+    lines: [echo, slots.healthConversionLineDiscount(yearsInWords(priced.map((p) => p.year)), priced.length > 1, low, high), ...others],
   }
 }
 
@@ -1407,13 +1416,16 @@ function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, 
  *  figure-free price is never spoken under rules with no limit. The full premium is the plan's own built stream
  *  (`buildSpineParams`, the builder the readout's run used). */
 export function marketplaceLineFillFor(draft: Parameters<typeof buildSpineParams>[0], committed: CommittedPlanRows | null): MarketplaceLineFill | undefined {
-  const plan = linePlanOf(draft.rothConversion)
-  if (plan === undefined || plan.line !== MARKETPLACE_LIMIT_LINE) return undefined
+  const plan = draft.rothConversion
+  const stretches = lineStretchesOf(plan).filter((s) => s.line === MARKETPLACE_LIMIT_LINE)
+  if (plan === undefined || stretches.length === 0) return undefined
   const params = buildSpineParams(draft)
-  const fromRows = lineYears(plan, committed)
+  const read = stretches.map((s) => lineYears(s, committed, plan))
+  const fromRows = read.every((r) => r !== null) ? { fills: read.flatMap((r) => r.fills), none: read.flatMap((r) => r.none) } : null
   const years = fromRows?.fills ?? (lineYearsInRun(params, MARKETPLACE_LIMIT_LINE).length > 0 ? null : [])
   const turning65Years = draft.people.flatMap((p) =>
     p.currentAge !== undefined && p.currentAge < 65 && p.birthMonth === undefined ? [draft.startCalendarYear + 65 - p.currentAge] : [],
   )
-  return { years, none: fromRows?.none ?? [], absent: lineAbsentRuns(plan, committed), fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
+  const echo = isRothStretches(plan) ? stretches.map((s) => lineEchoWords(s, committed, { plan, startCalendarYear: draft.startCalendarYear })).join(' ') : undefined
+  return { ...(echo !== undefined ? { echo } : {}), ...(fillsOnlyToMarketplaceLimit(plan) ? {} : { others: true as const }), years, none: fromRows?.none ?? [], absent: stretches.flatMap((s) => lineAbsentRuns(s, committed, plan)), fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
 }

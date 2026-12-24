@@ -34,7 +34,7 @@ import { engineApi } from '@engine/engineProtocol'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import { solverAssumedHeirBracket, solverMinBPaths, acaEnhancedSubsidyStatus } from '@engine/constants'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
-import type { SavedRecommendationV3 } from '@shared/model'
+import { rothStretches, type SavedRecommendationV3 } from '@shared/model'
 import { DEV_SEEDS, doctorRecordHolds, resolveDevSeed } from '../devSeeds'
 import { recommendationBundle } from '../workbench/railChrome'
 import { scenarioFromDraft } from '../scenarioFromDraft'
@@ -244,7 +244,7 @@ describe('buildSolveRequest — someone still working', () => {
   it('proposes no conversion before the stop', () => {
     const req = buildSolveRequest(working, TODAY, dates({ lifestyle: at(5), band: { offsetYears: 5, track: 'lifestyle' } }))
     if (typeof req === 'string') throw new Error(`refused: ${req}`)
-    const starts = req.candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? [c.conversion.startYearOffset] : []))
+    const starts = req.candidates.flatMap((c) => (c.anchoredRail !== undefined && c.conversion !== null ? rothStretches(c.conversion).map((s) => s.startYearOffset) : []))
     expect(Math.min(...starts)).toBe(5)
   })
 

@@ -121,8 +121,8 @@ describe('the import-cycle pin (build 2, KTD13): no engine module reaches itself
     const typeOnly = new Map(sources)
     typeOnly.set(file('benefitYear.ts'), `${sources.get(file('benefitYear.ts'))}\nimport type { SimOutput } from './simulate'\n`)
     // simulate imports the leaf both directly and through earningsTest, so a leaf → simulate edge closes one
-    // component of all three.
-    expect(cyclesOf(typeOnly)).toEqual([['benefitYear.ts', 'earningsTest.ts', 'simulate.ts']])
+    // component of all three, and of `lateSpouse.ts`, which reads the leaf and is read by simulate.
+    expect(cyclesOf(typeOnly)).toEqual([['benefitYear.ts', 'earningsTest.ts', 'lateSpouse.ts', 'simulate.ts']])
     const self = new Map(sources)
     self.set(file('engineDomain.ts'), `${sources.get(file('engineDomain.ts'))}\nexport type { X } from '@engine/engineDomain'\n`)
     expect(cyclesOf(self)).toEqual([['engineDomain.ts']])

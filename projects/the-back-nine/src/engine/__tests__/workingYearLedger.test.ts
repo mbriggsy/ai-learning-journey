@@ -1717,6 +1717,8 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
   '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun', 'itemizedYearSteady'],
   '@engine/earningsTest': 'any',
   '@engine/pretaxPremium': 'any',
+  // One person with a late spouse's record: the pair and the year the run itself reads.
+  '@engine/lateSpouse': ['lateSpouseYear', 'withLateSpouse'],
   '@engine/payrollTax': 'any',
   '@engine/taxOverlay': [
     'prepareWorkingYearFloor',

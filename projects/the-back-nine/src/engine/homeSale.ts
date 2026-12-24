@@ -47,10 +47,21 @@ export interface HomeSaleGain {
 
 /** Does this path leave out the JOINT figure in sim year `t` (KTD6)? Two or more people started, and the first death
  *  has not come before this year: everyone is living (`t` before every `deathOffset`), or this is the first year with
- *  one living (`t` equal to the earliest `deathOffset`). A household that started as one never does. */
+ *  one living (`t` equal to the earliest `deathOffset`). A household that started as one never does,
+ *  unless a late spouse's year rides beside it ({@link homeSaleDeathOffsets}). */
 export function homeSaleJointExclusionAt(t: number, deathOffsets: readonly number[]): boolean {
   if (deathOffsets.length < 2) return false
   return t <= Math.min(...deathOffsets)
+}
+
+/**
+ * The death years a home sale reads on a run of one person whose spouse has passed (`SimulationParams.lateSpouse`):
+ * `deathOffsets` with the late spouse's added, or `deathOffsets` itself, the same list, where there is none.
+ * `jointReturnThrough` is the calendar year they passed. Its offset may be above 0: a passing in the plan's own first year
+ * still leaves the next year inside §121(b)(4)'s two years.
+ */
+export function homeSaleDeathOffsets(deathOffsets: readonly number[], jointReturnThrough: number | undefined, startCalendarYear: number): readonly number[] {
+  return jointReturnThrough === undefined ? deathOffsets : [...deathOffsets, jointReturnThrough + 1 - startCalendarYear]
 }
 
 /**

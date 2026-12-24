@@ -135,7 +135,7 @@ import {
   type YearDeduction,
 } from '@engine/taxCore'
 import { stateIncomeTax } from '@engine/stateTax'
-import { carriesHomeSale, homeSaleYear, type HomeSaleStateChannels, type HomeSaleYear } from '@engine/homeSale'
+import { carriesHomeSale, homeSaleDeathOffsets, homeSaleYear, type HomeSaleStateChannels, type HomeSaleYear } from '@engine/homeSale'
 import {
   acaCliffFillLanded,
   acaMagiAtFill,
@@ -233,6 +233,9 @@ export interface Household {
    *  (`turning65.partYearsFor`, worked out once per run by `simulate.overlayHouseholdFor`). ABSENT where no birth month makes
    *  one: every year is then priced whole, by the literal whole-year expressions. */
   readonly partYears?: readonly (PartYear | undefined)[]
+  /** The last calendar year of a joint return, on a run of one person whose spouse has passed: the year they passed. ABSENT on
+   *  every other run. Read for Medicare's look-back to a year BEFORE the plan, and for a home sale's exclusion. */
+  readonly jointReturnThrough?: number
 }
 
 /**
@@ -1275,7 +1278,13 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
     )
   }
   const filingForBill =
-    lag >= 0 ? resolveYear(household, inputs.householdYears, lag, inputs.medicareOnsetSimYear).filing : household.filing
+    lag >= 0
+      ? resolveYear(household, inputs.householdYears, lag, inputs.medicareOnsetSimYear).filing
+      : // A year before the plan: the return filed for THAT year picks the lines (20 CFR 418.1120(b)), so one through the year
+        // a late spouse passed was a joint one.
+        household.jointReturnThrough !== undefined && household.startCalendarYear + lag <= household.jointReturnThrough
+        ? 'mfj'
+        : household.filing
   // THE PRICE FRAME: the bill of calendar year start + t compares the MAGI of start + lag (a seed year
   // when lag < 0) against that bill year's lines, in the MAGI year's real dollars.
   const billSchedule = irmaaScheduleAsCompared(irmaaSchedule, household.startCalendarYear + lag, inputs.priceShift)
@@ -4054,7 +4063,9 @@ export function runTaxAwareDecumulation(
   // (a gift-only run included), and then no sale code runs in the loop.
   const saleItems = carriesHomeSale(oneTimeItems) ? oneTimeItems : undefined
   const saleDeathOffsets =
-    saleItems !== undefined ? people.map((_, i) => firstYearNotLiving(people, householdYears, i, netWithdrawals.length)) : undefined
+    saleItems !== undefined && household !== undefined
+      ? homeSaleDeathOffsets(people.map((_, i) => firstYearNotLiving(people, householdYears, i, netWithdrawals.length)), household.jointReturnThrough, household.startCalendarYear)
+      : undefined
 
   let buckets = initialBuckets
   let basis = initialTaxableBasis ?? 0

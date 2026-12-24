@@ -94,7 +94,7 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *    A run whose every account is typed still carries `built` for the money the run itself moves into taxable money, so
  *    the presence of the profile includes the whole table (over-inclusion only over-discloses: each row is a
  *    methodology substrate, disclosed and never blocking). A tax-off run prices no yield.
- *  - `socialSecurity.*` — consumed iff any person carries a positive PIA (the pre-loop
+ *  - `socialSecurity.*` — consumed iff any person, or a late spouse's record, carries a positive PIA (the pre-loop
  *    benefit sub-engine runs; the FRA tables resolve through every person's birth year).
  *  - `methodology.productionMarket` — consumed iff the run's market moments are byte-equal to
  *    the production default (a user override severs the constant from the run);
@@ -182,7 +182,7 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
     includeFamily('yieldTable.')
   }
 
-  if (params.people.some((p) => p.pia > 0)) {
+  if (params.people.some((p) => p.pia > 0) || (params.lateSpouse?.pia ?? 0) > 0) {
     includeFamily('socialSecurity.')
   }
 

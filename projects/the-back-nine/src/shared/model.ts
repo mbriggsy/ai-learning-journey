@@ -2505,6 +2505,24 @@ export interface CashShare {
   readonly weightByYear?: readonly number[]
 }
 
+/** What a one-person run knows of the spouse who passed ({@link SimulationParams.lateSpouse}). */
+export interface LateSpouseParams {
+  /** Their full benefit (at full retirement age), a year, in today's dollars. 0: no record. */
+  readonly pia: number
+  /** The whole age their own benefit started, 62 to 70. ABSENT: they never started it, and the engine works out what their
+   *  record was worth when they passed. Never the age they had planned: that would pay credits never earned. */
+  readonly startedAge?: number
+  readonly birthYear: number
+  /** Birth month, 1 to 12, where the plan holds it. */
+  readonly birthMonth?: number
+  /** The calendar year they passed, no later than the plan's first year. */
+  readonly passedYear: number
+  /** The whole age the one left starts the survivor benefit, 60 or later. Nothing is paid on that record before it, and its
+   *  reduction is the one at that age, for life. ABSENT: the first age allowed. ⚑ Never set from a search that reads one
+   *  future's lifespan. */
+  readonly survivorStartAge?: number
+}
+
 /** The pure input to the Monte Carlo engine. Deterministic in (`params`, `seed`):
  *  the same params + the same 32-bit seed reproduce a byte-identical distribution
  *  on one JS engine. The seed is INJECTED by the caller (P2 orchestration); the
@@ -2712,6 +2730,14 @@ export interface SimulationParams {
    *  PRESENCE-KEYED: ABSENT ⇒ no policy code runs (byte-identical to every earlier run). Intake writes it only for a policy
    *  that pays the other one; one with no policy is refused (one OFF shape, `validateParams`). */
   readonly lifeInsurance?: LifeInsuranceParams
+  /** The one of a couple who is left, planning on: a run of ONE person with the other's Social Security record beside it
+   *  ({@link LateSpouseParams}; `src/engine/lateSpouse.ts`). It moves three things and no other: the survivor benefit, the
+   *  lines Medicare reads for a year before the plan, and the part of a home sale's gain left out. Every figure beside it
+   *  (spending, accounts, income) is already one person's: no survivor share is taken here.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no code of it runs (byte-identical to every earlier run). Refused beside two people, without
+   *  the tax overlay, or with the overlay filing jointly (`validateParams`). */
+  readonly lateSpouse?: LateSpouseParams
   /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
    *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
    *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.

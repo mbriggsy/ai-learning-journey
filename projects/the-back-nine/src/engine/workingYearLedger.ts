@@ -93,6 +93,7 @@ import {
   priceShiftOfRun,
   validateParams,
 } from '@engine/simulate'
+import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import {
   earningsTestSchedule,
   HELD_BACK_CREDITED,
@@ -313,7 +314,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   if (!anyoneWorks) span = 0
   if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
-  const schedule = earningsTestSchedule({ people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
+  const schedule = earningsTestSchedule(withLateSpouse(params, { people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
   // Every year's living set is everyone — THESE references, the ones the household holds (identity-matched).
   const householdYears: HouseholdYear[] = Array.from({ length: span }, () => ({ living: overlayPeople }))
   const heldBack = (t: number): number => (schedule.tested ? schedule.withheld[t]! : 0)
@@ -454,10 +455,22 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       throw new Error(`[workingYearLedger] a malformed draft event (${JSON.stringify(e)})`)
     }
   }
+  // One person with a late spouse's record: their year's Social Security with nothing held back, off the same pair the run reads.
+  const late = params.lateSpouse
+  const pair = withLateSpouse(params, { people, offsets, deathOffsets: noDeath })
+  /** How many checks of the survivor benefit come in a year, 0 where their own benefit is the larger one. */
+  const survivorChecks = (t: number): number => {
+    const y = lateSpouseYear(t, pair).survivorYear
+    if (y === undefined || !y.survivorEligible || !(y.survivorStream > y.ownStream)) return 0
+    // In the year it starts by age, with the birth month in, each check comes a month after the month it is owed for.
+    const startsByAge = people[0]!.currentAge + t === (late?.survivorStartAge ?? 60)
+    return y.owedFrom === undefined || !startsByAge ? 12 : 11 - y.owedFrom.widow
+  }
   const ageAt = (i: number, t: number): number => household.startCalendarYear + t - overlayPeople[i]!.birthYear
   // Year t's lift from credited held-back months: the paid and held-back figures against the run's uncredited
   // pieces, summed in `cashTermsForYear`'s order — 0 until a credit takes effect, then flat.
   const creditLift = (t: number, ss: number): number => {
+    if (late !== undefined) return ss + heldBack(t) - lateSpouseYear(t, pair).paid
     let uncredited = 0
     for (let i = 0; i < people.length; i++) {
       const pieces = bothAliveYearBenefit(t, offsets[i]!, higherClaimOffset)
@@ -483,6 +496,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     if (toCents(year.ss) !== toCents(prior.ss) || toCents(heldBack(t)) !== toCents(heldBack(t - 1))) {
       const starts: WorkingYearLedgerEvent[] = []
       for (let i = 0; i < people.length; i++) {
+        // Their own benefit adds nothing in a year the larger survivor benefit pays whole, so its start moves no figure.
+        if (late !== undefined && survivorChecks(t) === 12) continue
         const o = offsets[i]!
         const pieces = bothAliveYearBenefit(t, o, higherClaimOffset)
         const ownStarts = pieces.ownStart === t && o.socialSecurityReal > 0
@@ -499,6 +514,13 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
         const spousalFills = o.spousalExcessAnnual > 0 && fills(pieces.spousalChecks, before.spousalChecks)
         if (fills(pieces.ownChecks, before.ownChecks) && (o.socialSecurityReal > 0 || spousalFills)) starts.push({ code: 'claimFullYear', person: i })
         else if (spousalFills) starts.push({ code: 'spousalFullYear', person: i })
+      }
+      // The survivor benefit on a late spouse's record starts by an age too, and fills up the year after with a birth month in.
+      if (late !== undefined) {
+        const was = survivorChecks(t - 1)
+        const now = survivorChecks(t)
+        const code = was === 0 && now > 0 ? 'claim' : was > 0 && was < 12 && now === 12 && heldBack(t) === 0 ? 'claimFullYear' : undefined
+        if (code !== undefined && !starts.some((e) => e.code === code)) starts.push({ code, person: 0 })
       }
       events.push(...starts)
       // A start only adds to the excess an earner's benefits absorb and never starts a credit, so with no start

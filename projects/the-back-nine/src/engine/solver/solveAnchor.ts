@@ -13,7 +13,8 @@
  * path-INDEPENDENT — no stochastic return enters it, so it is a pure function of params; mortality is
  * the one path term, and the anchor's frame is the both-alive one):
  *   - `ssBenefit`  ← `personOffsetsFor` + `bothAliveYearBenefit`, the year loop's own pieces in year t (own benefit
- *                    once claimed; the Method-C spousal excess once BOTH have claimed);
+ *                    once claimed; the Method-C spousal excess once BOTH have claimed), or `lateSpouseYear` on a run of one
+ *                    with a late spouse's record;
  *   - `ongoingTaxable` ← the compiled `overlay.income` leaves' `taxableFull[t]` (both alive ⇒ the FULL
  *                    variant — the exact vector `ongoingIncomeForYear` sums at t), read off the struct; with someone
  *                    still working that year (a run carrying the accumulation construct, between two stops), also their
@@ -56,6 +57,7 @@
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
 import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, itemizedYearSteady, netWithdrawalForYear, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
+import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import { discountRulesInYear } from '@engine/acaRegime'
 import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
@@ -83,6 +85,10 @@ const simAge0 = (birthYear: number, startCalendarYear: number): number => startC
 function ssBenefitForYear(base: SimulationParams, t: number): number {
   if (base.people.length === 0) return 0
   const { offsets, higherClaimOffset } = personOffsetsFor(base.people)
+  if (base.lateSpouse !== undefined) {
+    // One person with a late spouse's record: the year loop's own survivor year, the one left living.
+    return lateSpouseYear(t, withLateSpouse(base, { people: base.people, offsets, deathOffsets: [base.maxHorizonYears] })).paid
+  }
   let ss = 0
   for (const o of offsets) {
     const pieces = bothAliveYearBenefit(t, o, higherClaimOffset)

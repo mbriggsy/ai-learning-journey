@@ -67,7 +67,8 @@ import {
   type RuleSurvivorPlan,
   type SteadyGrowth,
 } from '@engine/spendingRule'
-import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
+import { carriesHomeSale, homeSaleDeathOffsets, homeSaleYear } from '@engine/homeSale'
+import { lateSpouseRefusal, lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import { irmaa } from '@engine/constants'
 import { isPricedState, earliestPricedRateYear, STATE_TAX_PROFILES } from '@engine/constants/stateTax'
 import {
@@ -298,7 +299,7 @@ export function inheritedCommittedIncomeSteady(params: SimulationParams, rows: n
 /**
  * Gap 5's U9 (KTD8): the federally taxed slice of the home sales dated in sim year `t` with everyone living (nobody
  * dies within the horizon, the anchor's deterministic frame): a couple's joint exclusion, a one-person household's
- * single one. 0 in a year with none; `undefined` when the run carries no sale at all (the readers then keep their
+ * single one (the joint one through the year after a late spouse passed). 0 in a year with none; `undefined` when the run carries no sale at all (the readers then keep their
  * literal pre-U9 arithmetic). Read by the solver's anchor (`solveAnchor.committedIncomeForYear`) and the money
  * picture's savings-tax line (`workingYearLedger`), through the year loop's own `homeSaleYear`.
  */
@@ -306,7 +307,7 @@ export function homeSaleCommittedGainAllLiving(params: SimulationParams, t: numb
   const overlay = params.overlay
   const items = overlay?.oneTimeInflows
   if (overlay === undefined || !carriesHomeSale(items)) return undefined
-  const living = params.people.map(() => params.maxHorizonYears)
+  const living = homeSaleDeathOffsets(params.people.map(() => params.maxHorizonYears), params.lateSpouse?.passedYear, overlay.startCalendarYear)
   return homeSaleYear(items, overlay.startCalendarYear + t, t, living)?.taxedReal ?? 0
 }
 
@@ -697,6 +698,8 @@ export function overlayHouseholdFor(params: SimulationParams): {
             // The years someone's Medicare starts partway through: presence-keyed, so a run with none keeps the whole-year
             // expressions.
             ...(partYears !== undefined ? { partYears } : {}),
+            // The joint returns before the plan, on a run of one person whose spouse has passed.
+            ...(params.lateSpouse !== undefined ? { jointReturnThrough: params.lateSpouse.passedYear } : {}),
           } satisfies Household,
         }
       : { taxEnabled: false, rmdEnabled: false }
@@ -960,7 +963,7 @@ export function cashTermsForYear(
       livingWorker = true
       if (incomeOut) incomeOut.pay[i] = pay
     }
-    if (allAlive && alive) {
+    if (allAlive && alive && params.lateSpouse === undefined) {
       // Own benefit once claimed + the Method-C spousal excess once both spouses have filed — the
       // gates live in {@link bothAliveYearBenefit} (the earnings test reads the same pieces). Its END
       // gate is THIS branch: once a spouse dies, `allAlive` is false and the §202 survivor benefit
@@ -973,7 +976,11 @@ export function cashTermsForYear(
   // §202 survivor benefit (plan §6): once one spouse has died, the survivor's year is
   // {@link survivorYearBenefit}'s — the larger of their own benefit and the widow(er) benefit on the
   // deceased's record. A lone person's death and an all-dead year pay nothing (ss stays 0).
-  if (!allAlive) {
+  if (params.lateSpouse !== undefined) {
+    // One person from the start, with a late spouse's record beside them: every year is that same survivor year, read off
+    // the pair (`lateSpouse.ts`). `allAlive` stays the one living person's, so no survivor share touches the spending above.
+    ss = lateSpouseYear(t, withLateSpouse(params, { people: params.people, offsets, deathOffsets })).paid
+  } else if (!allAlive) {
     const survivorYear = survivorYearBenefit(t, params.people, offsets, deathOffsets)
     if (survivorYear !== undefined) ss = survivorYear.paid
   }
@@ -2681,6 +2688,8 @@ export function validateParams(params: SimulationParams): string | null {
   if (careHomeRefused !== null) return careHomeRefused
   const lifeRefused = lifeInsuranceRefusal(params, finiteNonNeg)
   if (lifeRefused !== null) return lifeRefused
+  const lateSpouseRefused = lateSpouseRefusal(params, finiteNonNeg)
+  if (lateSpouseRefused !== null) return lateSpouseRefused
   const laterYearsPlant: unknown = params._ledgerAfterRunOutPlant
   if (laterYearsPlant !== undefined && laterYearsPlant !== 'throw' && laterYearsPlant !== 'other-year') {
     return '_ledgerAfterRunOutPlant invalid (test-only: throw or other-year)'
@@ -3142,7 +3151,7 @@ export function survivorIncomeStepMonthlyReal(
     const bothAlive = deaths.map((d) => (d <= tStar ? tStar + 1 : d))
     const scheduleFor = (timeline: readonly number[]): EarningsTestSchedule | undefined =>
       withEarningsTest
-        ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
+        ? earningsTestSchedule(withLateSpouse(params, { people: params.people, offsets, deathOffsets: timeline, higherClaimOffset, horizonYears: maxHorizonYears, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
         : undefined
     const incomeBothAlive = cashTermsForYear(tStar, params, offsets, bothAlive, higherClaimOffset, scheduleFor(bothAlive)).nonPortfolioIncomeReal
     const incomeSurvivor = cashTermsForYear(tStar, params, offsets, deaths, higherClaimOffset, scheduleFor(deaths)).nonPortfolioIncomeReal
@@ -3567,7 +3576,7 @@ export function simulate(
     // no schedule, an empty stream that is never forwarded: the pre-check run bit for bit.
     const schedule =
       workingYearCost !== undefined
-        ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
+        ? earningsTestSchedule(withLateSpouse(params, { people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
     // What each working year's taxable pay leaves out of the pay, by sim year; absent on a path where none does.
@@ -3985,7 +3994,8 @@ export function simulate(
         const { _workingYearProbe: _probeNotCarried, ...ruleTaxInputs } = taxInputs
         // Only a sale whose gain is taxed moves its year's bills. One the exclusion covers whole needs no second look.
         if (carriesHomeSale(oneTimeInflows)) {
-          sellsIn = (t) => (homeSaleYear(oneTimeInflows, overlay.startCalendarYear + t, t, deathOffsets)?.taxedReal ?? 0) > 0
+          const saleDeaths = homeSaleDeathOffsets(deathOffsets, params.lateSpouse?.passedYear, overlay.startCalendarYear)
+          sellsIn = (t) => (homeSaleYear(oneTimeInflows, overlay.startCalendarYear + t, t, saleDeaths)?.taxedReal ?? 0) > 0
         }
         // The short run that finds a starting share: that year's home sales are out of the one-time money. Every gift stays,
         // and every sale in another year; an emptied list leaves the key off (one OFF shape).
@@ -4294,7 +4304,7 @@ export function simulate(
             higherClaimOffset,
             maxHorizon,
             workingYearCost !== undefined
-              ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
+              ? earningsTestSchedule(withLateSpouse(params, { people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
               : undefined,
           ),
         }
@@ -4321,7 +4331,7 @@ export function simulate(
                 higherClaimOffset,
                 maxHorizon,
                 workingYearCost !== undefined
-                  ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) })
+                  ? earningsTestSchedule(withLateSpouse(params, { people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
                   : undefined,
               ),
             ),

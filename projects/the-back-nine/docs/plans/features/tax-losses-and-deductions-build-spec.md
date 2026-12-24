@@ -104,15 +104,16 @@ aged plant identical to main with a $1 plant as control. The loop timed against 
 
 ## Decisions
 - B1. Property tax and giving hold their value with prices. Giving falls to the survivor's spending share after one passes; property tax does not. Property tax and
-  home-loan interest stop after the year the main home is sold, where the plan holds that sale: on its date, or in the year care begins in each future. Once the
+  home-loan interest stop after the year the main home is sold, where the plan holds that sale: on its date, or in the year care begins in each future. A sale
+  that has closed ends neither: the card's property tax and loans are the home's that followed it. Once the
   long-term care card stops the expenses, property tax and giving stop with them.
 - B2. "Is it in your expenses?" Yes: it counts. No, or not answered: it counts for nothing, and the card says to add it to Expenses first. So nothing is charged
   twice, and B9 never deducts money the plan does not spend.
 - B3. Giving counts only as far as a pass spends it. The essentials-only pass counts none. Under a spending style it falls with the year's cut (the year's net need
   over the entered one, never above 1).
 - B4. Medical is its own switch, off when blank. In years with no one working it counts Medicare's bill, premiums beyond Part B and medical costs he pays himself,
-  less the HSA's part. Marketplace premiums (their size depends on the income they would lower) and working-year medical (B9 does not know its split) are
-  left out: cautious. Long-term care counts only with a second yes: the person needs help with daily living or constant watching, and a doctor or nurse
+  less the HSA's part. Health premiums before Medicare (the marketplace's depend on the income they would lower; a former employer's plan and COBRA) and
+  working-year medical (B9 does not know its split) are left out: cautious. Long-term care counts only with a second yes: the person needs help with daily living or constant watching, and a doctor or nurse
   writes the plan of care (§7702B(c)).
 - B5. One $750,000 limit over all the home loans together: their summed interest × min(1, 750,000 / their summed average balance). An older loan's
   $1,000,000 is not asked. Insurance premiums on the loan are left out. Both cautious.

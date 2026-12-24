@@ -228,6 +228,7 @@ describe('no sentence on paper points at a screen', () => {
       const own = { ...(isDateRoute(plan) ? WORKING : PLAIN), draft: plan } as Answered
       const page = pageOf({ ...inputFor(own), typed })
       expect(page.names, key).toBe(typed.people[1 - late]!.name?.trim() || null)
+      expect(page.entered[0]!.cards[late]!.name, key).toContain('(Passed in 2026)')
       return wordsOf(page).filter((w) => ((POINTS.test(w) || TELLS.test(w)) && !HERE.test(w)) || TWO.test(w)).map((w) => `${key}: ${w}`)
     })
     expect([...new Set(found.map((f) => f.replace(/^\w+: /, '')))]).toEqual([])

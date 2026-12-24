@@ -159,12 +159,15 @@ const WORKED_OUT: ReadonlySet<string> = new Set(['money-picture'])
 /** Cards that carry a name he typed, which need not say what the thing is: a pension he called by its payer's name. */
 const NAMED_BY_HIM = /^(income|one-time|purchase)-/
 
-const cardsGroup = (screen: ProfileScreenId, view: CardsPageView): PaperGroup => ({
+/** On screen a person's card says "Passed in 2025" on its band, which paper doesn't draw. */
+const passedCard = (d: ScenarioDraft): string | null => (d.passed === undefined ? null : `person-${d.passed.personIndex}`)
+
+const cardsGroup = (screen: ProfileScreenId, view: CardsPageView, kindToo: string | null = null): PaperGroup => ({
   id: screen,
   title: profilePageTitle(screen),
   cards: view.cards
     .filter((c) => !WORKED_OUT.has(c.id))
-    .map((c) => ({ id: c.id, name: NAMED_BY_HIM.test(c.id) && !c.name.toLowerCase().includes(c.kind.toLowerCase()) ? `${c.name} (${c.kind})` : c.name, rows: c.rows.map(({ label, value }) => ({ label, value })), values: [], notes: paperLines([c.note]) })),
+    .map((c) => ({ id: c.id, name: c.id === kindToo || (NAMED_BY_HIM.test(c.id) && !c.name.toLowerCase().includes(c.kind.toLowerCase())) ? `${c.name} (${c.kind})` : c.name, rows: c.rows.map(({ label, value }) => ({ label, value })), values: [], notes: paperLines([c.note]) })),
   lines: paperLines(view.lines),
 })
 
@@ -186,7 +189,7 @@ function enteredGroups(draft: ScenarioDraft, input: SummaryPageInput, kinds: Ret
     notes: paperLines([...kinds.rows.map((r) => r.holds), kinds.owed]),
   }
   return [
-    cardsGroup('profile-family', familyView(draft)),
+    cardsGroup('profile-family', familyView(draft), passedCard(draft)),
     cardsGroup('profile-income', incomeView(draft, true, input.balancesYear)),
     cardsGroup('profile-expenses', expensesView(draft)),
     { id: 'profile-net-worth', title: profilePageTitle('profile-net-worth'), cards: [byKind, netWorthCard(worth.investment), netWorthCard(worth.loans), ...(worth.hasHome ? [netWorthCard(worth.home)] : [])], lines: paperLines(worth.notes) },

@@ -97,18 +97,36 @@ async function crawl(typed: ScenarioDraft, tier: 'final' | 'provisional'): Promi
     pages.set(`drawer ${JSON.stringify(target)}`, sentencesOf(document.body))
     cleanup()
   }
+  if (process.env.CRAWL_OUT !== undefined) (await import('node:fs')).writeFileSync(process.env.CRAWL_OUT, [...pages].map(([p, t]) => `## ${p}\n${t.join('\n')}`).join('\n'))
   return pages
 }
 
 const tripped = (pages: Map<string, string[]>): string[] => [...pages].flatMap(([page, said]) => said.filter((s) => TWO.test(s)).map((s) => `${page}: ${s.slice(0, 260)}`))
 const passed = (d: PairDraft, personIndex: 0 | 1, year: number, started: boolean): ScenarioDraft => ({ ...d, passed: { personIndex, year, started } })
 
+/** `dateguardrails` with the one who works typed second, and the marketplace price of one person entered since. */
+const styledSecond = ((): ScenarioDraft => {
+  const d = DEV_SEEDS.dateguardrails
+  const flip = <T extends { readonly ownerIndex: number }>(x: T): T => ({ ...x, ownerIndex: 1 - x.ownerIndex })
+  const pair = <T,>(l: readonly T[] | undefined): readonly T[] | undefined => (l === undefined ? undefined : [l[1]!, l[0]!])
+  const { workingYearInvestmentByPerson: invest, ...health } = d.health
+  return {
+    ...d,
+    people: [d.people[1], d.people[0]],
+    enteredAccounts: d.enteredAccounts.map(flip),
+    incomeStreams: d.incomeStreams.map((s) => flip(s as typeof s & { ownerIndex: number })),
+    ...(d.medicareExtrasByPerson !== undefined ? { medicareExtrasByPerson: pair(d.medicareExtrasByPerson) } : {}),
+    health: { ...health, ...(invest !== undefined ? { workingYearInvestmentByPerson: pair(invest) } : {}), enrolledPremiumMonthlyToday: 900, slcspMonthlyToday: 850 },
+    passed: { personIndex: 0, year: 2025, started: false, savedSince: { health: { enrolledPremiumMonthlyToday: 1_800, slcspMonthlyToday: 1_700 } } },
+  } as ScenarioDraft
+})()
+
 describe('no page of a plan for one speaks to two people', () => {
   it.each([
     ['both retired, the second passed the year before', DEV_SEEDS.passed, 'final'],
     ['both retired, the first passed in the plan’s first year', passed(DEV_SEEDS.retired, 0, 2026, true), 'final'],
     ['the one left still works, the other passed in the plan’s first year', passed(DEV_SEEDS.date65, 1, 2026, true), 'provisional'],
-    ['the one left still works, typed second', passed({ ...DEV_SEEDS.date65, people: [DEV_SEEDS.date65.people[1], DEV_SEEDS.date65.people[0]], enteredAccounts: DEV_SEEDS.date65.enteredAccounts.map((a) => ({ ...a, ownerIndex: 1 - a.ownerIndex })) } as PairDraft, 0, 2025, false), 'provisional'],
+['the one left still works, typed second, on Guardrails, the price for one entered', styledSecond, 'provisional'],
   ] as const)('%s', async (_name, draft, tier) => {
     const pages = await crawl(draft, tier)
     for (const [page, said] of pages) expect(said.join(' ').length, `${page} says something`).toBeGreaterThan(40)

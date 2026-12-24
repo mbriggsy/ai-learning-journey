@@ -2,7 +2,7 @@
  * THE RECORDED SOLVE behind `?vault=recbudgetguardrails` (`doctorRecordedSolveHolds`, `src/ui/devSeeds.ts`). GENERATED:
  * never edit it by hand; re-record it.
  *
- * HOW IT WAS MADE (2026-12-24, solver version 37): `node scripts/record-dev-solve.mjs` ran one real full-precision
+ * HOW IT WAS MADE (2026-12-24, solver version 38): `node scripts/record-dev-solve.mjs` ran one real full-precision
  * solve of the `budgetguardrails` household on "Leave more behind" through the app's own solve path: the dev server's
  * `?seed=budgetguardrails`, Tax → Tax Strategies, the goal, Find, the engine worker pool, the Winner card. It kept the
  * fields the saved record keeps (the winner's levers, the grade, the two verdict flags, the goal, the solver version),
@@ -19,7 +19,7 @@
 export const BUDGET_GUARDRAILS_SOLVE = {
   "household": "budgetguardrails",
   "goal": "leave-more",
-  "solverCodeVersion": 37,
+  "solverCodeVersion": 38,
   "rankedIds": [
     "grid:bracket-fill:112553",
     "grid:bracket-fill:46522",
@@ -29,20 +29,20 @@ export const BUDGET_GUARDRAILS_SOLVE = {
     "grid:bracket-fill:45574",
     "grid:proportional:0",
     "baseline:proportional:0",
+    "conventional:taxable-first:0",
     "grid:bracket-fill:113031",
     "grid:pre-tax-first:0",
-    "conventional:taxable-first:0",
     "grid:proportional:112553",
     "grid:proportional:113031",
     "grid:pre-tax-first:46522",
     "grid:taxable-first:46522",
     "grid:pre-tax-first:45574",
     "grid:taxable-first:45574",
-    "grid:bracket-fill:188731",
     "grid:pre-tax-first:112553",
     "grid:taxable-first:112553",
     "grid:pre-tax-first:113031",
     "grid:taxable-first:113031",
+    "grid:bracket-fill:188731",
     "grid:proportional:188731",
     "grid:bracket-fill:211963",
     "grid:proportional:211963",
@@ -50,31 +50,32 @@ export const BUDGET_GUARDRAILS_SOLVE = {
     "grid:proportional:246731",
     "grid:taxable-first:188731",
     "grid:pre-tax-first:188731",
-    "grid:bracket-fill:317522",
     "grid:bracket-fill:318731",
+    "grid:bracket-fill:317522",
     "grid:taxable-first:211963",
     "grid:pre-tax-first:211963",
-    "grid:taxable-first:246731",
-    "grid:pre-tax-first:246731",
     "grid:proportional:317522",
     "grid:proportional:318731",
+    "grid:taxable-first:246731",
+    "grid:pre-tax-first:246731",
     "grid:bracket-fill:388080",
     "grid:bracket-fill:388731",
     "grid:bracket-fill:403781",
     "grid:proportional:388080",
     "grid:proportional:388731",
-    "grid:proportional:403781",
-    "grid:bracket-fill:403781",
     "grid:taxable-first:317522",
     "grid:pre-tax-first:317522",
+    "grid:proportional:403781",
     "grid:taxable-first:318731",
     "grid:pre-tax-first:318731",
     "grid:bracket-fill:512681",
     "grid:taxable-first:388731",
     "grid:pre-tax-first:388731",
+    "grid:taxable-first:388080",
+    "grid:pre-tax-first:388080",
+    "grid:proportional:512681",
     "grid:taxable-first:403781",
     "grid:pre-tax-first:403781",
-    "grid:proportional:512681",
     "grid:bracket-fill:714172",
     "grid:bracket-fill:714730",
     "grid:proportional:714172",
@@ -106,5 +107,5 @@ export const BUDGET_GUARDRAILS_SOLVE = {
   "noChange": false,
   "surplusRegime": false,
   "noDollarRegister": false,
-  "fingerprintSha256": "4509ab971124e5f9fb07905804fdbb5a7697f4239295b002311ca404d8df3f86"
+  "fingerprintSha256": "a9f53ccb6e91015195df1ff36437368610ed7eef23d4f968c297b317d62aebe9"
 } as const

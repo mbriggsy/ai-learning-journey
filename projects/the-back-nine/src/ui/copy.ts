@@ -13122,7 +13122,7 @@ export const slots = {
       why.kind === 'charts'
         ? `These charts show both ${spendingOn(why.track)}, so they look the same.`
         : why.kind === 'today'
-          ? `${why.aged === undefined ? 'That changes nothing today' : `That changes nothing in ${why.aged}, when your plan starts`}: both start with $${why.fig}.`
+          ? `${why.aged === undefined ? 'That changes nothing today' : `That changes nothing when your plan starts, in ${why.aged}`}: both start with $${why.fig}.`
           : why.kind === 'begin'
             ? `A spending style changes nothing in a working year. Both have about $${why.fig} when you stop working, ${inMarket(why.market)}.`
             : `A spending style changes nothing in a working year. Both ran out of money in one, ${why.year}, ${inMarket(why.market)}.`

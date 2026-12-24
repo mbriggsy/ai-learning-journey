@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
-import type { BudgetLineItem } from '@shared/model'
+import type { BudgetLineItem, OneYearCost } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
@@ -30,9 +30,9 @@ const answered = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.he
 const RETIRED = answered(DEV_SEEDS.retired) // retired, one figure typed by the month ($6,500), no budget, no style
 const FLOOR = answered(DEV_SEEDS.floorceiling)
 
-function openLiving(model: MemoryModel, extra: { readonly startRateNow?: number; readonly folded?: true } = {}) {
+function openLiving(model: MemoryModel, extra: { readonly startRateNow?: number; readonly oneTimeNow?: readonly OneYearCost[]; readonly folded?: true } = {}) {
   const rate = extra.startRateNow !== undefined ? { startRateNow: extra.startRateNow } : {}
-  render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} {...rate} />)
+  render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} {...rate} {...(extra.oneTimeNow !== undefined ? { oneTimeNow: extra.oneTimeNow } : {})} />)
   const dialog = screen.getByRole('dialog', { name: copy.profileKindLiving })
   // A plan with no style opens with the section folded to one line (note 41, its own arm below): unfold it.
   const change = within(dialog).queryByRole('button', { name: copy.spendStyleChangeName })
@@ -238,7 +238,12 @@ describe('choosing Guardrails', () => {
     const paysOff = profileStore({ ...BUDGET, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: BUDGET.startCalendarYear })) })
     const d3 = openLiving(paysOff.model)
     pick(d3, copy.spendStyleGuardrails)
-    expect(within(d3).getByRole('radio', { name: 'The share you draw this year, without costs that do not come every year' })).toBeChecked()
+    expect(within(d3).getByRole('radio', { name: 'The share you draw this year, without one-time costs' })).toBeChecked()
+    cleanup()
+    // A cost only the year's own row knows (a home sold when care begins), handed down by the shell.
+    const handed = openLiving(profileStore(BUDGET).model, { oneTimeNow: ['homeSale'] })
+    pick(handed, copy.spendStyleGuardrails)
+    expect(within(handed).getByRole('radio', { name: 'The share you draw this year, without one-time costs' })).toBeChecked()
     cleanup()
     const working = profileStore(DEV_SEEDS.date)
     const d2 = openLiving(working.model)

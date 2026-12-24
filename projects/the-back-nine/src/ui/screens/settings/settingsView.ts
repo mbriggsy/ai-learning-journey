@@ -24,7 +24,7 @@
  */
 import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
-import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
+import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type OneYearCost, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
@@ -134,6 +134,8 @@ export interface SettingsInput {
    *  `steadyStats`; all-retired route only): the spending style's typed-start line sets it beside the typed share
    *  (measured ruling 2, b9-100). Absent before that run lands and on a plan still working. */
   readonly startRateNow?: number
+  /** What this year's starting share leaves out, off the year's own row (the shell's `oneTimeNow`). */
+  readonly oneTimeNow?: readonly OneYearCost[]
 }
 
 /** Percent with its glyph ("5%", "4.1%"), read straight off `productionMarket.value`, never re-typed. */
@@ -186,6 +188,7 @@ export function settingsRows(
   trayDraft: ScenarioDraft | null,
   committedRows: CommittedPlanRows | null = null,
   startRateNow?: number,
+  oneTimeNow?: readonly OneYearCost[],
 ): Readonly<Record<SettingsTab, readonly SettingsRow[]>> {
   const door = <T extends SettingsDoor>(can: boolean, value: T): { readonly door?: T } => (!readOnly && can ? { door: value } : {})
   /** A tray door: the tray draws (a committed reading) and its own rule, on its own draft, offers the row. */
@@ -289,7 +292,7 @@ export function settingsRows(
   // The spending style (gap 9's U9, part B; R24): three rows, shown exactly when the plan holds a style (`spendRuleRows`):
   // what the plan's rule does to this household, then how B9 reads each rule, the plan's own first. Its door is the Living
   // expenses drawer, the style's one home; the two reading rows have none.
-  methodology.push(...spendRuleRows(d, door, startRateNow))
+  methodology.push(...spendRuleRows(d, door, startRateNow, oneTimeNow))
   methodology.push(survivor)
   if (dateRoute) {
     // W: the value line is the sentence (it names the figure and where it came from, or that it is unanswered or stale).
@@ -418,8 +421,8 @@ export function settingsRows(
   return { methodology, returns, tax, health, other }
 }
 
-export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committedRows, startRateNow }: SettingsInput): SettingsView {
-  const rows = settingsRows(draft, readOnly, anchor, trayDraft, committedRows ?? null, startRateNow)[tab]
+export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committedRows, startRateNow, oneTimeNow }: SettingsInput): SettingsView {
+  const rows = settingsRows(draft, readOnly, anchor, trayDraft, committedRows ?? null, startRateNow, oneTimeNow)[tab]
   return {
     title: copy.settingsTitle,
     intro: readOnly ? copy.settingsIntroReadOnly : copy.settingsIntro,

@@ -357,9 +357,10 @@ export type RuleStartSits = 'cut' | 'raise' | 'between'
 /**
  * The rule's START-year row in one future's rows and where its check sits, read off the engine's record of that check (its
  * bar and both lines, and whether each move was still open by age), never worked out here. The start row is the future's
- * first row the rule's own settle wrote (a test, or any flag); its watched rate is the very rate the engine scales the check
- * by (`settleRuleYear`'s `centreScale = typed ÷ own`), so the bar reads that year's draw over the share typed, before any
- * market move. Undefined where no row is the rule's. Retirement Details' typed-share note reads it, and so does
+ * first row the rule's own settle wrote (a test, or any flag); its starting share (its watched rate, but in a year with a
+ * one-time cost) is the very rate the engine scales the check by (`settleRuleYear`'s `centreScale = typed ÷ own`), so the bar
+ * reads that share over the share typed, before any market move. A raise is due only where the year's own draw, its one-time
+ * cost in it, is also under the level line: with such a cost the two can part, and then no raise comes. Undefined where no row is the rule's. Retirement Details' typed-share note reads it, and so does
  * Probability's caption: all retired the start year is the plan's first, which every future opens on the entered savings
  * with everyone living (no lifespan ends before year 1), so its check is the same in every future and one future's row
  * speaks for all of them, except on a plan with a long-term care cost (`CARE_FIRST_CHECK`, copy.ts: a future charged care
@@ -369,7 +370,7 @@ export function ruleStartOf(rows: readonly LedgerYearRow[]): { readonly row: Led
   const row = rows.find((r) => ry(r).test !== undefined || ry(r).events !== 0)
   if (row === undefined) return undefined
   const test = ry(row).test
-  const sits: RuleStartSits = test === undefined ? 'between' : test.cutOpen && test.x > test.cutLine ? 'cut' : test.raiseOpen && test.x < test.raiseLine ? 'raise' : 'between'
+  const sits: RuleStartSits = test === undefined ? 'between' : test.cutOpen && test.x > test.cutLine ? 'cut' : test.raiseOpen && test.x < test.raiseLine && !test.raiseBlockedByLevel ? 'raise' : 'between'
   return { row, sits }
 }
 

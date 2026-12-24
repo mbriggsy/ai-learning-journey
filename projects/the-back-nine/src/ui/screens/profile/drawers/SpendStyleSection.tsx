@@ -32,6 +32,7 @@
  * Ceiling's upper limit in dollars; a one-figure couple's blank medical card named; what the rule never moves in its own
  * paragraph.
  */
+import type { OneYearCost } from '@shared/model'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
@@ -63,6 +64,8 @@ export interface SpendStyleSectionProps {
   readonly set: (field: LivingField, p: Partial<LivingForm>) => void
   /** This year's own share of savings drawn, a fraction, for a household already retired (`DrawerBodyProps.startRateNow`). */
   readonly startRateNow?: number
+  /** What this year's starting share leaves out (`DrawerBodyProps.oneTimeNow`). */
+  readonly oneTimeNow?: readonly OneYearCost[]
 }
 
 /** The style's help as paragraphs (U10's walk, A-W2 and A-W3): the rule's own help with what "a steady market" means
@@ -87,7 +90,7 @@ const pctOrNull = (v: number): string | null => (Number.isFinite(v) ? formatPerc
 /** A trigger's multiple as a plain number (1.2, 0.8), as Settings prints it. */
 const timesOf = (n: number): string => String(Math.round(n * 10_000) / 10_000)
 
-export function SpendStyleSection({ draft, form, fields, readOnly, set, startRateNow }: SpendStyleSectionProps) {
+export function SpendStyleSection({ draft, form, fields, readOnly, set, startRateNow, oneTimeNow }: SpendStyleSectionProps) {
   const [opened, setOpened] = useState(form.style !== 'none')
   const [focusChoice, setFocusChoice] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
@@ -226,6 +229,7 @@ export function SpendStyleSection({ draft, form, fields, readOnly, set, startRat
             budget={budget}
             level={level}
             {...(startRateNow !== undefined ? { startRateNow } : {})}
+            oneTime={(oneTimeNow ?? oneYearCostsIn(draft, draft.startCalendarYear)).length > 0}
           />
         ) : form.style === 'floor-and-ceiling' ? (
           <fieldset className="flex min-w-0 flex-col gap-4" data-spend-style-settings="floor-and-ceiling">
@@ -289,7 +293,8 @@ function GuardrailsFields({
   budget,
   level,
   startRateNow,
-}: Omit<SpendStyleSectionProps, 'startRateNow'> & { readonly essentials: string; readonly budget: boolean; readonly level: LevelBudget | null; readonly startRateNow?: number }) {
+  oneTime,
+}: Omit<SpendStyleSectionProps, 'startRateNow' | 'oneTimeNow'> & { readonly oneTime: boolean; readonly essentials: string; readonly budget: boolean; readonly level: LevelBudget | null; readonly startRateNow?: number }) {
   const g = form.guardrails
   const put = (field: LivingField, p: Partial<GuardrailsEdit>) => set(field, { guardrails: { ...g, ...p } })
   const first = tablePerson(draft, 0, 0, 0)
@@ -314,7 +319,7 @@ function GuardrailsFields({
   // For a household already retired the rule starts this year, so its first choice quotes this year's own share (the
   // plan's U6); on the date route it starts in each future's first year with no one working.
   const nowPercent = !isDateRoute(draft) && startRateNow !== undefined ? (startRateNow * 100).toFixed(1) : null
-  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent, oneYearCostsIn(draft, draft.startCalendarYear).length > 0) : copy.spendStyleStartWorkedOut
+  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent, oneTime) : copy.spendStyleStartWorkedOut
   // The raise's level line with both its ends (U10's walk, A-W1): the typed start where one is staged, else this year's own
   // share where the rule starts this year; on a plan still working each future starts in its own year, so no figure.
   const raiseTrigger = pctOrNull(g.raiseTriggerShare)
@@ -344,7 +349,7 @@ function GuardrailsFields({
   // the line's move in words. The box's own multiple never prints on a typed start.
   const start = g.start === 'calculated' ? ('calculated' as const) : g.typedRate
   const own = !isDateRoute(draft) ? startRateNow : undefined
-  const readingOf = (kind: 'cut' | 'raise', trigger: number) => triggerReadingOf(kind, trigger, start, own, isDateRoute(draft))
+  const readingOf = (kind: 'cut' | 'raise', trigger: number) => triggerReadingOf(kind, trigger, start, own, isDateRoute(draft), oneTime)
   const cutTimes = Number.isFinite(g.cutTriggerShare)
     ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare), readingOf('cut', g.cutTriggerShare)) }
     : {}

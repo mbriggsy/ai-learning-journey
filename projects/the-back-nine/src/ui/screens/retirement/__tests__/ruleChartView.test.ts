@@ -37,6 +37,7 @@ import {
   type RuleRows,
   type EnteredLater,
   type SideRule,
+  ruleStartOf,
 } from '../ruleChartView'
 
 /**
@@ -571,9 +572,12 @@ describe('a typed starting rate and a first death take their own words', () => {
       'The 8.1% leaves out any purchase that does not come every year. It also leaves out what your home’s sale did to that year’s bills. It also leaves out any loan you paid off early that year.',
     )
     expect(lead(0.0805, 0.0805, ['homeSale'])).not.toContain('leaves out')
+    // Under the raise line, but the year's own draw, the sale's tax in it, is over the level line: no raise is due (a typed 12%).
+    const due = (raiseBlockedByLevel: boolean) => ruleStartOf([ROW(0, { test: TEST(0.67, { raiseBlockedByLevel }), watchedRate: 0.137, startingShare: 0.0805, startingShareWithout: ['homeSale'] })])!.sits
+    expect([due(true), due(false)]).toEqual(['between', 'raise'])
     expect(lead(0.03, 0, ['homeSale'])).toContain('your plan drew from savings only for the bills your home’s sale brought.')
     expect(lead(0.03, 0, ['loanPayoff'])).toContain('your plan drew from savings only to pay off a loan early.')
-    expect(lead(0.03, 0, ['homeSale', 'loanPayoff'])).toContain('your plan drew from savings only for costs that do not come every year.')
+    expect(lead(0.03, 0, ['homeSale', 'loanPayoff'])).toContain('your plan drew from savings only for one-time costs.')
   })
 
   it('a first bar that prints 100% ends at "So the bars start at 100%."', () => {

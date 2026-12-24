@@ -3087,7 +3087,7 @@ export const copy = {
    *  against its "skip off" row, 17 lower and 3 equal, none higher). */
   settingsSpendRuleSkipOff:
     'Your Guardrails never skips a raise for inflation, so your spending stays higher later. On 17 of B9’s 20 test plans, the money lasted in fewer futures that way, and on none in more.',
-  settingsSpendRuleStartWorking: 'Guardrails starts from the share of your savings you draw in each future’s first year with no one working.',
+  settingsSpendRuleStartWorking: 'Guardrails starts from the share of your savings you draw in each future’s first year with no one working. It leaves out one-time costs, such as a home sale’s tax.',
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
@@ -3115,7 +3115,7 @@ export const copy = {
     'In some years, your income is more than your tax, premiums, medical costs, loan payments, long-term care and purchases. In those years, B9 cuts more often than a check on the share you draw. If savings then pay half your spending, a 10% cut lowers that share by 20%, but B9’s check by 10%. If your spending is above your plan in such a year, B9 can raise more often instead.',
   /** 2.7 (R5b, R5r). */
   settingsSpendRuleStartShare:
-    'The starting share is the share of your savings you draw in each future’s first year with no one working.',
+    'The starting share is the share of your savings you draw in each future’s first year with no one working. It leaves out one-time costs.',
   /** 2.7m. Measured: the flip table, `m` 11424 to 11463 (R5b +2.53 to +4.38 on four still-working plans), counts
    *  `m` 11378 to 11385. */
   settingsSpendRuleStartShareM:
@@ -6027,17 +6027,20 @@ const styleShownWords = (rule: string, working: boolean): string =>
 /** A trigger's distance from the steady market's savings while the spending share stands at 100% (`TriggerGap`). */
 const gapWords = (g: TriggerGap): string =>
   `savings ${g.more ? 'more' : 'less'} than ${aboutIf(g.about)}${g.percent}% ${g.side === 'behind' ? 'behind' : 'ahead of'} a steady market`
+/** After words that set a typed share against what the plan draws this year, in a year with a one-time cost: the check
+ *  compares the typed share with the draw without it (`withSharesWithoutOneOffs`). */
+const COUNT_WITHOUT_ONE_TIME = 'Count that draw without one-time costs.'
 /** U10's small read, L-H4: a typed start whose scale no figure here gives, in words. Above the plan's own share a cut needs
  *  savings further behind and a raise comes with them less far ahead (the scale over 1 lifts both share lines, and the
  *  raise's level line rises with the typed share); below it, the other way. Settings' clause; the drawer says the same in
  *  sentences of its own (`spendStyleTriggerTimes`). */
-const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean }): string => {
+const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean; readonly oneTime?: true }): string => {
   const moves = r.start === null ? 'The share you enter moves that trigger.' : `You chose to start from ${r.start}%, which moves that trigger.`
   const [less, more] = kind === 'cut' ? ['later', 'sooner'] : ['sooner', 'later']
   // The style's first year, never the plan's: a plan still working draws little or nothing in its own first year.
   return r.working
     ? `${moves} A ${kind} comes ${less} in futures that draw less than that in their first year with no one working. It comes ${more} in the rest.`
-    : `${moves} A ${kind} comes ${less} if your plan draws less than that this year, and ${more} if it draws more.`
+    : `${moves} A ${kind} comes ${less} if your plan draws less than that this year, and ${more} if it draws more.${r.oneTime === true ? ` ${COUNT_WITHOUT_ONE_TIME}` : ''}`
 }
 /** Settings' share test's lead (1.3), the end of its first sentence: the box's condition, except on a typed start whose scaled multiple differs
  *  from the box's, where the test the engine runs leads (U11's A4: `x = m × steady ÷ savings ÷ scale`, the scale typed ÷
@@ -6739,13 +6742,14 @@ export interface RulePlanNothing {
   readonly care?: true
 }
 
-/** What Guardrails' starting share leaves out, a phrase for each cause: in a year a chart shows (`past`), or this year. The
+/** What Guardrails' starting share leaves out, a phrase for each cause: in a year a chart shows (`past`), or in the
+ *  plan's first year, just named (`now`: "that year", since a plan can be opened in a later one). The
  *  sale's says "bills": the tax on its gain, and for some plans the marketplace discount that gain costs. "Did to", not
  *  "added to": where the sale's income wins a discount, premiums fall. */
 const LEFT_OUT: Record<OneYearCost, { readonly past: string; readonly now: string }> = {
   purchase: { past: 'any purchase that does not come every year', now: 'any purchase that does not come every year' },
-  homeSale: { past: 'what your home’s sale did to that year’s bills', now: 'what your home’s sale does to this year’s bills' },
-  loanPayoff: { past: 'any loan you paid off early that year', now: 'any loan you pay off early this year' },
+  homeSale: { past: 'what your home’s sale did to that year’s bills', now: 'what your home’s sale does to that year’s bills' },
+  loanPayoff: { past: 'any loan you paid off early that year', now: 'any loan you pay off early that year' },
 }
 /** One sentence a cause, a space before each: `head` names the share. '' with no cause. */
 const leavesOut = (head: string, without: readonly OneYearCost[], when: 'past' | 'now'): string =>
@@ -6753,7 +6757,7 @@ const leavesOut = (head: string, without: readonly OneYearCost[], when: 'past' |
 /** What savings paid in a year they paid nothing else: a share of 0 once these are left out. */
 const drewOnlyFor = (without: readonly OneYearCost[]): string =>
   without.length > 1
-    ? 'drew from savings only for costs that do not come every year'
+    ? 'drew from savings only for one-time costs'
     : { purchase: 'drew from savings only for a purchase that does not come every year', homeSale: 'drew from savings only for the bills your home’s sale brought', loanPayoff: 'drew from savings only to pay off a loan early' }[without[0]!]
 
 /** What cures an added purchase whose year the plan never charges. It names the purchase, since the what-if has a year and a
@@ -11558,7 +11562,9 @@ export const slots = {
     first: { readonly cutBelow: string | null; readonly raiseAbove: string | null; readonly move: 'none' | 'cut' | 'raise' } | null = null,
     open: { readonly cut: boolean; readonly raise: boolean } = { cut: true, raise: true },
     care = false,
+    oneTime = false,
   ): string => {
+    // `oneTime`: this year holds a cost the check leaves out of what the plan draws.
     // On a plan with a long-term care cost the figures are the steady market's ({@link CARE_FIRST_CHECK}).
     const at = care ? `At ${rate}%, in the steady market,` : `At ${rate}%,`
     // "…can make a cut, as any share under about 3.5% can." With the steady market named it is two sentences (20 words).
@@ -11586,7 +11592,7 @@ export const slots = {
               : first.move === 'raise'
                 ? canMake('raise', 'over', first.raiseAbove)
                 : `${at} the first year’s check makes no raise. That takes a share over about ${first.raiseAbove}%.`
-    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year${care ? ' in the steady market' : ''}`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${firstYear === null ? '' : ` ${firstYear}${care && first !== null ? ` ${CARE_FIRST_CHECK}` : ''}`}`
+    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year${care ? ' in the steady market' : ''}`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${oneTime ? ' What your plan draws here leaves out one-time costs.' : ''}${firstYear === null ? '' : ` ${firstYear}${care && first !== null ? ` ${CARE_FIRST_CHECK}` : ''}`}`
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
@@ -13048,7 +13054,7 @@ export const slots = {
    *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. `oneYearCost`: this year holds
    *  a cost the starting share leaves out (`oneYearCostsIn`), so the share drawn is not where the rule starts. */
   spendStyleStartThisYear: (percent: string | null, oneYearCost = false): string =>
-    percent === null ? `The share you draw this year${oneYearCost ? ', without costs that do not come every year' : ''}` : `The share you draw this year: about ${percent}%`,
+    percent === null ? `The share you draw this year${oneYearCost ? ', without one-time costs' : ''}` : `The share you draw this year: about ${percent}%`,
   /** The raise's second test, with both its ends (U10's walk, A-W1): the raise's trigger from its box (null while the box
    *  is blank: the box's own words stand in), and where a start is known, the start and the line under it (`guardrailsDue`'s
    *  level line, `(1 − trigger) × start`, read strictly: a raise needs the share UNDER it). Both "about" where the start
@@ -13090,7 +13096,7 @@ export const slots = {
         return `${reading.start === null ? 'The share you enter moves this line.' : `You chose to start from ${reading.start}%.`} ${
           reading.working
             ? `In a future that draws less than that in its first year with no one working, a ${kind} comes ${less}. In one that draws more, it comes ${more}.`
-            : `If your plan draws less than that this year, a ${kind} comes ${less}. If it draws more, it comes ${more}.`
+            : `If your plan draws less than that this year, a ${kind} comes ${less}. If it draws more, it comes ${more}.${reading.oneTime === true ? ` ${COUNT_WITHOUT_ONE_TIME}` : ''}`
         }`
       }
     }

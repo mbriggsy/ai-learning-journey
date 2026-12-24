@@ -167,6 +167,7 @@ export function LivingDrawer({
   finalFocus,
   checkAtOpen,
   startRateNow,
+  oneTimeNow,
   section,
 }: DrawerBodyProps & {
   /** The section a door opens at: focus lands on the medical question's heading. */
@@ -438,6 +439,7 @@ export function LivingDrawer({
         // This year's share is the SAVED spending's: with a spending edit staged it is held back, and the section prints
         // its no-figure forms until the Save's answer lands (U11's H1).
         {...(startRateNow !== undefined && !livingSpendingStaged(seed, form) ? { startRateNow } : {})}
+        {...(oneTimeNow !== undefined ? { oneTimeNow } : {})}
       />
       <Fact stamp="survivorSpendingRatio">
         <section className="flex flex-col gap-2 border-t border-stone-300 pt-6">

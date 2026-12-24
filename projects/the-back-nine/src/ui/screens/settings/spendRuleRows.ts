@@ -17,7 +17,7 @@
  * or "Measured:"). The words are the lead's (`seat-words-v3.md`, b9-98); every SETTING is read here, every MEASURED
  * figure is a fixed fact typed in the copy (`docs/decisions/spending-rule-measure.md`).
  */
-import type { FloorCeilingStyleV15, GuardrailsStyleV15 } from '@shared/model'
+import type { FloorCeilingStyleV15, GuardrailsStyleV15, OneYearCost } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -47,6 +47,7 @@ export function spendRuleRows(
   d: ScenarioDraft,
   door: (can: boolean, value: SettingsDoor) => { readonly door?: SettingsDoor },
   startRateNow?: number,
+  oneTimeNow?: readonly OneYearCost[],
 ): SettingsRow[] {
   const style = d.spendingStyle
   if (style === undefined) return []
@@ -81,6 +82,8 @@ export function spendRuleRows(
   // steady market where the start is worked out.
   const level = oneFigure ? null : levelBudgetOf(d.budget)
   const now = !working && startRateNow !== undefined ? startRateNow : undefined
+  // What this year's starting share leaves out: the shell's, off the year's own row; before that row lands, the plan's entries.
+  const oneTime = oneTimeNow ?? oneYearCostsIn(d, d.startCalendarYear)
   const nowText = now === undefined ? null : (now * 100).toFixed(1)
   // Each share test's reading by start (U10's small read, L-H4): the box's multiple and its gap with the start worked out;
   // a typed start scales both lines by typed ÷ own, so on the all-retired route the scaled multiple and its gap, and on a
@@ -105,7 +108,7 @@ export function spendRuleRows(
               g.cutBeforeAge,
               pctOf(g.cutSize),
               pctOf(g.cutTriggerShare),
-              triggerReadingOf('cut', g.cutTriggerShare, start, now, working),
+              triggerReadingOf('cut', g.cutTriggerShare, start, now, working, oneTime.length > 0),
               level === null ? null : cutDollarsOf(level, g.cutSize, couple),
               care,
             )
@@ -118,7 +121,7 @@ export function spendRuleRows(
               g.raiseBeforeAge,
               pctOf(g.raiseSize),
               pctOf(g.raiseTriggerShare),
-              triggerReadingOf('raise', g.raiseTriggerShare, start, now, working),
+              triggerReadingOf('raise', g.raiseTriggerShare, start, now, working, oneTime.length > 0),
               // The level line with its start (A-W5): a typed start's own figure, else this year's own share; a plan still
               // working starts in each future's own year, so no figure (today's multiple stands).
               // A typed start is exact; its line "about" only where the box's grain moved it (U11 round 2, S3).
@@ -141,10 +144,10 @@ export function spendRuleRows(
             // all-retired route only, where every future starts in this year at the same share (but for a long-term care
             // cost charged in the first year: `care`); then what the first year's
             // check does at the typed share (A-H6), naming only the moves that can come in that year (U11 round 2, S2).
-            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care)
+            slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care, oneTime.length > 0)
           : working
             ? copy.settingsSpendRuleStartWorking
-            : slots.settingsSpendRuleStartRetired(nowText, care, oneYearCostsIn(d, d.startCalendarYear)),
+            : slots.settingsSpendRuleStartRetired(nowText, care, oneTime),
       ]
     : [slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level))]
   // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending. Since U10's small read (L-H3 fork

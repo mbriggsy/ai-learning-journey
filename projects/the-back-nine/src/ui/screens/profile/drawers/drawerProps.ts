@@ -3,6 +3,7 @@
  * drawer at a time, keyed per open by the host (`ProfilePages.tsx`), so a reopened drawer always seeds afresh from the
  * store's draft.
  */
+import type { OneYearCost } from '@shared/model'
 import type { MemoryModel } from '@store/memoryModel'
 import type { BalancesYear } from '../../../resultSave'
 import type { DrawerLeaveAsk } from './ProfileDrawer'
@@ -31,4 +32,7 @@ export interface DrawerBodyProps {
    *  on the date route, inside first-run setup (no run), and where that year opens with no savings. Read by the Living
    *  drawer's Guardrails starting rate (the reacting-spending plan's U6). */
   readonly startRateNow?: number
+  /** The one-time costs in this year that Guardrails' starting share leaves out, off the year's own row (a home sold when
+   *  care begins is on no page of the plan with a year). Absent before that run lands: the drawer then reads the plan. */
+  readonly oneTimeNow?: readonly OneYearCost[]
 }

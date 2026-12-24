@@ -14,7 +14,7 @@
  * Nothing is held from open but what can be re-found (insight 060).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { EnteredAccount } from '@shared/model'
+import type { EnteredAccount, OneYearCost } from '@shared/model'
 import type { MemoryModel } from '@store/memoryModel'
 import type { BalancesYear } from '../../resultSave'
 import { cardIdOf, type DrawerTarget } from './profileView'
@@ -175,6 +175,8 @@ export interface DrawerHost {
     readonly balancesYear?: BalancesYear
     /** This year's share of savings drawn (`DrawerBodyProps.startRateNow`). */
     readonly startRateNow?: number
+    /** What this year's starting share leaves out (`DrawerBodyProps.oneTimeNow`). */
+    readonly oneTimeNow?: readonly OneYearCost[]
   }) => React.ReactNode
 }
 
@@ -215,7 +217,7 @@ export function useDrawerHost(fallback: () => HTMLElement | null): DrawerHost {
     close,
     isOpen,
     selected: isOpen ? drawer.card : null,
-    render: ({ model, readOnly, leaveAsk, balancesYear, startRateNow }) =>
+    render: ({ model, readOnly, leaveAsk, balancesYear, startRateNow, oneTimeNow }) =>
       drawer === null ? null : (
         <DrawerFor
           key={drawer.seq}
@@ -230,6 +232,7 @@ export function useDrawerHost(fallback: () => HTMLElement | null): DrawerHost {
           {...(drawer.checkAtOpen ? { checkAtOpen: true } : {})}
           {...(balancesYear !== undefined ? { balancesYear } : {})}
           {...(startRateNow !== undefined ? { startRateNow } : {})}
+          {...(oneTimeNow !== undefined ? { oneTimeNow } : {})}
         />
       ),
   }

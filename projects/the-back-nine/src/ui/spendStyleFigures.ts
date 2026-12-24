@@ -98,12 +98,13 @@ export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap |
  *    where it prints as the box's own.
  *  - `moves`: a typed share whose scale no figure here can give: on a plan still working (each future's own first-year
  *    share sets its own), before the plan's own share is known, or with the box blank. Words only, no figure.
+ *    `oneTime`: this year holds a cost the starting share leaves out, so the words say the draw is counted without it.
  * Null for a blank or impossible trigger (the box then prints no line).
  */
 export type TriggerReading =
   | { readonly kind: 'calculated'; readonly gap: TriggerGap }
   | { readonly kind: 'typed'; readonly start: string; readonly now: string; readonly times: string; readonly about: boolean; readonly same: boolean; readonly gap: TriggerGap }
-  | { readonly kind: 'moves'; readonly start: string | null; readonly working: boolean }
+  | { readonly kind: 'moves'; readonly start: string | null; readonly working: boolean; readonly oneTime?: true }
 
 /** A multiple to two decimals, trailing zeros dropped (1.43, 0.95, 1.2). */
 const times2 = (n: number): string => String(Math.round(n * 100) / 100)
@@ -114,14 +115,15 @@ export function triggerReadingOf(
   start: 'calculated' | number,
   own: number | undefined,
   working: boolean,
+  oneTime = false,
 ): TriggerReading | null {
   if (!Number.isFinite(trigger) || trigger < 0 || (kind === 'raise' && trigger >= 1)) return null
   // The box's own reading (none at a trigger of 0, where the line sits on the steady market itself).
   const calc = triggerGap(kind, trigger)
   const calculated = calc === null ? null : ({ kind: 'calculated', gap: calc } as const)
   if (start === 'calculated') return calculated
-  if (!(Number.isFinite(start) && start > 0)) return { kind: 'moves', start: null, working }
-  if (working || own === undefined || !Number.isFinite(own)) return { kind: 'moves', start: formatPercent(start), working }
+  if (!(Number.isFinite(start) && start > 0)) return { kind: 'moves', start: null, working, ...(oneTime && !working ? { oneTime: true as const } : {}) }
+  if (working || own === undefined || !Number.isFinite(own)) return { kind: 'moves', start: formatPercent(start), working, ...(oneTime && !working ? { oneTime: true as const } : {}) }
   if (!(own > 0)) return calculated
   const base = kind === 'cut' ? 1 + trigger : 1 - trigger
   const line = (base * start) / own

@@ -115,7 +115,7 @@ import { spendsFromFirstStop, spendsFromFirstStopUnder } from '@intake/laterStop
 import { careHomeSaleOf, careStopsLiving, planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../benefitCutLine'
 import { composeSidesStateNote, composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
-import { canonicalIdentityToken } from '@shared/model'
+import { canonicalIdentityToken, type OneYearCost } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
 import { cashFlowsView, planSelect, type AccountsTable, type CashFlowsPick, type CashFlowsTab, type RunRows, type SummaryDrill } from '../screens/retirement/cashFlowsView'
 import type { MapsChoice } from '../screens/retirement/mapsView'
@@ -936,18 +936,21 @@ export default function Shell({
   // rule, KTD10), and the rule's start year moves nothing (its multiplier opens at 1), so this is the rate it starts from.
   // None while the answer is refiguring (U11's H1): the rows shown are the answer before the Save, so their share is not
   // the saved plan's, and Settings and a drawer opened then print their no-figure forms until the new answer lands.
-  const startRateNow = useMemo((): number | undefined => {
-    if (snapshot.refiguring) return undefined
-    if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
-    // A cost one event brings this year is in the share drawn, and the rule starts from the share without it: no figure then.
+  // The one-time costs that share leaves out go down beside it, for the words that stand where it can't print.
+  const oneTimeNow = useMemo((): readonly OneYearCost[] | undefined => {
+    if (snapshot.refiguring || steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
     // Read on the answer's plan, whose rows these are. The year's own row says whether it taxes a home's sale: a sale when
     // care begins comes in its own year, and one that owes no tax leaves the share as it is.
     const rowsOf = 'draft' in snapshot.answer ? snapshot.answer.draft : draft
     const saleTaxed = (steady.rows.find((r) => r.t === 0)?.homeSaleTaxedGain ?? 0) > 0
-    if (oneYearCostsIn(rowsOf, rowsOf.startCalendarYear, saleTaxed).length > 0) return undefined
+    return oneYearCostsIn(rowsOf, rowsOf.startCalendarYear, saleTaxed)
+  }, [steady, snapshot.refiguring, snapshot.answer, draft])
+  const startRateNow = useMemo((): number | undefined => {
+    // A one-time cost this year is in the share drawn, and the rule starts from the share without it: no figure then.
+    if (steady.kind !== 'rows' || oneTimeNow === undefined || oneTimeNow.length > 0) return undefined
     const percent = steadyStats(steady.rows, steady.meta).ratePercent
     return percent === null ? undefined : percent / 100
-  }, [steady, snapshot.refiguring, snapshot.answer, draft])
+  }, [steady, oneTimeNow])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
   const todayEpochDay = useMemo(() => currentEpochDay(), [])
   const snap = useMemo(
@@ -2249,9 +2252,9 @@ export default function Shell({
     // The plan's own first-year share, the Living drawer's figure, for the spending style's typed-start line (b9-100).
     () =>
       screen === 'settings'
-        ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null, committedRows, ...(startRateNow !== undefined ? { startRateNow } : {}) })
+        ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null, committedRows, ...(startRateNow !== undefined ? { startRateNow } : {}), ...(oneTimeNow !== undefined ? { oneTimeNow } : {}) })
         : null,
-    [screen, draft, settingsTab, readOnly, anchor, committedAnswer, committedRows, startRateNow],
+    [screen, draft, settingsTab, readOnly, anchor, committedAnswer, committedRows, startRateNow, oneTimeNow],
   )
   /** A row's door: its drawer over Settings, the tray at the lever's row on Probability, or Tax Strategies. */
   const onSettingsDoor = (door: SettingsDoor) => {
@@ -2689,6 +2692,7 @@ export default function Shell({
               {...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {})}
               onDrawerOpen={setProfileDrawerOpen}
               {...(startRateNow !== undefined ? { startRateNow } : {})}
+              {...(oneTimeNow !== undefined ? { oneTimeNow } : {})}
             />
           </>
         ) : settingsPage !== null ? (
@@ -2726,6 +2730,7 @@ export default function Shell({
           ...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {}),
           ...(balancesYear !== undefined ? { balancesYear } : {}),
           ...(startRateNow !== undefined ? { startRateNow } : {}),
+          ...(oneTimeNow !== undefined ? { oneTimeNow } : {}),
         })}
       </main>
     </>

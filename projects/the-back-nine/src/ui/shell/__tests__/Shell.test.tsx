@@ -635,7 +635,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     await screen.findByRole('heading', { name: copy.settingsTitle, level: 1 })
     const text = document.querySelector<HTMLElement>('[data-assumption-seat="spending-rule"]')!.textContent!
     expect(/This year your plan draws about \d+\.\d%\./.test(text)).toBe(prints)
-    expect(text.includes('It leaves out what your home’s sale does to this year’s bills.')).toBe(!prints)
+    expect(text.includes('It leaves out what your home’s sale does to that year’s bills.')).toBe(!prints)
   })
 
   it('Settings’ W row opens the working-years drawer over Settings, and the survivor’s share opens Retirement expenses (RC18)', async () => {

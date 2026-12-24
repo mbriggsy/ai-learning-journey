@@ -6,6 +6,7 @@
  * drawer's bookkeeping is `drawerHost.tsx`'s (the shell hosts the same for drawers opened from outside Profile). Every
  * Blueprint tile opens its drawer through this same host, so a tile and its Profile card open one drawer.
  */
+import type { OneYearCost } from '@shared/model'
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import type { MemoryModel, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
@@ -58,11 +59,13 @@ export interface ProfilePagesProps {
   readonly onDrawerOpen: (open: boolean) => void
   /** This year's share of savings drawn, for the Living drawer (`DrawerBodyProps.startRateNow`). */
   readonly startRateNow?: number
+  /** What this year's starting share leaves out (`DrawerBodyProps.oneTimeNow`). */
+  readonly oneTimeNow?: readonly OneYearCost[]
 }
 
 const NO_HIDDEN: Readonly<Record<BlueprintTab, readonly string[]>> = { 'net-worth': [], goals: [], ise: [] }
 
-export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, answer, refiguring, anchor, answerAnchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
+export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, answer, refiguring, anchor, answerAnchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow, oneTimeNow }: ProfilePagesProps) {
   const heading = useCallback(() => headingRef.current, [headingRef])
   const host = useDrawerHost(heading)
   const drawerOpen = host.isOpen
@@ -122,6 +125,7 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
         ...(leaveAsk !== undefined ? { leaveAsk } : {}),
         ...(balancesYear !== undefined ? { balancesYear } : {}),
         ...(startRateNow !== undefined ? { startRateNow } : {}),
+        ...(oneTimeNow !== undefined ? { oneTimeNow } : {}),
       })}
     </>
   )

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { cashRealReturn } from '@engine/reference/methodology'
-import { validateParams } from '@engine/simulate'
+import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import type { EnteredAccount, MixPath, SimulationParams } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -79,6 +79,36 @@ describe('a mix that shifts', () => {
 
   it('a path that never touches cash writes no key', () => {
     expect('cash' in buildSpineParams(at(R, [[80, 20, 0]], { stockPct: 40, bondPct: 60, cashPct: 0, byYear: Y + 10 }))!).toBe(false)
+  })
+})
+
+describe('beside giving sent straight from an IRA, in North Carolina', () => {
+  it('two years of an IRA all in cash: the gift leaves first and counts toward the required withdrawal, and what stays earns cash’s return', () => {
+    // Alex, 76, has a $1,000,000 IRA all in cash and gives $12,000 from it; they spend $60,000 and have $40,000 of rent.
+    //   2026: 1,000,000 ÷ 23.7 = 42,194.09 must leave: 12,000 as the gift, 30,194.09 taxed. 957,805.91 × 1.0068 = 964,318.99 stays.
+    //   North Carolina: 40,000 + 30,194.09 − 25,500 = 44,694.09, at 3.99% $1,783.29. The gift is in no part of it.
+    //   2027: 964,318.99 ÷ 22.9 = 42,109.99 must leave, and 922,209.00 × 1.0068 = 928,480.02 stays.
+    const [alex, sam] = DEV_SEEDS.ncloss.people
+    const rent = { ownerIndex: 0, type: 'rental', annualRealToday: 40_000, startAge: 50, colaMode: 'real-flat', survivorPct: 1 } as const
+    const { lossCarryover: _loss, oneTimeInflows: _sale, rothConversion: _roth, ...plan } = DEV_SEEDS.ncloss as ScenarioDraft
+    const d = {
+      ...plan,
+      people: [{ ...alex, pia: 0 }, { ...sam!, pia: 0 }],
+      retirementState: 'NC',
+      enteredAccounts: [{ id: 'ira', ownerIndex: 0, kind: 'traditional-ira', valueToday: 1_000_000, manualBlend: { kind: 'exact', stockPct: 0, bondPct: 0, cashPct: 100 } }],
+      incomeStreams: [rent],
+      annualSpendingReal: 60_000,
+      taxDeductions: { giving: { amount: 12_000, inExpenses: true, fromIra: true } },
+    } as unknown as ScenarioDraft
+    const p = buildSpineParams(d)!
+    expect(p.cash!.weight).toBe(1)
+    const o = simulate({ ...p, paths: 1 }, 7, { ledgerRows: true, namedFuture: steadyFuture(p) })
+    if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
+    const [first, second] = o.distribution.ledgerRows!
+    expect(first!.taxParts!.pretaxTaxed).toBeCloseTo(30_194.09, 2)
+    expect(first!.end.pretax).toBeCloseTo(964_318.99, 2)
+    expect(first!.taxParts!.stateTax).toBeCloseTo(1_783.29, 2)
+    expect(second!.end.pretax).toBeCloseTo(928_480.02, 1)
   })
 })
 

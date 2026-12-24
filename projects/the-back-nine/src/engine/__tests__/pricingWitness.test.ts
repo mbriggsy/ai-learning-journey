@@ -1094,7 +1094,7 @@ const firstYearAloneProbes = (payAlone: readonly number[]): Probed =>
     const her: PersonInputs = { sex: 'female', birthYear: 1962, currentAge: 64, retirementAge: 70, earnedIncomeReal: 300_000, pia: 0, socialSecurityClaimAge: 62, laterPay: { fromAge: 65, payReal } }
     const people = [him, her]
     const { offsets, higherClaimOffset } = personOffsetsFor(people)
-    const s = earningsTestSchedule({ people, offsets, deathOffsets: [1, 30], higherClaimOffset, horizonYears: 4, priceShift: 0, startCalendarYear: undefined })
+    const s = earningsTestSchedule({ people, offsets, deathOffsets: [1, 30], higherClaimOffset, horizonYears: 4, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined })
     if (!s.tested) throw new Error('the witness couple is tested')
     return Array.from(s.paid, (paid, t): readonly [string, number] => [`paid in year ${t}, alone from year 1 on pay of ${payReal}`, paid])
   })

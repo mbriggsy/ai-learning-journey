@@ -32,7 +32,7 @@ const her: PersonInputs = { sex: 'female', birthYear: START - 64, currentAge: 64
 
 const schedule = (people: readonly PersonInputs[], deaths: readonly number[], horizonYears = 8): EarningsTestSchedule => {
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
-  return earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears, priceShift: 0, startCalendarYear: undefined })
+  return earningsTestSchedule({ people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears, priceShift: 0, startCalendarYear: undefined, pretaxPremium: undefined })
 }
 const tested = (s: EarningsTestSchedule): EarningsTestYears => {
   if (!s.tested) throw new Error('expected a tested path')

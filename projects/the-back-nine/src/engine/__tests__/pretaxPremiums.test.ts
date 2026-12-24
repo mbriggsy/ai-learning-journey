@@ -123,6 +123,24 @@ describe('a premium taken before tax is never an itemized medical cost too (26 U
     const row = rowsOf(buildCandidateParams(buildDateInput(at([18_000, 0]))!, 3, 1))[0]!
     expect(row.payTaxableByPerson[0]).toBeCloseTo(112_000, 6)
   })
+
+  it('the same couple in North Carolina: the state starts from the pay the premium left, and its own list holds no premium either', () => {
+    // The state's list: $20,000 of property tax and the same giving, over its $25,500. 3.99% in 2026.
+    //   Without: 160,000 − 35,200 = 124,800: $4,979.52. Federal, that tax itemized too: 160,000 − 40,179.52 = 119,820.48:
+    //     11,600 + 22% × 19,020.48 = 15,784.51. In all $20,764.03.
+    //   With: 142,000 − 35,290 = 106,710: $4,257.73. Federal: 142,000 − 39,547.73 = 102,452.27: 11,600 + 22% × 1,652.27 = 11,963.50.
+    //     In all $16,221.23. Counted as medical on the state's list too, $7,350 more would come off: $293.27 less.
+    const at = (pretax: readonly number[] | undefined): ScenarioDraft => {
+      const d = DEV_SEEDS.date
+      return {
+        ...d,
+        retirementState: 'NC',
+        workingYearCost: { ...twoPartWorkingYearCost(d, 66_000, 18_000, 'year'), ...(pretax !== undefined ? { pretaxPremiumsByPerson: pretax } : {}) },
+        taxDeductions: { propertyTax: { amount: 20_000, inExpenses: true }, giving: { amount: 16_000, inExpenses: true }, medical: true },
+      }
+    }
+    expect([undefined, [18_000, 0]].map((x) => Math.round(pictureOf(at(x)).year0.goingOut.taxOnOutsideIncome.exact * 100) / 100)).toEqual([20_764.03, 16_221.23])
+  })
 })
 
 describe('where it goes in the run', () => {

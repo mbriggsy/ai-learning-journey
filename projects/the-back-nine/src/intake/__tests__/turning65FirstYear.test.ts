@@ -116,6 +116,30 @@ describe('by hand', () => {
     expect(monthsIn(p, 0)!.medicare).toEqual([3, 0])
   })
 
+  it('in North Carolina with a loss from past years: the discount and the state both read the income the loss left', () => {
+    // They live on $70,000 of rent and a Roth IRA, so the rent is all their income. No gain meets the $8,000 loss: $3,000 comes off, $67,000.
+    // The state, 2027: 67,000 − 25,500 = 41,500, at 3.49% $1,448.35. Without the loss 44,500, $1,553.05.
+    // The discount: $67,000 is 3.10 times the 2026 poverty line for two ($21,640), so they pay 10.22% of it (Rev. Proc. 2026-26's top band)
+    // over the benchmark, which is 14/16 of their plan: 19,329.46 ÷ 8 + 6,847.40 = $9,263.58. Without the loss $306.60 more.
+    const { rothConversion: _roth, ...plan } = moved(OCTOBER)
+    const rent = { ownerIndex: 0, type: 'rental', annualRealToday: 70_000, startAge: 50, colaMode: 'real-flat', survivorPct: 1 } as const
+    const at = (loss: number) => {
+      const d = {
+        ...plan,
+        retirementState: 'NC',
+        enteredAccounts: plan.enteredAccounts.filter((a) => a.kind === 'roth-ira').map((a) => ({ ...a, valueToday: 1_500_000 })),
+        incomeStreams: [rent],
+        lossCarryover: { amount: loss, year: 2027 },
+      } as ScenarioDraft
+      const p = spine(d)
+      expect(monthsIn(p, 0)).toEqual({ before: [9, 12], medicare: [3, 0] })
+      const row = firstRow(p)
+      return [row.taxParts!.agi, row.taxParts!.stateTax, row.premiums.acaNet, row.premiums.medicare].map((x) => Math.round(x * 100) / 100)
+    }
+    expect(at(8_000)).toEqual([67_000, 1_448.35, 9_263.58, 628.2])
+    expect(at(0)).toEqual([70_000, 1_553.05, 9_570.18, 628.2])
+  })
+
   it('covered by the plan at work: $0 for those months while the other works, their own price if the other stops now', () => {
     const base = at(DEV_SEEDS.datesolo, [60, 64], [undefined, 10])
     expect(base.people.map((p) => p.workStatus), '[test setup]').toEqual(['working', 'retired'])

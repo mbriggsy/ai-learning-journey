@@ -80,7 +80,7 @@
  * save path. Its typed name box lives here, so closing the drawer or moving page keeps it, and it holds like an unkept
  * what-if (a leave past the shell asks first). Opening another what-if on the left over an unkept one asks first.
  */
-import { oneOffsInYear } from '@intake/purchases'
+import { oneYearCostsIn } from '@intake/oneYearCosts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
@@ -939,10 +939,12 @@ export default function Shell({
   const startRateNow = useMemo((): number | undefined => {
     if (snapshot.refiguring) return undefined
     if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
-    // A one-off purchase this year is in the share drawn, and the rule starts from the share without it: no figure then.
-    // Read on the answer's plan, whose rows these are.
+    // A cost one event brings this year is in the share drawn, and the rule starts from the share without it: no figure then.
+    // Read on the answer's plan, whose rows these are. The year's own row says whether it taxes a home's sale: a sale when
+    // care begins comes in its own year, and one that owes no tax leaves the share as it is.
     const rowsOf = 'draft' in snapshot.answer ? snapshot.answer.draft : draft
-    if (oneOffsInYear(rowsOf, rowsOf.startCalendarYear).length > 0) return undefined
+    const saleTaxed = (steady.rows.find((r) => r.t === 0)?.homeSaleTaxedGain ?? 0) > 0
+    if (oneYearCostsIn(rowsOf, rowsOf.startCalendarYear, saleTaxed).length > 0) return undefined
     const percent = steadyStats(steady.rows, steady.meta).ratePercent
     return percent === null ? undefined : percent / 100
   }, [steady, snapshot.refiguring, snapshot.answer, draft])

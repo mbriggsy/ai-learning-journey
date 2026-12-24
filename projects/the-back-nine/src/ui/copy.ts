@@ -27,7 +27,7 @@ import { TAX_YEAR } from '@engine/constants/tax'
 import { WORKING_YEARS_YEAR } from '@engine/constants/workingYears'
 import { entryCopy } from './entryCopy'
 import type { EnteredStopKind } from '@intake/stopYears'
-import type { OutcomeState } from '@shared/model'
+import type { OneYearCost, OutcomeState } from '@shared/model'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
 import type { MarketView } from './workbench/markets'
 
@@ -6739,8 +6739,22 @@ export interface RulePlanNothing {
   readonly care?: true
 }
 
-/** After a starting share worked out without the year's one-off purchases, naming the figure just printed. */
-const shareLeavesOutPurchases = (pct: string): string => ` The ${pct}% leaves out any purchase that does not come every year.`
+/** What Guardrails' starting share leaves out, a phrase for each cause: in a year a chart shows (`past`), or this year. The
+ *  sale's says "bills": the tax on its gain, and for some plans the marketplace discount that gain costs. "Did to", not
+ *  "added to": where the sale's income wins a discount, premiums fall. */
+const LEFT_OUT: Record<OneYearCost, { readonly past: string; readonly now: string }> = {
+  purchase: { past: 'any purchase that does not come every year', now: 'any purchase that does not come every year' },
+  homeSale: { past: 'what your home’s sale did to that year’s bills', now: 'what your home’s sale does to this year’s bills' },
+  loanPayoff: { past: 'any loan you paid off early that year', now: 'any loan you pay off early this year' },
+}
+/** One sentence a cause, a space before each: `head` names the share. '' with no cause. */
+const leavesOut = (head: string, without: readonly OneYearCost[], when: 'past' | 'now'): string =>
+  without.map((cost, i) => ` ${i === 0 ? `${head} leaves` : 'It also leaves'} out ${LEFT_OUT[cost][when]}.`).join('')
+/** What savings paid in a year they paid nothing else: a share of 0 once these are left out. */
+const drewOnlyFor = (without: readonly OneYearCost[]): string =>
+  without.length > 1
+    ? 'drew from savings only for costs that do not come every year'
+    : { purchase: 'drew from savings only for a purchase that does not come every year', homeSale: 'drew from savings only for the bills your home’s sale brought', loanPayoff: 'drew from savings only to pay off a loan early' }[without[0]!]
 
 /** What cures an added purchase whose year the plan never charges. It names the purchase, since the what-if has a year and a
  *  Delete of its own, and the way there: a refusal prints on pages whose what-if is not the one open in the tray. */
@@ -11576,8 +11590,8 @@ export const slots = {
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
-  settingsSpendRuleStartRetired: (planNow: string | null, care = false, oneOff = false): string =>
-    `Guardrails starts from the share of your savings you draw in your plan’s first year.${oneOff ? ' It leaves out any purchase that does not come every year.' : ''}${
+  settingsSpendRuleStartRetired: (planNow: string | null, care = false, without: readonly OneYearCost[] = []): string =>
+    `Guardrails starts from the share of your savings you draw in your plan’s first year.${leavesOut('It', without, 'now')}${
       planNow === null ? '' : care ? ` In the steady market, your plan draws about ${planNow}% this year. In a future where long-term care starts this year, your plan draws more.` : ` This year your plan draws about ${planNow}%.`
     }`,
   /** 1.5, a one-figure plan, keyed by style (U10's second read, A-H3 (2)). Guardrails' words stand. Floor and Ceiling's: a
@@ -13031,9 +13045,10 @@ export const slots = {
       : `${first} and ${otherMid} is already ${otherPast}, so this ${move} never comes, even if ${otherMid} is later alone.`
   },
   /** The starting rate's first choice for a household already retired: this year's own share, from the plan's own run
-   *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. */
-  spendStyleStartThisYear: (percent: string | null): string =>
-    percent === null ? 'The share you draw this year' : `The share you draw this year: about ${percent}%`,
+   *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. `oneYearCost`: this year holds
+   *  a cost the starting share leaves out (`oneYearCostsIn`), so the share drawn is not where the rule starts. */
+  spendStyleStartThisYear: (percent: string | null, oneYearCost = false): string =>
+    percent === null ? `The share you draw this year${oneYearCost ? ', without costs that do not come every year' : ''}` : `The share you draw this year: about ${percent}%`,
   /** The raise's second test, with both its ends (U10's walk, A-W1): the raise's trigger from its box (null while the box
    *  is blank: the box's own words stand in), and where a start is known, the start and the line under it (`guardrailsDue`'s
    *  level line, `(1 − trigger) × start`, read strictly: a raise needs the share UNDER it). Both "about" where the start
@@ -13676,14 +13691,14 @@ export const slots = {
    *  U11 cold read): over the cut line with a cut still open, a cut is due whatever the market does (`offtrack` at 4%
    *  against an 11% draw cut every year from 2026 to 2030 in the steady future); under the raise line with a raise open,
    *  a raise is (`dateborder` at 6%). The rule's first check reads the bar before any market move, so the market can't
-   *  stop it; never "only the markets fire a cut". `purchase`: that year also drew for a purchase that does not come every
-   *  year, and the share leaves it out. */
-  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between', purchase = false): string => {
+   *  stop it; never "only the markets fire a cut". `without`: what that year also drew for and the share
+   *  leaves out. */
+  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between', without: readonly OneYearCost[] = []): string => {
     if (drew === null)
-      return `You entered a starting share of ${typed}%. In ${startYear} ${self} ${purchase ? 'drew from savings only for a purchase that does not come every year' : 'drew nothing from savings'}. So your ${typed}% sets only when a raise can come, and 100% means the two match.`
+      return `You entered a starting share of ${typed}%. In ${startYear} ${self} ${without.length > 0 ? drewOnlyFor(without) : 'drew nothing from savings'}. So your ${typed}% sets only when a raise can come, and 100% means the two match.`
     const further = Number(level) < 100 ? ' Savings must fall further behind before a bar reaches the cut line.' : ''
     const due = sits === 'cut' ? ' That is over the cut line: a cut is due whatever the market does.' : sits === 'raise' ? ' That is under the raise line: a raise is due whatever the market does.' : ''
-    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings.${purchase ? shareLeavesOutPurchases(drew) : ''} So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
+    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings.${leavesOut(`The ${drew}%`, without, 'past')} So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
   },
   /** Always after the explainer, in the same lead paragraph (the red team's first attack: a bar near 100% while both have
    *  fallen; the council of 2026-12-13, wf_94381d87-c55, in place of "100% is not on plan."). `level` is the resting level
@@ -13873,19 +13888,19 @@ export const slots = {
    *  comes from (U10's B-W4: the raise trigger's share of the starting share, `guardrailsDue`'s `(1 − raiseTriggerShare) ×
    *  startingRate`, the anchor read from its own row: the start year's drawn share, the typed share, or the restart year's
    *  drawn share), and the watched rate in words, each year's where three or fewer, else the lowest and the highest with
-   *  their years. `part`: the trigger's share in words ("four fifths"). `purchase`: the anchor's year also drew for a
-   *  purchase that does not come every year, and its share leaves it out. */
+   *  their years. `part`: the trigger's share in words ("four fifths"). `without`: what the anchor's year also
+   *  drew for and its share leaves out. */
   rdRuleBlocked: (
     years: readonly { readonly year: number; readonly pct: string; readonly value: number }[],
     level: string,
     part: string,
-    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string; readonly purchase?: true } | { readonly kind: 'typed'; readonly pct: string },
+    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string; readonly without?: readonly OneYearCost[] } | { readonly kind: 'typed'; readonly pct: string },
   ): string => {
     const from =
       anchor.kind === 'typed'
         ? `the ${anchor.pct}% you entered as the starting share`
         : `the ${anchor.pct}% ${anchor.self} drew in ${anchor.year}, ${anchor.kind === 'start' ? `its first year with ${copy.spendStyleGuardrails}` : `when B9 started ${copy.spendStyleGuardrails} again`}`
-    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind !== 'typed' && anchor.purchase === true ? shareLeavesOutPurchases(anchor.pct) : ''}`
+    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind === 'typed' ? '' : leavesOut(`The ${anchor.pct}%`, anchor.without ?? [], 'past')}`
     if (years.length <= 3) return `${head} You drew ${andList(years.map((y) => `${y.pct}% in ${y.year}`))}.`
     const low = years.reduce((m, y) => (y.value < m.value ? y : m))
     const high = years.reduce((m, y) => (y.value > m.value ? y : m))

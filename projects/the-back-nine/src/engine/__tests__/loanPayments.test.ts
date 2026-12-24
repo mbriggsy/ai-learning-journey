@@ -205,6 +205,17 @@ describe('validateParams holds the series to the horizon, finite and at least $0
     ]
     for (const [name, series, reason] of cases) expect(validateParams(paramsWith({ loanPaymentsReal: series })), name).toMatch(reason)
   })
+
+  const RULE = { style: 'guardrails', cutBeforeAge: 80, raiseBeforeAge: 80, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: false, startingRate: 'calculated', holdFigureReal: 20_000 } as const
+  it('the payoffs inside it: a full series, never above its year, and only beside loan payments and Guardrails', () => {
+    const early = LOAN.map((x, i) => (i === 2 ? x : 0))
+    const styled = { loanPaymentsReal: LOAN, loanPayoffsReal: early, spendingRule: RULE }
+    expect(validateParams(paramsWith(styled))).toBeNull()
+    expect(validateParams(paramsWith({ ...styled, loanPayoffsReal: early.map((x, i) => (i === 2 ? x + 1 : 0)) }))).toMatch(/loanPayoffsReal\[2\]/)
+    expect(validateParams(paramsWith({ ...styled, loanPayoffsReal: early.slice(0, 5) }))).toMatch(/loanPayoffsReal\[5\]/)
+    expect(validateParams(paramsWith({ loanPaymentsReal: LOAN, loanPayoffsReal: early }))).toMatch(/only Guardrails/)
+    expect(validateParams({ ...paramsWith(styled), loanPaymentsReal: undefined } as never)).toMatch(/beside loanPaymentsReal/)
+  })
 })
 
 describe('the year-by-year table carries the payment inside spending (KTD8)', () => {

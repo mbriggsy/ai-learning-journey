@@ -1047,7 +1047,7 @@ export function cashTermsForYear(
     // line above stays as it was.
     spendingRuleTerms:
       spendingRule !== undefined && !clamped
-        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}), ...(stoppedByCare ? { stoppedByCare: true as const } : {}) }
+        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable, ...(oneOffDue > 0 ? { oneOffs: oneOffDue } : {}), ...((params.loanPayoffsReal?.[t] ?? 0) > 0 ? { loanPayoffs: params.loanPayoffsReal![t]! } : {}), ...(stoppedByCare ? { stoppedByCare: true as const } : {}) }
         : undefined,
   }
 }
@@ -2358,6 +2358,17 @@ export function validateParams(params: SimulationParams): string | null {
         return `loanPaymentsReal[${t}] invalid (the series must cover every sim year of the horizon, each entry a finite dollar ≥ 0)`
     }
   }
+  // The payoffs inside it: a part of the loans' own year, never above it (Guardrails would start from a share too low), and
+  // only beside Guardrails, so a strip that forgets the key is refused and never changes a solve's fingerprint.
+  const payoffs: unknown = params.loanPayoffsReal
+  if (payoffs !== undefined) {
+    if (!Array.isArray(payoffs) || loanSeries === undefined) return 'loanPayoffsReal invalid (one entry per sim year, beside loanPaymentsReal)'
+    if (params.spendingRule?.style !== 'guardrails') return 'loanPayoffsReal invalid (only Guardrails reads it: absent beside any other plan)'
+    for (let t = 0; t < params.maxHorizonYears; t++) {
+      if (!finiteNonNeg(payoffs[t] as number) || (payoffs[t] as number) > loanSeries[t]!)
+        return `loanPayoffsReal[${t}] invalid (a finite dollar ≥ 0, never above that year's loan payments)`
+    }
+  }
   // Out-of-pocket medical's growth, the loans' rule: absent, or a finite dollar ≥ 0 for every sim year (a hole would drop
   // that year's growth, the rosy side).
   const medicalGrowth = params.medicalGrowthReal
@@ -3377,6 +3388,8 @@ export function simulate(
           }
         : undefined
     let runRulePass: ((pass: RulePass) => RulePassOutcome) | undefined
+    // Does this future's year `t` tax a home sale? Guardrails' starting share is worked out without one.
+    let sellsIn = (_t: number): boolean => false
     // The entered pass run once more for its later years' tail (the key figure's council, 2026-12-16): set only on a
     // rule-track ledger run whose entered pass ran out, called only inside the rule's own catch.
     let runEnteredTail: (() => { readonly depletionYear: DepletionYear; readonly tail: RunOutTailEntry[] }) | undefined
@@ -3656,6 +3669,17 @@ export function simulate(
       // probe nor any of the full pass's sinks.
       if (enteredRecord !== undefined) {
         const { _workingYearProbe: _probeNotCarried, ...ruleTaxInputs } = taxInputs
+        // Only a sale whose gain is taxed moves its year's bills. One the exclusion covers whole needs no second look.
+        if (carriesHomeSale(oneTimeInflows)) {
+          sellsIn = (t) => (homeSaleYear(oneTimeInflows, overlay.startCalendarYear + t, t, deathOffsets)?.taxedReal ?? 0) > 0
+        }
+        // The short run that finds a starting share: that year's home sales are out of the one-time money. Every gift stays,
+        // and every sale in another year; an emptied list leaves the key off (one OFF shape).
+        const withoutSalesIn = (t: number): typeof ruleTaxInputs => {
+          const { oneTimeInflows: items, ...rest } = ruleTaxInputs
+          const kept = items?.filter((item) => item.homeSale === undefined || item.year !== overlay.startCalendarYear + t)
+          return kept === undefined || kept.length === 0 ? rest : { ...rest, oneTimeInflows: kept }
+        }
         runRulePass = (pass) => {
           const ruleRes = runTaxAwareDecumulation(
             overlay.buckets,
@@ -3670,7 +3694,7 @@ export function simulate(
             // never take it on theirs, only on a second run (`runAgainWithTail`). Only with tax on (the overlay refuses it
             // with tax off); a tax-off pass takes the spine's convention below.
             {
-              ...ruleTaxInputs,
+              ...(pass.shareRun === undefined ? ruleTaxInputs : withoutSalesIn(pass.shareRun.year)),
               ...above(aboveFull),
               spendingRule: { pass },
               ...(ruleLedger && pass.shareRun === undefined ? { ledgerOut: ruleLedger } : {}),
@@ -3774,8 +3798,8 @@ export function simulate(
       }
       const plant = rulePlant !== undefined && rulePlant.pathIndex === p ? rulePlant.fault : undefined
       try {
-        // Guardrails' starting share in a year with a one-off purchase, found before the pass that reads it.
-        pass = withSharesWithoutOneOffs(pass, runRulePass)
+        // Guardrails' starting share in a year with a cost one event brings, found before the pass that reads it.
+        pass = withSharesWithoutOneOffs(pass, runRulePass, sellsIn)
         const out = runRulePass(pass)
         if (plant === 'throw') throw new Error('a fault planted in the rule’s pass (test-only `_spendingRulePlant`)')
         // The year after a run-out (KTD5, R6): the tail must hold the run-out year and every year after it, with no working

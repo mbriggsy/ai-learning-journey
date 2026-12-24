@@ -48,8 +48,11 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
     slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84', 'between'),
     slots.rdRuleTypedStart('6.0', 2036, 'your plan', '3.4', '57', 'raise'),
     slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between'),
-    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut', true),
-    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', true),
+    slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut', ['purchase', 'homeSale', 'loanPayoff']),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['purchase']),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['homeSale']),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['loanPayoff']),
+    slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['purchase', 'homeSale', 'loanPayoff']),
   ].join(' '),
   rdRuleBarDoesntShow: [
     slots.rdRuleBarDoesntShow('100', null),
@@ -119,7 +122,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleHeld: (['cut', 'raise', 'skip'] as const).map((k) => slots.rdRuleHeld(k, [2036])).join(' '),
   rdRuleBlocked: [
     slots.rdRuleBlocked([{ year: 2047, pct: '5.1', value: 0.051 }], '4.6', 'four fifths', { kind: 'start', pct: '5.8', year: 2035, self: 'your plan' }),
-    slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'restart', pct: '5.5', year: 2046, self: 'this what-if', purchase: true }),
+    slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'restart', pct: '5.5', year: 2046, self: 'this what-if', without: ['purchase', 'homeSale', 'loanPayoff'] }),
     slots.rdRuleBlocked([2047, 2048, 2049, 2050].map((year, i) => ({ year, pct: `5.${i}`, value: 0.05 + i / 1000 })), '4.6', 'four fifths', { kind: 'restart', pct: '5.8', year: 2046, self: 'this what-if' }),
     slots.rdRuleBlocked([{ year: 2030, pct: '4.1', value: 0.041 }], '4.0', '75%', { kind: 'typed', pct: '5.0' }),
   ].join(' '),

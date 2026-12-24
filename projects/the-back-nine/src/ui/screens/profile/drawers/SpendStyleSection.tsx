@@ -35,6 +35,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
+import { oneYearCostsIn } from '@intake/oneYearCosts'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Button, Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
@@ -313,7 +314,7 @@ function GuardrailsFields({
   // For a household already retired the rule starts this year, so its first choice quotes this year's own share (the
   // plan's U6); on the date route it starts in each future's first year with no one working.
   const nowPercent = !isDateRoute(draft) && startRateNow !== undefined ? (startRateNow * 100).toFixed(1) : null
-  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent) : copy.spendStyleStartWorkedOut
+  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent, oneYearCostsIn(draft, draft.startCalendarYear).length > 0) : copy.spendStyleStartWorkedOut
   // The raise's level line with both its ends (U10's walk, A-W1): the typed start where one is staged, else this year's own
   // share where the rule starts this year; on a plan still working each future starts in its own year, so no figure.
   const raiseTrigger = pctOrNull(g.raiseTriggerShare)

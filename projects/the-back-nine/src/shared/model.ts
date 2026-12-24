@@ -1544,10 +1544,12 @@ export interface LedgerRuleYear {
    *  over the opening savings (the draws are capped at what is there, so at most about 1, lower with an HSA), not the
    *  rate the year needed. */
   readonly watchedRate: number
-  /** Guardrails: the share the rule STARTS from in this year (its first, or its restart after a death), where one-off
-   *  purchases make that differ from {@link watchedRate}. PRESENT only in such a year; a reader that names the starting
-   *  share reads this first. */
+  /** Guardrails: the share the rule STARTS from in this year (its first, or its restart after a death), where the year
+   *  holds a cost one event brings ({@link OneYearCost}) and the share is worked out without it. PRESENT only in such a
+   *  year; a reader that names the starting share reads this first. */
   readonly startingShare?: number
+  /** What {@link startingShare} leaves out. PRESENT exactly where it is, never empty. */
+  readonly startingShareWithout?: readonly OneYearCost[]
   /** The year's living spending under the rule, and as entered (real $). PRESENT in every year the run draws for (from
    *  the rule's start year on, and in a retired-or-unclamped year before it, where the two are equal); absent in a
    *  working year the run holds to salary, which has no living spending to move. On the Guardrails pass a cut is
@@ -1825,6 +1827,10 @@ export type SpendingRule = (GuardrailsSettings | FloorCeilingSettings) & {
   readonly heldMedicalReal?: number
 }
 
+/** A cost one event brings in one year, which Guardrails' starting share leaves out: a purchase that does not come every
+ *  year, what a home sale does to that year's bills, an early loan payoff. */
+export type OneYearCost = 'purchase' | 'homeSale' | 'loanPayoff'
+
 /** What one year hands a spending rule (KTD3), from the same call that set the year's net (`cashTermsForYear`):
  *  the plan as entered, in the pieces a rule moves. With a rule's multiplier `m`, the year's spending under the
  *  rule is the entered spending plus `max(−cuttable, (m − 1) × living)`, and its net is `netUnclamped` plus that
@@ -1842,6 +1848,9 @@ export interface SpendingRuleYearTerms {
    *  a year one is charged. Read only where Guardrails sets its starting share: a car bought that year is not the share the
    *  household draws from then on. */
   readonly oneOffs?: number
+  /** The year's early loan payoffs ({@link SimulationParams.loanPayoffsReal}), which `netUnclamped` holds: read beside
+   *  `oneOffs`, for the same figure alone. PRESENT only in a year one is charged. */
+  readonly loanPayoffs?: number
   /** The box "Stop your retirement expenses" stopped this year's living spending
    *  ({@link CareHomeParams.stopLiving}): `living` and `cuttable` are 0, the year is in no yearly median or its counts, and
    *  Floor and Ceiling is at no limit in it. Present only in such a year. */
@@ -2475,6 +2484,13 @@ export interface SimulationParams {
    *  list, writes no key. When present it covers every sim year of the horizon, each entry finite ≥ 0 within the dollar
    *  domain (`validateParams`; 0 in a year nothing is owed). */
   readonly loanPaymentsReal?: readonly number[]
+  /** The part of {@link loanPaymentsReal} that pays a loan off early, by sim year. It charges nothing of its own: Guardrails'
+   *  starting share reads its year without it, since that dollar is paid once. A loan's own payments stay in the share.
+   *
+   *  PRESENCE-KEYED, beside Guardrails alone: intake writes it only where the plan holds that style and a payoff falls inside
+   *  the run, and {@link planAsEntered} takes it off with the rule, so no run without the rule (the solver's, whose
+   *  fingerprint reads every key) can tell it was there. Never above its year of `loanPaymentsReal` (`validateParams`). */
+  readonly loanPayoffsReal?: readonly number[]
   /** Out-of-pocket medical's growth above the household's entered figure, by sim year, in today's dollars (the finish plan's
    *  step 8, item 2). The entered figure is already inside the spending, so this carries only what is added to it, on both
    *  tracks, in a year nobody works. PRESENCE-keyed: intake writes it only where the household entered a figure above 0. */
@@ -2572,7 +2588,7 @@ export interface SimulationParams {
 
 /**
  * THE PLAN AS ENTERED (map gap 9; the reacting-spending plan's KTD10): `params` with no {@link SimulationParams.spendingRule}
- * key, every other key untouched; params that carry no such key come back as they came, the same object, so a run that never
+ * key and none of {@link SimulationParams.loanPayoffsReal}, which only the rule reads, every other key untouched; params that carry no such key come back as they came, the same object, so a run that never
  * held a rule is unchanged. The one owner of "the plan as entered": every run that must stay on it goes through it (the
  * solve's base, the spend solve's probes, the date sweep's band re-run, a copy's runs by default, the conversion counter), so
  * `solverRunFingerprint`, `SOLVER_CODE_VERSION` and the solver's ranking never see a rule (the headline run and the date
@@ -2581,7 +2597,7 @@ export interface SimulationParams {
  */
 export function planAsEntered(params: SimulationParams): SimulationParams {
   if (!('spendingRule' in params)) return params
-  const { spendingRule: _rule, ...asEntered } = params
+  const { spendingRule: _rule, loanPayoffsReal: _payoffs, ...asEntered } = params
   return asEntered
 }
 

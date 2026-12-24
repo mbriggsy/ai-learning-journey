@@ -622,6 +622,22 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(ruleText()).toMatch(/This year your plan draws about \d+\.\d%\./)
   })
 
+  it.each([
+    ['a home sale that owes tax', { soldForReal: 1_000_000 }, false],
+    ['a home sale whose gain is all left out', { soldForReal: 600_000 }, true],
+  ] as const)('this year’s share, in a year with %s: printed only where it is the share Guardrails starts from', async (_name, over, prints) => {
+    const { lanes, settleAll } = heldLanes()
+    const home = { id: 'home', kind: 'homeSale', name: 'Home', year: DRAFT.startCalendarYear, amountReal: 200_000, paidDollars: 200_000, mainHome: true, ...over } as const
+    const styled: ScenarioDraft = { ...DRAFT, oneTimeInflows: [home], spendingStyle: guardrailsAtDefaults() }
+    renderRoom({ ...snapshotWith({ ...finalAnswer(), draft: styled } as ModelAnswer), draft: styled }, lanes)
+    await settleAll('run')
+    fireEvent.click(screen.getByRole('button', { name: copy.shellGearLabel }))
+    await screen.findByRole('heading', { name: copy.settingsTitle, level: 1 })
+    const text = document.querySelector<HTMLElement>('[data-assumption-seat="spending-rule"]')!.textContent!
+    expect(/This year your plan draws about \d+\.\d%\./.test(text)).toBe(prints)
+    expect(text.includes('It leaves out what your home’s sale does to this year’s bills.')).toBe(!prints)
+  })
+
   it('Settings’ W row opens the working-years drawer over Settings, and the survivor’s share opens Retirement expenses (RC18)', async () => {
     const { lanes } = heldLanes()
     renderRoom({ ...snapshotWith(finalAnswer()), draft: DEV_SEEDS.datecoststale }, lanes)

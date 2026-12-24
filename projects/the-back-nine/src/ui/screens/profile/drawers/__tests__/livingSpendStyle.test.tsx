@@ -234,6 +234,12 @@ describe('choosing Guardrails', () => {
     pick(dialog, copy.spendStyleGuardrails)
     expect(within(dialog).getByRole('radio', { name: slots.spendStyleStartThisYear('4.1') })).toBeChecked()
     cleanup()
+    // A year that also pays a loan off early: the share drawn is not where Guardrails starts, so the choice says what it leaves out.
+    const paysOff = profileStore({ ...BUDGET, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: BUDGET.startCalendarYear })) })
+    const d3 = openLiving(paysOff.model)
+    pick(d3, copy.spendStyleGuardrails)
+    expect(within(d3).getByRole('radio', { name: 'The share you draw this year, without costs that do not come every year' })).toBeChecked()
+    cleanup()
     const working = profileStore(DEV_SEEDS.date)
     const d2 = openLiving(working.model)
     pick(d2, copy.spendStyleGuardrails)

@@ -746,6 +746,18 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(now.lines.map(lineText)).toContain(
       'Guardrails starts from the share of your savings you draw in your plan’s first year. This year your plan draws about 4.2%.',
     )
+    // A cost one event brings this year is left out, and Settings says which: a sale that owes tax, a payoff.
+    const year = G_SEED.startCalendarYear
+    const home = { soldForReal: 1_000_000, amountReal: 250_000, paidDollars: 200_000, mainHome: true }
+    const HEAD = 'Guardrails starts from the share of your savings you draw in your plan’s first year.'
+    const SALE = `${HEAD} It leaves out what your home’s sale does to this year’s bills.`
+    const sold = (y: number, soldForReal = 1_000_000): ScenarioDraft => ({ ...G_SEED, oneTimeInflows: [{ id: 'home', kind: 'homeSale', name: 'Home', year: y, ...home, soldForReal }] })
+    expect(text(sold(year))).toContain(SALE)
+    expect(text(sold(year + 1))).not.toContain(`${HEAD} It leaves out`)
+    // Sold for 600,000: the 400,000 of gain is under what a couple leaves out, so the year's share is where the rule starts.
+    expect(text(sold(year, 600_000))).not.toContain(`${HEAD} It leaves out`)
+    expect(text({ ...G_SEED, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: year })) })).toContain(`${HEAD} It leaves out any loan you pay off early this year.`)
+    expect(text({ ...G_SEED, loans: DEV_SEEDS.mortgage.loans! })).not.toContain(`${HEAD} It leaves out`)
     // ...and the raise's level test with its two ends (A-W5): 0.8 × 4.19674% = 3.357%, about 3.4%.
     expect(now.lines.map(lineText).join(' ')).toContain('a smaller share of your savings: under about 3.4%, if it starts at about 4.2%.')
     expect(text(WORKING_G)).toContain(slots.settingsSpendRuleStarts(true))

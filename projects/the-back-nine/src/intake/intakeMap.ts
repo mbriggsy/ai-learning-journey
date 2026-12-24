@@ -1105,7 +1105,9 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
           ),
         }
       : {}),
-    ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
+    ...(d.loans !== undefined && d.loans.length > 0
+      ? loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift, ruleBuild.kind === 'rule' && ruleBuild.rule.style === 'guardrails')
+      : {}),
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
     ...careHomeParams(d, d.health.oopMedicalAnnual, horizonYears, priceShift),
@@ -1126,14 +1128,29 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
  * never changes in dollars shrinks in real terms and stops in its own calendar year on every tested stop. A payment is
  * a figure fixed in dollars, so it takes the build's `priceShift`, as a line at the same dollar amount does (higher
  * inflation shrinks it faster; `priceFrame.ts`' header). Index `t` is the calendar year `startCalendarYear + t`.
+ *
+ * `payoffs`: also the part of it that pays a loan off early, for Guardrails' starting share (`loanPayoffsReal`), with no key
+ * where no payoff falls inside the run. A loan's early payoff year charges its balance and no payments, so that loan's whole
+ * entry is the payoff. Both lists are summed in the same order and then divided once, so a payoff never passes its year.
  */
-function loanPaymentsRealFor(loans: readonly LoanRecord[], startCalendarYear: number, horizonYears: number, priceShift: PriceShift): number[] {
+function loanPaymentsRealFor(
+  loans: readonly LoanRecord[],
+  startCalendarYear: number,
+  horizonYears: number,
+  priceShift: PriceShift,
+  payoffs: boolean,
+): Pick<SimulationParams, 'loanPaymentsReal' | 'loanPayoffsReal'> {
   const dollars = new Array<number>(horizonYears).fill(0)
+  const early = new Array<number>(horizonYears).fill(0)
   for (const loan of loans) {
-    const { byYear } = loanSchedule(loan, startCalendarYear, startCalendarYear + horizonYears - 1)
-    for (let t = 0; t < horizonYears; t++) dollars[t]! += byYear[t]!
+    const { byYear, payoffLump, lastChargeYear } = loanSchedule(loan, startCalendarYear, startCalendarYear + horizonYears - 1)
+    for (let t = 0; t < horizonYears; t++) {
+      dollars[t]! += byYear[t]!
+      if (payoffLump !== undefined && startCalendarYear + t === lastChargeYear) early[t]! += byYear[t]!
+    }
   }
-  return dollars.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
+  const real = (series: readonly number[]): number[] => series.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
+  return { loanPaymentsReal: real(dollars), ...(payoffs && early.some((x) => x > 0) ? { loanPayoffsReal: real(early) } : {}) }
 }
 
 /** The price frame of a plan's own build, with no stress: the dollars of its build year (`priceIndex.ts`' header). The

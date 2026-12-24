@@ -6,7 +6,7 @@ import { RULE_EVENT } from '@engine/spendingRule'
 import { framePriceStep } from '@engine/priceIndex'
 import { yearBarsOptions } from '@viz/charts/incomeSourcesOptions'
 import { ruleSpendOptions, RULE_MARK_RADIUS } from '@viz/charts/ruleChartsOptions'
-import type { DateOffsetReading, DateSearchOutcome, GuardrailsSettings, LedgerRuleYear, LedgerYearRow, SpendingRule } from '@shared/model'
+import type { DateOffsetReading, DateSearchOutcome, GuardrailsSettings, LedgerRuleYear, LedgerYearRow, OneYearCost, SpendingRule } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { createLaneGroup, type EngineRunRequest } from '@store/runLanes'
 import { lineDisplayName } from '@intake/budgetLines'
@@ -542,24 +542,38 @@ describe('a typed starting rate and a first death take their own words', () => {
   it('a start year that also drew for a purchase that does not come every year: the share quoted leaves it out, and says so', () => {
     const CLAUSE = 'leaves out any purchase that does not come every year.'
     // The year drew 8.2%, the purchase in it, and its share without the purchase is 5.08%: 5.08 ÷ 4 = 127%.
-    const start = ROW(0, { test: TEST(1.27), watchedRate: 0.082, startingShare: 0.0508 })
+    const start = ROW(0, { test: TEST(1.27), watchedRate: 0.082, startingShare: 0.0508, startingShareWithout: ['purchase'] })
     const typed = guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows([start, ROW(1, { test: TEST(1.1) })]), 'steady')).lead
     expect(typed).toContain(`In ${year(0)} your plan drew 5.1% of savings. The 5.1% ${CLAUSE} So the bars start at 127%, not 100%.`)
     // Income paid for it, so the two shares print the same: what the year drew is true as it stands.
-    const paid = ROW(0, { test: TEST(1.27), watchedRate: 0.0508, startingShare: 0.0508 })
+    const paid = ROW(0, { test: TEST(1.27), watchedRate: 0.0508, startingShare: 0.0508, startingShareWithout: ['purchase'] })
     expect(guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows([paid, ROW(1, { test: TEST(1.1) })]), 'steady')).lead).toBe(typedLead('4', '5.1', '127', null, 'cut'))
     // Savings paid for the purchase alone.
-    const only = ROW(0, { events: RULE_EVENT.noRails, noRailsCause: 'no-entered-dollars', watchedRate: 0.03, startingShare: 0 })
+    const only = ROW(0, { events: RULE_EVENT.noRails, noRailsCause: 'no-entered-dollars', watchedRate: 0.03, startingShare: 0, startingShareWithout: ['purchase'] })
     expect(guard(inputOf({ ...GUARDRAILS, startingRate: 0.04 }, fixtureRows([only, ROW(1, { test: TEST(1.1), watchedRate: 0.05 })]), 'steady')).lead).toContain(
       `In ${year(0)} your plan drew from savings only for a purchase that does not come every year. So your 4% sets only when a raise can come`,
     )
     // A raise the level line stopped, from a worked-out start and from a first death's restart; a typed start never says it.
     const blocked = (t: number, levelLine: number) => ROW(t, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine }), watchedRate: 0.062 })
-    const rows = [start, blocked(1, 0.0406), ROW(2, { events: RULE_EVENT.reset, watchedRate: 0.09, startingShare: 0.06 }), blocked(3, 0.048)]
+    const rows = [start, blocked(1, 0.0406), ROW(2, { events: RULE_EVENT.reset, watchedRate: 0.09, startingShare: 0.06, startingShareWithout: ['purchase'] }), blocked(3, 0.048)]
     const notes = (rate: 'calculated' | number) => guard(inputOf({ ...GUARDRAILS, startingRate: rate }, fixtureRows(rows), 'steady')).checkNotes
     expect(notes('calculated')).toContainEqual(expect.stringContaining(`That is four fifths of the 5.08% your plan drew in ${year(0)}, its first year with Guardrails. The 5.08% ${CLAUSE} You drew 6.2% in ${year(1)}.`))
     expect(notes('calculated')).toContainEqual(expect.stringContaining(`The 6% ${CLAUSE} You drew 6.2% in ${year(3)}.`))
     expect(notes(0.05).filter((n) => n.includes(CLAUSE))).toHaveLength(1)
+  })
+
+  it('a start year that sold a home or paid a loan off early: each cause gets its own sentence, only where the shares print apart', () => {
+    const lead = (watchedRate: number, startingShare: number, without: readonly OneYearCost[]) =>
+      guard(inputOf({ ...GUARDRAILS, startingRate: 0.08 }, fixtureRows([ROW(0, { test: TEST(1), watchedRate, startingShare, startingShareWithout: without }), ROW(1, { test: TEST(1) })]), 'steady')).lead
+    expect(lead(0.137, 0.0805, ['homeSale'])).toContain(' drew 8.1% of savings. The 8.1% leaves out what your home’s sale did to that year’s bills. So the bars')
+    expect(lead(0.429, 0.0805, ['loanPayoff'])).toContain(' drew 8.1% of savings. The 8.1% leaves out any loan you paid off early that year. So the bars')
+    expect(lead(0.5, 0.0805, ['purchase', 'homeSale', 'loanPayoff'])).toContain(
+      'The 8.1% leaves out any purchase that does not come every year. It also leaves out what your home’s sale did to that year’s bills. It also leaves out any loan you paid off early that year.',
+    )
+    expect(lead(0.0805, 0.0805, ['homeSale'])).not.toContain('leaves out')
+    expect(lead(0.03, 0, ['homeSale'])).toContain('your plan drew from savings only for the bills your home’s sale brought.')
+    expect(lead(0.03, 0, ['loanPayoff'])).toContain('your plan drew from savings only to pay off a loan early.')
+    expect(lead(0.03, 0, ['homeSale', 'loanPayoff'])).toContain('your plan drew from savings only for costs that do not come every year.')
   })
 
   it('a first bar that prints 100% ends at "So the bars start at 100%."', () => {

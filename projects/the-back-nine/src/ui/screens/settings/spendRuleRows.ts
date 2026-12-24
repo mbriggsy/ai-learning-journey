@@ -23,7 +23,7 @@ import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaul
 import { budgetGoverns } from '@budget/budgetModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
-import { oneOffsInYear } from '@intake/purchases'
+import { oneYearCostsIn } from '@intake/oneYearCosts'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import { planCountsCare } from '@intake/longTermCare'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
@@ -144,7 +144,7 @@ export function spendRuleRows(
             slots.settingsSpendRuleStartTyped(pctOf(g.startingRate), nowText, firstCheckOf(now, g.startingRate, g.cutTriggerShare, g.raiseTriggerShare, movesOpen(d, g)), movesOpen(d, g), care)
           : working
             ? copy.settingsSpendRuleStartWorking
-            : slots.settingsSpendRuleStartRetired(nowText, care, oneOffsInYear(d, d.startCalendarYear).length > 0),
+            : slots.settingsSpendRuleStartRetired(nowText, care, oneYearCostsIn(d, d.startCalendarYear)),
       ]
     : [slots.settingsSpendRuleLimits(pctOf(fc.lowerShare), pctOf(fc.upperShare), limitDollars(d, fc, oneFigure, holdAnswered, period, couple, level))]
   // A lower limit of 0 (U10's second read, chair row 2): the rule can only raise spending. Since U10's small read (L-H3 fork

@@ -2062,7 +2062,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleStartTyped('5', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'none' }, { cut: true, raise: true }, true),
       slots.settingsSpendRuleStartTyped('3', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'cut' }, { cut: true, raise: true }, true),
     ].join(' '),
-    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true), slots.settingsSpendRuleStartRetired('4.2', false, true)].join(' '),
+    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true), slots.settingsSpendRuleStartRetired('4.2', false, ['purchase', 'homeSale', 'loanPayoff'])].join(' '),
     settingsSpendRuleFolded: [slots.settingsSpendRuleFolded('guardrails'), slots.settingsSpendRuleFolded('floor-and-ceiling')].join(' '),
     settingsSpendRuleLimits: [
       slots.settingsSpendRuleLimits('15', '20', null),
@@ -2292,7 +2292,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.spendStyleAgePast('cut', 'You', true, 68, 'your spouse', 'your spouse’s', null),
       slots.spendStyleAgePast('raise', 'You', true, 68, 'your spouse', 'your spouse’s', 70),
     ].join(' '),
-    spendStyleStartThisYear: slots.spendStyleStartThisYear('4.1'),
+    spendStyleStartThisYear: [slots.spendStyleStartThisYear('4.1'), slots.spendStyleStartThisYear(null), slots.spendStyleStartThisYear(null, true)].join(' '),
     spendStyleRaiseTriggerHelp: [
       slots.spendStyleRaiseTriggerHelp(null, null),
       slots.spendStyleRaiseTriggerHelp('20', null),
@@ -2491,8 +2491,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.rdRuleTypedStart('5.0', 2026, 'your plan', '4.2', '84', 'between'),
       slots.rdRuleTypedStart('6.0', 2036, 'your plan', '3.4', '57', 'raise'),
       slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between'),
-      slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut', true),
-      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', true),
+      slots.rdRuleTypedStart('4.0', 2033, 'your plan', '5.1', '127', 'cut', ['purchase', 'homeSale', 'loanPayoff']),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['purchase']),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['homeSale']),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['loanPayoff']),
+      slots.rdRuleTypedStart('5.0', 2026, 'your plan', null, '100', 'between', ['purchase', 'homeSale', 'loanPayoff']),
     ].join(' '),
     rdRuleBarDoesntShow: [slots.rdRuleBarDoesntShow('100', null), slots.rdRuleBarDoesntShow('84', 2043)].join(' '),
     rdRuleStartYear: [
@@ -2553,7 +2556,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     rdRuleHeld: [slots.rdRuleHeld('cut', [2036, 2037, 2038, 2039]), slots.rdRuleHeld('raise', [2050]), slots.rdRuleHeld('skip', [2037, 2041])].join(' '),
     rdRuleBlocked: [
       slots.rdRuleBlocked([{ year: 2047, pct: '5.1', value: 0.051 }], '4.6', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan' }),
-      slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan', purchase: true }),
+      slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan', without: ['purchase', 'homeSale', 'loanPayoff'] }),
       slots.rdRuleBlocked(
         [2047, 2048, 2049, 2050].map((year, i) => ({ year, pct: (5 + i / 10).toFixed(1), value: 0.05 + i / 1000 })),
         '4.6',

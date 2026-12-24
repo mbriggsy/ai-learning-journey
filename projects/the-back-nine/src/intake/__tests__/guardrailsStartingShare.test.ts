@@ -1,9 +1,9 @@
 /**
- * Guardrails' starting share in a year with a one-off purchase: the share of savings the SAME year would have drawn without
- * it, its own tax and premiums included (`withSharesWithoutOneOffs`, `src/engine/spendingRule.ts`).
+ * Guardrails' starting share in a year with a cost one event brings (a purchase that does not come every year, a home sale, a
+ * loan paid off early): the share of savings the SAME year would have drawn without it, its own tax and premiums included (`withSharesWithoutOneOffs`, `src/engine/spendingRule.ts`).
  *
  * ORACLES (DND 012): every expected dollar is worked out by hand in its comment from the 2026 law, for the year with no
- * purchase in it. No figure here is the engine's. The law used, for a couple filing together:
+ * such cost in it. No figure here is the engine's. The law used, for a couple filing together:
  *   - Tax: 10% to 24,800 of taxable income, 12% to 100,800, 22% to 211,400, 24% to 403,550. So the tax is
  *     2,480 + 12% over 24,800, or 11,600 + 22% over 100,800.
  *   - Taken off income first: 32,200, and with both 65 or over 2 × 1,650 more, and 2 × 6,000 more under 150,000 of income
@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { RULE_EVENT } from '@engine/spendingRule'
-import type { LedgerYearRow, SimulationParams } from '@shared/model'
+import type { LedgerYearRow, OneTimeHomeSale, OneYearCost, SimulationParams } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams } from '../intakeMap'
@@ -53,6 +53,13 @@ const pension = (d: ScenarioDraft, annualRealToday: number): ScenarioDraft => ({
 })
 const converting = (d: ScenarioDraft, annualAmountReal: number): ScenarioDraft => ({ ...d, rothConversion: { annualAmountReal, startYearOffset: 0, years: 3 } })
 const buying = (d: ScenarioDraft, amount: number, year = YEAR): ScenarioDraft => ({ ...d, purchases: [{ id: 'car', name: 'New car', year, amount }] })
+/** A main home sold for 1,000,000 that cost 200,000: 300,000 over what a couple leaves out, all of it taxed. */
+const selling = (d: ScenarioDraft, year = YEAR, over: Partial<OneTimeHomeSale> = {}): ScenarioDraft => ({
+  ...d,
+  oneTimeInflows: [{ id: 'home', kind: 'homeSale', name: 'Home', year, amountReal: 250_000, soldForReal: 1_000_000, paidDollars: 200_000, mainHome: true, ...over }],
+})
+/** The mortgage the `mortgage` seed holds, paid off in `year`. */
+const payingOff = (d: ScenarioDraft, year = YEAR): ScenarioDraft => ({ ...d, loans: DEV_SEEDS.mortgage.loans!.map((l) => ({ ...l, payoffYear: year })) })
 
 /** The rule's own rows on the steady market, on Guardrails at its defaults with this start. */
 function rows(d: ScenarioDraft, startingRate: 'calculated' | number = 'calculated'): readonly LedgerYearRow[] {
@@ -64,6 +71,7 @@ function ruleRows(run: SimulationParams, seed: number): readonly LedgerYearRow[]
   if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
   return out.distribution.ledgerRows!
 }
+const GIFT = { id: 'gift', kind: 'gift', name: 'Gift', year: YEAR, amountReal: 50_000 } as const
 const startOf = (d: ScenarioDraft, startingRate: 'calculated' | number = 'calculated') => rows(d, startingRate)[0]!.ruleYear!
 
 describe('the first year nobody works, worked by hand without the purchase', () => {
@@ -130,6 +138,50 @@ describe('the first year nobody works, worked by hand without the purchase', () 
     expect(Math.abs(startOf(plan).watchedRate * savings - drawn), 'the hand year is the plan’s own year without the purchase').toBeLessThan(0.05)
   })
 
+  // The same hand years, with a sale or a payoff in them in place of the purchase.
+  const events: readonly { readonly name: string; readonly plan: ScenarioDraft; readonly savings: number; readonly drawn: number; readonly without: readonly OneYearCost[] }[] = [
+    { name: 'a home sold in the plain year', plan: selling(RETIRED), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['homeSale'] },
+    { name: 'a sale whose gain loses the marketplace discount', plan: selling(MARKETPLACE), savings: MARKETPLACE_SAVINGS, drawn: 65_640 / 0.7804, without: ['homeSale'] },
+    { name: 'a sale that already closed this year, its money in the accounts', plan: selling(RETIRED, YEAR, { amountReal: 0, closed: true }), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['homeSale'] },
+    { name: 'a mortgage paid off in its first year', plan: payingOff(RETIRED), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['loanPayoff'] },
+    // The other loan's 21,583.80 of payments stays in, as in "a loan in the year" above.
+    { name: 'one loan paid off beside another still paying', plan: { ...RETIRED, loans: [...DEV_SEEDS.mortgage.loans!, { ...payingOff(RETIRED).loans![0]!, id: 'second', balance: 90_000 }] }, savings: RETIRED_SAVINGS, drawn: 100_897.4 / 0.88, without: ['loanPayoff'] },
+    { name: 'a sale, a payoff and a purchase in one year', plan: buying(payingOff(selling(RETIRED)), 40_000), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['purchase', 'homeSale', 'loanPayoff'] },
+    { name: 'a sale beside a gift, which joins savings at the year’s end', plan: { ...selling(RETIRED), oneTimeInflows: [GIFT, ...selling(RETIRED).oneTimeInflows!] }, savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['homeSale'] },
+  ]
+  it.each(events)('$name', ({ plan, savings, drawn, without }) => {
+    const year = startOf(plan)
+    expect(year.startingShare! * savings).toBeCloseTo(drawn, 1)
+    expect(year.startingShareWithout).toEqual(without)
+    expect(year.test!.levelLine * savings).toBeCloseTo(0.8 * drawn, 1)
+    expect(startOf(plan, 0.04).test!.x).toBeCloseTo(drawn / savings / 0.04, 5)
+    expect(year.watchedRate * savings, '[non-vacuity] the year itself drew for it').toBeGreaterThan(drawn + 15_000)
+  })
+
+  it('a typed 8% beside a home sale brings no cut in the first year: 90,129.09 is 8.05% of savings', () => {
+    const year = startOf(selling(RETIRED), 0.08)
+    expect(year.test!.x).toBeCloseTo(1.0059, 3)
+    expect(year.events & RULE_EVENT.cut).toBe(0)
+  })
+
+  it('a what-if that pays the plan’s loan off in its first year', () => {
+    const plan: ScenarioDraft = { ...DEV_SEEDS.mortgage, holdFigureReal: 40_000, spendingStyle: guardrailsAtDefaults() }
+    const whatIf = applyBundle(plan, [{ kind: 'loan', loanId: plan.loans![0]!.id, payoffYear: YEAR }], YEAR)
+    if (!whatIf.ok) throw new Error(whatIf.refusal.kind)
+    const year = ruleRows(buildSpineParams(whatIf.draft)!, plan.seed!)[0]!.ruleYear!
+    expect(year.startingShare! * RETIRED_SAVINGS).toBeCloseTo(79_313.6 / 0.88, 1)
+  })
+
+  it('a year with none of the three keeps its own share: a gift, a sale whose gain is all left out, a loan still paying', () => {
+    // Sold for 600,000 and bought for 200,000: 400,000 of gain, under the 500,000 a couple leaves out.
+    for (const plan of [{ ...RETIRED, oneTimeInflows: [GIFT] }, selling(RETIRED, YEAR, { soldForReal: 600_000 }), DEV_SEEDS.mortgage]) {
+      const year = startOf(plan)
+      expect(Object.keys(year)).not.toContain('startingShare')
+      expect(Object.keys(year)).not.toContain('startingShareWithout')
+      expect(year.test!.levelLine).toBeCloseTo(0.8 * year.watchedRate, 12)
+    }
+  })
+
   it('a purchase only a what-if adds, in the plan’s first year: the what-if’s share leaves it out, as the plan’s does with it on Goals', () => {
     const plan: ScenarioDraft = { ...RETIRED, holdFigureReal: 40_000, spendingStyle: guardrailsAtDefaults() }
     const whatIf = applyBundle(plan, [{ kind: 'new-purchase', purchase: { id: 'car', name: 'New car', year: YEAR, amount: 40_000 } }], YEAR)
@@ -174,6 +226,45 @@ describe('the same year of the same plan with no purchase in it', () => {
     expect(bought.purchaseCost).toBe(25_000)
     expect(bought.ruleYear!.startingShare).toBeCloseTo(plain.ruleYear!.watchedRate, 9)
     expect(bought.ruleYear!.watchedRate).toBeGreaterThan(plain.ruleYear!.watchedRate + 0.005)
+  })
+
+  it('a home sold, or a loan paid off, in the year of a first death: the restart reads the share without it', () => {
+    const plain = rows(RETIRED)
+    const died = plain.findIndex((r) => (r.ruleYear!.events & RULE_EVENT.reset) !== 0)
+    const sold = rows(selling(RETIRED, YEAR + died))[died]!.ruleYear!
+    expect(sold.startingShare).toBeCloseTo(plain[died]!.ruleYear!.watchedRate, 9)
+    expect(sold.watchedRate).toBeGreaterThan(sold.startingShare! + 0.01)
+    // A loan taken that year and paid off in it, so the years before it are the plain plan's own.
+    const loan = { ...DEV_SEEDS.mortgage.loans![0]!, balance: 60_000, monthlyPayment: 600, balanceYear: YEAR + died, startsThen: true as const, payoffYear: YEAR + died }
+    const paid = rows({ ...RETIRED, loans: [loan] })[died]!.ruleYear!
+    expect(paid.startingShare).toBeCloseTo(plain[died]!.ruleYear!.watchedRate, 9)
+    expect(paid.watchedRate).toBeGreaterThan(paid.startingShare! + 0.01)
+  })
+
+  it('a home sold when care begins, in the year of a first death: the share is the plan’s without the sale', () => {
+    // Only the one who lives longer needs care, and is in it before the other dies: the home sells in the year of that death.
+    const care: ScenarioDraft = { ...IN_CARE, longTermCareByPerson: [{ kind: 'none' }, { kind: 'nursing-home', yearlyCost: 60_000, years: 10 }] }
+    const sells: ScenarioDraft = { ...care, careHomeChanges: { homeSale: { soldForReal: 1_000_000, paidDollars: 200_000, amountReal: 250_000, mainHome: true } } }
+    const [plain, sold] = [rows(care), rows(sells)]
+    const t = sold.findIndex((r) => (r.homeSaleTaxedGain ?? 0) > 0)
+    expect(t, '[non-vacuity] the sale falls in the year of the first death').toBeGreaterThan(0)
+    expect(sold[t]!.ruleYear!.events & RULE_EVENT.reset).not.toBe(0)
+    expect(sold[t]!.ruleYear!.startingShare).toBeCloseTo(plain[t]!.ruleYear!.watchedRate, 9)
+    expect(sold[t]!.ruleYear!.startingShareWithout).toEqual(['homeSale'])
+    expect(sold[t]!.ruleYear!.watchedRate).toBeGreaterThan(sold[t]!.ruleYear!.startingShare! + 0.01)
+  })
+
+  it('a stop the date search tests, with a home sold or a loan paid off in its first year of no work', () => {
+    const plan = DEV_SEEDS.dateguardrails
+    const at = plan.startCalendarYear + 3
+    const loan = { ...DEV_SEEDS.mortgage.loans![0]!, balance: 60_000, monthlyPayment: 600, balanceYear: at, startsThen: true as const, payoffYear: at }
+    const stopAt3 = (d: ScenarioDraft) => ruleRows(buildCandidateParams(buildDateInput(d)!, 3, 1), d.seed!)[3]!.ruleYear!
+    const plain = stopAt3(plan)
+    for (const event of [selling(plan, at), { ...plan, loans: [loan] }]) {
+      const year = stopAt3(event)
+      expect(year.startingShare).toBeCloseTo(plain.watchedRate, 9)
+      expect(year.watchedRate).toBeGreaterThan(plain.watchedRate + 0.005)
+    }
   })
 
   const HSA_DRAFT: ScenarioDraft = { ...RETIRED, enteredAccounts: [...RETIRED.enteredAccounts, { ...RETIRED.enteredAccounts[0]!, id: 'hsa', kind: 'hsa', valueToday: 60_000 }], health: { ...RETIRED.health, oopMedicalAnnual: 6_000 } }

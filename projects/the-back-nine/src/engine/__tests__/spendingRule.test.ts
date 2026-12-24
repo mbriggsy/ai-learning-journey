@@ -452,52 +452,62 @@ describe('no dollar of the year is in the test (R5p, R5r; the fourth rails’ co
   // `src/intake/__tests__/guardrailsStartingShare.test.ts`.
   it('a purchase in the start year is not in the starting share: it reads the share the year without it would have drawn', () => {
     // The year draws 175,000 of 2,000,000, the car and its tax in it. Without the car it would draw 80,000, which is 4%.
-    const car = { t: 0, opening: 2_000_000, ruleDollars: 175_000, enteredDollars: 175_000, enteredCredits: 175_000, terms: { ...T80, netUnclamped: 140_000, oneOffs: 60_000 }, shareWithoutOneOffs: 0.04 }
+    const car = { t: 0, opening: 2_000_000, ruleDollars: 175_000, enteredDollars: 175_000, enteredCredits: 175_000, terms: { ...T80, netUnclamped: 140_000, oneOffs: 60_000 }, shareWithoutOneOffs: { share: 0.04, without: ['purchase'] as const } }
     const s = newRuleState()
     year(s, GUARDRAILS, FACTS, car)
     expect(s.startingRate).toBe(0.04)
-    expect(s.startingShare).toEqual({ year: 0, share: 0.04 })
+    expect(s.startingShare).toEqual({ year: 0, share: 0.04, without: ['purchase'] })
     // A typed 4% is set against the same 4%: a scale of 1 and no cut. Against 175,000 (8.75%) it would cut at once.
     const typed = newRuleState()
     expect(year(typed, { ...GUARDRAILS, startingRate: 0.04 }, FACTS, car).events).toBe(0)
     expect(typed.centreScale).toBe(1)
-    expect(typed.startingShare).toEqual({ year: 0, share: 0.04 })
+    expect(typed.startingShare).toEqual({ year: 0, share: 0.04, without: ['purchase'] })
+    // Savings can't pay for the year without the car (its income won a marketplace discount): the year's own share, 8.75%.
+    const own = newRuleState()
+    year(own, GUARDRAILS, FACTS, { ...car, shareWithoutOneOffs: null })
+    expect(own.startingRate).toBe(0.0875)
+    expect(own.startingShare).toBeUndefined()
     // A year with a purchase and no such share is a defect, never a share worked out from the car's price.
     const { shareWithoutOneOffs: _none, ...bare } = car
     expect(() => year(newRuleState(), GUARDRAILS, FACTS, bare)).toThrow(/no share for the year without it/)
   })
 
-  it('a short run is asked for only where a starting share is set in a year with a one-off purchase, and only that year loses it', () => {
+  it('a short run is asked for only where a starting share is set in a year with a one-year cost, and only that year loses it', () => {
     const withCar = { ...T80, netUnclamped: 140_000, oneOffs: 60_000 }
     const passAt = (over: Partial<RulePass> = {}): RulePass => ({
       rule: GUARDRAILS, facts: { ...FACTS, firstDeathYear: 3 }, terms: [withCar, withCar, T80, withCar, withCar], entered: { dollars: [], credits: [], exits: [] },
       steadyGrowth: 1, skip: undefined, state: newRuleState(), tally: newRuleFutureTally(), ...over,
     })
     /** Each short run asked for: its year, that year's terms, and the shares it was handed. It answers 1% times its year, plus 4%. */
-    const asked = (pass: RulePass) => {
+    const asked = (pass: RulePass, sellsIn: (t: number) => boolean = () => false) => {
       const runs: { readonly year: number; readonly terms: unknown; readonly others: number; readonly handed: unknown }[] = []
       const out = withSharesWithoutOneOffs(pass, (r) => {
         const { year: at } = r.shareRun!
         runs.push({ year: at, terms: r.terms[at], others: r.terms.filter((x, t) => t !== at && x === pass.terms[t]).length, handed: r.sharesWithoutOneOffs && [...r.sharesWithoutOneOffs] })
         r.shareRun!.share = 0.04 + at / 100
-      })
+      }, sellsIn)
       return { out, runs }
     }
     // The first year (0) and the first death's (3), in that order; the second starts from the first's share. 140,000 − 60,000 = 80,000.
     const both = asked(passAt())
     expect(both.runs).toEqual([
       { year: 0, terms: T80, others: 4, handed: undefined },
-      { year: 3, terms: T80, others: 4, handed: [[0, 0.04]] },
+      { year: 3, terms: T80, others: 4, handed: [[0, { share: 0.04, without: ['purchase'] }]] },
     ])
-    expect([...both.out.sharesWithoutOneOffs!]).toEqual([[0, 0.04], [3, 0.07]])
+    expect([...both.out.sharesWithoutOneOffs!]).toEqual([[0, { share: 0.04, without: ['purchase'] }], [3, { share: 0.07, without: ['purchase'] }]])
+    // All three in one year take one run, which loses the purchase and the payoff together (the sale leaves the run's one-time
+    // money, `simulate`): 170,000 − 60,000 − 30,000 = 80,000. A sale alone asks for a run on the terms as they are.
+    const all = asked(passAt({ terms: [{ ...T80, netUnclamped: 170_000, oneOffs: 60_000, loanPayoffs: 30_000 }, T80, T80, T80, T80] }), (t) => t !== 1)
+    expect(all.runs.map((r) => [r.year, r.terms])).toEqual([[0, T80], [3, T80]])
+    expect([...all.out.sharesWithoutOneOffs!.values()].map((s) => s!.without)).toEqual([['purchase', 'homeSale', 'loanPayoff'], ['homeSale']])
     // None asked for, and the pass comes back as it was: no purchase in either year; Floor and Ceiling; a death before the rule starts.
     for (const pass of [passAt({ terms: [T80, withCar, withCar, T80, withCar] }), passAt({ rule: FLOOR_AND_CEILING }), passAt({ facts: { ...FACTS, startYear: 2, firstDeathYear: 1 } })]) {
       const none = asked(pass)
       expect(none.runs).toEqual([])
       expect(none.out).toBe(pass)
     }
-    // A future that ends before the year leaves no share.
-    expect(withSharesWithoutOneOffs(passAt(), () => undefined).sharesWithoutOneOffs).toBeUndefined()
+    // A run that never settles the year leaves no share.
+    expect([...withSharesWithoutOneOffs(passAt(), () => undefined, () => false).sharesWithoutOneOffs!]).toEqual([[0, null], [3, null]])
   })
 
   it('a typed rate sets the scale to typed over own, so the start year can sit off its line', () => {

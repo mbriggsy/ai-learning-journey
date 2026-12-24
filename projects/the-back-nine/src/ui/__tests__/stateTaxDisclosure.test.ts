@@ -339,7 +339,14 @@ describe('Card 4 — composeVerdictStateNote (the standalone state clause for th
     expect(composeVerdictStateNote('FL', false, true, false)).toBe(`${copy.verdictResidualStateFL}${copy.verdictStatePricedDoorTail}`)
   })
 
-  it('every composition is a SINGLE state clause (the matrix law: one, never zero, never two), holds the verdict voice, and quotes no rate', () => {
+  it('a priced state whose run had no tax to work out: only the no-care sentence, or nothing', () => {
+    expect(composeVerdictStateNote('not-run', false, false, false)).toBe(copy.careVerdictNone)
+    expect(composeVerdictStateNote('not-run', false, true, false)).toBeNull()
+    expect(composeVerdictStateNote('not-run', true, false, false)).toBeNull()
+    expect(composeSidesStateNote('not-run', false, [{ name: 'Your plan', spendsFirst: true }, { name: 'New what-if', spendsFirst: false }])).toBe(copy.careVerdictNone)
+  })
+
+  it('every composition is a SINGLE state clause (the matrix law: one, never two, and none only where no tax was run), holds the verdict voice, and quotes no rate', () => {
     const STATE_CLAUSE = /doesn’t work out your state’s income tax|income tax on top of your spending|no state income tax/g
     for (const pricedState of [undefined, 'NC', 'PA', 'FL'] as const) for (const care of [false, true]) {
       const note = composeVerdictStateNote(pricedState, false, care, false)!

@@ -82,7 +82,7 @@
  */
 import { oneOffsInYear } from '@intake/purchases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
+import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
@@ -1242,7 +1242,7 @@ export default function Shell({
       stateClause:
         cfAnswer !== null
           ? composeSidesStateNote(
-              notes.statePricedNote,
+              notes.stateTax,
               planCountsCare(cfAnswer.draft.longTermCareByPerson),
               cfPick === 'paired'
                 ? [
@@ -1264,7 +1264,7 @@ export default function Shell({
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, balancesAsOf, snapshot.answer, recommendation])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.stateTax, cfBundle, balancesAsOf, snapshot.answer, recommendation])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
@@ -1581,7 +1581,7 @@ export default function Shell({
       timeAxis: display.timeAxis,
       stateClause:
         committedAnswer !== null
-          ? composeSidesStateNote(notes.statePricedNote, planCountsCare(committedAnswer.draft.longTermCareByPerson), [
+          ? composeSidesStateNote(notes.stateTax, planCountsCare(committedAnswer.draft.longTermCareByPerson), [
               { name: compared.title, spendsFirst: spendsFromFirstStopUnder(committedAnswer.draft, rightBundle) },
               ...(alternative !== null ? [{ name: alternative.title, spendsFirst: spendsFromFirstStopUnder(committedAnswer.draft, whatIf.shown) }] : []),
             ])
@@ -1603,7 +1603,7 @@ export default function Shell({
       // U10's second read (D-H4): a Recommended side whose record ranked on Leave more behind.
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, runsMarket, planMarket, leftMarket, rightMarket, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, runsMarket, planMarket, leftMarket, rightMarket, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.stateTax, readOnly, planFans, recommendation])
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): (() => ReactNode) | undefined => {
@@ -1776,7 +1776,7 @@ export default function Shell({
       )}
     </div>
   ) : null
-  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false, planCountsCare(committedAnswer.draft.longTermCareByPerson), spendsFromFirstStop(committedAnswer.draft)) : null
+  const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(stateTaxForRun(committedAnswer.draft), false, planCountsCare(committedAnswer.draft.longTermCareByPerson), spendsFromFirstStop(committedAnswer.draft)) : null
   // ── Tax → Tax Estimate (tax by year): the plan's own rows in the steady market, no run of its own ─────────────────
   const onTaxEstimate = screen === 'tax-estimate'
   const [estimateChart, setEstimateChart] = useState<TaxEstimateChart>('rate')
@@ -2052,7 +2052,7 @@ export default function Shell({
       offers: stress.offers,
       committed: stress.committed,
       bars: stress.bars,
-      stateClause: stressOn === undefined ? taxStateClause : composeVerdictStateNote(pricedStateForRun(stress.subject.draft), false, planCountsCare(stress.subject.draft.longTermCareByPerson), spendsFromFirstStop(stress.subject.draft)),
+      stateClause: stressOn === undefined ? taxStateClause : composeVerdictStateNote(stateTaxForRun(stress.subject.draft), false, planCountsCare(stress.subject.draft.longTermCareByPerson), spendsFromFirstStop(stress.subject.draft)),
       refiguring: snapshot.refiguring,
       // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
       noDate: run.kind === 'run' && run.meta.route === 'no-date',

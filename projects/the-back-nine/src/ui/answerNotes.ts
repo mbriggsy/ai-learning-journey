@@ -23,6 +23,8 @@ import {
   medicareExtrasDisclosureView,
   pricedStateForRun,
   spineMedicarePriced,
+  stateTaxForRun,
+  type RunStateTax,
 } from '@intake/intakeMap'
 import {
   workingYearCostStaleDoor,
@@ -86,6 +88,8 @@ export interface AnswerNotes {
   readonly planClock: BandPlanClockAnchor
   /** The PRICED state the shown run priced, or undefined (route-aware off the built params — insights 080, 081). */
   readonly statePricedNote: PricedState | undefined
+  /** The same run's state tax as the state clause reads it: priced, not run, or not priced (`stateTaxForRun`). */
+  readonly stateTax: RunStateTax
   /** The shown run priced Medicare but reaches no Healthcare door (all 65 or older): the hero wears the priced-in
    *  affirmation and the narrowed residual. */
   readonly medicarePricedNote: boolean
@@ -147,6 +151,7 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   // answered draft (KTD5: the sheets and the recommendation surface describe what they will run
   // next, the hero what it ran).
   const statePricedNote = answeredDraft === null ? undefined : pricedStateForRun(answeredDraft)
+  const stateTax = answeredDraft === null ? undefined : stateTaxForRun(answeredDraft)
   // The pay check's KTD21 standing line: the household's W no longer matches the spending or state
   // it was given against, and the date still runs on that last figure (R4). The ONE stale predicate
   // (`workingYearQuote.ts`), read off the draft — the same answer the walk's gate and the panel's
@@ -197,11 +202,12 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   return {
     planClock,
     statePricedNote,
+    stateTax,
     medicarePricedNote,
     medicarePriced: medicarePricedNote
       ? { affirmation: copy.verdictMedicarePriced, residual: composeVerdictMedicareResidual(statePricedNote, answeredDraft !== null && !planCountsCare(answeredDraft.longTermCareByPerson), answeredDraft !== null && spendsFromFirstStop(answeredDraft)) }
       : null,
-    stateNote: answeredDraft === null ? null : composeVerdictStateNote(statePricedNote, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson), spendsFromFirstStop(answeredDraft)),
+    stateNote: answeredDraft === null ? null : composeVerdictStateNote(stateTax, medicarePricedNote, planCountsCare(answeredDraft.longTermCareByPerson), spendsFromFirstStop(answeredDraft)),
     medicareExtrasTypicalNote,
     stalenessNote,
     stalenessClause:

@@ -1239,6 +1239,14 @@ export function pricedStateForRun(d: ScenarioDraft): PricedState | undefined {
   return spineStatePriced(d) ?? dateStatePriced(d)
 }
 
+/** What a page may say of the household's state tax: the state this run priced; `'not-run'` where B9 prices the state but this
+ *  plan built no tax part (nothing to tax yet, or a fact still owed); undefined where B9 does not price it, or none is chosen.
+ *  The draft's state is read only to say "not run", never that a tax was counted ({@link pricedStateForRun}). */
+export type RunStateTax = PricedState | 'not-run' | undefined
+export function stateTaxForRun(d: ScenarioDraft): RunStateTax {
+  return pricedStateForRun(d) ?? (spendStatePriced(d) ? 'not-run' : undefined)
+}
+
 /** One producer's built overlay, read for "does THIS run price the ACA discount in some year?" —
  *  mirrors the engine's own per-year gate (taxOverlay: `acaTable` present ⇔ `healthcareEnabled`,
  *  AND a finite positive `enrolledPremium[t]`; the pre-65 age condition is already baked into the

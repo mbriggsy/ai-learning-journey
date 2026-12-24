@@ -48,9 +48,9 @@ import { watchedRate } from '@engine/sequencing'
 import {
   isDateRoute,
   missingRequiredFacts,
-  pricedStateForRun,
   accountSources,
   KIND_BUCKETS,
+  stateTaxForRun,
   type KindBucket,
   type SourceAccount,
 } from '@intake/intakeMap'
@@ -567,7 +567,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const words = headlineWords(headline, { host: { kind: 'snapshot' }, planClockYears: anchor.yearsSincePlanBuilt }, lead === undefined ? {} : { lead })
   const view = underStyle(own, words)
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
-  const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false, planCountsCare(shown.draft.longTermCareByPerson), spendsFromFirstStop(shown.draft))
+  const stateClause = shown === undefined ? null : composeVerdictStateNote(stateTaxForRun(shown.draft), false, planCountsCare(shown.draft.longTermCareByPerson), spendsFromFirstStop(shown.draft))
   const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
   // The verdict's own direction (`rawDisplayed`, the triple Probability's verdict reads): its hold clause, said with
   // spending as entered where the plan holds a style, as Probability says it (`composeVerdictReading`'s `rule`).

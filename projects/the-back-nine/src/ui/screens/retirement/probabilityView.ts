@@ -3228,7 +3228,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     { name: alt.kind === 'empty' ? copy.probabilityPlanTitle : altName, spendsFirst: spendsFromFirstStopUnder(answer.draft, whatIf.bundle) },
   ]
   const countsCare = planCountsCare(answer.draft.longTermCareByPerson)
-  const stateNote = notes.stateNote === null ? null : composeSidesStateNote(notes.statePricedNote, countsCare, stateSides)
+  const stateNote = notes.stateNote === null ? null : composeSidesStateNote(notes.stateTax, countsCare, stateSides)
   const noteLines: string[] = []
   if (notes.medicarePriced !== null) noteLines.push(notes.medicarePriced.affirmation)
   if (stateNote !== null) noteLines.push(stateNote)

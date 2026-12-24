@@ -35,6 +35,7 @@
  */
 
 import type { PricedState } from '@engine/constants/stateTax'
+import type { RunStateTax } from '@intake/intakeMap'
 import { copy, slots } from './copy'
 
 /** The verdict residual (the all-65+/Medicare hero's subordinate line), composed with the
@@ -79,6 +80,8 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
  *
  *    - `residualCarriesClause` (the residual renders) ⇒ `null`: the clause is already inside the
  *      residual — nothing renders twice (the all-65+ frames the fit law is tuned to are untouched).
+ *    - `'not-run'` (`stateTaxForRun`: B9 prices the state, and this plan's run had no tax to work out) ⇒ only the no-care
+ *      sentence, or `null`: neither "B9 doesn’t work out your state’s income tax" nor "B9 adds it" is true of it.
  *    - unpriced ⇒ the monolith's own two state sentences VERBATIM, then the no-care sentence unless `countsCare` (`verdictStateUnpricedNote`; the
  *      test pins it as a substring of the residual, so the two homes cannot drift apart).
  *    - priced ⇒ the SAME affirmation home #1 uses + a narrowing tail (the composer's law: never
@@ -88,15 +91,16 @@ export function composeVerdictMedicareResidual(pricedState: PricedState | undefi
  *      answer ran on): a plan with no long-term care cost says so in the tail.
  *
  *  THE LAW this encodes (the route × cohort × pricing matrix, pinned in ConfidenceStatement.test +
- *  FuckOffDate.test): exactly ONE state clause on every verdict, never zero, never two. EXHAUSTIVE by
+ *  FuckOffDate.test): exactly ONE state clause on every verdict, never two, and none only for `'not-run'`. EXHAUSTIVE by
  *  construction, for the reason {@link composeVerdictMedicareResidual} is. */
 export function composeVerdictStateNote(
-  pricedState: PricedState | undefined,
+  pricedState: RunStateTax,
   residualCarriesClause: boolean,
   countsCare: boolean,
   spendsFirst: boolean,
 ): string | null {
   if (residualCarriesClause) return null
+  if (pricedState === 'not-run') return countsCare ? null : copy.careVerdictNone
   if (pricedState === undefined) return countsCare ? copy.verdictStateUnpricedNote : `${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`
   const affirm = ((): string => {
     switch (pricedState) {
@@ -122,13 +126,13 @@ export interface StateNoteSide {
 }
 
 /** Two sides whose state clauses differ. Pennsylvania's alone turns on when Retirement expenses start. */
-const sidesDiffer = (pricedState: PricedState | undefined, sides: readonly StateNoteSide[]): boolean =>
+const sidesDiffer = (pricedState: RunStateTax, sides: readonly StateNoteSide[]): boolean =>
   pricedState === 'PA' && sides.some((s) => s.spendsFirst !== sides[0]!.spendsFirst)
 const namedPA = (s: StateNoteSide): string => slots.cashFlowsSideNote(s.name, s.spendsFirst ? copy.verdictResidualStatePAFirst : copy.verdictResidualStatePA)
 
 /** The state clause under one plan's figures or under two side by side: where the two differ, each names its side, and what
  *  B9 leaves out is said once after them. */
-export function composeSidesStateNote(pricedState: PricedState | undefined, countsCare: boolean, sides: readonly StateNoteSide[]): string | null {
+export function composeSidesStateNote(pricedState: RunStateTax, countsCare: boolean, sides: readonly StateNoteSide[]): string | null {
   if (!sidesDiffer(pricedState, sides)) return composeVerdictStateNote(pricedState, false, countsCare, sides[0]?.spendsFirst === true)
   return `${sides.map(namedPA).join('. ')}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
 }

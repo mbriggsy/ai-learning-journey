@@ -208,6 +208,10 @@ describe('W9-R7 (KTD5): every note reads the ANSWERED draft whole', () => {
   it('the state case: the PRICED state the shown run priced, and its standalone clause where no residual carries it', () => {
     const nc = { ...DEV_SEEDS.date65, retirementState: 'NC' } as const
     expect(notesAt(nc).statePricedNote).toBe('NC')
+    // No accounts and no other income: the run has no tax to work out, and B9 does price North Carolina.
+    const none = notesAt({ ...DEV_SEEDS.nc, enteredAccounts: [], incomeStreams: [] })
+    expect(none.statePricedNote).toBeUndefined()
+    expect(none.stateNote).toBe(copy.careVerdictNone)
     const elsewhere = { ...DEV_SEEDS.date, retirementState: 'elsewhere' } as const
     const n = notesAt(elsewhere)
     expect(n.statePricedNote).toBeUndefined()

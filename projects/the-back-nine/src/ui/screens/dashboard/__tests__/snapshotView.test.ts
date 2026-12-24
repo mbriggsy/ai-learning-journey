@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
-import { accountSources, sourceBalance } from '@intake/intakeMap'
+import { accountSources, buildSpineParams, missingRequiredFacts, sourceBalance } from '@intake/intakeMap'
 import { DATE_OFFSET_WINDOW_TOP, lastYearTried } from '@engine/dateSearch'
 import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft, SolveAnswer } from '@store/memoryModel'
@@ -313,6 +313,18 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
   it('on `elsewhere` the card’s state clause is the unpriced one', () => {
     const d = DEV_SEEDS.elsewhere
     expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.stateClause).toBe(`${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`)
+  })
+
+  it('a North Carolina couple with no accounts: the card never says B9 doesn’t work out their state’s tax', () => {
+    const none: ScenarioDraft = { ...DEV_SEEDS.nc, enteredAccounts: [], incomeStreams: [] }
+    expect(missingRequiredFacts(none), '[test setup] nothing owed').toEqual([])
+    expect(buildSpineParams(none)!.overlay, '[test setup] no tax part').toBeUndefined()
+    const clause = (d: ScenarioDraft) => snapshotView(input(snap(d, headlineAnswer(d)))).ring.stateClause
+    expect(clause(none)).toBe(copy.careVerdictNone)
+    const unpriced = `${copy.verdictStateUnpricedNote} ${copy.careVerdictNone}`
+    expect(clause({ ...none, retirementState: 'elsewhere' })).toBe(unpriced)
+    const { retirementState: _s, ...unchosen } = none
+    expect(clause(unchosen)).toBe(unpriced)
   })
 
   it('an inputs-incomplete answer gives the fallback with its missing-fact lines', () => {

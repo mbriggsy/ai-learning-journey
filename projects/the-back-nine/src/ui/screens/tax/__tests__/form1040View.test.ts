@@ -35,6 +35,12 @@ const linesOf = (plan: RunRows, year: number | null = null) => {
 }
 
 describe('form1040View', () => {
+  it('a Social Security cut is said beside the form, whose line 6a counts it', () => {
+    const v = form1040View({ year: null, plan: rowsOf(DEV_SEEDS.healthnc), stateClause: null, cutLine: 'the cut' })
+    expect(v.kind === 'form' && v.notes[0]).toBe('the cut')
+    expect(formOf(rowsOf(DEV_SEEDS.healthnc)).notes).not.toContain('the cut')
+  })
+
   it('every year of five plans: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
     const plans = [rowsOf(DEV_SEEDS.healthnc), rowsOf(DEV_SEEDS.homesale), rowsOf(DEV_SEEDS.inherited), rowsOf(DEV_SEEDS.failing), rowsOf(DEV_SEEDS.tablewidest, 4)]
     for (const plan of plans)

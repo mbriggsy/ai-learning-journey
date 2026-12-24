@@ -265,22 +265,26 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
   const outflow = (dollars: number) => slots.workingLedgerOutflow(formatMoney(dollars))
 
   const heldBack = y0.socialSecurityHeldBack.dollars
+  // A cut can take the whole of a benefit someone has started: the row then shows its $0, with the cut said under it.
+  const cutToNothing = draft.socialSecurityCutPct === 100 && draft.people.some((p) => (p.pia ?? 0) > 0 && p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge >= p.socialSecurityClaimAge)
   const comingInRows: RowSpec[] = [
     ...(comingIn.pay.dollars > 0 ? [{ label: copy.workingLedgerPay, value: amount(comingIn.pay.dollars) }] : []),
-    ...(comingIn.socialSecurity.dollars > 0 || heldBack > 0
+    ...(comingIn.socialSecurity.dollars > 0 || heldBack > 0 || cutToNothing
       ? [
           {
             label: copy.workingLedgerSocialSecurity,
             value: amount(comingIn.socialSecurity.dollars),
-            details:
-              heldBack > 0
+            details: [
+              ...(draft.socialSecurityCutPct !== undefined ? [slots.ssCutOn(draft.socialSecurityCutPct)] : []),
+              ...(heldBack > 0
                 ? [
                     y0.withheldBasis === 'fraYearAtMost'
                       ? slots.workingLedgerSsHeldBackAtMost(formatMoney(heldBack))
                       : slots.workingLedgerSsHeldBack(formatMoney(heldBack)),
                     ...heldBackRaiseLines(y0.heldBackRaise),
                   ]
-                : [],
+                : []),
+            ],
           },
         ]
       : []),

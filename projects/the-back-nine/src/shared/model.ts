@@ -4455,7 +4455,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29 and 29 → 30), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30 and 30 → 31), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4466,7 +4466,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 30
+export const CURRENT_SCHEMA_VERSION = 31
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4481,7 +4481,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 29 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 30 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4496,7 +4496,8 @@ export interface MixPath {
  *  later at 28;
  *  the day each account's balance was entered, the balances it replaced, and the year his typed
  *  marketplace prices are for, at 29; the purchases, and
- *  when Retirement expenses start for a couple who stop in different years, at 30 — and relabel at decode).
+ *  when Retirement expenses start for a couple who stop in different years, at 30; a Social Security
+ *  cut at 31 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4777,6 +4778,11 @@ export interface CurrentScenario {
    *  mix build). OPTIONAL, and ABSENT holds today's mix for life. Household-level, never one per account. A USER FACT
    *  carried through `...draft` at Save; intake reads it only through `src/intake/mixPath.ts`. */
   readonly mixPath?: MixPath
+  /** How much less Social Security pays than the statements say (schema version 31): a whole percent, 1 to 100, for both
+   *  people, every year from the plan's first, a benefit already being paid included. OPTIONAL, and ABSENT is full
+   *  benefits; a typed 0 is written as absence. B9 never fills it in. `pia` stays as entered: intake reads the counted figure
+   *  only through `src/intake/benefitCut.ts`. A USER FACT carried through `...draft` at Save. */
+  readonly socialSecurityCutPct?: number
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5597,6 +5603,7 @@ export const SCENARIO_V3_FIELDS = [
   'purchases',
   'retirementAccountsHeld',
   'mixPath',
+  'socialSecurityCutPct',
   'savedRecommendation',
 ] as const
 

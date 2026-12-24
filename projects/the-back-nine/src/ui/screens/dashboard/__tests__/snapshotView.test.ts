@@ -666,3 +666,10 @@ describe('Snapshot: the fan’s time axis (Act 6 · RC18, the Display drawer)', 
     expect(fanLabels(sixty, 60, 58, 'years')).not.toBe(fanLabels(sixty, 60, 58, 'ages'))
   })
 })
+
+it('a Social Security cut is said under the ring, read off the answer’s own draft; none, no line', () => {
+  const d = { ...RETIRED, socialSecurityCutPct: 15 }
+  expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.cutClause).toBe(slots.ssCutOn(15))
+  // The live draft has the cut and the answer on screen does not hold it yet.
+  expect(snapshotView(input(snap(d, headlineAnswer(RETIRED)))).ring.cutClause).toBeNull()
+})

@@ -266,9 +266,12 @@ export function composeReentry(
   // `pia` is the persisted ANNUAL real benefit (stored ×12 from the monthly entry) — read
   // back monthly, the frame the statement and the intake asked in.
   // A name saved blank reads "You" or "Your spouse", as on every page.
-  const benefitRows = scenario.people.flatMap((p, i) =>
+  const benefits = scenario.people.flatMap((p, i) =>
     p.pia > 0 ? [{ label: p.name.trim() || (i === 0 ? copy.personYou : copy.personSpouse), value: slots.reentryBenefitMonthly(formatDollar(p.pia / 12)) }] : [],
   )
+  // The figures stay as entered; the household's own cut to them is read back beside them.
+  const cut = scenario.socialSecurityCutPct
+  const benefitRows = benefits.length > 0 && cut !== undefined ? [...benefits, { label: copy.ssCutRow, value: slots.ssCutValue(cut) }] : benefits
 
   // ── the staleness note lines (U17 §S4 — the three-way, rendered) ────────────────────
   // EVERY named line below rides a predicate `deriveStaleness` has already EXPOSURE-GATED: the

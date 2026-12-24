@@ -112,6 +112,7 @@ import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusa
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { spendsFromFirstStop, spendsFromFirstStopUnder } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
+import { cutLineOf } from '../benefitCutLine'
 import { composeSidesStateNote, composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
@@ -1223,6 +1224,7 @@ export default function Shell({
       // The price the pinned answer carries, for the file's plan-side line beside a stop-year lever, which has no answer
       // pinned above it (S22).
       planPrice: cfAnswer !== null ? workingPrice(hostReadingFor(cfAnswer)) : null,
+      cutLine: cfAnswer === null ? null : cutLineOf(cfAnswer.draft),
       // U10's second read (D-H4): Recommended drawn (alone, or beside your plan) on a record ranked on Leave more behind.
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
@@ -1569,7 +1571,7 @@ export default function Shell({
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
-  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart }) : null
+  const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): (() => ReactNode) | undefined => {
     if (runsInput === null) return undefined
@@ -1712,6 +1714,7 @@ export default function Shell({
         answerKey: runKey,
         yieldSource: yieldSourceOf(committedAnswer.draft),
         mixMoves: liveMixPath(committedAnswer.draft) !== null,
+        cutLine: cutLineOf(committedAnswer.draft),
         ownHsaDeposits: makesHsaDeposits(committedAnswer.draft),
         ruleClause: planRuleScope(committedAnswer),
       })}
@@ -1744,7 +1747,7 @@ export default function Shell({
   const taxEstimate = !onTaxEstimate ? null : committedAnswer !== null && run.kind === 'run' ? (
     estimateTab === 'details' ? (
       <Form1040Panel
-        view={form1040View({ year: estimateYear, plan: planRows(run, results.steady, snapshot.refiguring), stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer) })}
+        view={form1040View({ year: estimateYear, plan: planRows(run, results.steady, snapshot.refiguring), stateClause: taxStateClause, ruleClause: planRuleScope(committedAnswer), cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) })}
         onYear={setEstimateYear}
         estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
         onOpenDoor={openLiveDoor}
@@ -1870,14 +1873,14 @@ export default function Shell({
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const start = claimsAnswer.draft.startCalendarYear
-    if (claimChoices.kind === 'none') return { kind: 'words', words: copy.claimsNone }
+    if (claimChoices.kind === 'none') return { kind: 'words', words: claimsAnswer.draft.socialSecurityCutPct !== undefined && claimsAnswer.draft.people.some((p) => (p.pia ?? 0) > 0) ? copy.claimsNoneCut : copy.claimsNone }
     // A committed answer whose plan run is withheld (no dates, no run behind the date, no yearly ledger): page words.
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = answerAnchor.yearsSincePlanBuilt
     // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
     const ruleClause = planRuleScope(claimsAnswer)
-    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause) }
+    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined) }
     const views = [claimRun0.view, claimRun1.view, claimRun2.view]
     const rows: Partial<Record<StrategyId, ReturnType<typeof planRows>>> = { plan: planSteady }
     const plan = planReadingFor(snapshot.answer)
@@ -2474,6 +2477,7 @@ export default function Shell({
             <SocialSecurity
               headingRef={headingRef}
               page={claimsPage}
+              cutLine={claimsAnswer === null ? null : cutLineOf(claimsAnswer.draft)}
               tab={claimsTab}
               onTab={setClaimsTab}
               chart={claimsChart}

@@ -32,6 +32,7 @@ import {
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { useSetupPeriod } from './setupPeriod'
 import { OutLink } from '../../../kit/OutLink'
 import { EXTERNAL_LINKS } from '@intake/links'
 import { PeriodChoice } from './PeriodChoice'
@@ -104,6 +105,9 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
   const [initial] = useState(() => (checkAtOpen === true ? openCheck(model.getSnapshot().draft, ownSocialSecurityField(index)) : undefined))
   const edit = useDrawerEdit<SocialSecurityForm, SocialSecurityField>(seed, open, initial)
   const { form, check } = edit
+  // Setup never asks for a cut; one already saved still shows there.
+  const inSetup = useSetupPeriod() !== null
+  const asksCut = !inSetup || seed.cut !== undefined
   const draft = model.getSnapshot().draft
   const birthYear = draft.people[index].birthYear
   // Full retirement age is a fact of the birth year (the SSA table), echoed so the figure copied is the at-FRA one; the
@@ -154,7 +158,27 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
           onCommit={(claimAge) => edit.set('claimAge', { claimAge })}
         />
         </Fact>
+        {asksCut ? (
+          <Fact stamp="socialSecurityCutPct">
+            <WholeInput
+              label={copy.ssCutLabel}
+              description={copy.ssCutHelp}
+              suffix="%"
+              value={form.cut}
+              invalidMessage={copy.errSsCutRange}
+              readOnly={readOnly}
+              {...(check.fields.cut !== undefined ? { error: check.fields.cut } : {})}
+              onCommit={(cut) => edit.set('cut', { cut })}
+            />
+          </Fact>
+        ) : null}
       </DrawerFields>
+      {asksCut ? (
+        <>
+          <p className="text-label text-stone-600">{copy.ssCutEveryYear}</p>
+          <p className="text-label text-stone-600">{copy.ssCutNobodyKnows}</p>
+        </>
+      ) : null}
       <p className="text-label text-stone-600">{copy.ssSpousalNote}</p>
       <p className="text-label text-stone-600">{copy.ssStopEarlyNote}</p>
       <p className="text-label text-stone-600">

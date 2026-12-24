@@ -100,6 +100,8 @@ import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerSha
 import { lastingPer100, runOutShare } from '../../runOutShare'
 import { composeSidesMedicareResidual, composeSidesStateNote, marketplaceDiscountShown } from '../../stateTaxDisclosure'
 import { styleName, styleOfBundle as styleOfBundleIn } from '../../spendingStyleName'
+import { countedPia } from '@intake/benefitCut'
+import { cutLineOf } from '../../benefitCutLine'
 import { spendingBasisLine, stepDownLine } from '../../survivorLines'
 import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
@@ -2154,7 +2156,7 @@ function headlineRows(
   extras: HeadlineExtras,
   planClock: AnswerNotes['planClock'],
   lead: readonly ReadingRow[],
-  survivorLine: { readonly without: { readonly rule: string } | 'either' | null; readonly care: boolean },
+  survivorLine: SurvivorLineFacts,
 ): ReadingRow[] {
   // The rule's row is the first of the block (R11), so it fades with the headline's rows.
   const rows: ReadingRow[] = [...lead]
@@ -2171,8 +2173,8 @@ function headlineRows(
     const basis = spendingBasisLine(s.spendingBasis, survivorLine.without, false, survivorLine.care)
     // The old survivor card's context, in its order (`SurvivorReadout.tsx`, deleted at RC4): what the survivor spends,
     // then what the survivor's income does, where it steps down by a figure that prints.
-    const stepDown = stepDownLine(s)
-    rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, stepDown]))
+    const stepDown = stepDownLine(s, survivorLine.noBenefit)
+    rows.push(survivorRow(verdictReadingText(s.outcomeState, s.xOfTen.value), survivorMeta, [basis, stepDown, stepDown === null ? null : survivorLine.cutLine]))
   }
   const relief = floorRelief(headline, extras.floorReading, planClock.yearsSincePlanBuilt)
   if (relief !== null) {
@@ -2184,6 +2186,16 @@ function headlineRows(
     })
   }
   return rows
+}
+
+/** What the survivor row's lines need from the plan's own draft, read once for the page. */
+interface SurvivorLineFacts {
+  readonly without: { readonly rule: string } | 'either' | null
+  readonly care: boolean
+  /** The household's own Social Security cut (`cutLineOf`): the step-down's two incomes hold the smaller benefit. */
+  readonly cutLine: string | null
+  /** The plan counts no Social Security at all, so no benefit can end. */
+  readonly noBenefit: boolean
 }
 
 /** The survivor row: its count, then the lines that say what the survivor spends and how their income steps down. */
@@ -2199,12 +2211,13 @@ function survivorRow(count: string, meta: NonNullable<ReadingRow['rule']>['survi
 /** Still working (the finish plan's step 6): a half's first rows, then how the one left on their own fares at the stop year
  *  the half's ring reads, in the ring's own statistic and on the spending the ring reads. No row where the run holds no
  *  such future. The spending line gives the full budget's figures, so an essentials' date says what it is on instead. */
-function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined, lead: readonly ReadingRow[], survivorLine: { readonly without: { readonly rule: string } | 'either' | null; readonly care: boolean }): ReadingRow[] {
+function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined, lead: readonly ReadingRow[], survivorLine: SurvivorLineFacts): ReadingRow[] {
   if (ring?.kind !== 'offset' || survivor === undefined || survivor.offsetYears !== ring.reading.offsetYears) return [...lead]
   const reading = ring.track === 'floor' ? survivor.floor : survivor.lifestyle
   const count = reading === undefined ? null : countWords({ kind: 'offset', reading, track: ring.track })
   if (count === null) return [...lead]
-  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care), stepDownLine(survivor, true)]
+  const stepDown = stepDownLine(survivor, true)
+  const notes = ring.track === 'floor' ? [copy.probabilitySurvivorEssentials] : [spendingBasisLine(survivor.spendingBasis, survivorLine.without, true, survivorLine.care), stepDown, stepDown === null ? null : survivorLine.cutLine]
   return [...lead, survivorRow(count, lead.find((r) => r.rule !== undefined)?.rule?.survivor, notes)]
 }
 
@@ -2563,7 +2576,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  half, its name, true of a half that holds none too (the survivor count reads no style anywhere); none, nothing. */
   const survivorStyle = leftStyle ?? rightStyle
   // No what-if changes a care cost, so your plan's answer speaks for both halves.
-  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson) }
+  const survivorLine = { without: pairForm ? ('either' as const) : survivorStyle === undefined ? null : { rule: styleName(survivorStyle) }, care: planCountsCare(answer.draft.longTermCareByPerson), cutLine: cutLineOf(answer.draft), noBenefit: answer.draft.people.every((p) => countedPia(answer.draft, p.pia ?? 0) <= 0) }
   /** Your plan's rows under the half's first ones (`lead`). Still working, the survivor at its ring's stop year. */
   const planReadingRows = (lead: readonly ReadingRow[]): ReadingRow[] => {
     if (plan?.kind === 'headline' && planExtras !== undefined) return headlineRows(plan.headline, planExtras, notes.planClock, lead, survivorLine)

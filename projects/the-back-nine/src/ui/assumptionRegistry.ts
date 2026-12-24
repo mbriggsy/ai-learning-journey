@@ -43,6 +43,7 @@ export type AssumptionSeat =
   | 'heir-bracket' // the assumed heir tax bracket — leave-more ONLY (it ranks nothing under pay-less-tax, so no hollow door); set on Tax Strategies
   | 'market' // the productionMarket disclosure block (visible-with-provenance; editor FILED behind the sourced-bounds flip)
   | 'longevity' // SSA cohort tables — disclosure (a baked constant, not a parameter)
+  | 'social-security-cut' // the household's own Social Security cut (schema version 31), or that none is entered; its door is the first person's Social Security drawer
   | 'survivor-ss' // §202 RIB-LIM law — disclosure (law-computed, not a parameter)
   | 'outlive-order' // the per-path sampled death-order mixture — disclosure (no conditional knob exists)
   | 'conversion-tax' // the v1 per-policy gross-up funding rule — disclosure + its conservative direction
@@ -127,6 +128,9 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   longTermCareByPerson: { kind: 'profile', why: 'What a long-term care need would cost each of them, and for how many years: Profile → Goals.' },
   mixPath: { kind: 'profile', why: 'The mix the savings move to, and by which year: Profile → Goals.' },
   purchases: { kind: 'profile', why: 'Cars, trips and other purchases, each in its own calendar year: Profile → Goals.' },
+  // The household's own cut to both benefits. B9 pays full benefits without one, which nobody can promise, so Settings always
+  // shows the row; its one editor is the Social Security drawer (one shared box in each person's), which the row opens.
+  socialSecurityCutPct: { kind: 'setting', seats: ['social-security-cut'] },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',
@@ -219,7 +223,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
  *  The market row ALSO renders live figures read from `productionMarket.value` (never
  *  re-typed) plus the standing market-floor line — composed in `settingsView.ts`, pinned in tests. */
 export interface MethodologyDisclosure {
-  readonly id: 'market' | 'longevity' | 'survivor-ss' | 'outlive-order' | 'conversion-tax' | 'working-year-tax'
+  readonly id: 'market' | 'longevity' | 'social-security-cut' | 'survivor-ss' | 'outlive-order' | 'conversion-tax' | 'working-year-tax'
   readonly seat: AssumptionSeat
   readonly nameKey: CopyKey
   /** The row's lines — for `working-year-tax`, the arm of an all-retired household (its run carries no W). */
@@ -361,6 +365,12 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
     seat: 'longevity',
     nameKey: 'assumptionLongevityName',
     lineKeys: ['assumptionLongevityValue'],
+  },
+  {
+    id: 'social-security-cut',
+    seat: 'social-security-cut',
+    nameKey: 'assumptionSsCutName',
+    lineKeys: ['ssCutNobodyKnows'],
   },
   {
     id: 'survivor-ss',

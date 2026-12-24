@@ -135,6 +135,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   retirementAccountsHeld: shown('retirement-hold'),
   // The shifting mix build: Goals' card, opened from Investment → Allocation Path too.
   mixPath: shown('mix-path'),
+  // One shared box, in each person's Social Security drawer.
+  socialSecurityCutPct: shown('social-security'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

@@ -38,9 +38,9 @@
  * Edit), and where the bars ran with some stresses turned off there, one note says so: one few is not every few.
  */
 import { quantizeSurvival } from '@engine/confidence'
+import { cutBenefit } from '@intake/benefitCut'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import {
-  cutBenefit,
   inflatedMean,
   isSizedStress,
   loweredMean,
@@ -609,7 +609,10 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
       const before = bases.statementFigures.map((pia) => pia / 12)
       if (before.length === 0) return null
       const after = bases.statementFigures.map((pia) => cutBenefit(pia, size) / 12)
-      return slots.stressBaseSs(before.map(usd), after.map(usd), before.some(hasCents) || after.some(hasCents), size)
+      const approx = before.some(hasCents) || after.some(hasCents)
+      return bases.planCutPct === undefined
+        ? slots.stressBaseSs(before.map(usd), after.map(usd), approx, size)
+        : slots.stressBaseSsOnCut(before.map(usd), after.map(usd), approx, size, bases.planCutPct)
     }
     case 'longer-life':
       return null
@@ -680,7 +683,7 @@ export function stressTrayView(
       const base = bases === undefined ? null : sizeBase(id, value, bases, whatIf)
       rows.push({
         id,
-        label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : STRESS_WORDS[id].tray,
+        label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : id === 'social-security' && bases?.planCutPct !== undefined ? copy.stressTraySsOnCut : STRESS_WORDS[id].tray,
         slider: { min: r.min, max: r.max, step: r.step, value },
         value: STRESS_WORDS[id].size(value),
         words: STRESS_WORDS[id].size,

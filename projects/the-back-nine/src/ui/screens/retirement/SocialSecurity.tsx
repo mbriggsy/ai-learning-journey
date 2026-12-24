@@ -62,6 +62,9 @@ export interface SocialSecurityProps {
   readonly onDisplay?: () => void
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly page: SocialSecurityPage
+  /** The household's own cut, said over every state of the page while it is on, beside "Today's dollars" so the page keeps
+   *  its one frame; null with none. */
+  readonly cutLine: string | null
   readonly tab: ClaimsTab
   readonly onTab: (tab: ClaimsTab) => void
   readonly chart: ClaimsChart
@@ -261,7 +264,7 @@ function Steps({ steps }: { readonly steps: ClaimsSteps }) {
   )
 }
 
-export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, onPickA, onPickB, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
+export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, onChart, onPickA, onPickB, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
   const choices = page.kind === 'choices'
   const body =
     page.kind === 'words' ? (
@@ -294,7 +297,16 @@ export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, o
         title={copy.shellPageSocialSecurity}
         headingRef={headingRef}
         intro={copy.claimsIntro}
-        valuesNote={<DisplayDoor onOpen={onDisplay} />}
+        valuesNote={
+          cutLine === null ? (
+            <DisplayDoor onOpen={onDisplay} />
+          ) : (
+            <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              <DisplayDoor onOpen={onDisplay} />
+              <span data-ss-cut="">{cutLine}</span>
+            </span>
+          )
+        }
         {...(choices ? { tabs: { label: copy.claimsTabsLabel, items: TABS, value: tab, onValueChange: onTab } } : {})}
         {...(choices
           ? {

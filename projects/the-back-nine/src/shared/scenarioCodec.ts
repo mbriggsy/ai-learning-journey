@@ -124,8 +124,11 @@
  *     plan and in a kept what-if's later-stop lever), LABEL ONLY: it refuses first a plan whose disk label is 3 to 29 and
  *     that carries any of them (a writer bug, named), then relabels to its LITERAL successor, 30, and reads version 29
  *     forever.
+ *   · 30 → 31 (a Social Security cut in the plan: `socialSecurityCutPct`), LABEL ONLY: it refuses first a plan whose disk
+ *     label is 3 to 30 and that carries it (a writer bug, named), then relabels to its LITERAL successor, 31, and reads
+ *     version 30 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 30 carry, plus the fields versions 5 to 30 added).
+ *     field GENERATION, which versions 4 to 31 carry, plus the fields versions 5 to 31 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -2069,6 +2072,12 @@ function checkV3Fields(o: Obj): string[] {
       ids.add(id)
     })
   }
+  // A Social Security cut (schema version 31), optional: a whole percent, 1 to 100 (no cut is written as absence).
+  if (o.socialSecurityCutPct !== undefined) {
+    needInteger(o, 'socialSecurityCutPct', 'scenario')
+    const cut = o.socialSecurityCutPct as number
+    if (cut < 1 || cut > 100) throw new Corrupt('scenario.socialSecurityCutPct: expected a whole percent in [1, 100], or no field at all')
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2451,6 +2460,9 @@ function versionThirtyFieldIn(o: Obj): string | undefined {
   }
   return undefined
 }
+
+/** The path of the field only version 31 writes (a Social Security cut). */
+const versionThirtyOneFieldIn = (o: Obj): string | undefined => (o.socialSecurityCutPct !== undefined ? 'scenario.socialSecurityCutPct' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -2886,6 +2898,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 30
     version = 30
+  }
+  // 30 → 31, LABEL ONLY (a Social Security cut): version 31 adds one optional percent, so a version-30 plan is a version-31
+  // plan with no cut, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 30 and that
+  // carries it is refused: no build writing those labels writes it. The bump is owed by §7.3's rule (a): a version-30 copy
+  // would count full benefits. The LITERAL successor again. Read forever.
+  if (version === 30) {
+    const newer = versionThirtyOneFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 31
+    version = 31
   }
   return { version, stepDrops }
 }

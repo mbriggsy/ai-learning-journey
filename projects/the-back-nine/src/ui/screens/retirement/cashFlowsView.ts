@@ -218,6 +218,8 @@ export interface CashFlowsInput {
   /** Recommended is drawn (picked, or beside your plan) and its saved record ranked on "Leave more behind" (U10's second
    *  read, D-H4): a table that shows balances says they count pre-tax money before the heirs' tax. */
   readonly recommendedHeirs?: boolean
+  /** The household's own Social Security cut, while it is on: every table here counts it, a what-if's too. */
+  readonly cutLine?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -857,6 +859,7 @@ function aboutLines(
   return [
     future === 'steady' ? (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther) : roughCaption(runs, input.roughYears, 'page'),
     lifespansLine(meta.people),
+    input.cutLine ?? '',
     ...stops,
     meta.track === 'floor' ? (maps ? slots.mapsFloorTrack(answerOnEssentials(meta)) : slots.workbenchFloorTrack(answerOnEssentials(meta))) : '',
     input.wallCalendarYear > meta.startCalendarYear ? (maps ? slots.mapsAged(meta.startCalendarYear) : slots.workbenchAged(meta.startCalendarYear)) : '',

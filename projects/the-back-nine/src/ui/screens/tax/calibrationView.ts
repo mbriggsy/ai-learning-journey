@@ -236,6 +236,8 @@ export interface CalibrationInput {
    *  (a rule moves pre-tax draws and so the room under a line). The notes' last line on the figured view; null or absent
    *  with none. */
   readonly ruleClause?: string | null
+  /** The household's own Social Security cut (`cutLineOf`), which the income chart's benefit counts. */
+  readonly cutLine?: string | null
 }
 
 export type YieldSource = 'estimate' | 'forms' | 'mixed'
@@ -640,6 +642,7 @@ function piecesView(
     chartNotes: [
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
+      ...(input.cutLine != null ? [input.cutLine] : []),
       ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
       ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),
       ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),

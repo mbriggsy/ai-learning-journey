@@ -140,7 +140,7 @@ describe('Past Spending — where a low budget could look right', () => {
     const travel = line({ id: 'travel', label: 'Travel', annualAmountReal: 6_000, startYear: 1 })
     const before: ScenarioDraft = { ...COUPLE, budget: [GROCERIES, ELECTRICITY, TAX, travel] }
     expect(plain(viewOf(before).table!.under)).toEqual(['B9 leaves out “Travel”, because it starts later. Retirement expenses hold $6,000 a year for it. You entered nothing for it.'])
-    const after = movedToYear(before, 2027)
+    const after = movedToYear(before, 2027, 'pick-up')
     expect(after.pastSpending).toEqual(COUPLE.pastSpending)
     expect(after.budget!.find((l) => l.id === 'travel')!.startYear, 'the move makes it a line of every year').toBe(0)
     const v = viewOf(after, Date.UTC(2027, 0, 5) / 86_400_000)
@@ -186,6 +186,7 @@ describe('Past Spending — the ways he can enter Retirement expenses', () => {
       people: [{ ...COUPLE.people[0], workStatus: 'working' }, COUPLE.people[1]],
       workingYearCost: {
         kind: 'entered',
+        stateTaxReading: 'none',
         amountReal: 11_520,
         entryPeriod: 'year',
         premiumsReal: 0,

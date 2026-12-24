@@ -141,7 +141,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 ### 8. Out of scope (his rulings, 2026-11-09)
 
 The advisor back office (client portal, document vault, tasks, workflows, reports, branding, integrations, the AI
-assistant); account linking and price feeds (R36); budgeting and transaction tracking; college savings and student loans;
+assistant); account linking and price feeds (R36); transaction tracking (the Budget tab came back 2026-12-24 as typed months, Dashboard → Past Spending: no bank links, no import, no single purchases); college savings and student loans;
 business planning; stock plans; insurance-needs analysis; trusts, estate tax and a form per account; the debt-payoff tool. B9's
 "leave more" goal already reads what heirs keep after tax. The estate flowchart came back in on 2026-12-23, by his pick from the menu
 of RightCapital features, for that page alone: Estate → Flowchart ([its record](features/estate-flowchart.md)).

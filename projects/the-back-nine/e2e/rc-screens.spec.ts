@@ -8537,11 +8537,64 @@ for (const size of RC12_SIZES) {
   })
 }
 
+const epochDay = (month: number, day: number): number => Date.UTC(2026, month - 1, day) / 86_400_000
+
+// Dashboard → Past Spending, by the real path: twelve months typed in their drawers on a day after the last one ended. The
+// year's figures are worked by hand: `?seed=budget` holds $65,600 (its lines 59,600, medical 6,000), and each month here is
+// groceries $900 and medical $450, with $1,000 of lawn care in the first typed. 10,800 + 5,400 + 1,000 = 17,200.
+for (const size of RC12_SIZES) {
+  test.describe(`Past Spending ${size.title}`, () => {
+    test.use(size.use)
+    test('?seed=budget: a month typed in its drawer, then a full year beside Retirement expenses', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `past spending ${size.phone ? 'PHONE' : 'REAL'}`
+      await gotoSeedFinal(page, 'budget')
+      await pinDay(page, epochDay(12, 24))
+      const at = { screen: 'past-spending', module: copy.shellModuleDashboard, page: copy.shellPagePastSpending }
+      if (size.phone) {
+        await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
+        await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: at.page, exact: true }).click()
+      } else await showPage(page, at)
+      const answer = page.locator('[data-past-answer]')
+      await expect(answer).toContainText(copy.pastSpendNothing)
+      await noSidewaysScroll(page, `${who}, nothing typed`)
+      const months = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01', '2025-12']
+      const dialog = page.getByRole('dialog')
+      for (const [i, month] of months.entries()) {
+        await page.locator(`[data-past-month="${month}"] button`).click()
+        await expect(dialog).toBeVisible()
+        if (i === 0) {
+          await dialog.locator('[data-past-add]').click()
+          await dialog.getByRole('textbox', { name: copy.pastSpendNameLabel, exact: true }).fill('Lawn care')
+          await dialog.getByRole('textbox', { name: copy.pastSpendAmountLabel, exact: true }).fill('1000')
+        }
+        await dialog.getByRole('textbox', { name: 'Groceries', exact: true }).fill('900')
+        await dialog.getByRole('textbox', { name: copy.profileMedicalName, exact: true }).fill('450')
+        await dialog.getByRole('checkbox').click()
+        await expect(dialog.getByRole('textbox', { name: 'See the kids', exact: true }), `${who}: the check writes $0 in sight`).toHaveValue('0')
+        await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+        await expect(dialog).toHaveCount(0)
+        if (i === 2) {
+          await expect(answer).toContainText(slots.pastSpendMissing(9, null))
+          await expect(page.locator('[data-past-difference]'), `${who}: three months compare nothing`).toHaveCount(0)
+        }
+      }
+      await expect(answer).toContainText(slots.pastSpendLead('$17,200', 'December 2025', 'November 2026'))
+      await expect(answer).toContainText(slots.pastSpendAgainst('less', '$48,400', '$65,600'))
+      await expect(page.locator('[data-past-section="own"]')).toContainText('$1,000')
+      await expect(page.locator('[data-past-row="total"]')).toContainText('$48,400 less')
+      await settleLayout(page)
+      await noSidewaysScroll(page, who)
+      await page.locator('[data-past-door]').click()
+      await expect(page.getByRole('dialog', { name: copy.profileKindLiving })).toBeVisible()
+    })
+  })
+}
+
 // Balance Sheet → History, by the real path: balances entered through the drawer in March, June and August 2026 (the page's
 // own clock moved, every step inside the seed's plan year, or the drawer would move the plan), then one account deleted.
 // The line's text and marks, the table with the deleted account's row, and History's own Delete.
 const HISTORY_CHART = '[data-chart="balance-history"]'
-const epochDay = (month: number, day: number): number => Date.UTC(2026, month - 1, day) / 86_400_000
 
 for (const size of RC12_SIZES) {
   test.describe(`RC16 · Balance Sheet ${size.title}`, () => {

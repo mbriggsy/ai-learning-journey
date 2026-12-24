@@ -56,7 +56,7 @@ The simplicity he likes comes from three mechanics, and the workbench is those t
 - Searching Social Security claim ages for him. Claim age is a lever on the rail. (The search was built 2026-12-23: [features/best-claim-ages.md](features/best-claim-ages.md).)
 - Different investments in different accounts (asset location) and more asset classes. Chapter two, under [architecture.md](../architecture.md) §3's one-shared-draw rule.
 - A library of stress tests. One rough-market view of the table is in (design call 1); a library is not.
-- Tracking past spending.
+- Tracking past spending. (Typed months are in since 2026-12-24: [past-spending.md](features/past-spending.md).)
 
 ## Design calls the plan must settle (the pilot's, each with its lean)
 

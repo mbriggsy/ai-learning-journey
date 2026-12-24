@@ -111,7 +111,7 @@ Sources: `rc-shell/planoverview-01/03/05/10/11`, `rc-cashflow-tax/help-*`, the h
 
 | Top-bar word | B9 sub-tabs now | Added later, as their gap lands |
 |---|---|---|
-| Dashboard | Snapshot (the home) · Balance Sheet · Cash Cushion (RightCapital's Liquidity, 2026-12-23) | |
+| Dashboard | Snapshot (the home) · Balance Sheet · Cash Cushion (RightCapital's Liquidity, 2026-12-23) · Past Spending (its Budget, for typed months, 2026-12-24) | |
 | Investment | Asset Allocation · Single Stocks (RightCapital's Concentration, 2026-12-23) · Tax Allocation · Allocation Path (2026-12-23) · Holdings (2026-12-23) | |
 | Retirement | Analysis · Health Care · Cash Flows | Stress Test (map gap 8) · Social Security (map gap 7), each in RightCapital's slot |
 | Tax | Tax Strategies | Tax Estimate (map gap 10) |
@@ -720,7 +720,7 @@ Screens: `rc-cashflow-tax/mobile-overview.png`, `mobile-investment-later.png`, `
 ### 2.22 Screens left out (and why)
 
 Insurance (Life, Disability, LTC, Property and Casualty), Education, Estate (Details, Trust, Checklist,
-Beneficiaries; Flow is B9's Estate → Flowchart since 2026-12-24, his 2026-12-23 pick), Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
+Beneficiaries; Flow is B9's Estate → Flowchart since 2026-12-24, his 2026-12-23 pick), Dashboard's Budget (B9 has typed months since 2026-12-24, Dashboard → Past Spending) and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
 Calculator, Notes: B9 has its own notes page since 2026-12-23, Profile → Notes), the document Vault, Tax Analyzer (built on uploaded returns), Iris, the chat button, the advisor
 portal and client switcher, account linking: all out by the map's §8 (Briggsy, 2026-11-09). The lane reports describe
 them in case a ruling changes (`reports/rc-cashflow-tax.md` §5–6, `reports/rc-shell.md` §2.3–2.4, §6).

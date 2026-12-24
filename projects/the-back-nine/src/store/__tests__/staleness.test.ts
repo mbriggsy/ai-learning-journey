@@ -301,12 +301,12 @@ describe('deriveStaleness — the tax clock', () => {
   it('is EXPOSURE-GATED on the overlay existing, NOT on healthcare — a run with a tax overlay and no healthcare still fires (the clock reads its OWN bit)', () => {
     // THE REPLACED CLAIM (U17 §S4's F-pass): this arm used to assert the federal clock takes NO
     // exposure gate, on the premise "a household without an overlay reaches no verdict to be
-    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:1156-1179) returns a full
+    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:1188-1212) returns a full
     // params object for the $0-portfolio/no-overlay household and it gets a real verdict. A test
     // that pins a defect is the defect's second copy, so it is rewritten, not relaxed.
     //
     // What survives is the half that WAS true and still matters: `taxEnabled: true` is hardcoded
-    // on every built overlay (intakeMap.ts:1088), so the gate must be `overlayBuilt` — a clock
+    // on every built overlay (intakeMap.ts:1108), so the gate must be `overlayBuilt` — a clock
     // wired to `medicare` instead would silence a real federal rulebook move for this household.
     const s = freshSave()
     const basisMoved = { ...s, taxVintageDetail: { ...s.taxVintageDetail!, legalBasis: 'TCJA (pre-OBBBA)' } }
@@ -317,7 +317,7 @@ describe('deriveStaleness — the tax clock', () => {
 
   it('is SILENT for the DEGENERATE household — no overlay ⇒ `taxEnabled` never set ⇒ consumedConstants skips the whole `tax.` family ⇒ their recompute is byte-identical under any vintage', () => {
     // The population: save-ready, $0 accounts, Social-Security-only income ⇒ `buildOverlay`'s
-    // early return (intakeMap.ts:997-1003). Reachable — `stalenessExposure.test.ts` builds exactly
+    // early return (intakeMap.ts:1011-1017). Reachable — `stalenessExposure.test.ts` builds exactly
     // this draft and proves `missingRequiredFacts` is empty for it.
     const s = freshSave()
     const basisMoved = { ...s, taxVintageDetail: { ...s.taxVintageDetail!, legalBasis: 'TCJA (pre-OBBBA)' } }
@@ -473,8 +473,8 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     ['part-b', { partBStandardMonthly: hv.partBStandardMonthly + 10 }],
     ['part-b-trend', { partBTrendVintage: 'part-b-trend-2025x' }],
     // THE F1 CORRECTION, pinned as an equal member of the family. `irmaaTopTierFrozenThrough`
-    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2350,
-    // solveAnchor.ts:292-309 and taxOverlay.ts:3694, and consumedConstants.ts:136 consumes the
+    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2406,
+    // solveAnchor.ts:292-309 and taxOverlay.ts:3746, and consumedConstants.ts:140 consumes the
     // whole `health.` family on `healthcareEnabled`. Re-bucketing it to the aggregate reds here.
     ['irmaa-freeze', { irmaaTopTierFrozenThrough: hv.irmaaTopTierFrozenThrough + 1 }],
   ] as const)(
@@ -488,7 +488,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
       expect(named.rulesMoved).toBe(true)
       // The SWEPT part-b-trend comment claimed "no exposure gate: the trend prices every
       // Medicare-bearing year both routes reach". FALSE: `partBPricingByT` is built only under
-      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:3702-3703). Reverting it to ungated
+      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:3754-3755). Reverting it to ungated
       // reds this arm.
       const silent = deriveStaleness(moved, TODAY, NO_OVERLAY, ANSWERS_FRESH)
       expect(silent.healthcare.movedClocks).toEqual([])
@@ -619,7 +619,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
   it('extras-typical: the typical-exposed conjunct is NECESSARY BUT NOT SUFFICIENT — an ABSENT fork field on a run that priced no healthcare funds NO extras, so it must not name itself (U17 §S4)', () => {
     // The exact hole the ruling named: absence satisfies conjunct (c) while the run prices
     // nothing at all (`buildOverlay` resolves the extras vector only on `healthcareOn ||
-    // medicareOnly`; consumedConstants.ts:143 requires `medicareExtrasMonthly` present).
+    // medicareOnly`; consumedConstants.ts:147 requires `medicareExtrasMonthly` present).
     const exposedAbsent = {
       ...s,
       healthcareVintage: { ...hv, medicareExtrasTypicalVintage: 'extras-2024x' },
@@ -773,9 +773,9 @@ describe('deriveStaleness — the date clocks', () => {
 
   it('the EXPOSURE GATE (U17 §S4 F3): a DATE-route household whose built overlay carries NO accumulation is silent — "every candidate carries the construct" was necessary but NOT sufficient', () => {
     // The population: 66/retired holding everything + 62/working holding nothing. They ARE on
-    // the date route, and `dateSearch.ts:343` DOES force `accumulation` onto every candidate —
+    // the date route, and `dateSearch.ts:348` DOES force `accumulation` onto every candidate —
     // but it fills it from the BASE overlay's streams, and `contributionStreamsFor` returns `{}`
-    // for a non-working owner (intakeMap.ts:828-831). Their candidates sweep with empty streams and
+    // for a non-working owner (intakeMap.ts:842-845). Their candidates sweep with empty streams and
     // read no limit. Same fixture, same moved stamp, ONE differing read (insight 029).
     const s = freshDateSave()
     const bumped = {

@@ -1505,7 +1505,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:4356-4361`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:4408-4413`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1548,7 +1548,7 @@ export function dateBaseAcaPriced(d: ScenarioDraft): boolean {
 }
 
 /** "Did the DATE route's run price Medicare?" — `dateSearch` forces `healthcareEnabled: true` on
- *  EVERY candidate (`dateSearch.ts:342`), so the only question left is whether a run exists at
+ *  EVERY candidate (`dateSearch.ts:347`), so the only question left is whether a run exists at
  *  all: `buildDateInput` returns null off-route / on missing facts, and an overlay-less
  *  household (the degenerate early-return) prices no healthcare whatever the sweep forces —
  *  `buildCandidateParams` throws on it and `runDateSearch` pre-rejects it calmly. Reading the
@@ -1595,7 +1595,7 @@ export function carriedCheckForRun(d: ScenarioDraft): ExposureRead {
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay
- *  (`intakeMap.ts:653`) and `consumedConstants.ts:117` gates the whole `tax.` family on exactly
+ *  (`intakeMap.ts:653`) and `consumedConstants.ts:119` gates the whole `tax.` family on exactly
  *  that flag, so overlay-absent ⟺ no tax constant was consumed ⟺ the recompute is byte-identical
  *  under any tax vintage. The population that reads FALSE is real and save-ready: `buildOverlay`'s
  *  degenerate early return (no accounts, no marketplace premium, no ongoing income) — a
@@ -1625,14 +1625,14 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  BASE overlay, U17 §S4's exposure read for the contribution-limit clock.
  *
  *  READ THE BASE, NOT A CANDIDATE. `buildCandidateParams` sets `accumulation` on EVERY date
- *  candidate unconditionally (`dateSearch.ts:343` — its presence keys the §7 working-year
+ *  candidate unconditionally (`dateSearch.ts:348` — its presence keys the §7 working-year
  *  zero-withdrawal clamp), so a candidate's `accumulation !== undefined` is a constant `true`
  *  and discriminates nothing. What it actually carries is this base overlay's streams,
  *  TRUNCATED (`truncateStreams(enteredContributions?.[i] ?? {}, Y)`) — and `buildOverlay` spreads
  *  `accumulation` only when {@link workingYearsContribute} holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar. A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:170` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:174` gates the `contributions.`
  *  family on the construct, and the limits are read only INSIDE `contributionStreamsFor` (each year's
  *  deposit ceiling and the §415(c) match trim), which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */

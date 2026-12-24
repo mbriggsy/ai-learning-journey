@@ -17,7 +17,7 @@ status: shipped
 >
 > **What this unit did:** lifted THE STANDING BLOCKER on every conversion-bearing ranking. It
 > sourced `medicareCostTrend`, flipped `PART_B_PRICING_MODE` `'real-flat'→'trended'`
-> (`taxOverlay.ts:3228`) with genuine per-year consumption (074: a stamp nothing reads prices
+> (`taxOverlay.ts:3280`) with genuine per-year consumption (074: a stamp nothing reads prices
 > nothing; 081: the label flip and the pricing change are ONE commit or the mirror lies),
 > re-wired the two solver seams the U15 tripwire named (both pinned at `solve.test.ts:246-269`),
 > re-calibrated the conversion-near-tie demotion margin on a Medicare-bearing post-flip world
@@ -116,11 +116,11 @@ status: shipped
   table contract fail-loud — ascending contiguous from anchor+1, the Part D rows on the SAME year
   lattice, every figure finite > 0 (burned/062). The (b)-content twin table existed only in the
   working tree for the S3 probe and died with the ruling — it never shipped as dead code.
-- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:3738-3741`)
+- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:3790-3793`)
   became the per-year resolved pair at `startCalendarYear + t`, gated on the healthcare-priced arm;
   `medicareAnnualCost` + the readout split's `irmaaTierSurchargeMonthly` BOTH read the same
   resolved pair (the base-vs-surcharge split stays single-producer by construction — the scales are
-  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:3228`), flipped in
+  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:3280`), flipped in
   the same commit as the pricing (081). Gross-up/bracket-fill rails: thresholds untouched;
   convergence re-verified under year-varying premiums (013 watch) — see S3 for the measurement.
 - **S2 — the solver seams (the tripwire's named pair).** `solve.ts`'s rankable partition derives
@@ -129,7 +129,7 @@ status: shipped
   tripwire test flipped to its post-sourcing form (the clause CLEARS and conversions RANK); the
   token's NC-blocks/FL-mints and remaining clauses were re-verified live, and the mint now
   evaluates the TRUE roster amounts. Because the live clause is clear, the mint gained a
-  `_trendOverride` seam (`oracleToken.ts:294` — the `_epsilonRequired` precedent) so the blocking
+  `_trendOverride` seam (`oracleToken.ts:295` — the `_epsilonRequired` precedent) so the blocking
   arm stays exercised. Conversions rank end-to-end (solve/solveEntry green: rankedIds 5-wide,
   `grid:taxable-first:20000/40000` present, withheld levers `[]`).
 - **S3 — the rank-flip probe: (c) CONFIRMED.** The probe ran the SHIPPED search→select path (095)

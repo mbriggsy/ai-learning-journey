@@ -3,7 +3,7 @@
 > Moved out of [`TODO.md`](../TODO.md) on 2026-12-18. The traps are in [`landmines.md`](landmines.md), *Driving the app*.
 
 `pnpm dev`, then a `?seed=` or `?vault=` param. DEV-only, DCE'd from prod. Source of truth:
-`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2364`, `AGED_PLANTS` at `devSeeds.ts:3292`.
+`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2392`, `AGED_PLANTS` at `devSeeds.ts:3323`.
 
 **Scenario seeds** — jump straight to a worded result + band:
 
@@ -56,7 +56,7 @@ of `RETURN_DAY` (`devSeeds.ts`; it moves with `GATE_DAY`, so read it, never type
 
 ⚑ **NO-SOLVE DRIVE RECIPE, so the next walk costs minutes not hours.** `?vault=rec` → Unlock
 (passphrase pre-filled) → *"Use your recovery word"* → RecoveryFlow. Recovery word for every plant
-is **`lattice harbor cinder vellum 48 thicket`** (`devSeeds.ts:2492`). For RestoreFlow you need a
+is **`lattice harbor cinder vellum 48 thicket`** (`devSeeds.ts:2523`). For RestoreFlow you need a
 real backup FILE and no full intake is required: unlock any plant → Result → **"Save a backup
 file"** → *Download backup* (an `<a>` with a blob URL, **not** a button — a `button:has-text()`
 selector misses it) → then delete the DB and reload. **`indexedDB.deleteDatabase` is BLOCKED while

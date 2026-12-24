@@ -262,5 +262,5 @@ search by name finds them.
 
 **And point at a CI red by its arm.** The handoff on these builds said six red browser arms were in `verify-fit-2`. In
 run 50520965006 they were in `verify-fit-3`; `fit-2`'s one red was another arm. On the next run `fit-2` came back green
-first, which nearly closed all six. Write the spec and line (`rc-screens.spec.ts:7196`), or the job's id, never the
+first, which nearly closed all six. Write the spec and line (`rc-screens.spec.ts:7198`), or the job's id, never the
 job's name from memory.

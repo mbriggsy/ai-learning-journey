@@ -2941,7 +2941,7 @@ export const copy = {
   balanceHistoryFirst: 'First total',
   balanceHistoryNoChange: 'No change',
   balanceHistoryKeeps: 'An account you didn’t update keeps its last balance.',
-  balanceHistoryChange: 'A change includes your deposits and withdrawals.',
+  balanceHistoryChange: 'A change includes your deposits and withdrawals, so it isn’t only what your investments earned.',
   balanceHistoryDollars: 'Each total is in the dollars of its own day, with no inflation taken out.',
   balanceHistoryLeavesOut: 'History leaves out your loans and your home.',
   balanceHistoryDeletedTitle: 'Accounts you deleted',
@@ -5234,7 +5234,7 @@ export const copy = {
   shellPageNotes: 'Notes',
   planNotesIntro: 'Write down why a number in your plan is what it is.',
   planNotesLabel: 'Your notes',
-  planNotesHelp: 'Your notes are part of your plan. Save your plan after you change them.',
+  planNotesHelp: 'You can go to another page without losing your notes. To have them next time, save your plan.',
   planNotesNone: 'You have no notes yet.',
   blueprintIntro: 'Your plan on one page: what you hold, when things happen, and the money coming in and going out. Pick a tile to change it.',
   blueprintTabsLabel: 'Blueprint views',
@@ -10019,16 +10019,19 @@ export const slots = {
   balanceHistoryPoint: (day: string, total: string): string => `${day}: ${total}`,
   /** `whole`: every account is in the total; else the lines under it name the ones that aren't. */
   balanceHistoryOnly: (day: string, total: string, whole: boolean): string =>
-    `${whole ? 'Your accounts' : 'The accounts counted here'} held ${total} on ${day}. The next point comes in a later month, when you enter a balance or delete an account.`,
+    `${whole ? 'Your accounts' : 'The accounts counted here'} held ${total} on ${day}. The next balance you enter in a later month starts a line here.`,
   balanceHistoryJoined: (account: string, balance: string): string => `First counted here: ${account}, ${balance}`,
   balanceHistoryLeft: (account: string, balance: string): string => `Deleted ${account}, which held ${balance}`,
   balanceHistoryUndated: (accounts: readonly string[]): string =>
-    `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have balances' : 'has a balance'} with no date. ${accounts.length > 1 ? 'They aren’t' : 'It isn’t'} counted here.`,
+    accounts.length > 1
+      ? `${upperFirst(andList(accounts))} have balances with no date. History leaves them out until you enter new balances.`
+      : `${upperFirst(andList(accounts))} has a balance with no date. History leaves it out until you enter a new balance.`,
   balanceHistoryCleared: (accounts: readonly string[]): string =>
     `${upperFirst(andList(accounts))} ${accounts.length > 1 ? 'have no balance' : 'has no balance'} today. History counts an earlier one.`,
   balanceHistoryDeletedMeta: (group: string, day: string, balance: string): string => `${group}. Deleted ${day}. It last held ${balance}.`,
   balanceHistoryForget: (account: string): string => `Delete ${account} from your history`,
-  balanceHistoryForgetAsk: (account: string): string => `Delete ${account} from your history? Every total from before you deleted the account goes down by what it held.`,
+  balanceHistoryForgetAsk: (account: string): string =>
+    `Delete ${account} from your history? B9 takes its past balances out of every total. Your accounts today and your plan’s odds don’t change. You can’t undo this.`,
   /** The Notes box at its limit (`PLAN_NOTES_MAX`): a long paste is cut there, so the box says so. */
   planNotesFull: (max: number): string => `This box is full. It holds ${max.toLocaleString('en-US')} characters, and B9 cuts off the rest.`,
   /** A projected figure on a card or in a chart's tooltip: the `~` hedge on a pre-formatted figure. */

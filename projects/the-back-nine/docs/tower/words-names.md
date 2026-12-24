@@ -417,6 +417,8 @@ All from the entry drawer's `spendStyle*` keys.
 - **51. Life insurance (`wt-lane-life-2`):** the money is a "payout", and it comes "at the end of the first year one of you is on your own". Beside a gift or a home sale the column is "One-time money".
 - **52. The two ages in a health sentence (`ready/lane-mkt-age-b18-1`):** a marketplace price goes by "the age on January 1, 2026", with the year said; Medicare starts "in the year" someone turns 65. Never "your age that year", "at today’s age" or "their age"
   alone. A price or a quote for one of two people names that person: "That is for Sam". Never "the one of you under 65", since both can be.
+- **53. The reasons a saved answer moved (`ready/lane-spousal-b22-1`):** each is a phrase after "B9 changed how it works out". The plain "your…" phrases come first, and "the cost of your marketplace cover" after them, or the next one reads as a cost too. The order is
+  `PRICING_FAMILY_ORDER`. "Yet" is only for something B9 will learn to do. Where his own entry stops B9, the sentence says which entry to change, and to what.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

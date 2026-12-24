@@ -17,7 +17,6 @@
  * who is living, who is enrolled) stays whole either way: only prices are charged by the month. PURE.
  */
 import { marketplaceAgeFactor, type CoverStretch } from '@engine/healthOverlay'
-import type { ResolvedYear } from '@engine/taxOverlay'
 
 const MONTHS = 12
 const MEDICARE_AGE = 65
@@ -83,7 +82,7 @@ function stretchesOf(months: readonly number[], prices: readonly number[]): read
  * leaves out.
  */
 export const someoneOnMarketplace = (
-  year: Pick<ResolvedYear, 'livingCount' | 'count65' | 'medicareEnrolledIndices'>,
+  year: { readonly livingCount: number; readonly count65: number; readonly medicareEnrolledIndices: readonly number[] },
   partYear: PartYear | undefined,
 ): boolean =>
   year.livingCount - year.count65 > 0 || (partYear !== undefined && year.medicareEnrolledIndices.some((i) => partYear.marketplaceMonths[i]! > 0))

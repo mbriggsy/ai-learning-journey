@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-28 since about 12:10 PM on 12-24; b9-sitdown-25, b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-29 since about 1:00 PM on 12-24; b9-sitdown-28, b9-sitdown-25, b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-28`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-29`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -423,6 +423,10 @@ All from the entry drawer's `spendStyle*` keys.
   "your whole pay", never one part of it. B9 never tells him what a box of his already holds: it says what that box must hold.
 - **55. What the heirs get (`ready/lane-estate-b27-1`):** "Estate" is the menu's word alone; a sentence says "what your heirs get". The figure says which it is where it stands: "before any tax they pay" on Estate → Flowchart, "after taxes" on Tax Strategies.
   "The one left" is whoever lives on. The form an account names its heirs on is its "beneficiary form". The heirs "don’t change your answer", never "your odds".
+- **56. Many reasons at once (from b9-sitdown-28’s `words-priced.md`):** where more reasons moved a saved answer than one sentence holds, B9 says "some of its methods" and lists the short names: federal tax, state tax, deposit limits, Social Security, cash growth,
+  marketplace cover, the one left’s spending, Medicare.
+- **57. What his months cost (`ready/lane-pastspend-b27-1`):** the page is "Past Spending". A row is a "line", never a "category", and a month he has closed is "finished". The other side is "Retirement expenses", never "budget", and where a line is out it is "the part of
+  Retirement expenses B9 compares". What he spent leaves out what B9 adds, so never "everything you spent" or "what a month really costs". Two totals stand side by side: say which one.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

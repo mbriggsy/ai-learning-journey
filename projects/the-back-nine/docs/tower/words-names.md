@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-20 since late evening; b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-23 since 2:35 AM on 12-24; b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-20`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-23`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -393,6 +393,10 @@ All from the entry drawer's `spendStyle*` keys.
   the best 30 years to live on savings held half in stocks". Never "B9’s history". No sentence says the strong market earns more: "It is strong because of the order its years come in".
 - **39. A purchase in a what-if (`ready/lane-goal-b21-1`):** "this what-if’s purchases", never "your purchases", in a half that is not his plan. A purchase he borrows for: "the part you don’t borrow".
 - **40. Guardrails' starting share without a purchase:** "The 5.1% leaves out any purchase that does not come every year."
+- **41. Birth months (`ready/lane-birth-2-b18-1`):** a blank month is "Not entered", never "Not answered yet": nothing is owed. A sentence on what a blank month costs starts with the condition, "While your
+  birth month is blank", since one of two can be in. Social Security "starts to pay in January 2034": the month the first payment comes. B9 "counts" a benefit; only Social Security "pays" it.
+- **42. Past losses (`ready/lane-tax-b5-1`):** "past losses" on every results page; the box is "Loss carried into 2026". Only federal tax falls, so a sentence on a page that shows a state tax says "for federal tax"
+  first. What is left is "at the end of the year", never "for later years": half goes after one of you passes.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

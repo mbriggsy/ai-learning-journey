@@ -1038,8 +1038,10 @@ describe('the state-tax seed faces (the state-carrying seed increment)', () => {
   // it. At qualified age (both 65+) PA exempts the IRA withdrawal + SS, but it taxes the realized
   // capital gains on the taxable bucket the household develops from reinvested RMD surplus
   // (`capGains: taxed-ordinary` at 3.07%), so PA lifetime tax is slightly ABOVE the twin — a small
-  // non-zero state tax that does NOT move the verdict (survival identical, still on-track). Pin the
-  // TRUE relation, not the refuted byte-identity.
+  // non-zero state tax that does NOT move the verdict (one future of 2,000, still on-track). Pin the
+  // TRUE relation, not the refuted byte-identity. The one future (re-measured 2026-12-24, cash's own return): it runs out in
+  // its 37th and last year, where the twin ends that year with $584 left. While cash grew as bonds, the one future of
+  // the twin that ended closer to $0 than that paid PA nothing.
   it("'pa' prices PA and levies a SMALL non-zero tax (realized gains at qualified age) that leaves the verdict unmoved — NOT byte-identical", () => {
     expect(pricedStateForRun(DEV_SEEDS.pa)).toBe('PA')
     const twin = twinWire()
@@ -1048,9 +1050,7 @@ describe('the state-tax seed faces (the state-carrying seed increment)', () => {
       sumF64(pa.taxAware!.lifetimeTaxPaidReal),
       'PA prices a small non-zero tax ABOVE the twin (taxable-account gains, exempt withdrawals)',
     ).toBeGreaterThan(sumF64(twin.taxAware!.lifetimeTaxPaidReal))
-    expect(pa.survivalFraction, 'the small piece does NOT move the verdict — survival is unchanged').toBe(
-      twin.survivalFraction,
-    )
+    expect(Math.round((twin.survivalFraction - pa.survivalFraction) * 2_000), 'the small piece costs one future of 2,000').toBe(1)
     expect(pa.headline.outcomeState, 'the verdict is unmoved — still on-track').toBe('on-track')
   })
 

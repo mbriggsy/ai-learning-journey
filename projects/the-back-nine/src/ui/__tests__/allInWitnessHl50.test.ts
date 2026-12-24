@@ -18,7 +18,7 @@
  * tier-2 (the mean of its OWN per-path sum of tax + net premium + Medicare) sort — never the build's
  * statistic. The shipped `selectRecommendation` must crown the RANKING seed-set's (A) arm.
  *
- * RE-MEASURED 2026-12-24 (ledger v30: cash earns its own return; v29 before it, a retired year's income), survivors of
+ * RE-MEASURED 2026-12-24 (ledger v31: cash earns its own return, on v30's 2027 figures; v29 before them, a retired year's income), survivors of
  * 16,000. At v29 no $100 from $46,000 to $50,500 crowned bracket-fill:0 on both seeds with seed A tied, so each seed's crown is pinned:
  *   · seed A: the household's own plan / pre-tax-first:0 / bracket-fill:0 all 15,988: Tier 2 crowns bracket-fill:0;
  *   · seed B: the own plan 15,991, bracket-fill:0 15,989, pre-tax-first:0 15,988: Tier 1 crowns the own plan, by two futures;

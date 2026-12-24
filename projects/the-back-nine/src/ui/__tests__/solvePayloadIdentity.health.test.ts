@@ -23,7 +23,7 @@
  * solver 16 too, and it is the cheaper of the two, so the arm moves to 96. (Re-checked 2026-12-23 on the 2027 figures,
  * SOLVER_CODE_VERSION 34: 96 still flips.)
  *
- * RE-DERIVED 2026-12-23 (cash earns a cash return, SOLVER_CODE_VERSION 35): 96 no longer flips. Swept 112 to 224 under solver 35:
+ * RE-DERIVED 2026-12-23 (cash earns a cash return, before the 2027 figures): 96 no longer flips. Swept 112 to 224:
  * 112 reads `sampling-noise-near-tie`; 128, 144, 160, 176, 192, 208 and 224 all flip. The arm moves to 144, inside that run.
  *
  * THE CAP, RE-DECLARED 2026-12-07 (b9-cloud-27): 180 s → 300 s, because the arm's real cost grew, measured. Alone

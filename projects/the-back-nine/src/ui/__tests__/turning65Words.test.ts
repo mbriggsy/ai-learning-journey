@@ -67,16 +67,17 @@ describe('Health Care’s cards', () => {
     expect(years(blank.readout)).toEqual([2030, 2031])
     expect(years(known.readout)).toEqual([2030, 2031, 2032])
     // `health` with no conversions and $75,000 of spending: the least room is in 2032, Sam's split year, not in 2031.
+    // The income is $76,336; $76,421 while cash grew as bonds (the missing swing takes $15, the lower return $69; 2026-12-24).
     const card = (months: readonly (number | undefined)[]) => {
       const d = withMonths({ ...unconverted(), annualSpendingReal: 75_000 }, months)
       return composeHealthSheet(run(d, 300).readout, d, 0, undefined).facts.find((f) => f.id === 'mixed')!
     }
     const split = card([6, 10])
     expect(split.eyebrow).toBe('While you move to Medicare')
-    expect(split.figure).toBe('~$8,100 of room in 2032')
+    expect(split.figure).toBe('~$8,200 of room in 2032')
     expect(split.lines.slice(0, 2)).toEqual([
       'From 2030 to 2032, at least one of you still buys marketplace cover. So the income limit for the discount still applies, and it counts the whole year’s income. ' +
-        'The least room is in 2032: B9 expects about $76,400 of income, and the limit is about $84,500. That leaves about $8,100 of room. Over the limit, you lose that year’s whole discount.',
+        'The least room is in 2032: B9 expects about $76,300 of income, and the limit is about $84,500. That leaves about $8,200 of room. Over the limit, you lose that year’s whole discount.',
       'In about 3 of 10 futures, 2032’s income goes over that limit, and that year’s whole discount is lost.',
     ])
     // With the months blank, the sentences there were, to the letter.

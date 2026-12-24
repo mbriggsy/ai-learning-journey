@@ -336,7 +336,9 @@ function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesVie
   if (view.kind === 'result') {
     return (
       <div className="flex flex-col gap-4 compact:gap-3" data-claims-ages="result">
-        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[4fr_6fr] laptop:items-center laptop:gap-10">
+        {/* A third pair of ages needs the wider side: at 4 to 6 its row names and the ages in its heads wrap, 48 px more
+            (`?vault=yeartwostops`). Under 32 in 100 the words' own side starts to wrap instead. */}
+        <div className={cn('flex flex-col gap-6 laptop:grid laptop:items-center laptop:gap-10', view.table.heads.length > 2 ? 'laptop:grid-cols-[1fr_2fr]' : 'laptop:grid-cols-[4fr_6fr]')}>
           <div className="flex flex-col items-center gap-2 text-center">
             <p className="text-[1.75rem] font-semibold text-balance text-stone-900 tabular-nums compact:text-[1.5rem]" data-claims-ages-hero="">
               {view.hero}

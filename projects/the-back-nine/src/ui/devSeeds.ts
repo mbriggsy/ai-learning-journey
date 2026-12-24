@@ -3373,14 +3373,17 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   recbudgetguardrails: { base: 'budgetguardrails', doctor: doctorRecordedSolveHolds },
   // The build menu's "Fresh balances, and moving your plan to the new year": a plan opened in the calendar year after its
   // first year, for the balances drawer and the move.
-  //  · `yearwork`: a WORKING couple (it and `yearworkstyled`; every other `year*` plant is retired). Pay, deposits and growth since the save are
+  //  · `yearwork`: a WORKING couple (it, `yearworkstyled` and `yeartwostops`; every other `year*` plant is retired). Pay, deposits and growth since the save are
   //    what a balance entered now would count twice if the plan did not move.
   //  · `yearlines`: a retired couple with a brokerage account held by lines and a bank account (the drawer's box per line
   //    and its cash boxes).
   //  · `yearworkstyled`: `yearwork`'s shape on the working couple with Guardrails: a spending style's lines under both
   //    later-year banners, Social Security's tallest page.
+  //  · `yeartwostops`: the couple who stop in different years, under both later-year banners and the line that names their
+  //    stops. The ages B9 finds for them stand beside a third pair, so Every age prints its widest table.
   yearwork: { base: 'date', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yearworkstyled: { base: 'dateguardrails', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
+  yeartwostops: { base: 'datetwostops', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yearlines: { base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY },
 }
 

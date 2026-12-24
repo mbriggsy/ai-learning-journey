@@ -1875,7 +1875,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
   const NOTHING_STALE = { costStale: false, leftOverStale: false } as const
   const NO_SENTENCES = { costStale: null, leftOverStale: null, typedBelow: null } as const
 
-  function planted(key: U3Key | 'yearwork' | 'yearworkstyled' | 'yearlines') {
+  function planted(key: U3Key | 'yearwork' | 'yearworkstyled' | 'yeartwostops' | 'yearlines') {
     const entry = AGED_PLANTS[key]
     if (entry === undefined) throw new Error(`[test setup] ${key} is not registered in AGED_PLANTS`)
     const today = entry.viewDay ?? GATE_DAY
@@ -2127,11 +2127,12 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
   })
 
   // The new-year plants (the build menu's "Fresh balances, and moving your plan to the new year").
-  it("the new-year plants 'yearwork', 'yearworkstyled' and 'yearlines' open a calendar year after their plan's first year, every balance dated by the save", () => {
+  it("the new-year plants 'yearwork', 'yearworkstyled', 'yeartwostops' and 'yearlines' open a calendar year after their plan's first year, every balance dated by the save", () => {
     expect(AGED_PLANTS.yearwork).toEqual({ base: 'date', doctor: doctorYearlyReturn, viewDay: RETURN_DAY })
     expect(AGED_PLANTS.yearworkstyled).toEqual({ base: 'dateguardrails', doctor: doctorYearlyReturn, viewDay: RETURN_DAY })
+    expect(AGED_PLANTS.yeartwostops).toEqual({ base: 'datetwostops', doctor: doctorYearlyReturn, viewDay: RETURN_DAY })
     expect(AGED_PLANTS.yearlines).toEqual({ base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY })
-    for (const key of ['yearwork', 'yearworkstyled', 'yearlines'] as const) {
+    for (const key of ['yearwork', 'yearworkstyled', 'yeartwostops', 'yearlines'] as const) {
       const { draft, scenario, today } = planted(key)
       expect(scenario.startCalendarYear, `${key}: the start year is never doctored`).toBe(SEED_BUILD_YEAR)
       expect(epochDayToCalendarYear(today), `${key}: viewed in the next calendar year`).toBe(SEED_BUILD_YEAR + 1)
@@ -2549,7 +2550,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(plants.map(([k]) => k).sort()).toEqual([
       'datearrived', 'datestale', 'rec', 'recbudget', 'recbudgetguardrails', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
       'yearfailing', 'yearfailingentered', 'yearfailingwidest', 'yearlines', 'yearofftrack', 'yearpa', 'yearpafailing', 'yearpafailingone',
-      'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest', 'yearwork', 'yearworkstyled',
+      'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest', 'yeartwostops', 'yearwork', 'yearworkstyled',
     ])
     for (const [key, plant] of plants) {
       const built = scenarioFromDraft(DEV_SEEDS[plant!.base])

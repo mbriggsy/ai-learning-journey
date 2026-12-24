@@ -45,6 +45,10 @@ describe('careOddsView', () => {
     expect([waiting.loading, waiting.bars[1]!.height, waiting.lines]).toEqual([true, null, []])
     const failed = careOddsView(input({ without: { kind: 'error' } }))!
     expect([failed.loading, failed.bars[1]!.count, failed.lines]).toEqual([false, '', [copy.careOddsFailed]])
+    // One bar drawn, so the stop-year line never says "both".
+    for (const without of [{ kind: 'loading' }, { kind: 'error' }] as const) {
+      expect(careOddsView(input({ plan: offset(0.75), without }))!.lines[0]).toMatch(/^Every bar shows .*2031/)
+    }
   })
 
   it('the plan’s bar the higher one: the line says how paying for care can do that', () => {

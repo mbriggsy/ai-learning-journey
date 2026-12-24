@@ -8889,7 +8889,7 @@ export const slots = {
    *  convert (healthnc 2030: ~$165,700 printed against ~$16,900 the limit leaves). The income-and-room clause is withheld;
    *  the limit leads, in dollars, with that year's odds where most futures are already past it (`pastOfTen` null otherwise),
    *  and the pointer to the mixed years' card only where that card prints this very year. The dated surcharge line, its
-   *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s, unchanged. Shipped flagged for Briggsy's read.
+   *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s ("it" here: the line's own sentence is next to it). Shipped flagged for Briggsy's read.
    *  `billYear` is {@link slots.irmaaStepNext}'s: the bill's sentence comes after the limit (which stays the card's first
    *  word, wf_cab79ec0-d53) and just before the Medicare surcharge line it dates. */
   irmaaStepNextLimitFirst: (

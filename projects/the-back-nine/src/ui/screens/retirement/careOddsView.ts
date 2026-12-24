@@ -4,7 +4,8 @@
  * (no run), the other the copy's (`useCareOdds`), both as entered and at one stop year, on Stress Test's chart. Where
  * both print one count a line says the cost can still change the odds (insight 174: one count covers a range). A care cost
  * nearly always lowers the count; the draws that pay it can lift a low income into the marketplace discount and raise it,
- * and a line says that where the plan's bar is the higher one. Neither line prints while either count is an older answer's.
+ * and a line says that where the plan's bar is the higher one. A third says why "9 of 10" and the top count stand at one
+ * height. None of the three prints while either count is an older answer's.
  */
 import type { StressChartBar } from '@viz/charts/stressBarsOptions'
 import { copy, slots, type BaselinePlan, type EnteredStopWords } from '../../copy'
@@ -46,7 +47,9 @@ export function careOddsView(input: CareOddsInput): CareOddsView | null {
   const lines: string[] = []
   if (plan.kind === 'offset') {
     const { caption, note } = ringFace(plan, 'as-entered', input.startCalendarYear, input.planClockYears, input.last)
-    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop, false, true) : input.noDate ? slots.stressReadsAtNoDate(caption, true) : slots.stressReadsAt(caption, true))
+    // "Both" only once both are drawn: a run in flight or failed leaves one bar.
+    const both = other.height !== null
+    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop, false, both) : input.noDate ? slots.stressReadsAtNoDate(caption, both) : slots.stressReadsAt(caption, both))
     if (note !== undefined) lines.push(note)
   }
   const loading = input.refiguring || waiting || (without.kind === 'ready' && without.updating)

@@ -6405,9 +6405,15 @@ for (const size of RC12_SIZES) {
 const CARE_NAME_GAP = 6
 test.describe(`Build 1 · Health Care's two care bars on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-  for (const seed of ['dateguardrails', 'retired', 'datesplit'] as const) {
+  // Every shape of the first name's second line: the essentials, no style (retired, and at a date), a style on its wider column.
+  for (const [seed, counts] of [
+    ['dateguardrails', slots.careOddsPlan({ rule: copy.spendStyleGuardrails, track: 'floor' })],
+    ['retired', slots.careOddsPlan(null)],
+    ['datesplit', slots.careOddsPlan(null)],
+    ['floorceiling', slots.careOddsPlan({ rule: copy.spendStyleFloorCeiling, track: 'full' })],
+  ] as const) {
     test(`?seed=${seed} with a care cost: the two bars' names stand apart`, async ({ page }) => {
-      const finalMs = seed === 'retired' ? FINAL_TIER_MS : COLD_DATE_FINAL_MS
+      const finalMs = seed === 'retired' || seed === 'floorceiling' ? FINAL_TIER_MS : COLD_DATE_FINAL_MS
       test.setTimeout(finalMs * 3)
       // The care cost goes in before the seed's own answer lands, so the date search runs once: the bars show only on a
       // final answer that counts the cost.
@@ -6425,6 +6431,9 @@ test.describe(`Build 1 · Health Care's two care bars on the phone (${PHONE.widt
       await expect(page.locator(`${chart} .highcharts-data-label`), `${seed}: a count on each bar`).toHaveCount(2, { timeout: finalMs * 2 })
       await settleLayout(page)
       await assertChartTextApart(page, chart, `${seed} PHONE care bars`)
+      const bare = (t: string): string => t.replace(/[\s\u200b]/g, '')
+      const said = bare((await page.locator(`${chart} .highcharts-xaxis-labels`).textContent()) ?? '')
+      expect(said, `${seed}: what each bar counts`).toBe(bare(`${copy.careOddsWith}${counts}${copy.careOddsWithout}${copy.careOddsWithoutDetail}`))
       const names = await page.locator(`${chart} .highcharts-xaxis-labels text`).evaluateAll((ts) => ts.map((t) => t.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })).sort((a, b) => a.top - b.top))
       expect(names).toHaveLength(2)
       const gap = names[1]!.top - names[0]!.bottom

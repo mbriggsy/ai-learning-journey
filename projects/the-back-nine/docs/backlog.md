@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **366 open items** (541 entries, 175 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **365 open items** (541 entries, 176 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -3799,7 +3799,9 @@ Tier 0 *The step card's room covers the one-enrollee years…* (the composition 
 - **Direction.** Optimality, not correctness: every candidate is scored on the full engine run, which charges each year's own yield, so the ranking and every figure shown are right; what can miss is how close the best anchored amount sits to its line.
 - **Prescription.** (1) Measure on `health` and `order` (taxable money in the window): each anchored year's committed income with the skeleton against the steady path's own yield. (2) If material, carry each window year's yield from the steady path, the way the anchor carries inherited income (`simulate.inheritedCommittedIncomeSteady`). `SOLVER_CODE_VERSION` moves; no ledger row (ranking only).
 
-### Each figure-changing re-verify of the yield table makes every saved recommendation say "Your numbers have changed since then." — though the household changed nothing
+### ✅ CLOSED 2026-12-24 — Each figure-changing re-verify of the yield table makes every saved recommendation say "Your numbers have changed since then." — though the household changed nothing
+
+**✅ CLOSED 2026-12-24 (small batch 5):** by the second way of the prescription, and wider than filed: any new table did it, and the 2027 tax figures did on 2026-12-24. Where the solver, a rulebook or a dated fund table (the yields or the funds’ mixes) moved, the card names what moved and says B9 can’t tell whether his numbers changed too (`numbersCause`, `src/store/savedRecommendation.ts`). The fingerprint still holds the tables’ figures.
 
 `S` · **pilot** (build) · filed 2026-12-03 (b9-8) by the yearly yield build's U7 (its System-Wide Impact) · owed before the table's first figure-changing re-verify (its tripwire reds on 2027-12-02) · **Tier 1** (the tier ladder's step 6: the sentence misnames the cause, and no figure reads rosier)
 

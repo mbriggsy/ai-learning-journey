@@ -14064,12 +14064,15 @@ export const slots = {
    *  than" alone is true of every year. */
   rdRuleEssentialsKept: (years: readonly number[], essentials: string, low: string, high: string, medicalApart = false): string =>
     `${yearsLead(years)} ${copy.spendStyleFloorCeiling} asked for less. Spending stopped at ${essentials}: ${low === high ? `$${low} a year` : `$${low} to $${high} a year`}${medicalApart ? ', plus medical costs' : ''}.`,
-  savThisYearOf: (title: string): string => `Deposits this year: ${title}`,
+  /** `aged`: the plan's first year, where the calendar has passed it. Then its first year is not "this year". */
+  savThisYearOf: (title: string, aged?: number): string => `Deposits ${aged === undefined ? 'this year' : `in ${aged}`}: ${title}`,
+  savNoDepositsIn: (year: number, fromPay = false): string => `There are no deposits ${fromPay ? 'from pay ' : ''}in ${year}.`,
+  savRetiredNoteIn: (year: number): string => `No one is working, so this shows only the deposits in ${year}.`,
   savPerYearOf: (title: string): string => `Deposits each working year: ${title}`,
   savShareOf: (title: string): string => `Deposits as a share of pay: ${title}`,
   savLeftOverOf: (title: string): string => `Left over in working years: ${title}`,
   savGrowthOf: (title: string): string => `Growth from the market in working years: ${title}`,
-  savIncomeSaved: (fig: string): string => `No one is working. This year, B9 adds about $${fig} of income you don’t spend to your brokerage and bank accounts.`,
+  savIncomeSaved: (fig: string, aged?: number): string => `No one is working. ${aged === undefined ? 'This year' : `In ${aged}`}, B9 adds about $${fig} of income you don’t spend to your brokerage and bank accounts.`,
   savThisYear: (fig: string, year: number): string => `Deposits in ${year} come to about $${fig}.`,
   /** `pay` arrives printed as Cash Flows prints it (`tableFigure`: year 0's entered pay exact, `$110,000`). */
   savOwnShare: (own: string, share: string, pay: string): string => `Your own deposits are about $${own}, or ${share}% of your pay of ${pay}.`,

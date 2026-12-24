@@ -1628,7 +1628,7 @@ export default function Shell({
       }
       return () => <RetirementDetailsPanel view={rdView} onChart={onRdChart} {...future} />
     }
-    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
+    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date', ...(answerAnchor.yearsSincePlanBuilt > 0 ? { aged: answerStart } : {}) })
     return () => <SavingsPanel view={view} onChart={setSavChart} {...future} />
   })()
 

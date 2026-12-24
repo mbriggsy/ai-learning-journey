@@ -832,6 +832,22 @@ describe('Savings', () => {
     expect(saves.notes).not.toContain(copy.savRetiredNote)
   })
 
+  it('a plan opened in a later year names its first year: its deposits are never "this year’s"', () => {
+    const rows = RETIRED.rows.map((r) => ({ ...r, contribution: { ...r.contribution, taxable: 0, pretax: 0, roth: 0, hsa: 0 } }))
+    const o = { ...input({ compared: side('compared', ready(rows, RETIRED.meta)) }), chart: 'this-year:compared', working: false } as const
+    expect(savingsView(o), '[control] in its own year').toMatchObject({ kind: 'words', words: copy.savNoDeposits })
+    const aged = savingsView({ ...o, aged: START })
+    expect(aged).toMatchObject({ kind: 'words', words: slots.savNoDepositsIn(START), charts: [{ label: `Deposits in ${START}: Your plan` }] })
+    expect(JSON.stringify(aged)).not.toMatch(/this year/i)
+    // …and so does the income a retired year leaves and saves.
+    const saving = rows.map((r, i) => (i === 0 ? { ...r, incomeLeft: 52_516, incomeSaved: 52_516 } : r))
+    const saves = savingsView({ ...o, ...input({ compared: side('compared', ready(saving, RETIRED.meta)) }), aged: START })
+    expect(saves).toMatchObject({ kind: 'words', words: slots.savNoDepositsIn(START, true) })
+    expect(JSON.stringify(saves)).not.toMatch(/this year/i)
+    expect(sav('this-year:compared', true, {}).charts[0]!.label, '[control] a working plan in its own year').toBe(slots.savThisYearOf('Your plan'))
+    expect(savingsView({ ...input(), chart: 'this-year:compared', working: true, aged: START }).charts[0]!.label).toBe(`Deposits in ${START}: Your plan`)
+  })
+
   it('a working household: this year’s bars are row one’s deposits by kind; each year’s are the working rows’ fields; the share and the left over read the pay check', () => {
     const rows = withPay()
     const o = { compared: side('compared', ready(rows, WORKING_META)) }

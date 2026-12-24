@@ -90,7 +90,7 @@ export type SavingsView =
         readonly updating: boolean
       })
 
-const KIND_LABEL: Readonly<Record<SavingsKind, (title: string) => string>> = {
+const KIND_LABEL: Readonly<Record<SavingsKind, (title: string, aged?: number) => string>> = {
   'this-year': slots.savThisYearOf,
   'per-year': slots.savPerYearOf,
   share: slots.savShareOf,
@@ -100,13 +100,13 @@ const KIND_LABEL: Readonly<Record<SavingsKind, (title: string) => string>> = {
 
 /** The menu: a retired household's one chart (this year's deposits, on your plan's side), a working household's five
  *  per side. */
-export function savingsMenu(sides: readonly { readonly id: SideId; readonly title: string }[], working: boolean): SavingsMenuItem[] {
+export function savingsMenu(sides: readonly { readonly id: SideId; readonly title: string }[], working: boolean, aged?: number): SavingsMenuItem[] {
   if (!working) {
     const plan = sides.find((s) => s.id === 'compared') ?? sides[0]!
-    return [{ id: 'this-year:compared', label: KIND_LABEL['this-year'](plan.title) }]
+    return [{ id: 'this-year:compared', label: KIND_LABEL['this-year'](plan.title, aged) }]
   }
   const kinds: readonly SavingsKind[] = ['this-year', 'per-year', 'share', 'left-over', 'growth']
-  return kinds.flatMap((k) => sides.map((s) => ({ id: `${k}:${s.id}` as const, label: KIND_LABEL[k](s.title) })))
+  return kinds.flatMap((k) => sides.map((s) => ({ id: `${k}:${s.id}` as const, label: KIND_LABEL[k](s.title, aged) })))
 }
 
 export function shownSavingsChart(asked: SavingsChart, menu: readonly SavingsMenuItem[]): SavingsChart {
@@ -120,9 +120,10 @@ type PaidRow = LedgerYearRow & { readonly workingYear: LedgerWorkingYear }
 
 const depositsOf = (r: LedgerYearRow): number => r.contribution.taxable + r.contribution.pretax + r.contribution.roth + r.contribution.hsa
 
-export function savingsView(input: AnalysisInput & { readonly chart: SavingsChart; readonly working: boolean }): SavingsView {
+/** `aged`: the first year of a plan opened in a later one. Its first year's deposits are then that year's, by name, never "this year's". */
+export function savingsView(input: AnalysisInput & { readonly chart: SavingsChart; readonly working: boolean; readonly aged?: number }): SavingsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
-  const charts = savingsMenu(declared, input.working)
+  const charts = savingsMenu(declared, input.working, input.aged)
   const chart = shownSavingsChart(input.chart, charts)
   const menu: Menu = { charts, chart }
   const gate = gateSides(input)
@@ -141,11 +142,11 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
 
   if (kind === 'this-year') {
     const row = side.rows[0]
-    const retiredNote = input.working ? [] : [copy.savRetiredNote]
+    const retiredNote = input.working ? [] : [input.aged === undefined ? copy.savRetiredNote : slots.savRetiredNoteIn(input.aged)]
     const total = row === undefined ? 0 : depositsOf(row)
     // A plan that saves the income a retired year leaves puts money in with no deposit from pay.
     const saved = formatDeltaDollar(row?.incomeSaved ?? 0) !== '0'
-    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: saved ? copy.savNoDepositsFromPay : copy.savNoDeposits, metrics: [], notes: [...(saved ? [slots.savIncomeSaved(formatDeltaDollar(row!.incomeSaved!))] : retiredNote), ...wordsTail] }
+    if (row === undefined || total <= 0) return { ...captioned, kind: 'words', words: input.aged !== undefined ? slots.savNoDepositsIn(input.aged, saved) : saved ? copy.savNoDepositsFromPay : copy.savNoDeposits, metrics: [], notes: [...(saved ? [slots.savIncomeSaved(formatDeltaDollar(row!.incomeSaved!), input.aged)] : retiredNote), ...wordsTail] }
     const lattice = niceLattice(total > 0 ? Math.max(...DEPOSIT_KINDS.map((k) => row.contribution[k.id])) : 1)
     const year = yearOf(side.meta, row)
     const w = row.workingYear

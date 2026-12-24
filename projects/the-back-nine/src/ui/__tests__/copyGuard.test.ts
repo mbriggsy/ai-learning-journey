@@ -2310,6 +2310,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     lifePaysSomeoneElseOf: slots.lifePaysSomeoneElseOf('Pat’s'),
     lifeNeverPays: (['ended', 'before-65', 'stopped'] as const).flatMap((why) => [slots.lifeNeverPays(why, null, 'you', true), slots.lifeNeverPays(why, 'Pat’s', 'Pat', false)]).join(' '),
     lifeWorkBefore65: [slots.lifeWorkBefore65(null, 'you', true, false), slots.lifeWorkBefore65('Pat’s', 'Pat', false, true)].join(' '),
+    lifeCardEndsBy65: slots.lifeCardEndsBy65('Pat’s'),
+    lifeCardWorkBy65: [slots.lifeCardWorkBy65('your', 'you', true, false), slots.lifeCardWorkBy65('Pat’s', 'Pat', false, true)].join(' '),
     lifeWorkMainJob: [slots.lifeWorkMainJob(null), slots.lifeWorkMainJob('Pat’s')].join(' '),
     careSurveyHelp: slots.careSurveyHelp(2025, 2025) + ' / ' + slots.careSurveyHelp(2025, 2027),
     careOddsPlan: slots.careOddsPlan(null) + ' / ' + slots.careOddsPlan({ rule: 'Guardrails', track: 'full' }) + ' / ' + slots.careOddsPlan({ rule: 'Guardrails', track: 'floor' }),

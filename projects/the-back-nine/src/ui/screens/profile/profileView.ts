@@ -73,7 +73,7 @@ import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
-import { lifePolicyNotes } from './drawers/lifeInsuranceFields'
+import { lifeCardNotes } from './drawers/lifeInsuranceFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
@@ -975,7 +975,7 @@ function careCard(d: ScenarioDraft): CardView {
 /** Goals' Life insurance card: each person's policy, and under them why one of them counts nothing. Blank is no policy. */
 function lifeCard(d: ScenarioDraft): CardView {
   const policies = d.lifeInsuranceByPerson
-  const notes = policies === undefined ? [copy.lifeCardBlankNote] : BOTH.flatMap((i) => (policies[i] == null ? [] : lifePolicyNotes(d, i, policies[i], person(d, i).possessive)))
+  const notes = lifeCardNotes(d)
   return {
     id: 'life-insurance',
     kind: copy.lifeKind,

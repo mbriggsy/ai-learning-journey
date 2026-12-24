@@ -60,6 +60,24 @@ export function lifePolicyNotes(d: ScenarioDraft, i: 0 | 1, p: Pick<LifePolicy, 
   return [...(smaller ? [slots.lifeWorkMainJob(whose)] : []), ...((d.people[i].currentAge ?? 65) < 65 ? [slots.lifeWorkBefore65(whose, mid, you, smaller)] : [])]
 }
 
+/** The card's notes, both policies': each one's own, but the fact that nobody passes before 65 said once where it stops both. */
+export function lifeCardNotes(d: ScenarioDraft): readonly string[] {
+  const policies = d.lifeInsuranceByPerson
+  if (policies === undefined) return [copy.lifeCardBlankNote]
+  const each = ([0, 1] as const).flatMap((i) => {
+    const p = policies[i]
+    if (p == null) return []
+    const { possessive, mid, you } = tablePerson(d, i, 0, 0)
+    const ages = p.paysOther && neverPaysWhy(p, d.people[i]) === 'before-65'
+    const job = p.paysOther && p.ends === 'work' && d.people[i].workStatus !== 'retired' && (d.people[i].currentAge ?? 65) < 65
+    const smaller = smallerJobAfter(d, i)
+    const after65 = ages ? [slots.lifeCardEndsBy65(possessive)] : [...(smaller ? [slots.lifeWorkMainJob(possessive)] : []), slots.lifeCardWorkBy65(possessive, mid, you, smaller)]
+    return [{ ages, before65: ages || job, own: lifePolicyNotes(d, i, p, possessive), after65 }]
+  })
+  if (each.length < 2 || !each.every((e) => e.before65)) return each.flatMap((e) => e.own)
+  return each.every((e) => e.ages) ? [copy.lifeCardBefore65Both] : [copy.lifeCardBefore65, ...each.flatMap((e) => e.after65)]
+}
+
 /** Whether a smaller job follows this person's main one: cover from a job ends with the main one. */
 function smallerJobAfter(d: ScenarioDraft, i: 0 | 1): boolean {
   const later = laterStopFor(d)

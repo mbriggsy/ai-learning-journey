@@ -781,7 +781,9 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(text({ ...G_SEED, loans: DEV_SEEDS.mortgage.loans! })).not.toContain(`${HEAD} It leaves out`)
     const typedSale = text({ ...sold(year), spendingStyle: { ...G_SEED.spendingStyle!, startingRate: 0.1 } as ScenarioDraft['spendingStyle'] })
     expect(typedSale).toContain('If you enter less, cuts come sooner, in any market. When B9 compares the two, it leaves out one-time costs.')
-    expect(typedSale).toContain('and sooner if it draws more. When B9 compares the two, it leaves out one-time costs.')
+    // Once in the row: the cut's and the raise's lines leave it to the start's.
+    expect(typedSale).toContain('and sooner if it draws more.')
+    expect(typedSale.split('When B9 compares the two, it leaves out one-time costs.')).toHaveLength(2)
     // ...and the raise's level test with its two ends (A-W5): 0.8 × 4.19674% = 3.357%, about 3.4%.
     expect(now.lines.map(lineText).join(' ')).toContain('a smaller share of your savings: under about 3.4%, if it starts at about 4.2%.')
     expect(text(WORKING_G)).toContain(slots.settingsSpendRuleStarts(true))

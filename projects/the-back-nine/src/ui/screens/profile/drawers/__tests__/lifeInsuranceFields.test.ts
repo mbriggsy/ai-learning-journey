@@ -1,5 +1,6 @@
 /** Goals' Life insurance drawer, its pure half (`lifeInsuranceFields.ts`), and the card's notes. */
 import { describe, it, expect } from 'vitest'
+import type { LifePolicy } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { copy } from '../../../../copy'
@@ -64,5 +65,25 @@ describe('the card', () => {
     expect(two.laterStop!.payReal, '[non-vacuity] a smaller job').toBeGreaterThan(0)
     expect(card(two).note).toMatch(/with the main job, not with the smaller job after it\. In B9, .*If the main job ends by 65/)
     expect(noteOf({ pick: 'never', paysOther: false })).toBe('B9 does not count Pat’s policy, because the money goes to someone else.')
+  })
+
+  it('says once that neither passes before 65, where that stops both policies', () => {
+    const both: ScenarioDraft = { ...d, people: [d.people[0], { ...d.people[1], workStatus: 'working' }] }
+    const AGE = { amount: 500_000, ends: 'age', endsAtAge: 65, paysOther: true } as const
+    const JOB = { amount: 500_000, ends: 'work', paysOther: true } as const
+    const noteOf = (a: LifePolicy, b: LifePolicy) => card({ ...both, lifeInsuranceByPerson: [a, b] }).note
+    expect(noteOf(AGE, AGE)).toBe('In B9, neither of you passes before 65, so neither policy pays in your plan.')
+    expect(noteOf(AGE, JOB)).toBe('In B9, neither of you passes before 65. Pat’s policy ends by then, so it never pays in your plan. If Sam stops working by 65, Sam’s policy never pays in your plan.')
+    expect(noteOf(JOB, JOB)).toBe('In B9, neither of you passes before 65. If Pat stops working by 65, Pat’s policy never pays in your plan. If Sam stops working by 65, Sam’s policy never pays in your plan.')
+    // One that pays someone else is stopped by that, not by the age: each says its own reason.
+    expect(noteOf(AGE, { ...AGE, paysOther: false })).toBe('In B9, neither of you passes before 65, so Pat’s policy never pays in your plan. B9 does not count Sam’s policy, because the money goes to someone else.')
+  })
+
+  it('a smaller job after the main one keeps its sentence beside a second policy', () => {
+    const two = DEV_SEEDS.datetwostops!
+    const main = two.laterStop!.personIndex
+    const note = card({ ...two, people: two.people.map((p) => ({ ...p, currentAge: 55, workStatus: 'working' as const })) as unknown as ScenarioDraft['people'], lifeInsuranceByPerson: [0, 1].map((i) => (i === main ? { amount: 1, ends: 'work' as const, paysOther: true } : { amount: 1, ends: 'age' as const, endsAtAge: 60, paysOther: true })) }).note!
+    expect(note.match(/passes before 65/g)).toHaveLength(1)
+    expect(note).toMatch(/with the main job, not with the smaller job after it\. If the main job ends by 65/)
   })
 })

@@ -5665,6 +5665,10 @@ export const copy = {
   lifeNotCountedCash: 'A policy’s cash value.',
   lifeNotCountedInterest: 'Interest the insurer adds. You would pay tax on it.',
   lifeCardBlankNote: 'B9 counts no life insurance in your plan.',
+  /** The card, where that fact stops both policies: once for the two, never once a policy. */
+  lifeCardBefore65Both: 'In B9, neither of you passes before 65, so neither policy pays in your plan.',
+  /** The same fact where each policy then has a sentence of its own. */
+  lifeCardBefore65: 'In B9, neither of you passes before 65.',
   careNotCountedLead: 'B9 does not count these, so your answer can look worse than it is:',
   // Only on a plan that holds an HSA: the run pays care from the other accounts.
   careNotCountedHsa: 'Paying for care from your HSA',
@@ -6301,19 +6305,20 @@ const styleShownWords = (rule: string, working: boolean): string =>
 const gapWords = (g: TriggerGap): string =>
   `savings ${g.more ? 'more' : 'less'} than ${aboutIf(g.about)}${g.percent}% ${g.side === 'behind' ? 'behind' : 'ahead of'} a steady market`
 /** After words that set a typed share against what the plan draws this year, in a year with a one-time cost: the check
- *  compares the typed share with the draw without it (`withSharesWithoutOneOffs`). */
+ *  compares the typed share with the draw without it (`withSharesWithoutOneOffs`). In Settings the start's line says it once
+ *  for the row; in the Living drawer each box says it under itself. */
 const COMPARED_WITHOUT_ONE_TIME = 'When B9 compares the two, it leaves out one-time costs.'
 /** U10's small read, L-H4: a typed start whose scale no figure here gives, in words. Above the plan's own share a cut needs
  *  savings further behind and a raise comes with them less far ahead (the scale over 1 lifts both share lines, and the
  *  raise's level line rises with the typed share); below it, the other way. Settings' clause; the drawer says the same in
  *  sentences of its own (`spendStyleTriggerTimes`). */
-const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean; readonly oneTime?: true }): string => {
+const shareMovesWords = (kind: 'cut' | 'raise', r: { readonly start: string | null; readonly working: boolean }): string => {
   const moves = r.start === null ? 'The share you enter moves that trigger.' : `You chose to start from ${r.start}%, which moves that trigger.`
   const [less, more] = kind === 'cut' ? ['later', 'sooner'] : ['sooner', 'later']
   // The style's first year, never the plan's: a plan still working draws little or nothing in its own first year.
   return r.working
     ? `${moves} A ${kind} comes ${less} in futures that draw less than that in their first year with no one working. It comes ${more} in the rest.`
-    : `${moves} A ${kind} comes ${less} if your plan draws less than that in its first year, and ${more} if it draws more.${r.oneTime === true ? ` ${COMPARED_WITHOUT_ONE_TIME}` : ''}`
+    : `${moves} A ${kind} comes ${less} if your plan draws less than that in its first year, and ${more} if it draws more.`
 }
 /** Settings' share test's lead (1.3), the end of its first sentence: the box's condition, except on a typed start whose scaled multiple differs
  *  from the box's, where the test the engine runs leads (U11's A4: `x = m × steady ÷ savings ÷ scale`, the scale typed ÷
@@ -13382,6 +13387,9 @@ export const slots = {
   /** Cover from a job, on someone under 65 who works: the date B9 finds decides whether it can ever pay. */
   lifeWorkBefore65: (whose: string | null, mid: string, you: boolean, mainJob: boolean): string =>
     `In B9, neither of you passes before 65. If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose === null ? 'this policy' : `${whose} policy`} never pays in your plan.`,
+  /** The card's own sentence for each policy, after `copy.lifeCardBefore65` has opened for both. */
+  lifeCardEndsBy65: (whose: string): string => `${upperFirst(whose)} policy ends by then, so it never pays in your plan.`,
+  lifeCardWorkBy65: (whose: string, mid: string, you: boolean, mainJob: boolean): string => `If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose} policy never pays in your plan.`,
   /** Cover from a job, where a smaller job follows the main one. */
   lifeWorkMainJob: (whose: string | null): string => `B9 ends ${whose === null ? 'this policy' : `${whose} policy`} with the main job, not with the smaller job after it.`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),

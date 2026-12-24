@@ -29,7 +29,7 @@ typed months alone. Still out: bank links, an import, a list of single purchases
   it. A line of his own joins a card line of its name only if that line is charged every year.
 - A line's box is saved once it holds a figure, or once it is hidden.
 
-## The saved record (`pastSpending`, saved shape 43)
+## The saved record (`pastSpending`, saved shape 46)
 
 - Categories with a small number each, and months of `[number, whole dollars]` pairs. Thirty years of 25 lines is 105 KB. Measured then: at
   most 20 ms for a Save, an open, or one typed month.

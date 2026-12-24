@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:249-259, :480-485` (deltaSkew wording).
 - `stateTaxDisclosure.ts:255-259`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2591` comment and `:8694`.
+- `copy.ts:2591` comment and `:8721`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:9077-9078`, read), `goalPayLessTaxGloss` (`:2660`), `recDiscNiit` (`:2832-2833`), `recDiscStateTax` (`:2721-2722`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:10090-10108`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:9104-9105`, read), `goalPayLessTaxGloss` (`:2660`), `recDiscNiit` (`:2832-2833`), `recDiscStateTax` (`:2721-2722`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:10117-10135`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -205,7 +205,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
       - Otherwise append the decomposition to the register's as-built note.
       - *Why over Spec 1's record-only:* Spec 1 records the bias but never checks whether it decides a crown. On this point calm-but-wrong is a live risk.
 15. Land Briggsy's chosen strings (§6). Then:
-    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1254-1258`, the burned/070 completeness test);
+    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1257-1261`, the burned/070 completeness test);
     - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:133-134`, map) if a scope disclosure is added;
     - add the `recommendationView.test` arms (§5.5).
 16. Docs (§7). Then `pnpm doc:reanchor`, grepping the dry run for "(bare, after", the tool's 5th blind class. Then doc-stats.
@@ -334,7 +334,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 - A hedge ("about" / "could"); `recDelta*` and `recDisc*` are require-hedge swept (`copyGuard.ts:122-126`).
 - No superlative, no clause-leading directive verb (`:262`), no "pays off" or "better off" (`:251-252`), no em-dash apposition on the figure.
 - The hero stays one line (`recommendationView.ts:178-180`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2661-2668`).
-- The slot keeps its one-arg signature, so `recommendationView.ts:789` and `copyGuard.test.ts:1065` need no wiring change.
+- The slot keeps its one-arg signature, so `recommendationView.ts:789` and `copyGuard.test.ts:1068` need no wiring change.
 - Rejected: "health costs" and "in your pocket". Out-of-pocket and cost-sharing are not counted, and funded-year accrual makes any wealth claim an overclaim. Also do not reuse the health sheet's "Lifetime health costs" lexeme: one lexeme with two referents is the O14 class.
 
 **Hero `recDeltaPayLessTax`.** Today: "Keeps about $X more out of your lifetime tax than today’s plan."
@@ -356,7 +356,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 **Label "Pay less tax": lean KEEP (HIS call).**
 - His ruling covered the objective and the hero, not the D1/R21 vocabulary.
 - A lost PTC is a shadow tax (`pre65-healthcare.md:76`).
-- Five regex selectors pin it: `e2e/csp.spec.ts:710` (CI), `caddie-walk.spec.ts line 1089/755 at e992e9d69`, `held/solve-timing.spec.ts:52`, `recommendInvite.test.tsx line 127 at b69c28483/145/213`.
+- Five regex selectors pin it: `e2e/csp.spec.ts:732` (CI), `caddie-walk.spec.ts line 1089/755 at e992e9d69`, `held/solve-timing.spec.ts:52`, `recommendInvite.test.tsx line 127 at b69c28483/145/213`.
 
 **`recDiscNiit`** renders on BOTH goals. "Your federal income tax" is already wrong on NC/PA/FL.
 - Draft (HIS): "A federal surtax on higher investment income isn’t counted here, and it could apply."
@@ -404,7 +404,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 4. `pnpm verify:doc-stats`: test count, register count and arm-4 citations after reanchor.
 5. `pnpm build`
 6. `pnpm verify:bundle`: ≤ 300 KiB.
-7. `pnpm verify:csp`: the label regex at `csp.spec.ts:710` must still match, and this arm runs a pay-less-tax solve.
+7. `pnpm verify:csp`: the label regex at `csp.spec.ts:732` must still match, and this arm runs a pay-less-tax solve.
 8. `pnpm verify:fit`: GoalPicker gloss wrap at 390 px and at his 1536×791.
 9. `pnpm verify:fit:rv`: a FULL run. The RV gate drives leave-more, and the rewritten NIIT and state-tax disclosures render there.
 10. **Caddie read of the re-worded hero.** No automated fit or text gate covers the pay-less-tax committed surface.

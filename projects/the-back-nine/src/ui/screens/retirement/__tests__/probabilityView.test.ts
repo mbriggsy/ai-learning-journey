@@ -4594,3 +4594,19 @@ describe('U11’s fix round, part C: the line a date needs, named (W5, D8 and W1
     )
   })
 })
+
+describe('when Retirement expenses start, on two sides (spending by year)', () => {
+  it('Pennsylvania’s clause names each half where the what-if alone starts them at the first stop, and is said once where both do', () => {
+    const later = { personIndex: 0 as const, years: 3, payReal: 15_000, coversBoth: true }
+    const lines = (starts: 'first-stop' | undefined): readonly string[] => {
+      const d: ScenarioDraft = { ...DEV_SEEDS.datetwostops, retirementState: 'PA', laterStop: { ...later, ...(starts !== undefined ? { spendingStarts: starts } : {}) } }
+      const s = snap(d, dateAnswer(d, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
+      const v = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [{ kind: 'later-stop', choice: { kind: 'later', laterStop: { ...later, spendingStarts: 'first-stop' } } }], view: null } })))
+      return v.metrics.lines.filter((l) => l.includes('Pennsylvania'))
+    }
+    const [split] = lines(undefined)
+    expect(split).toMatch(/^Your plan: B9 adds your Pennsylvania.*leaves out the tax on pay\. .*: B9 adds your Pennsylvania.*only once the first of you stops\. /)
+    expect(lines('first-stop')).toHaveLength(1)
+    expect(lines('first-stop')[0]).not.toContain('Your plan:')
+  })
+})

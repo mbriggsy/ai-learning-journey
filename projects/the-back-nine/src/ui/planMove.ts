@@ -23,6 +23,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
 import { planCountsCare } from '@intake/longTermCare'
+import { purchaseYears } from '@intake/purchases'
 import type { EnteredAccount } from '@shared/model'
 import { withUndatedFrom } from '@store/balanceDates'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -48,6 +49,7 @@ export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): Scen
 /** What a move's words tell him to check for the new first year (`slots.planMovedYear`, `slots.balancesMoveCheck`): only what
  *  the plan holds a figure for, so a half-typed setup is never sent to a card that says "Not answered yet" (the browser look,
  *  2026-12-23). `balances`: whether the caller has any to name (after the balances drawer's move, he has just entered them).
+ *  A pick-up alone names balances, and it has no other line for a purchase the move just passed, so last year's counts there.
  *  Pay and deposits count only for someone who works; a retired person's old deposit runs nothing (`isWorkingOwner`). */
 export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly MovedFigure[] {
   const deposits = (a: EnteredAccount): number => (a.annualContribution ?? 0) + (a.employerMatchAnnual ?? 0) + (a.hsaEmployerAnnual ?? 0)
@@ -58,8 +60,8 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     deposits: d.enteredAccounts.some((a) => isWorkingOwner(d, a.ownerIndex) && deposits(a) > 0),
     // A year's care at the old first year's prices; how many of the last years it lasts needs no change.
     'long-term care cost': planCountsCare(d.longTermCareByPerson),
-    // What each would cost today. One the move passed counts too: a setup picked up after New Year has no other line for it.
-    purchases: d.purchases !== undefined && d.purchases.length > 0,
+    // What each would cost today, where a payment is still to come.
+    purchases: (d.purchases ?? []).some((p) => purchaseYears(p, d.startCalendarYear - (balances ? 1 : 0), d.startCalendarYear + 150).length > 0),
   }
   return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'purchases'] as const).filter((f) => held[f])
 }

@@ -1952,7 +1952,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     FILING_STATUSES: ['mfj', 'single'],
     INCOME_TYPES: ['pension', 'rental', 'alimony', 'annuity', 'other'],
     LONG_TERM_CARE_ENTRY_KINDS: ['none', 'home', 'assisted-living', 'nursing-home', 'own'],
-    // Joined at the schema-v29 bump, in the bump's own commit (§7.3 rule (b)).
+    // Joined at the schema-v30 bump, in the bump's own commit (§7.3 rule (b)).
     SPENDING_STARTS: ['first-stop', 'second-stop'],
     MEDICARE_EXTRAS_KINDS: ['none', 'entered', 'typical', 'unanswered'],
     RECOMMENDATION_GOALS: ['leave-more', 'pay-less-tax'],
@@ -2027,7 +2027,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     FILING_STATUSES,
     INCOME_TYPES,
     LONG_TERM_CARE_ENTRY_KINDS,
-  SPENDING_STARTS,
+    SPENDING_STARTS,
     MEDICARE_EXTRAS_KINDS,
     RECOMMENDATION_GOALS,
     ROTH_CONVERSION_CHOICE_KINDS,

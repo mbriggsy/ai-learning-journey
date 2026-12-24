@@ -96,7 +96,8 @@ export function purchaseWords(p: PurchaseRecord, buildYear: number): string {
         ? slots.bpLineSpan(amount, times, p.throughYear)
         : slots.bpLineEveryTimes(amount, n, times, p.year + (times - 1) * n)
   }
-  if (p.growthRate === undefined) return value
+  // One with nothing left to pay (the plan has moved past it) names no price path: its price in the new first year says nothing.
+  if (p.growthRate === undefined || purchaseYears(p, buildYear, buildYear + 150).length === 0) return value
   if (p.growthRate !== 0) return slots.bpLineRising(value, buildYear, formatPercent(p.growthRate))
   return once ? slots.bpLineSameDollarsOnce(value) : slots.bpLineSameDollars(value, n !== 1)
 }

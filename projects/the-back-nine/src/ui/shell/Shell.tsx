@@ -918,10 +918,12 @@ export default function Shell({
     if (snapshot.refiguring) return undefined
     if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
     // A one-off purchase this year is in the share drawn, and the rule starts from the share without it: no figure then.
-    if (oneOffsInYear(draft, draft.startCalendarYear).length > 0) return undefined
+    // Read on the answer's plan, whose rows these are.
+    const rowsOf = 'draft' in snapshot.answer ? snapshot.answer.draft : draft
+    if (oneOffsInYear(rowsOf, rowsOf.startCalendarYear).length > 0) return undefined
     const percent = steadyStats(steady.rows, steady.meta).ratePercent
     return percent === null ? undefined : percent / 100
-  }, [steady, snapshot.refiguring, draft])
+  }, [steady, snapshot.refiguring, snapshot.answer, draft])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
   const todayEpochDay = useMemo(() => currentEpochDay(), [])
   const snap = useMemo(

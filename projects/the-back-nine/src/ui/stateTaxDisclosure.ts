@@ -115,13 +115,29 @@ export function composeVerdictStateNote(
   return `${affirm}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
 }
 
-/** The state clause under one plan's figures or under two side by side. Each side reads its own answer on when Retirement
- *  expenses start, since a what-if can change it; where the two clauses differ, each names its side. */
-export function composeSidesStateNote(pricedState: PricedState | undefined, countsCare: boolean, sides: readonly { readonly name: string; readonly spendsFirst: boolean }[]): string | null {
-  const notes = sides.map((s) => ({ name: s.name, note: composeVerdictStateNote(pricedState, false, countsCare, s.spendsFirst) }))
-  const first = notes[0]?.note ?? null
-  if (notes.every((n) => n.note === first)) return first
-  return notes.flatMap((n) => (n.note === null ? [] : [slots.cashFlowsSideNote(n.name, n.note)])).join(' ')
+/** One plan's name, and whether its Retirement expenses start at the first of two stops: a what-if can change it. */
+export interface StateNoteSide {
+  readonly name: string
+  readonly spendsFirst: boolean
+}
+
+/** Two sides whose state clauses differ. Pennsylvania's alone turns on when Retirement expenses start. */
+const sidesDiffer = (pricedState: PricedState | undefined, sides: readonly StateNoteSide[]): boolean =>
+  pricedState === 'PA' && sides.some((s) => s.spendsFirst !== sides[0]!.spendsFirst)
+const namedPA = (s: StateNoteSide): string => slots.cashFlowsSideNote(s.name, s.spendsFirst ? copy.verdictResidualStatePAFirst : copy.verdictResidualStatePA)
+
+/** The state clause under one plan's figures or under two side by side: where the two differ, each names its side, and what
+ *  B9 leaves out is said once after them. */
+export function composeSidesStateNote(pricedState: PricedState | undefined, countsCare: boolean, sides: readonly StateNoteSide[]): string | null {
+  if (!sidesDiffer(pricedState, sides)) return composeVerdictStateNote(pricedState, false, countsCare, sides[0]?.spendsFirst === true)
+  return `${sides.map(namedPA).join('. ')}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
+}
+
+/** The Medicare residual under two sides: the first side's, and where the state clauses differ, the other's clause after it. */
+export function composeSidesMedicareResidual(pricedState: PricedState | undefined, saysNoCare: boolean, sides: readonly StateNoteSide[]): string {
+  const residual = composeVerdictMedicareResidual(pricedState, saysNoCare, sides[0]?.spendsFirst === true)
+  if (!sidesDiffer(pricedState, sides)) return residual
+  return [slots.cashFlowsSideNote(sides[0]!.name, residual), ...sides.slice(1).map((s) => `${namedPA(s)}.`)].join(' ')
 }
 
 /** The Winner card's and the Summary's state clause. Where the state-tax note has already said the state is not priced

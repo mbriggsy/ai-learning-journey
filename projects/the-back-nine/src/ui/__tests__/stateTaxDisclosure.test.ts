@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  composeSidesMedicareResidual,
   composeSidesStateNote,
   composeVerdictMedicareResidual,
   composeVerdictStateNote,
@@ -293,8 +294,13 @@ describe('Retirement expenses from the first of two stops (spending by year)', (
     expect(composeSidesStateNote('PA', true, sides(true, true))).toBe(composeVerdictStateNote('PA', false, true, true))
     expect(composeSidesStateNote('NC', true, sides(false, true))).toBe(composeVerdictStateNote('NC', false, true, false))
     expect(composeSidesStateNote('PA', true, sides(false, true))).toBe(
-      `Your plan: ${composeVerdictStateNote('PA', false, true, false)} New what-if: ${composeVerdictStateNote('PA', false, true, true)}`,
+      'Your plan: B9 adds your Pennsylvania income tax on top of your spending. It’s usually small: most retirement income is untaxed there. B9 leaves out the tax on pay. New what-if: B9 adds your Pennsylvania income tax on top of your spending. It adds the tax on pay only once the first of you stops. Health Care lists what else B9 leaves out.',
     )
+    expect(composeSidesStateNote('PA', false, sides(true, false))!.match(/B9 counts no long-term care cost/g), 'said once').toHaveLength(1)
+    const residual = composeSidesMedicareResidual('PA', false, sides(true, false))
+    expect(residual.startsWith(`Your plan: ${composeVerdictMedicareResidual('PA', false, true)}`)).toBe(true)
+    expect(residual.endsWith('New what-if: B9 adds your Pennsylvania income tax on top of your spending. It’s usually small: most retirement income is untaxed there. B9 leaves out the tax on pay.')).toBe(true)
+    expect(composeSidesMedicareResidual('PA', true, sides(true, true))).toBe(composeVerdictMedicareResidual('PA', true, true))
   })
 })
 

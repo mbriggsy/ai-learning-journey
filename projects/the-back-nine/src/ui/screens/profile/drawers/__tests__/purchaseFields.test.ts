@@ -58,6 +58,9 @@ describe('the words', () => {
     // Every 8 years from 2031 through 2050: 2031, 2039, 2047.
     expect(w({ everyYears: 8, throughYear: 2050 })).toBe(slots.bpLineEveryTimes('40,000', 8, 3, 2047))
     expect(w({ everyYears: 8, throughYear: 2035 })).toBe('$40,000 once, in 2031')
+    // A plan that has moved past it: no price in the new first year.
+    expect(w({ growthRate: 0.03 })).toContain('2026 price')
+    expect(purchaseWords({ ...CAR, growthRate: 0.03 }, 2032)).toBe('$40,000 once, in 2031')
   })
   it('the drawer reads back a repeat’s years from the plan’s first, and says when a purchase is never charged', () => {
     const lines = (over: Partial<PurchaseForm>) => purchaseReadBacks(PLAN, purchaseCandidate({ ...FULL, ...over }, 'car'))

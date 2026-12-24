@@ -103,6 +103,17 @@ describe('the plan moves to 2027 under a what-if', () => {
     expect(t.asked.at(-1)).toMatchObject({ budget, annualSpendingReal, overlay: { startCalendarYear: 2027, conversions: overlay!.conversions } })
   })
 
+  it('a later stop, with when Retirement expenses start, counts from the first stop: it moves as it is', () => {
+    const later: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true, spendingStarts: 'first-stop' } } }
+    const t = open({ ...DEV_SEEDS.datetwostops, startCalendarYear: 2026 })
+    act(() => t.now().setPending([later]))
+    act(() => t.now().refresh())
+    expect(t.now().own, '[test setup] it is the one run').toEqual([later])
+    t.move()
+    expect(t.model.getSnapshot().draft.startCalendarYear).toBe(2027)
+    expect([t.now().own, t.now().pending]).toEqual([[later], [later]])
+  })
+
   it.each([
     ['k1', [roth(2027)]],
     ['k2', [boat(2027)]],

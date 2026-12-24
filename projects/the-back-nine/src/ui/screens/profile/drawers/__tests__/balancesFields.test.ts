@@ -271,6 +271,17 @@ describe('a later year owes every balance before the plan moves', () => {
     for (const none of [{ year: 2027 }, { year: 2025 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
   })
 
+  it('a purchase in the year the balances are for may be paid already: the drawer says B9 still charges it', () => {
+    const of = (p: Partial<PurchaseRecord>, year = 2026): readonly string[] =>
+      balancesNotes({ ...working, purchases: [{ id: 'car', name: 'New car', year: 2026, amount: 40_000, ...p }] }, year).filter((s) => !balancesNotes(working, year).includes(s))
+    expect(of({})).toEqual(['B9 still charges “New car” in 2026. If you have paid for it, delete it under Profile → Goals.'])
+    // Deleting a repeat would drop its later years too.
+    expect(of({ everyYears: 5 })).toEqual(['B9 still charges “New car” in 2026. If you have paid for it, change its first year to 2031 under Profile → Goals.'])
+    expect(of({ year: 2021, everyYears: 5, throughYear: 2030 })[0]).toContain('delete it')
+    expect(of({ year: 2027 }, 2027), 'a move made later in 2027').toHaveLength(1)
+    for (const none of [{ year: 2027 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
+  })
+
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {
     // 63 in 2026, depositing that age's limit; at 64 the limit is lower.
     const at63 = contributionCeilingFor('401k', 63, 2026)!
@@ -440,8 +451,8 @@ describe('an account that lists what it holds is entered whole', () => {
   it('a box for each line, by its ticker, and one for cash; the drawer says what a new balance does not bring', () => {
     expect(balanceRows(d)[0]).toMatchObject({ how: 'lines', was: 65_000, asOf: SAVED })
     expect(balanceRows(d)[0]!.boxes.map((b) => [b.label, b.was])).toEqual([['VTI', 40_000], ['BND', 20_000], [copy.balancesBoxCash, 5_000]])
-    expect(balancesNotes(d)).toContain(copy.balancesNoteLines)
-    expect(balancesNotes(working)).not.toContain(copy.balancesNoteLines)
+    expect(balancesNotes(d, 2026)).toContain(copy.balancesNoteLines)
+    expect(balancesNotes(working, 2026)).not.toContain(copy.balancesNoteLines)
   })
 
   it('one line entered and the others blank: each blank one is owed, and nothing is saved', () => {

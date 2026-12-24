@@ -118,6 +118,10 @@ describe('what a move tells him to check: only the figures the plan holds', () =
   it('a purchase’s cost is a dollar figure too', () => {
     expect(figuresToCheck({ ...family, purchases: [{ id: 'car', name: 'New car', year: 2031, amount: 40_000 }] }, false)).toEqual(['purchases'])
     expect(figuresToCheck({ ...family, purchases: [] }, false)).toEqual([])
+    // Paid for the year before this first year: a pick-up has no other line for it, the balances drawer asked about it.
+    const passed: ScenarioDraft = { ...family, purchases: [{ id: 'car', name: 'New car', year: family.startCalendarYear - 1, amount: 40_000 }] }
+    expect(figuresToCheck(passed, true)).toEqual(['purchases'])
+    expect(figuresToCheck(passed, false)).toEqual([])
   })
 
   it('a retired couple: spending and balances, by one figure or by lines', () => {
@@ -167,6 +171,7 @@ describe('when Retirement expenses start, through a move', () => {
     health: { ...DEV_SEEDS.datetwostops.health, oopMedicalAnnual: 0 },
     laterStop: { ...DEV_SEEDS.datetwostops.laterStop!, spendingStarts: 'first-stop' },
     purchases: [{ id: 'car', name: 'New car', year: 2028, amount: 40_000 }],
+    keptWhatIfs: [{ id: 'k1', name: 'From the last stop', levers: [{ kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true, spendingStarts: 'second-stop' } } }] }],
   }
   /** Each calendar year's spending where the first of them stops in `stopYear`. */
   const spending = (d: ScenarioDraft, stopYear: number): Readonly<Record<number, number>> => {
@@ -183,6 +188,7 @@ describe('when Retirement expenses start, through a move', () => {
     for (const by of MOVERS) {
       const moved = movedToYear(plan, 2027, by)
       expect(moved.laterStop, by).toEqual(plan.laterStop)
+      expect(moved.keptWhatIfs, `${by}: a kept what-if’s own answer too`).toEqual(plan.keptWhatIfs)
       expect(spending(moved, 2027), by).toMatchObject(years)
     }
   })

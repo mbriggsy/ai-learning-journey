@@ -77,6 +77,7 @@ import { laterStopFor, yearsToSpending } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
+import { spendsFromFirstStopUnder } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
@@ -97,7 +98,7 @@ import { OUTCOME_PRESENTATION, type ReadWith } from '../../outcomeStates'
 import { lastStopperOf, ringFace, type LastStopper, type RingFace } from '../../ringReading'
 import { driftBelowPlan, driftShares, driftWhen, futuresOf, halfRanOut, lowerShareOf, lowYearTie, settingShare, shareOfPlan, unbuiltCauseOf, unreadSentences, yearsLimitOf, type RuleDeepest, type UnreadCause, type YearsLimit } from '../../ruleFigures'
 import { lastingPer100, runOutShare } from '../../runOutShare'
-import { marketplaceDiscountShown } from '../../stateTaxDisclosure'
+import { composeSidesMedicareResidual, composeSidesStateNote, marketplaceDiscountShown } from '../../stateTaxDisclosure'
 import { styleName, styleOfBundle as styleOfBundleIn } from '../../spendingStyleName'
 import { spendingBasisLine, stepDownLine } from '../../survivorLines'
 import { floorRelief } from '../../twoTier'
@@ -3194,9 +3195,16 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   let clauseReserve: string | undefined
   let noClause = false
   let spendState: MetricsView['spend']
+  // Each half's own answer on when Retirement expenses start: a what-if can change it, and Pennsylvania's clause turns on it.
+  const stateSides = [
+    { name: rightName, spendsFirst: spendsFromFirstStopUnder(answer.draft, rightRun ?? []) },
+    { name: alt.kind === 'empty' ? copy.probabilityPlanTitle : altName, spendsFirst: spendsFromFirstStopUnder(answer.draft, whatIf.bundle) },
+  ]
+  const countsCare = planCountsCare(answer.draft.longTermCareByPerson)
+  const stateNote = notes.stateNote === null ? null : composeSidesStateNote(notes.statePricedNote, countsCare, stateSides)
   const noteLines: string[] = []
   if (notes.medicarePriced !== null) noteLines.push(notes.medicarePriced.affirmation)
-  if (notes.stateNote !== null) noteLines.push(notes.stateNote)
+  if (stateNote !== null) noteLines.push(stateNote)
   if (elevated.kind === 'spine' && elevated.view.kind === 'reading' && answer.kind === 'headline') {
     const raw = rawDisplayed(answer)
     const spend = raw === null ? undefined : spendClauseFor(snapshot.spend, raw, answer.result.headline.outcomeState)
@@ -3275,7 +3283,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   }
   // ── The footnote row: the Medicare residual and its extras appendix ──
   const residualNotes: string[] = []
-  if (notes.medicarePriced !== null) residualNotes.push(notes.medicarePriced.residual)
+  if (notes.medicarePriced !== null) residualNotes.push(composeSidesMedicareResidual(notes.statePricedNote, !countsCare, stateSides))
   if (notes.medicarePricedNote && notes.medicareExtrasTypicalNote !== undefined) residualNotes.push(notes.medicareExtrasTypicalNote)
   // THE NOTES MOVE (the date-seat council, wf_22a9236a-e6a, its item 2): where a side shown holds a style and the answer
   // carries the Medicare-priced notes, in the rings view, the affirmation and then the residual with its extras appendix
@@ -3289,7 +3297,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const medicare = notes.medicarePriced
   const movedNotes = anyStyle && chart === 'rings' && medicare !== null && answer.kind !== 'date' ? [medicare.affirmation, ...residualNotes] : undefined
   if (movedNotes === undefined) metricLines.push(...noteLines)
-  else if (notes.stateNote !== null) metricLines.push(notes.stateNote)
+  else if (stateNote !== null) metricLines.push(stateNote)
   const footnotes: readonly string[] = movedNotes === undefined ? residualNotes : []
 
   // ── The pickers (RC5): the left offers the new what-if, each kept what-if and Recommended; the right your plan, each

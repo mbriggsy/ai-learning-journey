@@ -34,7 +34,7 @@ import { isBankAccount } from '@intake/accountKinds'
 import { anyPre65OrUnknown } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
-import { purchasesLeftBehind } from '@intake/purchases'
+import { oneOffsInYear, purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { balanceFigureMoved, withBalanceEntered } from '@store/balanceDates'
 import { epochDayToCalendarYear } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -127,13 +127,19 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   ]
 }
 
-/** What the drawer says in any year about the figures a new balance does not bring with it. */
-export function balancesNotes(d: ScenarioDraft): readonly string[] {
+/** What the drawer says in any year about the figures a new balance does not bring with it. `year`: the plan's first year once
+ *  this drawer has saved. */
+export function balancesNotes(d: ScenarioDraft, year: number): readonly string[] {
   const rows = balanceRows(d)
   return [
     // A brokerage account held as one figure keeps the cost basis he entered; held by lines, each line keeps its own.
     ...(d.enteredAccounts.some((a) => a.kind === 'brokerage' && !isBankAccount(a)) ? [copy.balancesNoteBasis] : []),
     ...(rows.some((r) => r.how === 'lines') ? [copy.balancesNoteLines] : []),
+    // One paid already this year is out of the balances he enters now, and the plan would charge it a second time.
+    ...oneOffsInYear(d, year).map((p) => {
+      const next = p.everyYears === undefined ? undefined : purchaseYears(p, year + 1, year + p.everyYears)[0]
+      return slots.balancesNotePurchase(p.name, year, next ?? null)
+    }),
   ]
 }
 

@@ -10063,6 +10063,10 @@ export const slots = {
    *  has payments still to come. One that repeats keeps its first year, which sets every later one. */
   balancesMovePurchase: (name: string, years: readonly number[], later: boolean, repeats: boolean): string =>
     `Did you pay for “${name}” in ${andList(years.map(String))}? After the move, B9 ${later ? 'charges only the later ones' : 'does not charge it'}. If you have not paid yet, ${repeats ? 'add it as a new purchase' : 'change its year'} under Profile → Goals.`,
+  /** A purchase in the year the balances are entered for: he may have paid already, and then the new balance is lower for it
+   *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
+  balancesNotePurchase: (name: string, year: number, next: number | null): string =>
+    `B9 still charges “${name}” in ${year}. If you have paid for it, ${next === null ? 'delete it' : `change its first year to ${next}`} under Profile → Goals.`,
   /** Budget lines whose years have all passed (`linesPassedBy`): kept, counted in the new first year, his to delete. */
   balancesMovePassed: (names: readonly string[], year: number): string =>
     `${names.length === 1 ? 'This cost has' : 'These costs have'} ended: ${andList(names)}. B9 still counts ${names.length === 1 ? 'it' : 'them'} in ${year}. ${names.length === 1 ? 'If it is done, delete it on Expenses' : 'On Expenses, delete each one that is done'}.`,

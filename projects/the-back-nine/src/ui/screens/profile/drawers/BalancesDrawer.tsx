@@ -49,7 +49,7 @@ export function BalancesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
   const moveTo = readOnly ? null : movesToYear(opened, today)
   // Read once, on the plan at open: the drawer is modal, so nothing moves it underneath.
   const [move] = useState(() => (moveTo === null ? null : { checks: moveChecks(opened, moveTo), passed: linesPassedBy(opened, moveTo).map(lineDisplayName) }))
-  const [notes] = useState(() => (readOnly ? [] : balancesNotes(opened)))
+  const [notes] = useState(() => (readOnly ? [] : balancesNotes(opened, moveTo ?? opened.startCalendarYear)))
 
   const enter = (row: BalanceRow, box: BalanceBox, value: number | undefined) => {
     set(box.id, { [box.id]: value })

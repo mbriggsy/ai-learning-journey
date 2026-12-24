@@ -125,6 +125,35 @@ describe('RecoveryFlow — the word step', () => {
     expect(onRestoreBackup).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    { face: 'a plan nothing can read', result: { reason: 'data-damaged', remedy: 'restore', canStartNew: true, detail: '' }, says: copy.unlockDataDamaged, link: true },
+    { face: 'PLANTED-FAIL: a whole plan beside a lost wrap', result: { reason: 'data-damaged', remedy: 'restore', canStartNew: false, detail: '' }, says: copy.unlockDataDamaged, link: false },
+    { face: 'PLANTED-FAIL: a plan this build cannot decode', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: '' }, says: copy.unlockDataUnopenable, link: false },
+    { face: 'PLANTED-FAIL: the same, whatever the store says beside it', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: true, detail: '' }, says: copy.unlockDataUnopenable, link: false },
+    { face: 'PLANTED-FAIL: a refused word', result: { reason: 'wrong-recovery-passphrase' }, says: copy.unlockWrongCredential, link: false },
+  ])('$face: the way on with no backup is drawn $link', async ({ result, says, link }) => {
+    recoveryUnlock.mockResolvedValue({ ok: false, ...result })
+    const onStartNew = vi.fn()
+    const onRestoreBackup = vi.fn()
+    render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} onRestoreBackup={onRestoreBackup} onStartNew={onStartNew} />)
+    fireEvent.change(wordField(), { target: { value: WORD } })
+    fireEvent.click(openBtn())
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(says)
+    const drawn = screen.queryByRole('button', { name: copy.coldStartBegin })
+    expect(drawn !== null).toBe(link)
+    expect(screen.queryByText(copy.startNewPrompt, { exact: false }) !== null).toBe(link)
+    if (drawn === null) return
+    expect(alert.contains(drawn)).toBe(false)
+    fireEvent.click(drawn)
+    expect(onStartNew).toHaveBeenCalledTimes(1)
+    // The restore is told too: its own first step offers the same way on.
+    fireEvent.click(screen.getByRole('button', { name: copy.coldStartRestoreAction }))
+    expect(onRestoreBackup).toHaveBeenCalledWith(true)
+    fireEvent.change(wordField(), { target: { value: `${WORD}x` } })
+    expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
+  })
+
   it('without its destination the restore door is not drawn (never a dead button)', async () => {
     recoveryUnlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' })
     render(<RecoveryFlow onRecovered={vi.fn()} onExit={vi.fn()} />)

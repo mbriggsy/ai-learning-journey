@@ -1,7 +1,8 @@
 /**
  * The way back into a saved plan, driven on the SCREENS of the built app (finish plan, step 9): the first Save with a
  * downloaded backup, the recovery word when the passphrase is lost, the restore from the backup file over a plan that
- * went bad on the disk, and the same restore on a device that has lost everything.
+ * went bad on the disk, and the same restore on a device that has lost everything. Last, the one delete of a saved plan:
+ * the ask over a plan nothing can read, kept once and then deleted.
  *
  * Why it exists: the store's own loop is proven on real IndexedDB (`vault.spec.ts`) and Save, reload and unlock are
  * driven on screen in the shell arm (`csp.spec.ts`), but nothing pressed the recovery or the restore screens. Those
@@ -92,7 +93,28 @@ async function damageTheSavedPlan(page: Page): Promise<void> {
   )
 }
 
-test('a saved plan comes back four ways on screen: the passphrase, the recovery word, and the backup file over a damaged plan and on a wiped device', async ({ page, context }) => {
+/** The names of the records stored in this browser, sorted. */
+async function storedKeys(page: Page): Promise<string[]> {
+  return page.evaluate(
+    ([dbName, storeName]) =>
+      new Promise<string[]>((resolve, reject) => {
+        const opening = indexedDB.open(dbName)
+        opening.onerror = () => reject(opening.error)
+        opening.onsuccess = () => {
+          const db = opening.result
+          const reading = db.transaction(storeName).objectStore(storeName).getAllKeys()
+          reading.onsuccess = () => {
+            db.close()
+            resolve(reading.result.map(String).sort())
+          }
+          reading.onerror = () => reject(reading.error)
+        }
+      }),
+    [VAULT_DB_NAME, VAULT_STORE_NAME] as const,
+  )
+}
+
+test('a saved plan comes back four ways on screen: the passphrase, the recovery word, and the backup file over a damaged plan and on a wiped device; and a damaged one with no backup is deleted only after the ask', async ({ page, context }) => {
   test.setTimeout(480_000)
 
   // A built copy has no dev door: a `?vault=` or `?seed=` link plants nothing, so the page is the plain cold start (U24).
@@ -209,4 +231,24 @@ test('a saved plan comes back four ways on screen: the passphrase, the recovery 
   await unlockWith(page, FOURTH_PASSPHRASE)
   await reachHome(page)
   await expectThePlan(page)
+
+  // 5. A plan nothing can read, and no backup to hand: the unlock card offers a new plan, and the ask stands before the
+  //    delete. Kept, every record is still there; deleted, none is, and the cold start is back.
+  await damageTheSavedPlan(page)
+  await page.goto('/')
+  const newPlanAsk = page.getByRole('alertdialog', { name: copy.startNewAsk })
+  const openTheAsk = async (): Promise<void> => {
+    await unlockWith(page, FOURTH_PASSPHRASE)
+    await expect(page.getByRole('alert').filter({ hasText: copy.unlockDataDamaged }), 'the damaged plan was not named as damaged').toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: copy.coldStartBegin, exact: true }).click()
+    await expect(newPlanAsk, 'the plan was deleted without the ask').toBeVisible({ timeout: 30_000 })
+  }
+  await openTheAsk()
+  await newPlanAsk.getByRole('button', { name: copy.startNewNo, exact: true }).click()
+  await expect(page.getByRole('heading', { name: copy.unlockHeading }), 'keeping the plan did not go back to the unlock card').toBeVisible({ timeout: 30_000 })
+  expect(await storedKeys(page), 'keeping the plan lost a record').toEqual(expect.arrayContaining(['model', 'passphraseWrap', 'recoveryWrap']))
+  await openTheAsk()
+  await newPlanAsk.getByRole('button', { name: copy.startNewYes, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: copy.coldStartQuestion }), 'the delete never reached the cold start').toBeVisible({ timeout: 30_000 })
+  expect(await storedKeys(page), 'the delete left something behind').toEqual([])
 })

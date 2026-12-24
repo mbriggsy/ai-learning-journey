@@ -58,11 +58,17 @@
  * the calm-but-wrong sin in the scariest direction.
  *
  * RESTORE OVER A DAMAGED PLAN (2026-12-23): a session that has PROVEN the stored model
- * unreadable (its credential opened the wrap, the model still failed authentication)
- * remembers that exact record. `restore` hands it to `restoreVault`, which replaces the
+ * unreadable (its credential opened the wrap, the model still failed authentication, twice)
+ * remembers the exact records. `restore` hands the model to `restoreVault`, which replaces the
  * stored plan only while those bytes are still the ones on disk. Nothing else may ask
  * for a replace: a wrong credential proves nothing, and a model that decrypts whole but
  * this build cannot decode is not damage (a later build may read it).
+ *
+ * THE ONE DELETE (2026-12-23): `deleteUnreadablePlan` is the app's only way to delete a saved plan, and it cannot be
+ * undone, so it runs only on a stored plan whose MODEL no build could ever read. That is THE RULE (`mayDelete`, below):
+ * the model record is missing or malformed, or the three stored records are byte for byte the three this session proved
+ * unreadable. Never widen it. A whole model beside a bad wrap is refused: another credential, or a backup's key, may
+ * still open that plan.
  *
  * WHAT THIS SESSION OPENED (2026-12-23): an open session remembers the two wraps and the encrypted model record as it
  * last read or wrote them. The wraps go down with every in-place write, which refuses `plan-changed` where the stored
@@ -89,6 +95,7 @@ import {
   type FloorCheckedPassphrase,
 } from '../crypto/kdf'
 import {
+  clearVault,
   loadVault,
   markBackupMade,
   readBackupNote,
@@ -96,11 +103,14 @@ import {
   replacePassphraseWrap,
   rewriteModel,
   sameModel,
+  sameVault,
   serializeVaultWrite,
   writeVault,
   type KnownWraps,
   type PlanChangedRefusal,
   type VaultDb,
+  type VaultLoad,
+  type VaultRecords,
   type VaultWrite,
   readSetupToken,
 } from './db'
@@ -138,6 +148,9 @@ type DataDamaged = {
   readonly ok: false
   readonly reason: 'data-damaged'
   readonly remedy: DamageRemedy
+  /** Whether `deleteUnreadablePlan` would take this plan as it stands (THE RULE): the screens offer to start over only
+   *  then. The store judges it again at the press. */
+  readonly canStartNew: boolean
   readonly detail: string
 }
 
@@ -169,6 +182,13 @@ export type SetPassphraseResult =
       readonly ok: false
       readonly reason: 'no-session-key' | 'open-in-another-tab' | 'op-in-flight' | 'cancelled' | 'quota' | 'plan-changed'
     }
+  | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
+
+/** `vault-exists`: what is stored is not a plan proven unreadable (it was repaired, replaced, or never was one).
+ *  `open-in-another-tab`: that tab may hold the last good copy. Every refusal deleted nothing. */
+export type DeletePlanResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: 'vault-exists' | 'open-in-another-tab' }
   | { readonly ok: false; readonly reason: 'write-failed'; readonly detail: string }
 
 export interface VaultSession {
@@ -220,6 +240,10 @@ export interface VaultSession {
     recoveryPassphrase: string,
     newPassphrase: FloorCheckedPassphrase,
   ): Promise<RestoreResult>
+  /** Delete the stored plan, for good, where THE RULE says no build could ever read it (the header). The app's only
+   *  delete of a saved plan. It never rejects, and it refuses from a session that is not locked. Where no plan is stored
+   *  it answers ok and clears nothing: another tab may be keeping a new setup there. */
+  deleteUnreadablePlan(): Promise<DeletePlanResult>
   /** True iff an off-device backup file was recorded as saved from THIS device (the sibling
    *  backup-note's count > 0). Absent/garbled note ⇒ false ⇒ the caller re-offers a backup (the
    *  safe direction). Advisory metadata — a pure read that never touches the three vault records. */
@@ -234,6 +258,8 @@ export interface VaultSession {
 const VAULT_SESSION_CHANNEL = 'the-back-nine-vault-session'
 /** How long a probing tab waits to hear an active writer before claiming. */
 const CLAIM_WAIT_MS = 150
+/** The same wait before the delete, which nothing can undo: a busy tab can miss the short one. */
+const DELETE_WAIT_MS = 1_000
 
 const freshSalt = (): Uint8Array<ArrayBuffer> => crypto.getRandomValues(new Uint8Array(SALT_BYTES))
 
@@ -246,11 +272,35 @@ const mapWriteFailure = (w: Extract<VaultWrite, { ok: false }>): WriteFailure =>
     ? { ok: false, reason: 'quota' }
     : { ok: false, reason: 'write-failed', detail: w.reason === 'no-vault' ? 'vault missing' : w.detail }
 
-const asWriteFailed = (e: unknown): WriteFailure => ({
+const asWriteFailed = (e: unknown): Extract<WriteFailure, { readonly reason: 'write-failed' }> => ({
   ok: false,
   reason: 'write-failed',
   detail: e instanceof Error ? e.message : String(e),
 })
+
+/** Decrypt the stored model under a data key a credential has just opened, or null where it will not authenticate. Tried
+ *  TWICE: `decrypt` reports any throw at all as a failed authentication, and null here is the proof that lets a plan be
+ *  replaced or deleted, so one passing fault must not be it. */
+async function decryptStoredModel(dk: CryptoKey, stored: ModelRecord): Promise<Uint8Array | null> {
+  const box: GcmBox = {
+    iv: stored.iv as Uint8Array<ArrayBuffer>,
+    ciphertext: stored.ciphertext as Uint8Array<ArrayBuffer>,
+  }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await decrypt(dk, box)
+    } catch (e) {
+      if (!(e instanceof CipherAuthError)) throw e
+    }
+  }
+  return null
+}
+
+/** THE RULE (the header): the whole safety of the one delete. `proven` is what this session proved unreadable. */
+const mayDelete = (stored: VaultLoad, proven: VaultRecords | null): boolean => {
+  if (stored.kind === 'damaged') return stored.model === undefined
+  return stored.kind === 'vault' && proven !== null && sameVault(stored, proven)
+}
 
 export function createSession(db: VaultDb): VaultSession {
   // --- the in-memory secrets (the ONLY references; lock() nulls them) ---
@@ -268,10 +318,14 @@ export function createSession(db: VaultDb): VaultSession {
   let passphraseWrapCurrent = false
   let secondTab = false
 
-  /** The stored model record this session PROVED unreadable, and the only thing that lets `restore` replace a stored
-   *  plan. Ciphertext, never a secret. Set on the two arms where the credential opened the wrap and the model failed
-   *  authentication; dropped by an unlock, a recovery unlock or a restore that succeeds, and by a lock. */
-  let unreadable: ModelRecord | null = null
+  /** The stored records this session PROVED unreadable: what lets `restore` replace a whole-shaped plan, and
+   *  `deleteUnreadablePlan` delete one. Ciphertext, never a secret. Set on the two arms where the credential opened the
+   *  wrap and the model failed authentication twice; dropped by an unlock, a recovery unlock, a restore or a delete that
+   *  succeeds, by a restore whose file's key opened the stored model after all, and by a lock. */
+  let unreadable: VaultRecords | null = null
+  /** A stored model that a backup's key opened and this build could not decode (`stored-plan-unopenable`). The unlock
+   *  that failed on it before will fail on it again, and that is no proof any more: a newer build may read this plan. */
+  let knownWhole: ModelRecord | null = null
 
   let status: SessionStatus = 'locked'
   /** The generation token: bumped synchronously at lock() ENTRY. Long ops capture it
@@ -324,7 +378,7 @@ export function createSession(db: VaultDb): VaultSession {
     return channel
   }
   /** Ask the channel whether an active writer exists (bounded wait). */
-  function probeActiveWriter(): Promise<boolean> {
+  function probeActiveWriter(waitMs = CLAIM_WAIT_MS): Promise<boolean> {
     const ch = ensureChannel()
     return new Promise((resolve) => {
       const onMessage = (e: Event): void => {
@@ -337,7 +391,7 @@ export function createSession(db: VaultDb): VaultSession {
       const timer = setTimeout(() => {
         ch.removeEventListener('message', onMessage)
         resolve(false)
-      }, CLAIM_WAIT_MS)
+      }, waitMs)
       ch.addEventListener('message', onMessage)
       ch.postMessage({ t: 'query' })
     })
@@ -418,6 +472,28 @@ export function createSession(db: VaultDb): VaultSession {
     }
     if (!writable()) return
     await writeModel(target, model, dataKey, { recoveryWrap, passphraseWrap }, epoch)
+  }
+
+  /** The unlock doors' answer over a store that is broken in shape. No credential was tried. */
+  const damagedStore = (stored: Extract<VaultLoad, { kind: 'damaged' }>): DataDamaged => ({
+    ok: false,
+    reason: 'data-damaged',
+    remedy: 'restore',
+    canStartNew: mayDelete(stored, null),
+    detail: stored.detail,
+  })
+
+  /** Their answer where the credential OPENED the wrap and the model still failed: this is where the proof is made. */
+  const failedModel = (stored: VaultRecords, gen: number): DataDamaged => {
+    const proven = knownWhole === null || !sameModel(stored.model, knownWhole)
+    if (proven && epoch === gen) unreadable = stored
+    return {
+      ok: false,
+      reason: 'data-damaged',
+      remedy: 'restore',
+      canStartNew: proven,
+      detail: 'model ciphertext failed authentication',
+    }
   }
 
   return {
@@ -517,7 +593,7 @@ export function createSession(db: VaultDb): VaultSession {
       try {
         const vault = await loadVault(db)
         if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
-        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: vault.detail }
+        if (vault.kind === 'damaged') return damagedStore(vault)
 
         // The unlock path derives whatever was typed (NEVER floor-gated — see kdf.ts).
         const passKey = await derivePassphraseKey(passphrase, vault.passphraseWrap.salt)
@@ -534,24 +610,13 @@ export function createSession(db: VaultDb): VaultSession {
 
         // The credential OPENED the wrap, so a GCM failure on the model is damage,
         // not a wrong passphrase — the context distinction cipher.ts defers to us.
-        let plaintext: Uint8Array
-        try {
-          plaintext = await decrypt(dk, {
-            iv: vault.model.iv as Uint8Array<ArrayBuffer>,
-            ciphertext: vault.model.ciphertext as Uint8Array<ArrayBuffer>,
-          })
-        } catch (e) {
-          if (e instanceof CipherAuthError) {
-            if (epoch === gen) unreadable = vault.model
-            return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'model ciphertext failed authentication' }
-          }
-          throw e
-        }
+        const plaintext = await decryptStoredModel(dk, vault.model)
+        if (plaintext === null) return failedModel(vault, gen)
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
           // The model DECRYPTED: its bytes are whole, and a later build may read them. Never a restore over it.
-          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: decoded.detail }
+          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: decoded.detail }
         }
         // `decoded.droppedAtoms` IS DELIBERATELY IGNORED HERE — the ruling, not an oversight. The
         // asymmetry is with the WRITE side, and it is REPORT-vs-IGNORE, not refuse-vs-ignore:
@@ -598,7 +663,7 @@ export function createSession(db: VaultDb): VaultSession {
       try {
         const vault = await loadVault(db)
         if (vault.kind === 'no-vault') return { ok: false, reason: 'no-vault' }
-        if (vault.kind === 'damaged') return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: vault.detail }
+        if (vault.kind === 'damaged') return damagedStore(vault)
 
         // The recovery credential is a user-chosen passphrase: derive it via the UNLOCK
         // path (raw string, NOT floor-gated — a future zxcvbn re-score must never brick a
@@ -615,24 +680,13 @@ export function createSession(db: VaultDb): VaultSession {
           throw e
         }
 
-        let plaintext: Uint8Array
-        try {
-          plaintext = await decrypt(dk, {
-            iv: vault.model.iv as Uint8Array<ArrayBuffer>,
-            ciphertext: vault.model.ciphertext as Uint8Array<ArrayBuffer>,
-          })
-        } catch (e) {
-          if (e instanceof CipherAuthError) {
-            if (epoch === gen) unreadable = vault.model
-            return { ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'model ciphertext failed authentication' }
-          }
-          throw e
-        }
+        const plaintext = await decryptStoredModel(dk, vault.model)
+        if (plaintext === null) return failedModel(vault, gen)
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
           // The model DECRYPTED: its bytes are whole, and a later build may read them. Never a restore over it.
-          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: decoded.detail }
+          return { ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: decoded.detail }
         }
         // `decoded.droppedAtoms` DELIBERATELY IGNORED — same ruling as the passphrase unlock above,
         // and it binds harder here: recovery is the LAST door. Refusing to open a vault over a
@@ -760,7 +814,7 @@ export function createSession(db: VaultDb): VaultSession {
         // next Save repairs the plan. Replaced under it by a backup from another first Save, that Save is refused
         // `plan-changed` and the good copy lives only in that tab. That tab answers for as long as it is open, saved or
         // not, so the disk says which it is: bytes that no longer match are its Save, and the plan is there to open.
-        const replacing = unreadable
+        const replacing = unreadable?.model ?? null
         if (replacing !== null) {
           try {
             if (await probeActiveWriter()) {
@@ -772,6 +826,11 @@ export function createSession(db: VaultDb): VaultSession {
         }
         const result = await restoreVault(db, fileText, recoveryPassphrase, newPassphrase, replacing ?? undefined)
         if (result.ok) unreadable = null
+        else if (result.reason === 'stored-plan-unopenable') {
+          // The file's key opened the stored model: those bytes are whole, whatever this session's credential made of them.
+          knownWhole = await readStoredModel(db).catch(() => null)
+          unreadable = null
+        }
         // HONESTY ARM: the file the user JUST RESTORED FROM is itself the off-device artifact —
         // recoveryWrap + model rode in from it — so a post-restore re-offer would be FALSE. (In the
         // KEPT case only the recovery wrap rode in: the kept plan may be in no file. The note is still
@@ -788,6 +847,40 @@ export function createSession(db: VaultDb): VaultSession {
           }
         }
         return result
+      })
+    },
+
+    deleteUnreadablePlan() {
+      return trackWrite<DeletePlanResult>(async () => {
+        try {
+          // This session's own probe cannot hear it, so a plan open HERE is refused before anything is asked.
+          if (status !== 'locked' || locking) return { ok: false, reason: 'write-failed', detail: 'the session is not locked' }
+          const proven = unreadable
+          const seen = await loadVault(db)
+          if (seen.kind === 'no-vault') return { ok: true }
+          if (!mayDelete(seen, proven)) return { ok: false, reason: 'vault-exists' }
+
+          // A tab with this plan open holds a good copy, and its next Save or backup may repair the stored one.
+          try {
+            if (await probeActiveWriter(DELETE_WAIT_MS)) return { ok: false, reason: 'open-in-another-tab' }
+          } finally {
+            releaseChannelIfUnclaimed()
+          }
+
+          // The authoritative judgement: in the same serialized step as the clear, so no other write lands between them.
+          const refused = await serializeVaultWrite(async () => {
+            const stored = await loadVault(db)
+            if (stored.kind === 'no-vault') return false
+            if (!mayDelete(stored, proven)) return true
+            await clearVault(db)
+            return false
+          })
+          if (refused) return { ok: false, reason: 'vault-exists' }
+          unreadable = null
+          return { ok: true }
+        } catch (e) {
+          return asWriteFailed(e)
+        }
       })
     },
 

@@ -89,6 +89,18 @@ export const entryCopy = {
   // The plan decrypted whole and this build could not decode it (2026-12-23): not damage, so it never says so, and its
   // face carries the door to a newer version and never a restore.
   unlockDataUnopenable: 'This version of B9 can’t open the plan saved in this browser. A newer version of B9 may open it.',
+  // Deleting a saved plan nothing can read, for good (2026-12-23, `StartNewPlan.tsx`): the quiet lead-in to the link, the one
+  // ask, and its three refusals. The link and the heading are `coldStartBegin`; the button on `startNewChanged` is `restoreRetry`.
+  startNewPrompt: 'No backup file?',
+  startNewAsk: 'Delete the saved plan and start a new one?',
+  startNewWarn:
+    'B9 can’t read the plan saved in this browser. B9 needs your backup file and your recovery word to bring back the plan in your backup. If another tab still shows your plan, look there before you delete. If you delete the saved plan, you can’t get it back. If you find your backup file later, restore it before you save a new plan here.',
+  startNewNo: 'Keep the saved plan',
+  startNewYes: 'Delete the saved plan',
+  startNewOpenElsewhere:
+    'Your plan is open in another tab, so B9 deleted nothing. In that tab, choose “Save a backup file”. That file holds your plan. If you still want to delete the saved plan, close that tab. Then press “Delete the saved plan” again.',
+  startNewChanged: 'The saved plan has changed, so B9 deleted nothing. Reload the page to open it.',
+  startNewFailed: 'That didn’t work, and B9 deleted nothing. Try again. If it fails again, reload the page.',
   unlockNewerVersion: 'A newer version of B9 saved this plan. Get the newer version to open it.',
   // The door under that sentence, `unlockDataUnopenable` and the cold start's `coldStartUnreadable` (`NewerVersionDoor.tsx`): its button,
   // the button's words while it looks, and the three ends that leave the person on the page. "Found none" is said only

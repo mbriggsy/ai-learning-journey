@@ -56,14 +56,14 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
   })
 
   it('genuinely-distinguishable damage (credential already authenticated) is named plainly', () => {
-    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'gcm' })).toEqual({
+    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'restore', canStartNew: true, detail: 'gcm' })).toEqual({
       kind: 'plain',
       key: 'unlockDataDamaged',
     })
   })
 
   it('a plan that decrypted whole and would not decode is NEVER reported as damaged: it points at a newer version', () => {
-    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: 'codec' })).toEqual({
+    expect(describeUnlockFailure({ ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: 'codec' })).toEqual({
       kind: 'plain',
       key: 'unlockDataUnopenable',
     })
@@ -87,8 +87,8 @@ describe('describeUnlockFailure — the honesty-critical error mapping', () => {
       { ok: false, reason: 'cancelled' },
       { ok: false, reason: 'wrong-passphrase' },
       { ok: false, reason: 'wrong-recovery-passphrase' },
-      { ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' },
-      { ok: false, reason: 'data-damaged', remedy: 'newer-version', detail: '' },
+      { ok: false, reason: 'data-damaged', remedy: 'restore', canStartNew: true, detail: '' },
+      { ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: '' },
       { ok: false, reason: 'newer-version', got: 9 },
       { ok: false, reason: 'no-vault' },
       { ok: false, reason: 'open-in-another-tab' },

@@ -25,12 +25,15 @@ import { copy } from '../copy'
 const unlock = vi.fn()
 const keeper = vi.hoisted(() => ({ probe: vi.fn(async (): Promise<unknown> => ({ kind: 'none' })), startOver: vi.fn(async () => {}) }))
 vi.mock('../setupKeeper', () => ({ setupKeeper: keeper }))
-// Widened past the default 'vault' so a test can drive the no-vault (ColdStart) and damaged branches.
-const probeVault = vi.fn(async (): Promise<{ kind: 'vault' | 'damaged' | 'no-vault' }> => ({ kind: 'vault' }))
+// Widened past the default 'vault' so a test can drive the no-vault (ColdStart) and damaged branches. A `damaged` answer
+// carries the whole records, as `loadVault` does: `model` present means the plan may still be read.
+type Probe = { kind: 'vault' | 'damaged' | 'no-vault'; model?: object }
+const probeVault = vi.fn(async (): Promise<Probe> => ({ kind: 'vault' }))
+const deleteUnreadablePlan = vi.fn()
 vi.mock('../vaultSession', () => ({
   probeVault,
   // The dynamic unlock session — currentModel is only read by the (stubbed) IntakeApp, kept null-safe.
-  getVaultSession: () => Promise.resolve({ unlock, currentModel: () => null }),
+  getVaultSession: () => Promise.resolve({ unlock, deleteUnreadablePlan, currentModel: () => null }),
 }))
 
 // The lazy children — stubbed so the App test stays hermetic (no engine/crypto graph, no real SW).
@@ -48,13 +51,19 @@ vi.mock('../IntakeApp', () => ({
 // the wiped-device survivor. A null-stub left it unpinned at every level: flipping it to
 // hydrate:false dropped the survivor into a blank fresh intake and survived the suite.
 vi.mock('../RecoveryFlow', () => ({
-  RecoveryFlow: ({ onRecovered, onRestoreBackup }: { onRecovered: () => void; onRestoreBackup?: () => void }) => (
+  RecoveryFlow: ({ onRecovered, onRestoreBackup, onStartNew }: { onRecovered: () => void; onRestoreBackup?: (canStartNew: boolean) => void; onStartNew?: () => void }) => (
     <div data-testid="recovery-flow">
       <button type="button" onClick={onRecovered}>
         recovery-recovered
       </button>
-      <button type="button" onClick={onRestoreBackup}>
+      <button type="button" onClick={() => onRestoreBackup?.(false)}>
         recovery-restore
+      </button>
+      <button type="button" onClick={() => onRestoreBackup?.(true)}>
+        recovery-restore-unreadable
+      </button>
+      <button type="button" onClick={onStartNew}>
+        recovery-start-new
       </button>
     </div>
   ),
@@ -62,10 +71,16 @@ vi.mock('../RecoveryFlow', () => ({
 // A PROPS-ECHO stub (insight 066), not a swallowing null: it echoes whether App wired an `onBack`
 // (the cold-vs-damaged signal) into a data-attribute, and renders a Back button ONLY when onBack was
 // passed — so a test can drive the real App round trip (restore-cold → Back → cold) through it. The
-// same for `replaces` and `onCancel` (the mount over a plan proven damaged), and its `onRestored`.
+// same for `replaces` and `onCancel` (the mount over a plan proven damaged), for `onStartNew` (over a plan nothing can
+// read), and its `onRestored`.
 vi.mock('../RestoreFlow', () => ({
-  RestoreFlow: ({ onBack, replaces = false, onCancel, onRestored }: { onBack?: () => void; replaces?: boolean; onCancel?: () => void; onRestored: (notice: null) => void }) => (
-    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)} data-replaces={String(replaces)}>
+  RestoreFlow: ({ onBack, replaces = false, onCancel, onStartNew, onRestored }: { onBack?: () => void; replaces?: boolean; onCancel?: () => void; onStartNew?: () => void; onRestored: (notice: null) => void }) => (
+    <div data-testid="restore-flow" data-has-onback={String(onBack !== undefined)} data-replaces={String(replaces)} data-has-onstartnew={String(onStartNew !== undefined)}>
+      {onStartNew && (
+        <button type="button" onClick={onStartNew}>
+          restore-start-new
+        </button>
+      )}
       {onBack && (
         <button type="button" onClick={onBack}>
           restore-back
@@ -86,11 +101,12 @@ vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({ needRefresh: [false, () => {}], updateServiceWorker: () => {}, offlineReady: [false, () => {}] }),
 }))
 
-const PROBE_DEFAULT = async (): Promise<{ kind: 'vault' | 'damaged' | 'no-vault' }> => ({ kind: 'vault' })
+const PROBE_DEFAULT = async (): Promise<Probe> => ({ kind: 'vault' })
 
 afterEach(() => {
   cleanup()
   unlock.mockReset()
+  deleteUnreadablePlan.mockReset()
   // FULL RESET + RE-SEEDED DEFAULT, never `mockClear()` — this fixed a real CI-only failure
   // (run 30169928294, both restore-door arms red on Linux while Windows ran green twice).
   //
@@ -206,6 +222,7 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
     fireEvent.click(screen.getByRole('button', { name: copy.coldStartRestoreAction }))
     const flow = await screen.findByTestId('restore-flow')
     expect(flow).toHaveAttribute('data-has-onback', 'true')
+    expect(flow).toHaveAttribute('data-has-onstartnew', 'false') // no plan is stored here, so there is none to delete
     // ColdStart is gone while the flow is up (kills a mutant that renders both).
     expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
 
@@ -276,18 +293,23 @@ describe("App — ColdStart's restore door routes to the shared RestoreFlow and 
 })
 
 describe('App — a plan proven damaged at the unlock opens the restore that may replace it', () => {
-  async function failTheUnlock() {
-    unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: '' })
+  /** The unlock face over a plan it cannot read; `canStartNew` is the store's word that nothing ever could. */
+  async function failTheUnlock(canStartNew: boolean) {
+    unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', canStartNew, detail: '' })
     const field = await driveToUnlockScreen()
     fireEvent.change(field, { target: { value: 'plinth otter vivid casket 92' } })
     fireEvent.click(screen.getByRole('button', { name: copy.unlockButton }))
-    fireEvent.click(await screen.findByRole('button', { name: copy.coldStartRestoreAction }))
+    return screen.findByRole('button', { name: copy.coldStartRestoreAction })
+  }
+  async function failThenRestore(canStartNew = false) {
+    fireEvent.click(await failTheUnlock(canStartNew))
     return screen.findByTestId('restore-flow')
   }
 
   it('from the unlock face: the mount asks (`replaces`), passes no onBack, and its cancel returns to the unlock', async () => {
-    const flow = await failTheUnlock()
+    const flow = await failThenRestore()
     expect(flow).toHaveAttribute('data-replaces', 'true')
+    expect(flow).toHaveAttribute('data-has-onstartnew', 'false') // the store never said the plan may be deleted
     expect(flow).toHaveAttribute('data-has-onback', 'false') // onBack would swap in the cold start's words
     expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
     expect(screen.queryByLabelText(copy.unlockLabel)).toBeNull()
@@ -297,7 +319,7 @@ describe('App — a plan proven damaged at the unlock opens the restore that may
   })
 
   it('a finished restore opens the plan, hydrated and writable', async () => {
-    await failTheUnlock()
+    await failThenRestore()
     fireEvent.click(screen.getByRole('button', { name: 'restore-restored' }))
     const stub = await screen.findByText('intake stub')
     expect(stub).toHaveAttribute('data-hydrate', 'true')
@@ -309,7 +331,102 @@ describe('App — a plan proven damaged at the unlock opens the restore that may
     fireEvent.click(screen.getByRole('button', { name: copy.unlockForgot }))
     await screen.findByTestId('recovery-flow', undefined, { timeout: 5_000 })
     fireEvent.click(screen.getByRole('button', { name: 'recovery-restore' }))
-    expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-replaces', 'true')
+    const flow = await screen.findByTestId('restore-flow')
+    expect(flow).toHaveAttribute('data-replaces', 'true')
+    expect(flow).toHaveAttribute('data-has-onstartnew', 'false')
+  })
+
+  describe('the ask that deletes a plan nothing can read (`start-new`)', () => {
+    const link = () => screen.getByRole('button', { name: copy.coldStartBegin })
+    const ask = () => screen.findByRole('alertdialog', { name: copy.startNewAsk })
+    const keep = () => fireEvent.click(screen.getByRole('button', { name: copy.startNewNo }))
+    const unlockCard = () => screen.findByLabelText(copy.unlockLabel)
+
+    afterEach(() => {
+      keeper.probe.mockReset()
+      keeper.probe.mockImplementation(async () => ({ kind: 'none' }))
+    })
+
+    it('from the unlock face: the ask replaces the face under the app’s h1, and keeping the plan returns to the unlock with nothing deleted', async () => {
+      await failTheUnlock(true)
+      fireEvent.click(link())
+      expect(await ask()).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
+      expect(screen.queryByLabelText(copy.unlockLabel)).toBeNull()
+      expect(screen.getAllByRole('main')).toHaveLength(1)
+      keep()
+      expect(await unlockCard()).toBeInTheDocument()
+      expect(deleteUnreadablePlan).not.toHaveBeenCalled()
+    })
+
+    it('from the recovery face, and from the restore over the plan it found unreadable: the same ask, and back to the unlock', async () => {
+      await driveToUnlockScreen()
+      fireEvent.click(screen.getByRole('button', { name: copy.unlockForgot }))
+      await screen.findByTestId('recovery-flow', undefined, { timeout: 5_000 })
+      fireEvent.click(screen.getByRole('button', { name: 'recovery-start-new' }))
+      expect(await ask()).toBeInTheDocument()
+      keep()
+      await unlockCard()
+
+      fireEvent.click(screen.getByRole('button', { name: copy.unlockForgot }))
+      await screen.findByTestId('recovery-flow', undefined, { timeout: 5_000 })
+      fireEvent.click(screen.getByRole('button', { name: 'recovery-restore-unreadable' }))
+      expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-has-onstartnew', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'restore-start-new' }))
+      expect(await ask()).toBeInTheDocument()
+      keep()
+      expect(await unlockCard()).toBeInTheDocument()
+    })
+
+    it('from the unlock face through the restore: the store’s word travels with it', async () => {
+      expect(await failThenRestore(true)).toHaveAttribute('data-has-onstartnew', 'true')
+    })
+
+    it('PLANTED-FAIL: the startup mount offers it only where no whole model is stored; keeping the plan returns there, offer and all', async () => {
+      probeVault.mockResolvedValue({ kind: 'damaged', model: {} }) // a wrap is gone, and the plan may still be read
+      render(<App />)
+      expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-has-onstartnew', 'false')
+      cleanup()
+      probeVault.mockResolvedValue({ kind: 'damaged' })
+      render(<App />)
+      expect(await screen.findByTestId('restore-flow')).toHaveAttribute('data-has-onstartnew', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'restore-start-new' }))
+      expect(await ask()).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: copy.appTitle })).toBeInTheDocument()
+      keep()
+      const flow = await screen.findByTestId('restore-flow')
+      expect(flow).toHaveAttribute('data-has-onstartnew', 'true')
+      expect(flow).toHaveAttribute('data-replaces', 'false')
+      expect(flow).toHaveAttribute('data-has-onback', 'false')
+      expect(screen.queryByLabelText(copy.unlockLabel)).toBeNull()
+      expect(deleteUnreadablePlan).not.toHaveBeenCalled()
+    })
+
+    it('deleted: on to the cold start, where a new plan begins', async () => {
+      deleteUnreadablePlan.mockResolvedValue({ ok: true })
+      await failTheUnlock(true)
+      fireEvent.click(link())
+      await ask()
+      fireEvent.click(screen.getByRole('button', { name: copy.startNewYes }))
+      expect(await screen.findByRole('heading', { level: 1, name: copy.coldStartQuestion })).toBeInTheDocument()
+      expect(deleteUnreadablePlan).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(screen.getByRole('button', { name: copy.coldStartBegin })).toHaveAttribute('data-variant', 'primary')
+    })
+
+    it.each([
+      { what: 'a setup another tab began there is offered', probe: async () => ({ kind: 'kept', kept: { draft: {}, step: 'income', completed: false } }), says: copy.coldStartResumeNote },
+      { what: 'a read that fails names the entries', probe: async () => Promise.reject(new Error('read failed')), says: copy.coldStartUnread },
+    ])('PLANTED-FAIL: deleted, and $what: never a new plan over them', async ({ probe, says }) => {
+      keeper.probe.mockImplementation(probe)
+      deleteUnreadablePlan.mockResolvedValue({ ok: true })
+      await failTheUnlock(true)
+      fireEvent.click(link())
+      await ask()
+      fireEvent.click(screen.getByRole('button', { name: copy.startNewYes }))
+      expect(await screen.findByText(says)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: copy.coldStartBegin })).toBeNull()
+    })
   })
 })
 

@@ -115,6 +115,54 @@ describe('RestoreFlow — the cold-entry restore door (optional onBack; the Cold
   })
 })
 
+describe('RestoreFlow — the way on with no backup (`onStartNew`): on the file step, and only when App passes it', () => {
+  const link = () => screen.queryByRole('button', { name: copy.coldStartBegin })
+
+  it('the link stands under the file step’s buttons, outside their row, and leaves by onStartNew', () => {
+    const onStartNew = vi.fn()
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} onStartNew={onStartNew} />)
+    expect(screen.getByText(copy.startNewPrompt, { exact: false })).toBeInTheDocument()
+    expect(nextBtn().parentElement!.contains(link()), 'the row stretches its children to a button’s size').toBe(false)
+    expect(nextBtn().compareDocumentPosition(link()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(link()!)
+    expect(onStartNew).toHaveBeenCalledTimes(1)
+    expect(restore).not.toHaveBeenCalled()
+  })
+
+  it('PLANTED-FAIL: without it there is no link: not over a damaged plan, not on the cold start’s mount, not over a replace', () => {
+    const { rerender } = render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)
+    expect(link()).toBeNull()
+    expect(screen.queryByText(copy.startNewPrompt, { exact: false })).toBeNull()
+    rerender(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} onBack={vi.fn()} />)
+    expect(link()).toBeNull()
+    rerender(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} replaces onCancel={vi.fn()} />)
+    expect(link()).toBeNull()
+  })
+
+  it.each([
+    { mount: 'the startup mount', replaces: false },
+    { mount: 'the replace mount', replaces: true },
+  ])('PLANTED-FAIL: on $mount, a stored plan the backup’s key opened ends that offer: its panel has no link and no way to the file step’s', async ({ replaces }) => {
+    restore.mockResolvedValue({ ok: false, reason: 'stored-plan-unopenable' })
+    const onCancel = vi.fn()
+    render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} onStartNew={vi.fn()} {...(replaces ? { replaces, onCancel } : {})} />)
+    expect(link(), '[non-vacuity] the file step offered it').not.toBeNull()
+    await reachSetNew()
+    submitNewPassphrase(NEW_PASS)
+    if (replaces) fireEvent.click(await screen.findByRole('button', { name: copy.restoreReplaceYes }))
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.restoreStoredUnopenable)
+    expect(link()).toBeNull()
+    const back = screen.queryByRole('button', { name: copy.flowBack })
+    expect(back !== null).toBe(replaces)
+    if (back !== null) {
+      fireEvent.click(back)
+      expect(onCancel).toHaveBeenCalledTimes(1) // out of the flow
+    }
+    expect(document.querySelector('[data-restore-step="file"]')).toBeNull()
+    expect(link()).toBeNull()
+  })
+})
+
 describe('RestoreFlow — the one restore call and its seam-routed failures', () => {
   it('PLANTED-FAIL: a new passphrase equal to the recovery word bounces and session.restore is NEVER called', async () => {
     render(<RestoreFlow onRestored={vi.fn()} onExitToUnlock={vi.fn()} />)

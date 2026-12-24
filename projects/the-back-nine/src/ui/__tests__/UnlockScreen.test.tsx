@@ -123,6 +123,7 @@ describe('UnlockScreen — the returning-user door', () => {
       expect(newerDoor()).toBeNull()
       fireEvent.click(door)
       expect(onRestoreBackup).toHaveBeenCalledTimes(1)
+      expect(onRestoreBackup).toHaveBeenCalledWith(false) // the store never said the plan may be deleted
       fireEvent.change(field(), { target: { value: 'xy' } })
       expect(restoreDoor()).toBeNull()
     })
@@ -144,6 +145,62 @@ describe('UnlockScreen — the returning-user door', () => {
       expect(alert.textContent).toBe(copy.unlockWrongCredential)
       expect(restoreDoor()).toBeNull()
       expect(newerDoor()).toBeNull()
+    })
+  })
+
+  describe('the way on with no backup — only where the store says no build could ever read the plan', () => {
+    const link = () => screen.queryByRole('button', { name: copy.coldStartBegin })
+    /** Every face here HAS the destination, so an absent link is the face's own refusal to draw it. */
+    async function failWith(result: object) {
+      unlock.mockResolvedValue({ ok: false, ...result })
+      const onStartNew = vi.fn()
+      const onRestoreBackup = vi.fn()
+      render(<UnlockScreen onUnlocked={vi.fn()} onRestoreBackup={onRestoreBackup} onStartNew={onStartNew} />)
+      expect(link(), 'no link before an attempt').toBeNull()
+      fireEvent.change(field(), { target: { value: 'x' } })
+      fireEvent.click(openBtn())
+      return { alert: await screen.findByRole('alert'), onStartNew, onRestoreBackup }
+    }
+
+    it('a plan nothing can read: the lead-in and a quiet link under the restore button, outside the alert; a re-edit takes both away', async () => {
+      const { alert, onStartNew, onRestoreBackup } = await failWith({ reason: 'data-damaged', remedy: 'restore', canStartNew: true, detail: '' })
+      expect(alert.textContent).toBe(copy.unlockDataDamaged)
+      expect(screen.getByText(copy.startNewPrompt, { exact: false })).toBeInTheDocument()
+      expect(alert.contains(link())).toBe(false)
+      expect(link()).not.toHaveAttribute('data-variant') // a link, never a peer of the restore button
+      const restoreButton = screen.getByRole('button', { name: copy.coldStartRestoreAction })
+      expect(restoreButton.compareDocumentPosition(link()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      fireEvent.click(link()!)
+      expect(onStartNew).toHaveBeenCalledTimes(1)
+      expect(onRestoreBackup).not.toHaveBeenCalled()
+      fireEvent.click(restoreButton)
+      expect(onRestoreBackup).toHaveBeenCalledWith(true)
+      fireEvent.change(field(), { target: { value: 'xy' } })
+      expect(link()).toBeNull()
+      expect(screen.queryByText(copy.startNewPrompt, { exact: false })).toBeNull()
+    })
+
+    it.each([
+      { face: 'a whole plan beside a lost wrap', result: { reason: 'data-damaged', remedy: 'restore', canStartNew: false, detail: '' }, says: copy.unlockDataDamaged },
+      { face: 'a plan this build cannot decode', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: false, detail: '' }, says: copy.unlockDataUnopenable },
+      // The store never answers this; the face refuses it by its own words too.
+      { face: 'the same, whatever the store says beside it', result: { reason: 'data-damaged', remedy: 'newer-version', canStartNew: true, detail: '' }, says: copy.unlockDataUnopenable },
+      { face: 'a refused passphrase', result: { reason: 'wrong-passphrase' }, says: copy.unlockWrongCredential },
+      { face: 'a plan a newer version saved', result: { reason: 'newer-version', got: CURRENT_SCHEMA_VERSION + 1 }, says: copy.unlockNewerVersion },
+    ])('PLANTED-FAIL: $face gets no link', async ({ result, says }) => {
+      const { alert } = await failWith(result)
+      expect(alert.textContent).toBe(says)
+      expect(link()).toBeNull()
+      expect(screen.queryByText(copy.startNewPrompt, { exact: false })).toBeNull()
+    })
+
+    it('without its destination the link is not drawn (never a dead link)', async () => {
+      unlock.mockResolvedValue({ ok: false, reason: 'data-damaged', remedy: 'restore', canStartNew: true, detail: '' })
+      render(<UnlockScreen onUnlocked={vi.fn()} />)
+      fireEvent.change(field(), { target: { value: 'x' } })
+      fireEvent.click(openBtn())
+      expect((await screen.findByRole('alert')).textContent).toBe(copy.unlockDataDamaged)
+      expect(link()).toBeNull()
     })
   })
 

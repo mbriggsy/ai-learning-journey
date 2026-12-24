@@ -4,6 +4,7 @@ import { entryCopy } from './entryCopy'
 import type { KeptSetup, SetupProbe } from '@store/setupDraft'
 import { UpdateToast } from './UpdateToast'
 import { UnlockScreen } from './UnlockScreen'
+import { StartNewPlan } from './StartNewPlan'
 import { ViewOnlyBanner } from './ViewOnlyBanner'
 import { AppErrorBoundary } from './ErrorBoundary'
 import type { UnlockCopyKey } from './unlockCopy'
@@ -95,20 +96,32 @@ const RestoreFlow = lazy(() => loadRestoreFlow().then((m) => ({ default: m.Resto
  *  and its whisper routes here to the SAME RestoreFlow the `damaged` branch mounts (backup file +
  *  recovery word → a fresh passphrase → auto-unlock), only with a Back that returns to `cold`.
  *  `restore-damaged` (2026-12-23) is the same flow over a plan the unlock or recovery face found
- *  unreadable: it asks once before it replaces that plan, and its way back is `unlock`. */
+ *  unreadable: it asks once before it replaces that plan, and its way back is `unlock`.
+ *  `canStartNew` on both damaged mounts is the store's word that no build could ever read the stored plan: only then is the
+ *  flow given its link to `start-new`, the ask that deletes that plan. `back` is the face to return to when he keeps it
+ *  (`damaged` only from the startup's own mount). */
 type Entry =
   | { readonly kind: 'probing' }
   | { readonly kind: 'planting' }
   | { readonly kind: 'cold'; readonly kept?: 'kept' | 'unreadable' | 'unread' }
   | { readonly kind: 'restore-cold' }
-  | { readonly kind: 'restore-damaged' }
+  | { readonly kind: 'restore-damaged'; readonly canStartNew: boolean }
   | { readonly kind: 'unlock' }
   | { readonly kind: 'recover' }
-  | { readonly kind: 'damaged' }
+  | { readonly kind: 'damaged'; readonly canStartNew: boolean }
+  | { readonly kind: 'start-new'; readonly back: 'unlock' | 'damaged' }
   | { readonly kind: 'began'; readonly hydrate: boolean; readonly notice: UnlockCopyKey | null; readonly resume?: KeptSetup }
 
 /** The cold start, by what the browser holds of an unsaved setup. */
 const coldFor = (probe: SetupProbe): Entry => (probe.kind === 'none' ? { kind: 'cold' } : { kind: 'cold', kept: probe.kind })
+
+/** The cold start of a browser with no saved plan: a setup kept before its first Save leads it (2026-12-19). A read that
+ *  fails names those entries too, since they may well be there: `unread`, never `unreadable`, because nothing was read, so
+ *  nothing says this build cannot open them. */
+const readCold = async (): Promise<Entry> => {
+  const probe = await import('./setupKeeper').then((m) => m.setupKeeper.probe()).catch(() => null)
+  return probe === null ? { kind: 'cold', kept: 'unread' } : coldFor(probe)
+}
 
 /** `seed`/`vaultSeed` are the DEV-only `?seed`/`?vault` values (always null in prod — the gate lives
  *  in main.tsx). `seed` skips the probe and seeds a result; `vaultSeed` plants a vault then unlocks. */
@@ -150,14 +163,12 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
         const v = await probeVault()
         if (cancelled) return
         if (v.kind !== 'no-vault') {
-          setEntry({ kind: v.kind === 'vault' ? 'unlock' : 'damaged' })
+          // No whole model on the disk means nothing there holds the plan. With one, a credential or a backup may open it.
+          setEntry(v.kind === 'vault' ? { kind: 'unlock' } : { kind: 'damaged', canStartNew: v.model === undefined })
           return
         }
-        // No plan is saved here: a setup kept before its first Save leads the cold start (2026-12-19).
-        // A read that fails names them too: they may well be there.
-        // `unread`, never `unreadable`: nothing was read, so nothing says this build cannot open them.
-        const probe = await import('./setupKeeper').then((m) => m.setupKeeper.probe()).catch(() => null)
-        if (!cancelled) setEntry(probe === null ? { kind: 'cold', kept: 'unread' } : coldFor(probe))
+        const cold = await readCold()
+        if (!cancelled) setEntry(cold)
       } catch {
         if (!cancelled) setEntry({ kind: 'cold' })
       }
@@ -238,6 +249,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
     entry.kind === 'damaged' ||
     entry.kind === 'restore-cold' ||
     entry.kind === 'restore-damaged' ||
+    entry.kind === 'start-new' ||
     entry.kind === 'began'
 
   return (
@@ -272,7 +284,8 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
           initialPassphrase={devPrefill}
           onUnlocked={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
           onForgot={() => setEntry({ kind: 'recover' })}
-          onRestoreBackup={() => setEntry({ kind: 'restore-damaged' })}
+          onRestoreBackup={(canStartNew) => setEntry({ kind: 'restore-damaged', canStartNew })}
+          onStartNew={() => setEntry({ kind: 'start-new', back: 'unlock' })}
         />
       )}
       {entry.kind === 'recover' && (
@@ -282,7 +295,8 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
             // holding the writer makes recoveryUnlock REFUSE, never open read-only) — no notice.
             onRecovered={() => setEntry({ kind: 'began', hydrate: true, notice: null })}
             onExit={() => setEntry({ kind: 'unlock' })}
-            onRestoreBackup={() => setEntry({ kind: 'restore-damaged' })}
+            onRestoreBackup={(canStartNew) => setEntry({ kind: 'restore-damaged', canStartNew })}
+            onStartNew={() => setEntry({ kind: 'start-new', back: 'unlock' })}
           />
         </Suspense>
       )}
@@ -294,6 +308,7 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
             onRestored={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
             onExitToUnlock={() => setEntry({ kind: 'unlock' })}
             onCancel={() => setEntry({ kind: 'unlock' })}
+            {...(entry.canStartNew ? { onStartNew: () => setEntry({ kind: 'start-new', back: 'unlock' }) } : {})}
           />
         </Suspense>
       )}
@@ -302,8 +317,16 @@ export function App({ seed, vaultSeed }: { seed?: string | null; vaultSeed?: str
           <RestoreFlow
             onRestored={(notice) => setEntry({ kind: 'began', hydrate: true, notice })}
             onExitToUnlock={() => setEntry({ kind: 'unlock' })}
+            {...(entry.canStartNew ? { onStartNew: () => setEntry({ kind: 'start-new', back: 'damaged' }) } : {})}
           />
         </Suspense>
+      )}
+      {entry.kind === 'start-new' && (
+        <StartNewPlan
+          onKeep={() => setEntry(entry.back === 'unlock' ? { kind: 'unlock' } : { kind: 'damaged', canStartNew: true })}
+          // Read, not assumed empty: another tab may have deleted the plan first and begun a setup that is kept here.
+          onDeleted={() => void readCold().then(setEntry)}
+        />
       )}
       {entry.kind === 'began' && (
         <Suspense fallback={null}>

@@ -52,8 +52,10 @@ export type VaultLoad =
   | { readonly kind: 'no-vault' }
   | ({ readonly kind: 'vault' } & VaultRecords)
   /** A partial or shape-invalid record set: on-disk damage. The calm copy points at
-   *  restore ("use your export") — never a half-vault handed to the crypto layer. */
-  | { readonly kind: 'damaged'; readonly detail: string }
+   *  restore ("use your export") — never a half-vault handed to the crypto layer. The records
+   *  that ARE whole come along, each present only when it is stored and passes its shape test:
+   *  with no `model`, nothing on this disk holds the plan; with one, it may still open. */
+  | ({ readonly kind: 'damaged'; readonly detail: string } & Partial<VaultRecords>)
 
 export type VaultWrite =
   | { readonly ok: true; readonly persistGranted: boolean | null }
@@ -135,6 +137,10 @@ export const sameModel = (a: ModelRecord, b: ModelRecord): boolean =>
   sameBytes(a.iv, b.iv) && sameBytes(a.ciphertext, b.ciphertext)
 const sameWrap = (a: WrapRecord, b: WrapRecord): boolean =>
   sameBytes(a.salt, b.salt) && sameBytes(a.iv, b.iv) && sameBytes(a.wrappedDataKey, b.wrappedDataKey)
+/** All three records, byte for byte. Every restore and every new passphrase mints a new passphrase wrap, so a plan that
+ *  anything has touched since never matches, even where its model's bytes are the same ones. */
+export const sameVault = (a: VaultRecords, b: VaultRecords): boolean =>
+  sameModel(a.model, b.model) && sameWrap(a.passphraseWrap, b.passphraseWrap) && sameWrap(a.recoveryWrap, b.recoveryWrap)
 
 /** The backup-note's shape gate (its field is a NUMBER, not bytes — so it needs its own check,
  *  not isRecordShape). A note whose count is missing/non-finite (a torn structured-clone null/NaN,
@@ -173,16 +179,23 @@ export async function loadVault(db: VaultDb): Promise<VaultLoad> {
 
   const present = [model, passphraseWrap, recoveryWrap].filter((r) => r !== undefined).length
   if (present === 0) return { kind: 'no-vault' }
-  if (present < 3) return { kind: 'damaged', detail: `vault holds ${present} of 3 records` }
+  const damaged = (detail: string): VaultLoad => ({
+    kind: 'damaged',
+    detail,
+    ...(isModelRecord(model) ? { model } : {}),
+    ...(isWrapRecord(passphraseWrap) ? { passphraseWrap } : {}),
+    ...(isWrapRecord(recoveryWrap) ? { recoveryWrap } : {}),
+  })
+  if (present < 3) return damaged(`vault holds ${present} of 3 records`)
 
-  if (!isModelRecord(model)) return { kind: 'damaged', detail: 'model record is malformed' }
-  if (!isWrapRecord(passphraseWrap)) return { kind: 'damaged', detail: 'passphraseWrap record is malformed' }
-  if (!isWrapRecord(recoveryWrap)) return { kind: 'damaged', detail: 'recoveryWrap record is malformed' }
+  if (!isModelRecord(model)) return damaged('model record is malformed')
+  if (!isWrapRecord(passphraseWrap)) return damaged('passphraseWrap record is malformed')
+  if (!isWrapRecord(recoveryWrap)) return damaged('recoveryWrap record is malformed')
   return { kind: 'vault', model, passphraseWrap, recoveryWrap }
 }
 
-/** The stored model alone, or null where it is missing or malformed. `loadVault` hands over no records at all when it
- *  says `damaged`, and a plan whose WRAP is gone may still have a whole model. */
+/** The stored model alone, or null where it is missing or malformed. A plan whose WRAP is gone may still have a whole
+ *  model. */
 export async function readStoredModel(db: VaultDb): Promise<ModelRecord | null> {
   const model: unknown = await db.get(VAULT_STORE_NAME, 'model')
   return isModelRecord(model) ? model : null
@@ -249,8 +262,9 @@ export async function writeVault(db: VaultDb, records: VaultRecords): Promise<Va
 /** The two wraps as the caller's session last read or wrote them: its proof that the plan stored now is still its own. */
 export type KnownWraps = Pick<VaultRecords, 'passphraseWrap' | 'recoveryWrap'>
 
-/** The stored wraps are not the caller's: a restore put a plan from another first Save here (or both wraps went bad at
- *  once). The caller's data key cannot be the one they open, so its write would leave a plan nothing can open. */
+/** The stored wraps are not the caller's: a restore put a plan from another first Save here, another tab deleted the
+ *  plan, or both wraps went bad at once. The caller's data key cannot be the one they open, so its write would leave a
+ *  plan nothing can open. */
 export type PlanChangedRefusal = { readonly ok: false; readonly reason: 'plan-changed' }
 
 /**
@@ -260,18 +274,18 @@ export type PlanChangedRefusal = { readonly ok: false; readonly reason: 'plan-ch
  * The recovery wrap names the data key: only `writeVault` writes it, and it never changes for the life of a key. A stored
  * one that differs has two causes, and the PASSPHRASE wrap tells them apart. Every restore mints a new passphrase wrap,
  * so beside the caller's own passphrase wrap it is rot, never a restore: `heal` puts the good copy back in the same
- * transaction (refused, he would reload and take the rotted one as his own). Anything else is another plan.
+ * transaction (refused, he would reload and take the rotted one as his own). Anything else is another plan, or none at
+ * all: a tab that slept through the delete of an unreadable plan is told the plan changed, and offered its backup.
  * The caller's own copy is trusted as read: a tab that opened by passphrase AFTER the rot holds the rotted wrap, and
  * nothing can see that without the recovery word.
  */
 function judgeWraps(
-  stored: { readonly model: unknown; readonly passphraseWrap: unknown; readonly recoveryWrap: unknown },
+  stored: { readonly passphraseWrap: unknown; readonly recoveryWrap: unknown },
   known: KnownWraps,
-): 'same' | 'heal' | 'no-vault' | 'plan-changed' {
+): 'same' | 'heal' | 'plan-changed' {
   if (isWrapRecord(stored.recoveryWrap) && sameWrap(stored.recoveryWrap, known.recoveryWrap)) return 'same'
   if (isWrapRecord(stored.passphraseWrap) && sameWrap(stored.passphraseWrap, known.passphraseWrap)) return 'heal'
-  const empty = stored.model === undefined && stored.passphraseWrap === undefined && stored.recoveryWrap === undefined
-  return empty ? 'no-vault' : 'plan-changed'
+  return 'plan-changed'
 }
 
 /** The one body of both in-place writers: judge the stored wraps, heal a rotted recovery wrap, put `record` at `key`.
@@ -291,7 +305,7 @@ async function rewriteBeside(
     ])
     const stored = { model, passphraseWrap, recoveryWrap }
     const verdict = judgeWraps(stored, known)
-    if (verdict === 'no-vault' || verdict === 'plan-changed') return { ok: false, reason: verdict }
+    if (verdict === 'plan-changed') return { ok: false, reason: verdict }
     if (stored[beside] === undefined) return { ok: false, reason: 'no-vault' }
     if (verdict === 'heal') void store.put(known.recoveryWrap, 'recoveryWrap').catch(() => undefined)
     void store.put(record, key).catch(() => undefined)
@@ -388,10 +402,13 @@ export async function clearSetupRecord(db: VaultDb): Promise<void> {
   await db.delete(VAULT_STORE_NAME, SETUP_DRAFT_KEY)
 }
 
-/** Wipe the vault (the dev seed planter + tests/e2e — the restore-over-damaged pre-clear was
- *  council-killed, see `RestoreFlow.tsx`; no production surface calls this). One transaction. */
+/** Wipe the vault, in one transaction. ONE production caller: `session.deleteUnreadablePlan`, which judges the stored
+ *  records in the same serialized step and clears only a plan nothing can read. Never call it from a screen, and never
+ *  before a restore has proven its file and its word (that pre-clear was council-killed, see `RestoreFlow.tsx`). The
+ *  other callers are the dev seed planter, the tests and the e2e harness. */
 export async function clearVault(db: VaultDb): Promise<void> {
   const tx = db.transaction(VAULT_STORE_NAME, 'readwrite')
-  void tx.objectStore(VAULT_STORE_NAME).clear()
+  // The failure arrives through `tx.done`; the request's own rejection would go unhandled beside it.
+  void tx.objectStore(VAULT_STORE_NAME).clear().catch(() => undefined)
   await tx.done
 }

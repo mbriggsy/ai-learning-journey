@@ -278,8 +278,7 @@ export async function restoreVault(
   const written = await serializeVaultWrite(async () => {
     const check = await loadVault(db)
     if (refusesRestore(check, replacing)) return 'vault-exists' as const
-    // Its own read: `check` carries no records when it says `damaged`. Judged in this step, so no other write lands
-    // between the look and the write.
+    // Judged in this step, so no other write lands between the look and the write.
     const stored = await readStoredModel(db)
     const verdict = stored === null || sameModel(stored, fileModel) ? 'replace' : await judgeStoredModel(dk, stored)
     if (verdict === 'unopenable') return 'stored-plan-unopenable' as const

@@ -99,6 +99,35 @@ describe('loadVault classification', () => {
   })
 })
 
+describe('loadVault over a damaged store hands over the records that ARE whole, and only those', () => {
+  const MALFORMED_WRAP = { salt: bytes(1), iv: bytes(2) }
+  it.each([
+    { what: 'a wrap missing', key: 'passphraseWrap', put: undefined },
+    { what: 'the other wrap missing', key: 'recoveryWrap', put: undefined },
+    { what: 'a wrap malformed', key: 'passphraseWrap', put: MALFORMED_WRAP },
+    { what: 'the other wrap malformed', key: 'recoveryWrap', put: MALFORMED_WRAP },
+    { what: 'the model missing', key: 'model', put: undefined },
+    { what: 'the model malformed', key: 'model', put: { iv: bytes(1) } },
+    { what: 'a model with a field this build does not know', key: 'model', put: { ...fixtureVault().model, extra: bytes(1) } },
+  ] as const)('$what', async ({ key, put }) => {
+    const db = await openVaultDb()
+    await writeVault(db, fixtureVault())
+    if (put === undefined) await db.delete(VAULT_STORE_NAME, key)
+    else await db.put(VAULT_STORE_NAME, put, key)
+    const { [key]: _bad, ...whole } = fixtureVault()
+    // Exact: the bad record's own key is absent, never present and undefined.
+    expect(await loadVault(db)).toStrictEqual({ kind: 'damaged', detail: expect.any(String), ...whole })
+  })
+
+  it('two bad records leave the third: a wrap missing beside a malformed model', async () => {
+    const db = await openVaultDb()
+    await writeVault(db, fixtureVault())
+    await db.delete(VAULT_STORE_NAME, 'recoveryWrap')
+    await db.put(VAULT_STORE_NAME, { iv: bytes(1) }, 'model')
+    expect(await loadVault(db)).toStrictEqual({ kind: 'damaged', detail: expect.any(String), passphraseWrap: fixtureVault().passphraseWrap })
+  })
+})
+
 describe('atomicity', () => {
   it('writeVault commits all three records in EXACTLY ONE transaction (counted at the native seam)', async () => {
     const db = await openVaultDb()
@@ -195,10 +224,10 @@ describe('rewriteModel (the model-only re-encrypt entry point — the P3/P4 vaul
     }
   })
 
-  it('refuses to write into a vault that does not exist (a model without wraps is a stranded vault)', async () => {
+  it('refuses to write into a vault that does not exist (a model without wraps is a stranded vault): the plan was deleted under this tab', async () => {
     const db = await openVaultDb()
     const result = await rewriteModel(db, { iv: bytes(1), ciphertext: bytes(2) }, fixtureVault())
-    expect(result).toEqual({ ok: false, reason: 'no-vault' })
+    expect(result).toEqual({ ok: false, reason: 'plan-changed' })
     expect(await loadVault(db)).toEqual({ kind: 'no-vault' })
   })
 })
@@ -222,7 +251,8 @@ describe('replacePassphraseWrap (the passphrase-change record op)', () => {
   it('refuses against a missing vault (nothing to re-key)', async () => {
     const db = await openVaultDb()
     const result = await replacePassphraseWrap(db, { salt: bytes(1), iv: bytes(2), wrappedDataKey: bytes(3) }, fixtureVault())
-    expect(result).toEqual({ ok: false, reason: 'no-vault' })
+    expect(result).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await loadVault(db)).toEqual({ kind: 'no-vault' })
   })
 })
 
@@ -360,6 +390,20 @@ describe('the backup-made sentinel (U8-tail — a plaintext sibling note, OUTSID
     expect(await readBackupNote(db)).toBe(1)
     await clearVault(db)
     expect(await readBackupNote(db)).toBe(0)
+  })
+
+  it('a clearVault that fails rejects once, and the store keeps every record', async () => {
+    const db = await openVaultDb()
+    await writeVault(db, fixtureVault())
+    const clear = IDBObjectStore.prototype.clear
+    vi.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (this: IDBObjectStore) {
+      const request = clear.call(this)
+      this.transaction.abort() // the request fails with the transaction, as it does on a failing disk
+      return request
+    })
+    await expect(clearVault(db)).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect(await loadVault(db)).toEqual({ kind: 'vault', ...fixtureVault() })
   })
 
   // The insight-058 audit's OTHER half: the two identity writers that deliberately KEEP the note.

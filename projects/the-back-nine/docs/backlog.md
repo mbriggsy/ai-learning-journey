@@ -7374,6 +7374,22 @@ re-clear it from this list.
   §7.3. What it does not keep, on purpose: an open drawer's unsaved typing, which the leave warning still guards.
 - The schemaVersion "migration ladder" does not exist as code for versions 1 and 2 — they decode as-is and the hydrate gate refuses them (no build ever wrote either; and a v1/v2 plan is installed and its writer claimed before that refusal, and a v1/v2 backup lands before it dead-ends: `session.ts` unlock and recovery, `backup.ts` restore). *(Corrected 2026-10-31, b9-3: this bullet said "the first bump to v4 strands every saved plan". The schema-v4 bump strands nothing — version 3 relabels to 4 at decode, a label-only step, because the two carry the same fields; `docs/architecture.md` §7.3.)*
 - No user-facing way to delete the vault — the couple's entire net worth cannot be removed from the device that holds it
+- ✅ **BUILT 2026-12-23 (b9-167): a way out of a plan B9 cannot read. It is not a general delete, so this entry stays open.**
+  Briggsy's yes, 2026-12-23 3:42 PM, in b9-sitdown-12's window. Asked: "For a damaged plan with no usable backup, should B9 offer
+  a 'Start a new plan' button?" He typed: "Sure". Where the store says no build could ever read the stored plan, the unlock card, the
+  recovery card and the restore's file step carry a quiet "Start a new plan" link. It asks once (`src/ui/StartNewPlan.tsx`), then
+  `session.deleteUnreadablePlan` deletes the plan and the cold start comes up. ⚑ **THE RULE, never to be widened** (`mayDelete`,
+  `src/store/session.ts`): the stored model record is missing or malformed, or the three stored records are byte for byte the three
+  this session proved unreadable (a credential opened its wrap, and the model then failed to decrypt twice). It is judged again in the
+  same serialized step as the clear, and another tab with the plan open refuses it. **Still dead ends:**
+  - A whole model beside a bad wrap. The other credential is never tried, so the link never shows there: (f) below.
+  - Both words refused, and no backup. That looks the same as a typo, so the link never shows; the way on is another browser.
+  - A frozen tab or a view-only tab is not heard before the delete. The ask tells him to look there first, and that tab can still
+    save a backup file of its plan.
+- **(f) A stored plan that is whole with one bad wrap must open by the surviving credential.** Owner: pilot. Ordered by the tower on
+  2026-12-23, to land before the first real save. Its plan: `plan-f.md`, record folder `b9-167-ship2/`. Today `unlock` and
+  `recoveryUnlock` stop at a `damaged` store before they try the credential (`src/store/session.ts`). `loadVault`'s `damaged` answer
+  already hands over the records that are whole. Until it lands, the delete link never shows for such a plan.
 
 ### The solve lane — long runs, the interactive tier, and a silently frozen tab (the edit-time cancel shipped 2026-09-03)
 
@@ -8036,8 +8052,8 @@ re-clear it from this list.
   wraps stored and is refused inside the write (below). The file and the word are proven first, and the
   damaged plan goes only in the one write that lands the restored one. A refused passphrase or word still gets no door (it
   cannot tell a typo from damage), and a plan that decrypts whole but will not decode gets the door to a newer version instead
-  (`unlockDataUnopenable`). **The pre-clear stays killed:** no production code calls `clearVault`. The other findings are
-  untouched.
+  (`unlockDataUnopenable`). **The pre-clear stays killed:** the one production caller of `clearVault` is the delete of a plan nothing
+  can read (`session.deleteUnreadablePlan`, later the same day), never a restore. The other findings are untouched.
 - ✅ **BUILT 2026-12-23 (b9-167): the four prescriptions left by that day's review** (`review-damaged.md`, record folder
   `b9-155-ship/`). Three blind readers of the plan proved three of the filed fixes unsafe or false, so what was built differs
   (their reports: record folder `b9-167-ship2/`):

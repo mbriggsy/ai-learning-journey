@@ -27,7 +27,7 @@
  *
  * A PLAN THE WORD OPENED AND B9 STILL CANNOT READ (2026-12-23) gets the same two doors as the unlock screen, by the same
  * law (`UnlockScreen.tsx`): the restore on `unlockDataDamaged`, a newer version on `unlockDataUnopenable`, and none on a
- * refused word.
+ * refused word. The link that deletes a plan nothing can read follows the same law there too (`canStartNew`).
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { copy } from './copy'
@@ -36,6 +36,7 @@ import { Button, FieldNote, PassphraseField, VAULT_ACTIONS, VaultCard, VaultHead
 import { describeUnlockFailure, type UnlockCopyKey } from './unlockCopy'
 import { PassphraseStep } from './PassphraseStep'
 import { NewerVersionDoor } from './NewerVersionDoor'
+import { StartNewLink } from './StartNewPlan'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'word' | 'setNew' | 'securing' | 'error'
@@ -58,6 +59,7 @@ export function RecoveryFlow({
   onRecovered,
   onExit,
   onRestoreBackup,
+  onStartNew,
 }: {
   /** The re-mint committed and the session is unlocked (`currentModel()` is populated by the
    *  recovery decode); App transitions to IntakeApp with `hydrateFromVault`. */
@@ -66,14 +68,19 @@ export function RecoveryFlow({
    *  set-new step routes through {@link handleBail} so the recovery-unlocked session is LOCKED
    *  first (never a silently read-only session left behind). */
   readonly onExit: () => void
-  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. */
-  readonly onRestoreBackup?: () => void
+  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. It is told whether
+   *  the plan may also be deleted, since its own first step offers that too. */
+  readonly onRestoreBackup?: (canStartNew: boolean) => void
+  /** The ask that deletes a plan nothing can read. Drawn only where the store said so (`canStartNew`); omitted, no link. */
+  readonly onStartNew?: () => void
 }) {
   const [step, setStep] = useState<Step>('word')
   const [word, setWord] = useState('')
   const [reveal, setReveal] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [errorKey, setErrorKey] = useState<UnlockCopyKey | null>(null)
+  /** The refusal on the word, with the store's word on whether the plan may be deleted: one state, so they clear together. */
+  const [failure, setFailure] = useState<{ readonly key: UnlockCopyKey; readonly canStartNew: boolean } | null>(null)
+  const errorKey = failure?.key ?? null
   const [pairError, setPairError] = useState<string | null>(null)
   const [remintError, setRemintError] = useState<RemintErrorKey>('saveErrorFailed')
   // The accepted recovery word, held across the set-new step for the negative-pairing check.
@@ -98,7 +105,7 @@ export function RecoveryFlow({
   async function handleWord() {
     if (busy || word === '') return
     setBusy(true)
-    setErrorKey(null)
+    setFailure(null)
     announcer.announce(copy.restoringStatus)
     try {
       const { getVaultSession } = await import('./vaultSession')
@@ -112,14 +119,14 @@ export function RecoveryFlow({
       }
       const message = describeUnlockFailure(result)
       if (message.kind === 'plain') {
-        setErrorKey(message.key)
+        setFailure({ key: message.key, canStartNew: result.reason === 'data-damaged' && result.canStartNew })
         announcer.announce(copy[message.key])
       }
       setBusy(false)
     } catch {
       // recoveryUnlock rethrows non-CipherAuthError programming errors (session.ts) — calm generic,
       // never "damaged" (the scariest calm-but-wrong mislabel), mirroring UnlockScreen.
-      setErrorKey('unlockGeneric')
+      setFailure({ key: 'unlockGeneric', canStartNew: false })
       announcer.announce(copy.unlockGeneric)
       setBusy(false)
     }
@@ -196,7 +203,7 @@ export function RecoveryFlow({
                 value={word}
                 onChange={(v) => {
                   setWord(v)
-                  if (errorKey !== null) setErrorKey(null) // forgive on re-edit (design law)
+                  if (failure !== null) setFailure(null) // forgive on re-edit (design law)
                 }}
                 autoComplete="off"
                 reveal={reveal}
@@ -211,10 +218,11 @@ export function RecoveryFlow({
                 {errorKey !== null && <FieldNote id={errId}>{copy[errorKey]}</FieldNote>}
                 {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
                 {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
-                  <Button variant="secondary" className="self-start" onClick={onRestoreBackup}>
+                  <Button variant="secondary" className="self-start" onClick={() => onRestoreBackup(failure?.canStartNew === true)}>
                     {copy.coldStartRestoreAction}
                   </Button>
                 )}
+                {errorKey === 'unlockDataDamaged' && failure?.canStartNew && onStartNew && <StartNewLink onStartNew={onStartNew} />}
               </PassphraseField>
 
               <div className={VAULT_ACTIONS}>

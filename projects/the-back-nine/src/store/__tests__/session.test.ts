@@ -17,14 +17,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CURRENT_SCHEMA_VERSION, VAULT_STORE_NAME, type AnyScenario, type ModelRecord, type Scenario } from '@shared/model'
 import { decrypt, unwrapDataKey } from '../../crypto/cipher'
 import { checkPassphraseFloor, derivePassphraseKey, type FloorCheckedPassphrase } from '../../crypto/kdf'
-import { clearVault, loadVault, markBackupMade, openVaultDb, type VaultDb } from '../db'
+import { clearVault, loadVault, markBackupMade, openVaultDb, readStoredModel, writeSetupRecord, type VaultDb } from '../db'
 
 // Pass-through mock: markBackupMade is a spy that DELEGATES to the real implementation, so every
 // test behaves identically — except the advisory-swallow tests, which force ONE rejection to prove
 // a THROWING note write can neither reject recordBackupMade nor fail a committed restore.
 vi.mock('../db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../db')>()
-  return { ...actual, markBackupMade: vi.fn(actual.markBackupMade), openVaultDb: vi.fn(actual.openVaultDb) }
+  return {
+    ...actual,
+    clearVault: vi.fn(actual.clearVault),
+    markBackupMade: vi.fn(actual.markBackupMade),
+    openVaultDb: vi.fn(actual.openVaultDb),
+  }
 })
 import { exportVault } from '../backup'
 import { createSession as createSessionUnderTest, type VaultSession } from '../session'
@@ -197,11 +202,26 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
   describe.each(['unlock', 'recoveryUnlock'] as const)('%s names the one way on from a plan it cannot read', (via) => {
     const open = (session: VaultSession) => session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)
 
-    it('a missing record → restore', async () => {
+    it('a missing wrap beside a whole model → restore, and never a delete: another key may still open that plan', async () => {
       const { db, session } = await vaultedSession()
       await session.lock()
       await deleteRecord(db, via === 'unlock' ? 'recoveryWrap' : 'passphraseWrap')
-      expect(await open(session)).toEqual({ ok: false, reason: 'data-damaged', remedy: 'restore', detail: 'vault holds 2 of 3 records' })
+      expect(await open(session)).toEqual({
+        ok: false,
+        reason: 'data-damaged',
+        remedy: 'restore',
+        canStartNew: false,
+        detail: 'vault holds 2 of 3 records',
+      })
+    })
+
+    it('a missing or malformed model → restore, and the plan may be deleted: nothing on the disk holds it', async () => {
+      const { db, session } = await vaultedSession()
+      await session.lock()
+      await db.put(VAULT_STORE_NAME, { iv: new Uint8Array(12) }, 'model')
+      expect(await open(session)).toMatchObject({ remedy: 'restore', canStartNew: true, detail: 'model record is malformed' })
+      await deleteRecord(db, 'model')
+      expect(await open(session)).toMatchObject({ remedy: 'restore', canStartNew: true, detail: 'vault holds 2 of 3 records' })
     })
 
     it('a model that fails authentication under the right credential → restore', async () => {
@@ -212,13 +232,41 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
         ok: false,
         reason: 'data-damaged',
         remedy: 'restore',
+        canStartNew: true,
         detail: 'model ciphertext failed authentication',
       })
     })
 
-    it('a model that decrypts whole and this build cannot decode → newer-version, never restore', async () => {
+    it('a model that decrypts whole and this build cannot decode → newer-version, never restore and never a delete', async () => {
       const session = createSession(await undecodableVault())
-      expect(await open(session)).toMatchObject({ ok: false, reason: 'data-damaged', remedy: 'newer-version' })
+      expect(await open(session)).toMatchObject({ ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false })
+    })
+
+    it('PLANTED-FAIL: a decrypt that fails ONCE and then works is no damage: the plan opens, and nothing is proven against it', async () => {
+      const { db, session } = await vaultedSession()
+      await session.lock()
+      const model = await readStoredModel(db)
+      const real = crypto.subtle.decrypt.bind(crypto.subtle)
+      let failures = 0
+      const spy = vi.spyOn(crypto.subtle, 'decrypt').mockImplementation(async (algorithm, key, data) => {
+        const bytes = data as Uint8Array<ArrayBuffer>
+        if (failures === 0 && bytes.length === model!.ciphertext.length) {
+          failures++
+          throw new Error('a passing fault')
+        }
+        return real(algorithm, key, bytes)
+      })
+      try {
+        expect((await open(session)).ok).toBe(true)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(failures, '[non-vacuity] the model’s own decrypt failed once').toBe(1)
+      expect(session.currentModel()).toEqual(MODEL)
+      await session.lock()
+      const before = await rawStore(db)
+      expect(await session.deleteUnreadablePlan()).toEqual({ ok: false, reason: 'vault-exists' })
+      expect(await rawStore(db)).toEqual(before)
     })
   })
 
@@ -881,6 +929,246 @@ describe('exportBackup — the file always holds the plan this tab has open', ()
     expect(await exportVault(db)).toEqual({ ok: true, file })
     expect(session.currentModel()).toEqual(later)
     expect(await planIn(file)).toEqual(later)
+  })
+})
+
+describe('deleteUnreadablePlan — the app’s one delete of a saved plan runs only where no build could ever read it', () => {
+  const REFUSED = { ok: false, reason: 'vault-exists' } as const
+  const OPEN_ELSEWHERE = { ok: false, reason: 'open-in-another-tab' } as const
+  const malformModel = (db: VaultDb) => db.put(VAULT_STORE_NAME, { iv: new Uint8Array(12) }, 'model')
+
+  /** A saved plan, its session locked: no tab holds it open. */
+  async function savedPlan(): Promise<VaultDb> {
+    const { db, session } = await vaultedSession()
+    await session.lock()
+    return db
+  }
+  /** A session that has proven the rotted plan unreadable, by the credential named. */
+  async function proven(db: VaultDb, via: 'unlock' | 'recoveryUnlock' = 'unlock'): Promise<VaultSession> {
+    const session = createSession(db)
+    expect(await session[via](via === 'unlock' ? PASSPHRASE : RECOVERY_PASSPHRASE)).toMatchObject({ remedy: 'restore', canStartNew: true })
+    return session
+  }
+  /** The refusal, with one cause: nothing was deleted. */
+  async function expectRefused(session: VaultSession, db: VaultDb, refusal: object): Promise<void> {
+    const before = await rawStore(db)
+    expect(Object.keys(before).length, '[non-vacuity] something is stored').toBeGreaterThan(0)
+    expect(await session.deleteUnreadablePlan()).toEqual(refusal)
+    expect(await rawStore(db)).toEqual(before)
+  }
+
+  it.each(['unlock', 'recoveryUnlock'] as const)('a plan %s proved unreadable is deleted whole, backup note and all, and a first Save then works from the same tab', async (via) => {
+    const db = await savedPlan()
+    await markBackupMade(db)
+    await rotModel(db)
+    const session = await proven(db, via)
+    const deleting = session.deleteUnreadablePlan()
+    expect(session.isWriteInFlight(), 'an app update waits for it').toBe(true)
+    expect(await deleting).toEqual({ ok: true })
+    expect(session.isWriteInFlight()).toBe(false)
+    expect(await rawStore(db)).toEqual({})
+    expect(await session.firstSave(MODEL, await floorPass(PASSPHRASE), await floorPass(RECOVERY_PASSPHRASE))).toEqual({ ok: true })
+  })
+
+  it.each([
+    { what: 'missing', harm: (db: VaultDb) => deleteRecord(db, 'model') },
+    { what: 'malformed', harm: malformModel },
+  ])('a store whose model record is $what is deleted: no credential is needed, since nothing there holds the plan', async ({ harm }) => {
+    const db = await savedPlan()
+    await harm(db)
+    expect(await createSession(db).deleteUnreadablePlan()).toEqual({ ok: true })
+    expect(await rawStore(db)).toEqual({})
+  })
+
+  it.each(['passphraseWrap', 'recoveryWrap'] as const)('PLANTED-FAIL: a whole model whose %s is gone is refused: the other credential may still open it', async (wrap) => {
+    const db = await savedPlan()
+    await deleteRecord(db, wrap)
+    await expectRefused(createSession(db), db, REFUSED)
+    // The same with both wraps gone: a backup's key may open that model.
+    await deleteRecord(db, wrap === 'passphraseWrap' ? 'recoveryWrap' : 'passphraseWrap')
+    await expectRefused(createSession(db), db, REFUSED)
+  })
+
+  it('PLANTED-FAIL: a proof does not carry over to a store that has lost a wrap since: the model’s record is whole there', async () => {
+    const db = await savedPlan()
+    await rotModel(db)
+    const session = await proven(db)
+    await deleteRecord(db, 'recoveryWrap')
+    await expectRefused(session, db, REFUSED)
+  })
+
+  it('PLANTED-FAIL: a healthy plan is refused, and so is a damaged one that no credential has proven', async () => {
+    const db = await savedPlan()
+    await expectRefused(createSession(db), db, REFUSED)
+    await rotModel(db)
+    const session = createSession(db)
+    expect(await session.unlock('not the passphrase at all')).toEqual({ ok: false, reason: 'wrong-passphrase' })
+    await expectRefused(session, db, REFUSED)
+  })
+
+  it('PLANTED-FAIL: another tab’s Save repaired the plan after the proof: refused while that tab is open, and after it has gone', async () => {
+    const { db, session: otherTab } = await vaultedSession()
+    await rotModel(db)
+    const session = await proven(db)
+    expect((await otherTab.save({ ...MODEL, annualSpendingReal: 54_000 })).ok).toBe(true)
+    await expectRefused(session, db, REFUSED)
+    expect(otherTab.status(), '[non-vacuity] that tab was open').toBe('unlocked')
+    await otherTab.lock()
+    await expectRefused(session, db, REFUSED)
+  })
+
+  it.each(['passphraseWrap', 'recoveryWrap'] as const)('PLANTED-FAIL: the very same model bytes beside another %s are not the plan that was proven: refused', async (wrap) => {
+    const db = await savedPlan()
+    await rotModel(db)
+    const session = await proven(db)
+    // What a restore that KEPT these model bytes leaves (backup.ts): the same model under new wraps, and a plan that opens.
+    const stored = await loadVault(db)
+    if (stored.kind !== 'vault') throw new Error('expected vault')
+    await db.put(VAULT_STORE_NAME, { ...stored[wrap], salt: new Uint8Array(16).fill(7) }, wrap)
+    await expectRefused(session, db, REFUSED)
+    // [non-vacuity] The three records it proved are the three it may delete.
+    await db.put(VAULT_STORE_NAME, stored[wrap], wrap)
+    expect(await session.deleteUnreadablePlan()).toEqual({ ok: true })
+  })
+
+  it.each([
+    { arm: 'the proven plan', harm: rotModel, prove: true },
+    { arm: 'the store with no model', harm: (db: VaultDb) => deleteRecord(db, 'model'), prove: false },
+  ])('PLANTED-FAIL: over $arm, a tab that still has the plan open refuses it; with that tab gone the same call deletes', async ({ harm, prove }) => {
+    const { db, session: otherTab } = await vaultedSession() // the writer first, the damage after
+    await harm(db)
+    const session = prove ? await proven(db) : createSession(db)
+    await expectRefused(session, db, OPEN_ELSEWHERE)
+    await otherTab.lock()
+    expect(await session.deleteUnreadablePlan()).toEqual({ ok: true })
+    expect(await rawStore(db)).toEqual({})
+  })
+
+  it('PLANTED-FAIL: a busy tab that answers after half a second is still heard', async () => {
+    const db = await savedPlan()
+    await deleteRecord(db, 'model')
+    const busyTab = new BroadcastChannel('the-back-nine-vault-session')
+    busyTab.onmessage = (e: MessageEvent) => {
+      if (e.data?.t === 'query') setTimeout(() => busyTab.postMessage({ t: 'active' }), 500)
+    }
+    try {
+      await expectRefused(createSession(db), db, OPEN_ELSEWHERE)
+    } finally {
+      busyTab.close()
+    }
+  })
+
+  it('PLANTED-FAIL: a session with the plan open never deletes under itself (its own probe cannot hear it)', async () => {
+    const { db, session } = await vaultedSession()
+    await deleteRecord(db, 'model')
+    await expectRefused(session, db, { ok: false, reason: 'write-failed', detail: 'the session is not locked' })
+    await session.lock()
+    expect(await session.deleteUnreadablePlan(), '[non-vacuity] locked, the same call deletes').toEqual({ ok: true })
+  })
+
+  it('PLANTED-FAIL: with no plan stored it answers ok and clears NOTHING: a setup another tab is keeping survives', async () => {
+    const db = await openVaultDb()
+    expect((await writeSetupRecord(db, { token: 'x' }, undefined)).ok).toBe(true)
+    const before = await rawStore(db)
+    expect(Object.keys(before), '[non-vacuity] the kept setup is there').toHaveLength(1)
+    expect(await createSession(db).deleteUnreadablePlan()).toEqual({ ok: true })
+    expect(await rawStore(db)).toEqual(before)
+  })
+
+  describe('the store changes while it listens for another tab: what is there at the clear is judged again', () => {
+    /** Start the delete, let its first look pass, then change the store while it still waits for an answer. */
+    async function changeDuringTheWait(session: VaultSession, change: () => Promise<unknown>): Promise<unknown> {
+      let settled = false
+      const deleting = session.deleteUnreadablePlan().finally(() => (settled = true))
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(settled, '[non-vacuity] it was still waiting').toBe(false)
+      await change()
+      return deleting
+    }
+
+    it('PLANTED-FAIL: the plan was repaired → refused, and the repaired plan is whole', async () => {
+      const db = await savedPlan()
+      const healthy = await rawStore(db)
+      await rotModel(db)
+      const session = await proven(db)
+      expect(await changeDuringTheWait(session, () => db.put(VAULT_STORE_NAME, healthy.model, 'model'))).toEqual(REFUSED)
+      expect(await rawStore(db)).toEqual(healthy)
+      expect((await session.unlock(PASSPHRASE)).ok).toBe(true)
+    })
+
+    it('PLANTED-FAIL: another tab deleted it and began a setup that is kept there → ok, and that setup survives', async () => {
+      const db = await savedPlan()
+      await deleteRecord(db, 'model')
+      const result = await changeDuringTheWait(createSession(db), async () => {
+        await clearVault(db)
+        expect((await writeSetupRecord(db, { token: 'x' }, undefined)).ok).toBe(true)
+      })
+      expect(result).toEqual({ ok: true })
+      expect(Object.values(await rawStore(db))).toEqual([{ token: 'x' }])
+    })
+  })
+
+  it.each(['clearVault', 'the first read'] as const)('%s failing maps to write-failed, never a rejection, and the proof stands for the next try', async (what) => {
+    const db = await savedPlan()
+    await rotModel(db)
+    const session = await proven(db)
+    const spy = what === 'clearVault' ? null : vi.spyOn(db, 'transaction').mockImplementationOnce(() => { throw new Error('torn') })
+    if (what === 'clearVault') vi.mocked(clearVault).mockRejectedValueOnce(new Error('torn'))
+    expect(await session.deleteUnreadablePlan()).toEqual({ ok: false, reason: 'write-failed', detail: 'torn' })
+    spy?.mockRestore()
+    expect((await loadVault(db)).kind, 'nothing was deleted').toBe('vault')
+    expect(await session.deleteUnreadablePlan()).toEqual({ ok: true })
+  })
+
+  it('a lock drops the proof', async () => {
+    const db = await savedPlan()
+    await rotModel(db)
+    const session = await proven(db)
+    await session.lock()
+    await expectRefused(session, db, REFUSED)
+  })
+
+  it('PLANTED-FAIL: a restore whose key opened the stored model after all (`stored-plan-unopenable`) drops the proof, and the same unlock never proves it again', async () => {
+    // Another first Save's passphrase wrap beside this plan's model: that wrap opens, and the model fails under its key.
+    const foreign = await savedPlan()
+    const foreignVault = await loadVault(foreign)
+    if (foreignVault.kind !== 'vault') throw new Error('expected vault')
+    globalThis.indexedDB = new IDBFactory()
+
+    const { db, session: first } = await vaultedSession()
+    const exported = await exportVault(db)
+    if (!exported.ok) throw new Error('export failed')
+    // Whole, and written by a build this one cannot follow.
+    expect((await first.save({ ...MODEL, people: 'a shape this build does not know' } as unknown as Scenario)).ok).toBe(true)
+    await first.lock()
+    await db.put(VAULT_STORE_NAME, foreignVault.passphraseWrap, 'passphraseWrap')
+
+    const session = await proven(db)
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({
+      ok: false,
+      reason: 'stored-plan-unopenable',
+    })
+    await expectRefused(session, db, REFUSED)
+
+    // Back at the unlock, the same passphrase fails on it the same way. That is no longer a proof.
+    expect(await session.unlock(PASSPHRASE)).toMatchObject({ reason: 'data-damaged', remedy: 'restore', canStartNew: false })
+    await expectRefused(session, db, REFUSED)
+  })
+
+  it('a tab that slept through the delete is told the plan changed, writes nothing, and its backup still brings the plan back', async () => {
+    const { db, session: asleep } = await vaultedSession()
+    await clearVault(db) // the delete, from a tab this one never answered
+    expect(await asleep.save({ ...MODEL, annualSpendingReal: 54_000 })).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(await asleep.setNewPassphrase(await floorPass(NEW_PASSPHRASE))).toEqual({ ok: false, reason: 'plan-changed' })
+    expect(asleep.status()).toBe('unlocked')
+    expect(await rawStore(db)).toEqual({})
+    const exported = await asleep.exportBackup(db)
+    if (!exported.ok) throw new Error('export failed')
+    await asleep.lock()
+    const session = createSession(db)
+    expect(await session.restore(exported.file, RECOVERY_PASSPHRASE, await floorPass(NEW_PASSPHRASE))).toEqual({ ok: true })
+    expect((await session.unlock(NEW_PASSPHRASE)).ok).toBe(true)
+    expect(session.currentModel()).toEqual(MODEL)
   })
 })
 

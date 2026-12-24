@@ -16,6 +16,10 @@
  * cannot work is never drawn). A plan this build cannot decode (`unlockDataUnopenable`) is whole, so it gets the door to
  * a newer version instead.
  *
+ * THE WAY ON WITH NO BACKUP (2026-12-23) stands under that button: "Start a new plan" (`StartNewPlan.tsx`), which asks, then
+ * deletes the saved plan. It is drawn only where the store's answer says no build could ever read the plan (`canStartNew`):
+ * a whole plan beside a lost wrap is named damaged too, and it gets the restore alone.
+ *
  * CRYPTO STAYS OUT OF THE ENTRY BUNDLE. `vaultSession` statically pulls the crypto/KDF/backup graph;
  * App imports THIS component into the entry chunk, so `getVaultSession` is loaded via a DYNAMIC
  * `import()` inside the unlock handler (mirroring UpdateToast) — the form renders instantly for the
@@ -40,11 +44,13 @@ import { Button } from './kit/Button'
 import { FieldNote, PassphraseField, TextLink, VaultCard, VaultHeading, VaultPage, VaultPending } from './kit/VaultCard'
 import { describeUnlockFailure, describeUnlockReadOnly, type UnlockCopyKey } from './unlockCopy'
 import { NewerVersionDoor } from './NewerVersionDoor'
+import { StartNewLink } from './StartNewPlan'
 
 export function UnlockScreen({
   onUnlocked,
   onForgot,
   onRestoreBackup,
+  onStartNew,
   initialPassphrase,
 }: {
   /** Called once the vault is open (the session's `currentModel()` is populated); App transitions to
@@ -53,8 +59,11 @@ export function UnlockScreen({
   readonly onUnlocked: (notice: UnlockCopyKey | null) => void
   /** The forgot-passphrase → recovery route (surface 3). Omitted until built — no dead link. */
   readonly onForgot?: () => void
-  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. */
-  readonly onRestoreBackup?: () => void
+  /** The restore that may replace a plan proven damaged. Drawn only on that face; omitted, no button. It is told whether
+   *  the plan may also be deleted, since its own first step offers that too. */
+  readonly onRestoreBackup?: (canStartNew: boolean) => void
+  /** The ask that deletes a plan nothing can read. Drawn only where the store said so (`canStartNew`); omitted, no link. */
+  readonly onStartNew?: () => void
   /** DEV-only: pre-fill the field (the `?vault` plant passes the known dev passphrase so opening a
    *  planted vault is one click). Undefined in prod — the field starts empty. */
   readonly initialPassphrase?: string
@@ -65,7 +74,9 @@ export function UnlockScreen({
   const [passphrase, setPassphrase] = useState(initialPassphrase ?? '')
   const [reveal, setReveal] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [errorKey, setErrorKey] = useState<UnlockCopyKey | null>(null)
+  /** The refusal on the field, with the store's word on whether the plan may be deleted: one state, so they clear together. */
+  const [failure, setFailure] = useState<{ readonly key: UnlockCopyKey; readonly canStartNew: boolean } | null>(null)
+  const errorKey = failure?.key ?? null
 
   // The ONE polite live region (mirrors SaveFlow) — a stable announcer that speaks even across
   // the brief busy→form remount (useLiveAnnouncer's callback ref binds late; insight 060).
@@ -82,7 +93,7 @@ export function UnlockScreen({
   async function handleUnlock() {
     if (busy || passphrase === '') return
     setBusy(true)
-    setErrorKey(null)
+    setFailure(null)
     announcer.announce(entryCopy.restoringStatus)
     try {
       const { getVaultSession } = await import('./vaultSession')
@@ -97,7 +108,7 @@ export function UnlockScreen({
       }
       const message = describeUnlockFailure(result)
       if (message.kind === 'plain') {
-        setErrorKey(message.key)
+        setFailure({ key: message.key, canStartNew: result.reason === 'data-damaged' && result.canStartNew })
         announcer.announce(entryCopy[message.key])
       }
       setBusy(false)
@@ -105,7 +116,7 @@ export function UnlockScreen({
       // unlock rethrows non-CipherAuthError programming errors (session.ts) — surface a calm generic
       // rather than crash the entry surface. Never label an internal bug "data damaged" (the scariest
       // calm-but-wrong direction).
-      setErrorKey('unlockGeneric')
+      setFailure({ key: 'unlockGeneric', canStartNew: false })
       announcer.announce(entryCopy.unlockGeneric)
       setBusy(false)
     }
@@ -130,7 +141,7 @@ export function UnlockScreen({
               value={passphrase}
               onChange={(v) => {
                 setPassphrase(v)
-                if (errorKey !== null) setErrorKey(null) // forgive on re-edit (design law)
+                if (failure !== null) setFailure(null) // forgive on re-edit (design law)
               }}
               autoComplete="current-password"
               reveal={reveal}
@@ -145,10 +156,11 @@ export function UnlockScreen({
               {errorKey !== null && <FieldNote id={errId}>{entryCopy[errorKey]}</FieldNote>}
               {(errorKey === 'unlockNewerVersion' || errorKey === 'unlockDataUnopenable') && <NewerVersionDoor />}
               {errorKey === 'unlockDataDamaged' && onRestoreBackup && (
-                <Button variant="secondary" className="self-start" onClick={onRestoreBackup}>
+                <Button variant="secondary" className="self-start" onClick={() => onRestoreBackup(failure?.canStartNew === true)}>
                   {entryCopy.coldStartRestoreAction}
                 </Button>
               )}
+              {errorKey === 'unlockDataDamaged' && failure?.canStartNew && onStartNew && <StartNewLink onStartNew={onStartNew} />}
             </PassphraseField>
 
             <div className="flex flex-col gap-2">

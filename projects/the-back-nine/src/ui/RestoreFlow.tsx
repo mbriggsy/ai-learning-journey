@@ -24,6 +24,10 @@
  * plan. The `kept` step says so before the plan opens, so he knows which of the two he got. It stands
  * here, never on `onRestored`'s notice: a notice makes the opened plan view-only.
  *
+ * NO USABLE BACKUP (`onStartNew`, 2026-12-23): the file step then offers "Start a new plan" under its buttons, which leaves
+ * this flow for the ask that deletes the plan (`StartNewPlan.tsx`). App passes it only where the store said no build could
+ * ever read what is stored, and never on the cold start's mount.
+ *
  * FAILURE ROUTING LIVES IN THE SEAM (`describeRestoreFailure`): each failure lands back on the
  * step that can fix it — wrong word re-opens the WORD field, a damaged file re-opens the FILE
  * picker (steering to ANOTHER copy, never "gone"), the negative-pairing bounce lands on set-new.
@@ -49,6 +53,7 @@ import { Button, FieldNote, PassphraseField, VAULT_ACTIONS, VaultCard, VaultHead
 import { describeRestoreFailure, describeUnlockReadOnly, type UnlockCopyKey } from './unlockCopy'
 import { PassphraseStep } from './PassphraseStep'
 import { NewerVersionDoor } from './NewerVersionDoor'
+import { StartNewLink } from './StartNewPlan'
 import type { FloorCheckedPassphrase } from '@crypto/kdf'
 
 type Step = 'file' | 'word' | 'setNew' | 'confirm' | 'restoring' | 'kept' | 'opening' | 'error'
@@ -68,6 +73,7 @@ export function RestoreFlow({
   onBack,
   replaces = false,
   onCancel,
+  onStartNew,
 }: {
   /** The restore committed AND the auto-unlock opened it (`currentModel()` is populated); App
    *  transitions to IntakeApp with `hydrateFromVault`. `notice` is the read-only-open caveat key
@@ -90,6 +96,8 @@ export function RestoreFlow({
   readonly replaces?: boolean
   /** With `replaces`: the way out that keeps the stored plan (the file step's Back and the ask's first button). */
   readonly onCancel?: () => void
+  /** The ask that deletes a stored plan nothing can read. App passes it only over such a plan; omitted, no link. */
+  readonly onStartNew?: () => void
 }) {
   const [step, setStep] = useState<Step>('file')
   const [fileName, setFileName] = useState<string | null>(null)
@@ -295,6 +303,8 @@ export function RestoreFlow({
                 </Button>
               )}
             </div>
+            {/* Below the row, never in it: that row stretches every child to a button's size. */}
+            {onStartNew && <StartNewLink onStartNew={onStartNew} />}
           </section>
         )}
 

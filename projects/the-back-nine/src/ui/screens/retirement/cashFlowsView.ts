@@ -25,6 +25,7 @@
  *    household holds that bucket.
  *  - Income tax is `taxPaid` alone and never a drill (its federal, state and payroll split is gap 10); the pay check's
  *    taxes sit in their own columns on working rows, payroll tax never folded into Income tax.
+ *  - The Net Worth tab is `netWorthTab.ts`': every figure `@intake/netWorth`'s, never a row's alone.
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
@@ -42,11 +43,13 @@ import { formatDeltaDollar } from '../../money'
 import { answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
+import { netWorthTab, type NetWorthChart, type NetWorthColumn, type NetWorthInput } from './netWorthTab'
+import type { DrawerTarget } from '../profile/profileView'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
 import { laterYearsNotes, premiumsOf, roughCaption, shownLaterYears, withdrawn, type RoughYears } from './analysisRuns'
 
 /** Maps first, as RightCapital orders them (RC20); the Summary stays the page's first view (the builder's call, RC20). */
-export type CashFlowsTab = 'maps' | 'summary' | 'invested' | 'accounts'
+export type CashFlowsTab = 'maps' | 'summary' | 'net-worth' | 'invested' | 'accounts'
 /** The Summary's drills: RightCapital's underlined headers B9 can break down. Income tax is never one (gap 10). `other`
  *  is Other inflows (gap 5's U5): each inheritance or gift by name. */
 export type SummaryDrill = 'income' | 'distribution' | 'other' | 'expenses' | 'saving'
@@ -115,7 +118,7 @@ export interface CfRow {
 }
 
 export type CfBody =
-  | { readonly kind: 'state'; readonly tone: 'status' | 'alert'; readonly words: string }
+  | { readonly kind: 'state'; readonly tone: 'status' | 'alert'; readonly words: string; readonly door?: { readonly label: string; readonly target: DrawerTarget } }
   | {
       readonly kind: 'table'
       readonly columns: readonly CfNode[]
@@ -134,6 +137,8 @@ export interface CfSelect<V extends string> {
 }
 
 export interface CashFlowsView {
+  /** Net Worth's chart, over its table; null on every other tab. */
+  readonly netWorth: NetWorthChart | null
   readonly tabs: { readonly label: string; readonly items: readonly { readonly id: CashFlowsTab; readonly label: string }[]; readonly value: CashFlowsTab }
   /** The Summary's title: "Summary", or "Summary / Expenses" inside a drill (each crumb but the last goes back). */
   readonly breadcrumb: readonly { readonly label: string; readonly drill: SummaryDrill | null }[] | null
@@ -184,6 +189,8 @@ export interface CashFlowsInput {
   readonly loans?: readonly LoanRecord[]
   /** Your plan's own loans, where `loans` are a picked what-if's: a payment above one of these is that what-if's own. */
   readonly planLoans?: readonly LoanRecord[]
+  /** What the Net Worth tab reads beside the run; absent with no answer. */
+  readonly netWorth?: NetWorthInput
   readonly future: MarketView
   readonly pick: CashFlowsPick
   /** What the plan select can offer. */
@@ -1062,7 +1069,7 @@ function premiumsWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): 
 
 export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const { tab, future } = input
-  const plan = planSelect(input.offers, input.pick, tab === 'maps')
+  const plan = planSelect(input.offers, input.pick, tab === 'maps' || tab === 'net-worth')
   const pick = plan.value
   const paired = pick === 'paired'
   const drill = tab === 'summary' && !paired ? input.drill : null
@@ -1075,6 +1082,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       items: [
         { id: 'maps' as const, label: copy.cashFlowsTabMaps },
         { id: 'summary' as const, label: copy.cashFlowsTabSummary },
+        { id: 'net-worth' as const, label: copy.cashFlowsTabNetWorth },
         { id: 'invested' as const, label: copy.cashFlowsTabInvested },
         { id: 'accounts' as const, label: copy.cashFlowsTabAccounts },
       ],
@@ -1089,6 +1097,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     },
     planSelect: plan,
     ruleScope: input.ruleClause ?? null,
+    netWorth: null,
   }
   // The file's name: the table shown, then its run (a one-run CSV has no run column): the plan select's own label, or, in
   // the paired form, the what-if it sets beside your plan.
@@ -1101,6 +1110,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     // The paired form is one table on either tab (it has no Accounts tables and no drills): its title names it.
     paired
       ? [{ label: copy.cashFlowsPickPaired, drill: null }]
+      : tab === 'net-worth'
+      ? [{ label: copy.cashFlowsTabNetWorth, drill: null }]
       : tab === 'invested'
       ? [{ label: copy.cashFlowsTabInvested, drill: null }]
       : tab !== 'summary'
@@ -1281,6 +1292,60 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       // The Summary's own key for this run and future: the map's "Taxable, drawn" says what it holds the same way.
       sourceKey: composeYearTable({ rows, meta, view: future }).sourceKey,
       csv: null,
+      csvName: nameFor(false),
+    }
+  }
+
+  // ── Net Worth: what they own less what they owe at each year's end (`netWorthTab.ts`) ──
+  if (tab === 'net-worth') {
+    const laterYears = shownLaterYears(rows, after)
+    const tabView = input.netWorth === undefined ? null : netWorthTab(input.netWorth, { rows, after, meta }, laterYears.map((y) => y.t))
+    if (tabView === null) {
+      return empty({
+        kind: 'state',
+        tone: 'status',
+        words: input.readOnly ? copy.netWorthAskReadOnly : copy.netWorthAsk,
+        ...(input.readOnly ? {} : { door: { label: copy.netWorthAskDoor, target: { kind: 'home-kept' } as const } }),
+      })
+    }
+    const ranOut = rows.some((r) => r.ranOut)
+    const colLeaf = (c: NetWorthColumn): CfLeaf => ({ kind: 'leaf', id: c.id, header: c.header, numeric: true, ...(c.side === 'total' ? { pin: true } : { wrapHeader: true }) })
+    const side = (id: 'own' | 'owe', header: string): CfNode[] => {
+      const cols = tabView.columns.filter((c) => c.side === id)
+      return cols.length === 0 ? [] : [{ kind: 'group', id, header, columns: cols.map(colLeaf) }]
+    }
+    const columns: CfNode[] = [YEAR, AGE, ...(ranOut ? [leaf(SHORT_YEAR)] : []), ...side('own', copy.netWorthOwn), ...side('owe', copy.netWorthOwe), ...tabView.columns.filter((c) => c.side === 'total').map(colLeaf)]
+    const tableRows: CfRow[] = tabView.years.map((y, k) => {
+      const at = rows[k] ?? laterYears[k - rows.length]!
+      const cells: Record<string, CfCell> = { year: yearCell(meta.startCalendarYear + y.t), age: ageCell(meta, at) }
+      if (ranOut) cells[SHORT_YEAR.id] = { text: k >= rows.length ? copy.netWorthNoSavings : rows[k]!.ranOut ? copy.cashFlowsShortYear : '', value: null }
+      for (const c of tabView.columns) {
+        const v = c.at(y)
+        const core = v === null ? '' : `${c.entered ? '' : APPROX}${grouped.format(Math.abs(v))}`
+        cells[c.id] = { text: v !== null && v !== 0 && (c.side === 'owe' || v < 0) ? `(${core})` : core, value: v === null ? null : c.side === 'owe' ? -v + 0 : v }
+      }
+      return { key: String(y.t), cells }
+    })
+    const lines = aboutLines(meta, future, input, [stopLine(meta, runName, null)], pick === 'plan', runs)
+    const survivors = new Set(meta.people.map((p) => slots.workbenchRowSurvivor(p.mid, p.you)))
+    const yearNotes = composeYearTable({ rows, meta, view: future, ...endYear }).rows.flatMap((r) =>
+      r.notes.filter((n) => survivors.has(n) || n.startsWith(copy.workbenchRowRanOut)).map((n) => slots.cashFlowsYearNote(r.year, n)),
+    )
+    const footnotes = [...tabView.footnotes, ...(input.recommendedHeirs === true ? [copy.recommendedBeforeHeirsTax] : [])]
+    return {
+      ...base,
+      netWorth: tabView.chart,
+      breadcrumb: crumbs(false),
+      body: { kind: 'table', columns, rows: tableRows, busy: run.updating, paired: false },
+      updating: run.updating ? copy.workbenchTableUpdating : null,
+      lines,
+      caption: lines[0] ?? null,
+      stopgaps,
+      yearNotes,
+      tableNotes: tabView.tableNotes,
+      footnotes,
+      sourceKey: [],
+      csv: run.updating ? null : cashFlowsCsv(columns, tableRows, csvClosing(input, runs, { about: [...(tabView.chart.lead !== null ? [tabView.chart.lead] : []), ...lines.slice(1)], tableNotes: tabView.tableNotes, yearNotes, sourceKey: [], footnotes })),
       csvName: nameFor(false),
     }
   }

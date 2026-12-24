@@ -753,6 +753,54 @@ describe('cashFlowsView — Loan balances', () => {
   })
 })
 
+describe('cashFlowsView — Net Worth', () => {
+  const zero = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }
+  const at = (t: number, taxable: number, over: Partial<LedgerYearRow> = {}) => distinctRow(t, { end: { ...zero, taxable }, ...over })
+  const house = { id: 'house', kind: 'homeSale' as const, name: 'The house', year: 2027, amountReal: 100_000, soldForReal: 500_000, paidDollars: 1, mainHome: true, nextHomeReal: 400_000 }
+  const car = { id: 'car', name: 'Car loan', owner: 'both' as const, balance: 12_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0, monthlyPayment: 500 }
+  const tab = (draft: Partial<ScenarioDraft>, rows: readonly LedgerYearRow[], over: Partial<CashFlowsInput> = {}) =>
+    cashFlowsView(input({ tab: 'net-worth', plan: ready(rows), netWorth: { draft: { ...DEV_SEEDS.retired, ...draft }, runInflows: draft.oneTimeInflows ?? [], loans: [car], timeAxis: 'years' }, ...over }))
+
+  it('with no home it asks for one, with its door, and prints no figure; a read-only tab offers no door', () => {
+    const v = tab({}, [at(0, 1)])
+    expect(v.body).toMatchObject({ kind: 'state', words: copy.netWorthAsk, door: { target: { kind: 'home-kept' } } })
+    expect([v.csv, v.netWorth]).toEqual([null, null])
+    expect(tab({}, [at(0, 1)], { readOnly: true }).body).not.toHaveProperty('door')
+  })
+
+  it('a column a part, a debt in parentheses, an entered worth with no "~"; the chart’s parts and line are the table’s figures', () => {
+    const v = tab({ oneTimeInflows: [house] }, [at(0, 200_000), at(1, 290_000)])
+    const { columns, rows } = tableOf(v)
+    expect(leafIds(columns)).toEqual(['year', 'age', 'savings', 'home-house', 'next-house', 'loan-car', 'net-worth'])
+    expect(rows.map((r) => leafIds(columns).slice(2).map((id) => r.cells[id]!.text))).toEqual([
+      ['~200,000', '500,000', '0', '(~6,000)', '~694,000'],
+      ['~290,000', '0', '400,000', '~0', '~690,000'],
+    ])
+    expect(v.netWorth!.line.points.map((p) => p.value)).toEqual([694_000, 690_000])
+    expect(v.netWorth!.sources.map((s) => [s.id, s.points.map((p) => p.value + 0)])).toEqual([['savings', [200_000, 290_000]], ['homes', [500_000, 400_000]], ['loans', [-6_000, 0]]])
+    expect(v.netWorth!.ranOut).toBeNull()
+    expect(v.csvName).toBe('cash-flows-net-worth-your-plan-steady.csv')
+    for (const line of [copy.netWorthNeverSells, copy.netWorthOtherHome]) expect(v.tableNotes).toContain(line)
+    expect(v.csv).toContain(copy.netWorthNeverSells)
+    expect(v.breadcrumb).toEqual([{ label: copy.cashFlowsTabNetWorth, drill: null }])
+  })
+
+  it('a plan that runs out: the year is marked on the chart and in the table, and the line over the chart, and the file, say no home is sold', () => {
+    const v = tab({ homeKept: { worthReal: 500_000, asOf: 20_810 } }, [at(0, 5_000), at(1, 0, { ranOut: true })], { netWorth: { draft: { ...DEV_SEEDS.retired, homeKept: { worthReal: 500_000, asOf: 20_810 } }, runInflows: [], loans: [], timeAxis: 'years' } })
+    expect(v.netWorth!.lead).toBe(slots.netWorthRanOut(2027, true))
+    expect(v.csv).toContain(slots.netWorthRanOut(2027, true))
+    expect(v.netWorth!.ranOut).toEqual({ year: 2027, label: copy.rdRanOutBand })
+    expect(tableOf(v).rows.map((r) => r.cells['short-year']!.text)).toEqual(['', copy.cashFlowsShortYear])
+    expect(v.tableNotes).not.toContain(copy.netWorthOtherHome)
+  })
+
+  it('a pair held from another tab reads your plan, as Maps does', () => {
+    const v = tab({ oneTimeInflows: [house] }, [at(0, 1)], { pick: 'paired', offers: { working: 'New what-if', kept: [], recommended: false, paired: 'New what-if' } })
+    expect(v.planSelect.value).toBe('plan')
+    expect(v.netWorth).not.toBeNull()
+  })
+})
+
 describe('cashFlowsView — Invested assets: how the year’s money went from one balance to the next', () => {
   /** $100,000 opens; $10,000 out; the $90,000 left grows 2% ($1,800); $6,000 of deposits and $500 kept land: $98,300. */
   const zero = { taxable: 0, pretax: 0, roth: 0, hsa: 0 }

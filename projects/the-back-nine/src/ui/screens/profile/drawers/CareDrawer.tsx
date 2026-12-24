@@ -31,7 +31,7 @@ import {
   type CareSaleForm,
 } from './careFields'
 import { saveEdit } from './drawerSave'
-import { careSaleStateLine } from './oneTimeFields'
+import { careSaleStateLine, homeAlsoKept } from './oneTimeFields'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
 import { HelpList } from './HelpList'
@@ -206,6 +206,11 @@ function CareSaleFields({ draft, sale, readOnly, errors, onSet }: {
   const money = { invalidMessage: copy.profileInvalidMoney, readOnly }
   return (
     <DrawerFields>
+      {homeAlsoKept(draft).map((line) => (
+        <p key={line} className="text-body text-stone-900 tabular-nums wide:col-span-2">
+          {line}
+        </p>
+      ))}
       <MoneyInput label={copy.homeSaleSoldForLabel} description={copy.careSaleSoldForHelp} value={sale.soldForReal} {...money} {...err('soldForReal')} onCommit={(soldForReal) => onSet('soldForReal', { soldForReal })} />
       <MoneyInput label={copy.homeSaleKeptLabel} description={copy.careSaleKeptHelp} value={sale.amountReal} {...money} {...err('amountReal')} onCommit={(amountReal) => onSet('amountReal', { amountReal })} />
       <div className="flex flex-col gap-1 wide:col-span-2">

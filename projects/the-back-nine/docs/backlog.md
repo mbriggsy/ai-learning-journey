@@ -8361,7 +8361,7 @@ re-clear it from this list.
   - (d) Shares given by someone living, which keep the giver's cost (§1015): the gift's amount question keeps them out (R3).
   - (e) An inherited IRA: gap 3's own kind; one not yet inherited is Tier 1 *An IRA, 401(k) or annuity the household expects to inherit…*.
   - (f) Life insurance on a household member: no kind takes it.
-  - (g) A property record on Net Worth (value, growth, property tax): the map rates it a gap only when a sale is planned (`docs/plans/rightcapital-map.md`, row 75), and the sale asks its own figures.
+  - (g) A property record on Net Worth. **Built in part 2026-12-24** (net worth over time): one figure for a home with no sale in the plan, and a dated sale's next home, read by net worth alone (`src/intake/netWorth.ts`). Still kept out: a growth rate of its own (a sale already says a home keeps pace with prices), property tax (a budget line), cars, land and a business.
   - (h) A cap on how many items a plan holds: no harm traced; two sales meet only through the two-year rule, which the excludable flag carries (KTD6).
 - **Direction.** Either. Gloomy for (b) and (c) (a gain taxed that the law leaves out) and for (d) and (f) (money left out, with nowhere else to enter it). (a): a refused sale leaves out both its kept money and its tax, and the kept figure is "before any income tax on the sale", so where the kept money is less than the tax (the proceeds going into the next home) leaving it out reads rosy. (e) has its own entry. None for (g) and (h). Unmeasured; the tier holds on the ladder's step 1 (his scope call).
 - **Evidence that would change the call.** One of them in Briggsy's plan.

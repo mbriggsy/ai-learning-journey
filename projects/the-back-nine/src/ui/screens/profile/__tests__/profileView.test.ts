@@ -194,10 +194,23 @@ describe('Net Worth', () => {
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
     expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, or any account you haven’t added.'])
-    // A plan holding a home sale counts its kept money, so the home is no reserve on top (U11's Caddie pre-walk).
-    expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual([
-      'B9 counts your home only when you sell it. It doesn’t count any account you haven’t added.',
-    ])
+    // A plan holding a figure for a home owned today: Balance Sheet's net worth counts it, so no line says B9 doesn't.
+    const counted = ['Your invested accounts leave out your home. Net worth on Balance Sheet counts it. B9 doesn’t count any account you haven’t added.']
+    expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual(counted)
+    expect(netWorthView({ ...retired, homeKept: { worthReal: 1, asOf: 20_810 } }, undefined, false).notes.slice(1)).toEqual(counted)
+    // $0 says there is no home; a sale that has closed holds none either.
+    expect(netWorthView({ ...retired, homeKept: { worthReal: 0, asOf: 20_810 } }, undefined, false).notes.slice(1)).toEqual([copy.snapshotInvestedStopgapNoHome])
+    const closed = { ...DEV_SEEDS.homesale, oneTimeInflows: DEV_SEEDS.homesale.oneTimeInflows!.map((i) => ({ ...i, amountReal: 0, closed: true as const })) } as typeof retired
+    expect(netWorthView(closed, undefined, false).notes.slice(1)).toEqual([copy.snapshotInvestedStopgapSale])
+  })
+
+  it('the Home kind: “Not entered” until it is, never $0; then one row with the day it was entered', () => {
+    const blank = netWorthView(retired, undefined, false)
+    expect([blank.home.total, blank.home.rows, blank.hasHome]).toEqual([copy.homeKeptBlank, [], false])
+    const v = netWorthView({ ...retired, homeKept: { worthReal: 0, asOf: 20_810 } }, undefined, false)
+    expect(v.home).toMatchObject({ total: '$0', empty: null, rows: [{ id: 'home-kept', balance: '$0', target: { kind: 'home-kept' } }] })
+    expect(v.home.rows[0]!.entered).toContain('2026')
+    expect(v.total).toBe(blank.total)
   })
 
   it('aged balances name the oldest one’s year, the one date a page can give for balances entered on different days', () => {
@@ -236,7 +249,7 @@ describe('Net Worth', () => {
   const kindsOf = (add: AddMenuView) => leaves(add).flatMap((t) => (t.kind === 'new-account' && t.bank !== true ? [t.accountKind] : []))
   // A bank account is the brokerage kind under its own name, so it stands beside the kinds and is never counted as one.
   const BANK = { kind: 'new-account', accountKind: 'brokerage', bank: true }
-  it('the Add account menu offers every account kind exactly once, under the four tax treatments, then the inherited IRA as its own entry (U13), then Loan (gap 4’s U7); read-only has none', () => {
+  it('the Add account menu offers every account kind exactly once, under the four tax treatments, then the inherited IRA as its own entry (U13), then Home, then Loan (gap 4’s U7); read-only has none', () => {
     const add = netWorthView(retired, undefined, false).add!
     expect(add.items.map((i) => i.label)).toEqual([
       copy.investBucketPretax,
@@ -245,11 +258,12 @@ describe('Net Worth', () => {
       copy.bankAccountAdd,
       copy.investBucketHsa,
       copy.investBucketInherited,
+      copy.homeKeptKind,
       copy.loanKind,
     ])
     expect(kindsOf(add).sort()).toEqual([...ACCOUNT_KINDS].sort())
     expect(add.items.find((i) => i.id === 'bank')).toMatchObject({ target: BANK })
-    expect(leaves(add).filter((t) => t.kind !== 'new-account')).toEqual([{ kind: 'new-loan' }])
+    expect(leaves(add).filter((t) => t.kind !== 'new-account')).toEqual([{ kind: 'home-kept' }, { kind: 'new-loan' }])
     expect(netWorthView(retired, undefined, true).add).toBeNull()
     // Net Worth asks the whole account, its balance included (never the Savings drawer's what-goes-in alone).
     expect(leaves(add).filter((t) => t.kind === 'new-account' && t.onSavings === true)).toEqual([])

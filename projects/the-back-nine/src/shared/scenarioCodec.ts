@@ -151,8 +151,11 @@
  *     answers about the one who stopped, `health.couldJoinPlanAtWork` and `health.stoppedInvestmentIncome`), LABEL ONLY: it
  *     refuses first a plan whose disk label is 3 to 38 and that carries any of them (a writer bug, named), then relabels to
  *     its LITERAL successor, 39, and reads version 38 forever.
+ *   · 39 → 40 (net worth over time: `homeKept`, and `nextHomeReal` on a dated home sale), LABEL ONLY: it refuses
+ *     first a plan whose disk label is 3 to 39 and that carries either (a writer bug, named), then relabels to its LITERAL
+ *     successor, 40, and reads version 39 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 39 carry, plus the fields versions 5 to 39 added).
+ *     field GENERATION, which versions 4 to 40 carry, plus the fields versions 5 to 40 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -816,7 +819,7 @@ function checkInheritedIraV7(v: unknown, peopleCount: number, path: string): voi
 }
 
 /** The fields only a home sale carries ({@link OneTimeHomeSale}): refused on an inheritance or gift. */
-const HOME_SALE_FIELDS = ['soldForReal', 'paidDollars', 'mainHome', 'closed'] as const
+const HOME_SALE_FIELDS = ['soldForReal', 'paidDollars', 'mainHome', 'closed', 'nextHomeReal'] as const
 
 /** One piece of one-time money in ({@link OneTimeInflow}, schema versions 9 and 10; gap 5's plan, KTD10): its SHAPE
  *  only. Common to both kinds: the id a non-empty string (unique across the list, checked by the caller); the kind in
@@ -858,7 +861,7 @@ function checkOneTimeGiftV9(v: Obj, peopleCount: number, path: string): void {
   if ((v.amountReal as number) <= 0) {
     throw new Corrupt(`${path}.amountReal: an inheritance or gift is above $0 (an item with none is deleted, never saved)`)
   }
-  refuseFields(v, HOME_SALE_FIELDS, path, 'only a home sale carries what it sells for, what was paid, whether it was the main home and whether it closed')
+  refuseFields(v, HOME_SALE_FIELDS, path, 'only a home sale carries what it sells for, what was paid, whether it was the main home, whether it closed and what the next home is worth')
   if (peopleCount > 1) {
     if (v.heirIndex !== undefined) {
       needInteger(v, 'heirIndex', path)
@@ -892,7 +895,9 @@ function checkOneTimeHomeSaleV10(v: Obj, path: string): void {
     if ((v.amountReal as number) !== 0) {
       throw new Corrupt(`${path}.amountReal: a sale saved as closed keeps $0 (its money is in the balances already)`)
     }
+    refuseFields(v, ['nextHomeReal'], path, 'the next home of a closed sale is owned today, so homeKept holds it')
   }
+  if (v.nextHomeReal !== undefined) needDollar(v, 'nextHomeReal', path)
   refuseFields(v, ['heirIndex', 'leftTo'], path, 'a home is the household’s, so a home sale names no heir')
 }
 
@@ -1363,7 +1368,7 @@ function checkCareHomeChanges(v: unknown, care: unknown, oneTime: unknown, p: st
     needObject(v.homeSale, `${p}.homeSale`)
     needDollar(v.homeSale, 'amountReal', `${p}.homeSale`)
     checkOneTimeHomeSaleV10(v.homeSale, `${p}.homeSale`)
-    refuseFields(v.homeSale, ['closed', 'year', 'name'], `${p}.homeSale`, 'a sale when care begins has no year of its own')
+    refuseFields(v.homeSale, ['closed', 'year', 'name', 'nextHomeReal'], `${p}.homeSale`, 'a sale when care begins has no year of its own, and buys no next home')
     if (Array.isArray(oneTime) && oneTime.some((i) => isObj(i) && i.kind === 'homeSale')) throw new Corrupt(`${p}.homeSale: the plan already sells a home in oneTimeInflows`)
   }
   const inCareHome = Array.isArray(care) && care.some((e) => isObj(e) && (CARE_HOME_KINDS as readonly unknown[]).includes(e.kind))
@@ -2200,6 +2205,12 @@ function checkV3Fields(o: Obj): string[] {
     if (notes.trim() === '') throw new Corrupt('scenario.planNotes: notes are never blank (leave them out instead)')
     if (notes.length > PLAN_NOTES_MAX) throw new Corrupt(`scenario.planNotes: ${notes.length} characters, over the ${PLAN_NOTES_MAX} limit`)
   }
+  // What the homes he keeps are worth (schema version 40), optional: $0 is an answer.
+  if (o.homeKept !== undefined) {
+    needObject(o.homeKept, 'scenario.homeKept')
+    needDollar(o.homeKept, 'worthReal', 'scenario.homeKept')
+    needEpochDay(o.homeKept, 'asOf', 'scenario.homeKept')
+  }
   if (o.retiredIncomeLeft !== undefined) needVocab(o, 'retiredIncomeLeft', RETIRED_INCOME_LEFT_KINDS, 'scenario')
   // A capital loss carried over from past years (schema version 37), optional: $0 is an answer, and any whole year is legal
   // (one that is not the plan's first year is an older figure, which the run leaves out).
@@ -2637,6 +2648,14 @@ function versionThirtyNineFieldIn(o: Obj): string | undefined {
   if (!isObj(health)) return undefined
   const field = ['preMedicareCoverByPerson', 'couldJoinPlanAtWork', 'stoppedInvestmentIncome'].find((f) => health[f] !== undefined)
   return field === undefined ? undefined : `health.${field}`
+}
+
+/** The path of the first field only version 40 writes (a home he keeps, or a dated sale's next home) — `undefined`
+ *  when the plan carries none. A half-typed setup climbs too, so every access is guarded. */
+function versionFortyFieldIn(o: Obj): string | undefined {
+  if (o.homeKept !== undefined) return 'scenario.homeKept'
+  const at = Array.isArray(o.oneTimeInflows) ? o.oneTimeInflows.findIndex((i) => isObj(i) && i.nextHomeReal !== undefined) : -1
+  return at === -1 ? undefined : `scenario.oneTimeInflows[${at}].nextHomeReal`
 }
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
@@ -3193,6 +3212,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 39
     version = 39
+  }
+  // 39 → 40, LABEL ONLY (net worth over time): version 40 adds optional fields, so a version-39 plan is a version-40 plan
+  // with no home figure, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 39 and
+  // that carries one is refused. The bump is owed by §7.3's rule (c): a version-39 sale drawer rebuilds the sale without its
+  // next home and drops it on Save. The LITERAL successor again. Read forever.
+  if (version === 39) {
+    const newer = versionFortyFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 40
+    version = 40
   }
   return { version, stepDrops }
 }

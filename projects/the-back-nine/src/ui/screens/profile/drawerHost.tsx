@@ -25,6 +25,7 @@ import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { CareDrawer } from './drawers/CareDrawer'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
+import { HomeKeptDrawer } from './drawers/HomeKeptDrawer'
 import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
 import { RetiredIncomeDrawer } from './drawers/RetiredIncomeDrawer'
 import { LaterStopDrawer, RetirementHoldDrawer } from './drawers/LaterStopDrawers'
@@ -94,6 +95,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <HomeSaleDrawer at={{ index: target.index }} {...props} />
     case 'new-home-sale':
       return <HomeSaleDrawer at="new" {...props} />
+    case 'home-kept':
+      return <HomeKeptDrawer {...props} />
     case 'loan':
       return <LoanDrawer at={{ id: target.id }} {...props} />
     case 'new-loan':

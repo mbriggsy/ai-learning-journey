@@ -24,6 +24,7 @@ import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearL
 import { personOffsetsFor, steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
+import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTermCare'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
@@ -496,6 +497,15 @@ function careSaleIn(params: SimulationParams, ages: readonly number[]): ReturnTy
   const start = params.overlay?.startCalendarYear
   if (start === undefined || params.careHome === undefined || params.longTermCare === undefined) return undefined
   return careHomeSaleItem(params.longTermCare, params.careHome, params.people.map((p, i) => (ages[i] ?? p.currentAge) - p.currentAge + 1), start)
+}
+
+/** The sim year the plan's care sale comes in a run's futures, or null where it never does: {@link careSaleIn}'s year, off the
+ *  run's facts. Read by net worth, whose home counts until then. Not a fact on the meta: the weekly identity recorder reads
+ *  {@link tableRequestsOn}'s whole. */
+export function careSaleTOf(draft: ScenarioDraft, meta: Pick<TableMeta, 'people'>): number | null {
+  const care = longTermCareParams(draft.longTermCareByPerson, 1).longTermCare
+  if (careHomeSaleOf(draft) === undefined || care === undefined) return null
+  return careHomeStart(care, (draft.longTermCareByPerson ?? []).map(inCareHome), meta.people.map((p) => p.lastAge - p.currentAge + 1)) ?? null
 }
 
 /** {@link TableMeta.careStopsFrom}: the engine's own year on the futures' lifespans (`ages`, each person's last), or the

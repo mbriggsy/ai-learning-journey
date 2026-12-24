@@ -730,6 +730,12 @@ export function loansUnder(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   return out.ok ? out.draft.loans : draft.loans
 }
 
+/** The one-time list of a bundle's run, on {@link loansUnder}'s terms: net worth reads each home sale's year off it. */
+export function oneTimeInflowsUnder(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): readonly OneTimeInflow[] {
+  const out = applyBundle(draft, bundle.filter((l) => l.kind === 'one-time-inflow'), balancesYear)
+  return (out.ok ? out.draft.oneTimeInflows : draft.oneTimeInflows) ?? []
+}
+
 /** The deposits-ceiling rules of the family-wide draft rule (`validateDraft`). */
 const CEILING_RULES: ReadonlySet<string> = new Set(['contribution-over-ceiling', 'additions-over-415c'])
 

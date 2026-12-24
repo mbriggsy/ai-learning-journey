@@ -21,7 +21,6 @@
  * AN ACCOUNT WITH NO MIX: `householdStockWeight` is null, the plan names the missing mix and the run does not run, so the
  * page draws no donut and names each such account (never a default split).
  */
-import { countsHomeSale } from '@intake/longTermCare'
 import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
 import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { liveMixPath } from '@intake/mixPath'
@@ -31,6 +30,7 @@ import { countedBalance, owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import { copy, slots } from '../../copy'
+import { homeStopgap } from '../../homeStopgap'
 import { enteredAccountName, tablePerson } from '../../workbench/tableRun'
 
 // ── The one rounding rule ────────────────────────────────────────────────────────────────────────────────────────────
@@ -389,6 +389,6 @@ export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, 
     list: shown === null ? null : { title: slots.taxAllocListTitle(shown.name, shown.accounts.length), rows: shown.accounts },
     total: money(all),
     // What "Taxable" holds, only where that part shows.
-    notes: [...(buckets.some((b) => b.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
+    notes: [...(buckets.some((b) => b.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), homeStopgap(d)],
   }
 }

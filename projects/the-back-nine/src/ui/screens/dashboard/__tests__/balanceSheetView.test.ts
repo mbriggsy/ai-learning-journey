@@ -114,8 +114,10 @@ describe('Balance Sheet: the honesty lines', () => {
   it('the premise and the stopgap lines are Net Worth’s own, word for word; the aged year where the plan was saved earlier', () => {
     const fresh = kindsOf(balanceSheetView(BUCKETS, undefined, false))
     expect(fresh.asEntered).toBe(copy.snapshotInvestedAsEntered)
-    expect(fresh.notes).toEqual([copy.snapshotInvestedStopgap])
-    expect([fresh.asEntered, ...fresh.notes]).toEqual(netWorthView(BUCKETS, undefined, false).notes)
+    // With no home entered, one line of the page's own asks for it, on a tab that can write.
+    expect(fresh.notes).toEqual([copy.snapshotInvestedStopgap, copy.balanceSheetHomeAsk])
+    expect([fresh.asEntered, ...fresh.notes.slice(0, -1)]).toEqual(netWorthView(BUCKETS, undefined, false).notes)
+    expect(kindsOf(balanceSheetView(BUCKETS, undefined, true)).notes).toEqual([copy.snapshotInvestedStopgap])
     const aged = kindsOf(balanceSheetView(BUCKETS, 2024, false))
     expect(aged.asEntered).toBe(slots.snapshotInvestedAsEnteredIn(2024))
     expect(aged.notes).toContain(copy.snapshotInvestedStopgap)
@@ -128,7 +130,7 @@ describe('Balance Sheet: the honesty lines', () => {
     expect(aged.breakdown.notes.join(' ')).toContain('as you entered them. The oldest is from 2024.')
     expect(aged.breakdown.notes).toContain(copy.snapshotInvestedStopgap)
     const fresh = kindsOf(balanceSheetView(BUCKETS, undefined, false))
-    expect(fresh.breakdown.notes).toEqual(netWorthView(BUCKETS, undefined, false).notes)
+    expect(fresh.breakdown.notes).toEqual([...netWorthView(BUCKETS, undefined, false).notes, copy.balanceSheetHomeAsk])
   })
 })
 
@@ -167,10 +169,10 @@ describe('Balance Sheet: the edge plans', () => {
     expect(line).toMatch(/401\(k\) has no balance yet, so it isn’t counted here\.$/)
     const v = kindsOf(balanceSheetView(both, undefined, false))
     expect(v.headline).toBe(slots.balanceSheetTotal('$250,000'))
-    expect(v.notes).toEqual([line, copy.snapshotInvestedStopgap])
-    expect(v.breakdown.notes).toEqual([copy.snapshotInvestedAsEntered, line, copy.snapshotInvestedStopgap])
+    expect(v.notes).toEqual([line, copy.snapshotInvestedStopgap, copy.balanceSheetHomeAsk])
+    expect(v.breakdown.notes).toEqual([copy.snapshotInvestedAsEntered, line, copy.snapshotInvestedStopgap, copy.balanceSheetHomeAsk])
     const alone = balanceSheetView(withAccounts([owed] as ScenarioDraft['enteredAccounts']), undefined, false)
-    expect(alone).toMatchObject({ kind: 'empty', words: line, notes: [copy.snapshotInvestedStopgap] })
+    expect(alone).toMatchObject({ kind: 'empty', words: line, notes: [copy.snapshotInvestedStopgap, copy.balanceSheetHomeAsk] })
     expect(JSON.stringify(alone)).not.toMatch(/\$\d/)
   })
 
@@ -222,5 +224,32 @@ describe('kindBarsOptions: the picture the composer states', () => {
     expect(sidewaysTicks([0, 200, 400, 600, 800])).toEqual([0, 400, 800])
     expect(sidewaysTicks([0, 250, 500, 750])).toEqual([0, 750])
     expect(sidewaysTicks([0, 500, 1000])).toEqual([0, 500, 1000])
+  })
+})
+
+describe('Balance Sheet: net worth today', () => {
+  const MORTGAGE = DEV_SEEDS.mortgage
+  const home = { homeKept: { worthReal: 500_000, asOf: 20_810 } }
+
+  it('shows nowhere until the plan holds a home; then the accounts, the home and the loans, and their total', () => {
+    expect(kindsOf(balanceSheetView(MORTGAGE, undefined, false)).netWorth).toBeNull()
+    const v = kindsOf(balanceSheetView({ ...MORTGAGE, ...home }, undefined, false))
+    const worth = v.netWorth!
+    expect(worth.rows).toEqual([
+      { label: copy.netWorthTodayAccounts, value: `$${v.total.toLocaleString('en-US')}` },
+      { label: copy.netWorthTodayKept, value: '$500,000' },
+      { label: copy.netWorthLoans, value: '($300,000)' },
+    ])
+    expect(worth.total).toEqual({ label: copy.netWorthTotal, value: `$${(v.total + 200_000).toLocaleString('en-US')}` })
+    expect(v.notes).not.toContain(copy.balanceSheetHomeAsk)
+    expect(v.notes).toContain(`${copy.snapshotInvestedStopgapHome} ${copy.snapshotInvestedStopgapNoHome}`)
+  })
+
+  it('a plan with a home and no accounts shows it too; an account with no balance leaves no total and is named', () => {
+    expect(balanceSheetView({ ...withAccounts([]), ...home }, undefined, false)).toMatchObject({ kind: 'empty', netWorth: { total: { value: '$500,000' } } })
+    const owed = withAccounts([{ id: 'o', ownerIndex: 0, kind: '401k' }, { id: 'r', ownerIndex: 1, kind: 'roth-ira', ticker: 'VTI', valueToday: 1 }] as ScenarioDraft['enteredAccounts'])
+    const worth = kindsOf(balanceSheetView({ ...owed, ...home }, undefined, false)).netWorth!
+    expect(worth.total).toBeNull()
+    expect(worth.notes[0]).toBe(slots.balancesOwedLine(balancesOwed(owed)))
   })
 })

@@ -86,7 +86,7 @@ import { acaPricedForRun, marketplaceDiscountApplies, medicareOnlyPriced, stateT
 import { answerOwed } from '@intake/missingFacts'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
-import { loansUnder } from '@intake/whatIf'
+import { loansUnder, oneTimeInflowsUnder } from '@intake/whatIf'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
@@ -1239,6 +1239,16 @@ export default function Shell({
       accounts: cfAccounts,
       ...(cfLoans !== undefined ? { loans: cfLoans } : {}),
       ...(cfAnswer?.draft.loans !== undefined ? { planLoans: cfAnswer.draft.loans } : {}),
+      ...(cfAnswer !== null
+        ? {
+            netWorth: {
+              draft: cfAnswer.draft,
+              runInflows: cfPick === 'plan' || cfPick === 'paired' ? (cfAnswer.draft.oneTimeInflows ?? []) : oneTimeInflowsUnder(cfAnswer.draft, cfBundle, balancesAsOf),
+              loans: cfLoans ?? [],
+              timeAxis: display.timeAxis,
+            },
+          }
+        : {}),
       maps: { t: cfMapT, choice: cfMapChoice },
       readOnly,
       future: view,
@@ -1275,7 +1285,7 @@ export default function Shell({
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.stateTax, cfBundle, balancesAsOf, snapshot.answer, recommendation])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.stateTax, cfBundle, balancesAsOf, snapshot.answer, recommendation, display.timeAxis])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)

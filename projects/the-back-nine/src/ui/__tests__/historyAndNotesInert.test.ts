@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { buildDateInput, buildSpineParams, buildTableBase, isDateRoute } from '@intake/intakeMap'
+import { withoutHomeWorth } from '@intake/netWorth'
 import { buildSolveRequest } from '@intake/solveDispatch'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
-import type { DatesOutcome, ScenarioDraft } from '@store/memoryModel'
+import { draftIdentityKey, type DatesOutcome, type ScenarioDraft } from '@store/memoryModel'
 import { AGED_PLANTS, DEV_SEEDS, GATE_DAY } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
 import { scenarioFromDraft } from '../scenarioFromDraft'
@@ -11,16 +12,29 @@ import { exposureForDraft } from '../stalenessExposure'
 import { tableRequestsOn } from '../workbench/tableRun'
 
 /**
- * The accounts he deleted and his notes reach no run: on every dev seed and every aged plant, the run's input, the ranking's
- * request, both year tables' requests and the staleness read are the same bytes with the two fields and without. No engine
+ * The accounts he deleted, his notes and what a home is worth to net worth (his own, and a sale's next one) reach no run: on every dev seed and every aged plant, the run's input, the ranking's
+ * request, both year tables' requests and the staleness read are the same bytes with those fields and without. No engine
  * runs here: these are the inputs.
  */
-const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts'> = {
+const BOTH: Pick<ScenarioDraft, 'planNotes' | 'deletedAccounts' | 'homeKept'> = {
   planNotes: 'Pay stub of March.',
+  homeKept: { worthReal: 350_000, asOf: 20_810 },
   deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_800, balances: [{ asOf: 20_445, valueToday: 88_000 }] }],
 }
 
+const withNextHome = (d: ScenarioDraft): ScenarioDraft =>
+  d.oneTimeInflows === undefined ? d : { ...d, oneTimeInflows: d.oneTimeInflows.map((i) => (i.kind === 'homeSale' ? { ...i, nextHomeReal: 412_345 } : i)) }
+
 const drafts: [string, ScenarioDraft][] = Object.entries(DEV_SEEDS)
+// No seed holds a home sold once everyone still living is in a care home.
+drafts.push([
+  'care-sale',
+  {
+    ...DEV_SEEDS.retired,
+    longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 120_000, years: 3 }, { kind: 'nursing-home', yearlyCost: 120_000, years: 3 }],
+    careHomeChanges: { homeSale: { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true } },
+  },
+])
 for (const [key, plant] of Object.entries(AGED_PLANTS)) {
   const day = plant!.viewDay ?? GATE_DAY
   const base = scenarioFromDraft(DEV_SEEDS[plant!.base])
@@ -53,13 +67,16 @@ describe('the deleted accounts and the notes reach no run', () => {
     const moved = { run: 0, solve: 0, tables: 0 }
     for (const [key, d] of drafts) {
       const plain = inputsOf(d)
-      expect(inputsOf({ ...d, ...BOTH }), key).toEqual(plain)
+      expect(inputsOf(withNextHome({ ...d, ...BOTH })), key).toEqual(plain)
+      // Nor the key of a run on the side: the draft less the home figures is the draft (`withoutHomeWorth`).
+      expect(draftIdentityKey(withoutHomeWorth(withNextHome({ ...d, homeKept: BOTH.homeKept! }))), key).toBe(draftIdentityKey(d))
       const [first, ...rest] = d.enteredAccounts
       if (first?.valueToday === undefined) continue
       const dollar = inputsOf({ ...d, enteredAccounts: [{ ...first, valueToday: first.valueToday + 1 }, ...rest] })
       for (const k of ['run', 'solve', 'tables'] as const) if (dollar[k] !== plain[k]) moved[k] += 1
     }
     expect(drafts.length).toBeGreaterThan(90)
+    expect(drafts.some(([, d]) => withNextHome(d) !== d && JSON.stringify(withNextHome(d)) !== JSON.stringify(d)), 'a dated sale is among them').toBe(true)
     for (const [k, n] of Object.entries(moved)) expect(n, k).toBeGreaterThan(80)
   })
 })

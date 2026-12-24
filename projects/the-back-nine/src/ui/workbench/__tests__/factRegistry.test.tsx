@@ -30,6 +30,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'later-stop', 'retirement-hold', 'long-term-care', 'mix-path', 'retired-income',
   'balances',
   'tax-deductions',
+  'home-kept',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>
@@ -42,7 +43,7 @@ function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
   const worth = netWorthView(d, undefined, false)
   const all = [
     ...pages.flatMap((p) => [...p.cards.map((c) => c.target), ...(p.add === null ? [] : addTargets(p.add.items))]),
-    ...[...worth.investment.rows, ...worth.loans.rows].map((r) => r.target),
+    ...[...worth.investment.rows, ...worth.home.rows, ...worth.loans.rows].map((r) => r.target),
     ...(worth.add === null ? [] : addTargets(worth.add.items)),
     ...(worth.balances === null ? [] : [worth.balances.target]),
   ]

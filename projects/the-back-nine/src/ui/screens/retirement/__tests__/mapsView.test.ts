@@ -585,7 +585,7 @@ describe('cashFlowsView — Maps as the first folder tab', () => {
 
   it('Maps first in the tabs; its body the map; its view select its title; no CSV; the page’s own lines and stopgaps ride', () => {
     const v = cashFlowsView(input())
-    expect(v.tabs.items.map((i) => i.id)).toEqual(['maps', 'summary', 'invested', 'accounts'])
+    expect(v.tabs.items.map((i) => i.id)).toEqual(['maps', 'summary', 'net-worth', 'invested', 'accounts'])
     expect(v.body.kind).toBe('maps')
     expect(v.mapsSelect?.items.map((i) => i.value)).toEqual(['flow', 'breakdown'])
     expect(v.breadcrumb).toBeNull()

@@ -140,6 +140,7 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   // One shared box, in each person's Social Security drawer.
   socialSecurityCutPct: shown('social-security'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
+  homeKept: shown('home-kept'),
   planNotes: elsewhere('notes', 'His own words, written on Profile’s Notes page, which is a page and not a drawer.'),
   retiredIncomeLeft: shown('retired-income'),
   // Lane tax-b5: Income's Tax deductions card.
@@ -268,6 +269,7 @@ export const INFLOW_FACTS: Record<OneTimeInflowKey, FactDisposition> = {
   mainHome: shown(...SALE_DRAWERS),
   // Stamped on R17's question, asked of a sale dated in or before the year the balances were saved.
   closed: shown(...SALE_DRAWERS),
+  nextHomeReal: shown(...SALE_DRAWERS),
 }
 
 /** A loan's facts (gap 4's U14 saved them; U7's drawer, `LoanDrawer.tsx`, asks each on Net Worth and in the stepper).

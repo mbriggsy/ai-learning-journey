@@ -29,6 +29,7 @@
  * reopened kept what-if that is edited reads "changed, not kept" and holds (a leave asks first) until Keep replaces it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { askHomesAgain } from '@intake/netWorth'
 import { applyBundle } from '@intake/whatIf'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import { leversAsOfYear } from '@store/setupDraft'
@@ -300,7 +301,8 @@ export function useWhatIf({
     if (!applied.ok) return not(refusalWords(applied.refusal, now.draft.startCalendarYear))
     model.update((d) => {
       const again = applyBundle(d, bundle, balancesYear, planOffset)
-      return again.ok ? again.draft : d
+      // A sale left out for good takes a "no other home" ($0) with it, as deleting it in its drawer does.
+      return again.ok ? askHomesAgain(d, again.draft) : d
     })
     recomputeAfterEdit(model)
     // The plan now holds what was applied. Applied from the household's own bundle, the left side starts a new what-if

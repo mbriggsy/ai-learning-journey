@@ -239,6 +239,8 @@ export interface ScenarioDraft
       // none). Carried via `...draft` at Save, never seeded, never held empty, and read by no params builder.
       | 'deletedAccounts'
       | 'planNotes'
+      // What a home he keeps is worth (schema version 40; ABSENT = not answered). Read by net worth alone.
+      | 'homeKept'
       | 'retiredIncomeLeft'
       // A capital loss carried over from past years (schema version 37; lane tax-b5; ABSENT = not answered, which runs as no
       // loss). A USER FACT carried via `...draft` at Save, with the year he typed it for, never re-stamped with a newer one.

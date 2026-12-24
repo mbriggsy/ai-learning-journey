@@ -328,7 +328,7 @@ const DUST = 0.005
 
 /** The ticks of a chart that can go below $0: whole steps from its lowest column to its highest, a figure below $0 in
  *  parentheses. */
-function signedTicks(upRaw: number, downRaw: number): { value: number; label: string }[] {
+export function signedTicks(upRaw: number, downRaw: number): { value: number; label: string }[] {
   const up = upRaw >= DUST ? upRaw : 0
   const down = downRaw >= DUST ? downRaw : 0
   // The step is sized on the whole span, both sides of $0: sized on the taller side, two tall sides made nine labels, which touch.

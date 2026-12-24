@@ -15,8 +15,8 @@
  *   of the month it was read, with its last payment's year. On Goals each loan's last payment is a tile at its own
  *   calendar year (a loan ends in a calendar year, never one counted from the stop). Each tab names Loans in its legend
  *   only where the plan holds one ("Loan", the tile's own category word);
- * - the headline is "Invested accounts: $X", never a net worth (no home or bank accounts are asked yet, and a loan is
- *   never netted out of it, R9), with the Net Worth page's own stopgap lines word for word;
+ * - the headline is "Invested accounts: $X", never a net worth (Balance Sheet prints that; a loan is never netted out of
+ *   this one, R9), with the Net Worth page's own stopgap lines word for word;
  * - THE TIMELINE'S CALENDAR (insight 167): a budget line's years count from the household's work stop (year 0 = the
  *   first retirement year; the engine's anchor, `simulate.ts`, is the latest planned retirement offset). An all-retired
  *   household's anchor is the plan's first year (`startCalendarYear`, the drawer's own help says so). A working
@@ -675,7 +675,11 @@ export const legendFor = (tab: BlueprintTab): readonly LegendItem[] => LEGENDS[t
 function addFor(tab: BlueprintTab, d: ScenarioDraft, readOnly: boolean, agedBalancesYear: number | undefined): AddMenuView | null {
   if (tab === 'goals') return goalsAdd(readOnly)
   if (readOnly) return null
-  if (tab === 'net-worth') return netWorthView(d, agedBalancesYear, readOnly).add
+  if (tab === 'net-worth') {
+    // Less a home's figure: this page draws no tile for one (Balance Sheet and Cash Flows count it).
+    const add = netWorthView(d, agedBalancesYear, readOnly).add
+    return add === null ? null : { ...add, items: add.items.filter((i) => i.id !== 'home') }
+  }
   return {
     label: copy.blueprintAdd,
     items: [

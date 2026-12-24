@@ -711,6 +711,10 @@
     --b9-ink-vlines: var(--highcharts-color-3);
     --b9-ink-checks: var(--highcharts-color-0);
   }
+  /* Net Worth's homes are sand, dotted: the dots' own ink here is Roth's green. */
+  .b9-years:has(.b9-year-part--homes) {
+    --b9-ink-dots: var(--highcharts-color-10);
+  }
   .b9-years .b9-checks .highcharts-point {
     stroke: var(--b9-ink-checks);
     stroke-width: 1;
@@ -754,6 +758,16 @@
     fill: var(--color-stone-900);
     font-size: var(--text-label);
     font-weight: 600;
+  }
+  /* A total over the columns (Net Worth): ink, two px, with the page's colour round it so it parts from a fill. */
+  .b9-year-line .highcharts-graph,
+  .highcharts-legend-item.b9-year-line .highcharts-graph {
+    stroke: var(--color-stone-900);
+    stroke-width: 2.5;
+  }
+  .b9-year-line .highcharts-point {
+    fill: var(--color-stone-900);
+    stroke: var(--color-bg);
   }
   .b9-years .b9-zero-line {
     stroke: var(--color-stone-900);

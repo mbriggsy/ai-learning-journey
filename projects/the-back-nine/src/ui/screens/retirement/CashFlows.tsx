@@ -19,10 +19,11 @@
  * it: the motion law's frequency rule), and puts focus on the panel's title, which names where the reader now is.
  * The CSV is built here from the view's own cells and handed to the browser as a file: nothing leaves the page.
  */
-import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
+import { lazy, useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Download } from 'lucide-react'
 import { Button, DataTable, PageFrame, Select, type DataTableColumn } from '../../kit'
 import { copy } from '../../copy'
+import { chartWords } from '../dashboard/snapshotView'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
@@ -30,8 +31,37 @@ import { DisplayDoor } from '../settings/DisplayDrawer'
 import type { MarketView } from '../../workbench/markets'
 
 import type { AccountsTable, CashFlowsPick, CashFlowsTab, CashFlowsView, CfNode, CfRow, SummaryDrill } from './cashFlowsView'
+import { RUNS_PHONE_HEIGHT } from './AnalysisRunsFrame'
+import { ChartSeat } from './Comparisons'
+import { netWorthFigure, type NetWorthChart } from './netWorthTab'
 import { Maps } from './Maps'
 import type { MapsChoice } from './mapsView'
+
+const YearBars = lazy(() => import('@viz/charts/YearBars').then((m) => ({ default: m.YearBars })))
+
+/** Net Worth's chart: savings and homes over the zero line, loans under it, and net worth as a line over both. The year the
+ *  money runs out always runs on (`runsOnTo`), so its band is an outline and the red cross means loans alone. */
+function NetWorthBars({ chart }: { readonly chart: NetWorthChart }) {
+  return (
+    <ChartSeat title={chart.title} height={RUNS_PHONE_HEIGHT}>
+      <YearBars
+        chartId="cf-net-worth"
+        sources={chart.sources}
+        line={chart.line}
+        ticks={chart.ticks}
+        valueText={netWorthFigure}
+        pointWords={(n, name, v) => `${chart.axisTitle} ${n}, ${name}: ${netWorthFigure(v)}`}
+        words={{ ...chartWords(chart.title), description: chart.description }}
+        height={RUNS_PHONE_HEIGHT}
+        axisTitle={chart.axisTitle}
+        axisOffset={chart.axisOffset}
+        legend
+        runsOnTo={chart.lastYear}
+        {...(chart.ranOut !== null ? { ranOut: chart.ranOut } : {})}
+      />
+    </ChartSeat>
+  )
+}
 
 /** The plan's many-futures answer over the page, with the tallest forms it can take held in a hidden copy. */
 export interface PinnedIntroWords {
@@ -322,7 +352,14 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
             </>
           ) : body.kind === 'state' ? (
             <div role={body.tone} className="flex min-h-40 items-center border-t-2 border-plum py-6 text-body text-stone-600" data-cash-flows-state="">
-              <p>{body.words}</p>
+              <div className="flex flex-col items-start gap-4">
+                <p>{body.words}</p>
+                {body.door !== undefined ? (
+                  <Button variant="secondary" aria-haspopup="dialog" onClick={() => onOpenFact(body.door!.target)}>
+                    {body.door.label}
+                  </Button>
+                ) : null}
+              </div>
             </div>
           ) : (
             <>
@@ -331,6 +368,17 @@ export function CashFlows({ view, headingRef, intro, onTab, onDrill, onAccounts,
                 <p className="text-label font-semibold text-stone-900" data-cash-flows-updating="">
                   {view.updating}
                 </p>
+              ) : null}
+              {view.netWorth !== null ? (
+                <div aria-busy={body.busy || undefined} className={body.busy ? 'opacity-60' : undefined} data-net-worth-chart="">
+                  <h3 className="text-label font-semibold text-stone-900">{view.netWorth.title}</h3>
+                  {view.netWorth.lead !== null ? (
+                    <p className="text-body text-stone-900" data-net-worth-lead="">
+                      {view.netWorth.lead}
+                    </p>
+                  ) : null}
+                  <NetWorthBars chart={view.netWorth} />
+                </div>
               ) : null}
               {/* Keyed by where the reader is: a drill, a crumb or a table switch is a new table, drawn from its left edge.
                   On the phone a header past the first screen is reached by scrolling the frame, and the old frame kept that

@@ -273,6 +273,7 @@ const saleForm: HomeSaleForm = {
   year: retired.startCalendarYear + 5,
   arrivedBySave: undefined,
   soldForReal: 900_000,
+  nextHomeReal: undefined,
   paidDollars: 300_000,
   amountReal: 300_000,
   mainHome: true,

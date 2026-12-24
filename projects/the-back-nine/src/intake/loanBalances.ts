@@ -5,7 +5,7 @@
  * a balance and a payment printed for one year are in the same dollars.
  */
 import type { LoanRecord } from '@shared/model'
-import { loanSchedule } from './loanSchedule'
+import { loanSchedule, type LoanMonth } from './loanSchedule'
 import { nominalDeflator } from './priceFrame'
 
 export interface LoanBalances {
@@ -23,3 +23,9 @@ export function loanBalancesReal(loans: readonly LoanRecord[], startCalendarYear
     endByT: loanSchedule(loan, startCalendarYear, startCalendarYear + years - 1).endBalanceByYear.map((b, t) => (b === null ? null : b / nominalDeflator(startCalendarYear, t, 0))),
   }))
 }
+
+const monthCount = (m: LoanMonth): number => 12 * m.year + m.month
+
+/** Whether a loan is owed now: one that starts later is borrowed a month before its first payment (the walk's own step). */
+export const loanOwedNow = (loan: LoanRecord, now: LoanMonth): boolean =>
+  loan.startsThen !== true || monthCount(now) >= monthCount({ year: loan.balanceYear, month: loan.balanceMonth }) - 1

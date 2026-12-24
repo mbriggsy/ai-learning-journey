@@ -9,7 +9,7 @@
  * handle on the panel's bottom edge, which opens the kinds' breakdown under the panel (on the phone, a sheet). Details:
  * each kind with accounts, its total, then its accounts. A plan holding a loan lists a Loans group after them (and in
  * the breakdown, and on the empty page): each loan with whose it is and its read month under its name, its balance and
- * the group's total in parentheses (gap 4's U13). No liabilities bar and no net worth anywhere (critique 4). The one
+ * the group's total in parentheses (gap 4's U13). No liabilities bar. Net worth today stands under Current's chart as rows, once the plan holds a home's figure. The one
  * door, to Profile → Net Worth, sits at the head's right on a tab that can write. History: the line, the table under it, its
  * notes, then the accounts he deleted, each with a Delete that asks in its row. The chart rides Highcharts' lazy chunk.
  */
@@ -19,7 +19,7 @@ import { Button, PageFrame, Tray, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from './snapshotView'
-import type { BalanceHistoryView, BalanceLoans, BalanceSheetView, BalanceTab } from './balanceSheetView'
+import type { BalanceHistoryView, BalanceLoans, BalanceNetWorth, BalanceSheetView, BalanceTab } from './balanceSheetView'
 
 const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ default: m.KindBars })))
 
@@ -108,6 +108,33 @@ function Loans({ loans, at }: { readonly loans: BalanceLoans; readonly at: strin
   )
 }
 
+/** Net worth today: the parts, then the total under a rule. */
+function NetWorthToday({ worth }: { readonly worth: BalanceNetWorth }) {
+  const row = 'flex justify-between gap-4 py-1.5 text-body text-stone-900'
+  return (
+    <section aria-labelledby="b9-balance-net-worth" className="flex flex-col gap-3 laptop:mx-auto laptop:w-full laptop:max-w-[56rem]" data-balance-net-worth="">
+      <h3 id="b9-balance-net-worth" className="border-b border-stone-300 pb-2 text-body font-semibold text-stone-900">
+        {worth.title}
+      </h3>
+      <dl className="flex flex-col">
+        {worth.rows.map((r, i) => (
+          <div key={`${i}-${r.label}`} className={row}>
+            <dt className="min-w-0 break-words">{r.label}</dt>
+            <dd className="shrink-0 tabular-nums">{r.value}</dd>
+          </div>
+        ))}
+        {worth.total !== null ? (
+          <div className={`${row} border-t-2 border-stone-900 font-semibold`} data-balance-net-worth-total="">
+            <dt>{worth.total.label}</dt>
+            <dd className="shrink-0 tabular-nums">{worth.total.value}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <Notes lines={worth.notes} />
+    </section>
+  )
+}
+
 type KindsView = Extract<BalanceSheetView, { kind: 'kinds' }>
 
 function Current({ view }: { readonly view: KindsView }) {
@@ -140,6 +167,7 @@ function Current({ view }: { readonly view: KindsView }) {
         </div>
       )}
       <Notes lines={view.notes} />
+      {view.netWorth !== null ? <NetWorthToday worth={view.netWorth} /> : null}
     </div>
   )
 }
@@ -379,6 +407,11 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
             {view.loans !== null ? (
               <div className="mx-auto w-full max-w-[36rem] text-left">
                 <Loans loans={view.loans} at="empty" />
+              </div>
+            ) : null}
+            {view.netWorth !== null ? (
+              <div className="mx-auto w-full max-w-[36rem] text-left">
+                <NetWorthToday worth={view.netWorth} />
               </div>
             ) : null}
             {view.notes.map((l) => (

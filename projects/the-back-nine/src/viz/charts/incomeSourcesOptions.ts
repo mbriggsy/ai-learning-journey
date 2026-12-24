@@ -30,7 +30,7 @@
  * they were. The lines and marks are `ruleChartsOptions.ts`' (one seam with
  * the rule's spending chart).
  */
-import type { Options, PointOptionsObject, SeriesColumnOptions, XAxisPlotBandsOptions } from 'highcharts/highcharts.src'
+import type { Options, PointOptionsObject, SeriesColumnOptions, SeriesLineOptions, XAxisPlotBandsOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, hcPlain, type ChartWords } from './chartA11y'
 import { PATTERN_IDS, type PatternKind } from './patterns'
 import { RULE_X_PAD, RULE_Z, ruleBandSide, ruleLineSeries, ruleMarkSeries, type RuleLineInput, type RuleMarkInput } from './ruleChartsOptions'
@@ -78,6 +78,9 @@ export interface YearBarsInput {
   /** Years with no value at all (Tax Estimate's rate in a year with no income): an empty slot with its own sentence, never
    *  a column at 0. They keep the year on the axis. */
   readonly blanks?: readonly { readonly year: number; readonly point: string }[]
+  /** One line over the columns (Net Worth's total), named in the legend; a null value is a gap in it. Absent on every other
+   *  chart, whose options it leaves as they were. */
+  readonly line?: { readonly name: string; readonly points: readonly { readonly year: number; readonly value: number | null }[] }
   /** The rule's yearly check's extras (U8): absent on every other chart. */
   readonly rule?: YearBarsRule
 }
@@ -91,6 +94,9 @@ export interface YearBarsRule {
   /** The axis's years, the first and the plan's last (the spending chart beside it shares them). */
   readonly years: { readonly from: number; readonly through: number }
 }
+
+/** The line over the columns ({@link YearBarsInput.line}): ink, so no series hue is spent on a total. */
+export const YEAR_LINE_CLASS = 'b9-year-line'
 
 export const RANOUT_BAND_CLASS = 'b9-ranout-band'
 /** The band over a year that draws its column: an outline, no hatch. */
@@ -194,7 +200,7 @@ export function yearBarsOptions(input: YearBarsInput): Options {
     plotOptions: {
       column: { stacking: 'normal', borderRadius: 2, pointPadding: 0.08, groupPadding: 0.06, maxPointWidth: 28, states: { hover: { brightness: 0 } } },
     },
-    series: topDown.map(
+    series: [...topDown.map(
       (s): SeriesColumnOptions => ({
         type: 'column',
         id: `year-${s.id}`,
@@ -209,9 +215,21 @@ export function yearBarsOptions(input: YearBarsInput): Options {
           axisOffset,
         ),
       }),
-    ),
+    ), ...(input.line === undefined ? [] : [lineOver(input.line, axisOffset)])],
   }
 }
+
+const lineOver = (line: NonNullable<YearBarsInput['line']>, axisOffset: number): SeriesLineOptions => ({
+  type: 'line',
+  id: 'year-line',
+  name: line.name,
+  className: YEAR_LINE_CLASS,
+  zIndex: CHOSEN_YEAR_Z,
+  connectNulls: false,
+  marker: { enabled: line.points.filter((p) => p.value !== null).length === 1, symbol: 'circle', radius: 4 },
+  animation: false,
+  data: line.points.map((p): PointOptionsObject => ({ x: p.year + axisOffset, y: p.value })),
+})
 
 /** A series' points with the blank years' null points among them, in year order. */
 const withBlanks = (points: PointOptionsObject[], blanks: YearBarsInput['blanks'], axisOffset: number): PointOptionsObject[] =>

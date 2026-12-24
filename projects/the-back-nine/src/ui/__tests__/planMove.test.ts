@@ -174,6 +174,11 @@ describe('what a move tells him to check: only the figures the plan holds', () =
     // A sale with a year of its own, on Income, is named the same way; one that has closed is not.
     const dated = { id: 'sale-1', kind: 'homeSale' as const, name: 'The house', year: family.startCalendarYear + 5, ...homeSale }
     expect(figuresToCheck({ ...family, oneTimeInflows: [dated] }, false)).toEqual(['home sale figures'])
+    // A home he keeps, and its day, cross the move as entered; $0 (no home) is nothing to check.
+    const home = { ...family, homeKept: { worthReal: 350_000, asOf: 20_810 } }
+    expect(figuresToCheck(home, false)).toEqual(['home’s worth'])
+    expect(figuresToCheck({ ...family, homeKept: { worthReal: 0, asOf: 20_810 } }, false)).toEqual([])
+    expect(movedToYear(home, family.startCalendarYear + 1, 'drawer').homeKept).toEqual(home.homeKept)
     expect(figuresToCheck({ ...family, oneTimeInflows: [{ ...dated, closed: true }] }, false)).toEqual([])
     // The move leaves its dollars as he entered them, as it does a dated sale's.
     expect(movedToYear(sold('nursing-home'), family.startCalendarYear + 1, 'drawer').careHomeChanges).toEqual({ homeSale })

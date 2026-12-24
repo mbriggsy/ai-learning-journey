@@ -312,12 +312,15 @@ export interface HomeSaleForm {
   readonly paidDollars: number | undefined
   /** What is kept to invest, in today's dollars. Not asked of a closed sale (its money is in the balances). */
   readonly amountReal: number | undefined
+  /** What the next home is worth, in today's dollars, for net worth alone: blank is never refused. Not asked of a closed
+   *  sale (that home is owned today, so Net Worth's own box holds it). */
+  readonly nextHomeReal: number | undefined
   readonly mainHome: boolean | undefined
   readonly rentedOrDepreciated: boolean | undefined
 }
 
 /** The field each of a sale's refusals belongs to. */
-export type HomeSaleField = 'name' | 'year' | 'arrivedBySave' | 'soldForReal' | 'paidDollars' | 'amountReal' | 'mainHome' | 'rentedOrDepreciated'
+export type HomeSaleField = 'name' | 'year' | 'arrivedBySave' | 'soldForReal' | 'paidDollars' | 'amountReal' | 'nextHomeReal' | 'mainHome' | 'rentedOrDepreciated'
 
 /** The form a saved home sale seeds (absent: a new, empty form). A closed sale seeds its R17 answer and a blank kept
  *  figure (its $0 is not an answer to "how much would you keep": answering not closed asks it afresh, the plan's U11). */
@@ -330,6 +333,7 @@ export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleFor
     soldForReal: item?.soldForReal,
     paidDollars: item?.paidDollars,
     amountReal: item === undefined || closed ? undefined : item.amountReal,
+    nextHomeReal: item?.nextHomeReal,
     mainHome: item?.mainHome,
     rentedOrDepreciated: item === undefined ? undefined : false,
   }
@@ -354,7 +358,7 @@ export function buildHomeSale(
   const refusals: { field: HomeSaleField; message: CatalogMessage }[] = []
   const refuse = (field: HomeSaleField, message: CatalogMessage): void => void refusals.push({ field, message })
   const key = (messageKey: CopyKey): CatalogMessage => ({ messageKey })
-  const { year, soldForReal, amountReal, paidDollars, mainHome } = form
+  const { year, soldForReal, amountReal, paidDollars, nextHomeReal, mainHome } = form
   const name = form.name?.trim() ?? ''
   if (name === '') refuse('name', key('errOneTimeNameRequired'))
   if (year === undefined) refuse('year', key('errOneTimeSaleYearRequired'))
@@ -395,7 +399,7 @@ export function buildHomeSale(
       soldForReal,
       paidDollars,
       mainHome,
-      ...(closed ? { closed: true as const } : {}),
+      ...(closed ? { closed: true as const } : nextHomeReal !== undefined ? { nextHomeReal } : {}),
     },
   }
 }

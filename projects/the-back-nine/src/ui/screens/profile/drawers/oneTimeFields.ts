@@ -42,6 +42,7 @@ import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
+import { askHomesAgain, saleGap } from '@intake/netWorth'
 import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -112,7 +113,7 @@ export function buildOneTime(
 /** Delete: the item leaves the list; the last one takes the key with it (KTD2), through the list's one writer
  *  (`withOneTimeInflows`), the same write a what-if's leave-out makes. */
 export function deleteOneTime(d: ScenarioDraft, index: number): ScenarioDraft {
-  return withOneTimeInflows(d, (d.oneTimeInflows ?? []).filter((_, j) => j !== index))
+  return askHomesAgain(d, withOneTimeInflows(d, (d.oneTimeInflows ?? []).filter((_, j) => j !== index)))
 }
 
 /** R15's words by flag kind (exhaustive, insight 147), for an item the rule flags. In the save year itself, balances
@@ -242,7 +243,7 @@ export function buildSale(
   const list = [...(d.oneTimeInflows ?? [])]
   if (index === 'new') list.push(built.item)
   else list[index] = built.item
-  return { ok: true, draft: { ...d, oneTimeInflows: list } }
+  return { ok: true, draft: askHomesAgain(d, { ...d, oneTimeInflows: list }) }
 }
 
 /** Has the live form's sale closed by the save (R17): asked for its year and answered yes. */
@@ -256,6 +257,19 @@ export function homeSaleDrawerFlag(form: HomeSaleForm, ctx: OneTimeInflowContext
   const closed = homeSaleFormClosed(form, ctx)
   const flag = oneTimeFlagKind({ kind: 'homeSale', ...(closed ? { closed: true as const } : {}), amountReal: closed ? 0 : form.amountReal })
   return flag === 'sale-tax' && oneTimeFlagged(flag, form.year, ctx.saveYear) ? FLAG_WORDS[flag](form.year, ctx.saveYear, ctx.balancesNow === true) : null
+}
+
+/** In a sale's drawer (dated, or care's), where the plan also holds a figure for a home with no sale. */
+export const homeAlsoKept = (d: ScenarioDraft): readonly string[] =>
+  d.homeKept !== undefined && d.homeKept.worthReal > 0 ? [slots.homeSaleAlsoKept(formatMoney(Math.round(d.homeKept.worthReal)))] : []
+
+/** Where what is kept and the next home don't add to what the sale pays: over it, something else pays; under it, a loan on
+ *  the home that he took off and never entered has net worth too high until the sale. */
+export function nextHomeGap(form: Pick<HomeSaleForm, 'soldForReal' | 'amountReal' | 'nextHomeReal'>): readonly string[] {
+  const { soldForReal, amountReal, nextHomeReal } = form
+  if (soldForReal === undefined || amountReal === undefined) return []
+  const gap = saleGap({ soldForReal, amountReal, nextHomeReal })
+  return gap === 0 ? [] : [gap < 0 ? slots.homeSaleNextOver(formatMoney(-gap)) : slots.homeSaleNextUnder(formatMoney(gap))]
 }
 
 /** To the nearest $100: the read-back's computed figures are "about" figures. */

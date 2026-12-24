@@ -45,7 +45,8 @@ export function careHomeSaleOf(d: CareAnswers): CareHomeSale | undefined {
   return (d.longTermCareByPerson ?? []).some(inCareHome) ? d.careHomeChanges?.homeSale : undefined
 }
 
-/** Whether the plan counts a home sale, dated on Income or when care begins: the one reader for "B9 doesn't count your home". */
+/** Whether the plan counts a home sale, dated on Income or when care begins: a closed one included. Whether a home owned today has
+ *  a figure is `holdsHomeFigure`'s (`netWorth.ts`). */
 export const countsHomeSale = (d: CareAnswers & { readonly oneTimeInflows?: readonly { readonly kind: string }[] }): boolean =>
   (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') || careHomeSaleOf(d) !== undefined
 

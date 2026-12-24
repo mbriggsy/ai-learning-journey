@@ -12,14 +12,15 @@
  * - Details: the accounts by kind, each kind's total over its accounts, each account named by its owner and kind.
  * - History (RightCapital's Historical): what the accounts held, one point for each month in which he entered a balance or
  *   deleted an account (`balanceHistory`), as a line and a table under it. Each total is in the dollars of its own day. It
- *   is the accounts alone, never net worth: B9 keeps no past loan balance and no home value, and the tab says so. An
+ *   is the accounts alone, never net worth: B9 keeps no past loan balance and no past home value, and the tab says so. An
  *   account he deleted still counts up to its last day; the tab lists each, with a Delete for one kept by mistake.
  * THE LOANS (gap 4's U13, R9): a plan holding a loan lists a Loans group after the invested kinds, in the Details tab and
  * in the Current tab's breakdown (and on the empty page, which has no kinds): each loan by its name, whose it is and the
- * month its balance was read, its balance in parentheses, and the group's total in parentheses. Never a liabilities bar,
- * and NO net worth anywhere (critique 4): B9 holds no home or bank accounts, so a total net of the loans would read
- * poorer than the household is, and the invested total relabelled would read richer; the stopgap line says what is
- * missing. The headline stays the invested accounts' total.
+ * month its balance was read, its balance in parentheses, and the group's total in parentheses. Never a liabilities bar.
+ * The headline stays the invested accounts' total.
+ * NET WORTH TODAY (2026-12-24): the accounts, each home owned today, less the loans, as rows on Current, every figure
+ * `netWorthToday`'s (`@intake/netWorth`). Only where the plan holds a figure for a home owned today: without one, a total net
+ * of the loans would read poorer than the household is. Until then one line asks for the home.
  *
  * ONE FIGURE, ONE DERIVATION: the kinds and their total are `investedKinds` (Snapshot's Invested accounts card's split:
  * each account rounded to the dollar, then summed), and the accounts, the premise and the stopgap lines are Net Worth's
@@ -30,6 +31,7 @@
  * Deletes, the page's only writes, are drawn only on a tab that can write.
  */
 import { KIND_TO_BUCKET } from '@intake/intakeMap'
+import { holdsHomeFigure, netWorthToday } from '@intake/netWorth'
 import { owesBalance } from '@shared/model'
 import { balanceHistory, type HistoryPoint } from '@store/balanceDates'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -40,6 +42,7 @@ import { copy, slots } from '../../copy'
 import { formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import { BUCKET_LOOK, accountName, balancesOwed } from '../investment/investmentView'
 import { formatEpochDay } from '../profile/drawers/balancesFields'
+import { wallMonth } from '../profile/drawers/loanFields'
 import { netWorthView } from '../profile/profileView'
 import { INVESTED_LABEL, investedKinds, type InvestedKindId } from './snapshotView'
 
@@ -63,6 +66,14 @@ export interface BalanceLoans {
   /** The loans' total, in parentheses. */
   readonly total: string
   readonly rows: readonly { readonly id: string; readonly name: string; readonly meta: string; readonly balance: string }[]
+}
+
+/** Net worth today, as rows: the accounts, each home, the loans, and the total (absent where it can't be given; `notes` say why). */
+export interface BalanceNetWorth {
+  readonly title: string
+  readonly rows: readonly BalanceRow[]
+  readonly total: BalanceRow | null
+  readonly notes: readonly string[]
 }
 
 /** The door to Profile → Net Worth; absent on a read-only tab. */
@@ -106,6 +117,7 @@ export type BalanceSheetView =
       readonly words: string
       /** The plan's loans, or null with none. */
       readonly loans: BalanceLoans | null
+      readonly netWorth: BalanceNetWorth | null
       readonly notes: readonly string[]
       readonly door: BalanceDoor | null
       /** Shown beside Current where it holds a point: deleting his last account never hides what it held. */
@@ -122,6 +134,7 @@ export type BalanceSheetView =
       /** The bars, or null where every account holds $0 (`zeroWords` then says so). */
       readonly chart: { readonly bars: readonly KindBar[]; readonly ticks: readonly YTick[]; readonly title: string; readonly description: string } | null
       readonly zeroWords: string | null
+      readonly netWorth: BalanceNetWorth | null
       /** The DETAILS handle's breakdown: each kind and the total, then the premise and the stopgap lines under its list
        *  (Snapshot's Invested accounts card prints both inside its list's card; on the phone this is a full-screen sheet,
        *  so the figures never stand without the words that qualify them). The same strings as `asEntered` and `notes`. */
@@ -204,7 +217,7 @@ function historyView(d: ScenarioDraft, readOnly: boolean): BalanceHistoryView {
       ...(cleared.length > 0 ? [slots.balanceHistoryCleared(cleared)] : []),
       ...(several ? [copy.balanceHistoryKeeps, copy.balanceHistoryChange] : []),
       copy.balanceHistoryDollars,
-      copy.balanceHistoryLeavesOut,
+      holdsHomeFigure(d) ? `${copy.balanceHistoryLeavesOut} ${copy.balanceHistoryNotAll}` : copy.balanceHistoryLeavesOut,
       ...(gone.some((a) => KIND_TO_BUCKET[a.kind] === 'taxable') ? [copy.investBucketTaxableHolds] : []),
     ],
     deleted,
@@ -212,27 +225,53 @@ function historyView(d: ScenarioDraft, readOnly: boolean): BalanceHistoryView {
   }
 }
 
+function netWorthRows(d: ScenarioDraft, owedLine: string | null): BalanceNetWorth | null {
+  const today = netWorthToday(d, wallMonth())
+  if (today === null) return null
+  return {
+    title: copy.netWorthTodayTitle,
+    rows: [
+      { label: copy.netWorthTodayAccounts, value: dollars(today.accounts) },
+      ...today.homes.map((h) => ({ label: h.kind === 'kept' ? copy.netWorthTodayKept : h.kind === 'dated' ? slots.netWorthColSale(h.name!) : copy.careSaleName, value: dollars(Math.round(h.worthReal)) })),
+      ...((d.loans ?? []).length > 0 ? [{ label: copy.netWorthLoans, value: slots.netWorthDebt(dollars(today.loansTotal)) }] : []),
+    ],
+    total: today.total === null ? null : { label: copy.netWorthTotal, value: today.total < 0 ? slots.netWorthDebt(dollars(-today.total)) : dollars(today.total) },
+    notes: [
+      ...(owedLine !== null ? [owedLine] : []),
+      ...(today.passedSale !== null ? [slots.netWorthTodayPassedSale(today.passedSale.name, today.passedSale.year)] : []),
+      ...(d.homeKept === undefined ? [copy.netWorthOtherHome] : d.homeKept.worthReal > 0 ? [slots.netWorthTodayEntered(formatEpochDay(d.homeKept.asOf))] : []),
+      ...today.later.map((h) => slots.netWorthTodayBoughtAfter(h.name!, h.boughtAfter!)),
+      ...(today.homes.some((h) => h.kind !== 'kept') ? [copy.netWorthTodayPrices] : []),
+      copy.netWorthLoansOnly,
+      copy.netWorthBeforeTax,
+      copy.netWorthLeavesOut,
+    ],
+  }
+}
+
 export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | undefined, readOnly: boolean): BalanceSheetView {
   const worth = netWorthView(d, agedBalancesYear, readOnly)
   // Net Worth's lines: the premise first, then the stopgap lines (its own docblock's order).
-  const [asEntered, ...always] = worth.notes
+  const [asEntered, ...lines] = worth.notes
+  const always = [...lines, ...(readOnly || holdsHomeFigure(d) ? [] : [copy.balanceSheetHomeAsk])]
   // An account still owing its balance counts $0 in every figure here, so the page names it (note 27).
   const owed = balancesOwed(d)
   const owedLine = owed.length > 0 ? slots.balancesOwedLine(owed) : null
   const stopgaps = owedLine === null ? always : [owedLine, ...always]
   const history = historyView(d, readOnly)
+  const netWorth = netWorthRows(d, owedLine)
   const door = readOnly ? null : { label: copy.balanceSheetChangeAccounts }
   const loans: BalanceLoans | null =
     worth.loans.rows.length === 0
       ? null
       : { title: worth.loans.label, total: worth.loans.total, rows: worth.loans.rows.map((r) => ({ id: r.id, name: r.name, meta: r.meta, balance: r.balance })) }
   if (d.enteredAccounts.length === 0) {
-    return { kind: 'empty', intro: copy.balanceSheetIntro, words: copy.profileNetWorthNoAccountsReadOnly, loans, notes: stopgaps, door, history }
+    return { kind: 'empty', intro: copy.balanceSheetIntro, words: copy.profileNetWorthNoAccountsReadOnly, loans, netWorth, notes: stopgaps, door, history }
   }
   const { kinds, total } = investedKinds(d)
   // Nothing counted yet and a balance owed: never "your accounts total $0".
   if (owedLine !== null && total === 0) {
-    return { kind: 'empty', intro: copy.balanceSheetIntro, words: owedLine, loans, notes: always, door, history }
+    return { kind: 'empty', intro: copy.balanceSheetIntro, words: owedLine, loans, netWorth, notes: always, door, history }
   }
   const max = Math.max(...kinds.map((k) => k.value))
   const lattice = niceLattice(max)
@@ -276,6 +315,7 @@ export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | un
     asEntered: asEntered!,
     chart,
     zeroWords: chart === null ? copy.balanceSheetZero : null,
+    netWorth,
     breakdown: {
       title: copy.snapshotInvestedTitle,
       rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value) })),

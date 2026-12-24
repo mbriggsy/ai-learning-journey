@@ -6,6 +6,7 @@
  */
 import { CARE_YEARS_MAX, CARE_YEARS_MIN, type CareHomeChanges, type CareHomeSale, type LongTermCareEntryV25, type LongTermCareKind } from '@shared/model'
 import { hasCareCost, isCareHomeKind, typicalCareCostFor } from '@intake/longTermCare'
+import { askHomesAgain } from '@intake/netWorth'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { buildHomeSale, type HomeSaleForm } from '@intake/oneTimeInflow'
 import { LONG_TERM_CARE_TYPICAL } from '@intake/referenceData'
@@ -42,11 +43,11 @@ export const sellsHomeOnIncome = (d: ScenarioDraft): boolean => (d.oneTimeInflow
 /** The box's sale, through the dated sale's own rules (`buildHomeSale`), so the two refuse the same answers. */
 function buildCareSale(form: CareSaleForm): { readonly ok: true; readonly sale: CareHomeSale } | { readonly ok: false; readonly fields: FieldErrors<CareField> } {
   // A year after the save's, so no closed question is asked; neither the year nor the name is kept.
-  const built = buildHomeSale({ ...form, name: '-', year: 2, arrivedBySave: undefined }, { range: { first: 1, last: 3 }, couple: true, saveYear: 1 }, '-')
+  const built = buildHomeSale({ ...form, nextHomeReal: undefined, name: '-', year: 2, arrivedBySave: undefined }, { range: { first: 1, last: 3 }, couple: true, saveYear: 1 }, '-')
   if (!built.ok) {
     const fields: { -readonly [K in CareField]?: string } = {}
     for (const r of built.refusals) {
-      if (r.field === 'name' || r.field === 'year' || r.field === 'arrivedBySave') continue
+      if (r.field === 'name' || r.field === 'year' || r.field === 'arrivedBySave' || r.field === 'nextHomeReal') continue
       fields[r.field] = r.message.messageKey === 'errOneTimeMainHomeRequired' ? copy.careSaleMainRequired : r.message.messageKey === 'errOneTimeSoldForZero' ? copy.careSaleSoldForZero : r.message.messageKey === 'errOneTimeRentedYes' ? copy.careSaleRentedYes : fieldErrorText(r.message)
     }
     return { ok: false, fields }
@@ -123,7 +124,7 @@ export function buildCare(d: ScenarioDraft, form: CareForm): Built<CareField> {
   const changes: CareHomeChanges = { ...(boxes && form.stopsLiving ? { stopsLiving: true as const } : {}), ...(sale?.ok === true ? { homeSale: sale.sale } : {}) }
   // "No care cost" for both is their answer, and it is saved: reopened, the drawer shows it, never the default again.
   const { careHomeChanges: _before, ...rest } = d
-  return { ok: true, draft: { ...rest, longTermCareByPerson: entries, ...(Object.keys(changes).length > 0 ? { careHomeChanges: changes } : {}) } }
+  return { ok: true, draft: askHomesAgain(d, { ...rest, longTermCareByPerson: entries, ...(Object.keys(changes).length > 0 ? { careHomeChanges: changes } : {}) }) }
 }
 
 /** No walk rule names this card's fields: every refusal is the build's own. */

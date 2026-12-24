@@ -21,9 +21,11 @@ import { ProfileIcon } from '../profileIcons'
 import {
   buildSale,
   deleteOneTime,
+  homeAlsoKept,
   homeSaleDrawerFlag,
   homeSaleFormClosed,
   homeSaleReadBackLines,
+  nextHomeGap,
   oneTimeContext,
   storedSaleAt,
   type HomeSaleDrawerField,
@@ -106,6 +108,11 @@ export function HomeSaleDrawer({
     >
       {/* The care card's box already sells the home: said before he fills in a sale Save would refuse. */}
       {careHomeSaleOf(opened) !== undefined ? <p className="text-body text-stone-900">{copy.errSaleBesideCare}</p> : null}
+      {homeAlsoKept(opened).map((line) => (
+        <p key={line} className="text-body text-stone-900" data-home-sale-also-kept="">
+          {line}
+        </p>
+      ))}
       <DrawerFields>
         <Fact stamp="inflow.name">
           <TextInput
@@ -147,7 +154,7 @@ export function HomeSaleDrawer({
               required
               {...err('arrivedBySave')}
               // A yes clears any kept figure: a closed sale keeps nothing new, and a later "no" asks it afresh.
-              onValueChange={(v) => set('arrivedBySave', v === 'yes' ? { arrivedBySave: true, amountReal: undefined } : { arrivedBySave: false })}
+              onValueChange={(v) => set('arrivedBySave', v === 'yes' ? { arrivedBySave: true, amountReal: undefined, nextHomeReal: undefined } : { arrivedBySave: false })}
             />
           </Fact>
         ) : null}
@@ -162,7 +169,7 @@ export function HomeSaleDrawer({
             onCommit={(soldForReal) => set('soldForReal', { soldForReal })}
           />
         </Fact>
-        {/* The two today's-dollars figures side by side; the price paid, in its own dollars with its long help, its own row. */}
+        {/* The two today's-dollars figures side by side, then the next home on its own row (net worth's alone); the price paid, in its own dollars with its long help, its own row. */}
         {closed ? null : (
           <Fact stamp="inflow.amountReal">
             <MoneyInput
@@ -173,6 +180,20 @@ export function HomeSaleDrawer({
               readOnly={readOnly}
               {...err('amountReal')}
               onCommit={(amountReal) => set('amountReal', { amountReal })}
+            />
+          </Fact>
+        )}
+        {closed ? <p className="text-body text-stone-900 wide:col-span-2">{copy.homeSaleClosedNext}</p> : (
+          <Fact stamp="inflow.nextHomeReal">
+            <MoneyInput
+              label={copy.homeSaleNextLabel}
+              description={copy.homeSaleNextHelp}
+              value={form.nextHomeReal}
+              invalidMessage={copy.profileInvalidMoney}
+              readOnly={readOnly}
+              className="wide:col-span-2"
+              {...err('nextHomeReal')}
+              onCommit={(nextHomeReal) => set('nextHomeReal', { nextHomeReal })}
             />
           </Fact>
         )}
@@ -238,6 +259,11 @@ export function HomeSaleDrawer({
               {lines.money}
             </p>
           ) : null}
+          {nextHomeGap(form).map((line) => (
+            <p key={line} className="text-body text-stone-900 tabular-nums" data-home-sale-next-gap="">
+              {line}
+            </p>
+          ))}
           {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
           {lines.loans.map((line, k) => (
             <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">

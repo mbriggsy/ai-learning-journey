@@ -23,8 +23,8 @@
  *   lane lands the dials wait, never showing the table's figures at the date as entered. Where the rows are the
  *   essentials-only pass (their own `track` 'floor': a floor-keyed band, the lifestyle track undated) a line under both
  *   dials says so, since the rate and the tax then read essentials spending, not the full budget;
- * - Invested accounts, never "net worth" (B9 holds no home or bank accounts, and a loan is never netted out of it: the
- *   loans are listed on Net Worth and Balance Sheet, gap 4's U13): the entered balances by kind, their
+ * - Invested accounts, never "net worth": that figure stands on Balance Sheet and Cash Flows, away from the ring, so it can't
+ *   read as if it backed the odds (the loans are listed on Net Worth and Balance Sheet, gap 4's U13): the entered balances by kind, their
  *   total, "as entered" (with the aged-balances year where it applies) and the stopgap line;
  * - the fan: the shown answer's own band, already cut where the cohort thins (`answerView.ts`'s `spineBand` and
  *   `dateBand` call `truncateFanAtThinCohort`), with the named moments `deriveSpineBandAnnotations` and
@@ -59,6 +59,7 @@ import { answerBeforeMove, answerPlanClock, planClockAnchor, type BandPlanClockA
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
+import { homeStopgap } from '../../homeStopgap'
 import { bandTrackNote, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { recommendationView } from '../../recommendationView'
@@ -71,7 +72,7 @@ import { solveFactsFor } from '../../solveFacts'
 import { standingPickStop } from '../../workingPickLines'
 import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { spendsFromFirstStop } from '@intake/laterStop'
-import { countsHomeSale, planCountsCare } from '@intake/longTermCare'
+import { planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../../benefitCutLine'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
@@ -382,7 +383,7 @@ function investedView(draft: MemoryModelSnapshot['draft'], agedBalancesYear: num
     total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
     asEntered: agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
     owed: owed.length > 0 ? slots.balancesOwedLine(owed) : null,
-    stopgap: countsHomeSale(draft) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
+    stopgap: homeStopgap(draft),
   }
 }
 

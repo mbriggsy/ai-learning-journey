@@ -92,9 +92,7 @@ export function loanFormFrom(stored: LoanRecord | undefined): LoanForm {
 
 const monthCount = (m: LoanMonth): number => 12 * m.year + m.month
 
-/** Whether a loan is owed now: one that starts later is borrowed a month before its first payment (the walk's own step). */
-export const loanOwedNow = (loan: LoanRecord, now: LoanMonth): boolean =>
-  loan.startsThen !== true || monthCount(now) >= monthCount({ year: loan.balanceYear, month: loan.balanceMonth }) - 1
+export { loanOwedNow } from '@intake/loanBalances'
 
 /** The month after this one: a loan taken today has its first payment then. */
 export const nextMonth = (m: LoanMonth): LoanMonth => (m.month === 12 ? { year: m.year + 1, month: 1 } : { year: m.year, month: m.month + 1 })

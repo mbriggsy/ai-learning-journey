@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import type { CardIcon } from './profileView'
 
-export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }) {
+export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' | 'home' }) {
   const props = { strokeWidth: 1.5, 'aria-hidden': true } as const
   switch (icon) {
     case 'person':
@@ -53,6 +53,7 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
     case 'pension':
       return <Building2 {...props} />
     case 'rental':
+    case 'home':
       return <House {...props} />
     case 'annuity':
       return <ShieldCheck {...props} />

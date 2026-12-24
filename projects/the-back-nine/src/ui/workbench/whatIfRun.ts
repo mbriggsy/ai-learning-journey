@@ -57,6 +57,7 @@
  * sets both, on the headline's spending track whoever asks ({@link copyBasesFor}). The key needs no year: the answer and the
  * bundle fix both.
  */
+import { withoutHomeWorth } from '@intake/netWorth'
 import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
@@ -281,7 +282,8 @@ const draftTokens = new WeakMap<object, string>()
 const draftToken = (draft: ScenarioDraft): string => {
   const known = draftTokens.get(draft)
   if (known !== undefined) return known
-  const t = draftIdentityKey(draft)
+  // Less what net worth alone reads: typing a home's worth asks for no run.
+  const t = draftIdentityKey(withoutHomeWorth(draft))
   draftTokens.set(draft, t)
   return t
 }
@@ -299,7 +301,7 @@ export function whatIfBundleKey(bundle: readonly WhatIfLeverV6[], balancesYear: 
   const reads = new Set(bundle.map((l) => READS_BEYOND_ANSWER_KEY[l.kind]))
   const committed = answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : undefined
   let key = token
-  if (reads.has('balances-and-items')) key += `|balances:${balancesYear}|items:${canonicalIdentityToken(committed?.oneTimeInflows ?? [])}`
+  if (reads.has('balances-and-items')) key += `|balances:${balancesYear}|items:${canonicalIdentityToken(committed === undefined ? [] : (withoutHomeWorth(committed).oneTimeInflows ?? []))}`
   if (reads.has('draft') && committed !== undefined) key += `|draft:${draftToken(committed)}`
   return key
 }

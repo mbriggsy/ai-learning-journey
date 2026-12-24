@@ -49,9 +49,9 @@
  * lead, or whose style-only line, has said it first adds nothing.
  *
  * WITH NO WHAT-IF OPEN beside your plan there is one side: your plan alone, and a line saying how to set something
- * beside it (never a second line copied from the first). The net worth chart is left out: B9 holds no home or other
- * property, so a net worth would be the invested assets less any loans, poorer than the household is (the loans are
- * listed on Net Worth and Balance Sheet, gap 4's U13; their payments are inside each side's spending).
+ * beside it (never a second line copied from the first). The net worth chart is left out: no what-if changes a
+ * home's worth, and Cash Flows' Net worth tab shows either side (the loans are listed on Net Worth and Balance Sheet, gap
+ * 4's U13; their payments are inside each side's spending).
  *
  * READ-ONLY: the view carries no write action on any tab (it has no door at all).
  */

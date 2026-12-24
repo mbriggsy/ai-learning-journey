@@ -4091,6 +4091,15 @@ export interface PastBalance {
   readonly valueToday: number
 }
 
+/** What the homes the plan does not sell are worth ({@link CurrentScenario.homeKept}). A home with a sale in the plan is never in
+ *  it: its worth is the sale's `soldForReal`. */
+export interface HomeKept {
+  /** Today's dollars, before any loan on it (a loan is its own record). $0 allowed: they own no such home. */
+  readonly worthReal: number
+  /** The local day the figure was entered, an epoch day as {@link EnteredAccount.balanceAsOf} is. */
+  readonly asOf: number
+}
+
 /** An account he deleted, kept for Balance Sheet's History (schema version 32, {@link CurrentScenario.deletedAccounts}): without
  *  it, deleting an old account would lower every total before the day it left. */
 export interface DeletedAccount {
@@ -4483,6 +4492,10 @@ export interface OneTimeHomeSale extends OneTimeInflowCommon {
   /** Written, as the literal `true`, only when the sale had closed by the year the balances were saved (R17); then
    *  {@link amountReal} is 0 and its tax still counts. ABSENT means not closed: never written as `false` (DND 009). */
   readonly closed?: true
+  /** What the next home is worth, in today's dollars (schema version 40): $0 is "no next home", and ABSENT is not
+   *  answered. Never on a {@link closed} sale, whose next home is owned today ({@link HomeKept}). Display only, as
+   *  {@link HomeKept} is. */
+  readonly nextHomeReal?: number
 }
 
 /** One persisted piece of one-time money in (gap 5's plan, `docs/plans/features/one-time-money-in-build-spec.md`,
@@ -4651,7 +4664,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38 and 38 → 39), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39 and 39 → 40), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4662,7 +4675,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 39
+export const CURRENT_SCHEMA_VERSION = 40
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4689,7 +4702,7 @@ export interface LossCarryover {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 38 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 39 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4710,7 +4723,8 @@ export interface LossCarryover {
  *  the long-term care card's boxes at 34; the new-purchase lever kind at 35;
  *  each person's birth month at 36; a capital loss carried over from past years at 37;
  *  a Roth plan of several stretches at 38;
- *  each person's cover before Medicare, and the two answers about the cover of the one who stopped, at 39 — and relabel at decode).
+ *  each person's cover before Medicare, and the two answers about the cover of the one who stopped, at 39;
+ *  what a home he keeps and a dated sale's next home are worth at 40 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5008,6 +5022,10 @@ export interface CurrentScenario {
    *  (`src/shared/nameBounds.ts`). OPTIONAL, and ABSENT when there are none; never blank. A USER FACT carried through
    *  `...draft` at Save, never read by a params builder. */
   readonly planNotes?: string
+  /** What the homes this plan does not sell are worth (schema version 40). OPTIONAL and never owed: ABSENT means not
+   *  answered, which is not $0 ("we own no home"). Display only: net worth reads it (`src/intake/netWorth.ts`), and no
+   *  params builder does. */
+  readonly homeKept?: HomeKept
   /** Where the income left over in a year nobody works goes (schema version 33). OPTIONAL and never owed: ABSENT means the
    *  household has not said, and the plan runs as `'spent'` does. It says nothing about a working year, whose left over is
    *  `workingYearLeftOver`'s own question. */
@@ -5872,6 +5890,7 @@ export const SCENARIO_V3_FIELDS = [
   'socialSecurityCutPct',
   'deletedAccounts',
   'planNotes',
+  'homeKept',
   'retiredIncomeLeft',
   'lossCarryover',
   'savedRecommendation',

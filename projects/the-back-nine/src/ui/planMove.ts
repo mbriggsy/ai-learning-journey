@@ -55,11 +55,13 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     // Dated on Income or once everyone still living is in a care home: its price and the money kept are at the old first
     // year's prices. One that has closed is past checking.
     'home sale figures': careHomeSaleOf(d) !== undefined || (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true),
+    // What a home he keeps is worth, for net worth: he entered it at the old first year's prices.
+    'home’s worth': (d.homeKept?.worthReal ?? 0) > 0,
     // What each would cost today, where a payment is still to come.
     purchases: (d.purchases ?? []).some((p) => purchaseYears(p, d.startCalendarYear - (balances ? 1 : 0), d.startCalendarYear + 150).length > 0),
     // The loss carried into the old first year counts for nothing after a move (`src/intake/lossCarryover.ts`): its card, on
     // Income, says so and asks for the new year's.
     'past losses': (d.lossCarryover?.amount ?? 0) > 0,
   }
-  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'purchases', 'past losses'] as const).filter((f) => held[f])
+  return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses'] as const).filter((f) => held[f])
 }

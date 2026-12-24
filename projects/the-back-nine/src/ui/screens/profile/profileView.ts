@@ -42,7 +42,7 @@ import {
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
 import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
-import { careHomeSaleOf, careStopsLiving, countsHomeSale, hasCareCost, planCountsCare } from '@intake/longTermCare'
+import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { carriedCover, carriedPrices, coverKindOf, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
@@ -65,6 +65,7 @@ import { planRuleName } from '../../spendingStyleName'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
+import { homeStopgap } from '../../homeStopgap'
 import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
 import type { LoanMonth } from '@intake/loanSchedule'
@@ -103,6 +104,8 @@ export type DrawerTarget =
    *  copy of the list opens nothing when its loan is gone, `DrawerFor`); a new one from Add account's Loan. */
   | { readonly kind: 'loan'; readonly id: string }
   | { readonly kind: 'new-loan' }
+  /** What a home the plan does not sell is worth (net worth over time): one figure, so one drawer adds and edits it. */
+  | { readonly kind: 'home-kept' }
   /** A purchase on Goals (the spending-by-year build), by its stable id, on the loan's terms; a new one from Goals' Add. */
   | { readonly kind: 'purchase'; readonly id: string }
   | { readonly kind: 'new-purchase' }
@@ -213,7 +216,7 @@ export interface NetWorthRowView {
 }
 
 /** The kinds of record Net Worth lists (RightCapital's master list): what B9 can hold. */
-export type NetWorthCategoryId = 'investment' | 'loans'
+export type NetWorthCategoryId = 'investment' | 'home' | 'loans'
 
 /** One kind's master row, its detail strip and its rows. */
 export interface NetWorthCategoryView {
@@ -232,14 +235,17 @@ export interface NetWorthCategoryView {
 export interface NetWorthView {
   readonly intro: string
   readonly bandLabel: string
-  /** The invested accounts' total: never net of a loan (R9: the house is not in the model, so no net worth figure). */
+  /** The invested accounts' total: never net of a loan (R9), and never a home's worth: Balance Sheet prints net worth. */
   readonly total: string
   readonly investment: NetWorthCategoryView
+  readonly home: NetWorthCategoryView
   readonly loans: NetWorthCategoryView
   /** The kind selected when the page opens: Investment, unless there are no invested accounts and a loan exists. */
   readonly opensOn: NetWorthCategoryId
   /** A loan exists: the master list then shows on the phone too, so the two kinds can be switched there. */
   readonly hasLoans: boolean
+  /** The same for a home's figure. */
+  readonly hasHome: boolean
   readonly add: AddMenuView | null
   /** The balances drawer's button; null on a read-only tab and with no accounts. */
   readonly balances: { readonly label: string; readonly target: DrawerTarget } | null
@@ -579,6 +585,8 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
     ...single('hsa', copy.investBucketHsa),
     // Net Worth only: an inherited IRA takes no deposits, so Savings never offers it (U13; `offered`).
     ...single('inherited-ira', copy.investBucketInherited),
+    // Net Worth only: a home the plan does not sell. Answered already, the entry opens the same figure.
+    ...(page === 'net-worth' ? [{ id: 'home', label: copy.homeKeptKind, target: { kind: 'home-kept' } as const }] : []),
     // Net Worth only: a mortgage or other loan (gap 4's U7), where RightCapital's Add Account offers Loan.
     ...(page === 'net-worth' ? [{ id: 'loan', label: copy.loanKind, target: { kind: 'new-loan' } as const }] : []),
   ]
@@ -1121,6 +1129,8 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     balance: loanOwedNow(l, now) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
     target: { kind: 'loan', id: l.id } as const,
   }))
+  const kept = d.homeKept
+  const homeTotal = kept === undefined ? copy.homeKeptBlank : dollars(kept.worthReal)
   return {
     intro: copy.profileNetWorthIntro,
     bandLabel: copy.snapshotInvestedTitle,
@@ -1134,6 +1144,18 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
       rows,
       empty: rows.length === 0 ? (readOnly ? copy.profileNetWorthNoAccountsReadOnly : copy.profileNetWorthNoAccounts) : null,
     },
+    home: {
+      id: 'home',
+      label: copy.homeKeptKind,
+      total: homeTotal,
+      header: slots.profileInvestmentTotal(copy.homeKeptKind, homeTotal),
+      listLabel: copy.homeKeptListLabel,
+      rows:
+        kept === undefined
+          ? []
+          : [{ id: 'home-kept', name: copy.homeKeptTitle, meta: copy.homeKeptRowMeta, entered: slots.netWorthBalanceEntered(formatEpochDay(kept.asOf)), detail: copy.homeKeptRowDetail, balance: homeTotal, target: { kind: 'home-kept' } as const }],
+      empty: kept !== undefined ? null : readOnly ? copy.homeKeptEmptyReadOnly : copy.homeKeptEmpty,
+    },
     loans: {
       id: 'loans',
       label: copy.profileNetWorthLoans,
@@ -1145,11 +1167,12 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     },
     opensOn: rows.length === 0 && loanRows.length > 0 ? 'loans' : 'investment',
     hasLoans: loanRows.length > 0,
+    hasHome: kept !== undefined,
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
     balances: readOnly || (rows.length === 0 && !behind) ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-      countsHomeSale(d) ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
+      homeStopgap(d),
     ],
   }
 }
@@ -1215,6 +1238,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'long-term-care':
     case 'mix-path':
     case 'tax-deductions':
+    case 'home-kept':
       return target.kind
   }
 }

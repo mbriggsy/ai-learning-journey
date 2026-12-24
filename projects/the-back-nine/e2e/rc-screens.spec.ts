@@ -8547,6 +8547,35 @@ async function plantCare(page: Page): Promise<void> {
   })
 }
 
+// ── Cash Flows → Net worth (2026-12-24): a home, a mortgage and a spending the savings can't keep up, planted, so the chart
+// holds every part it has: columns both sides of $0, the line over them, and the year the money ran out.
+for (const [name, viewport] of [['PHONE', PHONE], ['REAL', REAL]] as const) {
+  test.describe(`Cash Flows’ Net worth tab at ${name}`, () => {
+    test.use({ viewport })
+    test('a home, a loan and a run-out: every word drawn, the band marked, the line over the chart; the last total is the home alone', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
+        const res = await route.fetch()
+        const body = await res.text()
+        const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, annualSpendingReal: DEV_SEEDS.retired.annualSpendingReal * 2.2, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] }\n`
+        const at = body.lastIndexOf('//# sourceMappingURL')
+        await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
+      })
+      await toCashFlows(page, 'retired', name === 'PHONE')
+      await page.getByRole('tab', { name: copy.cashFlowsTabNetWorth }).click()
+      const chart = '[data-chart="cf-net-worth"]'
+      await expect(page.locator(`${chart} .b9-year-line .highcharts-graph`).first()).toBeVisible()
+      const words = [copy.netWorthSavings, copy.netWorthHomes, copy.netWorthLoans, copy.netWorthTotal, copy.rdRanOutBand]
+      expect(hcTextFailures(await hcAudit(page, chart, '[data-net-worth-chart]'), await hcFloorPx(page), { texts: words, counts: { 'legend-item': 4, 'plot-band-label': 1 } }), 'the chart’s text').toEqual([])
+      await assertChartTextApart(page, chart, 'Net worth')
+      await expect(page.locator('[data-net-worth-lead]')).toContainText('sells none to pay your bills')
+      await expect(cfFrame(page).locator('tbody tr').last().locator('td').last()).toHaveText('~500,000')
+      await noSidewaysScroll(page, 'Net worth')
+    })
+  })
+}
+
 /** A run-out in the first retired year: the crossed Shortage from the first column on, the band's words on one line inside
  *  the chart, the chart's words audited. */
 async function assertFirstYearRunOut(page: Page, who: string): Promise<void> {
@@ -9657,7 +9686,7 @@ test.describe(`RC20 · Cash Flows → Maps at his window (${REAL.width}×${REAL.
       await toMaps(page)
       await mapsDrawn(page, seed)
       // The tabs in RightCapital's order; no download (no table), the future select where it stood.
-      expect(await page.getByRole('tab').allTextContents()).toEqual([copy.cashFlowsTabMaps, copy.cashFlowsTabSummary, copy.cashFlowsTabInvested, copy.cashFlowsTabAccounts])
+      expect(await page.getByRole('tab').allTextContents()).toEqual([copy.cashFlowsTabMaps, copy.cashFlowsTabSummary, copy.cashFlowsTabNetWorth, copy.cashFlowsTabInvested, copy.cashFlowsTabAccounts])
       await expect(page.getByRole('button', { name: copy.cashFlowsDownloadLabel })).toHaveCount(0)
       await expect(cfSelect(page, copy.workbenchViewLegend)).toBeVisible()
       await assertScrubberRow(page, rows, 0, `${seed} first year`)

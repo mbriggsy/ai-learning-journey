@@ -410,10 +410,19 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [25, 26, 27, 28, 29, 30, 31, 32, 33]) expect(read(label).kind, String(label)).toBe('unreadable')
   })
 
-  it('a half-typed setup kept at version 23 to 34 opens as typed, an owed balance still owed and never $0', () => {
+  it('a half-typed setup kept at version 23 to 39 opens as typed, an owed balance still owed and never $0', () => {
     const owed = { ...half, enteredAccounts: [{ id: 'acct-1', ownerIndex: 0, kind: 'roth-ira', annualContribution: 1_000 }] }
-    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]) for (const draft of [half, owed]) {
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) for (const draft of [half, owed]) {
       expect(decodeSetupRecord({ schemaVersion: label, token: 't', step: 'savings', completed: false, draft }), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'savings', completed: false } })
+    }
+  })
+
+  it('a half-typed setup with a home’s worth, or a sale’s next home, opens only under version 40', () => {
+    const sale = { id: 'sale-1', kind: 'homeSale', name: 'House', year: half.startCalendarYear + 3, amountReal: 1, soldForReal: 2, paidDollars: 0, mainHome: true, nextHomeReal: 1 }
+    for (const draft of [{ ...half, homeKept: { worthReal: 0, asOf: 20_900 } }, { ...half, oneTimeInflows: [sale] }]) {
+      const read = (schemaVersion: number) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+      expect(read(40)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+      expect(read(39).kind).toBe('unreadable')
     }
   })
 

@@ -5119,11 +5119,11 @@ export const copy = {
   // them beside Retirement expenses. No run reads it. Every figure is one he typed, or a sum of them, so none wears an
   // "about". A row is a "line", as on the expense cards; "Category" is a box on those cards. ---
   shellPagePastSpending: 'Past Spending',
-  pastSpendIntro: 'What your months really cost, beside Retirement expenses.',
+  pastSpendIntro: 'What you spent, month by month, beside Retirement expenses.',
   pastSpendNothing: 'Enter what a month cost, one line at a time.',
   pastSpendNothingNext: 'Once 12 months in a row are finished, B9 compares that year with Retirement expenses.',
   pastSpendNoneFinished: 'No month is finished yet, so B9 has nothing to compare.',
-  pastSpendFinishHow: 'To finish a month, enter everything you spent in it. Then check the box at the end.',
+  pastSpendFinishHow: 'To finish a month, enter what you spent on each line. Then check the box at the end.',
   pastSpendWhyYear: 'B9 compares only a full year. A few months can miss the heating or a yearly bill.',
   pastSpendYearlySoFar: 'A line you keep by the year shows what you spent so far, not a full year.',
   pastSpendNoRetirement: 'Enter Retirement expenses, and B9 compares the two.',
@@ -5137,9 +5137,9 @@ export const copy = {
   pastSpendSame: 'The same',
   pastSpendNotCompared: 'Not compared',
   pastSpendNoFigure: 'No figure',
-  pastSpendNoFigureNote: 'This line has no figure in these months, so its budget is not in the total.',
+  pastSpendNoFigureNote: 'This line has no figure in these months, so B9 leaves it out of both totals.',
   pastSpendOld: 'The last of these months ended more than a year ago.',
-  pastSpendPrices: 'These are the dollars you paid in each month. Prices have gone up since, and Retirement expenses are in today’s dollars.',
+  pastSpendPrices: 'What you spent is in the dollars you paid each month. Retirement expenses are in today’s dollars. Prices have gone up since, so what you spent can look low.',
   pastSpendMonthsTitle: 'Your months',
   pastSpendMonthEmpty: 'Not entered yet',
   pastSpendMonthFinished: 'Finished',
@@ -5147,11 +5147,12 @@ export const copy = {
   pastSpendMonthNow: 'This month',
   pastSpendEarlier: 'Show 12 earlier months',
   pastSpendDoor: 'Change Retirement expenses',
-  pastSpendBothLeaveOut: 'Both sides leave out federal income tax and the health premiums B9 adds.',
+  pastSpendStillWorking: 'Retirement expenses are for the years after you stop working. If a line costs less until then, the total can look low. That can hide a line you spent more on.',
   // Not the cards' own lead: there B9 adds these to a year, and here it adds nothing to what he spent.
   pastSpendLeaveOutLead: 'Leave these out. Retirement expenses leave them out too:',
   pastSpendYearlyBill: 'Enter a yearly bill in the month you paid it.',
   pastSpendLeavePayTaxes: 'Social Security tax and Medicare tax on your pay',
+  pastSpendLeavePurchases: 'The purchases you entered under Profile → Goals',
   pastSpendAddHelp: 'A line you add here stays on this page. It does not go into Retirement expenses.',
   pastSpendNameLabel: 'Name',
   pastSpendAmountLabel: 'What you spent',
@@ -13340,13 +13341,15 @@ export const slots = {
   /** Dashboard → Past Spending (`pastSpendingView.ts`). Months are named in full ("November 2026"). */
   pastSpendLead: (spent: string, from: string, to: string): string => `You spent ${spent} from ${from} to ${to}.`,
   /** The year's total against Retirement expenses' own, `gap` in dollars. */
-  pastSpendAgainst: (way: 'more' | 'less' | 'same', gap: string, budget: string): string =>
-    way === 'same' ? `That is the same as the ${budget} a year in Retirement expenses.` : `That is ${gap} ${way} than the ${budget} a year in Retirement expenses.`,
+  pastSpendAgainst: (way: 'more' | 'less' | 'same', gap: string, budget: string, part: boolean): string =>
+    `That is ${way === 'same' ? 'the same as' : `${gap} ${way} than`} ${part ? `${budget} a year, the part of Retirement expenses B9 compares` : `the ${budget} a year in Retirement expenses`}.`,
+  pastSpendLeaveOut: (loans: boolean): string =>
+    `Retirement expenses leave out the costs B9 adds, like federal income tax${loans ? ', health premiums and the loans you added' : ' and health premiums'}. Your months must leave them out too. The list at the top of each month names them.`,
   /** What he spent on lines whose budget is not in the total. */
   pastSpendOwnPart: (own: string, budget: string): string => `${own} of what you spent is not in that ${budget}.`,
   /** What he spent on lines in neither total. */
   pastSpendAlso: (spent: string, names: readonly string[]): string => `You also spent ${spent} on ${andList(names.map((n) => `“${n}”`))}. That is not in these totals.`,
-  pastSpendMedicalOwed: (medical: string): string => `B9 can’t compare the totals yet. Under Retirement expenses, “${medical}” is not answered.`,
+  pastSpendMedicalOwed: (medical: string): string => `B9 can’t compare the totals, because “${medical}” is not answered. Answer it in Retirement expenses.`,
   pastSpendSoFar: (finished: number, to: string): string => `${finished} of the 12 months to ${to} ${finished === 1 ? 'is' : 'are'} finished.`,
   /** The months not finished yet: each by name while there are three at most. */
   pastSpendMissing: (count: number, names: readonly string[] | null): string =>
@@ -13363,7 +13366,7 @@ export const slots = {
   pastSpendAverage: (months: number): string => (months === 1 ? 'in 1 month' : `the average of ${months} months`),
   /** A line whose figures start part way through the year. */
   pastSpendPart: (name: string, months: number, budget: string): string =>
-    `“${name}” has a figure in ${months} of the 12 months, so B9 does not compare that line. Its ${budget} a year is not in the total.`,
+    `“${name}” has a figure in ${months} of the 12 months, so B9 does not compare that line. What you spent on it is in the total, but its ${budget} a year in Retirement expenses is not.`,
   pastSpendWorking: (names: readonly string[], sum: string): string =>
     `You pay for ${andList(names.map((n) => `“${n}”`))} now, under Expenses while you work. That ${sum} stays in the total you spent.`,
   /** A line in neither total. `why`: it starts in a later year, or it comes back every few years. `spent`: null where he
@@ -13380,7 +13383,7 @@ export const slots = {
   /** A new line's group, for a screen reader. */
   pastSpendNewLine: (n: number): string => `New line ${n}`,
   pastSpendTwin: (name: string, amount: string): string => `${name}, ${amount}`,
-  pastSpendFinish: (month: string): string => `This is everything we spent in ${month}`,
+  pastSpendFinish: (month: string): string => `There is nothing more to enter for ${month}`,
   pastSpendNotOver: (month: string): string => `${month} is not over yet. After it ends, you can finish it here.`,
   errPastSpendTooLarge: (max: string): string => `Enter ${max} or less.`,
   errPastSpendTwice: (name: string): string => `“${name}” already has a box here.`,

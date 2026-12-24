@@ -1,6 +1,6 @@
 /**
  * src/ui/screens/profile/drawers/pastMonthFields.ts: the month drawer's fields (Dashboard → Past Spending): which boxes one
- * month shows, what a press on "This is everything we spent" writes, and the Save. Pure; `PastMonthDrawer.tsx` draws it.
+ * month shows, what a press on "There is nothing more to enter" writes, and the Save. Pure; `PastMonthDrawer.tsx` draws it.
  *
  * NOTHING IS ENTERED FOR HIM but the $0s that press writes, in sight, in each blank box. Last month's figure is only words
  * under a box. While the box is checked no blank is left on a line he had: one he clears goes back to $0.
@@ -155,6 +155,8 @@ export function buildMonth(d: ScenarioDraft, month: string, form: MonthForm): { 
 /** What to leave out of a month and what to count: the Retirement expenses card's own list, so the two sides hold the same
  *  costs. While anyone works, also what comes off pay. */
 export function monthLeaveOut(d: ScenarioDraft): { readonly lead: string; readonly items: readonly string[]; readonly countHere: readonly string[] } {
-  const { items, countHere } = spendLeaveOutFor(d, 'one')
+  const { items: onCard, countHere } = spendLeaveOutFor(d, 'one')
+  // “Purchases” alone would take out everything he bought that month.
+  const items = onCard.map((l) => (l === copy.spendLeaveOutPurchases ? copy.pastSpendLeavePurchases : l))
   return { lead: copy.pastSpendLeaveOutLead, items: isDateRoute(d) ? [...items, copy.pastSpendLeavePayTaxes, copy.workingCostLeaveOutSavings] : items, countHere }
 }

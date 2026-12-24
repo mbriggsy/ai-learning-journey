@@ -12,6 +12,7 @@
  */
 import { foldedLineAmount } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
+import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney } from '@intake/moneyFormat'
 import { comparePast, linesAside, linesThatEnd, monthIndex, monthOfDay, monthOfIndex, pastSpendingOf, sameName, type PastCompare, type PastRow } from '@intake/pastSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -206,18 +207,20 @@ export function pastSpendingView(d: ScenarioDraft, today: number, yearsBack: num
   const uncounted = c.face === 'lines' && c.budget !== undefined ? sumOf(c.rows.filter((r) => r.kind !== 'aside' && !r.counted)) : 0
   const aside = c.rows.filter((r) => r.kind === 'aside')
   const gap = c.budget === undefined ? null : c.spent - c.budget
+  // Retirement expenses hold more than the total compared: a line with no full year of figures, or one in neither total.
+  const part = c.rows.some((r) => !r.counted && (r.budget ?? 0) > 0) || linesAside(d).length > 0
   const against =
     c.face === 'blank'
       ? copy.pastSpendNoRetirement
       : gap === null
         ? slots.pastSpendMedicalOwed(copy.profileMedicalName)
-        : slots.pastSpendAgainst(wayOf(gap), money(Math.abs(gap)), money(c.budget!))
+        : slots.pastSpendAgainst(wayOf(gap), money(Math.abs(gap)), money(c.budget!), part)
   const ends = c.face === 'lines' ? linesThatEnd(d).map(lineDisplayName) : []
   return {
     lead: slots.pastSpendLead(money(c.spent), pastMonthWords(c.from), pastMonthWords(c.to)),
-    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...old],
+    answer: [against, ...(uncounted > 0 ? [slots.pastSpendOwnPart(money(uncounted), money(c.budget!))] : []), ...(aside.length > 0 ? [slots.pastSpendAlso(money(sumOf(aside)), aside.map((r) => r.name))] : []), ...(gap !== null && isDateRoute(d) ? [copy.pastSpendStillWorking] : []), ...old],
     table,
-    notes: [...later, ...(c.face === 'blank' ? [] : [copy.pastSpendBothLeaveOut, copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
+    notes: [...later, ...(c.face === 'blank' ? [] : [slots.pastSpendLeaveOut((d.loans ?? []).length > 0), copy.pastSpendPrices]), ...(ends.length > 0 ? [slots.pastSpendEnds(ends)] : [])],
     ...list,
   }
 }

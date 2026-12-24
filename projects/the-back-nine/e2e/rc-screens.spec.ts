@@ -8580,7 +8580,7 @@ for (const size of RC12_SIZES) {
         }
       }
       await expect(answer).toContainText(slots.pastSpendLead('$17,200', 'December 2025', 'November 2026'))
-      await expect(answer).toContainText(slots.pastSpendAgainst('less', '$48,400', '$65,600'))
+      await expect(answer).toContainText(slots.pastSpendAgainst('less', '$48,400', '$65,600', false))
       await expect(page.locator('[data-past-section="own"]')).toContainText('$1,000')
       await expect(page.locator('[data-past-row="total"]')).toContainText('$48,400 less')
       await settleLayout(page)

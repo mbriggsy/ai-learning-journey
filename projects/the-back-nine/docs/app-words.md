@@ -109,7 +109,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | start Social Security; benefit | when it begins; what it pays | claim, file, payment |
 | a purchase | a one-time cost in a year you choose | big purchase, one-off |
 | a stretch | one run of Roth conversion years, with its own amount or line | period, window, segment |
-| Past Spending; a finished month | what typed months cost, on Dashboard; a month he said holds everything he spent. A row there is a line, never a “category”: that is a box on the expense cards | budget, tracker, transactions |
+| Past Spending; a finished month | what typed months cost, on Dashboard; a month he said has nothing more to enter. A row there is a line, never a “category”: that is a box on the expense cards | budget, tracker, transactions |
 | Action items, Refresh, Apply | the tray and its buttons, spelled as shown | |
 | in this browser, passphrase, recovery word, backup file, Reload the page, View only | saving and opening a plan | vault, this device, recovery passphrase |
 

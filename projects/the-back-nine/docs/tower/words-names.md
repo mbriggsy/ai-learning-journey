@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-19 since 8:27 PM; b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-20 since late evening; b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-19`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-20`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -381,6 +381,11 @@ All from the entry drawer's `spendStyle*` keys.
   drawer. Never "cut", "lower" or "reduced" for it, and never "full benefits": that is Social Security's own name for what it pays at full retirement age. No sentence gives a
   size, a year or a reason for a real one.
 - **35. History (`ready/lane-i-b18-1`):** "what your accounts held", never "net worth". Its Delete takes "past balances" out of the totals. A Change is not a return.
+
+- **36. Health premiums on Stress Test (`ready/lane-stress-1`):** a stressed cost "costs 20% more than B9 counts, every year". Never "rises by 20% in every year": that reads as growth
+  each year. Never "than B9 assumes" for a figure he may have typed. All the Medicare bills together are "Part B, any premiums beyond it and Medicare’s income surcharge". The first time
+  a page names the benchmark plan, it says what that plan does: "The benchmark plan, which sets the discount". Premiums inside a spending figure name the card, “Expenses while you work” or
+  “Retirement expenses”, never "your spending" alone.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

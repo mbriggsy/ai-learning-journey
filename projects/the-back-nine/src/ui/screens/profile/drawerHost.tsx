@@ -21,6 +21,7 @@ import { cardIdOf, type DrawerTarget } from './profileView'
 import { AccountDrawer } from './drawers/AccountDrawer'
 import { BalancesDrawer } from './drawers/BalancesDrawer'
 import { LivingDrawer } from './drawers/ExpensesDrawers'
+import { PastMonthDrawer } from './drawers/PastMonthDrawer'
 import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { CareDrawer } from './drawers/CareDrawer'
 import { HeirsDrawer } from './drawers/HeirsDrawer'
@@ -128,6 +129,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       )
     case 'balances':
       return <BalancesDrawer {...props} />
+    case 'past-month':
+      return <PastMonthDrawer month={target.month} {...props} />
     case 'living':
       return <LivingDrawer {...(target.section !== undefined ? { section: target.section } : {})} {...props} />
     case 'working-cost':

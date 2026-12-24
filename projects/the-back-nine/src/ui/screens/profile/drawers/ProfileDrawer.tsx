@@ -124,7 +124,7 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
   const revealRefusal = () => {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const refused = bodyRef.current?.querySelector('[data-profile-drawer-errors], [aria-invalid="true"], [data-budget-refused], [data-working-lines-refused], [data-mix-path-error]')
+        const refused = bodyRef.current?.querySelector('[data-profile-drawer-errors], [aria-invalid="true"], [data-budget-refused], [data-working-lines-refused], [data-mix-path-error], [data-past-refused]')
         if (refused instanceof HTMLElement && typeof refused.scrollIntoView === 'function') refused.scrollIntoView({ block: 'center' })
       }),
     )

@@ -176,6 +176,8 @@ import { Flowchart } from '../screens/estate/Flowchart'
 import { CashCushion } from '../screens/dashboard/CashCushion'
 import { CUSHION_MONTHS, cashCushionView } from '../screens/dashboard/cashCushionView'
 import { balanceSheetView, type BalanceTab } from '../screens/dashboard/balanceSheetView'
+import { PastSpending } from '../screens/dashboard/PastSpending'
+import { pastSpendingView } from '../screens/dashboard/pastSpendingView'
 import { isProfileScreen, ProfilePages } from '../screens/profile/ProfilePages'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
 import { forgetDeletedAccount } from '../screens/profile/drawers/accountFields'
@@ -2174,6 +2176,11 @@ export default function Shell({
     [screen, draft, cushionMonths, wallCalendarYear, agedBalancesYear],
   )
 
+  // Dashboard → Past Spending: how far back its months go is the page's own state, never saved; held here so a page move
+  // keeps it. A month's drawer writes with `model.update` alone: no run reads one.
+  const [pastYearsBack, setPastYearsBack] = useState(0)
+  const pastPage = useMemo(() => (screen === 'past-spending' ? pastSpendingView(draft, todayEpochDay, pastYearsBack) : null), [screen, draft, todayEpochDay, pastYearsBack])
+
   // ── The StaleBanner (RC4): the old answer page's staleness note, aged-balances line and standing line ──────────────
   // Every page that prints figures run from the saved balances and pay carries the lines that say those figures may read
   // better than they are (the stale pay check, the aged balances, the staleness note): Social Security and Stress Test
@@ -2660,6 +2667,18 @@ export default function Shell({
           <>
             {leave}
             <CashCushion headingRef={headingRef} view={cushionPage} onMonths={setCushionMonths} />
+          </>
+        ) : pastPage !== null ? (
+          <>
+            {leave}
+            <PastSpending
+              headingRef={headingRef}
+              view={pastPage}
+              readOnly={readOnly}
+              onRetirement={readOnly ? null : () => openDrawer({ kind: 'living' }, null)}
+              onMonth={(month) => openDrawer({ kind: 'past-month', month }, null)}
+              onEarlier={() => setPastYearsBack((n) => n + 1)}
+            />
           </>
         ) : balancePage !== null ? (
           <>

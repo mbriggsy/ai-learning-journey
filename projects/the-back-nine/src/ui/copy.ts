@@ -5115,6 +5115,51 @@ export const copy = {
   cushionRetiredNoteOtherCover: 'Retirement expenses leave out federal income tax and the health premiums B9 adds. Your costs in a real month are higher.',
   cushionPlanNoAside: 'This page is a check only. Your plan sets no cash aside.',
   cushionPlanGrows: 'B9 grows cash the way it grows bonds.',
+  // --- Dashboard → Past Spending (`pastSpendingView.ts`, and the month's drawer): what months really cost, and a full year of
+  // them beside Retirement expenses. No run reads it. Every figure is one he typed, or a sum of them, so none wears an
+  // "about". A row is a "line", as on the expense cards; "Category" is a box on those cards. ---
+  shellPagePastSpending: 'Past Spending',
+  pastSpendIntro: 'What your months really cost, beside Retirement expenses.',
+  pastSpendNothing: 'Enter what a month cost, one line at a time.',
+  pastSpendNothingNext: 'Once 12 months in a row are finished, B9 compares that year with Retirement expenses.',
+  pastSpendNoneFinished: 'No month is finished yet, so B9 has nothing to compare.',
+  pastSpendFinishHow: 'To finish a month, enter everything you spent in it. Then check the box at the end.',
+  pastSpendWhyYear: 'B9 compares only a full year. A few months can miss the heating or a yearly bill.',
+  pastSpendYearlySoFar: 'A line you keep by the year shows what you spent so far, not a full year.',
+  pastSpendNoRetirement: 'Enter Retirement expenses, and B9 compares the two.',
+  pastSpendTableName: 'What you spent, beside Retirement expenses',
+  pastSpendColLine: 'Line',
+  pastSpendColSpent: 'You spent',
+  pastSpendColDifference: 'Difference',
+  pastSpendSectionOwn: 'Not in Retirement expenses',
+  pastSpendSectionWorking: 'Paid now, under Expenses while you work',
+  pastSpendTotal: 'Total',
+  pastSpendSame: 'The same',
+  pastSpendNotCompared: 'Not compared',
+  pastSpendNoFigure: 'No figure',
+  pastSpendAddedAfter: 'You added this line after these months, so it is in neither total.',
+  pastSpendOld: 'The last of these months ended more than a year ago.',
+  pastSpendPrices: 'These are the dollars you paid in each month. Prices have gone up since, and Retirement expenses are in today’s dollars.',
+  pastSpendMonthsTitle: 'Your months',
+  pastSpendMonthEmpty: 'Not entered yet',
+  pastSpendMonthFinished: 'Finished',
+  pastSpendMonthOpen: 'Not finished',
+  pastSpendMonthNow: 'This month',
+  pastSpendEarlier: 'Show 12 earlier months',
+  pastSpendDoor: 'Change Retirement expenses',
+  pastSpendYearlyBill: 'Enter a yearly bill in the month you paid it.',
+  pastSpendLeavePayTaxes: 'Social Security tax and Medicare tax on your pay',
+  pastSpendAddHelp: 'A line you add here stays on this page. It does not go into Retirement expenses.',
+  pastSpendNameLabel: 'Name',
+  pastSpendAmountLabel: 'What you spent',
+  pastSpendHide: 'Hide this line',
+  pastSpendShow: 'Show this line again',
+  pastSpendHidden: 'Hidden in every month with no figure for it.',
+  pastSpendDelete: 'Delete this line',
+  pastSpendFinishedHelp: 'B9 enters $0 in each blank box. Only a finished month counts in a total.',
+  errPastSpendName: 'Enter a name for this line.',
+  errPastSpendAllZero: 'Enter at least one figure over $0 to finish this month.',
+  errPastSpendTooMany: 'This page has no room for another line.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
   // `src/ui/screens/profile/drawers/`): RightCapital's card grids and right drawers over B9's own facts. A drawer's fields
   // reuse the walk's labels and help (written once, above); these are the pages', the cards' and the drawer frame's own
@@ -13289,6 +13334,47 @@ export const slots = {
     const span = months < 0.1 ? 'less than 0.1 months' : `${Number.isInteger(months) ? months : months.toFixed(1)} ${months === 1 ? 'month' : 'months'}`
     return `${cash} ${span} of expenses${retired ? ', before federal income tax and the health premiums B9 adds' : ''}.`
   },
+  /** Dashboard → Past Spending (`pastSpendingView.ts`). Months are named in full ("November 2026"). */
+  pastSpendLead: (spent: string, from: string, to: string): string => `You spent ${spent} from ${from} to ${to}.`,
+  /** The year's total against Retirement expenses' own, `gap` in dollars. */
+  pastSpendAgainst: (way: 'more' | 'less' | 'same', gap: string, budget: string): string =>
+    way === 'same' ? `That is the same as the ${budget} a year in Retirement expenses.` : `That is ${gap} ${way} than the ${budget} a year in Retirement expenses.`,
+  pastSpendOwnPart: (own: string): string => `${own} of it is not in Retirement expenses.`,
+  pastSpendMedicalOwed: (medical: string): string => `B9 can’t compare the totals yet. Under Retirement expenses, “${medical}” is not answered.`,
+  pastSpendSoFar: (finished: number, to: string): string => `${finished} of the 12 months to ${to} ${finished === 1 ? 'is' : 'are'} finished.`,
+  /** The months still missing: each by name while there are three at most. */
+  pastSpendMissing: (count: number, names: readonly string[] | null): string =>
+    names === null ? `${count} months are missing.` : `${andList(names)} ${count === 1 ? 'is' : 'are'} missing.`,
+  /** Months entered after the ones the figures come from. */
+  pastSpendLater: (count: number, names: readonly string[] | null): string =>
+    names === null ? `${count} later months are not in these figures.` : `${andList(names)} ${count === 1 ? 'is' : 'are'} not in these figures.`,
+  pastSpendAYear: (amount: string): string => `${amount} a year`,
+  pastSpendAMonth: (amount: string): string => `${amount} a month`,
+  pastSpendGap: (gap: string, way: 'more' | 'less'): string => `${gap} ${way}`,
+  /** A figure's own months: every one so far, or part of a full year. */
+  pastSpendIn: (months: number): string => `in ${months} ${months === 1 ? 'month' : 'months'}`,
+  pastSpendInPart: (months: number): string => `in ${months} of the 12 months`,
+  pastSpendAverage: (months: number): string => (months === 1 ? 'in 1 month' : `the average of ${months} months`),
+  /** A line whose figures start part way through the year. */
+  pastSpendPart: (name: string, months: number, budget: string): string =>
+    `“${name}” has a figure in ${months} of the 12 months, so B9 does not compare that line. Its ${budget} a year is in the Retirement expenses total.`,
+  pastSpendWorking: (names: readonly string[], sum: string): string =>
+    `You pay for ${andList(names.map((n) => `“${n}”`))} now, under Expenses while you work. That ${sum} stays in the total you spent.`,
+  /** A line in neither total. `why`: it starts in a later year, or it comes back every few years. `spent`: null where he
+   *  entered nothing for it. */
+  pastSpendAside: (name: string, why: 'starts' | 'repeats', budget: string, spent: string | null): string =>
+    `B9 leaves out “${name}”, because it ${why === 'starts' ? 'starts later' : 'does not come every year'}. Retirement expenses hold ${budget} for it. ${spent === null ? 'You entered nothing for it.' : `You spent ${spent} on it.`}`,
+  /** A line that starts later on Retirement expenses, and is paid now under Expenses while you work. */
+  pastSpendAsidePaidNow: (name: string, budget: string): string => `“${name}” starts later in Retirement expenses, so the ${budget} there is not in the total.`,
+  pastSpendEnds: (names: readonly string[]): string =>
+    `${andList(names.map((n) => `“${n}”`))} ${names.length === 1 ? 'has' : 'have'} a last year in Retirement expenses. After it, your plan counts less.`,
+  /** Under a box: last month's figure, never entered for him. */
+  pastSpendLast: (amount: string, month: string): string => `${amount} in ${month}`,
+  pastSpendTwin: (name: string, amount: string): string => `${name}, ${amount}`,
+  pastSpendFinish: (month: string): string => `This is everything we spent in ${month}`,
+  pastSpendNotOver: (month: string): string => `${month} is not over yet. After it ends, you can finish it here.`,
+  errPastSpendTooLarge: (max: string): string => `Enter ${max} or less.`,
+  errPastSpendTwice: (name: string): string => `“${name}” already has a box here.`,
   cushionMonthsValue: (months: number): string => `${months} ${months === 1 ? 'month' : 'months'} of expenses`,
   cushionTargetLabel: (months: number): string => `Your target: ${months} ${months === 1 ? 'month' : 'months'} of expenses`,
   cushionAbove: (gap: string, months: number, target: string): string => `That is ${gap} more than your target of ${months} ${months === 1 ? 'month' : 'months'}, ${target}.`,

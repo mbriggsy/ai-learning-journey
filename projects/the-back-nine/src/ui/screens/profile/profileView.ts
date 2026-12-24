@@ -131,6 +131,8 @@ export type DrawerTarget =
   /** Every account's balance on one list ("Fresh balances", 2026-12-23): Net Worth's button, the line beside an answer that
    *  uses old balances, and the re-entry gate's Update. */
   | { readonly kind: 'balances' }
+  /** What one calendar month cost ('2026-11'), from Dashboard → Past Spending. No run reads it. */
+  | { readonly kind: 'past-month'; readonly month: string }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */
   | { readonly kind: 'living'; readonly section?: 'medical' }
   /** The pay check's W, with the money picture and the left-over question inside (a working household's); `costOnly`, the
@@ -1304,6 +1306,9 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
       return `loan-${target.id}`
     // The balances drawer is every account's, so it belongs to no one row.
     case 'balances':
+      return null
+    // A month belongs to Dashboard's page, not to a card.
+    case 'past-month':
       return null
     // A new loan's card is named by its drawer at close (its id is minted there).
     case 'new-loan':

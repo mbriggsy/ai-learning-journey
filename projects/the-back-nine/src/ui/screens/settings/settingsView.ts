@@ -208,6 +208,7 @@ export function settingsRows(
     } as const),
   }
   const roth = d.rothConversion
+  const several = roth !== undefined && rothStretches(roth).length > 1
   const rothRow: SettingsRow = {
     seat: 'roth-conversion',
     name: copy.assumptionRothName,
@@ -231,20 +232,20 @@ export function settingsRows(
       draftPretaxTotal(d) <= 0 && !d.enteredAccounts.some((a) => KIND_TO_BUCKET[a.kind] === 'pretax' && owesBalance(a))
         ? roth !== undefined
           ? d.enteredAccounts.some(isInheritedAccount)
-            ? copy.settingsRothPlanInheritedOnly
-            : copy.settingsRothPlanNoPretax
+            ? several ? copy.settingsRothPlansInheritedOnly : copy.settingsRothPlanInheritedOnly
+            : several ? copy.settingsRothPlansNoPretax : copy.settingsRothPlanNoPretax
           : d.enteredAccounts.some(isInheritedAccount)
             ? copy.settingsRothNoneInheritedOnly
             : copy.settingsRothNoneNoPretax
         : roth !== undefined
-          ? copy.settingsRothPlanLine
+          ? several ? copy.settingsRothPlansLine : copy.settingsRothPlanLine
           : trayDraft === null || !rothDoorOpen(trayDraft)
             ? copy.settingsRothNoneLineNoTray
             : readOnly
               ? copy.settingsRothNoneLineReadOnly
               : copy.settingsRothNoneLine,
     ],
-    ...trayDoor(rothDoorOpen, { kind: 'tray', lever: 'roth', label: roth === undefined ? copy.leverRothDoorCta : copy.leverRothDoorEditCta } as const),
+    ...trayDoor(rothDoorOpen, { kind: 'tray', lever: 'roth', label: roth === undefined ? copy.leverRothDoorCta : several ? copy.leverRothDoorEditSeveralCta : copy.leverRothDoorEditCta } as const),
   }
   const survivor: SettingsRow = {
     seat: 'survivor-ratio',

@@ -97,6 +97,8 @@ describe('each line follows its value', () => {
     // Several stretches: a value line each.
     const start = RETIRED.startCalendarYear
     const several = row({ ...RETIRED, rothConversion: { stretches: [{ annualAmountReal: 30_000, startYearOffset: 1, years: 2 }, { line: 'bracket-22', startYearOffset: 5, years: 2 }] } }, 'roth-conversion')
+    expect(several.lines).toEqual([copy.settingsRothPlansLine])
+    expect([plan.door, several.door]).toMatchObject([{ label: copy.leverRothDoorEditCta }, { label: copy.leverRothDoorEditSeveralCta }])
     expect(several.values).toEqual([slots.rothPlanEcho('30,000', start + 1, false, 2), slots.rothStretchEchoLine(copy.conversionLineBracket22, start + 5, start + 6, null)])
   })
 
@@ -152,6 +154,9 @@ describe('each line follows its value', () => {
     // round 2): never "the plan holds no pre-tax savings … until it holds some".
     const plan = { annualAmountReal: 30_000, startYearOffset: 1, years: 5 }
     expect(row({ ...d, rothConversion: plan }, 'roth-conversion').lines).toEqual([copy.settingsRothPlanInheritedOnly])
+    const several = { stretches: [plan, { ...plan, startYearOffset: 8 }] }
+    expect(row({ ...d, rothConversion: several }, 'roth-conversion').lines).toEqual([copy.settingsRothPlansInheritedOnly])
+    expect(row({ ...steer, rothConversion: several }, 'roth-conversion').lines).toEqual([copy.settingsRothPlansNoPretax])
   })
 
   it('read-only: the Roth none-line names Action items but never the Apply a read-only tab can’t press', () => {

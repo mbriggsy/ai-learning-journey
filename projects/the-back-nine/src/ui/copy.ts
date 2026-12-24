@@ -1516,6 +1516,7 @@ export const copy = {
   // a nagging badge); the general-fact teaser line opens the sheet itself.
   leverRothDoorCta: 'Try a Roth conversion',
   leverRothDoorEditCta: 'Change your Roth conversion',
+  leverRothDoorEditSeveralCta: 'Change your Roth conversions',
   leverRothAmountLabel: 'Amount each year',
   // U17 §S1: the start field asks for the CALENDAR YEAR — the old "how many years from now"
   // wore wall-time words over a plan-time value, so a returning user's "start in 2 years" could
@@ -3133,6 +3134,13 @@ export const copy = {
     'This conversion moves pre-tax money to a Roth account, and you have none today. So nothing converts until you have some.',
   settingsRothPlanLine:
     'Each year of the conversion, B9 moves up to that much from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
+  // The same three for a plan of two stretches or more.
+  settingsRothPlansInheritedOnly:
+    'These conversions move your own pre-tax money to a Roth account, and you have none today. An inherited IRA can’t be converted. So nothing converts until you have some of your own.',
+  settingsRothPlansNoPretax:
+    'These conversions move pre-tax money to a Roth account, and you have none today. So nothing converts until you have some.',
+  settingsRothPlansLine:
+    'Each year of a stretch, B9 moves up to that stretch’s amount or line. The money goes from your pre-tax accounts to a Roth. Tax Assumptions says how B9 pays the tax.',
   settingsSurvivorRatioDoor: 'Change it in Retirement expenses',
   // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows. The lead's words
   // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record

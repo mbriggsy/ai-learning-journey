@@ -13,7 +13,7 @@
  * side. It takes the two steps the plan's own run took from it: how much premiums rose (`quoteForwardToPlanYear`), and each
  * person's year on the age curve. So a plan moved a year reads the price its next year already read
  * (`__tests__/marketplaceQuoteYear.test.ts`). The price of a plan off the marketplace (`preMedicareCoverByPerson`) is dated by
- * the same year and takes the first step alone, since the age curve is a marketplace rule: {@link otherCoverPrice}.
+ * the same year and takes the first step, and the second where that plan is priced by age: {@link otherCoverPrice}.
  *
  * THE ONE HOME of both figures: the run, the missing facts, the cards and the drawer read {@link marketplaceFigures}, never
  * `enrolledPremiumMonthlyToday` or `slcspMonthlyToday`. A place that no longer fits the state prices nothing, so both
@@ -49,6 +49,14 @@ export const coverKindOf = (health: Pick<HealthIntakeV3, 'preMedicareCoverByPers
 
 /** Whether a kind of cover ends on the marketplace, so the two prices are for that person too: COBRA runs out. */
 export const needsMarketplacePrice = (kind: PreMedicareCoverKind): boolean => kind === 'marketplace' || kind === 'cobra'
+
+/** How many times dearer a person's own plan off the marketplace is in one year than in an earlier one for their age alone, each
+ *  by the age REACHED in it. A plan sold to a person or a family follows the marketplace's own rule, on healthcare.gov or not:
+ *  45 CFR 147.102(a) sets how "health insurance coverage offered in the individual or small group market" may be priced, and
+ *  (a)(1)(iii) is the age rule `marketplaceAge` quotes (ecfr.gov, current to 2026-12-22, opened 2026-12-24). So it reads that same
+ *  curve, in every state, as a marketplace price does. COBRA and a former employer's plan are the employer's group plan: 1. */
+export const otherPlanAgeStep = (kind: PreMedicareCoverKind, ageThen: number, ageNow: number): number =>
+  kind === 'full-price' ? marketplaceAgeFactor(ageNow) / marketplaceAgeFactor(ageThen) : 1
 
 /** Where B9 can take prices from in a state: its counties, or its own average. Null where B9 has neither. */
 export type MarketplacePlaces =
@@ -179,16 +187,20 @@ export function carriedPrices(d: MarketplaceInputs): { readonly from: number; re
 }
 
 /** What a person's plan off the marketplace costs a month in the plan's own year, undefined while its price is owed. THE read of
- *  `premiumMonthlyToday` wherever its amount counts: one typed for an earlier year is too low as it stands, the rosy side. */
-export function otherCoverPrice(d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health'>, person: number): number | undefined {
+ *  `premiumMonthlyToday` wherever its amount counts: one typed for an earlier year is too low as it stands, the rosy side. The
+ *  age's own step is 1 while the age is missing (it is owed, and nothing runs). */
+export function otherCoverPrice(d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health' | 'people'>, person: number): number | undefined {
   const typed = d.health.preMedicareCoverByPerson?.[person]?.premiumMonthlyToday
   const from = typedForYear(d)
-  return typed === undefined || from === null ? typed : quoteForwardToPlanYear(typed, from, d.startCalendarYear)
+  if (typed === undefined || from === null) return typed
+  const age = d.people[person]?.currentAge
+  const older = age === undefined || !Number.isFinite(age) ? 1 : otherPlanAgeStep(coverKindOf(d.health, person), age - (d.startCalendarYear - from), age)
+  return quoteForwardToPlanYear(typed, from, d.startCalendarYear) * older
 }
 
 /** {@link carriedPrices} for that plan: what he typed, the earlier year it is for, and what the plan reads now, to the cent. Null
  *  where the price is for the plan's own year, is owed, or is $0, which no year changes. */
-export function carriedCover(d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health'>, person: number): { readonly from: number; readonly typed: number; readonly now: number } | null {
+export function carriedCover(d: Pick<MarketplaceInputs, 'startCalendarYear' | 'health' | 'people'>, person: number): { readonly from: number; readonly typed: number; readonly now: number } | null {
   const from = typedForYear(d)
   const typed = d.health.preMedicareCoverByPerson?.[person]?.premiumMonthlyToday
   return from === null || typed === undefined || typed === 0 ? null : { from, typed, now: cents(otherCoverPrice(d, person)!) }

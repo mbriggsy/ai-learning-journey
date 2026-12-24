@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { cobraInYear } from '@engine/healthcareStreams'
+import { marketplaceGrowthFactors } from '@engine/healthOverlay'
 import { simulate, steadyFuture, validateParams } from '@engine/simulate'
 import { partYearsFor } from '@engine/turning65'
 import type { SimulationParams } from '@shared/model'
@@ -170,6 +171,16 @@ describe('the year someone turns 65 with cover off the marketplace: that plan fo
     expect(whole.premiums.medicare).toBeCloseTo(12 * PART_B, 2)
   })
 
+  it('another plan at full price until June: the months before the birthday at the 64 price, their age that January 1', () => {
+    // $700 a month at 63 on January 1, 2026 (2.952). 2027, at 64 (3.000): 5 x 700 x 3.000 / 2.952 x 1.1000904 = $3,912.92.
+    const d = plan(69, 0, { preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 700 }, { kind: 'marketplace' }] })
+    const rows = rowsOf(buildSpineParams(d)!)
+    expect(rows[0]!.premiums.acaNet).toBeCloseTo(8_400, 6)
+    expect(rows[1]!.premiums.acaNet).toBeCloseTo(3_912.92, 2)
+    expect(rows[1]!.premiums.medicare).toBeCloseTo(19 * PART_B, 2)
+    expect(coversIn(rows)).toEqual([['other', 'medicare'], ['other-then-medicare', 'medicare'], ['medicare', 'medicare']])
+  })
+
   it('COBRA’s second year, by the months someone needs of it: six are COBRA’s own, a seventh may be the marketplace’s, and so may any where the stop’s month isn’t known', () => {
     expect([5, 6, 7, 12].map((months) => cobraInYear(0, 1, true, months))).toEqual(['cobra', 'cobra', 'dearer', 'dearer'])
     expect([cobraInYear(0, 1, false, 5), cobraInYear(-1, 1, false, 5), cobraInYear(0, 2, true, 5)]).toEqual(['dearer', 'dearer', null])
@@ -185,6 +196,45 @@ describe('the year someone turns 65 with cover off the marketplace: that plan fo
     const both = partYearsFor(people, undefined, [parts([35.424, 15]), parts([31.236, 32.568])])![1]!.stretches
     expect(both.map((s) => s.months)).toEqual([5, 7])
     partYearsFor(people, undefined)![1]!.stretches.forEach((s, i) => expect(both[i]!.share).toBeCloseTo(s.share, 12))
+  })
+})
+
+describe('a plan off the marketplace, and the person’s age', () => {
+  // 45 CFR 147.102(a) prices every plan sold to one person or family by age, on healthcare.gov or not. COBRA and a former employer's
+  // plan are the employer's group plan.
+  const FULL = { kind: 'full-price', premiumMonthlyToday: 700 } as const
+  const FORMER = { kind: 'former-employer', premiumMonthlyToday: 700 } as const
+  const COBRA = { kind: 'cobra', premiumMonthlyToday: 950 } as const
+
+  it('by hand: another plan at full price rises on CMS’s curve from the price typed, by the age on January 1', () => {
+    // Alex reaches 60 this year: 59 on January 1, 2026, then 60 to 63 (2.603; 2.714, 2.810, 2.873, 2.952), and 65 in 2031. $700 a month
+    // is $8,400. 2027: 8,400 x 2.714 / 2.603 x 1.1000904 = $9,634.81. A group plan at the same price takes no such step, so the two
+    // stand apart by the curve alone, whatever premiums do in later years.
+    const { rothConversion: _roth, ...base } = DEV_SEEDS.health
+    const [alex, sam] = base.people
+    const yearly = (mine: typeof FULL | typeof FORMER) =>
+      buildSpineParams({
+        ...base,
+        people: [{ ...alex, birthYear: 1966, currentAge: 60, retirementAge: 60 }, { ...sam, birthYear: 1957, currentAge: 69, retirementAge: 69 }],
+        health: { ...base.health, irmaaMagiSeed: [80_000, 80_000], preMedicareCoverByPerson: [mine, { kind: 'marketplace' }] },
+      })!.overlay!.preMedicareCover![0]!.other
+    const [full, group] = [yearly(FULL), yearly(FORMER)]
+    expect(full[0]).toBeCloseTo(8_400, 9)
+    expect(full[1]).toBeCloseTo(9_634.81, 2)
+    const curve = [2.603, 2.714, 2.81, 2.873, 2.952]
+    curve.forEach((factor, t) => expect(full[t]! / group[t]!, `${2026 + t}`).toBeCloseTo(factor / 2.603, 12))
+    expect([full[5], group[5]], 'Medicare from the year they reach 65').toEqual([0, 0])
+  })
+
+  it('COBRA and a former employer’s plan hold to the byte: the price typed times premiums’ own growth, every year', () => {
+    const d = DEV_SEEDS.date
+    const input = buildDateInput({ ...d, health: { ...d.health, preMedicareCoverByPerson: [COBRA, FORMER] } })!
+    const growth = marketplaceGrowthFactors(d.startCalendarYear, input.params.maxHorizonYears)
+    d.people.forEach((p, i) => {
+      const { other } = input.coverByPerson![i]!
+      const price = [COBRA, FORMER][i]!.premiumMonthlyToday
+      expect(other!.premium).toEqual(growth.map((g, t) => (p.currentAge! + t < 65 ? price * 12 * g : 0)))
+    })
   })
 })
 

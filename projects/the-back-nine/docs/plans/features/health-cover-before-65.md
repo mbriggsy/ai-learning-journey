@@ -30,7 +30,9 @@ a year), `healthOverlay.premiumsByPerson` (who pays what), `intakeMap.coverInput
   so the discount can never pay for the other plan. It leans gloomy, by up to the household's own share of the benchmark.
 - A typed $0 benchmark on a plan that is all marketplace keeps the discount's limit, as before: its answer must not move.
 - Changing who the two marketplace prices are for empties them: they are one quote.
-- Another plan's price grows with marketplace premiums and takes no age curve.
+- Another plan's price grows with marketplace premiums. Another plan at full price also rises with age, on the marketplace's own curve and
+  January 1 ages: the law's age rule covers health insurance sold to a person or a family (45 CFR 147.102(a); `marketplace-age.md` names what is outside it). COBRA and a former employer's plan are
+  group plans and take no age curve (`marketplaceFigures.otherPlanAgeStep`).
 
 ## Not built, and which way each leans
 - HSA money can pay COBRA premiums tax-free (26 U.S.C. §223(d)(2)(C)(i)). B9 pays them from savings: gloomy. A former employer's plan

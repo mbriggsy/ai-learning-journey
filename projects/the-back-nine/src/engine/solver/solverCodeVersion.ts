@@ -363,6 +363,7 @@
  *
  * VERSION 36 (2026-12-24): a marketplace plan is priced by each person's age on January 1, not the age reached in the year
  * (`healthOverlay.marketplaceAge`). A SCORED pricing change: a retired plan with someone under 65 pays another premium in
- * those years, and the discount's benchmark moves with it. It appends `ENGINE_PRICING_LEDGER` row v31 recording this version.
+ * those years, and the discount's benchmark moves with it. Another plan at full price rises with age on the same curve. It
+ * appends `ENGINE_PRICING_LEDGER` row v31 recording this version.
  */
 export const SOLVER_CODE_VERSION = 36

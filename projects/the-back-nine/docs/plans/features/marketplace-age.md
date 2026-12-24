@@ -18,6 +18,10 @@ that day. Ledger row v31, solver 36, no saved shape.
   cover before 65). Never pass its result to `escalateQuote`: that would go back a year twice.
 - Who is priced did not change. The year someone reaches 65 is Medicare's, whole, while their birth month is blank. With one in, the months before
   it are marketplace months (`turning65.ts`), priced at the 64 row: their age that January 1.
+- Another plan at full price rises on the same curve from the price he typed, in the run and when the plan moves to a new year
+  (`marketplaceFigures.otherPlanAgeStep`; 147.102(a) covers "health insurance coverage offered in the individual or small group market", on
+  healthcare.gov or not). COBRA and a former employer's plan are group plans: no change. A short-term plan or a health-sharing plan is outside
+  the rule; B9 raises it all the same, the cautious side.
 - A typed price is this year's quote at this year's January 1 ages. Year one reads it as typed; later years follow the curve from there.
 
 ## Known leans

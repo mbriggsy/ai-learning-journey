@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **357 open items** (542 entries, 185 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **358 open items** (543 entries, 185 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1972,6 +1972,18 @@ later years." The Trustees Report was not read, so no sentence says why a cut co
 - **The question it needs answered first.** At whole-year granularity, both readings are conventions: the year of death can hold the first benefit month or not. The law reads entitlement by month (a worker who files and dies in the same month was entitled). The fix is to make the two seams agree on ONE convention, chosen and written down — never to flip one seam alone.
 - **Prescription.** Measure reach first (how many sampled paths put a death at 66 under a planned claim at 66, per household shape — a seed has to be minted for it, none plans that claim). Then pick the convention in one place and make `realizedClaimAgeAtDeath` and the cash seam read it. No existing golden sits on the boundary (the realized-claim arms in `src/engine/__tests__/simulate.test.ts` use deaths after or before the planned age, never at it), so a change would turn none of them red: add one red-first — a planned claim at 66, born 1961 (FRA 67), dying at 66 — and pin the survivor benefit it implies.
 - ⚑ NEGATIVE: never change only the boundary (`>=` → `>`) without the cash seam agreeing — that would credit a survivor with a benefit the household's own year never paid.
+
+### With the birth month typed as January, the first widow(er) check is charged as if that benefit had been owed for all of the year before — the first year alone pays 12 checks where a blank month pays 11
+
+`S` · **pilot** · filed 2026-12-24 (small batch 10) from a plan reader's find in the survivor check's build (`ready/lane-survivor-check-b26-1`, "FOR THE TOWER"); older than that build
+
+- **The gap (read, and run once on `earningsTestSchedule`).** Each check is for the month before, so the first January alone pays December, a month when both were living and pay may have held the spousal check back. `earningsTestSchedule` (`src/engine/earningsTest.ts`, "A death between the two") does not read what December held. It charges January's check on last year's pay as if the widow(er) benefit had been owed in all twelve months. That benefit is bigger than the spousal one, so pay that held every spousal check can stop short of December, and the check is paid.
+- **Measured, a made-up couple.** He is 68, born in June, with $3,000 a month at 67. She is 64, still works, and has no benefit of her own. He dies at the end of the plan's first year, and she then stops work. On $64,480 of pay that year held back every spousal check. With her month blank the next year pays 11 checks ($31,121.20). With January typed it pays 12 ($33,950.40). At $90,000 it pays 11.4, and from $100,000 both pay 11.
+- **Direction.** Rosy, by one check at most, once.
+- **Reach.** Few futures: one of a couple must die while the other still works, is short of full retirement age, and has pay that holds every spousal check but not twelve widow(er) checks. The same lines run for the other typed months. January is the one measured beside a blank month's whole years.
+- **D7.** Use it: the month and the pay are both entered.
+- **Prescription.** Charge December as it was: hold January's check where last year's own charge held December's spousal check whole, and otherwise only what December lost. Work the law first for a check that turns into a widow(er) check between the two months. Test by hand from the law, with January beside a blank month at $64,480. It moves a priced figure, so it takes a ledger row and a solver number.
+- ⚑ NEGATIVE: never cure it by giving a typed month the blank month's path: a blank month counts whole years, and a typed one places each check.
 
 ### ✅ CLOSED 2026-10-31 — On a screen taller than his laptop's, a tap on "Each month" right after typing the working-year figure can miss — the figure stays a yearly one, 12× low, and nothing asks
 

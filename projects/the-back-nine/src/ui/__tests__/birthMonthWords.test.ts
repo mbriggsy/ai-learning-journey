@@ -74,8 +74,6 @@ describe('the line on a spousal part that starts after a benefit already paid', 
     // Filing at 62 is owed from the month after the birthday: September 2026 for August, October for September.
     expect([has(born(1959), { birthMonth: 8 }), has(born(1959), { birthMonth: 9 })]).toEqual([true, false])
     expect([has({ socialSecurityClaimAge: 64 }), has({ socialSecurityClaimAge: 65 })], 'her own first year is in the plan: the other line speaks').toEqual([true, false])
-    expect([has({}, { socialSecurityClaimAge: 62 }), has({}, { ...born(1963), socialSecurityClaimAge: 62 })], 'he files this year; he filed last year').toEqual([true, false])
-    expect([has(born(1959), { ...born(1963), socialSecurityClaimAge: 62, birthMonth: 12 }), has(born(1959), { ...born(1963), socialSecurityClaimAge: 62, birthMonth: 11 })], 'filed last year, first owed this January, or last December').toEqual([true, false])
     expect([has({ pia: 17_000 }), has({ pia: 18_000 })], 'half of his: no spousal part').toEqual([true, false])
   })
 
@@ -89,6 +87,58 @@ describe('the line on a spousal part that starts after a benefit already paid', 
         expect(has(born(birthYear), his === undefined ? {} : { birthMonth: his }), `born ${birthYear}, beside month ${his}`).toBe(moves)
       }
     }
+  })
+})
+
+describe('the same line where both started before the plan', () => {
+  // Sam's smaller record started at 62, in 2023. Alex's larger one started at 64, in 2025: the spousal part began then, cut for life.
+  const alex = { birthYear: 1961, currentAge: 65, pia: 36_000, socialSecurityClaimAge: 64 }
+  const sam = { birthYear: 1961, currentAge: 65, pia: 6_000, socialSecurityClaimAge: 62 }
+  const lines = (hers: object = {}, his: object = {}): string[] => line({ ...plan, people: [{ ...plan.people[0], ...alex, ...his }, { ...plan.people[1], ...sam, ...hers }] } as ScenarioDraft)
+  const SPOUSAL = `While ${names[1]}’s birth month is blank, B9 can count ${names[1]}’s spousal benefit a little too high or too low. Add the month under Profile → Family.`
+
+  it('one line, about Sam alone', () => {
+    expect(lines()).toEqual([SPOUSAL])
+    expect(lines({}, { birthMonth: 6 }), 'Alex’s month moves nothing here').toEqual([SPOUSAL])
+  })
+
+  it('none just outside each edge', () => {
+    expect(lines({ birthMonth: 6 }, { birthMonth: 6 }), 'both months typed').toEqual([])
+    expect(lines({ socialSecurityClaimAge: 64 }), 'both started in the same year').toEqual([])
+    expect(lines({ socialSecurityClaimAge: 64 }, { socialSecurityClaimAge: 63 }), 'the larger record started first').toEqual([])
+    expect([lines({ pia: 17_990 }), lines({ pia: 18_000 })], 'half of the larger record: no spousal part').toEqual([[SPOUSAL], []])
+    // Sam born in 1958: full retirement age is 66 and 8 months, reached in August 2025 at the latest.
+    const older = { birthYear: 1958, currentAge: 68 }
+    expect([lines(older, { birthMonth: 8 }), lines(older, { birthMonth: 9 })], 'Alex files in August, or in September').toEqual([[], []])
+    expect([lines(older, { birthMonth: 7 }), lines(older)], 'in July, or with Alex’s month blank').toEqual([[SPOUSAL], [SPOUSAL]])
+  })
+
+  it('prints exactly where some month moves what the engine pays', () => {
+    const months = Array.from({ length: 12 }, (_, k) => k + 1)
+    let printed = 0
+    let silent = 0
+    for (let birthYear = 1955; birthYear <= 1963; birthYear++) {
+      const currentAge = 2026 - birthYear
+      for (const herClaim of [62, 63, 65, 67]) {
+        for (const hisYear of [2022, 2023, 2024, 2025]) {
+          // His claim at 64 comes in `hisYear`; both started before 2026.
+          if (herClaim >= currentAge) continue
+          for (const his of [undefined, ...months]) {
+            const alexThen = { birthYear: hisYear - 64, currentAge: 2026 - hisYear + 64, ...(his === undefined ? {} : { birthMonth: his }) }
+            const part = (hers?: number) =>
+              householdBenefits([{ piaAnnual: 36_000, claimAge: 64, ...alexThen }, { piaAnnual: 6_000, claimAge: herClaim, birthYear, ...(hers === undefined ? {} : { birthMonth: hers }) }])[1]!.spousalExcessAnnual
+            // At 62 any month typed moves the part by one, since a claim is then owed a month later: there the line needs Alex to start later too.
+            const later = 12 * hisYear + (his ?? 1) > 12 * (birthYear + herClaim) + 1
+            const moves = (herClaim > 62 || later) && months.some((hers) => part(hers) !== part())
+            const got = lines({ birthYear, currentAge, socialSecurityClaimAge: herClaim }, alexThen)
+            expect(got, `Sam born ${birthYear}, started at ${herClaim}; Alex started in ${hisYear}, month ${his}`).toEqual(moves ? [SPOUSAL] : [])
+            if (moves) printed++
+            else silent++
+          }
+        }
+      }
+    }
+    expect([printed > 100, silent > 100]).toEqual([true, true])
   })
 })
 

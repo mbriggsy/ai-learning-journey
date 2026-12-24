@@ -8708,10 +8708,11 @@ export const slots = {
   workingLedgerLaterRun: (firstYear: number, lastYear: number): string =>
     `If you’re still working from ${firstYear} through ${lastYear}`,
   workingLedgerLaterLeftOver: (amountFormatted: string): string => `Left over: $${amountFormatted}`,
-  workingLedgerLaterShort: (amountFormatted: string): string => `Short: −$${amountFormatted}`,
-  workingLedgerLaterShortEach: (amountFormatted: string): string => `Short each year: −$${amountFormatted}`,
+  // A browser may break a line between a minus sign and the dollar sign, so a word joiner (\u2060) holds each pair.
+  workingLedgerLaterShort: (amountFormatted: string): string => `Short: −\u2060$${amountFormatted}`,
+  workingLedgerLaterShortEach: (amountFormatted: string): string => `Short each year: −\u2060$${amountFormatted}`,
   workingLedgerLaterShortRange: (smallerFormatted: string, largerFormatted: string): string =>
-    `Short each year: −$${smallerFormatted} to −$${largerFormatted}`,
+    `Short each year: −\u2060$${smallerFormatted} to −\u2060$${largerFormatted}`,
   workingLedgerStillShortSince: (year: number): string => `Still short, as in ${year}.`,
   // Build 2's moved left over (R12): the two figures, never a cause (the code observes both, never why). The
   // line after `copy.stalenessLeftOverNote`, and the clause a fired tax, state-tax or working-years line carries

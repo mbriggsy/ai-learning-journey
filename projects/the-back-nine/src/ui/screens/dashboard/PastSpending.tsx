@@ -5,7 +5,7 @@
  * LAYOUT: the title and intro; one panel. The answer in words first. Then the comparison on the left and the months on the
  * right (under it on the phone). The comparison is a table: each line's spending, its Retirement expenses and the
  * difference, a line kept by the month showing the year under the month; then what is in no line, the total, and what the
- * total holds or leaves out. A month opens its drawer. "More" and "less" are words; a line he overspent is also heavier,
+ * total holds or leaves out. On the phone a line's name stands over its figures once a difference shows. A month opens its drawer. "More" and "less" are words; a line he overspent is also heavier,
  * never a colour. The one door opens Retirement expenses' own drawer.
  */
 import type { Ref } from 'react'
@@ -25,37 +25,43 @@ export interface PastSpendingProps {
   readonly onEarlier: () => void
 }
 
-/** On the phone a figure breaks before its unit, never inside it ("$4,560" over "a year"). */
-const whole = (figure: string): string => figure.replace(/ a (year|month)$/, ' a\u00a0$1')
+/** A figure keeps its word ("$186 more"), and its unit is never split. On the phone the unit goes under the figure where
+ *  the column is narrow ("$4,560" over "a year"), so six figures in every column fit; on the laptop it never does. */
+const whole = (figure: string): string => figure.replace(/ (more|less)\b/, '\u00a0$1').replace(/ a (year|month)$/, ' a\u00a0$1')
 
 function Figure({ value, strong = false }: { readonly value: PastFigure; readonly strong?: boolean }) {
   return (
     <>
-      <span className={cn('block', strong && 'font-semibold')}>{whole(value.figure)}</span>
-      {value.under !== undefined ? <span className="block text-label font-regular text-stone-600">{whole(value.under)}</span> : null}
+      <span className={cn('block laptop:whitespace-nowrap', strong && 'font-semibold')}>{whole(value.figure)}</span>
+      {value.under !== undefined ? <span className="block text-label font-regular text-stone-600 laptop:whitespace-nowrap">{whole(value.under)}</span> : null}
     </>
   )
 }
 
 const CELL = 'py-1.5 pl-2 text-right align-top wide:pl-4'
 
+/** On the phone, four columns with a difference among them are wider than the page: each line's name takes a row of its own
+ *  over its three figures. The grid drops the table's own roles, so each part names its role. */
+const STACKED_ROW = 'max-wide:grid max-wide:grid-cols-[1fr_1fr_1.5fr]'
+const STACKED_NAME = 'max-wide:col-span-full max-wide:pb-0'
+
 function Row({ row, table, total = false }: { readonly row: PastTableRow; readonly table: PastTable; readonly total?: boolean }) {
   return (
-    <tr className={cn('text-body text-stone-900', total ? 'border-t-2 border-stone-900 font-semibold' : 'border-b border-stone-300')} data-past-row={row.key}>
-      <th scope="row" className={cn('py-1.5 text-left align-top break-words', !total && 'font-regular')}>
+    <tr role="row" className={cn('text-body text-stone-900', table.differences && STACKED_ROW, total ? 'border-t-2 border-stone-900 font-semibold' : 'border-b border-stone-300')} data-past-row={row.key}>
+      <th scope="row" role="rowheader" className={cn('py-1.5 text-left align-top break-words', table.differences && STACKED_NAME, !total && 'font-regular')}>
         {row.name}
         {row.note !== undefined ? <span className="block text-label text-stone-600">{row.note}</span> : null}
       </th>
-      <td className={CELL} data-past-spent="">
+      <td role="cell" className={CELL} data-past-spent="">
         <Figure value={row.spent} />
       </td>
       {table.budgets ? (
-        <td className={CELL} data-past-budget="">
+        <td role="cell" className={CELL} data-past-budget="">
           {row.budget !== null ? <Figure value={row.budget} /> : null}
         </td>
       ) : null}
       {table.differences ? (
-        <td className={CELL} data-past-difference={row.difference?.way ?? ''}>
+        <td role="cell" className={CELL} data-past-difference={row.difference?.way ?? ''}>
           {row.difference !== null ? <Figure value={row.difference} strong={row.difference.way === 'more'} /> : null}
         </td>
       ) : null}
@@ -65,39 +71,40 @@ function Row({ row, table, total = false }: { readonly row: PastTableRow; readon
 
 function Comparison({ table }: { readonly table: PastTable }) {
   const head = 'py-2 pl-2 text-right align-bottom font-semibold wide:pl-4'
+  const stacked = table.differences
   const columns = 2 + (table.budgets ? 1 : 0) + (table.differences ? 1 : 0)
   return (
     <div className="flex min-w-0 flex-col gap-3" data-past-compare="">
-      <table aria-label={copy.pastSpendTableName} className="w-full border-collapse tabular-nums">
-        <thead>
-          <tr className="border-b-2 border-plum text-label text-stone-900">
-            <th scope="col" className="py-2 text-left align-bottom font-semibold">
+      <table role="table" aria-label={copy.pastSpendTableName} className={cn('w-full border-collapse tabular-nums', stacked && 'max-wide:block')}>
+        <thead role="rowgroup" className={cn(stacked && 'max-wide:block')}>
+          <tr role="row" className={cn('border-b-2 border-plum text-label text-stone-900', stacked && STACKED_ROW, stacked && 'max-wide:items-end')}>
+            <th scope="col" role="columnheader" className={cn('py-2 text-left align-bottom font-semibold', stacked && 'max-wide:sr-only')}>
               {copy.pastSpendColLine}
             </th>
-            <th scope="col" className={head}>
+            <th scope="col" role="columnheader" className={head}>
               {copy.pastSpendColSpent}
             </th>
             {table.budgets ? (
-              <th scope="col" className={head}>
+              <th scope="col" role="columnheader" className={head}>
                 {copy.profileKindLiving}
               </th>
             ) : null}
             {table.differences ? (
-              <th scope="col" className={head}>
+              <th scope="col" role="columnheader" className={head}>
                 {copy.pastSpendColDifference}
               </th>
             ) : null}
           </tr>
         </thead>
           {table.sections.map((s) => (
-            <tbody key={s.id}>
+            <tbody key={s.id} role="rowgroup" className={cn(stacked && 'max-wide:block')}>
               {s.title !== null ? (
-                <tr className="border-b border-stone-300 text-body font-semibold text-stone-900" data-past-section={s.id}>
-                  <th scope="rowgroup" className="pt-4 pb-1.5 text-left align-top font-semibold">
+                <tr role="row" className={cn('border-b border-stone-300 text-body font-semibold text-stone-900', stacked && STACKED_ROW)} data-past-section={s.id}>
+                  <th scope="rowgroup" role="rowheader" className={cn('pt-4 pb-1.5 text-left align-top font-semibold', stacked && STACKED_NAME)}>
                     {s.title}
                   </th>
-                  <td className="pt-4 pb-1.5 pl-2 text-right align-top wide:pl-4">{s.sum !== null ? <Figure value={s.sum} /> : null}</td>
-                  {columns > 2 ? <td colSpan={columns - 2} /> : null}
+                  <td role="cell" className={cn('pt-4 pb-1.5 pl-2 text-right align-top wide:pl-4', stacked && 'max-wide:pt-1.5')}>{s.sum !== null ? <Figure value={s.sum} /> : null}</td>
+                  {columns > 2 ? <td role="cell" colSpan={columns - 2} /> : null}
                 </tr>
               ) : null}
               {s.rows.map((r) => (
@@ -106,7 +113,7 @@ function Comparison({ table }: { readonly table: PastTable }) {
             </tbody>
           ))}
           {table.total !== null ? (
-            <tbody>
+            <tbody role="rowgroup" className={cn(stacked && 'max-wide:block')}>
               <Row row={table.total} table={table} total />
             </tbody>
           ) : null}

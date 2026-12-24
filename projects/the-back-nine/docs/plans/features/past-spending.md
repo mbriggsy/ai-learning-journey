@@ -6,7 +6,8 @@ typed months alone. Still out: bank links, an import, a list of single purchases
 ## What he gets
 
 - **Dashboard → Past Spending.** He enters what a month cost, one line at a time, and ticks "There is nothing more to enter for November 2026".
-- Once 12 months in a row are finished, B9 sets that year beside Retirement expenses: each line, what is in no line, and the total.
+- Once 12 months in a row are finished, B9 sets that year beside Retirement expenses: each line, what is in no line, and the total. On the
+  phone each line's name then stands over its three figures, so six-figure amounts fit with no sideways scroll.
 
 ## The rules that keep a low budget from looking right (`comparePast`, `src/intake/pastSpending.ts`)
 

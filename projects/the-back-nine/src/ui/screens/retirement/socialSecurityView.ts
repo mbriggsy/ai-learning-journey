@@ -104,8 +104,8 @@ export interface ClaimPerson {
   /** Their first year of Social Security is in the plan, and B9 counts all of it: a benefit, a claim age not yet past, and
    *  no birth month. */
   readonly monthBlank: boolean
-  /** Their month is blank, their own benefit started before the plan, and a spousal part starts in the plan's years, when the
-   *  other one files, at an age that can cut it: the engine takes the whole age they turn that year (`spousalMonthsBeforeFra`,
+  /** Their month is blank, their own benefit started before the plan, and a spousal part starts after it, before the plan or
+   *  in it, when the other one files, at an age that can cut it: the engine takes the whole age they turn that year (`spousalMonthsBeforeFra`,
    *  `socialSecurityBenefit.ts`). Asked at the earliest start this page shows for the other one. */
   readonly spousalMonthBlank: boolean
 }
@@ -132,13 +132,16 @@ export function fraWholeYears(birthYear: number): number {
   return Math.ceil(fraMonthsForBirthYear(birthYear, 'retirement') / 12)
 }
 
-/** Can a blank birth month change what a spousal part is cut by? It starts the month `other` files at `claim`. Born in
- *  December, the person is furthest from full retirement age then: past it even so, no month of birth cuts the part. */
-function blankMonthMovesSpousal(person: { readonly birthYear: number; readonly age: number }, other: { readonly age: number; readonly claim: number; readonly birthMonth?: number }): boolean {
+/** Can a blank birth month change what a spousal part is cut by? The part starts the month `other` files at `claim`, before
+ *  the plan or in it, and its cut is for life. Only a start later than January of the person's own claim year counts here (a
+ *  blank month files in January): else the part starts with their own benefit, cut by the age they claimed at. Born in
+ *  December, the person is furthest from full retirement age at the start: past it even so, no month of birth cuts the part. */
+function blankMonthMovesSpousal(person: { readonly birthYear: number; readonly age: number; readonly claim: number }, other: { readonly age: number; readonly claim: number; readonly birthMonth?: number }): boolean {
   const claim = other.age > other.claim ? other.claim : Math.max(SS_CLAIM_MIN, other.age)
-  // Months from January of the plan's first year. A December birthday at 62 last year is first owed in it.
-  const start = claimStart(claim - other.age, claim, other.birthMonth).owed
-  return start >= 0 && 11 - 12 * person.age + fraMonthsForBirthYear(person.birthYear, 'retirement') > start
+  // Months from January of the plan's first year.
+  const filed = claimStart(claim - other.age, claim, other.birthMonth).owed
+  const ownFiled = (birthMonth: number | undefined): number => claimStart(person.claim - person.age, person.claim, birthMonth).owed
+  return filed > ownFiled(undefined) && 11 - 12 * person.age + fraMonthsForBirthYear(person.birthYear, 'retirement') > Math.max(filed, ownFiled(12))
 }
 
 /** The people of a committed draft, as the page speaks of them. */
@@ -360,7 +363,7 @@ export interface ClaimsNotesInput {
 const asOfLine = (startCalendarYear: number, planClockYears: number): string[] => (planClockYears > 0 ? [slots.claimsAsOfBuild(startCalendarYear)] : [])
 
 /** The lines on a blank birth month. A claim year counted whole: one line, said for everyone with a benefit still to start (or starting this year, whose
- *  first year is counted whole too) whose birth month is blank. A spousal part still to start beside a benefit that started
+ *  first year is counted whole too) whose birth month is blank. A spousal part that starts after a benefit that started
  *  before the plan: its own line. */
 export function blankMonthLine(people: readonly ClaimPerson[]): string[] {
   const blank = people.filter((p) => p.monthBlank).map((p) => p.words.possessive)

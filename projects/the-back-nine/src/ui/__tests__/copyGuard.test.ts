@@ -4272,8 +4272,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.workingLedgerLaterShortEach('1'),
       slots.workingLedgerLaterShortRange('1', '2'),
     ]) {
-      expect(rendered, rendered).toMatch(/−\$/)
+      expect(rendered, rendered).toMatch(/−\u2060?\$/)
     }
+    // A line can break between a bare minus sign and its dollar sign.
+    for (const s of [slots.workingLedgerLaterShort('1'), slots.workingLedgerLaterShortEach('1'), slots.workingLedgerLaterShortRange('1', '2')]) expect(s).not.toContain('−$')
     expect(slots.workingLedgerLaterShort('1')).toMatch(/^Short/)
     expect(copy.workingLedgerShort).toBe('Short')
   })

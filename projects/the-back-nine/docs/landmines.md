@@ -870,7 +870,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
-  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3234–3220`) with no line naming it. Move
+  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3235–3221`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
@@ -924,7 +924,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   ends within 60 characters before it on the same line** (`LAST_FILE`, `[^\n]{0,60}$`, `scripts/reanchor-citations.mjs`).
   Farther tokens are skipped silently and reported as "0 for hand review". On a long multi-citation line, re-check every
   far bare token by content after each run.
-- **(b9-1, 11-22; moved from TODO.md's review's gates, step 3) The re-anchor procedure for a commit that moves cited lines:** `pnpm doc:reanchor <base>` dry into a file, every move checked by CONTENT with `node scripts/check-reanchor-moves.mjs <dry file> <base>` from the project dir, BEFORE the apply (b9-2's, replacing the Dell's classifier: HEAD's line at the old number must equal the tree's at the new; a range spanning edited code and every SKIPPED line are checked by hand, and the REVIEW lines read one by one), then `--apply` once; refuse the moves of the quoted examples in `docs/landmines.md` (the "two new register entries shifted `docs/backlog.md:2298`…" lines) and in this bullet, by putting those lines back as HEAD has them (since 2026-12-15 the tool itself never scans `docs/council-log.md`, `e2e/held/fit-24px-measurements.md` or insight 136, `FROZEN_FILE` in `scripts/reanchor-citations.mjs`: until then they were restored by hand after the apply, and the seven commits of gap 9’s U11 fix round ran a bare `--apply` with no restores and rewrote 13 of their numbers, put back by `76f20a3fd`; a commit that adds a council-log row types its new citations right, since no later run moves them); then the positional pair-check, `node scripts/check-citation-pairs.mjs <base> <each moved code file>`, every line it prints judged (a frozen record stays; a missed bare token is fixed by content). The tool reads only files inside the project: a cited file outside it (`.github/workflows/verify-the-back-nine.yml`) is re-pointed by hand, by content (b9-1 met five).
+- **(b9-1, 11-22; moved from TODO.md's review's gates, step 3) The re-anchor procedure for a commit that moves cited lines:** `pnpm doc:reanchor <base>` dry into a file, every move checked by CONTENT with `node scripts/check-reanchor-moves.mjs <dry file> <base>` from the project dir, BEFORE the apply (b9-2's, replacing the Dell's classifier: HEAD's line at the old number must equal the tree's at the new; a range spanning edited code and every SKIPPED line are checked by hand, and the REVIEW lines read one by one), then `--apply` once; refuse the moves of the quoted examples in `docs/landmines.md` (the "two new register entries shifted `docs/backlog.md:2299`…" lines) and in this bullet, by putting those lines back as HEAD has them (since 2026-12-15 the tool itself never scans `docs/council-log.md`, `e2e/held/fit-24px-measurements.md` or insight 136, `FROZEN_FILE` in `scripts/reanchor-citations.mjs`: until then they were restored by hand after the apply, and the seven commits of gap 9’s U11 fix round ran a bare `--apply` with no restores and rewrote 13 of their numbers, put back by `76f20a3fd`; a commit that adds a council-log row types its new citations right, since no later run moves them); then the positional pair-check, `node scripts/check-citation-pairs.mjs <base> <each moved code file>`, every line it prints judged (a frozen record stays; a missed bare token is fixed by content). The tool reads only files inside the project: a cited file outside it (`.github/workflows/verify-the-back-nine.yml`) is re-pointed by hand, by content (b9-1 met five).
 
 - **(b9-6, 11-20) `pnpm doc:reanchor` moves frozen records unless they are restored or marked**: in four runs of the
   composites build it moved the held quote `e2e/held/fit-24px-measurements.md` and walked insight 136's two named
@@ -981,21 +981,21 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :255` for a citation
   already at the right line). Move the later ones by hand from content, then run `content-check.mjs` (the re-anchor
   tools folder) — every DIFF it prints must be a construct this change edited on purpose. It also rewrote a HISTORICAL
-  example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2298`…" line) as if it were
+  example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2299`…" line) as if it were
   live: reverted by hand; read its WOULD list for examples before `--apply`.
 
 - **(b9-10, 10-22) `pnpm doc:reanchor` skips `index.ts` too** (two are tracked: `src/engine/constants/index.ts` and
   `src/engine/reference/solver-cases/index.ts`), the ambiguous-basename class. Run `git grep -n "index\.ts:[0-9]"` and fix
   by content. Its missed-bare-token class recurred: backlog's `:401-407` sat ~90 characters after `simulate.ts:544-547`,
   and pair-check's DOCHUNK section caught it. It also never moves a doc's citations INTO ITSELF, and neither tool flagged
-  it: two new register entries shifted `docs/backlog.md:2298`, `:2596`, `:2673` (cited from inside the register) by +36.
+  it: two new register entries shifted `docs/backlog.md:2299`, `:2597`, `:2674` (cited from inside the register) by +36.
   After any edit that adds lines to a doc, run `git grep -n "<doc>:[0-9]"` across the repo, the doc itself included, and
   compare HEAD vs tree content at each shifted number.
 
 - **(b9-9, 10-21) The re-anchor after an engine edit.** `pnpm doc:reanchor HEAD` (dry run) then `--apply` made 148 edits, including
   dated logs and insights (the precedent `b4bbbd3e` accepted the same). Then: hand-fix each REVIEW token by content
   (a reworded cited line); run `pair-check.mjs` + `crossline-sweep.mjs` + `content-check.mjs` from the tools folder.
-  `pair-check` flags a HISTORICAL token as MISMATCH (TODO's "`model.ts`'s `:1138` … had been stale") — a recorded
+  `pair-check` flags a HISTORICAL token as MISMATCH (TODO's "`model.ts`'s `:1143` … had been stale") — a recorded
   number stays. `crossline-sweep` found two bare `:151-152` docstring tokens the tool cannot see (fixed by hand).
 
 - **(b9-9, 10-21) A plan doc under `docs/` must carry no line-numbered code citation and no count:** `verify:doc-stats` scans every

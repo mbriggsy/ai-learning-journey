@@ -1039,7 +1039,7 @@ const retiredHealth: ScenarioDraft = {
  * the DATE route: the live drive for the disclosure's date-route arm (insight 080). Alex is 66 and
  * still working (deferring Medicare until retirement), Sam is 65 and retired — so no member is
  * pre-65 (the marketplace questions are never asked; `healthcarePriced` reads FALSE, no ACA door),
- * yet `dateSearch.ts:336` forces `healthcareEnabled: true` on every candidate, so Medicare IS priced
+ * yet `dateSearch.ts:341` forces `healthcareEnabled: true` on every candidate, so Medicare IS priced
  * on this route. The RETIRED age-predicate (`medicareUnpriced`) called this household "Medicare not
  * priced" over numbers Medicare had already moved — the exact false statement insight 080 names;
  * `showMedicarePricedNote` fixes it, and this seed proves the fix live. Both ≥ 64 ⇒ the IRMAA seed

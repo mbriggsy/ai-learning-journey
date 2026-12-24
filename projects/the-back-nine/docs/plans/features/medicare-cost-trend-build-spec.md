@@ -129,7 +129,7 @@ status: shipped
   tripwire test flipped to its post-sourcing form (the clause CLEARS and conversions RANK); the
   token's NC-blocks/FL-mints and remaining clauses were re-verified live, and the mint now
   evaluates the TRUE roster amounts. Because the live clause is clear, the mint gained a
-  `_trendOverride` seam (`oracleToken.ts:294` — the `_epsilonRequired` precedent) so the blocking
+  `_trendOverride` seam (`oracleToken.ts:295` — the `_epsilonRequired` precedent) so the blocking
   arm stays exercised. Conversions rank end-to-end (solve/solveEntry green: rankedIds 5-wide,
   `grid:taxable-first:20000/40000` present, withheld levers `[]`).
 - **S3 — the rank-flip probe: (c) CONFIRMED.** The probe ran the SHIPPED search→select path (095)

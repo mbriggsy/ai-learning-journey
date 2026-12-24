@@ -2297,7 +2297,6 @@ it:
   health sheet's IRMAA wording on Health Care.
 - **Health costs per person**: built 2026-12-23 (lane H), Health Care's Each of you tab ([record](features/health-costs-per-person.md)).
 - **A future-dollars view** (check `src/engine/priceIndex.ts` first). Until then: "Today's dollars", no toggle.
-- **More named futures** (a flat 0% path, a crash in year one; engine). Until then: Steady and Rough only.
 - **Allocation Path** (a mix that changes over time; M, map §7). Built 2026-12-23 (`docs/plans/features/shifting-mix.md`).
 
 **Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance,

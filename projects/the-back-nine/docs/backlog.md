@@ -5837,7 +5837,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Until then.** "Today's dollars" on every value screen and no toggle (the PageFrame's values line).
 - **Prescription.** Check `src/engine/priceIndex.ts` first: if the run's own price path can inflate a printed figure honestly, the toggle is a UI unit; a figure with no honest price path stays in today's dollars.
 
-### Only two named futures — no flat 0% path and no crash in year one
+### ✅ CLOSED 2026-12-24 — Only two named futures — no flat 0% path and no crash in year one
+
+**✅ CLOSED 2026-12-24 (lane-stress):** a strong market, a flat one and a first-year crash, on four pages, each a list of scores (`docs/decisions/workbench-one-future.md` §1). The crash is a score on row 1, not `stockShocks`. Still true, and still not built: the two rulings below on a rough market that starts at retirement.
 
 `S` · **pilot** · filed 2026-11-24 (b9-4) by Act 6 · RC3 (plan §6)
 

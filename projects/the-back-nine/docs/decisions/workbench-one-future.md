@@ -57,6 +57,27 @@ correlation step; every shipped market has 0.
   changed the words (§5, item 2). Moving the window to the first retired year was vetoed: it would read rosier (§4's
   added note).
 
+**Three more markets (2026-12-24, lane-stress).** Strong, flat and a first-year crash stand beside the two, on Cash Flows,
+Comparisons, Savings and Retirement Details. Each is a list of scores for the same one run, with the steady future's
+lifespans, in `roughSequence.ts`; nothing is typed, and the ONE rough market does not move for them.
+
+- **Strong** (`strongFuture`): the 30-year start with the HIGHEST sustainable rate by the rough pick's own ranking, ties to
+  the earlier year: 1949, 7.74% a year. Standardized, then steady after year 30. It is strong by the ORDER of its years: its
+  standardized stock years average +0.005 and its bond years −0.141, so a balance nobody draws on grows a little less than
+  in the steady market. No words may say its returns are higher.
+- **Flat** (`flatFuture`): the score at which each asset earns exactly 0 after inflation, −μ/σ off the run's own market. It
+  is no milder than the rough market (it ended lower on 8 of 37 retired dev plans), so no words rank the two. Cash earns
+  the bonds' return in every run today, so it earns 0 here; a build that gives cash its own return changes this caption.
+- **First-year crash** (`crashFuture`): the series' worst year for stocks after inflation, 1931, on row 1, then steady. In the
+  plan's market stocks lose about 37% that year. BONDS TAKE THEIR MIDDLE RETURN: 1931's own bond score is +2.04, and as one
+  joint row it made the crash read better than the steady market at 20% stocks or less.
+- **They run only while picked** (`src/ui/workbench/marketRows.ts`): the side's own steady request with the future swapped.
+  The steady and the rough market still run with every answer.
+- **Tax Strategies and a spending rule's chart keep two.** Their sentences are about the rough market by name, and the rule's
+  lane runs those two alone; a rule chart reached with a new market picked reads the steady one and its picker says so.
+- **On a plan still working** the strong market's years and the crash fall on working years (§5, item 2 as amended): the
+  captions say where they land and drop "the best 30 years".
+
 ## §2 — The pick in two frames
 
 Both frames rank the 41 windows that start 1926 to 1966. History's frame is the pick's own (`rankRoughWindows`).

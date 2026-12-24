@@ -365,5 +365,9 @@
  * (`healthOverlay.marketplaceAge`). A SCORED pricing change: a retired plan with someone under 65 pays another premium in
  * those years, and the discount's benchmark moves with it. Another plan at full price rises with age on the same curve. It
  * appends `ENGINE_PRICING_LEDGER` row v31 recording this version.
+ *
+ * VERSION 37 (2026-12-24): a spousal part is cut by the age it starts, and the lower earner's delayed credits come off it
+ * (`socialSecurityBenefit.householdBenefits`). A SCORED pricing change on a couple of that shape: every candidate's Social
+ * Security moves, and with it the draws, the tax and the odds. It appends `ENGINE_PRICING_LEDGER` row v32 recording this version.
  */
-export const SOLVER_CODE_VERSION = 36
+export const SOLVER_CODE_VERSION = 37

@@ -90,7 +90,8 @@ describe('two people', () => {
 
   it('a spousal part waits for the later of the two', () => {
     // Her January birthday: owed February, 10 checks of her own; the spousal part still waits for his June.
-    expect(years([him, { ...her, birthMonth: 1 }], 1, [4])).toEqual([[7_041, 1_962]])
+    // It starts 55 months before her 67th birthday: 25% + 19 x 5/12% = 32.9167% off $500, $335.40, 6 checks.
+    expect(years([him, { ...her, birthMonth: 1 }], 1, [4])).toEqual([[7_041, 2_012.4]])
   })
 
   it('one month in, one blank: the blank one keeps whole years, but no spousal check comes before he files', () => {

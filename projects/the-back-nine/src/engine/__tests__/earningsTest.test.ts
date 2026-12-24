@@ -287,10 +287,10 @@ describe('the 404.439 partial month, share by share: each capped at what its pay
 describe('the age gap: an older spouse past FRA on a younger worker’s record', () => {
   it('loses months to his excess, keyed on HIS full retirement age, and earns no credit for them', () => {
     // He: born 1966, 60 in 2026, claims at 62 (2028), works to 65 for $60,000. She: born 1958 (FRA 66y8m),
-    // 70 in 2028, spousal only, claimed at 62 (deemed): 56 months early → 160/240 × $1,000 = $666.66 →
-    // $666.60. In 2028 the family is $1,400 + $666.60 = $2,066.60; his excess, (60,000 − 24,958.50) ÷ 2 → 17,520,
-    // takes eight months ($16,532.80), and September's rest, $1,079.40, splits $719.60 / $359.80 → $719 and $359.
-    // Paid: him 3 × 1,400 + 719 = 4,919; her 3 × 666.60 + 359 = 2,358.80 → $7,277.80.
+    // 70 in 2028, no record of her own, so her part starts with his filing, past her FRA: half of $2,000, uncut. In
+    // 2028 the family is $1,400 + $1,000 = $2,400; his excess, (60,000 − 24,958.50) ÷ 2 → 17,520, takes seven months
+    // ($16,800), and August's rest, $1,680, splits 1 : 0.5 → $1,120 and $560.
+    // Paid: him 4 × 1,400 + 1,120 = 6,720; her 4 × 1,000 + 560 = 4,560 → $11,280.
     const path = pathOf(
       [
         person({ currentAge: 60, birthYear: 1966, retirementAge: 65, earnedIncomeReal: 60_000, pia: 24_000, socialSecurityClaimAge: 62 }),
@@ -299,18 +299,18 @@ describe('the age gap: an older spouse past FRA on a younger worker’s record',
       [50, 50],
       5,
     )
-    expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(799_920)
+    expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(1_200_000)
     const s = tested(path)
     expect(s.paid[0]).toBe(0)
     expect(s.withheld[0]).toBe(0)
-    for (const t of [2, 3, 4]) expect(cents(s.paid[t]!), `year ${t}`).toBe(727_780)
+    for (const t of [2, 3, 4]) expect(cents(s.paid[t]!), `year ${t}`).toBe(1_128_000)
     // His own months are credited; hers, held after her FRA, raise nothing (the reasons the picture words).
     for (const t of [2, 3, 4]) expect(s.heldBackCredit[t], `year ${t}`).toBe(HELD_BACK_CREDITED | HELD_BACK_PAST_FRA)
     expect([s.heldBackCredit[0], s.heldBackCredit[1]], 'before his claim nothing is held back').toEqual([0, 0])
-    // Nine crediting months a year for him (ages 62–64); none for her — the months withheld fall after her
-    // FRA, outside her 56-month reduction period, so none can be removed from it (§402(q)(7)).
+    // Eight crediting months a year for him (ages 62–64); none for her — the months withheld fall after her
+    // FRA, and her part, begun past it, has no reduction period to remove them from (§402(q)(6), (7)).
     expect(s.creditMonths).toEqual([
-      { own: 27, spousal: 0, widow: 0 },
+      { own: 24, spousal: 0, widow: 0 },
       { own: 0, spousal: 0, widow: 0 },
     ])
   })
@@ -319,10 +319,10 @@ describe('the age gap: an older spouse past FRA on a younger worker’s record',
 describe('the age gap, one step closer: a spouse IN her FRA year on a younger worker’s record', () => {
   it('loses months to his excess the run credits none of — until the birth-month ask — and from the year after, past FRA all year, none by law', () => {
     // The age-gap household with her born 1961 (FRA 67): 65 in 2026, 67 in 2028, the year of his first
-    // claim. Her spousal excess is $1,000 at 0.65 (60 months early) = $650.00, so the family is $2,050.00
-    // and his $17,520 excess still reaches nine months a year (eight full, September partial): 27 for him.
-    // The law credits her months before her birth month in 2028 (§402(q)(7)); the run holds no birth
-    // month, so it credits none of them (gloomy, KTD11). From 2029 she is past FRA all year: none by law.
+    // claim. Her part starts with it, in the year she turns 67: with her birth month blank, uncut, $1,000. The
+    // family is $2,400 and his $17,520 excess reaches eight months a year (seven full, August partial): 24 for him.
+    // The law cuts the part for any month of 2028 before her birth month and credits those held back
+    // (§402(q)(7)); the run holds no birth month, so it does neither (KTD11). From 2029 she is past FRA all year: none by law.
     const path = pathOf(
       [
         person({ currentAge: 60, birthYear: 1966, retirementAge: 65, earnedIncomeReal: 60_000, pia: 24_000, socialSecurityClaimAge: 62 }),
@@ -331,12 +331,12 @@ describe('the age gap, one step closer: a spouse IN her FRA year on a younger wo
       [50, 50],
       5,
     )
-    expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(780_000)
+    expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(1_200_000)
     const s = tested(path)
     expect(s.heldBackCredit[2]).toBe(HELD_BACK_CREDITED | HELD_BACK_UNTIL_BIRTH_MONTH)
     for (const t of [3, 4]) expect(s.heldBackCredit[t], `year ${t}`).toBe(HELD_BACK_CREDITED | HELD_BACK_PAST_FRA)
     expect(s.creditMonths).toEqual([
-      { own: 27, spousal: 0, widow: 0 },
+      { own: 24, spousal: 0, widow: 0 },
       { own: 0, spousal: 0, widow: 0 },
     ])
   })
@@ -408,12 +408,11 @@ describe('the FRA calendar year (KTD11)', () => {
     // A 2026-start couple. He: born 1959 (FRA 66y10m), 67 — his FRA year, the stopgap at nine months — PIA
     // $3,000 claimed at 62: 58 months early → 1 − (36 × 5/9 % + 22 × 5/12 %) = 0.708333 → $2,125.00; works to
     // 68 for $120,000. She: born 1956 (FRA 66y4m), 70, past FRA all year, her own PIA $600 claimed at 62:
-    // 52 months early → 1 − (20 % + 16 × 5/12 %) = 0.733333 → $440.00, and the spousal excess 50 % × 3,000 −
-    // 600 = $900 at 1 − (25 % + 16 × 5/12 %) = 0.683333 → $615.00, on HIS record. His stopgap: 9/12 × 120,000
-    // = 90,000; (90,000 − 65,160) ÷ 3 = 8,280 against the family's $2,740: January–March full ($8,220), April
-    // charged $60, whose $2,680 rest splits 1 : 0.5 → $1,786.67 → $1,786 to him and $893.33 to her, capped at
-    // her $615. Held back: him 3 × 2,125 + 339 = 6,714; her 3 × 615 = 1,845 → $8,559. Paid 12 × 3,180 − 8,559 =
-    // $29,601. Nothing is credited (the stopgap's charge marks no deduction month), but for two reasons: his
+    // 52 months early → 1 − (20 % + 16 × 5/12 %) = 0.733333 → $440.00. The spousal excess, 50 % × 3,000 − 600 =
+    // $900 on HIS record, started when he filed in 2021, the year she turned 65: 16 months early, 16 × 25/36 % =
+    // 11.1111 % off → $800.00. His stopgap: 9/12 × 120,000 = 90,000; (90,000 − 65,160) ÷ 3 = 8,280 against the
+    // family's $2,925: January and February full ($5,850), March charged $2,430, whose $495 rest splits 1 : 0.5 →
+    // $330 to him and $165 to her. Held back: $8,280. Paid 12 × 3,365 − 8,280 = $32,100. Nothing is credited (the stopgap's charge marks no deduction month), but for two reasons: his
     // months are pre-FRA months the birth month would place (§402(q)(7) credits them); hers fall outside her
     // reduction period, which ended at her FRA years before, so no birth month can credit them. Before the
     // fix the stopgap's undeducted months all read "until the birth month" — hers too, a later raise the law
@@ -428,8 +427,8 @@ describe('the FRA calendar year (KTD11)', () => {
         2,
       ),
     )
-    expect(cents(both.paid[0]!)).toBe(2_960_100)
-    expect(cents(both.withheld[0]!)).toBe(855_900)
+    expect(cents(both.paid[0]!)).toBe(3_210_000)
+    expect(cents(both.withheld[0]!)).toBe(828_000)
     expect(both.fraYearAtMost[0]).toBe(1)
     expect(both.heldBackCredit[0], 'his months and hers, each its own reason').toBe(HELD_BACK_UNTIL_BIRTH_MONTH | HELD_BACK_PAST_FRA)
     // Only hers held back, on a plan built in 2027. He: born 1960, 67 (eleven pre-FRA months at most), PIA $2,000
@@ -504,14 +503,15 @@ describe('the FRA calendar year (KTD11)', () => {
     expect(cents(s.paid[2]!), 'nothing to credit, so age 68 pays the uncredited benefit').toBe(1_699_920)
   })
 
-  it('a spousal excess his filing starts in HER FRA year is still tested there — the engine prices it as her early claim (review wf_bb2c6dec-c1c)', () => {
+  it('a spousal excess his filing starts in HER FRA year is still tested there, the most that year can hold back (review wf_bb2c6dec-c1c)', () => {
     // He: born 1959, 67, PIA $3,500, files at 69 or 70. She: born 1962, 64, own PIA $800 claimed at 62
-    // ($560); her spousal excess 50 % × 3,500 − 800 = $950, reduced at HER claim age 62 (deemed filing)
-    // → 0.65 → $617.50. She works to 68 for $150,000. Her FRA year is t = 3. Her stopgap excess:
-    // (11/12 × 150,000 − 66,321.65) ÷ 3 → 23,726 > 11 × ($560 + $617.50) = $12,952.50 — eleven months of
-    // BOTH held back, whether his filing started the excess the year before or that same year. (Before
-    // the fix, his filing at 70 left the excess untested: $6,160 held back, $6,792.50 rosy.)
-    const withheldAtT3 = (hisClaim: number): number => {
+    // ($560); her spousal excess 50 % × 3,500 − 800 = $950, cut by the age it starts. He files at 69: she
+    // is 66, 12 × 25/36 % = 8.3333 % off, $870.80. He files at 70: she turns 67 that year, no cut. She works
+    // to 68 for $150,000. Her FRA year is t = 3. Her stopgap excess: (11/12 × 150,000 − 66,321.65) ÷ 3 →
+    // 23,726, more than eleven months of BOTH, $1,430.80 or $1,510 a month: $15,738.80 or $16,610 held back.
+    // His filing at 70 may come months before her birthday, and no birth month says, so the run holds the
+    // most. (Left untested, his filing at 70 read $10,450 rosy.)
+    const withheldAtT3 = (hisClaim: number, spousalCents: number): number => {
       const path = pathOf(
         [
           person({ currentAge: 67, birthYear: 1959, retirementAge: 67, pia: 42_000, socialSecurityClaimAge: hisClaim }),
@@ -520,13 +520,13 @@ describe('the FRA calendar year (KTD11)', () => {
         [50, 50],
         5,
       )
-      expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(741_000) // 12 × $617.50
+      expect(cents(path.offsets[1]!.spousalExcessAnnual)).toBe(spousalCents)
       const s = tested(path)
       expect(s.fraYearAtMost[3]).toBe(1)
       return cents(s.withheld[3]!)
     }
-    expect(withheldAtT3(70)).toBe(1_295_250)
-    expect(withheldAtT3(69)).toBe(1_295_250)
+    expect(withheldAtT3(70, 12 * 95_000)).toBe(1_661_000)
+    expect(withheldAtT3(69, 12 * 87_080)).toBe(1_573_880)
   })
 
   it('a widow(er) benefit she was entitled to before her FRA year stays tested there, whatever her own claim at 67 does (review wf_bb2c6dec-c1c)', () => {
@@ -621,14 +621,13 @@ describe('the FRA calendar year (KTD11)', () => {
   it('his claim made in his FRA year shields his wife’s spousal excess from his pay too — her own pay still charges both her benefits', () => {
     // He: born 1960 (FRA 67), 66, PIA $3,000, claims at 67 — in his FRA year (t = 1), unreduced, paid from
     // January as entitled at FRA — and works to 69 for $150,000. She: born 1964, 62, her own PIA $800 claimed
-    // at 62 → $560.00; her spousal excess 50 % × 3,000 − 800 = $700 at her claim age → 0.65 → $455.00, from his
-    // filing. She works to 64 for $30,000: (30,000 − 24,480) ÷ 2 = 2,760 in 2026, (30,000 − 24,958.50) ÷ 2 → 2,520
+    // at 62 → $560.00; her spousal excess 50 % × 3,000 − 800 = $700 from his filing, when she is 63: 48 months early, 25 % + 12 × 5/12 % = 30 % off → $490.00. She works to 64 for $30,000: (30,000 − 24,480) ÷ 2 = 2,760 in 2026, (30,000 − 24,958.50) ÷ 2 → 2,520
     // in 2027.
     // t = 0: against her own $560 — four full months, May charged $520 and paying $40: 40 + 7 × 560 = $3,960.
     // t = 1: the family on his record is charged only in a month he is entitled before FRA (§403(b)(1)(B)),
     // and the engine prices him entitled at FRA, so his $23,726 stopgap excess reaches no month of hers. Her
-    // own $2,520 takes her two benefits ($1,015 a month): January and February, March charged $490 and paying
-    // $525. Paid 36,000 + 525 + 9 × 1,015 = $45,660; held back $2,520. Her crediting months: own 5 + 3, spousal 3.
+    // own $2,520 takes her two benefits ($1,050 a month): January and February, March charged $420 and paying
+    // $630. Paid 36,000 + 630 + 9 × 1,050 = $46,080; held back $2,520. Her crediting months: own 5 + 3, spousal 3.
     const s = tested(
       pathOf(
         [
@@ -640,7 +639,7 @@ describe('the FRA calendar year (KTD11)', () => {
       ),
     )
     expect(cents(s.paid[0]!)).toBe(396_000)
-    expect(cents(s.paid[1]!)).toBe(4_566_000)
+    expect(cents(s.paid[1]!)).toBe(4_608_000)
     expect(cents(s.withheld[1]!)).toBe(252_000)
     expect(s.fraYearAtMost[1], 'nothing of his stopgap reaches anyone').toBe(0)
     expect(s.creditMonths).toEqual([

@@ -2404,6 +2404,7 @@ export const copy = {
   stalenessPricingStateTax: 'your state tax',
   stalenessPricingContributions: 'your yearly deposit limits',
   stalenessPricingAca: 'the cost of your marketplace cover',
+  stalenessPricingSocialSecurity: 'your Social Security',
   // The `spending` family (ledger v11 — the 2026-10-08 survivor-medical lean): a budgetless couple's
   // entered out-of-pocket medical is now held whole in the years one of them is on their own.
   // PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council's yours-to-close — wf_7eb3303c-7f3,

@@ -42,10 +42,10 @@ describe('SS benefit sub-engine — own benefit (POMS RS 00615.101/.690/.692, di
 
 describe('SS benefit sub-engine — Method C spousal excess (POMS RS 00615.020), NOT max()', () => {
   it('THE divergence case: a dual earner claiming early gets reduced-own IN FULL + reduced-excess, BEATING naive max()', () => {
-    // own PIA $1,000/mo, worker PIA $3,000/mo, lower earner claims 62 (FRA 67).
+    // own PIA $1,000/mo, worker PIA $3,000/mo, both claim at 62 (FRA 67): the excess starts then too.
     const people: BenefitPerson[] = [
       { piaAnnual: annual(1000), claimAge: 62, birthYear: BY }, // the lower earner
-      { piaAnnual: annual(3000), claimAge: 67, birthYear: BY }, // the higher earner
+      { piaAnnual: annual(3000), claimAge: 62, birthYear: BY }, // the higher earner
     ]
     const [low, high] = householdBenefits(people)
     // own 1000×0.70 = $700/mo; excess (0.5×3000 − 1000)=$500/mo × 0.65 = $325/mo.

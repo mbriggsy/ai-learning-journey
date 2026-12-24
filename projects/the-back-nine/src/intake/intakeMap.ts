@@ -60,6 +60,8 @@ import {
   type DateSearchInput,
 } from '@engine/dateSearch'
 import { survivorMedicalLeanMoves } from '@engine/simulate'
+import { benefitPersonOf } from '@engine/benefitYear'
+import { spousalPartTurnsOnStartOrCredits } from '@engine/socialSecurityBenefit'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
 import { productionMarket } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
@@ -1503,6 +1505,14 @@ export function dateMedicarePriced(d: ScenarioDraft): boolean {
 function builtRunParams(d: ScenarioDraft): SimulationParams | null {
   return buildSpineParams(d) ?? buildDateInput(d)?.params ?? null
 }
+
+/** "Is anyone in THIS run paid Social Security?" — the pricing ledger's `socialSecurity` family. */
+export const socialSecurityForRun = (d: ScenarioDraft): boolean => builtRunParams(d)?.people.some((p) => p.pia > 0) ?? false
+
+/** "Does THIS run hold a spousal part that turns on when it starts or on delayed credits?" — the ledger's row-level
+ *  `reach: 'spousal-part'`, the engine's own test over the people the run is built from. */
+export const spousalPartForRun = (d: ScenarioDraft): boolean =>
+  spousalPartTurnsOnStartOrCredits((builtRunParams(d)?.people ?? []).map((p) => benefitPersonOf(p)))
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay

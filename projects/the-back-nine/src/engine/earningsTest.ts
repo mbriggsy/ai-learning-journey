@@ -50,9 +50,10 @@
  *  - In the FRA year, a benefit the engine PRICES AS BEGUN AT FRA — the payee's own claim made that
  *    year, or a widow(er) benefit that starts that year (both unreduced) — is not tested: the engine pays
  *    it from January, the rosy whole-year residual the plan discloses for a claim at FRA (KTD11, U9) and
- *    the birth-month ask closes. A benefit that began in an earlier year, or that begins this year but is
- *    priced as an EARLY claim (a spousal excess the other spouse's filing starts, reduced at the payee's
- *    own claim age), is tested. A survivor's chargeable amount there is what she was entitled to before
+ *    the birth-month ask closes. A benefit that began in an earlier year is tested. So is a spousal excess
+ *    the other spouse's filing starts this year for a payee who claimed their own early: it is priced
+ *    uncut, as begun at FRA, but that filing may come months before the payee's birthday, so the year holds
+ *    the most it can (gloomy). A survivor's chargeable amount there is what she was entitled to before
  *    FRA: the larger of her own and her widow(er) benefit, of those that qualify.
  *  - Credits count only from years CERTAINLY before FRA (before the earliest calendar year the FRA
  *    can fall in — the same year for every 1960+ cohort), so a credit can never exceed the benefit's
@@ -373,8 +374,8 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     }
     return exemptCents
   }
-  // A claim priced as early (reduced): the own benefit, and — under deemed filing, at the same claim
-  // age — the spousal excess.
+  // An own claim made early. It also marks a spousal excess that starts in the payee's FRA year as one that can start before
+  // their birthday, by the other spouse's filing (the header's FRA-year rule).
   const claimedEarly = people.map((p, i) => p.socialSecurityClaimAge * MONTHS < frames[i]!.fraMonths)
 
   // ---- Per-path state (the credit counters and the credited amounts, computed once when due). ----

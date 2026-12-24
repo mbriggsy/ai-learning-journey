@@ -120,6 +120,7 @@ import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssump
 import { cashTermsForYear } from '@engine/simulate'
 import { prepareWorkingYearFloor, taxableYieldReads, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
 import { framePriceStep } from '@engine/priceIndex'
+import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
 import { annualAdditionsCeilingFor, annualAdditionsCeilingInYear, contributionCeilingInYear } from '@intake/sanity'
 import { escalateQuote, marketplacePriceByYear } from '@intake/intakeMap'
 
@@ -1042,6 +1043,30 @@ const SPENDING: FamilyProbe<SpendingGrid> = {
   perturb: (g) => ({ ...g, oops: g.oops.map((m) => (m === 4_003.07 ? 4_503.07 : m)) }),
 }
 
+// ── socialSecurity: each person's own benefit and the spousal part, for a lower earner under and over half the other's full
+//    benefit, over both claim ages, two birth years and a birth month in or blank (ledger v32) ─────────────────────
+interface SocialSecurityGrid {
+  readonly lowerPias: readonly number[]
+  readonly claimAges: readonly number[]
+  readonly lower: ReadonlyArray<Pick<BenefitPerson, 'birthYear' | 'birthMonth'>>
+}
+const SOCIAL_SECURITY: FamilyProbe<SocialSecurityGrid> = {
+  grid: { lowerPias: [0, 9_600, 14_400, 24_000], claimAges: [62, 65, 67, 70], lower: [{ birthYear: 1964 }, { birthYear: 1968 }, { birthYear: 1964, birthMonth: 9 }] },
+  run: (g) => {
+    const out: Array<readonly [string, number]> = []
+    for (const piaAnnual of g.lowerPias)
+      for (const born of g.lower)
+        for (const claimAge of g.claimAges)
+          for (const higherAge of g.claimAges) {
+            const paid = householdBenefits([{ piaAnnual, claimAge, ...born }, { piaAnnual: 36_000, claimAge: higherAge, birthYear: 1964 }])
+            const at = `${piaAnnual} at ${claimAge}, born ${born.birthYear}/${born.birthMonth ?? 'blank'}, beside 36,000 at ${higherAge}`
+            out.push([`own ${at}`, paid[0]!.ownAnnual], [`spousal ${at}`, paid[0]!.spousalExcessAnnual], [`the other's own ${at}`, paid[1]!.ownAnnual])
+          }
+    return out
+  },
+  perturb: (g) => ({ ...g, lowerPias: g.lowerPias.map((p) => (p === 9_600 ? 9_900 : p)) }),
+}
+
 const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   tax: erase(TAX),
   stateTax: erase(STATE_TAX),
@@ -1049,6 +1074,7 @@ const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   aca: erase(ACA),
   contributions: erase(CONTRIBUTIONS),
   spending: erase(SPENDING),
+  socialSecurity: erase(SOCIAL_SECURITY),
 }
 const FAMILIES = Object.keys(PROBES) as readonly PricingFamily[]
 
@@ -1210,6 +1236,8 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   contributions: { atVersion: 30, digest: 2_612_961_831 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 26, digest: 616_035_958 },
+  // NEW at ledger v32 (the spousal part's start and the credits off it): the family's first pin.
+  socialSecurity: { atVersion: 32, digest: 623_467_876 },
 }
 
 /** The `tax` / `stateTax` pins as they stood before ledger v12 — the digest of each family's LEGACY

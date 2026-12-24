@@ -19,7 +19,7 @@ describe('routes — no dead tabs', () => {
     expect(navModules().map((m) => m.id)).toEqual(['dashboard', 'investment', 'retirement', 'tax', 'profile'])
     expect(navModules().find((m) => m.id === 'investment')!.pages.map((p) => p.id)).toEqual(['asset-allocation', 'single-stocks', 'tax-allocation', 'allocation-path', 'holdings'])
     // RC16: Balance Sheet beside Snapshot, in RightCapital's order.
-    expect(navModules().find((m) => m.id === 'dashboard')!.pages.map((p) => p.id)).toEqual(['snapshot', 'balance-sheet', 'cash-cushion'])
+    expect(navModules().find((m) => m.id === 'dashboard')!.pages.map((p) => p.id)).toEqual(['snapshot', 'balance-sheet', 'cash-cushion', 'past-spending'])
     expect(navModules().find((m) => m.id === 'retirement')!.pages.map((p) => p.id)).toEqual(['analysis', 'stress-test', 'social-security', 'health-care', 'cash-flows'])
     // Tax Strategies first, so the Tax word lands on the recommendation (RightCapital opens on its Tax Estimate).
     expect(navModules().find((m) => m.id === 'tax')!.pages.map((p) => p.id)).toEqual(['strategies', 'estimate'])

@@ -20,6 +20,7 @@ const working = (d: ScenarioDraft, labels: readonly string[]): ScenarioDraft => 
   people: [{ ...d.people[0], workStatus: 'working' }, d.people[1]],
   workingYearCost: {
     kind: 'entered',
+    stateTaxReading: 'none',
     amountReal: 100 * labels.length,
     entryPeriod: 'year',
     premiumsReal: 0,

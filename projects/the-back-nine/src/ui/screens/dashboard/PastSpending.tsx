@@ -11,7 +11,7 @@
 import { Fragment, type Ref } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Button, cn, PageFrame } from '../../kit'
-import { copy, slots } from '../../copy'
+import { copy } from '../../copy'
 import type { PastFigure, PastMonthRow, PastSpendingView, PastTable, PastTableRow } from './pastSpendingView'
 
 export interface PastSpendingProps {
@@ -25,11 +25,14 @@ export interface PastSpendingProps {
   readonly onEarlier: () => void
 }
 
+/** On the phone a figure breaks before its unit, never inside it ("$4,560" over "a year"). */
+const whole = (figure: string): string => figure.replace(/ a (year|month)$/, ' a\u00a0$1')
+
 function Figure({ value, strong = false }: { readonly value: PastFigure; readonly strong?: boolean }) {
   return (
     <>
-      <span className={cn('block', strong && 'font-semibold')}>{value.figure}</span>
-      {value.under !== undefined ? <span className="block text-label font-regular text-stone-600">{value.under}</span> : null}
+      <span className={cn('block', strong && 'font-semibold')}>{whole(value.figure)}</span>
+      {value.under !== undefined ? <span className="block text-label font-regular text-stone-600">{whole(value.under)}</span> : null}
     </>
   )
 }
@@ -118,17 +121,15 @@ function Comparison({ table }: { readonly table: PastTable }) {
 function MonthLine({ row }: { readonly row: PastMonthRow }) {
   return (
     <>
-      <span className="min-w-0">{row.name}</span>
-      <span className="flex shrink-0 items-center gap-2">
-        <span className="flex flex-col items-end">
-          <span className={cn('tabular-nums', !row.entered && 'text-stone-600')}>{row.total}</span>
-          {row.state !== null ? (
-            <span className="flex items-center gap-1 text-label text-stone-600">
-              {row.finished ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : null}
-              {row.state}
-            </span>
-          ) : null}
-        </span>
+      <span className="min-w-0 flex-1">{row.name}</span>
+      <span className="flex shrink-0 flex-col items-end">
+        <span className={cn('tabular-nums', !row.entered && 'text-stone-600')}>{row.total}</span>
+        {row.state !== null ? (
+          <span className="flex items-center gap-1 text-label text-stone-600">
+            {row.finished ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : null}
+            {row.state}
+          </span>
+        ) : null}
       </span>
     </>
   )

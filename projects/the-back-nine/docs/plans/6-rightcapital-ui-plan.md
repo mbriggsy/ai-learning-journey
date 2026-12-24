@@ -2307,7 +2307,8 @@ Add Item and drag, the Notes links, Health Care's Medicare Options and Preferenc
 RightCapital's order so any of them could slot back in. **Back in, by his build menu picks of 2026-12-21:** Investment's
 Concentration, built 2026-12-23 as Investment → Single Stocks (`singleStocksView.ts`), and Dashboard's Liquidity, built
 the same day as Dashboard → Cash Cushion (`cashCushionView.ts`). Notes too: he picked it for his Build 4 on 2026-12-21, and it
-was built 2026-12-23 as one page, Profile → Notes (`Notes.tsx`). The Notes links on cards and the tray stay out.
+was built 2026-12-23 as one page, Profile → Notes (`Notes.tsx`). Dashboard's Budget, for months he types, was built 2026-12-24 as Dashboard →
+Past Spending (`pastSpendingView.ts`): no bank links, no import, no single purchases. The Notes links on cards and the tray stay out.
 
 ---
 

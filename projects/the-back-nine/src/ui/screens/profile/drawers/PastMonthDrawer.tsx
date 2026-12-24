@@ -107,7 +107,7 @@ export function PastMonthDrawer({ month, model, open, readOnly, leaveAsk, onClos
                     <Button
                       variant="quiet"
                       size="sm"
-                      className="self-start"
+                      className="-ml-3 self-start"
                       aria-label={`${b.off === 'delete' ? copy.pastSpendDelete : hidden ? copy.pastSpendShow : copy.pastSpendHide}: ${b.label}`}
                       onClick={() => (b.off === 'delete' ? drop(b.key) : set(b.key, { hidden: { ...edit.read().hidden, [b.key]: !hidden } }))}
                     >
@@ -132,7 +132,7 @@ export function PastMonthDrawer({ month, model, open, readOnly, leaveAsk, onClos
                   />
                   {amount(a.key, copy.pastSpendAmountLabel, null)}
                 </DrawerFields>
-                <Button variant="quiet" size="sm" className="self-start" onClick={() => drop(a.key)}>
+                <Button variant="quiet" size="sm" className="-ml-3 self-start" onClick={() => drop(a.key)}>
                   {copy.pastSpendDelete}
                 </Button>
               </div>

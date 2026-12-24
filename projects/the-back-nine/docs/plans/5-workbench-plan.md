@@ -145,7 +145,7 @@ Out of this act, by the scoping brief:
 - A search over Social Security claim ages. Claim age is a lever. (Superseded 2026-11-23 by the mandate's map: the claim comparison is gap 7, on this act's what-if runner; the search was its own build, 2026-12-23: [features/best-claim-ages.md](features/best-claim-ages.md).)
 - Different investments in different accounts, and more asset classes.
 - A library of stress tests. One rough-market view is in. (Superseded 2026-11-23 by the mandate's map: stress tests are gap 8.)
-- Tracking past spending.
+- Tracking past spending. (Typed months are in since 2026-12-24: [past-spending.md](features/past-spending.md).)
 
 Deferred by this plan, each filed in the register by U1 before the unit that leaves it out ships:
 

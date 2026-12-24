@@ -612,7 +612,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
       const approx = before.some(hasCents) || after.some(hasCents)
       return bases.planCutPct === undefined
         ? slots.stressBaseSs(before.map(usd), after.map(usd), approx, size)
-        : slots.stressBaseSsOnCut(before.map(usd), after.map(usd), approx, size, bases.planCutPct)
+        : slots.stressBaseSsOnCut(before.map(usd), after.map(usd), approx, bases.planCutPct)
     }
     case 'longer-life':
       return null

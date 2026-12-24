@@ -112,14 +112,14 @@ describe('where it is said', () => {
     const plain = claimStrategies(collecting)
     if (plain.kind !== 'all-claimed') throw new Error('[test setup]')
     expect(c.people[0]!.benefit / plain.people[0]!.benefit).toBeCloseTo(0.8, 3)
-    expect(claimsSettledView(c.people, { kind: 'loading' } as never, null, 0, null, true).lines[1]).toContain('B9 counts a benefit of about')
+    expect(claimsSettledView(c.people, { kind: 'loading' } as never, null, 0, null, true).lines[1]).toContain('your plan counts a benefit of about')
     expect(claimStrategies(cutBy(100, collecting))).toEqual({ kind: 'none' })
   })
 
   it('Stress Test’s line starts from what the plan counts', () => {
     const bases = { savings: 1, stockWeight: 1, stockMean: 0, bondMean: 0, inflation: 0, statementFigures: [24_000, 18_000], planCutPct: 20, outOfPocket: undefined, raisesWorkingYear: false }
     expect(sizeBase('social-security', 10, bases)).toBe(
-      'Your plan already counts 20% less than you entered: $2,000 and $1,500 a month at full retirement age. Here that becomes $1,800 and $1,350. Every benefit B9 works out from them is 10% smaller again.',
+      'Your plan already counts 20% less than you entered: $2,000 and $1,500 a month at full retirement age. Here that becomes $1,800 and $1,350. Every benefit B9 works out from them falls too.',
     )
   })
 })

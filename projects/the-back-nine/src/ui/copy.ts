@@ -136,13 +136,13 @@ export const copy = {
   // The household's own Social Security cut (`src/intake/benefitCut.ts`): one box for both people, in either one's drawer.
   // B9 names no size and no year, here or anywhere: nobody can know them.
   ssCutLabel: 'Social Security pays this much less',
-  ssCutHelp: 'Enter a whole percent. It’s one figure for both of you. Leave it blank for full benefits.',
-  ssCutEveryYear: 'The percent lowers every benefit in every year, even one that has already started. If a real cut starts later, your plan can look worse than it is.',
-  ssCutNobodyKnows: 'B9 counts full benefits unless you say Social Security pays less. Nobody can know what Congress will do.',
+  ssCutHelp: 'Enter a whole percent. It’s one figure for both of you. If you leave it blank, B9 counts the benefits you entered.',
+  ssCutEveryYear: 'B9 uses the percent in every year of your plan, and on a benefit that has already started. If Social Security pays less only from a later year, your plan can look worse than it is.',
+  ssCutNobodyKnows: 'B9 counts the benefits you entered, unless you say Social Security pays less. Nobody can know what Social Security will pay in later years.',
   /** The cut's row on the Income card and the re-entry gate, under the figures as entered; its value is `slots.ssCutValue`. */
   ssCutRow: 'Your plan counts',
   /** Settings' value with no cut entered. */
-  ssCutNone: 'Full benefits',
+  ssCutNone: 'The benefits you entered',
   // --- the retirement-state question (the state-tax unit, S3). A HOUSEHOLD-level single step
   //     placed BEFORE spend (so the spending's leave-out list can branch on the answered state). Framed as a
   //     changeable best guess — non-blocking, never a hard wall, never a silent default. The lead
@@ -1906,7 +1906,7 @@ export const copy = {
   settingsSsCutDoor: 'Change it in Social Security',
   assumptionSurvivorSsName: 'Social Security if one of you is on your own',
   assumptionSurvivorSsValue:
-    'B9 works out the survivor benefit by federal law (Section 202 of the Social Security Act). It starts from the benefits your plan counts.',
+    'B9 works out the survivor benefit by federal law (Section 202 of the Social Security Act). B9 starts from the benefits your plan counts.',
   assumptionOutliveName: 'Who lives longer',
   assumptionOutliveValue:
     'B9 doesn’t assume an order. One of you lives longer in some futures, the other in the rest, as often as the life tables say.',
@@ -4448,7 +4448,7 @@ export const copy = {
   claimsPickTwo: 'Both sides show the same ages. To compare, choose different ages on one side.',
   claimsNone: 'No one in your plan has a Social Security benefit, so there is no starting age to compare.',
   /** The same where the household's own cut is all of it (100%): they entered a benefit, so it is never "no one has". */
-  claimsNoneCut: 'You told B9 to count no Social Security, so there is no starting age to compare.',
+  claimsNoneCut: 'Your plan counts no Social Security, so there is no starting age to compare.',
   claimsNoChoiceLeft: 'Everyone in your plan has already started Social Security, so there is no starting age left to choose.',
   claimsNoTotal: 'No lifetime total',
   claimsAboutSame: 'About the same',
@@ -6892,7 +6892,7 @@ export const slots = {
   /** While a cut is on, the one line under every page and picture that prints Social Security dollars, so the smaller
    *  benefit is never read as the statement's. Said of the benefit entered, never of a year's payment: what Social Security
    *  holds back because of pay is set by the pay, so a year it touches falls by a different share. */
-  ssCutOn: (pct: number): string => `You told B9 to count Social Security ${pct}% lower than the benefits you entered.`,
+  ssCutOn: (pct: number): string => `Your plan counts ${pct >= 100 ? 'none of' : `${pct}% less than`} the Social Security benefits you entered. Change that under Profile → Income.`,
   /** The derived full-retirement-age echo under the benefit field — FRA is a
    *  fact of the user's birthYear (the SSA table), so they can confirm the
    *  monthly figure they're copying is the at-FRA one. Months show only when
@@ -11821,14 +11821,14 @@ export const slots = {
   /** `held`: this person still works and started before full retirement age, so Social Security can hold part of it back.
    *  `cut`: the plan counts a cut of the household's own, so the figure is the plan's and never what is paid today. */
   claimsFixed: (mid: string, you: boolean, possessive: string, fig: string, held = false, cut = false): string =>
-    cut ? `${mid} ${you ? 'have' : 'has'} already started Social Security. B9 counts about $${fig} a year for it${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
+    cut ? `${mid} ${you ? 'have' : 'has'} already started Social Security. Your plan counts a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
     `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.`,
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
   claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
     `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
   claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in your plan.`,
   claimsReceives: (mid: string, you: boolean, fig: string, held = false, cut = false): string =>
-    `${cut ? `${mid}: B9 counts` : `${mid} ${you ? 'have' : 'has'}`} a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
+    `${cut ? `${mid}: your plan counts` : `${mid} ${you ? 'have' : 'has'}`} a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
   claimsLifetimeTotal: (fig: string): string => `Over the rest of your lifetimes, that comes to about $${fig} in the steady market.`,
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
@@ -12001,13 +12001,13 @@ export const slots = {
   },
   /** The same on a plan with a cut of its own: a cut on top of a cut, so the line starts from what the plan counts, never
    *  from the figures entered. */
-  stressBaseSsOnCut: (before: readonly string[], after: readonly string[], approx: boolean, pct: number, planCut: number): string => {
+  stressBaseSsOnCut: (before: readonly string[], after: readonly string[], approx: boolean, planCut: number): string => {
     const about = approx ? 'about ' : ''
     const one = before.length === 1
     const alike = !one && before.every((b) => b === before[0]) && after.every((a) => a === after[0])
     const from = one || alike ? `$${before[0]}` : andList(before.map((b) => `$${b}`))
     const to = one || alike ? `$${after[0]}` : andList(after.map((a) => `$${a}`))
-    return `Your plan already counts ${planCut}% less than you entered: ${about}${from} a month${alike ? ' each' : ''} at full retirement age. Here that becomes ${about}${to}. Every benefit B9 works out from ${one ? 'it' : 'them'} is ${pct}% smaller again.`
+    return `Your plan already counts ${planCut}% less than you entered: ${about}${from} a month${alike ? ' each' : ''} at full retirement age. Here that becomes ${about}${to}. Every benefit B9 works out from ${one ? 'it' : 'them'} falls too.`
   },
   /** An average yearly return after inflation in words: "about 4%", or below zero "a loss of about 0.9%". */
   stressMeanAbout: (pct: string, loss: boolean): string => (loss ? `a loss of about ${pct}%` : `about ${pct}%`),
@@ -12030,7 +12030,7 @@ export const slots = {
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
    *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
   stressAboveCoupleYears: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. When you both live longer, you have more years together, with two Social Security benefits and joint tax brackets. Those years can cost your savings less than years on your own.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. When you both live longer, you have more years together. Those years can have more income, such as two Social Security benefits, and joint tax brackets. They can cost your savings less than years on your own.`,
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
   stressAboveSocialSecurity: (names: readonly string[], plan: BaselinePlan = null): string =>

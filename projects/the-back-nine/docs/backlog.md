@@ -1874,9 +1874,9 @@ The quote's help now says which years the prices cover.
 
 **✅ CLOSED 2026-12-23 (lane-ss).** The household can now put a cut in the plan itself: one optional percent in either person's Social
 Security drawer, for both of them, every year from the plan's first (`socialSecurityCutPct`, saved shape 30; `src/intake/benefitCut.ts`).
-Blank is full benefits, byte for byte as before. B9 names no cut size and no year. The plain line now shows in the drawer and in Settings:
-"B9 counts full benefits unless you say Social Security pays less. Nobody can know what Congress will do." The Trustees Report was not read,
-so no sentence says why a cut could come. Not built: a cut that starts in a chosen year. The record is
+Blank is the benefits he entered, byte for byte as before. B9 names no cut size and no year. The plain line now shows in the drawer and in
+Settings: "B9 counts the benefits you entered, unless you say Social Security pays less. Nobody can know what Social Security will pay in
+later years." The Trustees Report was not read, so no sentence says why a cut could come. Not built: a cut that starts in a chosen year. The record is
 [social-security-cut.md](plans/features/social-security-cut.md).
 
 `S` · **pilot** (read the Trustees Report) → **briggsy** (the words, and whether a payable-share what-if ships) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the inputs and engine sweeps)

@@ -711,7 +711,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   const SLOT_RENDER: Record<keyof typeof slots, string> = {
     ssClaimYear: slots.ssClaimYear(2030),
     ssCutValue: slots.ssCutValue(15),
-    ssCutOn: slots.ssCutOn(15),
+    ssCutOn: [slots.ssCutOn(15), slots.ssCutOn(100)].join(' '),
     ssClaimWindow: slots.ssClaimWindow(62, 70),
     fraEcho: slots.fraEcho(803),
     incomeSurvivorNote: slots.incomeSurvivorNote('Your spouse', 'you', 0.5, true),
@@ -2806,11 +2806,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ' / ' +
       slots.stressBaseSs(['2,415', '1,900'], ['2,053', '1,615'], true, 15),
     stressBaseSsOnCut:
-      slots.stressBaseSsOnCut(['2,240'], ['1,792'], false, 20, 20) +
+      slots.stressBaseSsOnCut(['2,240'], ['1,792'], false, 20) +
       ' / ' +
-      slots.stressBaseSsOnCut(['1,600', '1,600'], ['1,280', '1,280'], false, 20, 20) +
+      slots.stressBaseSsOnCut(['1,600', '1,600'], ['1,280', '1,280'], false, 20) +
       ' / ' +
-      slots.stressBaseSsOnCut(['2,053', '1,615'], ['1,745', '1,373'], true, 15, 15),
+      slots.stressBaseSsOnCut(['2,053', '1,615'], ['1,745', '1,373'], true, 15),
     stressMeanAbout: slots.stressMeanAbout('4', false) + ' / ' + slots.stressMeanAbout('0.9', true),
     stressBaseInflation: slots.stressBaseInflation('1', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
     stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),

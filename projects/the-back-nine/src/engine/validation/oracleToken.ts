@@ -275,6 +275,59 @@ export type MintOutcome =
   | { readonly token: OracleClearedToken; readonly disclosedDirectional: readonly string[] }
   | { readonly withheld: readonly WithheldReason[]; readonly disclosedDirectional: readonly string[] }
 
+/** What the withhold reasons read: the run's own inputs and the injected day, never a harness report. */
+export interface WithholdInputs {
+  readonly params: SimulationParams
+  readonly candidateConversionAmounts: ReadonlyArray<ConversionEntry | undefined>
+  readonly todayEpochDay: number
+  /** TEST-SEAM ONLY (insight 048, U14 fold): overrides the ε clause's live constant list so
+   *  the MINT's epsilon leg can be driven red — without it, deleting the leg stays green.
+   *  The live binding never passes this. */
+  readonly _epsilonRequired?: ReadonlyArray<readonly [string, number]>
+  /** TEST-SEAM ONLY (insight 048, the trend sourcing unit): overrides the trend clause's live
+   *  (entry, mode) pair so the MINT's trend leg can be driven red now that the live clause is
+   *  CLEAR (sourced + consumed) — without it, deleting the trend push below would stay green on
+   *  every live test (the exact `_epsilonRequired` precedent). The live binding never passes this. */
+  readonly _trendOverride?: { readonly entry: ConstantEntry; readonly mode: 'real-flat' | 'trended' }
+  /** TEST-SEAM ONLY (insight 048, the NC pin of 2026-08-02): overrides the pinning clause's live
+   *  result so the MINT's state-blocking leg can be driven red now that the priced roster is
+   *  FULLY PINNED. S.L. 2026-41 retired `ncRateSchedule` — the last directional entry — so NO
+   *  live household blocks here any more, and without this seam deleting the
+   *  `...pinning.blocking` push below would stay green on every live test (the exact
+   *  `_trendOverride` precedent, minted for the same reason when the trend clause cleared).
+   *  The live binding never passes this. */
+  readonly _pinningOverride?: PinningEvaluation
+}
+
+/** Every reason to withhold this household's token (empty: none), and the levels that ship disclosed. */
+export interface WithholdEvaluation {
+  readonly withheld: readonly WithheldReason[]
+  readonly disclosedDirectional: readonly string[]
+}
+
+/**
+ * EVERY reason to withhold, in one place. It reads no harness report, so `solveEntry.ts` asks it BEFORE the search and
+ * refuses at once; {@link mintOracleToken} asks it again, so no token is minted past a reason.
+ */
+export function evaluateWithholdReasons(inputs: WithholdInputs): WithholdEvaluation {
+  const { params, candidateConversionAmounts, todayEpochDay } = inputs
+  const pinning = inputs._pinningOverride ?? evaluatePinningClause(params)
+  const withheld: WithheldReason[] = [...pinning.blocking]
+  const trend =
+    inputs._trendOverride === undefined
+      ? evaluateMedicareTrendClause(candidateSetHasConversions(candidateConversionAmounts))
+      : _evaluateMedicareTrendClause(
+          candidateSetHasConversions(candidateConversionAmounts),
+          inputs._trendOverride.entry,
+          inputs._trendOverride.mode,
+        )
+  if (trend !== null) withheld.push(trend)
+  const aca = evaluateAcaFreshnessClause(params, todayEpochDay)
+  if (aca !== null) withheld.push(aca)
+  withheld.push(...(inputs._epsilonRequired === undefined ? evaluateEpsilonClause() : _evaluateEpsilonClause(inputs._epsilonRequired)))
+  return { withheld, disclosedDirectional: pinning.disclosedDirectional }
+}
+
 /**
  * Mint the oracle-cleared token for ONE graded household (S6.2's withheld-until list):
  *
@@ -296,66 +349,30 @@ export type MintOutcome =
  * The clause walk re-derives the consumed set AT CALL TIME (the derivation is live, not a
  * snapshot — a constant flipping directional between two mints changes the second answer).
  */
-export function mintOracleToken(inputs: {
-  readonly params: SimulationParams
-  readonly candidateConversionAmounts: ReadonlyArray<ConversionEntry | undefined>
-  readonly todayEpochDay: number
-  readonly oracleReport: OracleReport
-  readonly stabilityReport: RankingStabilityReport
-  /** TEST-SEAM ONLY (insight 048, U14 fold): overrides the ε clause's live constant list so
-   *  the MINT's epsilon leg can be driven red — without it, deleting the leg stays green.
-   *  The live binding never passes this. */
-  readonly _epsilonRequired?: ReadonlyArray<readonly [string, number]>
-  /** TEST-SEAM ONLY (insight 048, the trend sourcing unit): overrides the trend clause's live
-   *  (entry, mode) pair so the MINT's trend leg can be driven red now that the live clause is
-   *  CLEAR (sourced + consumed) — without it, deleting the trend push below would stay green on
-   *  every live test (the exact `_epsilonRequired` precedent). The live binding never passes this. */
-  readonly _trendOverride?: { readonly entry: ConstantEntry; readonly mode: 'real-flat' | 'trended' }
-  /** TEST-SEAM ONLY (insight 048, the NC pin of 2026-08-02): overrides the pinning clause's live
-   *  result so the MINT's state-blocking leg can be driven red now that the priced roster is
-   *  FULLY PINNED. S.L. 2026-41 retired `ncRateSchedule` — the last directional entry — so NO
-   *  live household blocks here any more, and without this seam deleting the
-   *  `...pinning.blocking` push below would stay green on every live test (the exact
-   *  `_trendOverride` precedent, minted for the same reason when the trend clause cleared).
-   *  The live binding never passes this. */
-  readonly _pinningOverride?: PinningEvaluation
-}): MintOutcome {
-  const { params, candidateConversionAmounts, todayEpochDay, oracleReport, stabilityReport } = inputs
+export function mintOracleToken(
+  inputs: WithholdInputs & { readonly oracleReport: OracleReport; readonly stabilityReport: RankingStabilityReport },
+): MintOutcome {
+  const { todayEpochDay, oracleReport, stabilityReport } = inputs
   if (oracleReport.caseIds.length === 0) {
     // A zero-case oracle report proves nothing (runOptimalityOracle refuses to build one —
     // reaching here requires a deliberate cast, and the mint still fails loud, never green).
     throw new Error('[oracleToken] an oracle report over ZERO cases cannot clear a token — a vacuous gate is theater')
   }
-  const pinning = inputs._pinningOverride ?? evaluatePinningClause(params)
-  const withheld: WithheldReason[] = [...pinning.blocking]
-  const trend =
-    inputs._trendOverride === undefined
-      ? evaluateMedicareTrendClause(candidateSetHasConversions(candidateConversionAmounts))
-      : _evaluateMedicareTrendClause(
-          candidateSetHasConversions(candidateConversionAmounts),
-          inputs._trendOverride.entry,
-          inputs._trendOverride.mode,
-        )
-  if (trend !== null) withheld.push(trend)
-  const aca = evaluateAcaFreshnessClause(params, todayEpochDay)
-  if (aca !== null) withheld.push(aca)
-  withheld.push(...(inputs._epsilonRequired === undefined ? evaluateEpsilonClause() : _evaluateEpsilonClause(inputs._epsilonRequired)))
-  if (withheld.length > 0) {
-    return { withheld, disclosedDirectional: pinning.disclosedDirectional }
-  }
+  const { withheld, disclosedDirectional } = evaluateWithholdReasons(inputs)
+  if (withheld.length > 0) return { withheld, disclosedDirectional }
   const token = {
     mintedOver: {
       oracleCaseIds: oracleReport.caseIds,
       stabilityCandidateCount: stabilityReport.candidateCount,
       todayEpochDay,
-      disclosedDirectional: pinning.disclosedDirectional,
+      disclosedDirectional,
       // COPIED from the stability report (§S0.2) — the single fingerprint authority. The token's
       // identity is therefore EXACTLY the roster ranking-stability was proven over; in a real S5
       // solve `params`, the stability `base`, and the recompute all derive from the ONE household.
       fingerprint: stabilityReport.fingerprint,
     },
   } as unknown as OracleClearedToken
-  return { token, disclosedDirectional: pinning.disclosedDirectional }
+  return { token, disclosedDirectional }
 }
 
 export type { ConsumedConstant }

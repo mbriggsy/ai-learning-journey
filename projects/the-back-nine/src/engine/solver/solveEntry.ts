@@ -33,7 +33,7 @@ import type { SolverRunRanking } from '../validation/solverRunFingerprint'
 import { runOptimalityOracle } from '../validation/optimalityOracle'
 import { householdVacuity, rankingStabilitySteps, type HouseholdVacuity } from '../validation/rankingStability'
 import { runEvalSync, type EvalSteps } from '../validation/evalSteps'
-import { mintOracleToken, type WithheldReason } from '../validation/oracleToken'
+import { evaluateWithholdReasons, mintOracleToken, type WithheldReason, type WithholdEvaluation, type WithholdInputs } from '../validation/oracleToken'
 import { deriveSeedB } from '../validation/heldOutSeed'
 import { SOLVER_CASES } from '../reference/solver-cases'
 import type { CandidateStrategy } from './candidates'
@@ -123,6 +123,13 @@ const mintFailed = (stage: SolveMintFailed['stage'], detail: string): SolveMintF
   solverCodeVersion: SOLVER_CODE_VERSION,
 })
 
+const tokenWithheld = ({ withheld, disclosedDirectional }: WithholdEvaluation): SolveTokenWithheld => ({
+  kind: 'token-withheld',
+  reasons: withheld,
+  disclosedDirectional,
+  solverCodeVersion: SOLVER_CODE_VERSION,
+})
+
 /** Locate the perturbation pair ranking stability requires: a conversion candidate (perturbed) and a
  *  distinct feasible sibling (the conventional baseline). `null` when the roster carries no conversion
  *  candidate — U14 ranking stability cannot prove CRN decoupling without one (a documented limitation:
@@ -172,6 +179,19 @@ export function* solveWithMintSteps(request: SolveRequest, shouldAbort?: ShouldA
   if (abortRequested(shouldAbort)) {
     return solveAborted('solve aborted before the harness gates (a newer dispatch superseded it)')
   }
+
+  // (0) The reasons to withhold, before any simulation. None reads a harness report or a ranking, only the run's inputs and
+  // the injected day, and a withheld answer carries no figure, so a household that will be refused is refused at once.
+  // Asked on the TRUE amounts of the whole roster `solve()` will rank, conversions included, so the trend clause is honest
+  // in both directions: if the trend ever regresses to unsourced, a conversion-bearing set is blocked, never silently
+  // ranked. A line plan (the household's own, riding as the user baseline, gap 6's KTD8) reads as converting: its line
+  // target, never an amount it does not have.
+  const rankedConversionAmounts = candidates.map((c) =>
+    c.conversion === null ? undefined : isRothLinePlan(c.conversion) ? { line: c.conversion.line } : c.conversion.annualAmountReal,
+  )
+  const withholdInputs: WithholdInputs = { params: base, candidateConversionAmounts: rankedConversionAmounts, todayEpochDay }
+  const held = evaluateWithholdReasons(withholdInputs)
+  if (held.withheld.length > 0) return tokenWithheld(held)
 
   // (a) The optimality oracle over the committed fixtures (household-independent; the known-best gate).
   const oracleOut = runOptimalityOracle(SOLVER_CASES)
@@ -225,31 +245,9 @@ export function* solveWithMintSteps(request: SolveRequest, shouldAbort?: ShouldA
     return solveAborted('solve aborted after the harness gates, before the mint (a newer dispatch superseded it)')
   }
 
-  // (c) The mint. The trend clause is evaluated on the TRUE amounts of the roster `solve()` will
-  // rank — post-trend-sourcing that is the WHOLE roster, conversions included (the clause is clear:
-  // sourced constant + consuming pricing). Passing the real amounts keeps the clause honest in both
-  // directions: if the trend ever regresses to unsourced, the conversion-bearing set is blocked at
-  // the mint again, never silently ranked (the lying-mirror witness drives exactly that arm).
-  // A line plan (the household's own, riding as the user baseline, gap 6's KTD8) reads as converting: its line target,
-  // never an amount it does not have.
-  const rankedConversionAmounts = candidates.map((c) =>
-    c.conversion === null ? undefined : isRothLinePlan(c.conversion) ? { line: c.conversion.line } : c.conversion.annualAmountReal,
-  )
-  const mint = mintOracleToken({
-    params: base,
-    candidateConversionAmounts: rankedConversionAmounts,
-    todayEpochDay,
-    oracleReport: oracleOut.report,
-    stabilityReport: stabilityOut.report,
-  })
-  if ('withheld' in mint) {
-    return {
-      kind: 'token-withheld',
-      reasons: mint.withheld,
-      disclosedDirectional: mint.disclosedDirectional,
-      solverCodeVersion: SOLVER_CODE_VERSION,
-    }
-  }
+  // (c) The mint, over the same inputs. It asks for the reasons again, so no token is minted past one.
+  const mint = mintOracleToken({ ...withholdInputs, oracleReport: oracleOut.report, stabilityReport: stabilityOut.report })
+  if ('withheld' in mint) return tokenWithheld(mint)
 
   // (d) Solve — the fingerprint re-check inside `solve()` binds the token to THIS exact run. The abort
   // seam threads through so `solve()`'s own pre-search / pre-grade checkpoints fire too (§S6).

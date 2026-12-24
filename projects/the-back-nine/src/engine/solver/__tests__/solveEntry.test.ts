@@ -6,14 +6,20 @@
  * unwitnessable (the harness cannot witness THIS household — a typed refusal, 2026-09-04). The token
  * never crosses a wire (it is branded) — it is minted and consumed entirely here.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as sim from '@engine/simulate'
 import type { CandidateStrategy } from '../candidates'
 import type { RetirementState, SimulationParams } from '@shared/model'
 import { epochDayFromIsoDate } from '../../validation/oracleToken'
-import { acaEnhancedSubsidyStatus } from '@engine/constants'
+import { acaEnhancedSubsidyStatus, solverAcaFreshnessWindowDays } from '@engine/constants'
 import type { SolverRunRanking } from '../../validation/solverRunFingerprint'
-import { perturbationPair, solveWithMint, type SolveRequest } from '../solveEntry'
+import { perturbationPair, solveWithMint, solveWithMintSteps, type SolveRequest } from '../solveEntry'
 import { SOLVER_CODE_VERSION } from '../solverCodeVersion'
+
+vi.mock('@engine/simulate', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@engine/simulate')>()
+  return { ...real, simulate: vi.fn(real.simulate) }
+})
 
 const baseFor = (state?: RetirementState): SimulationParams => ({
   initialPortfolio: 900_000,
@@ -155,4 +161,30 @@ describe('solveWithMint — the named bins (insight 092)', () => {
     expect(out.detail).toMatch(/CRN break/)
     expect(out.detail).toMatch(/survivor regime/)
   }, 240_000)
+})
+
+describe('a withheld recommendation is refused before the search', () => {
+  const AGE_WINDOW = solverAcaFreshnessWindowDays.value
+  const VERIFIED = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn)
+  const marketplace = (): SimulationParams => {
+    const b = baseFor()
+    return { ...b, overlay: { ...b.overlay!, healthcareEnabled: true, enrolledPremium: [12_000], slcsp: [12_000], irmaaMagiSeed: [120_000, 120_000] } }
+  }
+  const firstStep = (over: Partial<SolveRequest>) => solveWithMintSteps(requestFor(over)).next()
+
+  it('past the window, a plan with marketplace years: the first step is the answer, and nothing was simulated', () => {
+    vi.mocked(sim.simulate).mockClear()
+    const step = firstStep({ base: marketplace(), todayEpochDay: VERIFIED + AGE_WINDOW + 1 })
+    expect(step.done).toBe(true)
+    expect(step.value).toMatchObject({ kind: 'token-withheld', reasons: [{ kind: 'aca-unverified', ageDays: AGE_WINDOW + 1 }], solverCodeVersion: SOLVER_CODE_VERSION })
+    expect(sim.simulate).not.toHaveBeenCalled()
+  })
+  it('the last day in the window, and a plan with no marketplace years past it, still search', () => {
+    expect(firstStep({ base: marketplace(), todayEpochDay: VERIFIED + AGE_WINDOW }).done).toBe(false)
+    expect(firstStep({ todayEpochDay: VERIFIED + AGE_WINDOW + 400 }).done).toBe(false)
+  })
+  it('a plan that is withheld and has no conversion to test gives the date reason', () => {
+    const step = firstStep({ base: marketplace(), candidates: CANDIDATES.filter((c) => c.conversion === null), todayEpochDay: VERIFIED + AGE_WINDOW + 1 })
+    expect(step.value).toMatchObject({ kind: 'token-withheld' })
+  })
 })

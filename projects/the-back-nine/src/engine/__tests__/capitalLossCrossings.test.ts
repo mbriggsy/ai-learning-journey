@@ -18,6 +18,7 @@ import { enumerateSolveCandidates } from '@engine/solver/solveAnchor'
 import { applyCandidate } from '@engine/solver/candidates'
 import type { AccountBuckets } from '@engine/sequencing'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { ConversionEntry, ConversionLine, DrawdownPolicy, LedgerLoopRow, LedgerYearRow, RunOutTailEntry, SimulationParams, TaxableYieldRates } from '@shared/model'
 
@@ -509,6 +510,61 @@ describe('the app’s own households', () => {
     const rows = steadyRows({ ...p, people, overlay: { ...off, capitalLossCarryover: 20_000 } })
     expect(rows[0]!.payByPerson[0]).toBe(150_000)
     expect(rows[0]!.taxParts!.capitalLoss!.left).toBeCloseTo(17_000, 6)
+  })
+})
+
+describe('income a year does not spend, and the years between two stops', () => {
+  it('income above spending: the bills it pays hold the loss, and so do the bills a conversion is measured against', () => {
+    // Both 66, a $144,000 pension, $108,000 of it above spending. $144,000 − $3,000 − $47,500 is $93,500: $2,480 + 12% of
+    // $68,700 is $10,724, and Medicare's two bills are $4,869.60, so $92,406.40 is left. A $5,000 conversion owes $600 more,
+    // drawn from pre-tax money that is itself taxed 12%: $600 ÷ 0.88. What the income leaves does not move.
+    const at = (convert: number) => {
+      const ledgerOut: LedgerLoopRow[] = []
+      const born = { birthYear: 1960 }
+      runTaxAwareDecumulation({ taxable: 0, pretax: 500_000, roth: 0 }, [0], [0], [0], 0.6, 'pre-tax-first', { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'mfj', owner: born, spouse: born } }, {
+        ongoingTaxableGrossUp: [144_000],
+        incomeAboveSpending: [108_000],
+        healthcareEnabled: true,
+        irmaaMagiSeed: [100_000, 100_000],
+        capitalLossCarryover: 30_000,
+        ...(convert > 0 ? { conversions: [convert] } : {}),
+        ledgerOut,
+      })
+      return ledgerOut[0]!
+    }
+    expect(at(0).taxPaid).toBeCloseTo(10_724, 2)
+    expect([at(0).incomeLeft, at(5_000).incomeLeft]).toEqual([expect.closeTo(92_406.4, 2), expect.closeTo(92_406.4, 2)])
+    expect(at(5_000).draw.pretax).toBeCloseTo(600 / 0.88, 2)
+    expect(at(5_000).taxParts!.capitalLoss!.left).toBeCloseTo(27_000, 6)
+  })
+
+  it('a year with pay that charges Retirement expenses: the loss lowers the tax on that pay, never Pennsylvania’s, and a purchase beside it changes neither', () => {
+    const draft: ScenarioDraft = {
+      ...DEV_SEEDS.dip,
+      retirementState: 'PA',
+      laterStop: { personIndex: 1, years: 4, coversBoth: true, spendingStarts: 'first-stop' },
+      purchases: [{ id: 'car', name: 'New car', year: DEV_SEEDS.dip.startCalendarYear + 5, amount: 40_000 }],
+    }
+    const plain = buildCandidateParams(buildDateInput(draft)!, 4, 1)
+    const p = withOverlay(plain, { capitalLossCarryover: 200_000 })
+    const [without, rows] = [steadyRows(plain), steadyRows(p)]
+    const between = rows.filter((r) => r.workingYear !== undefined && r.t >= plain.overlay!.accumulation!.retirementSpending!.fromYear)
+    expect(between.map((r) => r.t), '[premise] the four years between the stops').toEqual([4, 5, 6, 7])
+    expect(between.map((r) => r.purchaseCost ?? 0)).toEqual([0, 40_000, 0, 0])
+    for (const r of between) {
+      const [now, then] = [r.taxParts!, without[r.t]!.taxParts!]
+      const at = `t=${r.t}`
+      expect(now.capitalLoss!.other, at).toBeGreaterThan(2_400)
+      expect(now.stateTax, at).toBeGreaterThan(500)
+      expect(now.stateTax, at).toBeCloseTo(then.stateTax, 0)
+      // The pay's top dollar sits in the 10% bracket. Once a benefit starts, each dollar off income takes 85 cents of it out of
+      // tax too: 18.5%.
+      const saved = without[r.t]!.workingYear!.taxOnOutsideIncome - r.workingYear!.taxOnOutsideIncome
+      expect(saved / now.capitalLoss!.other, at).toBeCloseTo(r.socialSecurity > 0 ? 0.185 : 0.1, 6)
+      expect(now.ordinaryTax + now.gainsTax + now.surtax + now.stateTax + now.unknownKindTax, at).toBeCloseTo(r.taxPaid + r.workingYear!.taxOnOutsideIncome, 1)
+    }
+    const picture = workingYearLedger({ params: p, draftEvents: [] }).year0
+    expect(picture.cash).toBeCloseTo(rows[0]!.workingYear!.leftOver, 6)
   })
 })
 

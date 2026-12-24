@@ -154,6 +154,8 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
     count: 2,
   },
   "src/ui/screens/profile/drawers/accountFields.ts | compare | a.kind === 'hsa'": { reason: 'safe: the other half of the second person\'s HSA check' },
+  "src/ui/screens/profile/drawers/balancesFields.ts | compare | a.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (the balances drawer\'s note that a cost basis stays as entered)' },
+  "src/ui/devSeeds.ts | compare | a.kind === 'brokerage'": { reason: 'safe: a dev plant finds its own made-up brokerage account to list its funds' },
   "src/ui/screens/profile/profileView.ts | compare | a.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis (the row\'s missing-basis line, `intakeMap`\'s own condition)' },
   "src/ui/screens/profile/profileView.ts | compare | a.kind === 'roth-ira'": { reason: 'safe: the income line under a Roth IRA\'s deposit limit, a rule of that kind alone' },
   "src/ui/screens/retirement/healthCareView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA note when the household holds one)' },

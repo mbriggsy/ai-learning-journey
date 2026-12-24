@@ -1,7 +1,7 @@
 /**
  * THE ENTRY SLICE of the copy catalog — the words the first-load (entry) chunk renders, and nothing else:
  * `appTitle`, the PWA update toast, the cold-start frame and its three quote links, the passphrase reveal toggle,
- * the whole unlock screen (its honesty-critical errors, keyed by `unlockCopy.ts`'s `UnlockCopyKey`, the read-only
+ * the ask before a plan nothing can read is deleted, the whole unlock screen (its honesty-critical errors, keyed by `unlockCopy.ts`'s `UnlockCopyKey`, the read-only
  * notice and the reload affordance `AppErrorBoundary` shows), and the R13 `staticDisclosures` App's trailing caveat mounts.
  *
  * WHY IT IS ITS OWN FILE. `copy.ts` is ~100 KB of minified strings, and every module the entry graph imports ships in

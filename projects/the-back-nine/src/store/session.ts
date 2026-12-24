@@ -65,7 +65,7 @@
  * this build cannot decode is not damage (a later build may read it).
  *
  * THE ONE DELETE (2026-12-23): `deleteUnreadablePlan` is the app's only way to delete a saved plan, and it cannot be
- * undone, so it runs only on a stored plan whose MODEL no build could ever read. That is THE RULE (`mayDelete`, below):
+ * undone, so it runs only on a stored plan whose MODEL no key held with it can read. That is THE RULE (`mayDelete`, below):
  * the model record is missing or malformed, or the three stored records are byte for byte the three this session proved
  * unreadable. Never widen it. A whole model beside a bad wrap is refused: another credential, or a backup's key, may
  * still open that plan.
@@ -169,8 +169,8 @@ export type RecoveryUnlockResult =
   | { readonly ok: false; readonly reason: 'newer-version'; readonly got: number }
   | DataDamaged
 
-/** `plan-changed` on either in-place write: the wraps stored here are no longer this session's, so another tab restored
- *  a plan from a different first Save. Nothing was written, and this session still holds its own plan. */
+/** `plan-changed` on either in-place write: the plan stored here is no longer this session's. Another tab restored one from
+ *  a different first Save, or the stored plan is gone (deleted, or cleared by the browser). Nothing was written, and this session still holds its own plan. */
 export type SaveResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: 'not-writable' | 'quota' | 'plan-changed' }
@@ -321,7 +321,8 @@ export function createSession(db: VaultDb): VaultSession {
   /** The stored records this session PROVED unreadable: what lets `restore` replace a whole-shaped plan, and
    *  `deleteUnreadablePlan` delete one. Ciphertext, never a secret. Set on the two arms where the credential opened the
    *  wrap and the model failed authentication twice; dropped by an unlock, a recovery unlock, a restore or a delete that
-   *  succeeds, by a restore whose file's key opened the stored model after all, and by a lock. */
+   *  succeeds, by any later decrypt of the model that works, by a restore whose file's key opened the stored model after
+   *  all, by a delete that finds the store empty, and by a lock. */
   let unreadable: VaultRecords | null = null
   /** A stored model that a backup's key opened and this build could not decode (`stored-plan-unopenable`). The unlock
    *  that failed on it before will fail on it again, and that is no proof any more: a newer build may read this plan. */
@@ -612,6 +613,8 @@ export function createSession(db: VaultDb): VaultSession {
         // not a wrong passphrase — the context distinction cipher.ts defers to us.
         const plaintext = await decryptStoredModel(dk, vault.model)
         if (plaintext === null) return failedModel(vault, gen)
+        // These bytes just opened, so nothing stays proven against them, whatever stops this attempt below.
+        unreadable = null
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
@@ -682,6 +685,8 @@ export function createSession(db: VaultDb): VaultSession {
 
         const plaintext = await decryptStoredModel(dk, vault.model)
         if (plaintext === null) return failedModel(vault, gen)
+        // These bytes just opened, so nothing stays proven against them, whatever stops this attempt below.
+        unreadable = null
         const decoded = decodeScenario(plaintext)
         if (!decoded.ok) {
           if (decoded.reason === 'newer-version') return { ok: false, reason: 'newer-version', got: decoded.got }
@@ -857,7 +862,10 @@ export function createSession(db: VaultDb): VaultSession {
           if (status !== 'locked' || locking) return { ok: false, reason: 'write-failed', detail: 'the session is not locked' }
           const proven = unreadable
           const seen = await loadVault(db)
-          if (seen.kind === 'no-vault') return { ok: true }
+          if (seen.kind === 'no-vault') {
+            unreadable = null // the plan it was proven against is gone
+            return { ok: true }
+          }
           if (!mayDelete(seen, proven)) return { ok: false, reason: 'vault-exists' }
 
           // A tab with this plan open holds a good copy, and its next Save or backup may repair the stored one.

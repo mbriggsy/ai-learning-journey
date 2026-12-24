@@ -7384,8 +7384,13 @@ re-clear it from this list.
   same serialized step as the clear, and another tab with the plan open refuses it. **Still dead ends:**
   - A whole model beside a bad wrap. The other credential is never tried, so the link never shows there: (f) below.
   - Both words refused, and no backup. That looks the same as a typo, so the link never shows; the way on is another browser.
-  - A frozen tab or a view-only tab is not heard before the delete. The ask tells him to look there first, and that tab can still
-    save a backup file of its plan.
+  - A frozen tab is not heard before the delete. The ask tells him to look there first, and when it wakes it can still save a
+    backup file of its plan (`saveErrorPlanChanged`).
+  - A view-only tab is not heard either, and it offers no backup: he can only read the plan there, and a reload loses it. The way
+    on is small: `session.exportBackup` already makes the file from memory in such a tab, and only the lock menu withholds it
+    (`composeLockMenu`'s `readOnly` arm; `IntakeApp` passes no `onBackup`).
+  - A tab standing at the recovery card's new-passphrase step answers the probe, but has no "Save a backup file" until that step
+    is done.
 - **(f) A stored plan that is whole with one bad wrap must open by the surviving credential.** Owner: pilot. Ordered by the tower on
   2026-12-23, to land before the first real save. Its plan: `plan-f.md`, record folder `b9-167-ship2/`. Today `unlock` and
   `recoveryUnlock` stop at a `damaged` store before they try the credential (`src/store/session.ts`). `loadVault`'s `damaged` answer

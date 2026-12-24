@@ -98,7 +98,14 @@ export function StartNewPlan({
                 >
                   {entryCopy.startNewNo}
                 </Button>
-                <Button variant="secondary" aria-disabled={deleting} onClick={() => void handleDelete()}>
+                {/* A second click of a double-click never deletes: the first one, on the link, put this card under the pointer. */}
+                <Button
+                  variant="secondary"
+                  aria-disabled={deleting}
+                  onClick={(e) => {
+                    if (e.detail <= 1) void handleDelete()
+                  }}
+                >
                   {entryCopy.startNewYes}
                 </Button>
               </div>

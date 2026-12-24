@@ -1281,7 +1281,7 @@ export const copy = {
   saveErrorBusy: 'Your plan is open in another tab. Close it there, then try again.',
   saveErrorFailed: 'Saving didn’t finish. Try again.',
   saveErrorSetupMoved: 'B9 saved nothing, because another tab changed this plan. Reload the page to get that tab’s version, then save it.',
-  // The store's `plan-changed`: a plan from another first Save is stored here now. The backup comes before the reload,
+  // The store's `plan-changed`: a plan from another first Save is stored here now, or none is. The backup comes before the reload,
   // since this tab may hold the last copy of its plan (the lock menu draws the two in that order).
   saveErrorPlanChanged:
     'B9 saved nothing, because the plan saved in this browser changed outside this tab. To keep this tab’s plan, save a backup file. The file holds your plan as you last saved it here, without your unsaved changes. A reload deletes this tab’s plan and those changes.',

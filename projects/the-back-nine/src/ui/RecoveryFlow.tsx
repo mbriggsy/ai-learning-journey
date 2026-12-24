@@ -262,7 +262,7 @@ export function RecoveryFlow({
             <FieldNote>{copy[remintError]}</FieldNote>
             <div className={VAULT_ACTIONS}>
               {remintError === 'recoverPlanChanged' ? (
-                // Another plan is stored here now, so a retry would be refused again: the button is the sentence's own way on.
+                // Another plan is stored here now, or none is, so a retry would be refused again: the button is the sentence's own way on.
                 <Button variant="primary" onClick={() => window.location.reload()}>
                   {copy.restoreRetry}
                 </Button>

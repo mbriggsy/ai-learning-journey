@@ -54,6 +54,18 @@ describe('StartNewPlan — one ask before the saved plan is deleted', () => {
     expect(onDeleted).not.toHaveBeenCalled()
   })
 
+  it('PLANTED-FAIL: the second click of a double-click deletes nothing: the first, on the link, put this button under the pointer', async () => {
+    deleteUnreadablePlan.mockResolvedValue({ ok: true })
+    const { onDeleted } = open()
+    fireEvent.click(remove(), { detail: 2 })
+    // Read off the screen at once: the session is asked only after an import, so "not called" alone would prove nothing.
+    expect(remove()).not.toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(remove(), { detail: 1 })
+    expect(remove(), '[non-vacuity] a press of its own does start it').toHaveAttribute('aria-disabled', 'true')
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(deleteUnreadablePlan).toHaveBeenCalledTimes(1)
+  })
+
   it('"Delete the saved plan" asks the session ONCE; while it runs both buttons are withheld and neither does anything', async () => {
     let finish = (_: unknown): void => undefined
     deleteUnreadablePlan.mockReturnValue(new Promise((resolve) => (finish = resolve)))

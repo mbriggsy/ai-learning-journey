@@ -242,7 +242,33 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
       expect(await open(session)).toMatchObject({ ok: false, reason: 'data-damaged', remedy: 'newer-version', canStartNew: false })
     })
 
-    it('PLANTED-FAIL: a decrypt that fails ONCE and then works is no damage: the plan opens, and nothing is proven against it', async () => {
+    it('PLANTED-FAIL: an older proof falls when the model decrypts after all, even where this build cannot decode it', async () => {
+      const db = await undecodableVault()
+      const session = createSession(db)
+      const model = await readStoredModel(db)
+      const real = crypto.subtle.decrypt.bind(crypto.subtle)
+      let failures = 0
+      const spy = vi.spyOn(crypto.subtle, 'decrypt').mockImplementation(async (algorithm, key, data) => {
+        const bytes = data as Uint8Array<ArrayBuffer>
+        if (bytes.length === model!.ciphertext.length) {
+          failures++
+          throw new Error('a fault that lasts one attempt')
+        }
+        return real(algorithm, key, bytes)
+      })
+      try {
+        expect(await open(session), '[non-vacuity] the plan was proven unreadable').toMatchObject({ remedy: 'restore', canStartNew: true })
+      } finally {
+        spy.mockRestore()
+      }
+      expect(failures).toBe(2)
+      expect(await open(session)).toMatchObject({ remedy: 'newer-version', canStartNew: false })
+      const before = await rawStore(db)
+      expect(await session.deleteUnreadablePlan()).toEqual({ ok: false, reason: 'vault-exists' })
+      expect(await rawStore(db)).toEqual(before)
+    })
+
+    it('PLANTED-FAIL: a decrypt that fails ONCE and then works is no damage: the plan opens', async () => {
       const { db, session } = await vaultedSession()
       await session.lock()
       const model = await readStoredModel(db)
@@ -263,10 +289,6 @@ describe('wrong passphrase (calm, unlimited retries)', () => {
       }
       expect(failures, '[non-vacuity] the model’s own decrypt failed once').toBe(1)
       expect(session.currentModel()).toEqual(MODEL)
-      await session.lock()
-      const before = await rawStore(db)
-      expect(await session.deleteUnreadablePlan()).toEqual({ ok: false, reason: 'vault-exists' })
-      expect(await rawStore(db)).toEqual(before)
     })
   })
 

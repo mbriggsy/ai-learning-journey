@@ -134,7 +134,7 @@ export type ResaveCopyKey = 'saveErrorQuota' | 'saveErrorReadOnly' | 'saveErrorP
  * is a RELOAD. It must never map to `saveErrorBusy`, whose "Close it there, then try again"
  * is a retry that cannot succeed in a read-only session (the same lying-dead-end shape the
  * edit-and-re-save fix exists to retire). `plan-changed` is the other refusal no retry can cure: another plan is stored
- * here now, and this tab may hold the last copy of its own. Exhaustive with the house `never`-default.
+ * here now, or none is, and this tab may hold the last copy of its own. Exhaustive with the house `never`-default.
  */
 export function describeSaveFailure(failure: SaveFailure): ResaveCopyKey {
   const reason = failure.reason

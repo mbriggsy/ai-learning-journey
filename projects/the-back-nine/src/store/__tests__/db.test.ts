@@ -319,7 +319,7 @@ describe('both in-place writers judge the stored wraps inside their own transact
   })
 })
 
-describe('readStoredModel (the model alone, where loadVault hands over nothing)', () => {
+describe('readStoredModel (the model alone, whatever the wraps are)', () => {
   it('gives the stored model of a damaged vault, and null for a missing or malformed one', async () => {
     const db = await openVaultDb()
     expect(await readStoredModel(db)).toBeNull()

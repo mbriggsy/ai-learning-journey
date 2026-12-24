@@ -55,7 +55,7 @@ import {
   type SourceAccount,
 } from '@intake/intakeMap'
 import { selectElevatedAnswer } from '../../answerView'
-import { answerBeforeMove, answerPlanClock, planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
+import { secondAge, answerBeforeMove, answerPlanClock, planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { headlineWords, notesUnderDate, type HeadlineWords, type HostWords } from '../../headlineWords'
@@ -460,7 +460,7 @@ function fanView(
   if (answer.kind !== 'headline' && answer.kind !== 'date') return { kind: 'words', words: copy.snapshotFanWaiting }
   const draft = answer.draft
   const ageA = draft.people[0]?.currentAge
-  const ageB = draft.people[1]?.currentAge
+  const ageB = secondAge(draft)
   const chart = (fan: BandFan | undefined, moments: readonly XAnnotation[] | undefined, none: string, trackNote: string | null): FanCardView => {
     if (fan === undefined || moments === undefined || ageA === undefined || ageB === undefined) return { kind: 'words', words: none }
     const premise = answerBeforeMove(snapshot) ? null : fanPremise(moments, agedBalancesYear, anchor.startCalendarYear, readOnly)

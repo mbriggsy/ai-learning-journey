@@ -197,11 +197,13 @@ export function estateView(input: EstateInput): EstateView {
   }
   const { rows, after, meta, updating } = input.rows
   const start = meta.startCalendarYear
-  const [a, b] = meta.people as readonly [TablePerson, TablePerson]
+  // On a plan for the one left there is one step, theirs: the shape of a couple who pass together.
+  const solo = meta.people.length === 1
+  const [a, b] = [meta.people[0]!, meta.people[1] ?? meta.people[0]!]
   const ends = [lastYear(a), lastYear(b)]
   const together = ends[0] === ends[1]
   const gone = ends[0]! <= ends[1]! ? 0 : 1
-  const left = gone === 0 ? 1 : 0
+  const left = solo ? 0 : gone === 0 ? 1 : 0
   const [t1, t2] = [ends[gone]!, ends[left]!]
   const survivor = meta.people[left]!
 
@@ -260,7 +262,7 @@ export function estateView(input: EstateInput): EstateView {
         id,
         who: first ? [meta.people[gone]!.label] : together ? meta.people.map((p) => p.label) : [survivor.label],
         year: start + t,
-        heading: first ? slots.estateHeading(passes(meta.people[gone]!), start + t) : together ? slots.estateHeadingBoth(start + t) : slots.estateHeading(slots.estateThen(passes(survivor)), start + t),
+        heading: first ? slots.estateHeading(passes(meta.people[gone]!), start + t) : solo ? slots.estateHeading(passes(survivor), start + t) : together ? slots.estateHeadingBoth(start + t) : slots.estateHeading(slots.estateThen(passes(survivor)), start + t),
         box: {
           // Below $0 the total is a debt, and no heir gets one.
           title: first ? slots.estateSurvivorHas(survivor.mid, survivor.you) : total !== null && total < 0 ? copy.estateWhatIsLeft : copy.estateHeirsGet,
@@ -341,10 +343,10 @@ export function estateView(input: EstateInput): EstateView {
     ...(has((id) => id.startsWith('pretax') || id.startsWith('inherited')) ? [{ label: copy.workbenchSourcePretax, words: copy.estateTaxPretax }] : []),
     ...(has((id) => id === 'hsa') ? [{ label: copy.workbenchSourceHsa, words: copy.estateTaxHsa }] : []),
     ...(has((id) => id === 'roth') ? [{ label: copy.workbenchSourceRoth, words: copy.estateTaxRoth }] : []),
-    ...(has((id) => id === 'taxable') ? [{ label: copy.workbenchSourceTaxable, words: copy.estateTaxTaxable }] : []),
+    ...(has((id) => id === 'taxable') ? [{ label: copy.workbenchSourceTaxable, words: solo ? copy.estateTaxTaxableOne : copy.estateTaxTaxable }] : []),
   ]
   const ownsLoans = shown.some(({ s }) => s.step.box.lines.some((l) => l.id === 'loans' && l.value !== null))
-  const policies = (draft.lifeInsuranceByPerson ?? []).some((p) => p != null)
+  const policies = draft.forOne?.ownPolicy === true || (draft.lifeInsuranceByPerson ?? []).some((p) => p != null)
   // What a purchase or a new loan buys is in no total here, though the loan comes off.
   const buysLater = (meta.purchaseYears ?? []).length > 0 || loans.some((l) => l.startsThen === true)
   const floor = meta.track === 'floor' ? slots.mapsFloorTrack(answerOnEssentials(meta)) : ''
@@ -372,7 +374,7 @@ export function estateView(input: EstateInput): EstateView {
       copy.estateLeavesOutThings,
       ...(buysLater ? [copy.estateLeavesOutBought] : []),
       ...(two.taxed > 0 && ownsLoans ? [copy.estateLoansFirst] : []),
-      ...(policies ? [copy.estateLifeFirstOnly] : []),
+      ...(policies ? [solo ? copy.estateLifeOne : copy.estateLifeFirstOnly] : []),
       ...(one?.step.elsewhere.length || two.step.elsewhere.length ? [copy.estateElsewhereWhy] : []),
       ...(shown.some(({ s }) => s.step.box.lines.some((l) => l.id === 'taxable')) ? [copy.investBucketTaxableHolds] : []),
       copy.workbenchApproxNote,

@@ -36,6 +36,11 @@ import { offsetHasPassed } from '@viz/curveMarks'
  * @param currentAgeA spouse A's (the primary "you") current whole-year age
  * @param currentAgeB spouse B's current whole-year age
  */
+
+/** The second person's age for a chart's labels: NaN on a plan for the one left, which every age sum carries and the words read as
+ *  nobody (`agesWords` in `copy.ts`); undefined while a couple's is not entered. */
+export const secondAge = (draft: AnswerAndDraft['draft']): number | undefined => (draft.people.length === 1 ? Number.NaN : draft.people[1]?.currentAge)
+
 export function deriveBandAgesAt(
   currentAgeA: number,
   currentAgeB: number,

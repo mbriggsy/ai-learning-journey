@@ -5953,6 +5953,7 @@ export const copy = {
   // --- Estate → Flowchart (`screens/estate/estateView.ts`): one future's balances, before any tax the heirs pay. ---
   shellModuleEstate: 'Estate',
   shellPageEstateFlowchart: 'Flowchart',
+  estateIntroOne: 'What your heirs get when you pass.',
   estateIntro: 'What the one left has when the first of you passes, and what your heirs get after that.',
   estateTotal: 'Total',
   estateNotKnown: 'Not known',
@@ -5974,6 +5975,7 @@ export const copy = {
   estateTaxPretax: 'B9 assumes a person pays income tax on all of it. A charity pays none.',
   estateTaxHsa: 'A person pays income tax on all of it. A charity pays none.',
   estateTaxRoth: 'No income tax, once the Roth is five years old.',
+  estateTaxTaxableOne: 'No income tax on its growth before you pass.',
   estateTaxTaxable: 'No income tax on its growth before the second of you passes.',
   estateNotesTitle: 'About these figures',
   estateLeavesOut: 'B9 leaves out estate tax and inheritance tax, so your heirs can get less than this. It leaves out trusts too.',
@@ -5982,6 +5984,7 @@ export const copy = {
   estateLeavesOutThings: 'These figures leave out cars, land and a business.',
   estateLeavesOutBought: 'They also leave out anything you buy with a purchase or a new loan, a home included. So they can look lower than they really are.',
   estateLoansFirst: 'B9 takes the loans off your home and your other savings first, before pre-tax accounts and HSAs.',
+  estateLifeOne: 'B9 doesn’t count your life insurance here. If a policy pays your heirs, they can get more than this.',
   estateLifeFirstOnly: 'B9 counts a life insurance policy only when it pays the one left. If a policy pays your heirs, they can get more than this.',
   estateYearEnd: 'Each step shows the end of its year, in today’s dollars.',
   estateOwnForms: 'Each account goes to whoever its beneficiary form names. What you enter in B9 doesn’t change that.',
@@ -7839,6 +7842,9 @@ const yieldAccount = (whose: string, holding: string | null, name: string | unde
 /** After a yearly benefit that pay can still hold part of back: the figure is the whole benefit. */
 const BEFORE_HELD_BACK = ', before anything Social Security holds back'
 
+/** The ages a chart names: both people's, or, on a plan for one, theirs alone (`secondAge` hands NaN for nobody). */
+const agesWords = (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `age ${ageA}` : `ages ${ageA} and ${ageB}`)
+
 export const slots = {
   /** Summary's head: the day it is printed. */
   paperPrinted: (day: string): string => `Printed ${day}`,
@@ -7883,37 +7889,41 @@ export const slots = {
   },
   /** The band household-clock ages at a marker — both spouses, " / " separated (rendered
    *  tabular-nums). A factual age echo, not a claim. */
-  bandClockAges: (ageA: number, ageB: number): string => `${ageA} / ${ageB}`,
+  bandClockAges: (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `${ageA}` : `${ageA} / ${ageB}`),
   /** The "Today" marker's accessible sentence (the reader is color-blind — the marker's meaning
    *  must reach the a11y tree as text, not as a vertical rule alone). */
-  bandClockTodayDesc: (ageA: number, ageB: number): string => `Today — ages ${ageA} and ${ageB}`,
+  bandClockTodayDesc: (ageA: number, ageB: number): string => `Today — ${agesWords(ageA, ageB)}`,
   /** The cut edge's accessible sentence (Act 6 · RC7, `bandClockCutLabel`): why the range stops before the plan does. */
   bandClockCutDesc: (ageA: number, ageB: number): string =>
-    `The range ends at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living; the plan runs on past it`,
+    Number.isNaN(ageB)
+      ? `The range ends at age ${ageA}, the last age you still reach in at least half of the futures; the plan runs on past it`
+      : `The range ends at ages ${ageA} and ${ageB}, the last age at which at least half of the futures still have one of you living; the plan runs on past it`,
   /** Confidence's line saying why its charts stop where the fan is cut, and that the plan runs on (Act 6 · RC7). `charts`:
    *  how many charts the tab draws, the fan and the run-out chart (2) or the fan alone (1: the working route, and a
    *  retired plan with no run-out chart), so the line never names two charts over one (U11 round 2's C5). */
   confidenceCutNote: (ageA: number, ageB: number, charts: 1 | 2): string =>
-    `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. Your plan goes past them.`,
+    Number.isNaN(ageB)
+      ? `${charts === 2 ? 'The charts stop' : 'The chart stops'} at age ${ageA}. You live past it in fewer than half of the futures. Your plan goes past it.`
+      : `${charts === 2 ? 'The charts stop' : 'The chart stops'} at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. Your plan goes past them.`,
   /** The aged-plan "Plan start" year-0 endpoint's accessible sentence (the U13 one-time-base
    *  law applied to the chart — see `bandClockBuiltLabel`). Names the BUILD YEAR and the ages
    *  the household entered then — NEVER the save (U17 §S0.2: the save is `savedAt` and a
    *  re-saver's is minutes old, while this column is `startCalendarYear`, untouched by every
    *  re-save). The year is quoted in-sentence so the reader never derives it from the ages. */
   bandClockBuiltDesc: (builtCalendarYear: number, ageA: number, ageB: number): string =>
-    `Plan start, ${builtCalendarYear}: ages ${ageA} and ${ageB}`,
+    `Plan start, ${builtCalendarYear}: ${agesWords(ageA, ageB)}`,
   /** The plan-horizon marker's accessible sentence — anchored at the fan's actual last year. */
   bandClockHorizonDesc: (ageA: number, ageB: number): string =>
-    `The last year of your plan: ages ${ageA} and ${ageB}`,
+    `The last year of your plan: ${agesWords(ageA, ageB)}`,
   /** The DATE-route "Work ends" marker's accessible sentence — the future stop (the
    *  household's last earner stops). Color-blind law: the marker's meaning reaches the a11y tree as text. */
   bandClockWorkStopsDesc: (ageA: number, ageB: number): string =>
-    `Work ends, at ages ${ageA} and ${ageB}`,
+    `Work ends, at ${agesWords(ageA, ageB)}`,
   bandClockFirstStopDesc: (ageA: number, ageB: number): string => `The first of you stops working, at ages ${ageA} and ${ageB}`,
   /** The SPLIT variant (U17 §S2.5): the marker names the essentials-covered date the band follows,
    *  never the generic "Work ends" a reader would bind to the headline's lifestyle date. */
   bandClockWorkStopsSplitDesc: (ageA: number, ageB: number): string =>
-    `Essentials date: ages ${ageA} and ${ageB}`,
+    `Essentials date: ${agesWords(ageA, ageB)}`,
   // --- U17 §S2 — the aged band's premise line (the fan ships ONLY beside one of these + the
   // rendered re-confirm control; no fold-legal premise ⇒ the fan withdraws entirely). The
   // residual is spoken as UNDETERMINED — never "conservative": only the fan's WIDTH is
@@ -8039,7 +8049,7 @@ export const slots = {
     `This range runs from ${buildYear}, the year your plan starts. B9 worked out the years since. Enter today’s balances to move your plan to this year.`,
   /** An intermediate decade-age tick's accessible sentence (the reference marks between Today and
    *  the horizon — just the ages, no named moment). */
-  bandClockAgesDesc: (ageA: number, ageB: number): string => `Ages ${ageA} and ${ageB}`,
+  bandClockAgesDesc: (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `Age ${ageA}` : `Ages ${ageA} and ${ageB}`),
   /** The screen-reader-only band range sentence (AT portfolio-range parity, Council 2026-06-29). The
    *  sighted reader gets the fan + the hover/scrub readout; this is the SR reader's ONE honest dollar
    *  range. Names the quantity (savings, today's dollars — distinct from the verdict's $/mo), a SURVIVOR-
@@ -13757,9 +13767,9 @@ export const slots = {
   confidenceRunOutPoint: (ages: string, share: string): string => `${ages}. Run out by then: ${share}.`,
   /** `rule` (the three run-out sentences): the style the plan holds, which the count leaves out, said before the count. */
   confidenceRunOutBy: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null): string =>
-    openedWithout(rule, `By ages ${ageA} and ${ageB}, ${share} ${plural ? 'have' : 'has'} run out of money.`),
-  confidenceRunOutWhole: (share: string, plural: boolean, rule: string | null = null): string =>
-    openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while one of you is still living.`),
+    openedWithout(rule, `By ${agesWords(ageA, ageB)}, ${share} ${plural ? 'have' : 'has'} run out of money.`),
+  confidenceRunOutWhole: (share: string, plural: boolean, rule: string | null = null, alone = false): string =>
+    openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money while ${alone ? 'you are' : 'one of you is'} still living.`),
   // --- Profile (Act 6 · RC13a). The figures are the household's own entries (facts), so no "~". ---
   profileBornIn: (year: number, age: number | undefined): string => (age === undefined ? `${year}` : `${year} (age ${age})`),
   /** With the month in: the age is the one reached in the plan's year, so it says which year. */
@@ -14253,7 +14263,7 @@ export const slots = {
    *  it never reads as a second answer to the chart's question. `both`: the share with the plan's style beside the one
    *  without it ({@link styledRunOutsWhole}), in the share's place. */
   confidenceRunOutWholePast: (ageA: number, ageB: number, share: string, plural: boolean, rule: string | null = null, both: string | null = null): string =>
-    `The charts stop at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living. ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
+    `${Number.isNaN(ageB) ? `The charts stop at age ${ageA}. You live past it in fewer than half of the futures.` : `The charts stop at ages ${ageA} and ${ageB}. Past them, fewer than half of the futures still have one of you living.`} ${both ?? openedWithout(rule, `Over the whole plan, ${share} ${plural ? 'run' : 'runs'} out of money.`)}`,
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs. A side's `title` opens a sentence as
   // its picker shows it; `mid` is its name inside one (a built-in name in lower case, a kept what-if's as typed). Every
   // figure arrives in the delta dialect, every share as a whole percent; each window is named in the sentence (insight

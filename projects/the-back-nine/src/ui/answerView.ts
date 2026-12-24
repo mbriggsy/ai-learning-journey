@@ -43,7 +43,7 @@ import type {
 } from '@shared/model'
 import type { XAnnotation } from '@viz/bandData'
 import { truncateFanAtThinCohort } from '@viz/cohort'
-import {
+import { secondAge,
   deriveBandAgesAt,
   deriveDateBandAnnotations,
   deriveSpineBandAnnotations,
@@ -116,7 +116,7 @@ function spineBand(
   const last = fan.byYear[fan.byYear.length - 1]
   if (!last || !fan.byYear.some((y) => y.p90 > 0)) return {}
   const ageA = draft.people[0].currentAge
-  const ageB = draft.people[1]?.currentAge
+  const ageB = secondAge(draft)
   // Annotations + the readout-ages closure share the SAME currentAge guard + slot, so they appear (or
   // defensively withhold) together — the scrub readout's ages can never disagree with the axis ticks.
   const haveAges = ageA !== undefined && ageB !== undefined
@@ -182,7 +182,7 @@ function dateBand(
   if (band.fan.byYear.length < 2 || !band.fan.byYear.some((y) => y.p90 > 0)) return {}
   const last = band.fan.byYear[band.fan.byYear.length - 1]!
   const ageA = draft.people[0].currentAge
-  const ageB = draft.people[1]?.currentAge
+  const ageB = secondAge(draft)
   // The work-stops marker sits at the band's OWN crowned offset — read from the band (the engine's
   // authority tag), never re-derived from a sibling track field (the "UI re-derives nothing" law). The
   // still-working member(s) retire at currentAge + offset. The readout-ages closure shares the same

@@ -2736,7 +2736,7 @@ export default function Shell({
           <>
             {leave}
             {staleBanner}
-            <Flowchart headingRef={headingRef} view={estatePage} onMarket={setEstateMarket} onOpen={openLiveDoor} {...(readOnly ? {} : { onHeirs: () => openLiveDoor({ kind: 'heirs' }) })} />
+            <Flowchart forOne={draft.forOne !== undefined} headingRef={headingRef} view={estatePage} onMarket={setEstateMarket} onOpen={openLiveDoor} {...(readOnly ? {} : { onHeirs: () => openLiveDoor({ kind: 'heirs' }) })} />
           </>
         ) : cushionPage !== null ? (
           <>

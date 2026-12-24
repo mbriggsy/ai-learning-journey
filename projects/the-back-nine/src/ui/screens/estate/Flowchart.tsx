@@ -17,6 +17,8 @@ import type { DrawerTarget } from '../profile/profileView'
 import type { EstateDoor, EstateHeir, EstateLine, EstateStep, EstateView } from './estateView'
 
 export interface FlowchartProps {
+  /** The plan is for the one left of a couple: one step, theirs. */
+  readonly forOne?: boolean
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly view: EstateView
   readonly onMarket: (market: TableView) => void
@@ -131,10 +133,10 @@ const Marked = ({ children }: { readonly children: ReactNode }) => (
   </p>
 )
 
-export function Flowchart({ headingRef, view, onMarket, onOpen, onHeirs }: FlowchartProps) {
+export function Flowchart({ headingRef, view, forOne = false, onMarket, onOpen, onHeirs }: FlowchartProps) {
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="estate-flowchart">
-      <PageFrame title={copy.shellPageEstateFlowchart} headingRef={headingRef} intro={copy.estateIntro}>
+      <PageFrame title={copy.shellPageEstateFlowchart} headingRef={headingRef} intro={forOne ? copy.estateIntroOne : copy.estateIntro}>
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-3 laptop:flex-row laptop:items-start laptop:justify-between laptop:gap-10">
             <div className="flex max-w-[60rem] flex-col gap-1">

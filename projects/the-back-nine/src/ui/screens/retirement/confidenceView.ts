@@ -51,7 +51,7 @@ import type { FanLabels } from '@viz/charts/fanOptions'
 import type { RunOutLabels, RunOutPoint } from '@viz/charts/runOutOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { answerBeforeMove } from '../../bandAnnotations'
+import { secondAge, answerBeforeMove } from '../../bandAnnotations'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { bandTrackNote, fanInFutureDollars, fanNoDateWords, fanPremise, type FanPremise } from '../../fanNotes'
@@ -173,7 +173,7 @@ function retiredRunOut(
       },
     },
     lines: sameSpan
-      ? [both ?? slots.confidenceRunOutWhole(whole.words, whole.plural, rule)]
+      ? [both ?? slots.confidenceRunOutWhole(whole.words, whole.plural, rule, Number.isNaN(ageB))]
       : [
           slots.confidenceRunOutBy(ageA + lastDrawn, ageB + lastDrawn, atEnd.words, atEnd.plural, rule),
           slots.confidenceRunOutWholePast(ageA + lastDrawn, ageB + lastDrawn, whole.words, whole.plural, rule, both),
@@ -206,7 +206,7 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis, f
   if (answer.kind !== 'headline' && answer.kind !== 'date') return words(copy.snapshotFanWaiting)
   const draft = answer.draft
   const ageA = draft.people[0]?.currentAge
-  const ageB = draft.people[1]?.currentAge
+  const ageB = secondAge(draft)
   const elevated = selectElevatedAnswer(snapshot, onRetry, notes.planClock)
   // Your plan's spending style, where it holds one (R23; the header says what it changes here).
   const rule = planRuleName(draft)

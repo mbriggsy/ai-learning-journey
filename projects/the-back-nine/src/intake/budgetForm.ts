@@ -9,6 +9,7 @@ import { copy, slots, type CopyKey } from '@ui/copy'
 import type { BudgetLineItem as BudgetLine, PurchaseRecord, SpendEntryPeriod } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
+import type { PriceShift } from '@engine/priceIndex'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { periodWords } from './entryPeriod'
@@ -168,11 +169,11 @@ export const RATE_READ_BACK_YEARS = 10
  * slower or faster than prices (within 1 % of the typed amount: about the same). Null while the amount or the rate is not
  * a figure the run would take. A $10,000 line that stays the same dollar amount on a 2026 plan: about $7,882 in 2036.
  */
-export function rateReadBack(line: BudgetLine, startCalendarYear: number): string | null {
+export function rateReadBack(line: BudgetLine, startCalendarYear: number, frame: PriceShift): string | null {
   const g = line.growthRate
   if (g === undefined || !Number.isFinite(g) || !growthRateInRange(g)) return null
   if (!Number.isFinite(line.annualAmountReal) || line.annualAmountReal < 0) return null
-  const factor = ratedLineFactor(g, startCalendarYear, RATE_READ_BACK_YEARS, 0)
+  const factor = ratedLineFactor(g, startCalendarYear, RATE_READ_BACK_YEARS, frame)
   const pace = Math.abs(factor - 1) <= 0.01 ? 'same' : factor < 1 ? 'slower' : 'faster'
   return slots.budgetRateReadBack(pace, startCalendarYear + RATE_READ_BACK_YEARS, formatMoney(line.annualAmountReal * factor), line.everyYears !== undefined)
 }
@@ -187,13 +188,13 @@ export function rateReadBack(line: BudgetLine, startCalendarYear: number): strin
  * first retired year's while a rated line is on in year 0 (`hasRatedLineAtYearZero`). Routes by the compile's own tests:
  * a rated line is one carrying a valid `growthRate` (intakeMap's rated tracks), and essentials ≡ not discretionary.
  */
-export function ratedLevelShiftAt(items: readonly BudgetLine[], startCalendarYear: number, t: number): { full: number; essentials: number } {
+export function ratedLevelShiftAt(items: readonly BudgetLine[], startCalendarYear: number, t: number, frame: PriceShift): { full: number; essentials: number } {
   let full = 0
   let essentials = 0
   for (const line of items) {
     const g = line.growthRate
     if (g === undefined || !Number.isFinite(g) || !growthRateInRange(g) || !Number.isFinite(line.annualAmountReal) || !isActiveAt(line, 0)) continue
-    const extra = line.annualAmountReal * (ratedLineFactor(g, startCalendarYear, t, 0) - 1)
+    const extra = line.annualAmountReal * (ratedLineFactor(g, startCalendarYear, t, frame) - 1)
     full += extra
     if (line.tier === 'essentials') essentials += extra
   }
@@ -244,6 +245,8 @@ export interface FirstYearRepeat {
 export interface RepeatPricedAt {
   readonly startCalendarYear: number
   readonly t: number
+  /** The plan's own price frame. */
+  readonly frame: PriceShift
 }
 
 /** `at`: a repeat that changes at its own rate is named at its cost in that sim year, through the run's own factor, so the
@@ -254,7 +257,7 @@ export function firstYearRepeatOf(items: readonly BudgetLine[] | undefined, at?:
   const first = repeats[0]
   if (first === undefined || first.everyYears === undefined) return null
   const g = first.growthRate
-  const factor = at !== undefined && g !== undefined && Number.isFinite(g) && growthRateInRange(g) ? ratedLineFactor(g, at.startCalendarYear, at.t, 0) : 1
+  const factor = at !== undefined && g !== undefined && Number.isFinite(g) && growthRateInRange(g) ? ratedLineFactor(g, at.startCalendarYear, at.t, at.frame) : 1
   return { name: lineDisplayName(first), amount: formatMoney(first.annualAmountReal * factor), everyYears: first.everyYears, more: repeats.length - 1 }
 }
 

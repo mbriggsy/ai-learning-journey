@@ -11,7 +11,8 @@
  */
 import type { LedgerTaxParts, LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
+import type { PriceShift } from '@engine/priceIndex'
+import { priceFrameOfMeta } from '../../workbench/tableRun'
 import { bracketsFor, capitalGainsBandsFor } from '@engine/taxCore'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
@@ -323,7 +324,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const { meta } = plan
   const start = meta.startCalendarYear
   // The plan's own run (a stress copy never draws this page), so its own price frame with no stress.
-  const priceShift = priceShiftFor(undefined, start)
+  const priceShift = priceFrameOfMeta(meta)
   const last = plan.rows.at(-1)!
   // The year the money runs out is a band, never a column: its tax is on part of a year's money.
   const drawn = rows.filter((r) => !r.ranOut)

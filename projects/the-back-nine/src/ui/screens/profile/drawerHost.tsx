@@ -33,6 +33,7 @@ import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
 import { RetiredIncomeDrawer } from './drawers/RetiredIncomeDrawer'
 import { LaterStopDrawer, RetirementHoldDrawer } from './drawers/LaterStopDrawers'
 import { LoanDrawer } from './drawers/LoanDrawer'
+import { OwnRatesDrawer } from './drawers/OwnRatesDrawer'
 import { MixPathDrawer } from './drawers/MixPathDrawer'
 import { OneTimeDrawer } from './drawers/OneTimeDrawer'
 import { PurchaseDrawer } from './drawers/PurchaseDrawer'
@@ -155,6 +156,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <TaxDeductionsDrawer {...props} />
     case 'heirs':
       return <HeirsDrawer {...props} />
+    case 'own-rates':
+      return <OwnRatesDrawer {...props} />
   }
 }
 

@@ -193,6 +193,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
                 {ring.cutClause}
               </p>
             ) : null}
+            {ring.ratesClause !== null ? (
+              <p className="text-label text-stone-600" data-own-rates="">
+                {ring.ratesClause}
+              </p>
+            ) : null}
             {ring.ruleClause !== null ? (
               <p className="text-label text-stone-600" data-rule-scope="">
                 {ring.ruleClause}

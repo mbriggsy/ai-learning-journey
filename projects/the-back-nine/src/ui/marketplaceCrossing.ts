@@ -16,7 +16,7 @@
  */
 import { acaTableForCoverageYear } from '@engine/healthOverlay'
 import { marketplaceLimitLineValue } from '@engine/magiLandscape'
-import { priceShiftFor } from '@engine/priceIndex'
+import type { PriceShift } from '@engine/priceIndex'
 import type { LedgerYearRow } from '@shared/model'
 
 /** One year the plan's conversions take past the limit. */
@@ -39,11 +39,11 @@ const cents = (dollars: number): number => Math.round(dollars * 100)
  * crosses). Null where the year is not priced on the marketplace in both runs, has no limit, is not past it, is past it
  * even without the conversions, or loses no discount at the limit (`healthgap` 2030 to 2033 under Calibration's U11 round
  * 3: a premium under the year's own contribution has a $0 discount either way, so there is nothing to lose).
- * `startCalendarYear` is the plan's build year, whose dollars the limit is in.
+ * `frame` is the run's own price frame (`tableRun.ts`' `priceFrameOfMeta`), whose dollars the limit is in.
  */
-export function marketplaceCrossing(r: LedgerYearRow, without: LedgerYearRow | undefined, calendarYear: number, enhanced: boolean, startCalendarYear: number): MarketplaceCrossing | null {
+export function marketplaceCrossing(r: LedgerYearRow, without: LedgerYearRow | undefined, calendarYear: number, enhanced: boolean, frame: PriceShift): MarketplaceCrossing | null {
   if (r.acaIncome === undefined || without?.acaIncome === undefined) return null
-  const limit = limitFor(r, calendarYear, enhanced, startCalendarYear)
+  const limit = limitFor(r, calendarYear, enhanced, frame)
   if (limit === null) return null
   if (!(cents(r.acaIncome) > cents(limit) && cents(without.acaIncome) <= cents(limit))) return null
   const discount = r.premiums.acaNet - without.premiums.acaNet
@@ -52,9 +52,9 @@ export function marketplaceCrossing(r: LedgerYearRow, without: LedgerYearRow | u
 }
 
 /** The year's limit in its own frame: its coverage year's table and poverty line for the people living (null under rules
- *  with no limit), in the dollars of the plan's build year, `startCalendarYear`. */
-const limitFor = (r: LedgerYearRow, calendarYear: number, enhanced: boolean, startCalendarYear: number): number | null =>
-  marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear, priceShiftFor(undefined, startCalendarYear))
+ *  with no limit), in the dollars of the run's price `frame`. */
+const limitFor = (r: LedgerYearRow, calendarYear: number, enhanced: boolean, frame: PriceShift): number | null =>
+  marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear, frame)
 
 /**
  * How far the plan's own row sits under the year's marketplace limit, in dollars on the cent grain (the same comparison
@@ -63,12 +63,11 @@ const limitFor = (r: LedgerYearRow, calendarYear: number, enhanced: boolean, sta
  * is not priced on the marketplace, has no limit, or sits past it. Never read off the run without the conversions (its
  * income is a yes or no, never a figure: this file's docblock), and never printed as room (the caller's guard). The
  * year's own limit rides with it, so a sentence names the line the gap is measured to (insight 139: the line's lead
- * names its first crossing year's limit, another year's frame). `startCalendarYear` is the plan's build year, whose
- * dollars the limit is in.
+ * names its first crossing year's limit, another year's frame). `frame` is the run's own price frame.
  */
-export function marketplaceGap(r: LedgerYearRow, calendarYear: number, enhanced: boolean, startCalendarYear: number): { readonly gap: number; readonly limit: number } | null {
+export function marketplaceGap(r: LedgerYearRow, calendarYear: number, enhanced: boolean, frame: PriceShift): { readonly gap: number; readonly limit: number } | null {
   if (r.acaIncome === undefined) return null
-  const limit = limitFor(r, calendarYear, enhanced, startCalendarYear)
+  const limit = limitFor(r, calendarYear, enhanced, frame)
   if (limit === null || cents(r.acaIncome) > cents(limit)) return null
   return { gap: (cents(limit) - cents(r.acaIncome)) / 100, limit }
 }

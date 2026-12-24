@@ -35,6 +35,7 @@
  * WITH SOMEONE STILL WORKING every strategy is worked out at the year the answer's date gives, so Find waits for the final
  * date, the page names that year before and after a search, and a saved strategy waits for the plan's first one.
  */
+import { ownRatesLineOf } from '../../ownRatesLine'
 import { solverAssumedHeirBracket } from '@engine/constants'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
@@ -506,6 +507,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   }
 
   if (view.kind === 'recommended' && solve.kind === 'committed' && solve.payload.kind === 'recommended') {
+    const ownRates = ownRatesLineOf(draft)
     const winner = winnerFor(input, view, solve.payload, healthcarePriced, lines)
     const stateNote = composeStrategyStateNote(pricedState, view.disclosures.some((d) => d.id === 'state-tax'), planCountsCare(draft.longTermCareByPerson), spendsFromFirstStop(draft))
     return {
@@ -515,6 +517,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       ...(input.repick ? { ask: askFor(input) } : { repick: { label: copy.recommendRepickCta } }),
       disclosures: view.disclosures,
       footnotes: [
+        ...(ownRates !== null ? [ownRates] : []),
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
         ...(lines?.stop ?? []),
         ...(view.mode === 'active' ? (view.workingNotes?.scope ?? []) : []),

@@ -4,7 +4,7 @@
  * purchase charge?" has one answer.
  */
 import type { PurchaseRecord, SimulationParams } from '@shared/model'
-import type { PriceShift } from '@engine/priceIndex'
+import { withoutPoints, type PriceShift } from '@engine/priceIndex'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { ratedLineFactors } from './priceFrame'
 
@@ -29,7 +29,7 @@ export function purchaseYears(p: Pick<PurchaseRecord, 'year' | 'everyYears' | 't
  *  same dollar amount every year (rate 0) takes the build's price shift. */
 function costFactors(p: PurchaseRecord, startCalendarYear: number, horizonYears: number, priceShift: PriceShift): readonly number[] | null {
   if (p.growthRate === undefined) return null
-  return ratedLineFactors(p.growthRate, startCalendarYear, horizonYears, p.growthRate === 0 ? priceShift : 0)
+  return ratedLineFactors(p.growthRate, startCalendarYear, horizonYears, p.growthRate === 0 ? priceShift : withoutPoints(priceShift))
 }
 
 /** The engine's key, PRESENCE-KEYED: no key when no purchase is charged inside the run, so a plan whose purchases are all in

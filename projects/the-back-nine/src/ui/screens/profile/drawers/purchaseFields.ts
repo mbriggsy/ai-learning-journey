@@ -6,6 +6,7 @@
 import { oneTimeYearRange } from '@intake/intakeMap'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { ratedLineFactor } from '@intake/priceFrame'
+import { priceFrameOf } from '@intake/ownRates'
 import { purchaseYears, withPurchases } from '@intake/purchases'
 import { canonicalIdentityToken, type PurchaseRecord } from '@shared/model'
 import { EVERY_YEARS_MAX, growthRateInRange, purchaseEveryYearsInRange } from '@shared/spendingBounds'
@@ -117,9 +118,9 @@ export function purchaseReadBacks(d: ScenarioDraft, candidate: PurchaseRecord | 
   const lines: string[] = []
   if (candidate.everyYears !== undefined) lines.push(slots.budgetRepeatYears(years.slice(0, 4), years.length > 4, true))
   if (g !== undefined) {
-    const factor = ratedLineFactor(g, d.startCalendarYear, at - d.startCalendarYear, 0)
+    const factor = ratedLineFactor(g, d.startCalendarYear, at - d.startCalendarYear, priceFrameOf(d))
     // The pace against prices is the rate's own, read ten years on as a budget line's is: in the first year they tie.
-    const later = ratedLineFactor(g, d.startCalendarYear, 10, 0)
+    const later = ratedLineFactor(g, d.startCalendarYear, 10, priceFrameOf(d))
     const pace = Math.abs(later - 1) <= 0.01 ? 'same' : later < 1 ? 'slower' : 'faster'
     lines.push(slots.purchaseRateReadBack(pace, at, formatMoney(Math.round(candidate.amount * factor))))
   }

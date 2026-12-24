@@ -13,7 +13,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
-import { careSaleTOf, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, careSaleTOf, type TableMeta } from '../../workbench/tableRun'
 import { axisPastNote, comparisonAxis } from '../tax/taxRunsView'
 import { signedTicks } from './savingsView'
 
@@ -117,7 +117,7 @@ export function netWorthTab(
   const ranOutT = rows.find((r) => r.ranOut)?.t ?? null
   const careT = careSaleTOf(draft, meta)
   const homes = planHomes(draft, runInflows, careT, ranOutT)
-  const years = netWorthYears(rows, after, laterTs, homes, loans, start)
+  const years = netWorthYears(rows, after, laterTs, homes, loans, start, priceFrameOfMeta(meta))
   const lastT = years.at(-1)?.t ?? 0
   const columns = columnsOf(homes, loans, years)
   const axis = comparisonAxis(meta, timeAxis)

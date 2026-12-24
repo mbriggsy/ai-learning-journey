@@ -47,7 +47,7 @@ import { irmaa } from '@engine/constants/health'
 import { capitalGainsBandsFor } from '@engine/taxCore'
 import { acaTableForCoverageYear, irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { lineAim, lineValueFor, type LineFrame } from '@engine/magiLandscape'
-import { priceShiftFor } from '@engine/priceIndex'
+import type { PriceShift } from '@engine/priceIndex'
 import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
@@ -59,7 +59,7 @@ import { conversionLineName, lineStretchesOf } from '../../rothLinePlan'
 import { marketplaceCrossing } from '../../marketplaceCrossing'
 import { sentenceDollars } from '../../yieldDollars'
 import { taxableYieldProfile } from '@intake/taxableYield'
-import type { TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, type TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
@@ -272,11 +272,9 @@ const INCOME: Readonly<Record<CalibrationChart, (r: LedgerYearRow) => number | u
 
 /** One row's own frame for its lines (the engine's, `taxOverlay.ts`'s line search): its calendar year, its filing, the
  *  Medicare schedule compared for the year as an income year, the year's marketplace table only where the year is
- *  priced on the marketplace (its ACA income recorded), and the people living. `startCalendarYear` is the plan's build
- *  year, whose dollars every line is in. */
-function frameOf(r: LedgerYearRow, calendarYear: number, enhanced: boolean, startCalendarYear: number): LineFrame {
-  // The plan's own run (a stress copy never draws this page), so its own price frame with no stress.
-  const priceShift = priceShiftFor(undefined, startCalendarYear)
+ *  priced on the marketplace (its ACA income recorded), and the people living. `priceShift` is the run's own price
+ *  frame (a stress copy never draws this page), whose dollars every line is in. */
+function frameOf(r: LedgerYearRow, calendarYear: number, enhanced: boolean, priceShift: PriceShift): LineFrame {
   return {
     calendarYear,
     priceShift,
@@ -305,7 +303,7 @@ function chartRows(chart: CalibrationChart, meta: TableMeta, rows: readonly Ledg
     const billed = new Set(rows.filter((r) => r.premiums.medicare > 0).map((r) => r.t))
     return rows.filter((r) => billed.has(r.t + irmaa.value.magiLookbackYears) && r.irmaaIncome !== undefined)
   }
-  return rows.filter((r) => r.acaIncome !== undefined && lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, meta.startCalendarYear + r.t, enhanced, meta.startCalendarYear)) !== null)
+  return rows.filter((r) => r.acaIncome !== undefined && lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, meta.startCalendarYear + r.t, enhanced, priceFrameOfMeta(meta))) !== null)
 }
 
 /** The lines a chart draws (KTD10): the lines that bound its income, judged in each year's own frame (insight 139: a
@@ -567,12 +565,12 @@ function crossingSentence(
   plan: RothConversionPlan | undefined,
   enhanced: boolean,
   onMarketplaceChart: boolean,
-  startCalendarYear: number,
+  frame: PriceShift,
 ): string | null {
   // A year converting nothing itself can still be taken past the limit by the plan's earlier conversions (the register's
   // Tier 1 *Calibration's readout across its charts…*, (3): their tax drained the brokerage, so the year draws pre-tax).
   if (plan === undefined || without === null) return null
-  const crossing = marketplaceCrossing(r, without.find((x) => x.t === r.t), year, enhanced, startCalendarYear)
+  const crossing = marketplaceCrossing(r, without.find((x) => x.t === r.t), year, enhanced, frame)
   if (crossing === null) return null
   const { limit, tax, discount } = crossing
   const priced = tax >= 1
@@ -656,7 +654,7 @@ function piecesView(
     deduction: printed(deduction),
     deductionName: plan.meta.deducts === undefined ? copy.calibrationPiecesDeduction : row.taxParts.itemized !== undefined ? copy.calibrationPiecesDeductionItemized : copy.calibrationPiecesDeductionStandard,
     taxable: printed(printedTaxableOf(row)),
-    crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false, start) : null,
+    crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false, priceFrameOfMeta(plan.meta)) : null,
     chartNotes: [
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
@@ -700,7 +698,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const shown = spans.get(chart)!
   if (chart === 'pieces') return piecesView(input, plan, without?.rows ?? null, charts, rowsCurrent, [...trayNote])
   const income = INCOME[chart]
-  const frames = new Map(shown.map((r) => [r.t, frameOf(r, start + r.t, enhanced, start)] as const))
+  const frames = new Map(shown.map((r) => [r.t, frameOf(r, start + r.t, enhanced, priceFrameOfMeta(plan.meta))] as const))
 
   // The without run, on the shown chart's years only (it is drawn, never measured from).
   const shownTs = new Set(shown.map((r) => r.t))
@@ -782,7 +780,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, shownIncome, billYear),
     lines: guardCliffGap([...yearLines.map((line) => isGainLine(line) ? readGainLine(line, yearIncome, shownIncome, frame) : readLine(line, yearIncome, frame, billYear, payoutOf(r, source, input.mixMoves === true), filledTo(r, line))), ...offChart]),
-    crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace', start) : null,
+    crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace', priceFrameOfMeta(plan.meta)) : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.
   const limits = chart === 'marketplace' ? values.get(MARKETPLACE_LIMIT_LINE) : undefined

@@ -40,7 +40,7 @@ import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } f
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
-import { answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, movedBySet, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { netWorthTab, type NetWorthChart, type NetWorthColumn, type NetWorthInput } from './netWorthTab'
@@ -1382,7 +1382,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
 
   const composed = composeYearTable({ rows, meta, view: future, ...endYear })
 
-  const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
+  const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1, priceFrameOfMeta(meta))
   const later = tab === 'summary' ? shownLaterYears(rows, after) : []
   let columns: CfNode[]
   let fields: FieldSpec[]

@@ -188,7 +188,9 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
 
   // Methodology substrate (reference layer — not in ALL_CONSTANTS): consumed only when the
   // run's params still carry the default's own bytes (a user override severs it).
-  if (JSON.stringify(params.market) === JSON.stringify(productionMarket.value)) {
+  // His own growth or inflation (`params.market`'s means) leaves the swings B9's own, so the entry stays: it goes only where
+  // neither swing is B9's figure any more.
+  if (params.market.stock.stdDev === productionMarket.value.stock.stdDev || params.market.bond.stdDev === productionMarket.value.bond.stdDev) {
     out.push({ key: 'methodology.productionMarket', entry: productionMarket })
   }
   if (params.survivorSpendingRatio === survivorSpendingRatio.value) {

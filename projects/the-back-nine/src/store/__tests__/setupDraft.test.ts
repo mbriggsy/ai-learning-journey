@@ -457,6 +457,13 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
   })
 
+  it('a setup that holds his own rates opens only under version 48', () => {
+    const draft = { ...half, ownRates: { stockPct: 7 } }
+    const read = (schemaVersion: number) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    expect(read(48)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    expect(read(47).kind).toBe('unreadable')
+  })
+
   it('a half-typed setup that holds a Social Security cut, notes and a deleted account opens as typed; each opens only from its own version', () => {
     const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
     const cut = { ...half, socialSecurityCutPct: 20 }

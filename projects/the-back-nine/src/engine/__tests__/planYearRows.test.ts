@@ -29,8 +29,8 @@ import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import { bracketsFor, capitalGainsBandsFor, deductionStack } from '@engine/taxCore'
 import { annualAdditionsCeilingInYear, contributionCeilingInYear } from '@intake/sanity'
 
-const BUILT_2026: PriceShift = priceShiftFor(undefined, 2026)
-const BUILT_2027: PriceShift = priceShiftFor(undefined, 2027)
+const BUILT_2026: PriceShift = priceShiftFor(undefined, 2026, undefined)
+const BUILT_2027: PriceShift = priceShiftFor(undefined, 2027, undefined)
 /** One 2026 dollar in 2027 dollars. */
 const K = 1.0241
 /** What an indexed tax figure keeps of its real value each year after its own table. */

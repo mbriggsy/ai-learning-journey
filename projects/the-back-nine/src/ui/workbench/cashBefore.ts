@@ -11,6 +11,8 @@
  * run and not the ring, which shows today's mix for the accounts picked: a mix that shifts into cash later moves the date too,
  * and a fund's own half a percent, which the ring can round up to 1%, asks for nothing.
  */
+import { cashRealReturn } from '@engine/reference/methodology'
+import { marketFor } from '@intake/ownRates'
 import type { DateSearchInput } from '@engine/dateSearch'
 import type { SimulationParams, SimulationResult } from '@shared/model'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
@@ -100,7 +102,8 @@ function dateWords(before: DatesOutcome, now: DatesOutcome, draft: ScenarioDraft
   if (headline.pick === null) return [slots.cashBeforeLost(at(headline.plan!))]
   if (headline.plan === null) return [slots.cashBeforeGained(at(headline.pick))]
   if (moved(headline)) {
-    return [slots.cashBeforeMoved(at(headline.pick), at(headline.plan)), headline.pick < headline.plan ? copy.cashBeforeSooner : copy.cashBeforeLater]
+    // Either reason holds only while bonds earn more than cash, which a bond figure of his own can turn round.
+    return [slots.cashBeforeMoved(at(headline.pick), at(headline.plan)), ...(marketFor(draft).bond.mean <= cashRealReturn.value ? [] : [headline.pick < headline.plan ? copy.cashBeforeSooner : copy.cashBeforeLater])]
   }
   return [slots.cashBeforeSame(at(headline.pick)), ...tracks.filter(([, p]) => moved(p)).map(([which, p]) => under(which, p))]
 }

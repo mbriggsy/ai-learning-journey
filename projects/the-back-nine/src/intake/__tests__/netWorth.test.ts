@@ -20,7 +20,7 @@ const homesOf = (d: NetWorthDraft, careT: number | null = null, runOutT: number 
 describe('net worth by year', () => {
   it('ten years by hand: a home with a loan, sold in year six for a cheaper one', () => {
     const savings = [600_000, 610_000.4, 620_000, 630_000, 640_000, 700_000, 690_000, 680_000, 670_000, 660_000]
-    const years = netWorthYears(savings.map((s, t) => row(t, s)), null, [], homesOf(plan(sale())), [mortgage], START)
+    const years = netWorthYears(savings.map((s, t) => row(t, s)), null, [], homesOf(plan(sale())), [mortgage], START, 0)
     // The loan at each December, in today's dollars, floored: 193,832.22 · 182,876.69 · 171,944.36 · 161,026.07 · 150,112.56.
     expect(years.map((y) => y.loans[0])).toEqual([193_832, 182_876, 171_944, 161_026, 150_112, 0, 0, 0, 0, 0])
     expect(years.map((y) => y.homes[0])).toEqual([500_000, 500_000, 500_000, 500_000, 500_000, 0, 0, 0, 0, 0])
@@ -37,7 +37,7 @@ describe('net worth by year', () => {
       careHomeChanges: { homeSale: { soldForReal: 400_000, amountReal: 300_000, paidDollars: 0, mainHome: true } },
     }
     const rows = [row(0, 100_000), row(1, 90_000), row(2, 380_000)]
-    const totals = (careT: number | null) => netWorthYears(rows, null, [], homesOf(care, careT), [], START).map((y) => y.total)
+    const totals = (careT: number | null) => netWorthYears(rows, null, [], homesOf(care, careT), [], START, 0).map((y) => y.total)
     expect(totals(2)).toEqual([500_000, 490_000, 380_000])
     expect(totals(null)).toEqual([500_000, 490_000, 780_000])
     // No home follows it, so $100,000 of the price is somewhere else.
@@ -67,14 +67,14 @@ describe('net worth by year', () => {
   })
 
   it('a sale past the last row changes nothing; a closed one holds no home', () => {
-    const years = netWorthYears([row(0, 1), row(1, 1)], null, [], homesOf(plan(sale())), [], START)
+    const years = netWorthYears([row(0, 1), row(1, 1)], null, [], homesOf(plan(sale())), [], START, 0)
     expect(years.map((y) => y.total)).toEqual([500_001, 500_001])
     expect(homesOf(plan(sale({ closed: true, amountReal: 0 })))).toEqual([])
   })
 
   it('a balance not read yet is blank, and so is the total; a loan not borrowed yet owes nothing until the December before it', () => {
     const rows = [row(0, 1_000), row(1, 1_000), row(2, 1_000)]
-    const of = (loan: LoanRecord) => netWorthYears(rows, null, [], [], [loan], START)
+    const of = (loan: LoanRecord) => netWorthYears(rows, null, [], [], [loan], START, 0)
     const readLater = of({ ...mortgage, balanceYear: 2027, payoffYear: undefined } as unknown as LoanRecord)
     expect([readLater[0]!.loans[0], readLater[0]!.total]).toEqual([null, null])
     expect(readLater[1]!.total).not.toBeNull()
@@ -89,13 +89,13 @@ describe('net worth by year', () => {
     const year = (t: number, kind: string, loanPaid: number) => ({ kind, t, loanOwed: 18_000, loanPaid })
     const after = (paidIn2: number) => ({ years: [year(1, 'run-out', 18_000), year(2, 'retired', paidIn2)] }) as unknown as LedgerAfterRunOut
     const kept: NetWorthDraft = { startCalendarYear: START, homeKept: { worthReal: 500_000, asOf: 20_810 } }
-    const at = (a: LedgerAfterRunOut, loans: LoanRecord[]) => netWorthYears(rows, a, [2], homesOf(kept, null, 1), loans, START)
+    const at = (a: LedgerAfterRunOut, loans: LoanRecord[]) => netWorthYears(rows, a, [2], homesOf(kept, null, 1), loans, START, 0)
     expect(at(after(18_000), [mortgage]).map((y) => y.total)).toEqual([356_168, 317_124, 328_056])
     expect(at(after(9_000), [mortgage]).map((y) => y.total)).toEqual([356_168, 317_124, null])
     expect(at(after(9_000), [{ ...mortgage, payoffYear: 2027 }]).map((y) => y.loans[0])).toEqual([193_832, 0, 0])
     expect([loansUnpaidFrom(rows, after(9_000)), loansUnpaidFrom(rows, after(18_000)), loansUnpaidFrom(rows, null), loansUnpaidFrom([row(0, 5)], null)]).toEqual([2, null, 1, null])
     // Money shut until 59½ is still theirs: the run writes $0, and the year is blank here.
-    const held = netWorthYears([row(0, 50_000), row(1, 0, { ranOut: true, heldAtRunOut: 400_000 })], after(0), [], homesOf(kept, null, 1), [], START)
+    const held = netWorthYears([row(0, 50_000), row(1, 0, { ranOut: true, heldAtRunOut: 400_000 })], after(0), [], homesOf(kept, null, 1), [], START, 0)
     expect([held[1]!.savings, held[1]!.total]).toEqual([null, null])
   })
 })

@@ -42,7 +42,7 @@ describe('the balance at each year’s end', () => {
   })
 
   it('in today’s dollars it takes the price index the payments take: 2.41% a year from 2026', () => {
-    const [b] = loanBalancesReal([AE3], 2026, 12)
+    const [b] = loanBalancesReal([AE3], 2026, 12, 0)
     expect([b!.id, b!.name]).toEqual(['loan-mortgage', 'Mortgage'])
     expect(b!.endByT[0]).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 12), 4)
     expect(b!.endByT[9]).toBeCloseTo(251_057.433076 / 1.0241 ** 9, 3)

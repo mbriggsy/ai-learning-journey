@@ -74,6 +74,7 @@ import { axisNumberAt, type TimeAxis } from '../../displaySettings'
 import { spendsFromFirstStop } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
 import { cutLineOf } from '../../benefitCutLine'
+import { ownRatesLineOf } from '../../ownRatesLine'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { styleName } from '../../spendingStyleName'
 import { recommendationBundle } from '../../workbench/railChrome'
@@ -227,6 +228,8 @@ export interface SnapshotView {
     readonly ruleClause: string | null
     /** The household's own Social Security cut, said while it is on (`cutLineOf`); null with none, or no answer. */
     readonly cutClause: string | null
+    /** The answer runs on a rate of his own (`ownRatesLineOf`); null with none, or no answer. */
+    readonly ratesClause: string | null
     /** Where the engine's dollar reading is `on-the-line` (a borderline plan, or one on track but close to the line),
      *  Probability's own hold clause under the ring (U10's second read, D-H5: a Floor and Ceiling home read a flat "9 of 10
      *  / On track" where Probability says the plan is on track, but close to the line). It speaks of the plan as entered, so it goes where the ring
@@ -589,6 +592,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
       stateClause,
       ruleClause,
       cutClause: shown === undefined ? null : cutLineOf(shown.draft),
+      ratesClause: shown === undefined ? null : ownRatesLineOf(shown.draft),
       closeToLine,
     },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft), headline.kind === 'working' ? styleName(headline.style) : null, anchor.startCalendarYear, anchor.yearsSincePlanBuilt),

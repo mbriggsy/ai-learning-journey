@@ -96,7 +96,7 @@ describe('the card’s box, to the engine’s key', () => {
     const d0 = p.careHome!.homeSale!.deflatorByYear
     expect([d0.length, d0[0]]).toEqual([p.maxHorizonYears, 1])
     expect(d0[1]!).toBeGreaterThan(1)
-    const shifted = careHomeParams({ ...d }, 0, 5, priceShiftFor(0.02, d.startCalendarYear)) as unknown as { careHome: { homeSale: { deflatorByYear: number[] } } }
+    const shifted = careHomeParams({ ...d }, 0, 5, priceShiftFor(0.02, d.startCalendarYear, undefined)) as unknown as { careHome: { homeSale: { deflatorByYear: number[] } } }
     expect(shifted.careHome.homeSale.deflatorByYear[4]!, 'higher inflation shrinks a fixed figure faster').toBeGreaterThan(d0[4]!)
     expect(validateParams(buildSpineParams({ ...d, enteredAccounts: [] })!)).toBeNull()
     expect([countsHomeSale(d), countsHomeSale(base)]).toEqual([true, false])

@@ -23,6 +23,7 @@ import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, purchasesToCome, ratedLevelShiftAt } from '@intake/budgetForm'
+import { priceFrameOf } from '@intake/ownRates'
 import { careBesideSpending } from '@intake/longTermCare'
 import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
 import { laterStopFor, spendsFromFirstStop, yearsToSpending } from '@intake/laterStop'
@@ -218,11 +219,11 @@ function dateBand(
   // costs its factor there, not its typed amount (the review of gap 4's line half), so each such line is priced at that
   // offset through the run's own factor, and the repeat the note names beside the full figure is priced at the same
   // offset (round 2). Exactly + 0 and the typed amount without one, so every other plan reads the same figures.
-  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears + yearsToSpending(draft) } : undefined
+  const at = draft.startCalendarYear !== undefined ? { startCalendarYear: draft.startCalendarYear, t: band.offsetYears + yearsToSpending(draft), frame: priceFrameOf(draft) } : undefined
   const firstYearRepeat = budgetGoverns(draft.budget) ? firstYearRepeatNote(draft.budget, at) : null
   const shift =
     budgetGoverns(draft.budget) && at !== undefined
-      ? ratedLevelShiftAt(draft.budget, at.startCalendarYear, at.t)
+      ? ratedLevelShiftAt(draft.budget, at.startCalendarYear, at.t, at.frame)
       : { full: 0, essentials: 0 }
   const spendLevels = budgetGoverns(draft.budget)
     ? {

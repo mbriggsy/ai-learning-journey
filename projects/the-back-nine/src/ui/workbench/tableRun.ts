@@ -24,6 +24,8 @@ import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { personOffsetsFor, priceShiftOfRun, steadyFuture } from '@engine/simulate'
+import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
+import { holdsOwnRates } from '@intake/ownRates'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
 import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTermCare'
@@ -36,7 +38,7 @@ import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
 import { dropAtStopHasStocks, planFacts } from '@intake/stress'
-import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type MarketAssumptions, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -136,6 +138,9 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
   })
 }
 
+/** The price frame of the run a table shows, with no stress on it: for a line a page prices by hand. */
+export const priceFrameOfMeta = (meta: Pick<TableMeta, 'startCalendarYear' | 'inflationRate'>): PriceShift => priceShiftFor(undefined, meta.startCalendarYear, meta.inflationRate)
+
 export interface TableMeta {
   readonly sources: AccountSources
   /** Each inherited IRA the run carries a ledger for, named (empty where it carries none). */
@@ -144,6 +149,11 @@ export interface TableMeta {
   readonly route: 'spine' | 'dated' | 'no-date'
   /** The plan's build year: row one's calendar year (t = 0). */
   readonly startCalendarYear: number
+  /** His own inflation as the run holds it (`SimulationParams.inflationRate`). PRESENT only on a run that carries one. Read
+   *  through {@link priceFrameOfMeta}. */
+  readonly inflationRate?: number
+  /** The market of a plan with rates of its own, for the words that quote it. PRESENT only there: every other run is in B9's. */
+  readonly ownMarket?: MarketAssumptions
   readonly people: readonly TablePerson[]
   /** Each claim that starts in the plan's years, off the run's own people (a what-if can move one): its claim year as a
    *  sim year, and, where the birth month is in, the month of its first check and the first year with all twelve. Absent
@@ -754,6 +764,8 @@ export function tableRequestsOn(
       track: base.track,
       route: base.route,
       startCalendarYear: draft.startCalendarYear,
+      ...(params.inflationRate !== undefined ? { inflationRate: params.inflationRate } : {}),
+      ...(holdsOwnRates(draft) ? { ownMarket: params.market } : {}),
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge, params.overlay?.medicareMidFirstYear?.[i] === true)),
       ...(() => {
         const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params), pretaxPremiumTermsOf(params))

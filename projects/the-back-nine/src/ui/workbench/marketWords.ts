@@ -7,10 +7,10 @@
  */
 import { crashYearStockReturn, ROUGH_WINDOW_YEARS, strongWindow, worstStockYear } from '@engine/reference/roughSequence'
 import { SHILLER_1925_1995 } from '@engine/reference/shillerSeries'
-import { productionMarket } from '@engine/reference/methodology'
+import { marketFor } from '@intake/ownRates'
 import { cashReturnWords } from '../cashReturn'
 import { copy, slots } from '../copy'
-import { firstRetiredT } from '../screens/retirement/analysisRuns'
+import { firstRetiredT, ownGrowthNote } from '../screens/retirement/analysisRuns'
 import type { MarketView } from './markets'
 import type { TableMeta, TableView } from './tableRun'
 
@@ -71,11 +71,11 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
         .map((r) => ({ name: alike ? null : r.name, k: firstRetiredT(r.meta) }))
         .filter((s) => s.k > 0)
         .map((s) => ({ name: s.name, year: first + s.k, meets: s.k < y.years ? y.start + s.k : null }))
-      return slots.workbenchStrongWhat({ ...y, ...SERIES, landsOn: first, stops })
+      return `${slots.workbenchStrongWhat({ ...y, ...SERIES, landsOn: first, stops })}${ownGrowthNote(runs)}`
     }
     case 'flat':
       return slots.workbenchFlatWhat(cashReturnWords())
     case 'crash':
-      return slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, ...SERIES, pct: Math.round(-crashYearStockReturn(productionMarket.value) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })
+      return `${slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, ...SERIES, pct: Math.round(-crashYearStockReturn(runs[0]?.meta.ownMarket ?? marketFor({})) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })}${ownGrowthNote(runs)}`
   }
 }

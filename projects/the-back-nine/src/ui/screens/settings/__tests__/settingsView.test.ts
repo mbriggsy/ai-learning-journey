@@ -341,8 +341,22 @@ describe('the doors: each editable row opens its one home', () => {
     expect([...tray.left, ...tray.right].flatMap((g) => g.rows).find((x) => x.id === 'roth')?.control).toMatchObject({ kind: 'roth', plan })
   })
 
+  it('the market row opens his own rates, and says which figures are his', () => {
+    expect(row(SAVED, 'market').door).toEqual({ kind: 'drawer', target: { kind: 'own-rates' }, label: copy.settingsOwnRatesDoor })
+    const his = row({ ...RETIRED, ownRates: { stockPct: 7, inflationPct: 2.5 } }, 'market')
+    expect(his.door).toMatchObject({ label: copy.settingsOwnRatesChangeDoor })
+    // (1.07 / 1.025) - 1 = 4.39%.
+    expect(his.values[0]).toContain('4.4% a year')
+    expect(his.values[3]).toBe(slots.assumptionMarketInflationOwn('2.5%'))
+    expect(his.lines).toContain('Your answer uses your own figures for stock growth and inflation, not B9’s.')
+    expect(his.lines, 'the bond figure is still B9’s').toContain(slots.assumptionMarketProvenanceOne('bond'))
+    // (1.0297 / 1.03) - 1 is a hair under 0.
+    expect(row({ ...RETIRED, ownRates: { bondPct: 2.97 } }, 'market').values[1]).toMatch(/^Bonds: 0% a year/)
+    expect(row({ ...RETIRED, ownRates: { stockPct: 7, bondPct: 4 } }, 'market').lines).not.toContain(copy.assumptionMarketProvenance)
+  })
+
   it('disclosures carry no door: they are how the plan is figured, not a choice', () => {
-    for (const seat of ['market', 'longevity', 'survivor-ss', 'outlive-order', 'conversion-tax', 'working-year-tax'] as const) {
+    for (const seat of ['longevity', 'survivor-ss', 'outlive-order', 'conversion-tax', 'working-year-tax'] as const) {
       expect(row(SAVED, seat).door, seat).toBeUndefined()
     }
   })

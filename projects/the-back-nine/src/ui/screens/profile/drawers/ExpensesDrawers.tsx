@@ -31,6 +31,7 @@ import { idsInUse } from '@shared/stableIds'
 import { isRampedBudget, validateBudgetItems } from '@budget/budgetModel'
 import { spendsFromFirstStop } from '@intake/laterStop'
 import { budgetReadout, spendLeaveOutFor } from '@intake/budgetForm'
+import { priceFrameOf } from '@intake/ownRates'
 import { workLinesForRetirement } from '@intake/copyLines'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { isDateRoute } from '@intake/intakeMap'
@@ -408,7 +409,7 @@ export function LivingDrawer({
               validation={validation}
               attempted={attempted}
               readOnly={readOnly}
-              years={{ windowHelp, yearOf, startCalendarYear: draft.startCalendarYear, dateRoute }}
+              years={{ windowHelp, yearOf, startCalendarYear: draft.startCalendarYear, frame: priceFrameOf(draft), dateRoute }}
               mintId={mintFor(form.lines)}
               onChange={setLines}
             />

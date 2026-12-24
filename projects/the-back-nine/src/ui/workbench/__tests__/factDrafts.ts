@@ -207,6 +207,8 @@ export const FULL: ScenarioDraft = {
   purchases: [{ id: 'purchase-1', name: 'New car', year: 2030, amount: 40_000, everyYears: 8, throughYear: 2046, growthRate: 0.03 }],
   // The household's own Social Security cut (schema version 31): one box in each person's drawer.
   socialSecurityCutPct: 15,
+  // His own rates (schema version 48), every box filled.
+  ownRates: { stockPct: 7.5, bondPct: 3.5, inflationPct: 2.5 },
   // A loss carried over from past years (schema version 37), for the plan's own first year, so the box holds it.
   lossCarryover: { amount: 24_000, year: Y },
   // What they may deduct (schema version 42), every question answered, so the drawer draws each of them.

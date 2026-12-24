@@ -67,6 +67,6 @@ describe('the words', () => {
     expect(lines({})).toEqual([])
     expect(lines({ year: 2020, everyYears: 8, throughYear: 2036 })).toEqual(['Charged in 2028 and 2036.'])
     expect(lines({ year: START - 1 })).toEqual([slots.purchaseBeforePlan(START)])
-    expect(lines({ change: 'same' })[0]).toMatch(/^That’s slower than B9 expects prices to rise\. In 2031, it costs about \$/)
+    expect(lines({ change: 'same' })[0]).toMatch(/^That’s slower than prices rise in your plan\. In 2031, it costs about \$/)
   })
 })

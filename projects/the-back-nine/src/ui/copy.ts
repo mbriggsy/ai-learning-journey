@@ -1999,6 +1999,24 @@ export const copy = {
   // The STANDING market-floor line (F8's ratified fallback): a pure statement that the range
   // includes market randomness that cannot be removed — NEVER a "sharper inputs won't help /
   // stop refining" directive (council-killed; the insight-025 defect class).
+  // His own growth and inflation (Settings → Return assumptions' drawer; `src/intake/ownRates.ts`).
+  settingsOwnRatesDoor: 'Enter your own rates',
+  settingsOwnRatesChangeDoor: 'Change your own rates',
+  ownRatesTitle: 'Your own growth and inflation',
+  ownRatesIntro: 'Enter what you expect in an average year, before inflation is taken off. Leave a box blank to keep B9’s figure.',
+  ownRatesStockLabel: 'Stocks: growth in an average year',
+  ownRatesBondLabel: 'Bonds: growth in an average year',
+  ownRatesInflationLabel: 'Inflation in an average year',
+  /** The engine's mean is the plain average of single years, and a compound figure for the same history sits under it. */
+  ownRatesAverage: 'Use the plain average of single years. A compound rate for the same years is lower.',
+  ownRatesInflationBlank: 'If this is blank, B9 uses two figures. One is 3%, for income that doesn’t rise with prices. The other is about 2.4%, for tax lines and loans.',
+  ownRatesInflationHeld: 'Your figure replaces both of B9’s. Those are 3% for income that doesn’t rise with prices, and about 2.4% for tax lines and loans.',
+  ownRatesSwings: 'B9 still gives each future its own good and bad years.',
+  ownRatesHealth: 'B9 still uses its own figures for how health costs grow.',
+  ownRatesInvalid: 'Enter a percent, like 7 or 7.5.',
+  ownRatesClear: 'Clear all three',
+  /** The rough, strong and crash markets are measured against the run's average year. */
+  ownRatesMarketMoved: 'B9 measures these years against an average year. So the growth you entered changes this market too.',
   assumptionMarketFloorNote:
     'Nobody can know what the markets will do. So B9 gives each future its own returns.',
   assumptionLongevityName: 'How long your plan runs',
@@ -3168,6 +3186,8 @@ export const copy = {
   settingsTabOther: 'Other Assumptions',
   settingsHeadMethodology: 'Calculation options',
   settingsHeadReturns: 'What B9 assumes about the markets',
+  /** The same tab while a rate of his own is on. */
+  settingsHeadReturnsOwn: 'What your plan assumes about the markets',
   settingsHeadTax: 'How B9 counts taxes',
   settingsHeadHealth: 'How B9 counts health costs',
   settingsHeadOther: 'Lifespans and Social Security',
@@ -3256,7 +3276,7 @@ export const copy = {
     'The other way, measured: counting those two, as RightCapital’s rate does. The money lasted in fewer futures, by up to about 3 of 100.',
   /** 2.10 (R5i). */
   settingsSpendRuleLoss:
-    'A year with no investment gain is one that ends flat or down before inflation. A skipped raise is the size of that year’s inflation, by B9’s own yearly price rise.',
+    'A year with no investment gain is one that ends flat or down before inflation. A skipped raise is the size of that year’s inflation, by the yearly price rise in your plan.',
   /** 2.10m. Measured: R5i to +2.05, `datefixed` −0.01 (`m` 11724 to 11785). */
   settingsSpendRuleLossM: 'The other way, measured: the inflation figure behind the market’s returns. The money lasted in more futures, by up to about 2 of 100.',
   /** 2.11 and 2.11m (R5c; row 1's skip line says it is never made up). Measured: R5c every row 0 or lower, to −11.60 (`m` 11424 to 11463). */
@@ -4995,7 +5015,7 @@ export const copy = {
   /** Health premiums' limits, under its row: the costs beside premiums that stay, and a working year held as one total. */
   stressPremiumsOthersStay: 'Long-term care, the medical costs you pay yourself and any premiums in “Retirement expenses” stay the same.',
   stressPremiumsWorkingTotal: 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums in it. To raise them too, enter your premiums on their own there, under Profile → Expenses.',
-  stressTrayReturns: 'Stocks, bonds and cash earn less each year, on average, than B9 assumes',
+  stressTrayReturns: 'Stocks, bonds and cash earn less each year, on average, than in your plan',
   stressTrayDropNow: 'Stocks fall at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   /** The same where one of them keeps working past it. The drop stays at the first stop: over twelve two-stop plans a 20% drop
@@ -5012,7 +5032,7 @@ export const copy = {
   // which the stress never touches: under the row, with the state lines.
   stressTaxesInsideSpending: 'Taxes inside your spending, such as property tax, stay the same.',
   // Higher inflation (the engine-stresses plan's U6, R4): RightCapital's definition, prices up and the returns not following.
-  stressTrayInflation: 'Prices rise faster than B9 assumes, and your returns don’t keep up',
+  stressTrayInflation: 'Prices rise faster than in your plan, and your returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
   stressTaxesStateUnpriced: 'B9 doesn’t work out your state’s income tax yet, so this stress doesn’t raise it.',
@@ -7882,7 +7902,7 @@ export const slots = {
   errPurchaseYearRange: (from: number, to: number | undefined): string => (to === undefined ? `Enter ${from} or a later year.` : `Enter a year from ${from} to ${to}.`),
   /** Under a purchase with a yearly change of its own: what it costs in the year it is first paid. */
   purchaseRateReadBack: (pace: 'slower' | 'faster' | 'same', year: number, amountFormatted: string): string =>
-    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} B9 expects prices to rise. In ${year}, it costs about $${amountFormatted} in today’s dollars.`,
+    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices rise in your plan. In ${year}, it costs about $${amountFormatted} in today’s dollars.`,
   bandPurchasesOnTop: (names: readonly string[]): string =>
     `${names.length > 3 ? 'Your purchases come' : `The cost of ${andList(names.map((n) => `“${n}”`))} comes`} on top of these figures.`,
   cushionPurchase: (year: number, name: string): string => `In ${year}, you pay for “${name}”. These figures leave that out.`,
@@ -8811,7 +8831,7 @@ export const slots = {
    *  worded as a price, and whether that is slower or faster than prices. `oneEach`: a repeating line's amount is one
    *  occurrence's. */
   budgetRateReadBack: (pace: 'slower' | 'faster' | 'same', year: number, amountFormatted: string, oneEach: boolean): string =>
-    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} B9 expects prices to rise. In ${year}, ${oneEach ? `one would cost about $${amountFormatted}` : `it would cost about $${amountFormatted} a year`} in today’s dollars.`,
+    `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices rise in your plan. In ${year}, ${oneEach ? `one would cost about $${amountFormatted}` : `it would cost about $${amountFormatted} a year`} in today’s dollars.`,
   /** Back to one figure from a budget whose lines repeat or change at their own rate: the figure it keeps, every year. */
   budgetBackToSingleKeeps: (totalFormatted: string): string =>
     `B9 uses your first year’s $${totalFormatted} for every year. Start and end years, repeats, and how a line’s cost changes no longer count.`,
@@ -10083,6 +10103,24 @@ export const slots = {
   assumptionMarketBonds: (meanPct: string, swingPct: string): string =>
     `Bonds: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
   assumptionMarketCash: (pct: string): string => `Cash: about ${pct} a year after inflation, the same every year.`,
+  /** His own inflation sets every price read but the health costs' (`healthOverlay.ts`: their own path). */
+  assumptionMarketInflationOwn: (pct: string): string => `Inflation: ${pct} a year. B9 still uses its own figures for how health costs grow.`,
+  /** B9's own source, where only one of the two growth figures is still its own. */
+  assumptionMarketProvenanceOne: (what: 'stock' | 'bond'): string =>
+    `B9 sets its ${what} return below past ones, on purpose. It follows researchers Pfau and Kitces, who assume less when stocks are expensive.`,
+  /** The one line wherever an answer runs on a rate of his own (`src/ui/ownRatesLine.ts`). */
+  ownRatesOn: (names: readonly string[]): string => `Your answer uses your own ${names.length === 1 ? 'figure' : 'figures'} for ${andList(names)}, not B9’s.`,
+  /** Under a growth box: what the figure is after inflation, beside B9's. */
+  ownRatesAfter: (after: string, own: string): string => `That is ${after} after inflation. B9’s own figure is ${own} after inflation.`,
+  ownRatesBlank: (before: string, own: string): string => `B9’s own figure is ${before}, which is ${own} after inflation.`,
+  /** Cash has no box: the history on file holds no cash return. */
+  ownRatesCash: (pct: string): string => `Cash has no box here. B9 grows it by about ${pct} a year after inflation.`,
+  errOwnRateGrowth: (side: 'high' | 'low', limit: string, what: 'stocks' | 'bonds', years: number, averaged: string, from: number, to: number): string =>
+    `Enter ${limit} or ${side === 'high' ? 'less' : 'more'}. Over any ${years} years on file, ${what} averaged at ${side === 'high' ? 'most' : 'least'} ${averaged} after inflation, from ${from} to ${to}.`,
+  errOwnRateInflation: (side: 'high' | 'low', limit: string, years: number, averaged: string, from: number, to: number): string =>
+    `Enter ${limit} or ${side === 'high' ? 'less' : 'more'}. Prices rose ${side === 'high' ? 'fastest' : 'slowest'} in the ${years} years from ${from} to ${to}, by ${averaged} a year.`,
+  /** The history ends in 1995, said once under the boxes that can refuse. */
+  ownRatesHistory: (from: number, to: number): string => `B9 checks each figure against the years on file, ${from} to ${to}.`,
   assumptionMarketInflation: (meanPct: string): string => `Inflation: ${meanPct} a year, for income that doesn’t rise with prices.`,
   // --- P3·U13 — the re-entry gate + the date answer's wall-time framing ------------------
   /** The SS fold-in row's figure ("are these still your benefit amounts?" — read back in the

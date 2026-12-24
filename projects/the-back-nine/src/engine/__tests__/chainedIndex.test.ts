@@ -78,7 +78,7 @@ describe('chained-indexed federal figures, after inflation', () => {
   })
 
   it('a plan built in 2027 reads the 2027 row as printed, then 0.28% less each year', () => {
-    const built2027 = priceShiftFor(undefined, 2027)
+    const built2027 = priceShiftFor(undefined, 2027, undefined)
     for (const year of [2027, 2028, 2046]) {
       expectTops(bracketsFor('mfj', year, built2027), JOINT, kept(year))
       expectTops(bracketsFor('single', year, built2027), SINGLE, kept(year))
@@ -134,7 +134,7 @@ describe('a higher-inflation stress', () => {
   const stressedPer = (year: number): number => kept(year) / (1.0241 + 0.03)
 
   it('lowers a row printed after the plan’s first year: every 2027 line in a plan built in 2026, by the one year’s extra prices', () => {
-    const stressed = priceShiftFor(0.03, 2026)
+    const stressed = priceShiftFor(0.03, 2026, undefined)
     // 2026 is the plan's own year: its row does not move.
     expectTops(bracketsFor('mfj', 2026, stressed), JOINT_2026, 1)
     expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2026, stressed)).toBe(ordinaryIncomeTax(150_000, 'mfj', 2, 2026, 0))
@@ -156,8 +156,8 @@ describe('a higher-inflation stress', () => {
   })
 
   it('leaves a plan built in 2027 untouched: its row is already in the plan’s dollars', () => {
-    const plain = priceShiftFor(undefined, 2027)
-    const stressed = priceShiftFor(0.03, 2027)
+    const plain = priceShiftFor(undefined, 2027, undefined)
+    const stressed = priceShiftFor(0.03, 2027, undefined)
     expect(stressed).not.toBe(plain)
     for (const year of [2027, 2028, 2040]) {
       expect(bracketsFor('mfj', year, stressed)).toEqual(bracketsFor('mfj', year, plain))

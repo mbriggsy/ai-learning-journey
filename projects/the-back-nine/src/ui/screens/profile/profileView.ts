@@ -158,6 +158,8 @@ export type DrawerTarget =
   | { readonly kind: 'tax-deductions' }
   /** Who gets what is left when the last of them passes (Family; Estate → Flowchart opens it too). */
   | { readonly kind: 'heirs' }
+  /** His own growth and inflation: Settings → Return assumptions opens it, and no Profile page has a card for it. */
+  | { readonly kind: 'own-rates' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -1330,6 +1332,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'life-insurance':
     case 'mix-path':
     case 'tax-deductions':
+    case 'own-rates':
     case 'home-kept':
     case 'heirs':
       return target.kind

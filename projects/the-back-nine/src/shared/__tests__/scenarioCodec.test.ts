@@ -17,7 +17,7 @@ import { dateVintageStamp } from '@engine/constants'
 import { healthcareVintageStamp } from '@engine/constants/health'
 import { stateTaxVintageStamp } from '@engine/constants/stateTax'
 import { taxVintageStamp } from '@engine/constants/tax'
-import { ENGINE_MAX_DOLLAR } from '@engine/simulate'
+import { ENGINE_MAX_DOLLAR, ENGINE_MAX_INFLATION_RATE, ENGINE_MIN_INFLATION_RATE } from '@engine/simulate'
 import { PLAN_NOTES_MAX } from '@shared/nameBounds'
 
 import {
@@ -27,6 +27,7 @@ import {
   COLA_MODES,
   CONVERSION_LINES,
   CURRENT_SCHEMA_VERSION,
+  OWN_RATE_FIELD_BOUNDS,
   DRAWDOWN_ORDER_KEYS,
   DRAWDOWN_POLICIES,
   FILING_STATUSES,
@@ -659,6 +660,8 @@ const WITH_V47: CurrentScenario = {
     { id: 'wi-43b', name: 'No set withdrawals', levers: [{ kind: 'set-withdrawals', choice: { kind: 'none' } }] },
   ],
 }
+/** Version 48 (his own growth and inflation rates). */
+const WITH_V48: CurrentScenario = { ...WITH_V47, ownRates: { stockPct: 7.5, bondPct: 3.5, inflationPct: 2.5 } }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -860,13 +863,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals', 'ownRates']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'lifeInsuranceByPerson', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'homeKept', 'retiredIncomeLeft', 'lossCarryover', 'taxDeductions', 'heirs', 'pastSpending', 'setWithdrawals', 'ownRates']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1744,6 +1747,43 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     for (const v of ['no', 0, 1, null]) expect(refusalOf(health('couldJoinPlanAtWork', v)), String(v)).toContain('health.couldJoinPlanAtWork')
     expect(decodeScenario(health('stoppedInvestmentIncome', 0)).ok, '$0 is an answer').toBe(true)
     for (const v of [-1, null, '4000', 1e13]) expect(refusalOf(health('stoppedInvestmentIncome', v)), String(v)).toContain('health.stoppedInvestmentIncome')
+  })
+
+  // The schema-v48 bump's own literal (his own rates). Under a reverted constant (47) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 48: a plan labeled with the literal 48 decodes as version 48, his three rates included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V48, 48))
+    expect(decoded.ok, 'a version-48 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(48)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V48)
+  })
+
+  it('his rates: any one alone, never an empty record, never a figure the engine can’t run', () => {
+    const refused = (rates: unknown) => refusalOf(mutated(WITH_V48, (o) => { o.ownRates = rates }))
+    for (const rates of [{ stockPct: 7 }, { bondPct: -1 }, { inflationPct: 1 }, { inflationPct: 6 }]) {
+      expect(decodeScenario(mutated(WITH_V48, (o) => { o.ownRates = rates })).ok, JSON.stringify(rates)).toBe(true)
+    }
+    expect(refused({})).toContain('scenario.ownRates: expected at least one rate')
+    expect(refused(7)).toContain('scenario.ownRates')
+    for (const [rates, path] of [[{ stockPct: '7' }, 'stockPct'], [{ stockPct: 31 }, 'stockPct'], [{ bondPct: -11 }, 'bondPct'], [{ inflationPct: 0.9 }, 'inflationPct'], [{ inflationPct: 6.1 }, 'inflationPct'], [{ inflationPct: null }, 'inflationPct']] as const) {
+      expect(refused(rates), JSON.stringify(rates)).toContain(`scenario.ownRates.${path}: expected a percent`)
+    }
+  })
+
+  it('the codec’s inflation ends are the engine’s own, so no saved plan is one it refuses to run', () => {
+    expect(OWN_RATE_FIELD_BOUNDS.inflationPct.min / 100).toBe(ENGINE_MIN_INFLATION_RATE)
+    expect(OWN_RATE_FIELD_BOUNDS.inflationPct.max / 100).toBe(ENGINE_MAX_INFLATION_RATE)
+  })
+
+  it('a plan whose DISK label is 25 to 47 and that holds his rates is refused as a writer bug naming them (insight 152)', () => {
+    const { ownRates } = WITH_V48
+    expect(decodeScenario(asVersion(WITH_V48, 47))).toEqual({
+      ok: false,
+      reason: 'corrupt',
+      detail: 'scenario.ownRates: a plan saved as version 47 cannot carry it — no build that writes version 47 writes it (writer bug)',
+    })
+    expect(refusalOf(asVersion({ ...WITH_V25, ownRates } as CurrentScenario, 25))).toContain('scenario.ownRates')
   })
 
   // The schema-v40 bump's own literal (net worth over time).
@@ -2713,7 +2753,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -4986,9 +5026,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V47)
+    const bytes = encodeScenario(WITH_V48)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V47, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V48, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

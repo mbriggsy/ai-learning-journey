@@ -7918,12 +7918,13 @@ re-clear it from this list.
 - Both residuals are dev-only before exposure (the installed base is Briggsy's own machines); both are stated in `src/engine/pricingVersion.ts`'s header so no one reads the ledger as total.
 - ⚑ NEGATIVE: never persist a bare version (it launders); never write the affirmation on the gate's generic "Still about right" (a reflexive tap is not an attestation — `reentryChrome.ts`'s own law).
 
-### The market-moments editor (returns + inflation) — deferred 2026-07-08 behind a SOURCED two-sided bound, and the deferral kept by Briggsy 2026-07-09
+### ✅ CLOSED 2026-12-24 — The market-moments editor (returns + inflation), built as his own averages with a sourced range for each
 
-`M` · **briggsy** (the deferral is his; it overrode a 5-1 elder majority) · **pilot** (the sourced bounds) · filed 2026-09-25 from the 2026-09-24 doc audit, out of `docs/plans/3-controls.md` Unit 12 and `docs/council-log.md`'s 2026-07-08 U12 row (F1); until today it lived only in plan prose and the roadmap's U12 row
+`M` · **briggsy** (the ask: his menu pick) · **pilot** (the sourced bounds) · filed 2026-09-25 from the 2026-09-24 doc audit; deferred 2026-07-08 behind a sourced two-sided bound, and the deferral kept by Briggsy 2026-07-09
 
-- Returns and inflation are the hardcoded `productionMarket` and ship as a visible-with-provenance row in the assumptions panel. **Flip condition:** a SOURCED two-sided bound (a mean ceiling, a σ floor and a correlation sanity range), derived and cited before any build — and fired **only on his ask** (`docs/council-log.md`'s 2026-07-08 U12 row: "✓ RESOLVED 2026-07-09: Briggsy KEPT the defer; the flip condition stays on the books, fired only on his ask"), so sourcing the bounds never starts the build by itself. Both bound values drafted at the council were unsourced.
-- ⚑ NEGATIVE: never ship an unsourced bound (burned/062; [architecture.md §8](architecture.md#8-constants-discipline-srcengineconstants)). `validateParams` (`src/engine/simulate.ts`) admits σ = 0 and any mean up to `ENGINE_MAX_MOMENT` (1 = 100 %/yr); it is a computability gate, not a plausibility bound, so the editor cannot lean on it. Never flip `productionMarket.directionalUntilPinned` to clear anything ([plans/4-recommendation.md](plans/4-recommendation.md) ruling 5, a REJECT). The recommendation's directional disclosure keys on the run carrying `productionMarket`'s default bytes, so an edited market must re-derive that disclosure, never inherit it.
+- **✅ BUILT (lane `lane-rates`):** Settings → Return assumptions asks stocks, bonds and inflation, each refused past a range counted from the committed 1928-1995 history. The record: [`docs/plans/features/own-rates.md`](plans/features/own-rates.md).
+- **Not asked:** the swings and how stocks and bonds move together (B9's own, so the σ floor and the correlation range the deferral wanted have nothing to bound), and cash (no bill returns in the committed history).
+- ⚑ NEGATIVE, still standing: never ship an unsourced bound (burned/062; [architecture.md §8](architecture.md#8-constants-discipline-srcengineconstants)). `validateParams` is a computability gate, not a plausibility bound. Never flip `productionMarket.directionalUntilPinned` to clear anything.
 
 ### ✅ CLOSED 2026-09-24 — The pair's ONE clause wraps at two measures — capped at 36 rem in the assumptions panel, full stage width on the Roth sheet
 

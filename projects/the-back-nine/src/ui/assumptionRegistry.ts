@@ -41,7 +41,7 @@ import { LEFT_OVER_WAITING_COPY, type CopyKey, type LeftOverWaitingWords } from 
 export type AssumptionSeat =
   | 'survivor-ratio' // the ONE real R7-editable methodology knob (council F1/F3); its door is the Retirement expenses drawer
   | 'heir-bracket' // the assumed heir tax bracket — leave-more ONLY (it ranks nothing under pay-less-tax, so no hollow door); set on Tax Strategies
-  | 'market' // the productionMarket disclosure block (visible-with-provenance; editor FILED behind the sourced-bounds flip)
+  | 'market' // the productionMarket disclosure block (visible-with-provenance; his own averages over B9's in the own-rates drawer its door opens)
   | 'longevity' // SSA cohort tables — disclosure (a baked constant, not a parameter)
   | 'social-security-cut' // the household's own Social Security cut (schema version 31), or that none is entered; its door is the first person's Social Security drawer
   | 'survivor-ss' // §202 RIB-LIM law — disclosure (law-computed, not a parameter)
@@ -134,6 +134,8 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   // The household's own cut to both benefits. B9 pays full benefits without one, which nobody can promise, so Settings always
   // shows the row; its one editor is the Social Security drawer (one shared box in each person's), which the row opens.
   socialSecurityCutPct: { kind: 'setting', seats: ['social-security-cut'] },
+  // His own growth and inflation, in the drawer the market row opens.
+  ownRates: { kind: 'setting', seats: ['market'] },
   homeKept: { kind: 'profile', why: 'What a home the plan does not sell is worth, which no run reads: Profile → Net Worth.' },
   heirs: { kind: 'profile', why: 'Who gets what is left, and each one’s share, which no run reads: Profile → Family.' },
   pastSpending: { kind: 'internal', why: 'What past months cost, typed on Dashboard → Past Spending, a page and not a setting; no run reads it.' },
@@ -357,8 +359,8 @@ export function methodologyLines(
 /**
  * The non-parameter methodology constants (council 2026-07-08, supersession #1): all ship
  * as on-your-behalf DISCLOSURE rows — visible, provenance-named, honestly non-editable.
- * Fabricated knobs for them were explicitly rejected; the market editor is FILED behind a
- * sourced two-sided bound (the F1 defer).
+ * Fabricated knobs for them were explicitly rejected; the market row alone opens an
+ * editor, his own averages (`ownRates`, 2026-12-24), inside limits sourced from history.
  *
  * The SIXTH row, `working-year-tax` (R13 — the working-year tax floor, 2026-10-20; council
  * wf_ef6cf7c5-a2b): how a §7-clamped working year's entered investment income is priced (the

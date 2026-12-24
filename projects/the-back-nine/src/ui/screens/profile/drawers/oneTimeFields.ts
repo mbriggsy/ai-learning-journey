@@ -36,6 +36,7 @@ import { withOneTimeInflows } from '@intake/whatIf'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
+import { priceFrameOf } from '@intake/ownRates'
 import { loanSchedule } from '@intake/loanSchedule'
 import { countedLoss } from '@intake/lossCarryover'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
@@ -157,7 +158,7 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   if (year === undefined || amountReal === undefined || !(amountReal > 0)) return null
   if (!inOneTimeYearRange(year, ctx.range)) return null
   if (nothingSaved(d)) return copy.oneTimeNoSavings
-  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
+  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, priceFrameOf(d))
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
   // KTD12's condition (counted only while its heir is living) is said where it is answered: the still-comes question's help.
   return slots.oneTimeReadBack(formatMoney(Math.round(amountReal)), year, nominal)
@@ -342,7 +343,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   const housing = slots.homeSaleHousingLine(dateRoute)
   const none = { money: null, gain: [], state: [], housing, ...homeSaleLoanWords(d, year) }
   if (year === undefined) return none
-  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
+  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, priceFrameOf(d))
   const closed = homeSaleFormClosed(form, ctx)
   const money = ((): string | null => {
     if (closed) return slots.homeSaleReadBackClosed(year, ctx.balancesNow === true)

@@ -35,6 +35,7 @@ import {
   type LineChange,
   type LineErrorSlot,
 } from '@intake/budgetForm'
+import type { PriceShift } from '@engine/priceIndex'
 import { CATEGORY_LABEL_KEYS, lineDisplayName } from '@intake/budgetLines'
 import { snapPercentToShown } from '@intake/moneyFormat'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
@@ -82,6 +83,7 @@ function LineRow({
   windowHelp,
   yearOf,
   startCalendarYear,
+  frame,
   dateRoute,
   onChange,
   onRemove,
@@ -103,6 +105,8 @@ function LineRow({
   readonly yearOf: ((offset: number) => number) | null
   /** The plan's first year: a rate grows from it on both routes (KTD4), so the rate's read-back names a year after it. */
   readonly startCalendarYear: number
+  /** The plan's own price frame, for the rate's read-back. */
+  readonly frame: PriceShift
   readonly dateRoute: boolean
   readonly onChange: (next: BudgetLineItem) => void
   readonly onRemove: () => void
@@ -151,7 +155,7 @@ function LineRow({
   const yearLine = (offset: number | undefined) =>
     yearOf !== null && offset !== undefined && Number.isFinite(offset) && offset <= WINDOW_YEARS_MAX ? { description: slots.budgetWindowYearIs(yearOf(offset)) } : {}
   const repeatWords = repeatReadBack(item, yearOf) ?? (item.everyYears === undefined ? copy.budgetRepeatBlankHelp : undefined)
-  const rateWords = rateReadBack(item, startCalendarYear)
+  const rateWords = rateReadBack(item, startCalendarYear, frame)
   // A fixed or rated line with a last year, on the date route: its years count from each stop tested (KTD1's stopgap).
   const endNote = dateRoute && change !== 'prices' && item.endYear !== undefined
   const name = lineDisplayName(item)
@@ -374,9 +378,10 @@ export interface LineYears {
   readonly windowHelp: string
   readonly yearOf: ((offset: number) => number) | null
   readonly startCalendarYear: number
+  readonly frame: PriceShift
   readonly dateRoute: boolean
 }
-const NO_YEARS: LineYears = { windowHelp: '', yearOf: null, startCalendarYear: 0, dateRoute: false }
+const NO_YEARS: LineYears = { windowHelp: '', yearOf: null, startCalendarYear: 0, frame: 0, dateRoute: false }
 
 /** The rows, "Add a line", and the lines' own total. `years` absent: the working-years card's plain list. */
 export function BudgetLineList({

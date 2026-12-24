@@ -141,6 +141,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   mixPath: shown('mix-path'),
   // One shared box, in each person's Social Security drawer.
   socialSecurityCutPct: shown('social-security'),
+  // Settings → Return assumptions' drawer.
+  ownRates: shown('own-rates'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   homeKept: shown('home-kept'),
   pastSpending: elsewhere('past-spending', 'What past months cost, typed in the month drawers of Dashboard → Past Spending. No run reads it.'),

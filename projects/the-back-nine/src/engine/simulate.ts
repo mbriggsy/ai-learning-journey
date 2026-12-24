@@ -47,7 +47,7 @@ import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
 import { partYearsFor, type PartYear } from '@engine/turning65'
 import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
-import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
+import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import {
@@ -135,7 +135,7 @@ export {
   type SurvivorYearBenefit,
   type SurvivorYearCredits,
 } from '@engine/benefitYear'
-export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
+export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 
 /** The CRN draw matrices — pure in (seed, dimensions). */
 export interface Draws {
@@ -713,10 +713,10 @@ export function overlayHouseholdFor(params: SimulationParams): {
  */
 export function priceShiftOfRun(params: SimulationParams): PriceShift {
   if (params.overlay === undefined) {
-    if (params.inflationShift === undefined) return 0
-    throw new Error('[simulate] priceShiftOfRun: inflationShift needs the tax overlay (it carries the plan’s build year)')
+    if (params.inflationShift === undefined && params.inflationRate === undefined) return 0
+    throw new Error('[simulate] priceShiftOfRun: inflationShift and inflationRate need the tax overlay (it carries the plan’s build year)')
   }
-  return priceShiftFor(params.inflationShift, params.overlay.startCalendarYear)
+  return priceShiftFor(params.inflationShift, params.overlay.startCalendarYear, params.inflationRate)
 }
 
 /** The state B9 prices taxes pay as a class of its own (Pennsylvania): its tax on pay is the household's to put in W, so a year
@@ -1934,6 +1934,15 @@ export function validateParams(params: SimulationParams): string | null {
     if (s <= 0) return 'inflationShift must be above 0 (absent when no inflation stress is chosen: one OFF shape)'
     if (s > ENGINE_MAX_INFLATION_SHIFT) return 'inflationShift is above the shift the gross-up is proven to converge at'
     if (params.overlay?.taxEnabled !== true) return 'inflationShift needs the tax overlay on (a tax-blind run deflates nothing)'
+  }
+  // The household's own inflation: finite first (insight 010), inside the ends the tax solve is proven at. The market's
+  // own inflation is the same figure (`shockYearStockReturn`, a stress's real means), so one that disagrees is a desync.
+  if (params.inflationRate !== undefined) {
+    const r = params.inflationRate
+    if (!Number.isFinite(r)) return 'inflationRate must be finite'
+    if (r < ENGINE_MIN_INFLATION_RATE || r > ENGINE_MAX_INFLATION_RATE) return 'inflationRate is outside the rates the gross-up is proven to converge at'
+    if (r !== params.market.inflation.mean) return "inflationRate must be the market's own inflation (one figure sets both)"
+    if (params.overlay?.taxEnabled !== true) return 'inflationRate needs the tax overlay on (a tax-blind run deflates nothing)'
   }
   if (params.people.length === 0) return 'no people'
   // The model is a COUPLE (1 person is the degenerate case; 2 is the couple). Beyond two, the
@@ -3762,6 +3771,7 @@ export function simulate(
           ...(stockWeightByYear !== undefined ? { stockWeightByYear } : {}),
           ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
           ...(inflationShift !== undefined ? { inflationShift } : {}),
+          ...(params.inflationRate !== undefined ? { inflationRate: params.inflationRate } : {}),
           ...(params.medicarePremiumFactor !== undefined ? { medicarePremiumFactor: params.medicarePremiumFactor } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.

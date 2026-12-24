@@ -63,7 +63,7 @@ describe('Health Care’s cards', () => {
   })
 
   it('a split year is a year the discount’s income limit applies in, and the words are then true of every year named', () => {
-    const years = (r: HealthReadout) => mixedYears(r, false, START).map((m) => m.calendarYear)
+    const years = (r: HealthReadout) => mixedYears(r, false, START, 0).map((m) => m.calendarYear)
     expect(years(blank.readout)).toEqual([2030, 2031])
     expect(years(known.readout)).toEqual([2030, 2031, 2032])
     // `health` with no conversions and $75,000 of spending: the least room is in 2032, Sam's split year, not in 2031.

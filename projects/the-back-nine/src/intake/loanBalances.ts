@@ -6,6 +6,7 @@
  */
 import type { LoanRecord } from '@shared/model'
 import { loanSchedule, type LoanMonth } from './loanSchedule'
+import type { PriceShift } from '@engine/priceIndex'
 import { nominalDeflator } from './priceFrame'
 
 export interface LoanBalances {
@@ -15,12 +16,12 @@ export interface LoanBalances {
   readonly endByT: readonly (number | null)[]
 }
 
-/** Each loan's year-end balances for sim years 0 .. `years` − 1, in the entered order. */
-export function loanBalancesReal(loans: readonly LoanRecord[], startCalendarYear: number, years: number): LoanBalances[] {
+/** Each loan's year-end balances for sim years 0 .. `years` − 1, in the entered order, in `frame`: the plan's own prices. */
+export function loanBalancesReal(loans: readonly LoanRecord[], startCalendarYear: number, years: number, frame: PriceShift): LoanBalances[] {
   return loans.map((loan) => ({
     id: loan.id,
     name: loan.name,
-    endByT: loanSchedule(loan, startCalendarYear, startCalendarYear + years - 1).endBalanceByYear.map((b, t) => (b === null ? null : b / nominalDeflator(startCalendarYear, t, 0))),
+    endByT: loanSchedule(loan, startCalendarYear, startCalendarYear + years - 1).endBalanceByYear.map((b, t) => (b === null ? null : b / nominalDeflator(startCalendarYear, t, frame))),
   }))
 }
 

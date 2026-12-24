@@ -49,7 +49,7 @@ import { marketplaceCrossing, marketplaceGap } from '../../marketplaceCrossing'
 import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar } from '../../money'
 import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelp, type CopayHelpReach } from '../../stateTaxDisclosure'
 import { withinCopayHelp } from '@engine/healthOverlay'
-import { priceShiftFor } from '@engine/priceIndex'
+import { priceFrameOf } from '@intake/ownRates'
 import type { RunRows } from './cashFlowsView'
 import {
   applyState,
@@ -73,7 +73,7 @@ import {
   type RailOffers,
   type SetSource,
 } from '../../workbench/railChrome'
-import { draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
+import { priceFrameOfMeta, draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
 import { incomeCardName } from '../profile/profileView'
 import { monthYearWords } from '../profile/drawers/loanFields'
 import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFields'
@@ -292,7 +292,7 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
       }
       const x = w.rows.find((y) => y.t === r.t)
       if (x === undefined) continue
-      const crossing = marketplaceCrossing(r, x, calendarYear, enhanced, p.meta.startCalendarYear)
+      const crossing = marketplaceCrossing(r, x, calendarYear, enhanced, priceFrameOfMeta(p.meta))
       if (crossing === null && !(r.conversion >= 1)) continue
       const lost = r.premiums.acaNet - x.premiums.acaNet
       if (crossing !== null) {
@@ -300,7 +300,7 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
         limit ??= { year: calendarYear, value: crossing.limit }
       } else if (lost >= 1) {
         shrinkYears.push(calendarYear)
-        const near = marketplaceGap(r, calendarYear, enhanced, p.meta.startCalendarYear)
+        const near = marketplaceGap(r, calendarYear, enhanced, priceFrameOfMeta(p.meta))
         if (near !== null && (closestShrink === null || near.gap < closestShrink.gap)) closestShrink = { year: calendarYear, ...near }
       }
       costYears.push(calendarYear)
@@ -385,7 +385,7 @@ export function copayHelpReach(runs: readonly RunRows[]): CopayHelpReach {
     for (const r of run.rows) {
       if (r.acaIncome === undefined) continue
       priced = true
-      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t, priceShiftFor(undefined, run.meta.startCalendarYear))) return 'maybe'
+      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t, priceFrameOfMeta(run.meta))) return 'maybe'
     }
   }
   return priced ? 'above' : 'maybe'
@@ -1083,7 +1083,7 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
     // the nearest $1,000 from $100,000 and the nearest $100 below. A move too small to change it at that scale says
     // nothing of a set sum: "a set $10,000 … about $10,000" would contradict its own lean (the review's round 1).
     const unit = offer.amount >= 100_000 ? 1000 : 100
-    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear, 0) / unit) * unit
+    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear, priceFrameOf(draft)) / unit) * unit
     return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)

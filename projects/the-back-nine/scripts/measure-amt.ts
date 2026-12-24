@@ -302,7 +302,7 @@ interface Reading {
 function readRun(base: SimulationParams, track: 'full' | 'floor', where: string, offset: number | undefined, into: { rows: number; noParts: number; found: Found[]; refused: string[] }): void {
   const params: SimulationParams = { ...planAsEntered(base), paths: 1 }
   const start = params.overlay!.startCalendarYear
-  const shift = priceShiftFor(params.inflationShift, start)
+  const shift = priceShiftFor(params.inflationShift, start, params.inflationRate)
   const views: [Found['view'], NamedFuture][] = [['steady', steadyFuture(params)]]
   const rough = roughFuture(params)
   if (rough.ok) views.push(['rough', rough.future])

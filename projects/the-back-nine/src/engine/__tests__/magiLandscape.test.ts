@@ -194,7 +194,7 @@ describe('irmaaStepFillHeadroom (bisection over the Pub-915-coupled metric)', ()
   it('both Medicare rails REFUSE a schedule compared in another frame: a plan built in another year, a stress copy, or one shift’s points under another first year', () => {
     // Income of MAGI year 2030 each time, so the year guard passes and only the frame differs. The same nominal line sits a
     // price rise apart between the frames (2030's line over four years of prices, or three), so a mix would be silent.
-    const frames = [0, priceShiftFor(undefined, 2027), priceShiftFor(0.02, 2026), priceShiftFor(0.02, 2027)] as const
+    const frames = [0, priceShiftFor(undefined, 2027, undefined), priceShiftFor(0.02, 2026, undefined), priceShiftFor(0.02, 2027, undefined)] as const
     expect(new Set(frames).size, 'premise: four distinct frames').toBe(4)
     for (const own of frames) {
       const c = ctx({ conversion: 150_000, calendarYear: 2030, priceShift: own })
@@ -508,7 +508,7 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     // Year 1 (2028) is the spouse's death year: simulate keeps a person on the living set while t < their death offset,
     // so 2028 files jointly (§6013(a)(2)) and the owner files single from 2029 (no surviving-spouse rates: no child).
     const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.owner] }]
-    const frame = priceShiftFor(undefined, h.startCalendarYear)
+    const frame = priceShiftFor(undefined, h.startCalendarYear, undefined)
     const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, frame).filing, 2027 + t, frame)
     expect(overlayYearContext(h, years, 0, frame).calendarYear).toBe(2027)
     // The plan's dollars are 2027's, so its first year reads 2027's printed top as it stands (Rev. Proc. 2026-35: $218,250

@@ -2617,6 +2617,13 @@ export interface SimulationParams {
    *  to every earlier run). Above 0 and at most `ENGINE_MAX_INFLATION_SHIFT` (0 is a second OFF shape, refused); only with
    *  the tax overlay on (a tax-blind run deflates nothing). A stress copy sets it, never the plan. */
   readonly inflationShift?: number
+  /** The household's own yearly inflation (`ownRates.inflationPct`, a fraction here): in every calendar year after the
+   *  plan's first it replaces the Trustees' rate in each price read (`priceIndex.ts`' module header), with
+   *  {@link inflationShift} still added on top. The market carries the same figure as its own inflation.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ the Trustees' path, byte-identical to every earlier run. Inside
+   *  `ENGINE_MIN_INFLATION_RATE` .. `ENGINE_MAX_INFLATION_RATE`; only with the tax overlay on. The plan sets it. */
+  readonly inflationRate?: number
   /** The compiled itemized budget (P3·U9). ABSENT ⇒ the un-itemized degenerate: the engine spends
    *  the flat `annualSpendingReal` scalar (ratio-on-total at widowhood, unless
    *  {@link survivorOopMedicalReal} rides — then m + r·(S − m), the 2026-10-08 lean) and emits NO
@@ -4883,11 +4890,26 @@ export const SPENDING_STYLE_CHOICE_KINDS = ['none', 'rule'] as const
 export type SpendingStyleChoiceKind = (typeof SPENDING_STYLE_CHOICE_KINDS)[number]
 export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind: 'rule'; readonly rule: SpendingStyleV15 }
 
+/** His own figures for an average year ({@link CurrentScenario.ownRates}), each a percent as he entered it, BEFORE inflation.
+ *  A blank box is an absent key, and that figure stays B9's own. */
+export interface OwnRates {
+  readonly stockPct?: number
+  readonly bondPct?: number
+  readonly inflationPct?: number
+}
+/** What a saved plan may hold in each: what the engine can run, never what is believable (the card's own limits are
+ *  `src/engine/reference/rateLimits.ts`, and they sit inside), so a later change to a limit can't close a saved plan. */
+export const OWN_RATE_FIELD_BOUNDS = {
+  stockPct: { min: -10, max: 30 },
+  bondPct: { min: -10, max: 30 },
+  inflationPct: { min: 1, max: 6 },
+} as const satisfies Record<keyof OwnRates, { readonly min: number; readonly max: number }>
+
 /**
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46 and 46 → 47), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46, 46 → 47 and 47 → 48), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4898,7 +4920,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 47
+export const CURRENT_SCHEMA_VERSION = 48
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4973,7 +4995,7 @@ export const SET_WITHDRAWAL_POTS = ['pretax', 'roth', 'taxable'] as const
 export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 46 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 47 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -5002,7 +5024,8 @@ export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
  *  their heirs at 44;
  *  an account's deposits that change in a later year at 45;
  *  what past months cost at 46;
- *  the set withdrawals at 47 — and relabel at decode).
+ *  the set withdrawals at 47;
+ *  his own growth and inflation rates at 48 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5296,6 +5319,10 @@ export interface CurrentScenario {
    *  benefits; a typed 0 is written as absence. B9 never fills it in. `pia` stays as entered: intake reads the counted figure
    *  only through `src/intake/benefitCut.ts`. A USER FACT carried through `...draft` at Save. */
   readonly socialSecurityCutPct?: number
+  /** His own yearly rates (schema version 48; {@link OwnRates}). OPTIONAL, and ABSENT means B9's own figures; never an empty
+   *  record. B9 never fills one in. A USER FACT carried through `...draft` at Save; intake reads it only through
+   *  `src/intake/ownRates.ts`. */
+  readonly ownRates?: OwnRates
   /** The accounts he deleted that had held a balance in an earlier month (schema version 32; the net worth history), in the
    *  order he deleted them. OPTIONAL, and ABSENT means none; never held as an empty list. Bookkeeping carried through
    *  `...draft` at Save, never read by a params builder. */
@@ -6222,6 +6249,7 @@ export const SCENARIO_V3_FIELDS = [
   'retirementAccountsHeld',
   'mixPath',
   'socialSecurityCutPct',
+  'ownRates',
   'deletedAccounts',
   'planNotes',
   'homeKept',

@@ -6951,7 +6951,7 @@ for (const size of RC12_SIZES) {
       await rate.press('Tab')
       await expect(row.getByText(slots.budgetRepeatYears([0, 5], false, false), { exact: true })).toBeVisible()
       await expect(row.getByRole('textbox', { name: copy.budgetAmountLabelEach })).toBeVisible()
-      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than B9 expects prices to rise\. In 2036, one would cost about \$[\d,]+ in today’s dollars\.$/)
+      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than prices rise in your plan\. In 2036, one would cost about \$[\d,]+ in today’s dollars\.$/)
       // Under "Goes up by" the note's first sentence alone (b9-56: a loan's payment never rises, so no loan advice).
       await expect(row.locator('[data-budget-end-note]')).toHaveText(copy.budgetDateRouteEndNoteRate)
       await row.locator('[data-budget-end-note]').scrollIntoViewIfNeeded()

@@ -1,5 +1,5 @@
 import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
-import { ENGINE_MAX_INFLATION_SHIFT } from '@engine/engineDomain'
+import { ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 import { describe, it, expect } from 'vitest'
 import {
   runTaxAwareDecumulation,
@@ -1036,7 +1036,7 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
       const ss = 50_000
       const on = runTaxAwareDecumulation({ taxable: 0, pretax: pool, roth: 0 }, realStock, realBond, [net, net], STOCK_W, 'pre-tax-first', cfg2030, { ssBenefits: [ss, ss] })
       const grossIn = (calendarYear: number, frame: PriceShift) => solveGrossWithSS(net, (g) => g, ss, 'mfj', 0, calendarYear, frame)
-      const OWN = priceShiftFor(undefined, 2030)
+      const OWN = priceShiftFor(undefined, 2030, undefined)
       // non-vacuous: one year of prices genuinely taxes more of the same benefit (≫ the 1e-7 epsilon)
       expect(grossIn(2031, OWN)).toBeGreaterThan(grossIn(2030, OWN) + 100)
       expect(on.terminalReal).toBeCloseTo(spine(pool, [grossIn(2030, OWN), grossIn(2031, OWN)]).terminalReal, 2)
@@ -5197,11 +5197,14 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       const F = 1.2
       const SHIFT = 0.03
       const BUILT = 2026
+      // His own inflation at both of its ends (`SimulationParams.inflationRate`): the lowest alone, which lifts every frozen
+      // line above the law's path, and the highest with the stress's whole shift on it.
+      const OWN_ENDS = [{ inflationRate: ENGINE_MIN_INFLATION_RATE }, { inflationRate: ENGINE_MAX_INFLATION_RATE, inflationShift: SHIFT }]
       expect(SHIFT).toBe(ENGINE_MAX_INFLATION_SHIFT)
       /** A per-year input that is `quiet` in every year before sim year `t` and `probe` in it. */
       const at = <T,>(t: number, quiet: T, probe: T): T[] => [...new Array<T>(t).fill(quiet), probe]
       const noPay = { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 }
-      for (const t of [20, 40]) {
+      for (const RUN of [{ inflationShift: SHIFT }, ...OWN_ENDS]) for (const t of [20, 40]) {
         const born = BUILT + t - 66 // 66 in the probe year
         const stock = at(t, 0, realStock[0]!)
         const bond = at(t, 0, realBond[0]!)
@@ -5227,7 +5230,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                       conversions: at(t, 0, conv),
                       initialTaxableBasis: 1,
                       taxRateFactor: F,
-                      inflationShift: SHIFT,
+                      ...RUN,
                       ...clamped,
                     }),
                   ).not.toThrow()
@@ -5245,7 +5248,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                     ongoingTaxableGrossUp: at(t, 0, rent),
                     ongoingInvestmentGrossUp: at(t, 0, rent),
                     taxRateFactor: F,
-                    inflationShift: SHIFT,
+                    ...RUN,
                   }),
                 ).not.toThrow()
               }
@@ -5253,7 +5256,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
           }
           for (const net of [0, 100]) {
             expect(() =>
-              runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, stock, bond, at(t, 0, net), STOCK_W, 'custom', config, { ssBenefits: at(t, 0, 1_000_000), taxRateFactor: F, inflationShift: SHIFT }, ['taxable', 'pretax', 'roth']),
+              runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, stock, bond, at(t, 0, net), STOCK_W, 'custom', config, { ssBenefits: at(t, 0, 1_000_000), taxRateFactor: F, ...RUN }, ['taxable', 'pretax', 'roth']),
             ).not.toThrow()
           }
         }
@@ -5625,7 +5628,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // picked on 2026-12-23, ledger v30, by trying each thousand; the drift is a
       // premise below, so the arm can never go quiet); the floor evaluates T(P) itself where the base adds no tax of its
       // own, so it must match the floor-absent figure BIT FOR BIT.
-      const own = priceShiftFor(undefined, 2030)
+      const own = priceShiftFor(undefined, 2030, undefined)
       const taxAt = (conversion: number): number =>
         ordinaryPlusCapitalGainsTax(conversion + taxableSocialSecurity(conversion, 160_000, 'mfj', 2030, own), 0, 0, 'mfj', 0, 2030, own, undefined)
       expect(taxAt(2_000) - taxAt(0) + taxAt(0), 'premise: the naive sum drifts here').not.toBe(taxAt(2_000))
@@ -5938,7 +5941,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
     it('higher inflation (the engine-stresses plan’s KTD6.5) leaves Part B’s path alone: under every line, each year’s cost is the law’s to the bit', () => {
       for (const t of [0, 3, 6]) {
         const law = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW] }))
-        const shifted = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW], priceShift: priceShiftFor(0.03, 2026) }))
+        const shifted = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW], priceShift: priceShiftFor(0.03, 2026, undefined) }))
         expect(shifted.cost).toBe(law.cost)
         expect(shifted.surcharge).toBe(0)
       }

@@ -59,7 +59,7 @@ describe('the deposit limits by year and by plan', () => {
   })
 
   it.each([2027, 2028])('a plan built in %i reads the 2027 limits as printed, never grown: the entry check, and each later year’s ceiling', (built) => {
-    const frame = priceShiftFor(undefined, built)
+    const frame = priceShiftFor(undefined, built, undefined)
     for (const [kind, age, indexed, frozen] of PRINTS_2027) {
       expect(contributionCeilingFor(kind, age, built), `${kind} at ${age}`).toBe(indexed + frozen)
       for (const year of YEARS.filter((y) => y >= built)) close(contributionCeilingInYear(kind, age, year, frame)!, indexed + frozen / level(built, year))

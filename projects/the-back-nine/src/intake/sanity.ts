@@ -55,6 +55,7 @@ import { cumulativePriceIndex, frameDollarsPer, priceFrameYear, priceShiftFor, t
 // Neither side reads the other's bindings at module top level — every use is inside a function or a
 // rule's `check` — and it must stay that way (the simulate/earningsTest cycle's rule).
 import { isDateRoute } from './intakeMap'
+import { priceFrameOf } from './ownRates'
 import { isWorkingYearCostStale, workingYearCostGateMessage } from './workingYearQuote'
 
 /** Engine longevity-table ceiling (SSA snapshot support, P1-exit pin pass). */
@@ -168,7 +169,7 @@ export const isEmployerPlanKind = (kind: AccountKind): boolean =>
  *  `startCalendarYear`: the plan's first year. Its own printed limits are the answer, whatever the age asked about: a later
  *  year's limits are {@link contributionCeilingInYear}'s. */
 export function contributionCeilingFor(kind: AccountKind, age: number, startCalendarYear: number): number | null {
-  return contributionCeilingInYear(kind, age, startCalendarYear, priceShiftFor(undefined, startCalendarYear))
+  return contributionCeilingInYear(kind, age, startCalendarYear, priceShiftFor(undefined, startCalendarYear, undefined))
 }
 
 /** A deposit limit printed for `limitYear`, in the run's dollars. Limits printed for a year AFTER the run's first year come
@@ -209,7 +210,7 @@ export function contributionCeilingInYear(kind: AccountKind, age: number, calend
  *  dollars sit ON TOP of the year's printed figure — the ceiling is the figure PLUS the
  *  applicable band, never the bare cap (the C1 note's explicit trap). */
 export function annualAdditionsCeilingFor(age: number, startCalendarYear: number): number {
-  return annualAdditionsCeilingInYear(age, startCalendarYear, priceShiftFor(undefined, startCalendarYear))
+  return annualAdditionsCeilingInYear(age, startCalendarYear, priceShiftFor(undefined, startCalendarYear, undefined))
 }
 
 /** The same ceiling for one runway year, in the run's dollars ({@link contributionCeilingInYear}'s rule). */
@@ -267,7 +268,7 @@ function limitAgeIn(d: ScenarioDraft, a: Pick<EnteredAccount, 'ownerIndex'>, cal
  *  give: an uncapped kind, one that takes no deposits, or no age to read ({@link limitAgeIn}). */
 export function depositLimitIn(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>, calendarYear: number): number | null {
   const age = limitAgeIn(d, a, calendarYear)
-  return age === null || !takesDeposits(a.kind) ? null : contributionCeilingInYear(a.kind, age, calendarYear, priceShiftFor(undefined, d.startCalendarYear))
+  return age === null || !takesDeposits(a.kind) ? null : contributionCeilingInYear(a.kind, age, calendarYear, priceFrameOf(d))
 }
 
 /** The path of one dated change's figure (schema version 45). */
@@ -298,7 +299,7 @@ function depositStepsOverCeiling(d: ScenarioDraft): SanityViolation[] {
 
 /** Every dated change whose deposit and match together pass its own year's §415(c) limit. */
 function depositStepsOverAdditions(d: ScenarioDraft): SanityViolation[] {
-  const shift = priceShiftFor(undefined, d.startCalendarYear)
+  const shift = priceFrameOf(d)
   return d.enteredAccounts.flatMap((a, i) =>
     !isEmployerPlanKind(a.kind)
       ? []

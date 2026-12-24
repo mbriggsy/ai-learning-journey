@@ -24,13 +24,12 @@ import { ledgerRowEndTotal, ledgerRowInheritedSpent } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { medicareLineValue } from '@engine/magiLandscape'
-import { priceShiftFor } from '@engine/priceIndex'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import { strategyOutcomeOf } from '@intake/stopYears'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import { firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, firstRetiredYear, type TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import { offsetFromYear, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
@@ -509,7 +508,7 @@ export function detailsView(input: DetailsInput): DetailsView {
   // safe dollar, which is the line itself (only income above it is surcharged), so the column prints the threshold.
   const pinned = irmaa.value
   const firstLine = (calendarYear: number, filing: LedgerYearRow['filing']): number =>
-    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear, priceShiftFor(undefined, run.meta.startCalendarYear)), filing)
+    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear, priceFrameOfMeta(run.meta)), filing)
   return {
     kind: 'table',
     heading,

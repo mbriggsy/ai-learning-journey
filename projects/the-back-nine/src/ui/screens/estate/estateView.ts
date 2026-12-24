@@ -18,7 +18,7 @@ import type { EnteredAccount, Heir, LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { TWO_MARKET_ITEMS } from '../../workbench/marketWords'
-import { answerOnEssentials, careSaleTOf, type TableMeta, type TablePerson, type TableView } from '../../workbench/tableRun'
+import { answerOnEssentials, careSaleTOf, priceFrameOfMeta, type TableMeta, type TablePerson, type TableView } from '../../workbench/tableRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { heirName, shareWords } from '../profile/drawers/heirsFields'
 import type { DrawerTarget } from '../profile/profileView'
@@ -210,7 +210,7 @@ export function estateView(input: EstateInput): EstateView {
   const lastT = rows.at(-1)?.t ?? -1
   const homes = planHomes(draft, draft.oneTimeInflows ?? [], careSaleTOf(draft, meta), ranOutRow?.t ?? null)
   const loans = draft.loans ?? []
-  const years = netWorthYears(rows, after, Array.from({ length: Math.max(0, t2 - lastT) }, (_, k) => lastT + 1 + k), homes, loans, start)
+  const years = netWorthYears(rows, after, Array.from({ length: Math.max(0, t2 - lastT) }, (_, k) => lastT + 1 + k), homes, loans, start, priceFrameOfMeta(meta))
   const at = (t: number) => {
     const y = years.find((x) => x.t === t)
     if (y === undefined) throw new Error(`[estateView] no year at t=${t}`)

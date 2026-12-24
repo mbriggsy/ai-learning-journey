@@ -41,6 +41,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { oneTimeFlagged } from '@store/staleness'
 import { formatMoney } from './moneyFormat'
 import { nominalDeflator } from './priceFrame'
+import { priceFrameOf } from './ownRates'
 
 /** The calendar years an item can fall in: the plan's first year through its last horizon year, both inclusive. `last`
  *  is undefined while a person's age is unknown: the horizon reads the youngest age, and the household's own missing
@@ -281,7 +282,7 @@ const EARLIEST_FIRST_YEAR_NOT_LIVING = 1
  */
 export function homeSaleReadBack(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleReadBack {
   // The plan's own figures (a read-back is never a stress copy's).
-  const input = homeSaleGainInput(d, item, 0)
+  const input = homeSaleGainInput(d, item, priceFrameOf(d))
   const t = item.year - d.startCalendarYear
   const couple = d.people.length > 1
   const gain = homeSaleTaxableGain(input, t, couple ? [t + 1, t + 1] : [t + 1])

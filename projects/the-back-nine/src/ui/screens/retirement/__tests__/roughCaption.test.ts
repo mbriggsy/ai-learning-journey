@@ -3,9 +3,11 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { shillerJointZSeries } from '@engine/validation/blockBootstrap'
 import { buildTableBase } from '@intake/intakeMap'
-import type { DateSearchOutcome } from '@shared/model'
+import { marketFor } from '@intake/ownRates'
+import type { DateSearchOutcome, OwnRates } from '@shared/model'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { slots } from '../../../copy'
+import { marketCaption } from '../../../workbench/marketWords'
 import { tableRequestsOn, type TableMeta } from '../../../workbench/tableRun'
 import { firstRetiredT, roughCaption, roughDropStart, roughPlacement, type RoughYears } from '../analysisRuns'
 
@@ -38,6 +40,27 @@ describe('the rough window’s drop, from the committed series', () => {
     expect(roughDropStart(2000, [0, -1, -1, 0, -1, -1])).toBe(2001)
     expect(roughDropStart(2000, [0, 0, -3, 1, -4, 0])).toBe(2004)
     expect(roughDropStart(2000, [1, -2, 0, -2, 0]), 'three pairs tie at -2: the earliest').toBe(2001)
+  })
+})
+
+describe('a plan with growth of its own', () => {
+  const MOVED = ' B9 measures these years against an average year. So the growth you entered changes this market too.'
+  const at = (ownRates: OwnRates): TableMeta => ({ ...spine(), ownMarket: marketFor({ ownRates }) })
+
+  it('says so after the caption, for the rough, strong and crash markets, and never for his inflation alone', () => {
+    expect(roughCaption([{ name: 'Your plan', meta: at({ bondPct: 4.5 }) }], YEARS, 'page')).toBe(TODAY + MOVED)
+    expect(roughCaption([{ name: 'Your plan', meta: at({ inflationPct: 2 }) }], YEARS, 'page')).toBe(TODAY)
+    const had = { steady: () => 'steady', rough: () => 'rough' }
+    for (const market of ['strong', 'crash'] as const) {
+      const words = (meta: TableMeta) => marketCaption(market, [{ name: 'Your plan', meta }], had)
+      expect(words(at({ stockPct: 9 })), market).toMatch(new RegExp(`${MOVED}$`))
+      expect(words(spine()), market).not.toContain(MOVED)
+    }
+  })
+
+  it('the crash’s fall is worked out from his own market: better growth makes it a little smaller', () => {
+    const pct = (meta: TableMeta) => Number(/(\d+)%/.exec(marketCaption('crash', [{ name: 'Your plan', meta }], { steady: () => '', rough: () => '' }))![1])
+    expect(pct(at({ stockPct: 15 }))).toBeLessThan(pct(spine()))
   })
 })
 

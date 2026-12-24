@@ -10,6 +10,7 @@
  * today's dollars and never deflated; a loan's balance is fixed dollars and is (`loanBalancesReal`).
  */
 import { workingYearBottomLine } from '@engine/moneyGrain'
+import type { PriceShift } from '@engine/priceIndex'
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import { countedBalance, owesBalance, type CareHomeChanges, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow, type PastSpending } from '@shared/model'
 import { careHomeSaleOf } from './longTermCare'
@@ -195,12 +196,14 @@ export function netWorthYears(
   homes: readonly PlanHome[],
   loans: readonly LoanRecord[],
   startCalendarYear: number,
+  /** The plan's own price frame, which the loans' payments are priced in too. */
+  frame: PriceShift,
 ): NetWorthYear[] {
   const ends = [
     ...rows.map((r) => ({ t: r.t, savings: r.heldAtRunOut === undefined ? workingYearBottomLine(ledgerRowEndTotal(r)) : null })),
     ...laterTs.map((t) => ({ t, savings: 0 })),
   ]
-  const balances = loanBalancesReal(loans, startCalendarYear, Math.max(-1, ...ends.map((e) => e.t)) + 1)
+  const balances = loanBalancesReal(loans, startCalendarYear, Math.max(-1, ...ends.map((e) => e.t)) + 1, frame)
   const unpaidFrom = loansUnpaidFrom(rows, after)
   const sum = (parts: readonly (number | null)[]): number | null => (parts.some((p) => p === null) ? null : parts.reduce<number>((s, p) => s + p!, 0))
   return ends.map(({ t, savings }) => {
@@ -213,7 +216,7 @@ export function netWorthYears(
       if (end === null) {
         if (loan.startsThen !== true || year >= loan.balanceYear) return null
         // Not borrowed yet, so nothing is owed; one whose first payment is in January was borrowed in this December.
-        return loanOwedNow(loan, { year, month: 12 }) ? workingYearBottomLine(loan.balance / nominalDeflator(startCalendarYear, t, 0)) : 0
+        return loanOwedNow(loan, { year, month: 12 }) ? workingYearBottomLine(loan.balance / nominalDeflator(startCalendarYear, t, frame)) : 0
       }
       // Paid off before the run stopped paying is paid off for good.
       const paidBefore = unpaidFrom !== null && unpaidFrom > 0 && b.endByT[unpaidFrom - 1] === 0

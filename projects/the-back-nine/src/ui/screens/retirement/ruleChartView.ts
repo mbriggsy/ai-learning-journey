@@ -42,7 +42,7 @@ import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLate
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
-import { firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
 import { agesIn, endTotal, firstRetiredT, pctWords, planRunsTo, roughPlacement, startTotal, stillHeld, yearOf, type RoughYears } from './analysisRuns'
 
@@ -1186,7 +1186,7 @@ function skipNextOf(meta: RuleLaneMeta, shown: readonly LedgerYearRow[], r: Ledg
   const next = shown.find((x) => x.t === r.t + 1)
   if (next === undefined) throw new Error(`ruleChartView: the row at t ${r.t} skips a raise and no year follows it`)
   if (next.ranOut) return 'ran-out'
-  const moved = livingOf(next, 'livingTaken') * framePriceStep(meta.startCalendarYear, yearOf(meta, r), 0) - livingOf(r, 'livingTaken')
+  const moved = livingOf(next, 'livingTaken') * framePriceStep(meta.startCalendarYear, yearOf(meta, r), priceFrameOfMeta(meta)) - livingOf(r, 'livingTaken')
   if (Math.abs(moved) < 1) return 'same'
   if (Math.abs(livingOf(next, 'livingEntered') - livingOf(r, 'livingEntered')) >= CENT) return 'entered'
   if (moved > 0) return has(r, RULE_EVENT.raise) ? 'raise' : 'part'

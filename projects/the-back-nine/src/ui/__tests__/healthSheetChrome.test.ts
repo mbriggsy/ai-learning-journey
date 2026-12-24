@@ -1748,27 +1748,27 @@ describe('the conversion tile past the line (M1)', () => {
   })
 
   it('conversionCounterYears asks the second run wherever any marketplace conversion year is past the line, and names every one of them', () => {
-    expect(conversionCounterYears(past(), undefined, 2026)).toEqual([0])
-    expect(conversionCounterYears(past({ yearsFromNow: 3 }), undefined, 2026), 'row 3 is sim-year 2').toEqual([2])
-    expect(conversionCounterYears(fourWith(), undefined, 2026), 'all four').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), undefined, 2026), 'conversions from 2027 (F2)').toEqual([1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { acaMagiP50: 66_600 } : {})), undefined, 2026), 'the anchor under, later years past').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { conversionP50: 0 } : {})), undefined, 2026), 'no conversion in 2029').toEqual([0, 1, 2])
-    expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined, 2026), 'not a marketplace year for most futures').toEqual([0, 1, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined, 2026), 'a thin cohort is not quotable').toEqual([0, 1, 2])
+    expect(conversionCounterYears(past(), undefined, 2026, 0)).toEqual([0])
+    expect(conversionCounterYears(past({ yearsFromNow: 3 }), undefined, 2026, 0), 'row 3 is sim-year 2').toEqual([2])
+    expect(conversionCounterYears(fourWith(), undefined, 2026, 0), 'all four').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), undefined, 2026, 0), 'conversions from 2027 (F2)').toEqual([1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { acaMagiP50: 66_600 } : {})), undefined, 2026, 0), 'the anchor under, later years past').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { conversionP50: 0 } : {})), undefined, 2026, 0), 'no conversion in 2029').toEqual([0, 1, 2])
+    expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined, 2026, 0), 'not a marketplace year for most futures').toEqual([0, 1, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined, 2026, 0), 'a thin cohort is not quotable').toEqual([0, 1, 2])
     // Each year AT its own line (gap 6's U12: 2026 reads $84,600; 2027 on reads 4 × $21,640 = $86,560 nominal ÷ 2027's
     // price level, 1.0241 — about $84,523.00, held flat in real dollars past 2027). $84,600 in 2027 to 2029 is now past it.
     const LINE_2027 = (4 * 21_640) / 1.0241
-    expect(conversionCounterYears(fourWith((t) => ({ acaMagiP50: t === 0 ? 84_600 : LINE_2027 })), undefined, 2026), 'every year at its own line, none past it').toBeNull()
-    expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined, 2026), '$84,600 is past 2027’s lower line').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(past({ conversionP50: 0 }), undefined, 2026), 'no conversion at all').toBeNull()
-    expect(conversionCounterYears(past(), true, 2026), 'an applied enhanced regime has no cliff').toBeNull()
-    expect(conversionCounterYears(undefined, undefined, 2026)).toBeNull()
+    expect(conversionCounterYears(fourWith((t) => ({ acaMagiP50: t === 0 ? 84_600 : LINE_2027 })), undefined, 2026, 0), 'every year at its own line, none past it').toBeNull()
+    expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined, 2026, 0), '$84,600 is past 2027’s lower line').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(past({ conversionP50: 0 }), undefined, 2026, 0), 'no conversion at all').toBeNull()
+    expect(conversionCounterYears(past(), true, 2026, 0), 'an applied enhanced regime has no cliff').toBeNull()
+    expect(conversionCounterYears(undefined, undefined, 2026, 0)).toBeNull()
     // The U8 review: an anchor past the line on its own owes the run too, wherever the plan converts in a marketplace year.
-    expect(conversionCounterYears(spikeWith(0), undefined, 2026), 'the anchor past with no conversion, the conversions from 2027 under').toEqual([1, 2, 3])
-    expect(conversionCounterYears(spikeWith(), undefined, 2026), 'the anchor past either way, converting too').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(spikeWith(0, (t) => (t > 0 ? { conversionP50: 0 } : {})), undefined, 2026), 'the anchor past, no conversion at all').toBeNull()
-    expect(conversionCounterYears(spikeWith(0, (t) => (t === 0 ? { acaMagiP50: 84_600 } : {})), undefined, 2026), 'the anchor at the line, the conversions under').toBeNull()
+    expect(conversionCounterYears(spikeWith(0), undefined, 2026, 0), 'the anchor past with no conversion, the conversions from 2027 under').toEqual([1, 2, 3])
+    expect(conversionCounterYears(spikeWith(), undefined, 2026, 0), 'the anchor past either way, converting too').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(spikeWith(0, (t) => (t > 0 ? { conversionP50: 0 } : {})), undefined, 2026, 0), 'the anchor past, no conversion at all').toBeNull()
+    expect(conversionCounterYears(spikeWith(0, (t) => (t === 0 ? { acaMagiP50: 84_600 } : {})), undefined, 2026, 0), 'the anchor at the line, the conversions under').toBeNull()
   })
 
   it('conversionCounterRequest takes out EVERY marketplace year’s conversion and nothing else, on the answer’s own seed, observing the readout alone', () => {

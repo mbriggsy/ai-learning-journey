@@ -43,7 +43,7 @@ const ANCHOR = TREND.anchorYear
 const TABLE_EDGE = ANCHOR + TREND.premiums.length
 const S = 0.01
 /** The shift of a plan built in the anchor year: S points from the first year after it. */
-const SHIFT = priceShiftFor(S, ANCHOR)
+const SHIFT = priceShiftFor(S, ANCHOR, undefined)
 
 /** The closed-form level at shift `s`: near-term years then ultimate years, each rate plus s, by Math.pow. */
 function level(calendarYear: number, s: number): number {
@@ -123,8 +123,8 @@ describe('every frozen figure moves by its closed form', () => {
     expect(shifted.medicare).toBe(law.medicare)
     // The plan's own year reads its own row, and a plan built in 2027 reads 2027's row as printed: neither moves.
     expect(payrollTaxForYear(wages, 'mfj', 2026, SHIFT).socialSecurity).toBe(payrollTaxForYear(wages, 'mfj', 2026, 0).socialSecurity)
-    const built2027 = payrollTaxForYear(wages, 'mfj', y, priceShiftFor(S, 2027)).socialSecurity
-    expect(built2027).toBe(payrollTaxForYear(wages, 'mfj', y, priceShiftFor(undefined, 2027)).socialSecurity)
+    const built2027 = payrollTaxForYear(wages, 'mfj', y, priceShiftFor(S, 2027, undefined)).socialSecurity
+    expect(built2027).toBe(payrollTaxForYear(wages, 'mfj', y, priceShiftFor(undefined, 2027, undefined)).socialSecurity)
     expect(built2027).toBeCloseTo(oasdiRate.value * base, 6)
   })
 
@@ -194,9 +194,9 @@ describe('a plan built after the anchor year: its dollars are its own build year
   // header, THE FRAME). The price rise into that year is already behind the household, so the shift starts in the year
   // after, where intake's figures start too (`priceFrameBase`). Every oracle is the closed form.
   const BUILT = ANCHOR + 1
-  const LATE = priceShiftFor(S, BUILT)
+  const LATE = priceShiftFor(S, BUILT, undefined)
   /** The same plan's own run, with no stress: its frame alone. */
-  const LATE_OWN = priceShiftFor(undefined, BUILT)
+  const LATE_OWN = priceShiftFor(undefined, BUILT, undefined)
   const rateOf = (year: number): number => (year <= TABLE_EDGE ? TREND.cpiNearTermAvg : TREND.cpiUltimate)
   /** The closed-form level of `year` on a plan built in `built` (at or after the anchor): 1 through the build year, whose
    *  dollars the plan is in, then each later year's rate plus s. */
@@ -221,7 +221,7 @@ describe('a plan built after the anchor year: its dollars are its own build year
     expect(cpiGrowth(BUILT, BUILT + 1, LATE)).toBeCloseTo(1 + rateOf(BUILT + 1) + S, 12)
     // A plan built past the printed table's edge: the same rule on the ultimate rate.
     const far = TABLE_EDGE + 3
-    const FAR = priceShiftFor(S, far)
+    const FAR = priceShiftFor(S, far, undefined)
     expect(cumulativePriceIndex(far, FAR)).toBe(1)
     expect(cumulativePriceIndex(far + 4, FAR)).toBeCloseTo(lateLevel(far + 4, S, far), 9)
   })
@@ -231,8 +231,8 @@ describe('a plan built after the anchor year: its dollars are its own build year
     const newest = federalPovertyGuidelinesByCoverageYear[federalPovertyGuidelinesByCoverageYear.length - 1]!
     const built = newest.coverageYear
     expect(built, 'the newest published row is read in a year after the anchor').toBeGreaterThan(ANCHOR)
-    const late = priceShiftFor(S, built)
-    const own = priceShiftFor(undefined, built)
+    const late = priceShiftFor(S, built, undefined)
+    const own = priceShiftFor(undefined, built, undefined)
     const g = newest.entry.value
     const printedRow = g.base + g.perAdditionalPerson // the 2-person row, printed in the build year's own dollars
     expect(fplForHousehold(2, built, late)).toBe(printedRow)
@@ -243,7 +243,7 @@ describe('a plan built after the anchor year: its dollars are its own build year
     // The case the review named: a pre-65 year kept 1% under the poverty line draws no credit (the 100% floor). A row read one
     // shifted year low (about 2.9% at 3 points) would sit under that income and hand the stressed run a credit the plan's
     // own run never gets: the stress reading cheaper than the plan.
-    const top = priceShiftFor(ENGINE_MAX_INFLATION_SHIFT, built)
+    const top = priceShiftFor(ENGINE_MAX_INFLATION_SHIFT, built, undefined)
     const income = 0.99 * printedRow
     const table = acaTableForCoverageYear(false, built)
     const slcsp = 24_000
@@ -257,7 +257,7 @@ describe('a plan built after the anchor year: its dollars are its own build year
 
   it('the engine’s frozen lines lose value with intake’s figures: the level of a year is intake’s shifted deflator from the build year', () => {
     for (const built of [ANCHOR - 6, ANCHOR - 2, ANCHOR, ANCHOR + 1, ANCHOR + 2, TABLE_EDGE + 2]) {
-      const shift = priceShiftFor(S, built)
+      const shift = priceShiftFor(S, built, undefined)
       const base = Math.max(built, ANCHOR) // counted by hand: no year through B′ carries the shift
       expect(cumulativePriceIndex(base, shift), `built ${built}: the build year’s level`).toBe(1)
       let steps = 1
@@ -320,16 +320,16 @@ describe('a plan built after the anchor year: its dollars are its own build year
   })
 
   it('priceShiftFor: no shift is 0 on a plan built in or before the anchor year and the build year’s own frame on a later one, a shift on the first starts after the anchor, and a hand-built start before it is refused', () => {
-    expect(priceShiftFor(undefined, ANCHOR)).toBe(0)
-    expect(priceShiftFor(0, ANCHOR - 6)).toBe(0)
+    expect(priceShiftFor(undefined, ANCHOR, undefined)).toBe(0)
+    expect(priceShiftFor(0, ANCHOR - 6, undefined)).toBe(0)
     expect(LATE_OWN).toEqual({ points: 0, after: BUILT })
-    expect(priceShiftFor(0, BUILT)).toBe(LATE_OWN)
+    expect(priceShiftFor(0, BUILT, undefined)).toBe(LATE_OWN)
     expect(LATE).toEqual({ points: S, after: BUILT })
     // An aged plant (built 2020 or 2024) and a plan built in the anchor year carry the one value they always read.
-    expect(priceShiftFor(S, ANCHOR - 6)).toBe(SHIFT)
-    expect(priceShiftFor(S, ANCHOR - 2)).toBe(SHIFT)
+    expect(priceShiftFor(S, ANCHOR - 6, undefined)).toBe(SHIFT)
+    expect(priceShiftFor(S, ANCHOR - 2, undefined)).toBe(SHIFT)
     expect(SHIFT).toEqual({ points: S, after: ANCHOR })
-    expect(() => priceShiftFor(S, 2027.5)).toThrow(/integer build year/)
+    expect(() => priceShiftFor(S, 2027.5, undefined)).toThrow(/integer build year/)
     expect(() => cumulativePriceIndex(ANCHOR + 3, { points: S, after: ANCHOR - 1 })).toThrow(/at or past the anchor year/)
     expect(() => cpiGrowth(ANCHOR, ANCHOR + 3, { points: S, after: 2027.5 })).toThrow(/at or past the anchor year/)
   })
@@ -385,9 +385,9 @@ describe('what the law indexes loses only the extra inflation before its row was
   })
 
   it('a plan built in 2027 reads the 2027 row in its own dollars: ordinary tax with no senior bonus is the same at any shift', () => {
-    const plain = priceShiftFor(undefined, 2027)
+    const plain = priceShiftFor(undefined, 2027, undefined)
     for (const y of [2027, 2035, 2060]) {
-      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, priceShiftFor(S, 2027))).toBe(ordinaryIncomeTax(140_000, 'mfj', 0, y, plain))
+      expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, priceShiftFor(S, 2027, undefined))).toBe(ordinaryIncomeTax(140_000, 'mfj', 0, y, plain))
       expect(ordinaryIncomeTax(140_000, 'mfj', 0, y, plain)).toBeCloseTo(handTax(0.9972 ** (y - 2027)), 6)
     }
   })

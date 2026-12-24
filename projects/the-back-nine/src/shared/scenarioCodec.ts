@@ -172,8 +172,11 @@
  *   · 46 → 47 (the set withdrawals: `setWithdrawals`, and a kept what-if's `set-withdrawals` lever), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 46 and that carries either (a writer bug, named), then relabels to its LITERAL
  *     successor, 47, and reads version 46 forever.
+ *   · 47 → 48 (his own growth and inflation rates: `ownRates`), LABEL ONLY: it refuses first a plan whose disk label is
+ *     3 to 47 and that carries one (a writer bug, named), then relabels to its LITERAL successor, 48, and reads version 47
+ *     forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 47 carry, plus the fields versions 5 to 47 added).
+ *     field GENERATION, which versions 4 to 48 carry, plus the fields versions 5 to 48 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -233,6 +236,7 @@ import {
   SPENDING_STYLE_KINDS,
   SPENDING_STYLE_CHOICE_KINDS,
   CURRENT_SCHEMA_VERSION,
+  OWN_RATE_FIELD_BOUNDS,
   YIELD_FORM_MIN_DECEMBER_BALANCE,
   type OneTimeInflowKind,
   type SpendingStyleKind,
@@ -2430,6 +2434,20 @@ function checkV3Fields(o: Obj): string[] {
     const cut = o.socialSecurityCutPct as number
     if (cut < 1 || cut > 100) throw new Corrupt('scenario.socialSecurityCutPct: expected a whole percent in [1, 100], or no field at all')
   }
+  // His own rates (schema version 48), optional: at least one of the three (none is written as absence).
+  if (o.ownRates !== undefined) {
+    const rates: unknown = o.ownRates
+    needObject(rates, 'scenario.ownRates')
+    let held = 0
+    for (const field of Object.keys(OWN_RATE_FIELD_BOUNDS) as (keyof typeof OWN_RATE_FIELD_BOUNDS)[]) {
+      const pct = rates[field]
+      if (pct === undefined) continue
+      held++
+      const { min, max } = OWN_RATE_FIELD_BOUNDS[field]
+      if (typeof pct !== 'number' || !Number.isFinite(pct) || pct < min || pct > max) throw new Corrupt(`scenario.ownRates.${field}: expected a percent in [${min}, ${max}]`)
+    }
+    if (held === 0) throw new Corrupt('scenario.ownRates: expected at least one rate, or no field at all')
+  }
   // The accounts he deleted (schema version 32), optional. An EMPTY list decodes as none, as `loans` does; no writer stores one.
   if (o.deletedAccounts !== undefined) {
     needArray(o.deletedAccounts, 'scenario.deletedAccounts')
@@ -2942,6 +2960,9 @@ function versionFortySevenFieldIn(o: Obj): string | undefined {
   }
   return undefined
 }
+
+/** The path of the field only version 48 writes (his own rates), or `undefined`. */
+const versionFortyEightFieldIn = (o: Obj): string | undefined => (o.ownRates !== undefined ? 'scenario.ownRates' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3600,6 +3621,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 47
     version = 47
+  }
+  // 47 → 48, LABEL ONLY (his own growth and inflation rates): version 48 adds one optional record, so a version-47 plan is a
+  // version-48 plan on B9's own figures, and the step writes nothing into it. Before the relabel, a plan whose DISK label is
+  // 3 to 47 and that carries it is refused. The bump is owed by §7.3's rule (a): a version-47 copy would answer on B9's
+  // figures. The LITERAL successor again. Read forever.
+  if (version === 47) {
+    const newer = versionFortyEightFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 48
+    version = 48
   }
   return { version, stepDrops }
 }

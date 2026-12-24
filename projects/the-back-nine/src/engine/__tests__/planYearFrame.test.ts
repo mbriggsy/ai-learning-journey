@@ -34,8 +34,8 @@ const NEAR_TERM = 0.0241
 /** One 2026 dollar in 2027 dollars. */
 const K = 1 + NEAR_TERM
 
-const BUILT_2026: PriceShift = priceShiftFor(undefined, 2026)
-const BUILT_2027: PriceShift = priceShiftFor(undefined, 2027)
+const BUILT_2026: PriceShift = priceShiftFor(undefined, 2026, undefined)
+const BUILT_2027: PriceShift = priceShiftFor(undefined, 2027, undefined)
 const YEARS = [2027, 2028, 2030, 2035, 2036, 2050] as const
 
 const close = (actual: number, expected: number): void => {
@@ -50,8 +50,8 @@ describe("the plan's own dollars: a plan's price frame starts in its own first y
 
   it('a plan built in or before the anchor year keeps the frame it always had: the value 0', () => {
     expect(BUILT_2026).toBe(0)
-    expect(priceShiftFor(undefined, 2020)).toBe(0)
-    expect(priceShiftFor(0, 2024)).toBe(0)
+    expect(priceShiftFor(undefined, 2020, undefined)).toBe(0)
+    expect(priceShiftFor(0, 2024, undefined)).toBe(0)
     expect(priceFrameYear(0)).toBe(ANCHOR)
     expect(cumulativePriceIndex(2026, 0)).toBe(1)
     expect(cumulativePriceIndex(2027, 0)).toBe(K)
@@ -60,10 +60,10 @@ describe("the plan's own dollars: a plan's price frame starts in its own first y
 
   it('a plan built after the anchor year carries its own year, and every run of it shares one frame value', () => {
     expect(BUILT_2027).toEqual({ points: 0, after: 2027 })
-    expect(priceShiftFor(undefined, 2027)).toBe(BUILT_2027)
-    expect(priceShiftFor(0, 2027)).toBe(BUILT_2027)
+    expect(priceShiftFor(undefined, 2027, undefined)).toBe(BUILT_2027)
+    expect(priceShiftFor(0, 2027, undefined)).toBe(BUILT_2027)
     expect(priceFrameYear(BUILT_2027)).toBe(2027)
-    expect(priceShiftFor(0.03, 2027)).toEqual({ points: 0.03, after: 2027 })
+    expect(priceShiftFor(0.03, 2027, undefined)).toEqual({ points: 0.03, after: 2027 })
   })
 
   it('its price level is 1 in its own first year and counts the path from there', () => {
@@ -75,7 +75,7 @@ describe("the plan's own dollars: a plan's price frame starts in its own first y
   })
 
   it('a stress copy of it starts its extra inflation after its own first year, on that same base', () => {
-    const stressed = priceShiftFor(0.03, 2027)
+    const stressed = priceShiftFor(0.03, 2027, undefined)
     expect(cumulativePriceIndex(2027, stressed)).toBe(1)
     expect(cumulativePriceIndex(2028, stressed)).toBeCloseTo(1 + NEAR_TERM + 0.03, 12)
     expect(cumulativePriceIndex(2029, stressed)).toBeCloseTo((1 + NEAR_TERM + 0.03) ** 2, 12)
@@ -88,7 +88,7 @@ describe("the plan's own dollars: a plan's price frame starts in its own first y
     expect(frameDollarsPer(2027, 0)).toBe(1 / K)
     expect(frameDollarsPer(2028, BUILT_2027)).toBe(1 / K)
     // A stress never reaches the years already behind the plan.
-    expect(frameDollarsPer(2026, priceShiftFor(0.03, 2027))).toBe(K)
+    expect(frameDollarsPer(2026, priceShiftFor(0.03, 2027, undefined))).toBe(K)
     expect(() => frameDollarsPer(2026.5, 0)).toThrow(/integer table year/)
   })
 })
@@ -121,7 +121,7 @@ describe("the plan's own dollars: a plan built after the newest printed row carr
   it('the poverty line of a plan built in 2028 is the newest row in 2028 dollars, not that row a year low', () => {
     // The newest row is coverage year 2027's: $15,960 for one person and $5,680 for each more (HHS, January 2026).
     const printedForTwo = 15_960 + 5_680
-    const built2028 = priceShiftFor(undefined, 2028)
+    const built2028 = priceShiftFor(undefined, 2028, undefined)
     close(fplForHousehold(2, 2028, built2028), printedForTwo * K)
     close(fplForHousehold(2, 2027, BUILT_2027), printedForTwo)
     close(fplForHousehold(2, 2028, BUILT_2027), printedForTwo)

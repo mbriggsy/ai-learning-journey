@@ -35,7 +35,8 @@
  */
 import { monthsBeforeMedicare } from '@engine/turning65'
 import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
-import { cpiGrowth, priceFrameBase, priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
+import { cpiGrowth, priceFrameBase, priceShiftPoints, withoutPoints, type PriceShift } from '@engine/priceIndex'
+import { inflationRateOf, marketFor, priceFrameOf } from './ownRates'
 import {
   expandRothConversion,
   leftOverCapOf,
@@ -64,7 +65,7 @@ import { personOffsetsFor, survivorMedicalLeanMoves } from '@engine/simulate'
 import { benefitPersonOf } from '@engine/benefitYear'
 import { spousalPartTurnsOnStartOrCredits } from '@engine/socialSecurityBenefit'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
-import { cashRealReturn, productionMarket } from '@engine/reference/methodology'
+import { cashRealReturn } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
 import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
@@ -992,7 +993,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     d.incomeStreams,
     d.people.map((p) => p.currentAge!),
     horizonYears,
-    productionMarket.value.inflation.mean + priceShiftPoints(priceShift),
+    marketFor(d).inflation.mean + priceShiftPoints(priceShift),
   )
   // The early-return guard now admits an INCOME-ONLY household: a friend whose whole picture is a
   // pension/rental and a spend figure (no entered accounts, no marketplace premium) must still get
@@ -1208,7 +1209,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     // P3·U10 — the custom order rides iff present; the 'custom'⟺order biconditional is
     // maintained at the control's write site + re-proven by validateParams (two-gate rule).
     ...(d.drawdownOrder !== undefined ? { drawdownOrder: d.drawdownOrder } : {}),
-    market: productionMarket.value,
+    market: marketFor(d),
     paths: 2_000,
     maxHorizonYears: horizonYears,
     longevityMode: 'sampled',
@@ -1224,6 +1225,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
       ? { survivorOopMedicalReal: d.health.oopMedicalAnnual }
       : {}),
     ...(overlay !== undefined ? { overlay } : {}),
+    // His own inflation, PRESENCE-KEYED: only where he entered one and the run prices tax, whose price reads are its readers.
+    ...(overlay?.taxEnabled === true && inflationRateOf(d) !== undefined ? { inflationRate: inflationRateOf(d)! } : {}),
     // P3·U9 — the compiled budget construct, DERIVED here (fidelity-over-duplication: only
     // the line items persist; the three component profiles are re-compiled every build).
     // The OOP-medical injection reads the SAME intake scalar `buildOverlay` fills the
@@ -1241,8 +1244,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
               )
             }
             // A line at the same dollar amount (rate 0) is a fixed payment and takes the build's shift; a line at its own
-            // rate keeps its unstressed factors (`priceFrame.ts`' header, KTD6.3).
-            return ratedLineFactors(growthRate, d.startCalendarYear, horizonYears, growthRate === 0 ? priceShift : 0)
+            // rate keeps its unstressed factors (`priceFrame.ts`' header, KTD6.3), on his own inflation where he entered one.
+            return ratedLineFactors(growthRate, d.startCalendarYear, horizonYears, growthRate === 0 ? priceShift : withoutPoints(priceShift))
           }),
         }
       : {}),
@@ -1309,7 +1312,7 @@ function loanPaymentsRealFor(
 
 /** The price frame of a plan's own build, with no stress: the dollars of its build year (`priceIndex.ts`' header). The
  *  same value a what-if copy of the plan builds in ({@link buildTableBase}), so the two read one set of deposit limits. */
-const ownPriceFrame = (d: ScenarioDraft): PriceShift => priceShiftFor(undefined, d.startCalendarYear)
+const ownPriceFrame = (d: ScenarioDraft): PriceShift => priceFrameOf(d)
 
 /** The spine (all-retired) route builder — `ParamsBuilders.buildSpineParams`. */
 export function buildSpineParams(d: ScenarioDraft): SimulationParams | null {
@@ -1669,7 +1672,8 @@ export function survivorMedicalLeanForRun(d: ScenarioDraft): boolean {
  *  and is not counted here. */
 export function priceFramedSpendingForRun(d: ScenarioDraft): boolean {
   const params = builtRunParams(d)
-  if (params === null) return false
+  // His own inflation replaces the path, so a new edition of the table moves none of it.
+  if (params === null || params.inflationRate !== undefined) return false
   if ((params.budget?.rated?.length ?? 0) > 0 || params.loanPaymentsReal !== undefined) return true
   // The built series can't say which purchase it came from, so the list is read: one that rises with prices is in today's
   // dollars and never touches the price path.
@@ -1708,7 +1712,7 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
 export function stateDeductionsForRun(d: ScenarioDraft): ExposureRead {
   const params = builtRunParams(d)
   if (params === null) return 'unknown'
-  return params.overlay !== undefined && stateDeductionsReach(params.overlay, d.startCalendarYear, priceShiftFor(undefined, d.startCalendarYear)) ? 'priced' : 'unpriced'
+  return params.overlay !== undefined && stateDeductionsReach(params.overlay, d.startCalendarYear, priceFrameOf(d)) ? 'priced' : 'unpriced'
 }
 
 /** "Does THIS run read the yield table's figures?" — the exposure read for the yield table's clock (the yearly yield
@@ -1844,7 +1848,7 @@ export function resolveMedicareExtrasMonthly(
 export function chargesMedicareOnceAnswered(d: ScenarioDraft): boolean {
   const ages = d.people.map((p) => p.currentAge)
   if (isDateRoute(d) || ages.some((a) => a === undefined || a < 65)) return true
-  return opensOverlay(d, compileIncomeStreams(d.incomeStreams, ages as number[], horizonFor(d), productionMarket.value.inflation.mean))
+  return opensOverlay(d, compileIncomeStreams(d.incomeStreams, ages as number[], horizonFor(d), marketFor(d).inflation.mean))
 }
 
 /** One person's extras disclosure state (the F5 three-way, per person). */
@@ -1936,7 +1940,7 @@ export interface PlanLeftOver {
  *  plan's own left-over figure in place of the copy's own judgment (`PlanLeftOver`). */
 function dateInputFor(d: ScenarioDraft, whatIf: TableBaseWhatIf | undefined): DateSearchInput | null {
   if (whatIf === undefined) return buildDateInput(d)
-  const input = buildDateInputBeforeLeftOver(d, priceShiftFor(whatIf.inflationShift, d.startCalendarYear))
+  const input = buildDateInputBeforeLeftOver(d, priceFrameOf(d, whatIf.inflationShift))
   if (input === null) return null
   const { leftOver } = whatIf
   return leftOver.fromPlan === undefined ? input : { ...input, workingYearLeftOverSavedReal: leftOver.fromPlan }
@@ -2015,7 +2019,7 @@ export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | un
         }
       : { kind: 'withheld', reason: 'no-ledger' }
   if (!isDateRoute(d)) {
-    const spine = spineParamsAt(d, priceShiftFor(whatIf?.inflationShift, d.startCalendarYear))
+    const spine = spineParamsAt(d, priceFrameOf(d, whatIf?.inflationShift))
     return spine === null ? { kind: 'withheld', reason: 'no-run' } : withLedger(spine, 'full', 'spine')
   }
   const input = dateInputFor(d, whatIf)
@@ -2228,7 +2232,7 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
   events.push(...depositChangeEvents(d, horizonYears))
   const currentAges = d.people.map((p) => p.currentAge!)
   for (const s of d.incomeStreams) {
-    const gross = compileIncomeStreams([s], currentAges, horizonYears, productionMarket.value.inflation.mean)
+    const gross = compileIncomeStreams([s], currentAges, horizonYears, marketFor(d).inflation.mean)
       ?.incomeByPerson[s.ownerIndex]?.grossFull
     if (gross === undefined) continue
     const first = gross.findIndex((x) => x !== 0)

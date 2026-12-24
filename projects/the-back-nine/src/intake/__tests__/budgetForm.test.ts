@@ -223,23 +223,23 @@ describe('how a line’s cost changes (gap 4’s U8, KTD4)', () => {
 describe('the rate’s read-back (gap 4’s U8, R11): a later year’s cost in today’s dollars, through the run’s own factor', () => {
   it('AE2: a $10,000 line that stays the same dollar amount on a 2026 plan costs about $7,882 in 2036, slower than prices', () => {
     expect(formatMoney(10_000 / PRICES_2026_TO_2036), '[test setup] the hand-worked figure').toBe('7,882')
-    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0 }), 2026)).toBe(slots.budgetRateReadBack('slower', 2036, '7,882', false))
+    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0 }), 2026, 0)).toBe(slots.budgetRateReadBack('slower', 2036, '7,882', false))
   })
 
   it('a line going up 5 % a year reads faster than prices; one going up about as fast as prices reads about the same (within 1 %: 2.5 % a year is, 2.3 % and 2.6 % are not)', () => {
     const faster = formatMoney((10_000 * Math.pow(1.05, 10)) / PRICES_2026_TO_2036)
-    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0.05 }), 2026)).toBe(slots.budgetRateReadBack('faster', 2036, faster, false))
+    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0.05 }), 2026, 0)).toBe(slots.budgetRateReadBack('faster', 2036, faster, false))
     // Prices grow 1.0241^9 × 1.024 = 1.26877 over the ten years: 1.023^10 is 0.98941 of that, 1.025^10 1.00892, 1.026^10 1.01881.
     expect(Math.abs(Math.pow(1.025, 10) / PRICES_2026_TO_2036 - 1), '[test setup] 2.5 % is within 1 % of prices over ten years').toBeLessThan(0.01)
-    for (const [g, pace, cost] of [[0.023, 'slower', '9,894'], [0.025, 'same', '10,089'], [0.026, 'faster', '10,188']] as const) expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: g }), 2026)).toBe(slots.budgetRateReadBack(pace, 2036, cost, false))
+    for (const [g, pace, cost] of [[0.023, 'slower', '9,894'], [0.025, 'same', '10,089'], [0.026, 'faster', '10,188']] as const) expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: g }), 2026, 0)).toBe(slots.budgetRateReadBack(pace, 2036, cost, false))
   })
 
   it('a repeating line says what one would cost; nothing is read back with prices, a blank rate or no amount', () => {
-    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0, everyYears: 5 }), 2026)).toBe(slots.budgetRateReadBack('slower', 2036, '7,882', true))
-    expect(rateReadBack(line({ annualAmountReal: 10_000 }), 2026)).toBeNull()
-    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: Number.NaN }), 2026)).toBeNull()
-    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0.16 }), 2026)).toBeNull()
-    expect(rateReadBack(line({ annualAmountReal: Number.NaN, growthRate: 0 }), 2026)).toBeNull()
+    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0, everyYears: 5 }), 2026, 0)).toBe(slots.budgetRateReadBack('slower', 2036, '7,882', true))
+    expect(rateReadBack(line({ annualAmountReal: 10_000 }), 2026, 0)).toBeNull()
+    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: Number.NaN }), 2026, 0)).toBeNull()
+    expect(rateReadBack(line({ annualAmountReal: 10_000, growthRate: 0.16 }), 2026, 0)).toBeNull()
+    expect(rateReadBack(line({ annualAmountReal: Number.NaN, growthRate: 0 }), 2026, 0)).toBeNull()
   })
 })
 

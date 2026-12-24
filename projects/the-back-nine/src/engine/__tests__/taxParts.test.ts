@@ -209,7 +209,7 @@ describe('each part, worked by hand from the 2026 tables (Rev. Proc. 2025-32) an
       for (const ordinary of [0, 30_000, 180_000, 900_000])
         for (const gain of [0, 60_000, 700_000])
           for (const factor of [undefined, 1.2])
-            for (const frame of [priceShiftFor(undefined, 2026), priceShiftFor(undefined, 2030)]) {
+            for (const frame of [priceShiftFor(undefined, 2026, undefined), priceShiftFor(undefined, 2030, undefined)]) {
               const p = federalTaxParts(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, undefined, factor)
               expect(p.ordinaryTax + p.gainsTax + p.surtax).toBeCloseTo(ordinaryPlusCapitalGainsTax(ordinary, gain, gain + 5_000, filing, 1, 2034, frame, undefined, factor), 6)
             }

@@ -1879,8 +1879,8 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     if (!minted.ready) throw new Error(minted.detail)
     expect((await session.save(minted.scenario)).ok).toBe(true)
     const raw = await diskPlaintext(db, PASSPHRASE)
-    // The typed literal, read raw (insight 151): the bytes a version-47 build writes (46 until the schema-v47 bump).
-    expect(raw.schemaVersion).toBe(47)
+    // The typed literal, read raw (insight 151): the bytes a version-48 build writes (47 until the schema-v48 bump).
+    expect(raw.schemaVersion).toBe(48)
     expect(raw.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect('workingYearLeftOver' in raw, 'an unanswered plan is written with no answer key').toBe(false)
     await session.lock()
@@ -1951,7 +1951,7 @@ describe('the schema-v4, -v5 and -v6 bumps — a newer plan is refused before an
     const raw = await diskPlaintext(db, PASSPHRASE)
     const before = v5 as unknown as Record<string, unknown>
     // The typed literal, read raw (insight 151).
-    expect(raw.schemaVersion).toBe(47)
+    expect(raw.schemaVersion).toBe(48)
     // An id on every account and line, and on every account the day its balance was entered (schema version 29, the open's
     // fill from the plan's own `savedAt`) — and each entry is otherwise the version-5 entry, key for key.
     const rawAccounts = raw.enteredAccounts as Record<string, unknown>[]

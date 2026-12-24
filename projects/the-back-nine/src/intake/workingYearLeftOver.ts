@@ -33,7 +33,6 @@ import {
   workingYearCredit,
 } from '@engine/moneyGrain'
 import { personOffsetsFor, workingYearCostForYear } from '@engine/simulate'
-import { productionMarket } from '@engine/reference/methodology'
 import type { ScenarioDraft } from '@store/memoryModel'
 import {
   LEFT_OVER_WAITING_COPY,
@@ -80,6 +79,7 @@ import {
 import { LEFT_OVER_FACE, LEFT_OVER_MOVED, LEFT_OVER_W_CLAUSE } from './workingYearLeftOverState'
 import { hasRatedLineAtYearZero, purchasesToCome } from './budgetForm'
 import { oneOffsInYear } from './purchases'
+import { marketFor } from './ownRates'
 import { spendsFromFirstStop } from './laterStop'
 import { careBesideSpending } from './longTermCare'
 
@@ -1086,10 +1086,10 @@ const withinDrift = (dollars: readonly number[], drift = WORKING_YEAR_DRIFT_DOLL
  *  the plan's money fixed in dollars loses to prices in a year (income that stays flat or rises by a fixed share, and a
  *  loan's payment). A $36,000 pension that stays flat slips about $1,080 a year, and so many one-year items would say
  *  one slow slide as if each year were news. Exported for its test. */
-export function yearlyDriftOf(d: Pick<ScenarioDraft, 'incomeStreams' | 'loans'>): number {
+export function yearlyDriftOf(d: Pick<ScenarioDraft, 'incomeStreams' | 'loans' | 'ownRates'>): number {
   const income = d.incomeStreams.reduce((sum, s) => (s.colaMode === 'real-flat' ? sum : sum + s.annualRealToday), 0)
   const loans = (d.loans ?? []).reduce((sum, l) => sum + 12 * l.monthlyPayment, 0)
-  return WORKING_YEAR_DRIFT_DOLLARS + productionMarket.value.inflation.mean * (income + loans)
+  return WORKING_YEAR_DRIFT_DOLLARS + marketFor(d).inflation.mean * (income + loans)
 }
 
 function dollarsOf(years: readonly TypedBelowYear[], figure: (y: TypedBelowYear) => number): TypedBelowDollars {

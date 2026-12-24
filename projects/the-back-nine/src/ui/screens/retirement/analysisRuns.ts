@@ -28,6 +28,7 @@ import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, st
 import { formatDeltaDollar } from '../../money'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
 import { styleName } from '../../spendingStyleName'
+import { marketFor } from '@intake/ownRates'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
@@ -291,6 +292,13 @@ const roughStopOf = (p: RoughPlacement): RoughStopWords =>
     ? { kind: 'past', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, windowEndsIn: p.windowEndsIn }
     : { kind: 'meets', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, history: p.stopMeets, drop: p.stopVsDrop }
 
+/** The rough, strong and crash markets are scores against the run's average year, so his own growth moves them: said in
+ *  their captions while either growth figure is his. Empty on every other plan. */
+export function ownGrowthNote(runs: readonly { readonly meta: Pick<TableMeta, 'ownMarket'> }[]): string {
+  const b9 = marketFor({})
+  return runs.some(({ meta: { ownMarket: m } }) => m !== undefined && (m.stock.mean !== b9.stock.mean || m.bond.mean !== b9.bond.mean)) ? ` ${copy.ownRatesMarketMoved}` : ''
+}
+
 /**
  * The rough market's caption over the runs shown, keyed per run on k = `firstRetiredT(meta)`. Every run retired from
  * row one (k = 0, the all-retired route or a stop this year): `workbenchRoughWhat` word for word, since history's first
@@ -300,10 +308,11 @@ const roughStopOf = (p: RoughPlacement): RoughStopWords =>
  */
 export function roughCaption(runs: readonly { readonly name: string; readonly meta: TableMeta }[], years: RoughYears, where: 'tab' | 'page'): string {
   const placed = runs.map((r) => ({ name: r.name, p: roughPlacement(r.meta, years) }))
-  if (placed.every((x) => x.p.k === 0)) return slots.workbenchRoughWhat(years.start, years.end, years.years)
+  const own = ownGrowthNote(runs)
+  if (placed.every((x) => x.p.k === 0)) return `${slots.workbenchRoughWhat(years.start, years.end, years.years)}${own}`
   const first = placed[0]!.p
   const apart = new Set(placed.map((x) => x.p.k)).size > 1
-  return slots.workbenchRoughWhatWorking({
+  return `${slots.workbenchRoughWhatWorking({
     startYear: years.start,
     endYear: years.end,
     years: years.years,
@@ -312,7 +321,7 @@ export function roughCaption(runs: readonly { readonly name: string; readonly me
     dropLandsOn: first.dropLandsOn[0],
     stops: apart ? placed.map((x) => ({ name: x.name, stop: roughStopOf(x.p) })) : [{ name: null, stop: roughStopOf(first) }],
     where,
-  })
+  })}${own}`
 }
 
 /** A row's year-end invested total: the engine's own (`ledgerRowEndTotal`, the four buckets plus each inherited IRA). */

@@ -237,6 +237,9 @@ export interface ScenarioDraft
       // A Social Security cut, a whole percent (schema version 31; ABSENT = full benefits, never filled in by B9). A USER
       // FACT carried via `...draft` at Save.
       | 'socialSecurityCutPct'
+      // His own growth and inflation rates (schema version 48; ABSENT = B9's own, never filled in by B9). A USER FACT carried
+      // via `...draft` at Save.
+      | 'ownRates'
       // The accounts he deleted, kept for Balance Sheet's History, and his notes on the plan (schema version 32; ABSENT =
       // none). Carried via `...draft` at Save, never seeded, never held empty, and read by no params builder.
       | 'deletedAccounts'

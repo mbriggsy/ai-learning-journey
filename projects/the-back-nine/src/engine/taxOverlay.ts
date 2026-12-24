@@ -594,6 +594,8 @@ export interface TaxYearInputs {
    *  year's context, {@link OverlayYearContext.priceShift}) and by the taxable basis' yearly price step. ABSENT ⇒ every
    *  reader is handed 0, which leaves each price level's bits as they were: byte-identical. */
   readonly inflationShift?: number
+  /** The household's own inflation (`SimulationParams.inflationRate`), presence-keyed as the shift is. */
+  readonly inflationRate?: number
   /** Map gap 9 (the reacting-spending plan's KTD2, KTD6; `simulate` spreads it into ONE call, never into the inputs the
    *  passes share): `record` makes this the ENTERED pass, which writes each year's watched dollars and year-end credits
    *  for the rule's pass (an observation it never reads); `pass` makes this the RULE'S pass, whose year net is formed
@@ -3825,7 +3827,7 @@ export function runTaxAwareDecumulation(
   // (the engine-stresses plan's KTD6), where it carries one, starts after that year (`priceShiftFor`). 0 for a plan built
   // in or before the price path's anchor year without the stress. `validateParams` admits a shift only on a tax-on run,
   // which always carries the household; a run with no household prices nothing by calendar year.
-  const priceShift: PriceShift = 'household' in config ? priceShiftFor(taxInputs.inflationShift, config.household.startCalendarYear) : 0
+  const priceShift: PriceShift = 'household' in config ? priceShiftFor(taxInputs.inflationShift, config.household.startCalendarYear, taxInputs.inflationRate) : 0
   // Bound ONLY on the healthcare-priced arm: the tax-off / healthcare-off runs never touch the
   // trend (reduce-to-spine byte-identity untouched), and `config.household` only exists on the
   // tax-on config member. Reachability of the `!` at the use site is guaranteed by the

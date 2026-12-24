@@ -168,7 +168,7 @@ describe('the years ahead', () => {
     const cap = [40_400, 40_804, 41_212.04, 41_624.1604, 10_000, 10_000]
     cap.forEach((dollars, t) => expect(rows[t]!.taxParts!.itemized!.stateAndLocal * level(2026 + t), `${2026 + t}`).toBeCloseTo(dollars, 5))
     // Form W-4 (2027), line 6b: the phase-down starts at $510,050. $10,000 over it takes $3,000.
-    const y2027 = priceShiftFor(undefined, 2027)
+    const y2027 = priceShiftFor(undefined, 2027, undefined)
     expect(saltCapReal(510_050, 2027, y2027)).toBeCloseTo(40_804, 6)
     expect(saltCapReal(520_050, 2027, y2027)).toBeCloseTo(37_804, 6)
     expect(() => saltCapReal(0, 2025, 0)).toThrow(/2026/)

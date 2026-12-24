@@ -39,3 +39,8 @@ export const ENGINE_MAX_TAX_RATE_FACTOR = 1.2
  *  factor) is proven here. The bound the engine refuses past (insight 203); the slider's range sits under it
  *  (`src/intake/stress.ts`). */
 export const ENGINE_MAX_INFLATION_SHIFT = 0.03
+/** The household's own inflation (`SimulationParams.inflationRate`), a fraction a year: the ends the tax solve is proven to
+ *  settle at (`taxOverlay.test.ts`, the top one with the top shift and tax factor on it). What the engine can compute, not
+ *  what is believable: the card's own limits are the history's (`src/engine/reference/rateLimits.ts`) and sit inside. */
+export const ENGINE_MIN_INFLATION_RATE = 0.01
+export const ENGINE_MAX_INFLATION_RATE = 0.06

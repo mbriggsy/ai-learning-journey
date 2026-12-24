@@ -32,6 +32,7 @@ const ALL_DRAWERS: readonly FactDrawerId[] = [
   'tax-deductions',
   'home-kept',
   'heirs',
+  'own-rates',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>
@@ -47,6 +48,8 @@ function drawerTargets(d: ScenarioDraft): readonly DrawerTarget[] {
     ...[...worth.investment.rows, ...worth.home.rows, ...worth.loans.rows].map((r) => r.target),
     ...(worth.add === null ? [] : addTargets(worth.add.items)),
     ...(worth.balances === null ? [] : [worth.balances.target]),
+    // Settings' one drawer of its own: every other drawer it opens is a Profile page's.
+    { kind: 'own-rates' } as const,
   ]
   const seen = new Set<string>()
   return all.filter((t) => {

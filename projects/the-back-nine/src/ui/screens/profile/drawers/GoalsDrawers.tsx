@@ -14,7 +14,7 @@ import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
 import { cliffMagiFor } from '@engine/magiLandscape'
-import { priceShiftFor } from '@engine/priceIndex'
+import { priceFrameOf } from '@intake/ownRates'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
@@ -176,7 +176,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const tooYoung = draft.people.some((p) => p.currentAge !== undefined && tooYoungForList(p.currentAge))
   const priceHelp = (typed: number | undefined) => (ofB9 ? { description: typed === undefined ? copy.healthPriceB9 : copy.healthPriceYours } : {})
   // Note 26a: the discount's limit in today's dollars, from the engine's own table (none under the enhanced what-if).
-  const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, priceShiftFor(undefined, draft.startCalendarYear)))
+  const limit = cliffMagiFor(acaTableForCoverageYear(draft.enhancedSubsidies === true, draft.startCalendarYear), fplForHousehold(draft.people.length, draft.startCalendarYear, priceFrameOf(draft)))
   const limitLine =
     limit === null ? copy.healthDiscountFromIncome : `${copy.healthDiscountFromIncome} ${slots.healthQuoteLimit(formatMoney(Math.round(limit / 1000) * 1000), draft.people.length >= 2)}`
   return (

@@ -67,6 +67,11 @@
  * step too, and its frozen lines sat one shifted year low: about 2.9% at 3 points, harsher on every line but the poverty
  * row at the marketplace's 100% floor, where a year just under the true row could cross into a credit on the stressed run
  * and read cheaper than the plan.
+ *
+ * HIS OWN INFLATION (`SimulationParams.inflationRate`): where the household entered its own yearly inflation, that one rate
+ * replaces the Trustees' in every calendar year AFTER B′, and a stress's points are added on top of it. It is its own field
+ * on the {@link PriceShift}, never bent into the points, because a rate can sit below the path as well as above it. The
+ * step into B′ and any before it stay as sourced: they are behind the household. Absent, nothing here changes.
  */
 import { medicareCostTrend } from '@engine/constants'
 
@@ -78,11 +83,18 @@ import { medicareCostTrend } from '@engine/constants'
  * a run holds `inflationShift` beside the plan's build year, never by hand in a run path. A bare `number` does not fit it
  * on purpose: typecheck then lists every reader that has not said which year its frame starts in (insight 212).
  */
-export type PriceShift = 0 | { readonly points: number; readonly after: number }
+export type PriceShift =
+  | 0
+  | {
+      readonly points: number
+      readonly after: number
+      /** The household's own inflation, a fraction a year, in place of the Trustees' path after `after` (the module header). */
+      readonly rate?: number
+    }
 
-/** One shared value per (after, points), so a memo keyed on the value itself is hit by every run that carries the same
- *  shift on a plan built in the same year. */
-const shifts = new Map<number, Map<number, PriceShift>>()
+/** One shared value per (after, rate, points), so a memo keyed on the value itself is hit by every run that carries the
+ *  same frame. `undefined` is the Trustees' path. */
+const shifts = new Map<number, Map<number | undefined, Map<number, PriceShift>>>()
 
 /**
  * The {@link PriceShift} of a run: its dollars are B′'s ({@link priceFrameBase}: the later of the plan's build year and
@@ -90,16 +102,27 @@ const shifts = new Map<number, Map<number, PriceShift>>()
  * already behind the household, so that year's step stays as sourced, in the engine's frozen lines as in intake's figures.
  * `0` where B′ is the anchor year and the run carries no shift: the frame every plan built in or before the anchor year
  * has always run in.
+ *
+ * `inflationRate`: the household's own inflation (`undefined`: B9's). Required, so typecheck lists every caller and none
+ * can price a plan that has its own rate on B9's.
  */
-export function priceShiftFor(inflationShift: number | undefined, startCalendarYear: number): PriceShift {
+export function priceShiftFor(inflationShift: number | undefined, startCalendarYear: number, inflationRate: number | undefined): PriceShift {
   const points = inflationShift ?? 0
   const after = priceFrameBase(startCalendarYear)
-  if (points === 0 && after === medicareCostTrend.value.anchorYear) return 0
-  let byPoints = shifts.get(after)
-  if (byPoints === undefined) shifts.set(after, (byPoints = new Map()))
+  if (points === 0 && inflationRate === undefined && after === medicareCostTrend.value.anchorYear) return 0
+  let byRate = shifts.get(after)
+  if (byRate === undefined) shifts.set(after, (byRate = new Map()))
+  let byPoints = byRate.get(inflationRate)
+  if (byPoints === undefined) byRate.set(inflationRate, (byPoints = new Map()))
   let shift = byPoints.get(points)
-  if (shift === undefined) byPoints.set(points, (shift = Object.freeze({ points, after })))
+  if (shift === undefined) byPoints.set(points, (shift = Object.freeze(inflationRate === undefined ? { points, after } : { points, after, rate: inflationRate })))
   return shift
+}
+
+/** The same frame with a stress's points left off: a line that grows at the household's own rate keeps that rate under a
+ *  stress, but its dollars still lose value at the plan's own inflation. `0` where the plan has none, as it always was. */
+export function withoutPoints(priceShift: PriceShift): PriceShift {
+  return priceShift === 0 || priceShift.rate === undefined ? 0 : priceShiftFor(undefined, priceShift.after, priceShift.rate)
 }
 
 /** The year a run's dollars are in: B′, read off its frame (the anchor year on `0`). */
@@ -129,7 +152,7 @@ function cpiRateFor(calendarYear: number, priceShift: PriceShift): number {
   const tableEdge = trend.anchorYear + trend.premiums.length
   const rate = calendarYear <= tableEdge ? trend.cpiNearTermAvg : trend.cpiUltimate
   if (priceShift === 0) return rate
-  return calendarYear > priceShift.after ? rate + priceShift.points : rate
+  return calendarYear > priceShift.after ? (priceShift.rate ?? rate) + priceShift.points : rate
 }
 
 /** Fail loud on a shift that is not a finite number: NaN would poison every level a run reads (insight 010). The range is
@@ -138,6 +161,9 @@ function assertShift(priceShift: PriceShift, where: string): void {
   if (priceShift === 0) return
   if (!Number.isFinite(priceShift.points)) {
     throw new Error(`[priceIndex] ${where}: the price shift's points must be a finite number (got ${priceShift.points})`)
+  }
+  if (priceShift.rate !== undefined && !(Number.isFinite(priceShift.rate) && priceShift.rate >= 0)) {
+    throw new Error(`[priceIndex] ${where}: the household's own inflation must be a finite rate, 0 or more (got ${priceShift.rate})`)
   }
   if (!Number.isInteger(priceShift.after) || priceShift.after < medicareCostTrend.value.anchorYear) {
     throw new Error(

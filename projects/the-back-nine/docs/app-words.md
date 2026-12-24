@@ -69,6 +69,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | net worth | savings and homes, less loans | equity, wealth |
 | what a home is worth; your next home | the home's figures, for net worth | value, property, residence |
 | purchase | a car, a trip or another cost in its own calendar year, on Goals | big-ticket item, asset purchase, one-off |
+| your own figures; stock growth, bond growth, inflation | the rates he enters under Settings → Return assumptions, before inflation | your assumptions, expected return |
 | loss carried into 2026; past losses on the results pages | a capital loss from earlier returns, still to use | carryover, carryforward (except the worksheet's own name) |
 | costs you can deduct; itemizes / the standard deduction on the tax pages | what a tax return may take off income | write-off, Schedule A |
 | giving to charity; giving from an IRA | money they give; the part sent straight from an IRA | gift (that is money coming in), donation, QCD |

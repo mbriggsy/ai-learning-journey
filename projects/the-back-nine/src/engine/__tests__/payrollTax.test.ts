@@ -111,15 +111,15 @@ describe('payrollTaxForYear — the wage base each year reads', () => {
   })
 
   it('a plan built in 2027 reads 2027’s base as printed: $11,922.60, in 2027 and after', () => {
-    const built2027 = priceShiftFor(undefined, 2027)
+    const built2027 = priceShiftFor(undefined, 2027, undefined)
     expect(cents(0.062 * oasdiWageBase2027.value), 'the hand figure').toBe(1_192_260)
     expect([2027, 2028, 2036].map((y) => ssOn(200_000, y, built2027))).toEqual([1_192_260, 1_192_260, 1_192_260])
   })
 
   it('higher inflation (3 points) lowers 2027’s base in a 2026 plan’s dollars, never the one printed for the plan’s own year', () => {
     // $192,300 ÷ (1.0241 + 0.03) = $182,430.51: 6.2 % of it is $11,310.69.
-    expect([2026, 2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2026)))).toEqual([1_143_900, 1_131_069, 1_131_069])
-    expect([2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2027)))).toEqual([1_192_260, 1_192_260])
+    expect([2026, 2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2026, undefined)))).toEqual([1_143_900, 1_131_069, 1_131_069])
+    expect([2027, 2030].map((y) => ssOn(200_000, y, priceShiftFor(0.03, 2027, undefined)))).toEqual([1_192_260, 1_192_260])
   })
 })
 

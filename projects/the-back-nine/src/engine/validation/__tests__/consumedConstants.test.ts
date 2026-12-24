@@ -61,13 +61,19 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
 
   it('a user override severs a methodology default from the run (the deep-equal producer read)', () => {
     const overridden = makeParams({
-      market: { ...productionMarket.value, stock: { mean: 0.06, stdDev: 0.17 } },
+      market: { ...productionMarket.value, stock: { mean: 0.06, stdDev: 0.17 }, bond: { mean: 0.02, stdDev: 0.05 } },
       survivorSpendingRatio: 0.8,
     })
     const keys = keysOf(overridden)
     expect(keys).not.toContain('methodology.productionMarket')
     expect(keys).not.toContain('methodology.survivorSpendingRatio')
     expect(survivorSpendingRatio.value, 'the default the override severed').toBe(0.75)
+  })
+
+  it('his own averages leave the swings B9’s, so the market stays listed as B9’s estimate', () => {
+    const { stock, bond, ...rest } = productionMarket.value
+    const his = { ...rest, stock: { ...stock, mean: 0.07 }, bond: { ...bond, mean: 0.02 }, inflation: { ...rest.inflation, mean: 0.02 } }
+    expect(keysOf(makeParams({ market: his }))).toContain('methodology.productionMarket')
   })
 
   it('the cash return is read only by a run that carries cash at it', () => {

@@ -27,7 +27,8 @@ import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
 import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type OneYearCost, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { productionMarket } from '@engine/reference/methodology'
+import { ownRatesLineOf } from '../../ownRatesLine'
+import { holdsOwnRates, marketFor, withoutMinusZero } from '@intake/ownRates'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
 import { spendsFromFirstStop, laterPremiumsMissing } from '@intake/laterStop'
 import { blendedMix } from '@intake/householdMix'
@@ -140,8 +141,10 @@ export interface SettingsInput {
   readonly oneTimeNow?: readonly OneYearCost[]
 }
 
-/** Percent with its glyph ("5%", "4.1%"), read straight off `productionMarket.value`, never re-typed. */
+/** Percent with its glyph ("5%", "4.1%"), read straight off the plan's market (`marketFor`), never re-typed. */
 const pct = (fraction: number): string => `${formatPercent(fraction)}%`
+/** A growth figure after inflation, to a tenth: his own is worked out from the one he entered. */
+const pct1 = (fraction: number): string => `${formatPercent(withoutMinusZero(fraction), 1)}%`
 
 const disclosure = (id: MethodologyDisclosure['id']): MethodologyDisclosure => {
   const m = METHODOLOGY_DISCLOSURES.find((x) => x.id === id)
@@ -330,15 +333,34 @@ export function settingsRows(
     }
   }
 
-  // ── Return assumptions: the market's moments, live off `productionMarket`, and the standing floor line (F8) ──
-  const mkt = productionMarket.value
+  // ── Return assumptions: the plan's market (B9's, with any rate of his own over it), and the standing floor line (F8) ──
+  const mkt = marketFor(d)
+  const ownRates = holdsOwnRates(d)
   const market = disclosureRow(d, 'market', [
-    slots.assumptionMarketStocks(pct(mkt.stock.mean), pct(mkt.stock.stdDev)),
-    slots.assumptionMarketBonds(pct(mkt.bond.mean), pct(mkt.bond.stdDev)),
+    slots.assumptionMarketStocks(pct1(mkt.stock.mean), pct(mkt.stock.stdDev)),
+    slots.assumptionMarketBonds(pct1(mkt.bond.mean), pct(mkt.bond.stdDev)),
     slots.assumptionMarketCash(cashReturnWords()),
-    slots.assumptionMarketInflation(pct(mkt.inflation.mean)),
+    d.ownRates?.inflationPct === undefined ? slots.assumptionMarketInflation(pct(mkt.inflation.mean)) : slots.assumptionMarketInflationOwn(pct(mkt.inflation.mean)),
   ])
-  const returns: SettingsRow[] = [{ ...market, lines: [...market.lines, copy.assumptionMarketCashProvenance, copy.assumptionMarketFloorNote] }]
+  const returns: SettingsRow[] = [
+    {
+      ...market,
+      lines: [
+        ...(ownRates ? [ownRatesLineOf(d)!] : []),
+        // B9's own source, said while either growth figure is still B9's.
+        ...(d.ownRates?.stockPct === undefined
+          ? d.ownRates?.bondPct === undefined
+            ? market.lines
+            : [slots.assumptionMarketProvenanceOne('stock')]
+          : d.ownRates.bondPct === undefined
+            ? [slots.assumptionMarketProvenanceOne('bond')]
+            : []),
+        copy.assumptionMarketCashProvenance,
+        copy.assumptionMarketFloorNote,
+      ],
+      ...door(true, { kind: 'drawer', target: { kind: 'own-rates' }, label: ownRates ? copy.settingsOwnRatesChangeDoor : copy.settingsOwnRatesDoor } as const),
+    },
+  ]
 
   // ── Tax assumptions ──
   const state = d.retirementState
@@ -438,7 +460,7 @@ export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committe
     tabsLabel: copy.settingsTabsLabel,
     tabs: SETTINGS_TABS.map((id) => ({ id, label: copy[TAB_LABEL[id]] })),
     tab,
-    heading: copy[TAB_HEAD[tab]],
+    heading: copy[tab === 'returns' && holdsOwnRates(draft) ? 'settingsHeadReturnsOwn' : TAB_HEAD[tab]],
     rows,
     ...(tab === 'methodology' ? { footnote: copy.settingsNotShownHere, about: `${staticDisclosures.honestLimitsScope} ${staticDisclosures.honestLimitsValidate}` } : {}),
   }

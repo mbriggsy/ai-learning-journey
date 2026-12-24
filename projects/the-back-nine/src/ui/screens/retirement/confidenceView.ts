@@ -42,6 +42,7 @@
  * comparing tabs' give, `planStyleSplit`, goes to 3 in 5): measured at his window, the narrow column put the caveat at
  * 762.9 of 731 on `floorceiling` with that line, the wide one at 681.8 (`budgetguardrails`, the tightest, at 730.3).
  */
+import { ownRatesLineOf } from '../../ownRatesLine'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { isDepleted, type BandFan } from '@shared/model'
 import type { XAnnotation } from '@viz/bandData'
@@ -186,6 +187,8 @@ export function confidenceView({ snapshot, notes, onRetry, readOnly, timeAxis }:
   const title = copy.confidenceChartTitle
   // The page's notes, as Probability's key-metric column carries them; its footnote row likewise.
   const noteLines: string[] = []
+  const rates = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? ownRatesLineOf(snapshot.answer.draft) : null
+  if (rates !== null) noteLines.push(rates)
   if (notes.medicarePriced !== null) noteLines.push(notes.medicarePriced.affirmation)
   if (notes.stateNote !== null) noteLines.push(notes.stateNote)
   const footnotes: string[] = []

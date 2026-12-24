@@ -65,7 +65,7 @@ const pathOf = (people: PersonInputs[], deathOffsets: number[], horizonYears: nu
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
   const startCalendarYear = people[0]!.birthYear + people[0]!.currentAge
   if (people.some((p) => p.birthYear + p.currentAge !== startCalendarYear)) throw new Error('fixture: the ages disagree on the first year')
-  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears, priceShift: priceShiftFor(undefined, startCalendarYear), startCalendarYear, pretaxPremium: undefined }
+  return { people, offsets, deathOffsets, higherClaimOffset, horizonYears, priceShift: priceShiftFor(undefined, startCalendarYear, undefined), startCalendarYear, pretaxPremium: undefined }
 }
 
 const tested = (path: EarningsTestPath): EarningsTestYears => {
@@ -962,7 +962,7 @@ describe('which printed amounts each year reads (2026’s and 2027’s, FR Docs 
 
   it('higher inflation from 2027 on lowers 2027’s amount in a 2026 plan’s dollars: one point more holds back $141, not $20', () => {
     // 2027's amount ÷ (1.0241 + 0.01) = $24,717.15: 282.85 ÷ 2 → 141. 2026's own year is untouched.
-    expect(heldBack({ currentAge: 62, birthYear: 1964 }, 25_000, { priceShift: priceShiftFor(0.01, 2026) })).toEqual([26_000, 14_100, 14_100])
+    expect(heldBack({ currentAge: 62, birthYear: 1964 }, 25_000, { priceShift: priceShiftFor(0.01, 2026, undefined) })).toEqual([26_000, 14_100, 14_100])
   })
 
   it('a run with no calendar reads 2026’s amounts as printed in every year', () => {

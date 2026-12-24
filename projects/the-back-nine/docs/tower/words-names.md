@@ -432,6 +432,7 @@ All from the entry drawer's `spendStyle*` keys.
 - **60. His own rates (`wt-lane-rates`):** "your own rates" for the three together, "your own figure for inflation" for one. Say before or after inflation beside each. "Prices rise in your plan", never "B9 expects prices to rise". Health and long-term care costs grow "faster than prices"; how much faster is B9’s.
 - **61. Future dollars (`wt-lane-future`):** "in future dollars", the dollars of the year shown. Never "these figures rise with prices": a loan’s payment doesn’t. "Future dollars count prices rising about 2.4% a year." A page that keeps today’s dollars says so while the
   switch is on. A sentence beside a chart in future dollars says which dollars its own figures are in. What he typed stays as he typed it.
+- **62. Income for Medicare (`wt-lane-medicare-income`):** it "leaves out your pre-tax deposits", and premiums taken before tax. No sentence says it counts the whole pay any more. HSA money still counts as income. A "step" of the surcharge stays Health Care’s word (item 23).
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

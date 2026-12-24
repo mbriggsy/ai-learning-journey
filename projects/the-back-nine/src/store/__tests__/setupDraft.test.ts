@@ -400,6 +400,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     }
   })
 
+  it('a half-typed setup that holds a Social Security cut, notes and a deleted account opens as typed; each opens only from its own version', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const cut = { ...half, socialSecurityCutPct: 20 }
+    const all = { ...cut, planNotes: 'Pay stub of March.', deletedAccounts: [{ name: 'Old job', kind: '401k', deletedOn: 20_900, balances: [{ asOf: 20_810, valueToday: 5 }] }] }
+    for (const [label, draft] of [[30, cut], [31, cut], [31, all]] as const) {
+      expect(read(label, draft), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    }
+    expect([read(29, cut).kind, read(30, all).kind]).toEqual(['unreadable', 'unreadable'])
+  })
+
   // The yearly update: marketplace prices he typed are for the year he typed them in, and `marketplaceFigures` works the new
   // year's out from them. B9's own prices follow by themselves, so a plan with none typed gets no year.
   it('moved to a later year, prices he typed keep their amounts and get the year they were for; a year already there stays', () => {

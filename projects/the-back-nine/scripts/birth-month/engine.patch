@@ -68,7 +68,7 @@ index 0000000..0454c66
 +/** Months of the 65th calendar year before Medicare starts (42 CFR 406.10(b)(1)): the birthday month is Medicare's. */
 +export const monthsBeforeMedicare = (person: number): number => (monthFor('medicare', person) ?? 1) - 1
 diff --git a/src/engine/earningsTest.ts b/src/engine/earningsTest.ts
-index f54b1ff..31438fd 100644
+index f54b1ff..cff18a8 100644
 --- a/src/engine/earningsTest.ts
 +++ b/src/engine/earningsTest.ts
 @@ -79,6 +79,7 @@ import {
@@ -119,12 +119,13 @@ index f54b1ff..31438fd 100644
    const exempt = exemptCentsFor(path.priceShift)
    // A claim priced as early (reduced): the own benefit, and — under deemed filing, at the same claim
    // age — the spousal excess.
-@@ -363,10 +371,14 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -363,10 +371,15 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
    const auxEarly = [false, false]
    let auxIsWidow = false
    let widowPayable = 0
 +  // BIRTH: the first month (0 to 12) each piece is paid in the year being composed.
 +  const ownFrom = [0, 0]
++  const widowOnly: (number | undefined)[] = [undefined, undefined]
 +  const auxFrom = [0, 0]
    let gross = 0
  
@@ -134,7 +135,7 @@ index f54b1ff..31438fd 100644
      let aliveCount = 0
      for (let i = 0; i < n; i++) if (t < deathOffsets[i]!) aliveCount++
      gross = 0
-@@ -381,8 +393,10 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -381,8 +394,10 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
          const pieces = bothAliveYearBenefit(t, offsets[i]!, higherClaimOffset, ownAmount(i, t), spousalAmount(i, t))
          gross += pieces.own
          gross += pieces.spousal
@@ -147,12 +148,13 @@ index f54b1ff..31438fd 100644
          ownStart[i] = pieces.ownStart
          auxStart[i] = pieces.spousalStart
          auxEarly[i] = claimedEarly[i]!
-@@ -413,10 +427,11 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -413,10 +428,12 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
      ownStart[s] = offsets[s]!.claim
      auxStart[s] = Math.max(deathOffsets[d]!, 60 - people[s]!.currentAge) // the first year the widow(er) benefit is payable
      auxEarly[s] = sy.survivorStartAge * MONTHS < sFrame.survivorFraMonths
 -    if (sy.winner === 'own') ownA[s] = sy.paid
-+    // BIRTH: a survivor's own claim year keeps the whole-year pieces for the test (its cash is `sy.paid`, by its months).
++    // BIRTH: in a survivor's own claim year the months before the claim hold the widow(er) benefit alone (`widowOnly` below).
++    if (t === offsets[s]!.claim) ownFrom[s] = MONTHS - (offsets[s]!.claimMonths ?? MONTHS)
 +    if (sy.winner === 'own') ownA[s] = sy.ownStream
      else if (sy.winner === 'survivor') {
        ownA[s] = sy.ownStream
@@ -161,22 +163,26 @@ index f54b1ff..31438fd 100644
      }
    }
  
-@@ -489,6 +504,8 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -489,6 +506,12 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
          fullAux[i] = monthlyCents(auxA[i]!, `person ${i}'s ${auxIsWidow ? 'widow(er)' : 'spousal'} benefit`)
          remOwn[i]!.fill(fullOwn[i]!)
          remAux[i]!.fill(fullAux[i]!)
-+        for (let m = 0; m < ownFrom[i]!; m++) remOwn[i]![m] = 0
++        widowOnly[i] = auxIsWidow && ownFrom[i]! > 0 ? monthlyCents(widowPayable, `person ${i}'s widow(er) benefit before their own claim`) : undefined
++        for (let m = 0; m < ownFrom[i]!; m++) {
++          remOwn[i]![m] = 0
++          if (widowOnly[i] !== undefined) remAux[i]![m] = widowOnly[i]!
++        }
 +        for (let m = 0; m < auxFrom[i]!; m++) remAux[i]![m] = 0
          dedOwn[i]!.fill(0)
          dedAux[i]!.fill(0)
        }
-@@ -563,12 +580,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -563,12 +586,17 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
          let ownMonths = 0
          let auxMonths = 0
          for (let m = 0; m < MONTHS; m++) {
 -          withheldCents += fullOwn[i]! - remOwn[i]![m]! + (fullAux[i]! - remAux[i]![m]!)
 +          const owedOwn = m < ownFrom[i]! ? 0 : fullOwn[i]!
-+          const owedAux = m < auxFrom[i]! ? 0 : fullAux[i]!
++          const owedAux = m < auxFrom[i]! ? 0 : m < ownFrom[i]! ? (widowOnly[i] ?? fullAux[i]!) : fullAux[i]!
 +          withheldCents += owedOwn - remOwn[i]![m]! + (owedAux - remAux[i]![m]!)
            paidCents += remOwn[i]![m]! + remAux[i]![m]!
 -          ownMonths += dedOwn[i]![m]!
@@ -193,7 +199,7 @@ index f54b1ff..31438fd 100644
          }
          if (age < frame.creditBeforeAge) ownCredits[i] = ownCredits[i]! + ownMonths
          if (auxIsWidow) {
-@@ -583,6 +605,21 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
+@@ -583,6 +611,21 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
      // (R18). A year with withholding pays its remaining months, summed in exact cents: owed − withheld
      // in floating point leaves a crumb (a year withheld in full read −3.6e-12).
      paid[t] = withheldCents === 0 ? gross : paidCents / 100

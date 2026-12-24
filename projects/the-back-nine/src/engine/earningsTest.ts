@@ -93,7 +93,7 @@ import {
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
 import { pretaxPremiumInYear, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PayByYear, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { firstMonthOwed, type ClaimStart } from '@engine/birthMonth'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import type { PersonInputs } from '@shared/model'
@@ -312,6 +312,17 @@ function exemptCentsFor(row: WorkingYearsRow, priceShift: PriceShift): ExemptCen
   const inFrame = frameDollarsPer(row.calendarYear, priceShift)
   if (inFrame === 1) return { lower: amounts.lowerAnnual * 100, higher: amounts.higherAnnual * 100 }
   return { lower: Math.round(amounts.lowerAnnual * 100 * inFrame), higher: Math.round(amounts.higherAnnual * 100 * inFrame) }
+}
+
+/** Whether pay of `pay` a year holds anything back from a benefit first owed in month `owed` (months from January of sim year
+ *  0): the pay of that month's own year is over the year's exempt amount. A December claim is so asked of its own year, though
+ *  its check comes in January. The caller has checked that the earner still works and is short of {@link testStopsAt} then.
+ *  For a page's words; the schedule below charges the same excess. */
+export const payOverExemptAt = (p: PersonInputs, pay: PayByYear, owed: number, startCalendarYear: number, priceShift: PriceShift): boolean => {
+  const frame = frameFor(p)
+  const t = Math.floor(owed / MONTHS)
+  const kind = testKind(frame, p.currentAge + t)
+  return kind !== 'none' && excessDollars(payInYear(pay, t), kind, frame.fraYearMonthsAtMost, exemptCentsFor(workingYearsRowFor(startCalendarYear + t), priceShift)) > 0
 }
 
 /** An annual benefit as whole monthly cents. The sub-engine dime-floors every monthly amount

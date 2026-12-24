@@ -16,12 +16,13 @@
  * from the same core ({@link tableRequestsOn}), so the plan's rows and the what-if's are built by one piece of code.
  */
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
-import { testStopsAt } from '@engine/earningsTest'
+import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
+import type { PriceShift } from '@engine/priceIndex'
 import { buildTableBase, hasOtherCover, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
-import { personOffsetsFor, steadyFuture } from '@engine/simulate'
+import { personOffsetsFor, priceShiftOfRun, steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
 import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTermCare'
@@ -112,7 +113,7 @@ export interface TableClaim {
 }
 
 /** The claims of a run's people that start in the plan's years and pay something. */
-export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: number): readonly TableClaim[] {
+export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: number, priceShift: PriceShift): readonly TableClaim[] {
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
   return offsets.flatMap((o, person): TableClaim[] => {
     if (o.socialSecurityReal === 0 && o.spousalExcessAnnual === 0) return []
@@ -123,10 +124,10 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
     const start = spousalOnly ? o.spousalStart : o.ownStart
     if (start === undefined || people[person]!.birthMonth === undefined) return [{ person, t }]
     const first = firstCheckYear(start)
-    // Pay holds back a month owed while its earner works and is not yet at full retirement age. Theirs reaches whatever starts
+    // Pay over the year's exempt amount holds back a month owed while its earner works and is not yet at full retirement age. Theirs reaches whatever starts
     // here; the other one's reaches only a spousal part, so only where that part starts here too.
     const payCanHold = people.some(
-      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)),
+      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)) && payOverExemptAt(p, offsets[i]!.earnedIncomeReal, start.owed, startCalendarYear, priceShift),
     )
     return [{ person, t, start: { checkYear: startCalendarYear + first, checkMonth: (start.check % 12) + 1, fullFrom: firstFullYear(start), payCanHold } }]
   })
@@ -750,7 +751,7 @@ export function tableRequestsOn(
       startCalendarYear: draft.startCalendarYear,
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge)),
       ...(() => {
-        const claims = claimsAhead(params.people, draft.startCalendarYear)
+        const claims = claimsAhead(params.people, draft.startCalendarYear, priceShiftOfRun(params))
         return claims.length === 0 ? {} : { claims }
       })(),
       ...(() => {

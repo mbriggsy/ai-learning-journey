@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LedgerYearRow } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { firstCheckYear } from '@engine/birthMonth'
+import { workingYearsRowsByYear } from '@engine/constants'
 import { earningsTestSchedule } from '@engine/earningsTest'
 import { cashTermsForYear, personOffsetsFor } from '@engine/simulate'
 import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
@@ -54,12 +55,12 @@ describe('the line on a claim year counted whole', () => {
 describe('a claim ahead', () => {
   const people = (over: readonly object[]) => buildSpineParams(withMonths(6, 3))!.people.map((p, i) => ({ ...p, ...over[i] }))
   it('someone with no record of their own is paid only once the other files too', () => {
-    const [him, her] = claimsAhead(people([{ currentAge: 66, pia: 36_000, socialSecurityClaimAge: 70 }, { currentAge: 65, pia: 0, socialSecurityClaimAge: 66 }]), 2026)
+    const [him, her] = claimsAhead(people([{ currentAge: 66, pia: 36_000, socialSecurityClaimAge: 70 }, { currentAge: 65, pia: 0, socialSecurityClaimAge: 66 }]), 2026, 0)
     expect(him!.start).toMatchObject({ checkYear: 2030, checkMonth: 7 })
     expect(her).toMatchObject({ t: 4, start: { checkYear: 2030, checkMonth: 7 } })
   })
   it('a claim before full retirement age by someone still working: pay can hold it back, and the note says so', () => {
-    const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026)
+    const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026, 0)
     expect(claim!.start).toMatchObject({ checkYear: 2027, checkMonth: 8, payCanHold: true })
   })
 })
@@ -68,10 +69,14 @@ describe('whether pay can hold back a first payment', () => {
   // Alex was born in 1968: full retirement age 67, reached in the birthday month of 2035. The plan starts in 2026.
   const alex = { birthYear: 1968, currentAge: 58, birthMonth: 6, pia: 36_000, retirementAge: 72, earnedIncomeReal: 150_000 }
   const base = buildSpineParams(plan)!.people
-  const pair = (a: object, b: object) => claimsAhead([{ ...base[0]!, ...a }, { ...base[1]!, ...b }], 2026)
+  const pair = (a: object, b: object) => claimsAhead([{ ...base[0]!, ...a }, { ...base[1]!, ...b }], 2026, 0)
   // Sam has a record of the same size, so no spousal part, and does not work.
   const sam = { birthYear: 1964, currentAge: 62, birthMonth: 3, pia: 36_000, retirementAge: 62, earnedIncomeReal: 0, socialSecurityClaimAge: 70 }
   const held = (claimAge: number, over: object = {}) => pair({ ...alex, socialSecurityClaimAge: claimAge, ...over }, sam)[0]!.start
+
+  // Pay between the two exempt amounts: over the one before the full-retirement-age year, under the one in it.
+  const exempts = workingYearsRowsByYear.map((r) => r.exemptAmounts.value)
+  const between = Math.round((Math.max(...exempts.map((e) => e.lowerAnnual)) + Math.min(...exempts.map((e) => e.higherAnnual))) / 2)
 
   it('at full retirement age it can’t, on the pay of someone still working; a year before, and at 62, it can', () => {
     expect(held(67)).toMatchObject({ checkYear: 2035, checkMonth: 7, payCanHold: false })
@@ -98,9 +103,12 @@ describe('whether pay can hold back a first payment', () => {
 
   it('a spousal part held by the other one’s pay, until the month the OTHER one reaches full retirement age', () => {
     // Sam has no record: her part starts once both have claimed, in June 2035, long past her own full retirement age.
-    const part = (alexBorn: number) => pair({ ...alex, birthMonth: alexBorn, socialSecurityClaimAge: 62 }, { ...sam, birthYear: 1965, currentAge: 61, birthMonth: 6, pia: 0 })[1]!.start
+    const part = (alexBorn: number, pay = alex.earnedIncomeReal, samClaims = 70) => pair({ ...alex, birthMonth: alexBorn, socialSecurityClaimAge: 62, earnedIncomeReal: pay }, { ...sam, birthYear: 1965, currentAge: 61, birthMonth: 6, pia: 0, socialSecurityClaimAge: samClaims })[1]!.start
     expect(part(7), 'Alex reaches it in July 2035, a month after').toMatchObject({ checkYear: 2035, checkMonth: 7, payCanHold: true })
     expect(part(6), 'Alex reaches it that very month').toMatchObject({ checkYear: 2035, checkMonth: 7, payCanHold: false })
+    // Pay between the two exempt amounts is under the one for the year Alex reaches it, and over the one for the year before.
+    expect(part(7, between), 'the year Alex reaches it').toMatchObject({ checkYear: 2035, checkMonth: 7, payCanHold: false })
+    expect(part(7, between, 69), 'the year before').toMatchObject({ checkYear: 2034, checkMonth: 7, payCanHold: true })
   })
 
   it('a spousal part that starts later: the other one’s pay can’t hold back her own benefit before it', () => {
@@ -119,7 +127,11 @@ describe('whether pay can hold back a first payment', () => {
     expect(pair({ ...worker, socialSecurityClaimAge: 67 }, sam)[0]!.start).toMatchObject({ checkYear: 2027, checkMonth: 1, payCanHold: false })
   })
 
-  it('says what the run does: on pay high enough to hold back every check, the first one is held exactly where the note says it can be', () => {
+  it.each([
+    ['high enough to hold back every check', 1_500_000, 200],
+    ['between the two exempt amounts', between, 200],
+    ['under both: never', 20_000, 0],
+  ] as const)('says what the run does: the first check is held exactly where the note says it can be, on pay %s', (_name, pay, atLeast) => {
     let can = 0
     let cannot = 0
     for (let birthYear = 1958; birthYear <= 1966; birthYear++) {
@@ -127,18 +139,20 @@ describe('whether pay can hold back a first payment', () => {
       for (let birthMonth = 1; birthMonth <= 12; birthMonth++) {
         for (let socialSecurityClaimAge = Math.max(62, currentAge); socialSecurityClaimAge <= 70; socialSecurityClaimAge++) {
           for (const retirementAge of [socialSecurityClaimAge, socialSecurityClaimAge + 1, 72]) {
-            const people = [{ ...base[0]!, birthYear, currentAge, birthMonth, socialSecurityClaimAge, retirementAge, pia: 36_000, earnedIncomeReal: 1_500_000 }]
+            const people = [{ ...base[0]!, birthYear, currentAge, birthMonth, socialSecurityClaimAge, retirementAge, pia: 36_000, earnedIncomeReal: pay }]
             const { offsets, higherClaimOffset } = personOffsetsFor(people)
             const run = earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 30, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
             const heldBack = run.tested && run.withheld[firstCheckYear(offsets[0]!.ownStart!)]! > 0
-            expect(claimsAhead(people, 2026)[0]!.start!.payCanHold, `${birthYear}-${birthMonth}, claims at ${socialSecurityClaimAge}, stops at ${retirementAge}`).toBe(heldBack)
+            expect(claimsAhead(people, 2026, 0)[0]!.start!.payCanHold, `${birthYear}-${birthMonth}, claims at ${socialSecurityClaimAge}, stops at ${retirementAge}`).toBe(heldBack)
             if (heldBack) can++
             else cannot++
           }
         }
       }
     }
-    expect(Math.min(can, cannot), 'both answers were met').toBeGreaterThan(200)
+    expect(can, 'held').toBeGreaterThanOrEqual(atLeast)
+    if (atLeast === 0) expect(can).toBe(0)
+    expect(cannot, 'not held').toBeGreaterThan(200)
   })
 })
 

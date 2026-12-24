@@ -1569,7 +1569,7 @@ export const copy = {
   healthFactConversion: 'Roth conversions in those years',
   /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
    *  it fills to the limit) are not in hand: the price of one more dollar, with no year and no figure. */
-  healthConversionOtherStretches: 'Your plan’s other stretches of conversions count as income too. B9 doesn’t price them here.',
+  healthConversionOtherStretches: 'This prices only the years your plan fills up to that limit. Its other conversions count as income too.',
   healthConversionLineDiscountAny: 'In a year when conversions fill up to that limit, one more dollar of income would cost the whole discount.',
   // RE-SCOPED 2026-09-14 on Briggsy's ruling ("eyebrow") after the Medicare-cards Caddie read: four cold
   // readers bound "Medicare premiums" to their whole Medicare bill while the hero is Part B + any income
@@ -8899,11 +8899,11 @@ export const slots = {
   /** {@link rothPlanEchoLine} for ONE stretch of several: it speaks of that stretch's years, since the plan's other stretches
    *  convert in theirs. `from`, `to`: the stretch's first and last year. */
   rothStretchEchoLine: (line: string, from: number, to: number, years: readonly number[] | null, none: readonly number[] = [], absent: readonly LineAbsentRun[] = []): string => {
-    const span = upperFirst(stretchYears(from, to))
-    if (years === null) return `${span}, your plan converts as much as can fit under ${line}, where it applies.`
+    const span = `One stretch runs ${stretchYears(from, to)}.`
+    if (years === null) return `${span} It converts as much as can fit under ${line}, where it applies.`
     if (years.length > 0) return slots.rothPlanEchoLine(line, years, none, absent)
     const why = absent.length > 0 ? ` ${slots.linePlanWindowWhy(absent)}` : ''
-    return `${span}, your plan is set to convert as much as can fit under ${line}. In the steady market, it converts nothing in ${from === to ? 'that year' : 'those years'}.${why}`
+    return `${span} It is set to convert as much as can fit under ${line}. In the steady market, it converts nothing.${why}`
   },
   /** The Winner card where the household's plan is a list of stretches: Apply swaps the whole list for the pick's one. */
   rothPlanReplacesStretches: (count: number): string => `That would replace all ${count} stretches of conversions in your plan.`,
@@ -8929,7 +8929,9 @@ export const slots = {
   trayRothDeleteStretch: (n: number): string => `Delete stretch ${n}`,
   trayRothStretchNeeds: (n: number, words: string): string => `Stretch ${n}: ${words}`,
   trayRothShareYear: (year: number): string => `Two stretches convert in ${year}. Change a year so only one does.`,
-  trayRothGapYears: (years: readonly number[]): string => `B9 converts nothing in ${eachYearWords(years)}, between your stretches.`,
+  trayRothGapYears: (years: readonly number[]): string => `B9 converts nothing between your stretches. ${years.length === 1 ? `That year is ${years[0]!}` : `Those years are ${yearRunWords(years)}`}.`,
+  /** A line stretch the what-if holds whose line is in none of its years. */
+  trayRothHeldNoLine: (line: string, from: number, to: number): string => `In this what-if, nothing converts ${stretchYears(from, to)}. ${from === to ? 'That year doesn’t' : 'Those years don’t'} have ${line}.`,
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */
@@ -10125,7 +10127,7 @@ export const slots = {
   workbenchFactRothStretches: (stretches: readonly string[]): string => upperFirst(stretches.join('; then ')),
   /** One of those stretches, filling to a line: the years it converts in, or its own years where they are not known yet. */
   workbenchFactRothStretchLine: (line: string, from: number, to: number, years: readonly number[] | null): string => {
-    if (years === null) return `up to ${line}, ${stretchYears(from, to)}`
+    if (years === null) return `up to ${line} ${stretchYears(from, to)}, where it applies`
     if (years.length === 0) return `up to ${line} ${stretchYears(from, to)}, which converts nothing in the steady market`
     return `up to ${line}, ${lineYearsPhrase(years)}`
   },

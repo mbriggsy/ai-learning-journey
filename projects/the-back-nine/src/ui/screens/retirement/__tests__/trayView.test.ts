@@ -395,10 +395,25 @@ describe('the Roth row holding several stretches', () => {
     expect(commit(plan, [amount(21_000, start, 4), later!], aged, wall)).toEqual({ kind: 'wait', words: slots.trayRothStretchNeeds(1, slots.workbenchRailRothStartPast(wall)) })
   })
 
+  it('a plan of one stretch already begun, with one added and deleted again, is the plan: no change, no wait', () => {
+    const plan: RothConversionPlan = { annualAmountReal: 20_000, startYearOffset: 0, years: 4 }
+    const wall = start + 1
+    expect(commit(plan, rothFormsFor(undefined, plan, start, wall), planClockAnchor(start, wall), wall)).toEqual({ kind: 'lever', lever: null })
+    expect(commit(plan, [amount(21_000, start, 4)], planClockAnchor(start, wall), wall)).toEqual({ kind: 'wait', words: slots.workbenchRailRothStartPast(wall) })
+  })
+
+  it('a stretch whose line is in none of its years still says it converts nothing while another is edited; a shared reason is said once', () => {
+    const d = DEV_SEEDS.health
+    const list = (a: number): RothConversionPlan => ({ stretches: [{ annualAmountReal: a, startYearOffset: 0, years: 2 }, { line: 'marketplace-limit', startYearOffset: 6, years: 2 }] })
+    const notes = row(trayView(input({ ...d, rothConversion: list(9_000) }, { pending: [{ kind: 'roth', conversion: { kind: 'plan', plan: list(12_000) } }] })), 'roth')!.notes
+    expect(notes).toContain(slots.trayRothHeldNoLine(copy.conversionLineMarketplaceLimit, 2032, 2033))
+    expect(new Set(notes).size).toBe(notes.length)
+  })
+
   it('names each stretch in the compared column and the years between them; its fill advice stays off beside several', () => {
     const plan: RothConversionPlan = { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, { line: 'medicare-1', startYearOffset: 4, years: 2 }] }
     const r = row(trayView(input({ ...retired, rothConversion: plan })), 'roth')!
-    expect(r.compared).toBe(`$20,000 a year for 2 years, starting in ${start}; then up to ${copy.conversionLineMedicare1}, in ${start + 4} and ${start + 5}`)
+    expect(r.compared).toBe(`$20,000 a year for 2 years, starting in ${start}; then up to ${copy.conversionLineMedicare1} in ${start + 4} and ${start + 5}, where it applies`)
     expect(r.notes).toContain(slots.trayRothGapYears([start + 2, start + 3]))
     expect(r.notes, 'a caution for a Medicare fill holds for one of several').toContain(copy.trayRothMedicareLineNote)
     expect(row(trayView(input({ ...retired, rothConversion: plan }, { pending: [{ kind: 'roth', conversion: { kind: 'none' } }] })), 'roth')!.notes).not.toContain(slots.trayRothGapYears([start + 2, start + 3]))

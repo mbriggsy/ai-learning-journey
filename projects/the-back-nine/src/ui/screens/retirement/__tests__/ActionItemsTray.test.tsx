@@ -781,6 +781,37 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
     expect(within(tray()).getByLabelText(copy.leverRothAmountLabel), 'the second’s figures stay its own').toHaveValue('9,000')
     expect(row('roth:2')).toBeNull()
   })
+
+  it('None and back opens on the plan as an Apply left it, never the figures the row first showed', async () => {
+    const user = userEvent.setup()
+    const plan = (annualAmountReal: number, years: number) => ({ ...DEV_SEEDS.retired, rothConversion: { annualAmountReal, startYearOffset: 0, years } })
+    const { view, tableLanes, whatIfLanes } = openTray(plan(20_000, 4))
+    const box = () => within(tray().querySelector('[data-tray-row="roth"]') as HTMLElement).getByRole('combobox')
+    const next = { ...plan(30_000, 7), seed: SEED }
+    act(() => appModel.update(() => next))
+    view.rerender(<Room answer={spine(next)} tableLanes={tableLanes} whatIfLanes={whatIfLanes} />)
+    await waitFor(() => expect(within(tray()).getByLabelText(copy.leverRothAmountLabel)).toHaveValue('30,000'))
+    await user.click(box())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothNone }))
+    await user.click(box())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothAmount }))
+    expect([within(tray()).getByLabelText(copy.leverRothAmountLabel), within(tray()).getByLabelText(copy.leverRothYearsLabel)].map((el) => (el as HTMLInputElement).value)).toEqual(['30,000', '7'])
+  })
+
+  it('Use this brings a plan of several stretches back whole from another choice', async () => {
+    const user = userEvent.setup()
+    openTray({ ...DEV_SEEDS.retired, rothConversion: { stretches: [{ annualAmountReal: 20_000, startYearOffset: 0, years: 2 }, { annualAmountReal: 9_000, startYearOffset: 4, years: 2 }] } })
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    const box = () => within(row()).getByRole('combobox')
+    expect(box()).toHaveTextContent(slots.trayRothInStretches(2))
+    await user.click(box())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothNone }))
+    await user.click(box())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothAmount }))
+    await user.click(within(row()).getByRole('button', { name: slots.workbenchRailBackName(copy.workbenchRailRothTitle) }))
+    await waitFor(() => expect(box()).toHaveTextContent(slots.trayRothInStretches(2)))
+    expect(tray().querySelector('[data-tray-row="roth:2"]')).not.toBeNull()
+  })
 })
 
 // The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*): the Shell

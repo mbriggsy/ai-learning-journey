@@ -909,6 +909,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayRothDeleteStretch: slots.trayRothDeleteStretch(2),
     trayRothStretchNeeds: slots.trayRothStretchNeeds(2, copy.trayRothNeedsAmount),
     trayRothShareYear: slots.trayRothShareYear(2031),
+    trayRothHeldNoLine: [slots.trayRothHeldNoLine(copy.conversionLineBracket22, 2030, 2030), slots.trayRothHeldNoLine(copy.conversionLineMarketplaceLimit, 2032, 2033)].join(' '),
     trayRothGapYears: [slots.trayRothGapYears([2030]), slots.trayRothGapYears([2030, 2031, 2032])].join(' '),
     rothPlanReplacesLine: [slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028]), slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, null), slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, [])].join(' '),
     rothPlanTakenOutLine: [slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028]), slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, null), slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, [])].join(' '),

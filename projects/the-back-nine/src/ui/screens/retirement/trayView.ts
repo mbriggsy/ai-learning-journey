@@ -457,11 +457,19 @@ function rothLineNotes(
     }
   }
   for (const { stretch, window } of lineAbsent === undefined ? held : []) {
-    if (window !== null && window.lineYears.length > 0 && window.absent.length > 0) out.push(slots.linePlanHeldWindow(conversionLineName(stretch.line), window.lineYears, window.absent))
+    if (window === null) continue
+    if (window.lineYears.length > 0 && window.absent.length > 0) out.push(slots.linePlanHeldWindow(conversionLineName(stretch.line), window.lineYears, window.absent))
+    // A stretch the plan already held with no year of its line: the what-if runs (`applyBundle`), and it still converts nothing.
+    if (window.lineYears.length === 0) {
+      const from = draft.startCalendarYear + stretch.startYearOffset
+      out.push(slots.trayRothHeldNoLine(conversionLineName(stretch.line), from, from + stretch.years - 1))
+      if (window.absent.length > 0) out.push(slots.linePlanWindowWhy(window.absent))
+    }
   }
   if (shown.some((p) => isMedicareLine(p.line))) out.push(copy.trayRothMedicareLineNote)
   if (shown.length > 0) out.push(...yieldEstimateFlags(draft, true).filter((f) => f.source === 'estimate').map((f) => f.line))
-  return out
+  // Two stretches can share a reason (the money ran out before both): said once.
+  return [...new Set(out)]
 }
 
 /** The plan's first sim year a Roth plan can still start in: the first offset the ONE plan-clock producer
@@ -1538,6 +1546,11 @@ export function rothStretchesCommit(
 ): RothCommit {
   const first = forms[0]
   if (first === undefined) return rothCommit(plan, 'none', {}, draftStartCalendarYear, anchor, wallCalendarYear)
+  if (forms.length === 1 && plan !== undefined && !isRothStretches(plan)) {
+    // The plan's own stretch, untouched, after one added beside it was deleted: no change, though its first year has passed.
+    const own = rothStretchOf(first.mode, first.fields, draftStartCalendarYear, anchor, wallCalendarYear, [plan])
+    if (own.kind === 'stretch' && sameRothConversionPlan(plan, own.stretch)) return { kind: 'lever', lever: null }
+  }
   if (forms.length === 1 && (plan === undefined || !isRothStretches(plan))) return rothCommit(plan, first.mode, first.fields, draftStartCalendarYear, anchor, wallCalendarYear)
   const holds = plan === undefined ? [] : rothStretches(plan)
   const stretches: RothConversionStretch[] = []

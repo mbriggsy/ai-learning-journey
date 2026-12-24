@@ -952,7 +952,16 @@ function RothRows({
     setDrawn(next)
   }
   // The window a first stretch opens with, kept while the row reads None.
-  const [spare, setSpare] = useState<RothFields>(() => stretches[0]?.fields ?? rothFieldsFor(undefined, undefined, draft.startCalendarYear, wallCalendarYear))
+  const spareOf = (forms: readonly RothStretchForm[]): RothFields => forms[0]?.fields ?? rothFieldsFor(undefined, undefined, draft.startCalendarYear, wallCalendarYear)
+  const [spare, setSpare] = useState<RothFields>(() => spareOf(stretches))
+  // The row's box offers other choices beside several stretches than beside one, and a Select whose shown choice leaves its
+  // list falls back to the first one ("None") and says so. So a list that crosses between the two takes a new box, unless the
+  // box itself was the press (it keeps focus, and None is on both lists).
+  const [box, setBox] = useState(0)
+  const redraw = (next: readonly KeyedStretch[]) => {
+    if (next.length > 1 !== latest.current.length > 1) setBox((n) => n + 1)
+    setStretches(next)
+  }
   const [wait, setWait] = useHeldWords(row.id)
   // As the pace row's: after an Apply the plan's own conversion moves once the refigured answer lands; re-seed then, but
   // only a row still showing the plan it was seeded from, so a choice made while the answer was being refigured stays.
@@ -962,7 +971,9 @@ function RothRows({
     const untouched = JSON.stringify(stretches.map(({ mode, fields }) => ({ mode, fields }))) === JSON.stringify(seed(held, seen.plan))
     setSeen({ key: planKey, plan })
     if (untouched) {
-      setStretches(keyed(seed(held, plan)))
+      const forms = seed(held, plan)
+      redraw(keyed(forms))
+      setSpare(spareOf(forms))
       setWait(undefined)
     }
   }
@@ -977,12 +988,8 @@ function RothRows({
     setWait(undefined)
     set('roth', out.lever)
   }
-  // The row's box offers other choices beside several stretches than beside one. Add and Delete cross between the two while the
-  // box is closed, and a Select whose shown choice leaves its list falls back to the first one ("None") and says so: a new
-  // box, never the old one with its list changed under it.
-  const [box, setBox] = useState(0)
   const press = (next: readonly KeyedStretch[]) => {
-    if (next.length > 1 !== latest.current.length > 1) setBox((n) => n + 1)
+    redraw(next)
     send(next)
   }
   const several = stretches.length > 1
@@ -1028,8 +1035,8 @@ function RothRows({
     <>
       <TrayRow
         back={back(() => {
-          setStretches(keyed(planForms))
-          setSpare(planForms[0]?.fields ?? rothFieldsFor(undefined, undefined, draft.startCalendarYear, wallCalendarYear))
+          redraw(keyed(planForms))
+          setSpare(spareOf(planForms))
           setWait(undefined)
           set('roth', null)
         })}

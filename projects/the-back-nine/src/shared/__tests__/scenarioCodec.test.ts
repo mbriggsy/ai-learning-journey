@@ -563,6 +563,8 @@ const WITH_V35: CurrentScenario = {
 }
 /** Version 36: the birth month of one of them, the other's blank. */
 const WITH_V36: CurrentScenario = { ...WITH_V35, people: WITH_V35.people.map((p, i) => (i === 0 ? { ...p, birthMonth: 12 } : p)) }
+/** Version 37 (lane tax-b5): a loss carried over from past years, and the year it is carried into. Made up. */
+const WITH_V37: CurrentScenario = { ...WITH_V36, lossCarryover: { amount: 24_000, year: 2026 } }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -764,13 +766,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   it('the maximal version-15 plan holds every top-level field a version-15 build could write', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v15-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'retiredIncomeLeft']
+    const laterFields: readonly string[] = ['laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'retiredIncomeLeft', 'lossCarryover']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
   })
 
   it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure, the version-16 later stop and 59½ rule), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'retiredIncomeLeft']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal', 'laterStop', 'retirementAccountsHeld', 'stopTogether', 'workingYearCostStarted', 'longTermCareByPerson', 'careHomeChanges', 'mixPath', 'purchases', 'socialSecurityCutPct', 'deletedAccounts', 'planNotes', 'retiredIncomeLeft', 'lossCarryover']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -1210,12 +1212,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V24)
   })
 
-  // The schema-v36 bump's own literal (birth months). Under a reverted constant (35) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 36: a plan labeled with the literal 36 decodes as version 36 (the schema-v36 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  // The schema-v36 bump's own literal (birth months).
+  it('THE ABSOLUTE PIN AT 36: a plan labeled with the literal 36 opens in this build (the schema-v36 bump’s one typed literal here)', () => {
     const decoded = decodeScenario(asVersion(WITH_V36, 36))
     expect(decoded.ok, 'a version-36 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(36)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V36)
     expect('birthMonth' in decoded.scenario.people[1]!, 'a blank month stays absent').toBe(false)
@@ -1455,6 +1457,44 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
         ok: false,
         reason: 'corrupt',
         detail: `scenario.careHomeChanges: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  // The schema-v37 bump's own literal (lane tax-b5). Under a reverted constant (36) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 37: a plan labeled with the literal 37 decodes as version 37 (the schema-v37 bump’s one typed literal here), a loss of $0 and one from an older year included', () => {
+    for (const plan of [WITH_V37, { ...WITH_V37, lossCarryover: { amount: 0, year: 2026 } }, { ...WITH_V37, lossCarryover: { amount: 9_000.5, year: 2024 } }, WITH_V36]) {
+      const decoded = decodeScenario(asVersion(plan, 37))
+      expect(decoded.ok, 'a version-37 save must open in this build and in every later one').toBe(true)
+      if (!decoded.ok) return
+      expect(decoded.scenario.schemaVersion).toBe(37)
+      expect(decoded.droppedAtoms).toEqual([])
+      expect(decoded.scenario).toEqual(plan)
+    }
+  })
+
+  it('a loss carried over: an amount of $0 or more under the ceiling, and a whole year', () => {
+    const withLoss = (edit: Obj) => mutated(WITH_V37, (o) => { o.lossCarryover = { ...(o.lossCarryover as Obj), ...edit } })
+    for (const [edit, field] of [
+      [{ amount: -1 }, 'scenario.lossCarryover.amount'],
+      [{ amount: null }, 'scenario.lossCarryover.amount'],
+      [{ amount: undefined }, 'scenario.lossCarryover.amount'],
+      [{ amount: 1e13 }, 'scenario.lossCarryover.amount'],
+      [{ year: 2026.5 }, 'scenario.lossCarryover.year'],
+      [{ year: '2026' }, 'scenario.lossCarryover.year'],
+      [{ year: undefined }, 'scenario.lossCarryover.year'],
+    ] as const) {
+      expect(refusalOf(withLoss(edit)), JSON.stringify(edit)).toContain(field)
+    }
+    expect(refusalOf(mutated(WITH_V37, (o) => { o.lossCarryover = 24_000 }))).toContain('scenario.lossCarryover: expected an object')
+  })
+
+  it('a plan whose DISK label is 23, 28, 33, 35 or 36 and that holds a loss carried over is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[36, WITH_V36], [35, WITH_V35], [33, WITH_V33], [28, WITH_V28], [23, WITH_V23]] as const) {
+      expect(decodeScenario(asVersion({ ...plan, lossCarryover: { amount: 24_000, year: 2026 } }, label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `scenario.lossCarryover: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
       })
     }
   })
@@ -2103,7 +2143,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])

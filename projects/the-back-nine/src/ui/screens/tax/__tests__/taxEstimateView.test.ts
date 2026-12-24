@@ -30,7 +30,8 @@ const viewOf = (plan: RunRows, over: Partial<TaxEstimateInput> = {}): Drawn => {
   if (v.kind !== 'chart') throw new Error(`no chart: ${v.words}`)
   return v
 }
-const usd = (s: string): number => Number(s.replace(/[$,]/g, ''))
+/** A printed figure, in parentheses when it is under $0. */
+const usd = (s: string): number => (s.startsWith('(') ? -1 : 1) * Number(s.replace(/[$,()]/g, ''))
 const working = rowsOf(DEV_SEEDS.datenc, 4)
 const retired = rowsOf(DEV_SEEDS.healthnc)
 
@@ -47,6 +48,26 @@ describe('taxEstimateView', () => {
     // The chart's stack at that year is the total over the income, the figure the page prints.
     const stack = v.sources.reduce((s, src) => s + src.points[0]!.value, 0)
     expect(stack).toBeCloseTo((charged / first.taxParts!.agi) * 100, 1)
+  })
+
+  it('past losses: the income is what the run taxed, the year says what they took off, and a year under $0 has no share', () => {
+    const plan = rowsOf({ ...DEV_SEEDS.healthnc, lossCarryover: { amount: 40_000, year: DEV_SEEDS.healthnc.startCalendarYear } })
+    let said = 0
+    for (const r of plan.rows) {
+      const v = viewOf(plan, { year: plan.meta.startCalendarYear + r.t })
+      expect(Math.abs(usd(/: (.*)\.$/.exec(v.income)![1]!) - r.taxParts!.agi), `t=${r.t}`).toBeLessThan(5)
+      const words = v.yearNotes.filter((n) => n.includes('past losses took'))
+      expect(words.length, `t=${r.t}`).toBe(r.taxParts!.capitalLoss === undefined ? 0 : 1)
+      said += words.length
+    }
+    expect(said).toBeGreaterThan(1)
+    // Made up: a year that lives on Roth money, with $400 of interest and $2,900 of past losses against it.
+    const r = plan.rows[0]!
+    const bare: LedgerYearRow = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, surtax: 0, stateTax: 0, capitalLoss: { gains: 0, other: 2_900, left: 21_000 } } }
+    const v = viewOf({ ...plan, rows: [bare, ...plan.rows.slice(1)] })
+    expect(v.income).toContain('($2,500)')
+    expect([v.total.share, v.blanks[0]?.year]).toEqual([null, plan.meta.startCalendarYear])
+    expect(v.yearNotes).toContain(`In ${plan.meta.startCalendarYear}, past losses took $2,900 off your other income. That leaves $21,000 unused.`)
   })
 
   it('every year: the income in each bracket, taxed at its printed rate, is the tax the engine charged', () => {

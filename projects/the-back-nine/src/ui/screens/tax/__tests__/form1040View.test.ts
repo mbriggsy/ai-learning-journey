@@ -27,7 +27,10 @@ const formOf = (plan: RunRows, year: number | null = null, stateClause: string |
   if (v.kind !== 'form') throw new Error(v.words)
   return v
 }
-const usd = (s: string | null): number => (s === null ? 0 : Number(s.replace(/[$,]/g, '')))
+/** A printed figure, in parentheses when it is under $0. */
+const usd = (s: string | null): number => (s === null ? 0 : (s.startsWith('(') ? -1 : 1) * Number(s.replace(/[$,()]/g, '')))
+/** `d` with a loss carried into its first year (lane tax-b5). */
+const withLoss = (d: ScenarioDraft, amount: number): ScenarioDraft => ({ ...d, lossCarryover: { amount, year: d.startCalendarYear } })
 const linesOf = (plan: RunRows, year: number | null = null) => {
   const all = formOf(plan, year).sections.flatMap((s) => s.lines)
   const of = (no: string): FormLine => all.find((l) => l.line === no)!
@@ -41,8 +44,10 @@ describe('form1040View', () => {
     expect(formOf(rowsOf(DEV_SEEDS.healthnc)).notes).not.toContain('the cut')
   })
 
-  it('every year of five plans: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
-    const plans = [rowsOf(DEV_SEEDS.healthnc), rowsOf(DEV_SEEDS.homesale), rowsOf(DEV_SEEDS.inherited), rowsOf(DEV_SEEDS.failing), rowsOf(DEV_SEEDS.tablewidest, 4)]
+  it('every year of eight plans, three with past losses: the form adds up line by line, to the engine’s own tax, and its foot is the Estimate tab’s total', () => {
+    const plans = [rowsOf(DEV_SEEDS.healthnc), rowsOf(DEV_SEEDS.homesale), rowsOf(DEV_SEEDS.inherited), rowsOf(DEV_SEEDS.failing), rowsOf(DEV_SEEDS.tablewidest, 4),
+      rowsOf(withLoss(DEV_SEEDS.healthnc, 40_000)), rowsOf(withLoss(DEV_SEEDS.homesale, 200_000)), rowsOf(withLoss(DEV_SEEDS.tablewidest, 30_000), 4)]
+    expect(plans.slice(5).every((plan) => plan.rows.some((r) => (r.taxParts!.capitalLoss?.other ?? 0) >= 1)), '[non-vacuity] each uses some against other income').toBe(true)
     for (const plan of plans)
       for (const r of plan.rows) {
         const year = plan.meta.startCalendarYear + r.t
@@ -139,6 +144,25 @@ describe('form1040View', () => {
     }
     expect(foot(true)).toEqual([copy.form1040OffForm, copy.taxEstimatePartState, copy.form1040AllTaxes])
     expect(foot(false)).toEqual([null, copy.form1040AllTaxes])
+  })
+
+  it('past losses: line 7a is one net figure, in parentheses once it is under $0, and says where each dollar went', () => {
+    const plan = rowsOf(DEV_SEEDS.healthnc)
+    const r = plan.rows[0]!
+    // Made up: $9,000 of qualified dividends (never offset) and $6,000 of gains left after losses, then a year where they took it all.
+    const at = (gain: number, capitalLoss: { gains: number; other: number; left: number } | undefined, rest: Partial<NonNullable<LedgerYearRow['taxParts']>> = {}) =>
+      linesOf({ ...plan, rows: [{ ...r, payTaxableByPerson: [0, 0], otherIncomeByPerson: [], conversion: 0, taxParts: { ...r.taxParts!, qualifiedDividends: 9_000, interest: 1_000, pretaxTaxed: 50_000, inheritedTaxed: 0, enteredInvestment: 0, socialSecurityTaxed: 0, gain, ...rest, ...(capitalLoss !== undefined ? { capitalLoss } : {}) } }] })
+    const none = at(15_000, undefined)
+    expect([none.of('7a').amount, none.of('7a').why, none.of('9').amount]).toEqual(['$6,000', undefined, '$66,000'])
+    const gainsOnly = at(15_000, { gains: 8_000, other: 0, left: 0 })
+    expect([gainsOnly.of('7a').amount, gainsOnly.of('7a').why, gainsOnly.of('9').amount]).toEqual(['$6,000', `In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains.`, '$66,000'])
+    const both = at(9_000, { gains: 8_000, other: 3_000, left: 13_000 })
+    expect([both.of('7a').amount, both.of('9').amount, both.of('11a').amount]).toEqual(['($3,000)', '$57,000', '$57,000'])
+    expect(both.of('7a').why).toBe(`In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains and $3,000 off your other income. That leaves $13,000 unused.`)
+    expect(both.of('3a').amount, 'qualified dividends keep their line').toBe('$9,000')
+    // A year that lives on Roth money: the losses take the whole year under $0, and line 15 stops at $0 as the form says.
+    const under = at(0, { gains: 0, other: 2_900, left: 21_000 }, { qualifiedDividends: 0, interest: 400, pretaxTaxed: 0, agi: -2_500 })
+    expect(['7a', '9', '11a', '15'].map((no) => under.of(no).amount)).toEqual(['($2,900)', '($2,500)', '($2,500)', '$0'])
   })
 
   it('line 1a is pay less the pre-tax deposits, worked from the household: $262,000 − $22,000 + $188,000 − $19,000', () => {

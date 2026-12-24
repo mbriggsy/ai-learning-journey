@@ -61,9 +61,23 @@ const KINDS: readonly { readonly id: string; readonly name: string; readonly par
 /** Whole dollars, as every figure of the page prints. */
 export const dollars = (n: number): number => Math.round(Math.max(0, n))
 export const printed = (n: number): string => `$${formatEnteredDollar(dollars(n))}`
+/** A figure that can be under $0 (a year whose past losses are more than its income), in the parentheses every table uses. */
+export const printedSigned = (n: number): string => (dollars(-n) > 0 ? `(${printed(-n)})` : printed(n))
+
+/** What a loss from past years takes off a year's OTHER income, as it prints: off the year's income and no single part of it
+ *  (`LedgerTaxParts.capitalLoss`). What came off the gains is already off `gain`. */
+export const pastLossesOf = (r: SplitRow): number => dollars(r.taxParts.capitalLoss?.other ?? 0)
+
+/** The year's sentence about past losses, or none: the same words on the 1040's line 7a, Tax Estimate and Calibration. */
+export function pastLossesWords(r: SplitRow, year: number): string[] {
+  const loss = r.taxParts.capitalLoss
+  if (loss === undefined || (dollars(loss.gains) === 0 && dollars(loss.other) === 0)) return []
+  const fig = (n: number): string | null => (dollars(n) > 0 ? printed(n) : null)
+  return [slots.taxYearPastLosses(year, fig(loss.gains), fig(loss.other), fig(loss.left))]
+}
 
 /** A year's income before deductions as it prints: the sum of its rounded pieces, so Tax Estimate, the 1040 and
- *  Calibration's pieces never show one figure a dollar apart. */
+ *  Calibration's pieces never show one figure a dollar apart. Under $0 where past losses are more than the rest. */
 export function printedIncomeOf(r: SplitRow): number {
   const p = r.taxParts
   const pieces = [
@@ -77,14 +91,14 @@ export function printedIncomeOf(r: SplitRow): number {
     p.gain,
     p.socialSecurityTaxed,
   ]
-  return pieces.reduce((s, x) => s + dollars(x), 0)
+  return pieces.reduce((s, x) => s + dollars(x), 0) - pastLossesOf(r)
 }
 
-/** The deductions a year uses, as they print: never more than its printed income. */
-export const printedDeductionOf = (r: SplitRow): number => Math.min(printedIncomeOf(r), dollars(r.taxParts.deduction))
+/** The deductions a year uses, as they print: never more than its printed income, and none against an income under $0. */
+export const printedDeductionOf = (r: SplitRow): number => Math.max(0, Math.min(printedIncomeOf(r), dollars(r.taxParts.deduction)))
 
 /** A year's whole taxable income as the 1040's line 15 prints it. Calibration's gains and income charts print the same one. */
-export const printedTaxableOf = (r: SplitRow): number => printedIncomeOf(r) - printedDeductionOf(r)
+export const printedTaxableOf = (r: SplitRow): number => Math.max(0, printedIncomeOf(r) - printedDeductionOf(r))
 
 /** A share of income as a percent to one decimal. */
 const tenths = (share: number): number => Math.round(share * 1000)
@@ -286,7 +300,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
   const ticks = buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label }))
 
   const income = printedIncomeOf(row)
-  const share = (n: number): string | null => (income === 0 ? null : pct(n / income))
+  const share = (n: number): string | null => (income <= 0 ? null : pct(n / income))
   const parts = PARTS.filter((p) => p.id === 'federal' || rows.some((r) => dollars(p.read(r)) > 0)).map((p) => ({ id: p.id, name: p.name, value: dollars(p.read(row)) }))
   const total = parts.reduce((s, p) => s + p.value, 0)
   const percentWord = (rate: number): string => slots.analysisPercent(String(Math.round(rate * 100)))
@@ -315,7 +329,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     year,
     parts: parts.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value), share: share(p.value) })),
     total: { amount: printed(total), share: share(total) },
-    income: slots.taxEstimateIncome(year, printed(income)),
+    income: slots.taxEstimateIncome(year, printedSigned(income)),
     shareNote: income > 0 && parts.reduce((s, p) => s + tenths(p.value / income), 0) !== tenths(total / income) ? copy.taxEstimateSharesRounded : null,
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
     gainWords: [
@@ -326,7 +340,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),

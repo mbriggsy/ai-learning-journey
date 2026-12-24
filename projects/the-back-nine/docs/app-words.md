@@ -64,6 +64,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | long-term care | help with daily living, at home or in a care home | LTC, nursing care, elder care |
 | the last years of life | when B9 charges long-term care | end of life, final years |
 | purchase | a car, a trip or another cost in its own calendar year, on Goals | big-ticket item, asset purchase, one-off |
+| loss carried into 2026; past losses on the results pages | a capital loss from earlier returns, still to use | carryover, carryforward (except the worksheet's own name) |
 
 ## The word list, results pages
 

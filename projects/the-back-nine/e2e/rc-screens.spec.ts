@@ -6469,6 +6469,37 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Tax deductions on Income (lane tax-b5) ───────────────────────────────────────────────────────────────────────────────
+// ?seed=retired: the card is there blank, its drawer fits both windows (RC13a opens only each page's FIRST card), and a loss
+// saved through it shows on the card and, as a figure under $0, on the 1040's line 7a.
+for (const size of RC12_SIZES) {
+  test.describe(`Tax deductions · the card and its drawer ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=retired: the drawer inside the window with nothing sideways, the loss saved on the card and printed on line 7a', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 60_000)
+      const who = `tax deductions ${size.phone ? 'phone' : 'laptop'}`
+      await gotoSeedFinal(page, 'retired')
+      await toProfile(page, PROFILE.income, size.phone)
+      const card = page.locator('[data-profile-card="tax-deductions"]')
+      await expect(card).toContainText(copy.taxDeductionsNone)
+      await card.click()
+      await assertDrawerFits(page, who, size.phone)
+      const drawer = page.getByRole('dialog', { name: copy.taxDeductionsName })
+      await drawer.getByRole('textbox').fill('24,000')
+      await drawer.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(drawer).toHaveCount(0)
+      await expect(card).toContainText('$24,000')
+      await noSidewaysScroll(page, `${who}: Income`)
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await page.evaluate(() => (location.hash = '#/tax/estimate'))
+      await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
+      await expect(page.getByRole('row', { name: new RegExp(`^7a ${copy.form1040Gain}`) }), `${who}: line 7a`).toContainText('($3,000)', { timeout: FINAL_TIER_MS })
+      await noSidewaysScroll(page, `${who}: the 1040`)
+    })
+  })
+}
+
 // ── Long-term care's column (the build menu's Build 1) ──────────────────────────────────────────────────────────────────
 // ?seed=retired with a nursing home for the first of them and the card's box on, saved through the card: the Expenses drill's care column stands whole
 // in the phone's first view, "Long-term" never breaks, and on the laptop the column is no wider than its wrapped header.

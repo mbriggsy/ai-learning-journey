@@ -63,6 +63,7 @@ import type { AccountFacet } from './drawers/accountFields'
 import { formatEpochDay } from './drawers/balancesFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
 import type { LoanMonth } from '@intake/loanSchedule'
+import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
@@ -136,6 +137,8 @@ export type DrawerTarget =
   | { readonly kind: 'long-term-care' }
   /** The shifting mix build: the mix the savings move to (Goals; Investment → Allocation Path opens it too). */
   | { readonly kind: 'mix-path' }
+  /** Lane tax-b5: what lowers the household's federal tax (Income). Today, a loss carried over from past years. */
+  | { readonly kind: 'tax-deductions' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -158,6 +161,7 @@ export type CardIcon =
   | 'home-sale'
   | 'loan'
   | 'mix-path'
+  | 'tax-deductions'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -389,6 +393,21 @@ const ONE_TIME_CARD: Readonly<Record<OneTimeInflowKind, { readonly kind: string;
 export const oneTimeTargetOf = (item: OneTimeInflow, index: number): DrawerTarget => ONE_TIME_CARD[item.kind].target(index)
 export const oneTimeKindWord = (item: OneTimeInflow): string => ONE_TIME_CARD[item.kind].kind
 
+/** Income's Tax deductions card (lane tax-b5), there on every plan: blank, nothing is owed. A figure typed for another year
+ *  than the plan's first keeps its own year on the row, and the note says B9 leaves it out. */
+function taxDeductionsCard(d: ScenarioDraft): CardView {
+  const loss = d.lossCarryover
+  return {
+    id: 'tax-deductions',
+    kind: copy.taxDeductionsKind,
+    icon: 'tax-deductions',
+    name: copy.taxDeductionsName,
+    rows: [{ label: slots.taxDeductionsLoss(loss?.year ?? d.startCalendarYear), value: loss === undefined ? copy.taxDeductionsNone : dollars(loss.amount) }],
+    ...(lossFromAnotherYear(d) ? { note: slots.taxDeductionsLossOldCard(loss!.year, d.startCalendarYear) } : {}),
+    target: { kind: 'tax-deductions' },
+  }
+}
+
 /** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
  *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
 export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: BalancesYear): CardsPageView {
@@ -500,6 +519,7 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
     rows: [{ label: copy.retiredIncomeRow, value: left === undefined ? copy.retiredIncomeNotAnswered : left === 'saved' ? copy.retiredIncomeSaved : copy.retiredIncomeSpent }],
     target: { kind: 'retired-income' },
   })
+  cards.push(taxDeductionsCard(d))
   const add: AddMenuView | null = readOnly ? null : { label: copy.profileAddIncome, items: incomeAddItems() }
   const anyOneTime = (d.oneTimeInflows?.length ?? 0) > 0
   return {
@@ -1154,6 +1174,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'retired-income':
     case 'long-term-care':
     case 'mix-path':
+    case 'tax-deductions':
       return target.kind
   }
 }

@@ -33,6 +33,7 @@ import { MixPathDrawer } from './drawers/MixPathDrawer'
 import { OneTimeDrawer } from './drawers/OneTimeDrawer'
 import { PurchaseDrawer } from './drawers/PurchaseDrawer'
 import { OtherIncomeDrawer } from './drawers/OtherIncomeDrawer'
+import { TaxDeductionsDrawer } from './drawers/TaxDeductionsDrawer'
 import { WorkingCostDrawer } from './drawers/WorkingCostDrawer'
 import type { DrawerBodyProps } from './drawers/drawerProps'
 import type { DrawerLeaveAsk } from './drawers/ProfileDrawer'
@@ -140,6 +141,8 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <CareDrawer {...props} />
     case 'mix-path':
       return <MixPathDrawer {...props} />
+    case 'tax-deductions':
+      return <TaxDeductionsDrawer {...props} />
   }
 }
 

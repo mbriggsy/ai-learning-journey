@@ -4,6 +4,7 @@
  * card's only signal: the band's kind words carry it.
  */
 import {
+  BadgePercent,
   Banknote,
   BanknoteArrowDown,
   BriefcaseBusiness,
@@ -65,6 +66,8 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <BriefcaseBusiness {...props} />
     case 'mix-path':
       return <ChartPie {...props} />
+    case 'tax-deductions':
+      return <BadgePercent {...props} />
     case 'retirement':
       return <Sunrise {...props} />
     case 'health':

@@ -12,7 +12,7 @@
 import { copy, slots } from '../../copy'
 import type { RunRows } from '../retirement/cashFlowsView'
 import type { MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, printed, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, pastLossesOf, pastLossesWords, printed, printedSigned, stateClauseIn, yearTaxNotes, type SplitRow } from './taxEstimateView'
 
 export interface FormLine {
   /** The form's own line number, or two that share a row; empty for a part of the row above and for lines off the form. */
@@ -58,14 +58,16 @@ export interface Form1040Input {
 const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x), 0)
 
 /** The form's lines for one row, in its order. */
-export function formSections(r: SplitRow, statePriced: boolean): readonly FormSection[] {
+export function formSections(r: SplitRow, year: number, statePriced: boolean): readonly FormSection[] {
   const p = r.taxParts
   const wages = sum(r.payTaxableByPerson)
   const qualified = dollars(p.qualifiedDividends)
   const dividends = dollars(p.interest) + qualified
   const retirement = sum([p.pretaxTaxed, r.conversion, p.inheritedTaxed])
   const security = dollars(p.socialSecurityTaxed)
-  const gain = Math.max(0, dollars(p.gain) - qualified)
+  // Line 7a is one net figure, as on the form: the gains left after past losses, less what those losses take off other income.
+  const gain = Math.max(0, dollars(p.gain) - qualified) - pastLossesOf(r)
+  const lossWords = pastLossesWords(r, year)
   const additional = sum([...r.otherIncomeByPerson.map((o) => o.taxable), p.enteredInvestment])
   // Each reason only where the household has that income.
   const additionalWhy = [
@@ -81,6 +83,8 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
   const state = dollars(p.stateTax)
   const payroll = dollars(r.workingYear?.payrollTax ?? 0) - dollars(p.additionalMedicare)
   const line = (no: string, label: string, n: number, more: Partial<FormLine> = {}): FormLine => ({ line: no, label, amount: printed(n), ...more })
+  // The three lines past losses can take under $0. Line 15 stops at $0, as the form says.
+  const signed = (no: string, label: string, n: number, more: Partial<FormLine> = {}): FormLine => line(no, label, n, { amount: printedSigned(n), ...more })
   const blank = (no: string, label: string, why: string): FormLine => ({ line: no, label, amount: null, why })
   const offForm = [
     ...(unknown > 0 ? [line('', copy.taxEstimatePartUnknown, unknown)] : []),
@@ -103,11 +107,11 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
         ...part(copy.form1040RetirementInherited, p.inheritedTaxed),
         line('6a', copy.form1040Security, r.socialSecurity, { role: 'part' }),
         line('6b', copy.form1040SecurityTaxed, security),
-        line('7a', copy.form1040Gain, gain),
+        signed('7a', copy.form1040Gain, gain, lossWords.length > 0 ? { why: lossWords.join(' ') } : {}),
         line('8', copy.form1040Additional, additional, additionalWhy.length > 0 ? { why: additionalWhy.join(' ') } : {}),
-        line('9', copy.form1040TotalIncome, total, { role: 'total' }),
+        signed('9', copy.form1040TotalIncome, total, { role: 'total' }),
         blank('10', copy.form1040Adjustments, sum(r.payByPerson) > 0 ? copy.form1040AdjustmentsWhy : copy.form1040NotCounted),
-        line('11a', copy.form1040Agi, total, { role: 'total' }),
+        signed('11a', copy.form1040Agi, total, { role: 'total' }),
       ],
     },
     {
@@ -162,7 +166,7 @@ export function form1040View(input: Form1040Input): Form1040View {
     filing: row.filing === 'mfj' ? copy.form1040Joint : copy.form1040Single,
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,
-    sections: formSections(row, plan.meta.statePriced),
+    sections: formSections(row, year, plan.meta.statePriced),
     notes: [
       ...(input.cutLine != null ? [input.cutLine] : []),
       ...(plan.meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []),

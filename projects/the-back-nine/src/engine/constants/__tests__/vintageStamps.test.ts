@@ -97,7 +97,7 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // worked outside the module: the old content plus the seven new entries typed by hand from the Rev. Proc.
       // Re-pinned 2026-12-24 (lane tax-b5's Build A): `capitalLossLimit` joined the table (§1211(b)(1)'s $3,000, never
       // indexed). NO vintage bump: it prices only a loss carried over from past years, which no saved plan can hold before
-      // schema version 36 (the same lane), so a bump would fire every saved vault's note on an identical answer. A
+      // schema version 37 (the same lane), so a bump would fire every saved vault's note on an identical answer. A
       // conscious re-pin.
       contentDigest: 3_892_209_653,
     })

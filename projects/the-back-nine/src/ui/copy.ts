@@ -3897,6 +3897,8 @@ export const copy = {
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
     'Home sale gain counted for tax is the part of the gain the law taxes. It counts as that year’s income, so Income tax includes the tax on it. It isn’t money coming in.',
+  /** After that note, where past losses came off a shown sale's year. */
+  cashFlowsHomeSalePastLosses: 'For federal tax, B9 takes past losses off that gain first.',
   // The year's yield in the Income drill (the yearly yield build's U5, R23; KTD17), on the home sale's pattern above: income
   // with no money moved, its tax inside Income tax. Tax-free interest is left out of the figure. PILOT-DRAFTED, shipped flagged.
   // The U6 fix round: the header says the money stays in the account (M35; the note now sits directly under the table,
@@ -4332,6 +4334,10 @@ export const copy = {
   calibrationPiecesTaxable: 'Taxable income, gains included',
   calibrationPiecesNote:
     'These are the parts of your income that count for tax, before deductions. Roth withdrawals, tax-free interest and the untaxed part of Social Security aren’t in them. A sale from a brokerage account counts only its gain.',
+  /** The row of what past losses take off other income (`LedgerTaxParts.capitalLoss`). */
+  calibrationPiecesPastLosses: 'Past losses',
+  /** On the charts against a line, where a shown year used past losses. */
+  calibrationPastLossesNote: 'B9 has already taken past losses off this income.',
   calibrationPiecesPayNote: 'Pay is what is left after your pre-tax deposits to a 401(k) or an IRA.',
   calibrationPiecesRanOut: 'Your money runs out this year. The withdrawals here are only what you could still draw.',
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
@@ -4879,7 +4885,7 @@ export const copy = {
   shellPageSavings: 'Savings',
   shellPageFamily: 'Family',
   profileFamilyIntro: 'The two of you, and the state you’ll live in once you stop working. Choose a card to change it.',
-  profileIncomeIntro: 'Your pay, Social Security and other income. Choose a card to change it.',
+  profileIncomeIntro: 'Your pay, Social Security, other income and tax deductions. Choose a card to change it.',
   profileSavingsIntro: 'What goes into each account every year while its owner works at their main job. Choose a card to change it.',
   profileSavingsIntroNoCards: 'What goes into each account every year while its owner works at their main job.',
   profileNetWorthIntro: 'What each account holds today, and any mortgage or other loan. Choose one to change it.',
@@ -4924,6 +4930,19 @@ export const copy = {
   // With an inheritance or gift's card on the page and no ongoing income (gap 5's U4): "no other income" would be false.
   profileIncomeOngoingNone: 'No pension, rent or annuity yet.',
   profileIncomeOngoingNoneReadOnly: 'No pension, rental, annuity or other ongoing income is entered.',
+  // --- TAX DEDUCTIONS ON INCOME (lane tax-b5, 2026-12-24; `profileView.ts`'s card, `drawers/TaxDeductionsDrawer.tsx`). One
+  //     box today: a loss carried over from past years. "Past losses" is its one name on the results pages. Each line under
+  //     the box is what the run does (`src/engine/capitalLoss.ts`); the $3,000 rides a slot (`capitalLossLimit`). ---
+  taxDeductionsKind: 'Taxes',
+  taxDeductionsName: 'Tax deductions',
+  /** The card's row while the box is blank. Never "Not answered yet": nobody owes this one. */
+  taxDeductionsNone: 'None entered',
+  taxDeductionsLossIntro: 'If you sold investments at a loss in past years, part of that loss may still lower your tax.',
+  taxDeductionsLossLead: 'What B9 does with it:',
+  taxDeductionsLossGains: 'B9 takes it off each year’s gains first, from investments or a home sale.',
+  taxDeductionsLossPasses: 'After one of you passes, B9 assumes half of what is left stays.',
+  taxDeductionsLossStates: 'B9 does not lower North Carolina or Pennsylvania tax with it.',
+  taxDeductionsLossOwnSales: 'If B9 sells an investment at a loss in your plan, that loss lowers no tax.',
   // --- AN INHERITANCE OR GIFT ON INCOME (gap 5's U4; `profileView.ts`'s card, `drawers/OneTimeDrawer.tsx`, the fields'
   //     pure half `drawers/oneTimeFields.ts`; R1 to R3, R11, R14, R15, R17). The drawer's refusals are U3's `errOneTime*`
   //     (above). Shipped flagged for Briggsy's later read (his 2026-11-22 rulings: the words ship). ---
@@ -5005,6 +5024,8 @@ export const copy = {
   homeSaleEstimateNote: 'Nobody can know the sale price ahead of time. B9 uses the year and figures you enter.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
+  /** Under the taxed figures, on a plan with a loss from past years to use. */
+  homeSalePastLosses: 'If you still have past losses that year, B9 takes them off this gain first, for federal tax.',
   homeSaleStateUnpriced: 'B9 doesn’t have your state’s tax yet, so it counts no state tax on the gain.',
   homeSaleStateUnanswered: 'You haven’t chosen your state yet, so B9 counts no state tax on the gain. Choose it on Family.',
   homeSaleOtherStateNote:
@@ -9749,6 +9770,8 @@ export const slots = {
   /** Maps in a year with a home sale's taxed slice (KTD9; `mapsInheritedBooked`'s shape): income with no money moved. */
   mapsHomeSaleTaxed: (amount: string): string =>
     `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
+  /** After that, where past losses came off the year's gains. Federal alone: no state's tax moves with them. */
+  mapsHomeSalePastLosses: (amount: string): string => `For federal tax, past losses took about $${amount} off this year’s gains.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `This year didn’t need about $${amount} of the required withdrawal. B9 moved it to Taxable.`,
   workbenchRowIncomeSaved: (amount: string): string =>
@@ -11777,6 +11800,10 @@ export const slots = {
   form1040Title: (year: number): string => `U.S. Individual Income Tax Return, ${year}`,
   taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
+  /** What a loss from past years did in the shown year, on every page that prints the year's income (lane tax-b5): what came
+   *  off the gains, what came off other income, and what is left, each null for none. */
+  taxYearPastLosses: (year: number, gains: string | null, other: string | null, left: string | null): string =>
+    `In ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off your other income`] : [])])}.${left !== null ? ` That leaves ${left} unused.` : ''}`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
   taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains falls in the federal ${pct} rate.`,
@@ -11816,6 +11843,9 @@ export const slots = {
   /** Tax by year's gains chart: a rate's top, and the year's whole taxable income. */
   calibrationGainsTop: (percent: number): string => `the top of the ${percent}% gains rate`,
   calibrationGainsIncome: (year: number, fig: string): string => `Taxable income in ${year}, long-term gains included: $${fig}.`,
+  /** Under that chart, where a drawn year has a Past losses row: a column holds the gains after past losses, but stacks the
+   *  other income whole, so it stands above that year's total by the row. `limit`: the law's yearly most (`capitalLossLimit`). */
+  calibrationPiecesPastLossesChart: (limit: string): string => `In a year that uses past losses, a column can be up to $${limit} taller than that year’s income.`,
   calibrationPiecesYear: (year: number): string => `Your income for tax in ${year}`,
   calibrationPiecesRunsOut: (year: number): string => `In the steady market your money runs out in ${year}. B9 shows no income after that year.`,
   /** A year whose taxable income prints $0: its gap would be the top itself, one figure said twice. */
@@ -12513,6 +12543,16 @@ export const slots = {
    *  market draw; asset location is foreclosed), so the narrower mix is never what those accounts grow at. */
   assetOneMixLinePath: (stockPct: number, start: number, thenPct: number, year: number): string =>
     `B9 grows all your savings at one mix, whichever account holds the money. That mix is about ${stockPct}% stocks in ${start} and about ${thenPct}% stocks from ${year}.`,
+  // Tax deductions on Income (lane tax-b5). A figure he typed is a fact, so no "about".
+  taxDeductionsLoss: (year: number): string => `Loss carried into ${year}`,
+  /** The IRS's own words for the worksheet's two years ("your capital loss carryovers from 2025 to 2026"), and tax software's. */
+  taxDeductionsLossHelp: (year: number): string =>
+    `Look for the Capital Loss Carryover Worksheet from ${year - 1} to ${year}. Add its short-term and long-term losses together.`,
+  taxDeductionsLossOther: (limit: string): string => `Then B9 takes up to $${limit} a year off your other income, in working years too.`,
+  /** The card's note, then the drawer's line, for a figure typed for another year than the plan's first. */
+  taxDeductionsLossOldCard: (typedFor: number, start: number): string => `This figure is for ${typedFor}. Your plan starts in ${start}, so B9 does not count it.`,
+  taxDeductionsLossOldDrawer: (amount: string, typedFor: number, start: number): string =>
+    `You entered $${amount} for ${typedFor}. Your plan starts in ${start}, so B9 does not count it. Enter the loss carried into ${start}.`,
   // The mix that shifts (the shifting mix build).
   /** After a line that quotes a brokerage account's yearly payout: with the mix moving, that figure holds for the first year. */
   yieldMixMoves: (year: number): string => `Your mix moves to a new one by ${year}, so this amount changes too.`,

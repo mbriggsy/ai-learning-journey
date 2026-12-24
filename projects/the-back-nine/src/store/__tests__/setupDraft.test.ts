@@ -118,6 +118,9 @@ describe('what he typed comes back', () => {
     expect(under(1)).toBeUndefined()
     // A working couple's lines count from the stop, so they stay.
     expect(asOfYear({ ...retired, people: half.people }, 2027).budget).toEqual(retired.budget)
+    // A loss carried into 2026 keeps its year: a 2027 plan counts none of it, and its card asks for the newer one.
+    const loss = { amount: 24_000, year: 2026 }
+    expect(asOfYear({ ...retired, lossCarryover: loss }, 2027).lossCarryover).toEqual(loss)
     // Nobody is 64 or older, so nothing asks for the look-back income: so what is left of it goes.
     const young: ScenarioDraft = { ...retired, people: [{ workStatus: 'retired', birthYear: 1970, currentAge: 56 }, { workStatus: 'retired' }] }
     expect(asOfYear(young, 2027).health.irmaaMagiSeed).toBeUndefined()
@@ -510,5 +513,14 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(35)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
     expect(read(34).kind).toBe('unreadable')
     expect(asOfYear(draft, 2028).keptWhatIfs![0]!.levers).toEqual(levers)
+  })
+
+  // Lane tax-b5: every shape before its own opens as typed; the loss opens only under its own.
+  it('a half-typed setup kept at any version from 23 opens as typed; a loss carried over opens only under version 37', () => {
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const withLoss = { ...half, lossCarryover: { amount: 24_000, year: 2026 } }
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    expect(read(37, withLoss)).toStrictEqual({ kind: 'kept', kept: { draft: withLoss, step: 'income', completed: false } })
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]) expect(read(label, withLoss).kind, String(label)).toBe('unreadable')
   })
 })

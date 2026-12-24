@@ -834,6 +834,49 @@ describe('tax by year: what makes up the income, and the income against the gain
     expect(working.sources.every((s) => s.points.some((x) => x.value > 0)), 'a piece no year has is left out').toBe(true)
   })
 
+  it('past losses: a row of their own in parentheses, only in a year that takes some off other income; the total and the taxable income stay the engine’s', () => {
+    const d = seed('healthnc')
+    const plan = rowsOf({ ...d, lossCarryover: { amount: 40_000, year: d.startCalendarYear } })
+    const seen = new Set<boolean>()
+    for (const r of plan.rows) {
+      const v = pieces(plan, plan.meta.startCalendarYear + r.t)
+      const p = r.taxParts!
+      const loss = v.pieces.find((x) => x.id === 'past-losses')
+      const other = Math.round(p.capitalLoss?.other ?? 0)
+      expect(loss, `t=${r.t}`).toEqual(other === 0 ? undefined : { id: 'past-losses', name: copy.calibrationPiecesPastLosses, amount: `($${usd(other)})` })
+      seen.add(loss !== undefined)
+      const sum = v.pieces.reduce((s, x) => s + (x.id === 'past-losses' ? -1 : 1) * dollarsIn(x.amount)[0]!, 0)
+      expect(sum, `t=${r.t}`).toBe(dollarsIn(v.total)[0])
+      expect(Math.abs(sum - p.agi), `t=${r.t}`).toBeLessThan(5)
+      expect(Math.abs(dollarsIn(v.taxable)[0]! - (p.ordinaryTaxable + p.gainTaxable)), `t=${r.t}`).toBeLessThan(6)
+    }
+    expect(seen, 'years with the row and years without').toEqual(new Set([true, false]))
+    // A column stacks the other income whole, so it stands above the year's income by the row and never by more than the
+    // limit the note names; the lines' charts say theirs is already off.
+    expect(pieces(plan).chartNotes).toContain('In a year that uses past losses, a column can be up to $3,000 taller than that year’s income.')
+    const { sources } = pieces(plan)
+    plan.rows.forEach((r, i) => {
+      if (r.ranOut) return
+      const column = sources.reduce((s, src) => s + src.points[i]!.value, 0)
+      expect(column - r.taxParts!.agi, `t=${r.t}`).toBeCloseTo(r.taxParts!.capitalLoss?.other ?? 0, 4)
+      expect(column - r.taxParts!.agi, `t=${r.t}`).toBeLessThan(3_000.01)
+    })
+    expect(pieces(plan).sources.map((s) => s.id)).not.toContain('past-losses')
+    for (const chart of ['brackets', 'gains', 'medicare'] as const) {
+      expect(notesOf(at(plan, chart)), chart).toContain(copy.calibrationPastLossesNote)
+      expect(notesOf(at(rowsOf(d), chart)), chart).not.toContain(copy.calibrationPastLossesNote)
+    }
+    for (const n of pieces(rowsOf(d)).chartNotes) expect(n).not.toMatch(/past losses/i)
+  })
+
+  it('past losses over the rest of a year’s income: the total goes under $0, no deduction is used, and nothing is taxable', () => {
+    const plan = rowsOf(seed('healthnc'))
+    const r = plan.rows[0]!
+    const bare = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, capitalLoss: { gains: 0, other: 2_900, left: 21_000 } } }
+    const v = pieces({ ...plan, rows: [bare, ...plan.rows.slice(1)] })
+    expect([v.total, v.deduction, v.taxable]).toEqual(['($2,500)', '$0', '$0'])
+  })
+
   /** Line 15 of the 1040 as the Details tab prints it. */
   const lineFifteen = (plan: Ready, year: number): number => {
     const v = form1040View({ year, plan, stateClause: null })

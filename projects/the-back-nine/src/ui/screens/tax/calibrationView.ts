@@ -42,6 +42,7 @@ import {
   type LedgerYearRow,
   type RothConversionPlan,
 } from '@shared/model'
+import { capitalLossLimit } from '@engine/constants'
 import { irmaa } from '@engine/constants/health'
 import { capitalGainsBandsFor } from '@engine/taxCore'
 import { acaTableForCoverageYear, irmaaScheduleAsCompared } from '@engine/healthOverlay'
@@ -62,7 +63,7 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { stillHeld } from '../retirement/analysisRuns'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
-import { chosenYear, dollars, isSplit, makesPretaxDeposits, printed, printedDeductionOf, printedTaxableOf, type SplitRow } from './taxEstimateView'
+import { chosenYear, dollars, isSplit, makesPretaxDeposits, pastLossesOf, pastLossesWords, printed, printedDeductionOf, printedSigned, printedTaxableOf, type SplitRow } from './taxEstimateView'
 import { axisPastNote, comparisonAxis, type ComparisonAxis } from './taxRunsView'
 
 export type CalibrationChart = 'brackets' | 'gains' | 'pieces' | 'medicare' | 'marketplace'
@@ -196,7 +197,8 @@ export type CalibrationPieces = ComparisonAxis & {
   readonly ranOut?: { readonly year: number; readonly label: string }
   readonly scrubber: MapsScrubber
   readonly heading: string
-  /** The chosen year's pieces, to the dollar, adding up to the total by hand; then what is left after deductions. */
+  /** The chosen year's pieces, to the dollar, adding up to the total by hand (past losses, in parentheses, come off); then
+   *  what is left after deductions. */
   readonly pieces: readonly { readonly id: string; readonly name: string; readonly amount: string }[]
   readonly total: string
   readonly deduction: string
@@ -619,9 +621,11 @@ function piecesView(
   const last = plan.rows.at(-1)!
   const drawn = rows.filter((r) => !r.ranOut)
   const some = PIECES.filter((p) => rows.some((r) => pieceOf(p.read(r)) > 0))
-  const lattice = niceLattice(Math.max(1_000, ...drawn.map((r) => r.taxParts.agi)))
+  // The columns stack what comes in: past losses against other income come off the total, never off a column.
+  const lattice = niceLattice(Math.max(1_000, ...drawn.map((r) => r.taxParts.agi + (r.taxParts.capitalLoss?.other ?? 0))))
   const pieces = some.map((p) => ({ id: p.id, name: p.name, value: pieceOf(p.read(row)) }))
-  const total = pieces.reduce((s, p) => s + p.value, 0)
+  const pastLosses = pastLossesOf(row)
+  const total = pieces.reduce((s, p) => s + p.value, 0) - pastLosses
   const deduction = printedDeductionOf(row)
   return {
     kind: 'pieces',
@@ -634,8 +638,11 @@ function piecesView(
     ...(last.ranOut ? { ranOut: { year: start + last.t, label: slots.analysisEndWord(start + last.t) } } : {}),
     scrubber,
     heading: scrubber.years[scrubber.index]!.text,
-    pieces: pieces.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value) })),
-    total: printed(total),
+    pieces: [
+      ...pieces.map((p) => ({ id: p.id, name: p.name, amount: printed(p.value) })),
+      ...(pastLosses > 0 ? [{ id: 'past-losses', name: copy.calibrationPiecesPastLosses, amount: printedSigned(-pastLosses) }] : []),
+    ],
+    total: printedSigned(total),
     deduction: printed(deduction),
     taxable: printed(printedTaxableOf(row)),
     crossing: rowsCurrent ? crossingSentence(row, year, without, input.rothPlan, input.enhancedSubsidies, false, start) : null,
@@ -643,6 +650,8 @@ function piecesView(
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
       ...(input.cutLine != null ? [input.cutLine] : []),
+      ...pastLossesWords(row, year),
+      ...(drawn.some((r) => pastLossesOf(r) > 0) ? [slots.calibrationPiecesPastLossesChart(formatEnteredDollar(capitalLossLimit.value))] : []),
       ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
       ...(makesPretaxDeposits(rows) ? [copy.calibrationPiecesPayNote] : []),
       ...(input.ownHsaDeposits === true && rows.some((r) => r.workingYear !== undefined && dollars(r.contribution.hsa) > 0) ? [copy.taxEstimateHsaNote] : []),
@@ -807,6 +816,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
+    ...(shown.some((x) => isSplit(x) && pastLossesWords(x, start + x.t).length > 0) ? [copy.calibrationPastLossesNote] : []),
     ...aloneNote,
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]

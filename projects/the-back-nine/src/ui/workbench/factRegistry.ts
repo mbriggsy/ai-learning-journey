@@ -142,6 +142,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   planNotes: elsewhere('notes', 'His own words, written on Profile’s Notes page, which is a page and not a drawer.'),
   retiredIncomeLeft: shown('retired-income'),
+  // Lane tax-b5: Income's Tax deductions card.
+  lossCarryover: shown('tax-deductions'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

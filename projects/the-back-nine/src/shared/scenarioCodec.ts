@@ -141,8 +141,11 @@
  *     and reads version 34 forever.
  *   · 35 → 36 (birth months: `birthMonth` on a person), LABEL ONLY: it refuses first a plan whose disk label is 3 to 35
  *     and that carries one (a writer bug, named), then relabels to its LITERAL successor, 36, and reads version 35 forever.
+ *   · 36 → 37 (lane tax-b5: a capital loss carried over from past years, `lossCarryover`), LABEL ONLY: it refuses first a
+ *     plan whose disk label is 3 to 36 and that carries it (a writer bug, named), then relabels to its LITERAL successor,
+ *     37, and reads version 36 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 36 carry, plus the fields versions 5 to 36 added).
+ *     field GENERATION, which versions 4 to 37 carry, plus the fields versions 5 to 37 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -2145,6 +2148,13 @@ function checkV3Fields(o: Obj): string[] {
     if (notes.length > PLAN_NOTES_MAX) throw new Corrupt(`scenario.planNotes: ${notes.length} characters, over the ${PLAN_NOTES_MAX} limit`)
   }
   if (o.retiredIncomeLeft !== undefined) needVocab(o, 'retiredIncomeLeft', RETIRED_INCOME_LEFT_KINDS, 'scenario')
+  // A capital loss carried over from past years (schema version 37), optional: $0 is an answer, and any whole year is legal
+  // (one that is not the plan's first year is an older figure, which the run leaves out).
+  if (o.lossCarryover !== undefined) {
+    needObject(o.lossCarryover, 'scenario.lossCarryover')
+    needDollar(o.lossCarryover, 'amount', 'scenario.lossCarryover')
+    needInteger(o.lossCarryover, 'year', 'scenario.lossCarryover')
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -2560,6 +2570,9 @@ function versionThirtySixFieldIn(o: Obj): string | undefined {
   const i = Array.isArray(o.people) ? o.people.findIndex((p) => isObj(p) && p.birthMonth !== undefined) : -1
   return i === -1 ? undefined : `people[${i}].birthMonth`
 }
+
+/** The path of the field only version 37 writes (a capital loss carried over) — `undefined` when the plan doesn't carry it. */
+const versionThirtySevenFieldIn = (o: Obj): string | undefined => (o.lossCarryover !== undefined ? 'scenario.lossCarryover' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3075,6 +3088,18 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 36
     version = 36
+  }
+  // 36 → 37, LABEL ONLY (lane tax-b5): version 37 adds one optional figure, so a version-36 plan is a version-37 plan without
+  // it. Refused first where a plan labeled 3 to 36 carries it. The LITERAL successor again. Read forever.
+  if (version === 36) {
+    const newer = versionThirtySevenFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 37
+    version = 37
   }
   return { version, stepDrops }
 }

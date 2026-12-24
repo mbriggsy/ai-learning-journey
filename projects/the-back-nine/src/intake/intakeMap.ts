@@ -71,6 +71,7 @@ import { laterStopFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
+import { countedLoss } from './lossCarryover'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { marketplaceFigures } from './marketplaceFigures'
 import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
@@ -932,6 +933,9 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   // excess, deposits, the left-over credit, one-time money), and that money carries the estimate. The accounts the
   // producer lists on the estimate never ride the params. Carried since U3; charged from U4.
   const { pool, built } = taxableYieldProfile(d)
+  // A capital loss from past years (lane tax-b5): PRESENCE-keyed, so blank, $0 and an older year's figure build one run. A
+  // household the early return above leaves with no overlay is charged no tax at all, so its loss has nothing to lower.
+  const loss = countedLoss(d)
   // The mix that shifts: the yield moves with it, by the change in the estimate between today's mix and the target's.
   const path = liveMixPath(d)
   const shift =
@@ -998,6 +1002,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     // with none writes no field: the engine refuses an empty list (one OFF shape).
     ...(oneTimeInflows.length > 0 ? { oneTimeInflows } : {}),
     taxableYield: { pool, built, ...(shift !== undefined ? { shift } : {}) },
+    ...(loss !== undefined ? { capitalLossCarryover: loss } : {}),
   }
 }
 

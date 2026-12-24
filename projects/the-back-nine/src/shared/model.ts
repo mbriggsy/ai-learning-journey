@@ -4547,7 +4547,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35 and 35 → 36), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36 and 36 → 37), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4558,7 +4558,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 36
+export const CURRENT_SCHEMA_VERSION = 37
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4577,8 +4577,15 @@ export interface MixPath {
   readonly fromYear?: number
 }
 
+/** A capital loss carried over from past years (schema version 37; {@link CurrentScenario.lossCarryover}): `amount` is the
+ *  loss carried into the calendar year `year`, in that year's dollars, short-term and long-term added together. */
+export interface LossCarryover {
+  readonly amount: number
+  readonly year: number
+}
+
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 35 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 36 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4597,7 +4604,7 @@ export interface MixPath {
  *  cut at 31; the accounts he deleted, with their dated balances, and his notes on the plan, at
  *  32; where a retired year's left over income goes at 33;
  *  the long-term care card's boxes at 34; the new-purchase lever kind at 35;
- *  each person's birth month at 36 — and relabel at decode).
+ *  each person's birth month at 36; a capital loss carried over from past years at 37 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4899,6 +4906,12 @@ export interface CurrentScenario {
    *  household has not said, and the plan runs as `'spent'` does. It says nothing about a working year, whose left over is
    *  `workingYearLeftOver`'s own question. */
   readonly retiredIncomeLeft?: RetiredIncomeLeftKind
+  /** The capital loss carried over from past years (schema version 37; lane tax-b5), and the year it is carried into.
+   *  OPTIONAL and never owed: ABSENT means not answered, and an `amount` of 0 is the answer "no loss". Both run alike. A
+   *  `year` that is not the plan's first year is an older return's figure: it counts for nothing, and the card asks for the
+   *  newer one. A USER FACT carried through `...draft` at Save; intake turns it into
+   *  {@link OverlayParams.capitalLossCarryover}. */
+  readonly lossCarryover?: LossCarryover
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5754,6 +5767,7 @@ export const SCENARIO_V3_FIELDS = [
   'deletedAccounts',
   'planNotes',
   'retiredIncomeLeft',
+  'lossCarryover',
   'savedRecommendation',
 ] as const
 

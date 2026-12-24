@@ -532,6 +532,31 @@ describe('mapsView — the parts of a year', () => {
     }
   })
 
+  it('past losses in a home sale’s year (lane tax-b5): Maps and the Income drill say they come off its gain; without them neither does', () => {
+    const draft = DEV_SEEDS.homesale
+    for (const loss of [undefined, 200_000]) {
+      const d = loss === undefined ? draft : { ...draft, lossCarryover: { amount: loss, year: draft.startCalendarYear } }
+      const run = tableRunFor({ kind: 'headline', tier: 'final', draft: d, inputKey: 'k' } as unknown as ModelAnswer)
+      if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('[test setup] no steady run')
+      const { params, seed, options } = run.views.steady.request
+      const res = simulate(params, seed, options)
+      if (res.indeterminate || res.infeasible) throw new Error('[test setup] no rows')
+      const it: Run = { name: 'homesale', meta: run.meta, view: 'steady', rows: res.distribution.ledgerRows!, after: res.distribution.ledgerAfterRunOut ?? null }
+      const r = it.rows.find((x) => (x.homeSaleTaxedGain ?? 0) > 0)!
+      const off = r.taxParts!.capitalLoss?.gains ?? 0
+      expect(off > 100_000, 'the sale uses up most of the loss').toBe(loss !== undefined)
+      const income = cashFlowsView(mapsInput(it, { tab: 'summary', drill: 'income' }))
+      const mapNotes = at(it, r.t).notes
+      if (loss === undefined) {
+        expect(mapNotes.join(' ')).not.toMatch(/past losses/i)
+        expect(income.footnotes).not.toContain(copy.cashFlowsHomeSalePastLosses)
+      } else {
+        expect(mapNotes).toContain(slots.mapsHomeSalePastLosses(formatTableDollars(off)))
+        expect(income.footnotes).toContain(copy.cashFlowsHomeSalePastLosses)
+      }
+    }
+  })
+
   it('read-only: Maps writes nothing, so a read-only view is the same view, with no action in it', () => {
     const v = at(dip, 3, { readOnly: true })
     expect(v).toEqual(at(dip, 3, { readOnly: false }))

@@ -244,6 +244,18 @@ describe('the read-back (R11)', () => {
     expect(dialog.querySelector('[data-home-sale-state]'), 'a taxed gain names the state').not.toBeNull()
   })
 
+  it('past losses to use come off a taxed gain, and the read-back says so; not for a gain all left out, nor for a loss that does not count', () => {
+    const gain = (d: ScenarioDraft) => {
+      cleanup()
+      return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-gain]')
+    }
+    const loss = (amount: number, year = Y): Pick<ScenarioDraft, 'lossCarryover'> => ({ lossCarryover: { amount, year } })
+    expect(gain({ ...HOMESALE, ...loss(24_000) }).at(-1)).toBe(copy.homeSalePastLosses)
+    for (const d of [HOMESALE, { ...HOMESALE, ...loss(0) }, { ...HOMESALE, ...loss(24_000, Y - 1) }, { ...withItems(HOMESALE, [sale({ soldForReal: 400_000, paidDollars: 300_000 })]), ...loss(24_000) }]) {
+      expect(gain(d)).not.toContain(copy.homeSalePastLosses)
+    }
+  })
+
   it('a taxed part the $100 grain would round away is shown to the dollar: never "none of it is taxed" beside a state line', () => {
     // The home-sale half's whole-file review: a couple's main home in the plan's first year (today's dollars are that
     // year's), sold for $800,040 against $300,000 paid: a $500,040 gain, $40 of it taxed by the engine's rule. To the

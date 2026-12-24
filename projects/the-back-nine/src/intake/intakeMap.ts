@@ -63,7 +63,7 @@ import { survivorMedicalLeanMoves } from '@engine/simulate'
 import { benefitPersonOf } from '@engine/benefitYear'
 import { spousalPartTurnsOnStartOrCredits } from '@engine/socialSecurityBenefit'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
-import { productionMarket } from '@engine/reference/methodology'
+import { cashRealReturn, productionMarket } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
 import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
@@ -87,7 +87,8 @@ import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
 import { countedPia } from './benefitCut'
-import { liveMixPath, mixPartIn, mixPathShare } from './mixPath'
+import { blendedMix } from './householdMix'
+import { liveMixPath, mixPartIn, mixPathShare, type LiveMixPath } from './mixPath'
 import { taxableYieldProfile, yieldChangeBetween } from './taxableYield'
 import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
 import { stopYearsOf, type StopYearWhich } from './stopYears'
@@ -1136,6 +1137,16 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   }
 }
 
+/** The run's cash (`SimulationParams.cash`), PRESENCE-KEYED: no key where the mix holds no cash in any year of the run.
+ *  The share is `blendedMix`'s, the one Investment → Asset Allocation shows, so a fund's own cash counts. Year by year on
+ *  a mix that shifts, through the same `mixPartIn` as the stock share beside it. */
+function cashInRun(d: ScenarioDraft, path: LiveMixPath | null, horizonYears: number): Pick<SimulationParams, 'cash'> {
+  const weight = blendedMix(d.enteredAccounts, d.tickerClassifications)?.mix.cash ?? 0
+  const weightByYear = path === null ? undefined : Array.from({ length: horizonYears }, (_, t) => (t === 0 ? weight : mixPartIn(path, 'cash', d.startCalendarYear + t)))
+  if (!(weight > 0 || weightByYear?.some((w) => w > 0))) return {}
+  return { cash: { realReturn: cashRealReturn.value, weight, ...(weightByYear !== undefined ? { weightByYear } : {}) } }
+}
+
 /** `priceShift`: the build's price frame. A plan's own build passes {@link ownPriceFrame} (0 for a plan built in or before
  *  2026). A what-if copy's may add the higher-inflation build option (the engine-stresses plan's KTD6.3; {@link TableBaseWhatIf}):
  *  every dollar figure intake fixes in dollars (a pension without a full raise, a home sale's price paid and exclusion, a
@@ -1166,6 +1177,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     ...(path !== null && stockWeight !== null
       ? { stockWeightByYear: Array.from({ length: horizonYears }, (_, t) => (t === 0 ? stockWeight : mixPartIn(path, 'stock', d.startCalendarYear + t))) }
       : {}),
+    ...cashInRun(d, path, horizonYears),
     people: buildPeople(d),
     survivorSpendingRatio: d.survivorSpendingRatio,
     drawdownPolicy: d.drawdownPolicy,
@@ -1521,6 +1533,9 @@ export const socialSecurityForRun = (d: ScenarioDraft): boolean => builtRunParam
  *  `reach: 'spousal-part'`, the engine's own test over the people the run is built from. */
 export const spousalPartForRun = (d: ScenarioDraft): boolean =>
   spousalPartTurnsOnStartOrCredits((builtRunParams(d)?.people ?? []).map((p) => benefitPersonOf(p)))
+
+/** Does THIS run hold cash in some year? Its own key (`cashInRun`), so a fund's own cash counts here as it does in the run. */
+export const cashInRunFor = (d: ScenarioDraft): boolean => builtRunParams(d)?.cash !== undefined
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay

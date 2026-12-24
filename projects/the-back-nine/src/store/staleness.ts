@@ -360,6 +360,9 @@ export interface StalenessExposure {
    *  own test over the built run's people)? The ledger's `reach: 'spousal-part'` read. `'unpriced'` is a PROOF: the row moved
    *  nothing for them, to the byte. */
   readonly spousalPart: ExposureRead
+  /** Does THIS run hold cash in some year (`cashInRunFor`: the built run's own `cash` key)? `'unpriced'` is a PROOF: a run
+   *  with no cash share grows as it always has, to the byte. */
+  readonly cash: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -393,6 +396,7 @@ const PRICING_FAMILY_READS: Readonly<
   contributions: (e) => e.contributions,
   spending: (e) => e.spending,
   socialSecurity: (e) => e.socialSecurity,
+  cash: (e) => e.cash,
 }
 
 /**
@@ -417,7 +421,7 @@ const narrowerRead = (a: ExposureRead, b: ExposureRead): ExposureRead =>
 /** The ONE order the named families are spoken in — Medicare LAST (its phrase carries its own
  *  trailing clause), and Social Security before the marketplace, or "the cost of" would speak for both.
  *  Exhaustive: every family appears exactly once (a shape test pins it). */
-export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'socialSecurity', 'aca', 'spending', 'medicare']
+export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'socialSecurity', 'aca', 'spending', 'cash', 'medicare']
 
 export interface ExpiredBudgetLine {
   /** Index into the persisted `budget` array (the re-confirm names the line). */

@@ -117,7 +117,8 @@ import {
 import { irmaaMagiAtFill, irmaaTierStepLine, medicareTierAim, nextIrmaaStep, acaMagiAtFill, type CommittedYearIncome } from '@engine/magiLandscape'
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, PRICED_STATES } from '@engine/constants'
 import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssumptions, type PersonInputs, type SimulationParams, type TaxableYieldYear } from '@shared/model'
-import { cashTermsForYear } from '@engine/simulate'
+import { cashRealReturn } from '@engine/reference/methodology'
+import { cashTermsForYear, steadyGrowthFactor, withCash } from '@engine/simulate'
 import { prepareWorkingYearFloor, taxableYieldReads, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
 import { framePriceStep } from '@engine/priceIndex'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
@@ -1067,6 +1068,30 @@ const SOCIAL_SECURITY: FamilyProbe<SocialSecurityGrid> = {
   perturb: (g) => ({ ...g, lowerPias: g.lowerPias.map((p) => (p === 9_600 ? 9_900 : p)) }),
 }
 
+// ── cash: what a year's money outside stocks earns once some of it is cash (ledger v33), at the SOURCED return, so a
+//    re-sourced figure moves this digest and asks for its row ─────────────────────────────────────
+interface CashGrid {
+  readonly stocks: readonly number[]
+  /** The cash share of what stocks leave. */
+  readonly cashOfRest: readonly number[]
+  readonly bondReturns: readonly number[]
+}
+const CASH: FamilyProbe<CashGrid> = {
+  grid: { stocks: [0, 0.35, 0.6, 1], cashOfRest: [0, 0.25, 0.7, 1], bondReturns: [-0.0813, 0.0101, 0.0977] },
+  run: (g) => {
+    const out: Array<readonly [string, number]> = []
+    for (const stockWeight of g.stocks) {
+      for (const share of g.cashOfRest) {
+        const run = { stockWeight, cash: { realReturn: cashRealReturn.value, weight: share * (1 - stockWeight) } }
+        for (const b of g.bondReturns) out.push([`$1,000,003.17 outside stocks, ${stockWeight} stocks, ${share} of the rest cash, bonds ${b}`, 1_000_003.17 * (1 + withCash(run, 0, b))])
+        out.push([`the steady year, ${stockWeight} stocks, ${share} of the rest cash`, 1_000_003.17 * (steadyGrowthFactor({ market: SPENDING_MARKET, ...run }) as number)])
+      }
+    }
+    return out
+  },
+  perturb: (g) => ({ ...g, cashOfRest: g.cashOfRest.map((s) => (s === 0.25 ? 0.26 : s)) }),
+}
+
 const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   tax: erase(TAX),
   stateTax: erase(STATE_TAX),
@@ -1075,6 +1100,7 @@ const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   contributions: erase(CONTRIBUTIONS),
   spending: erase(SPENDING),
   socialSecurity: erase(SOCIAL_SECURITY),
+  cash: erase(CASH),
 }
 const FAMILIES = Object.keys(PROBES) as readonly PricingFamily[]
 
@@ -1238,6 +1264,8 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   spending: { atVersion: 26, digest: 616_035_958 },
   // NEW at ledger v32 (the spousal part's start and the credits off it): the family's first pin.
   socialSecurity: { atVersion: 32, digest: 623_467_876 },
+  // NEW at ledger v33 (cash earns a cash return): the family's first pin.
+  cash: { atVersion: 33, digest: 1_922_080_658 },
 }
 
 /** The `tax` / `stateTax` pins as they stood before ledger v12 — the digest of each family's LEGACY

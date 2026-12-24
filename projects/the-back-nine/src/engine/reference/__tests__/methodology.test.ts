@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { validationMarket, productionMarket, survivorSpendingRatio } from '../methodology'
+import { cashRealReturn, validationMarket, productionMarket, survivorSpendingRatio } from '../methodology'
 
 describe('methodology defaults — provenance + sanity', () => {
   it('every figure is source-stamped and directional-until-pinned', () => {
-    for (const s of [validationMarket, productionMarket, survivorSpendingRatio]) {
+    for (const s of [validationMarket, productionMarket, cashRealReturn, survivorSpendingRatio]) {
       expect(s.citation.length).toBeGreaterThan(0)
       expect(s.directionalUntilPinned).toBe(true)
       expect(s.pinTo && s.pinTo.length).toBeGreaterThan(0)
@@ -30,6 +30,16 @@ describe('methodology defaults — provenance + sanity', () => {
     const blend50 = 0.5 * p.stock.mean + 0.5 * p.bond.mean
     expect(blend50).toBeGreaterThan(0.02)
     expect(blend50).toBeLessThan(0.04)
+  })
+
+  it('cash earns the lowest of the three forecasters’ printed bills over printed prices, rounded down', () => {
+    // The 2027 Budget's Table 1-2, last printed year each: bills, then CPI-U.
+    const printed = { cbo: [3.0, 2.3], blueChip: [3.0, 2.2], administration: [3.1, 2.2] } as const
+    const real = Object.values(printed).map(([bills, prices]) => (100 + bills) / (100 + prices) - 1)
+    expect(cashRealReturn.value).toBe(Math.floor(Math.min(...real) * 10_000) / 10_000)
+    // Under the bonds' average, as cash should be, and above nothing.
+    expect(cashRealReturn.value).toBeLessThan(productionMarket.value.bond.mean)
+    expect(cashRealReturn.value).toBeGreaterThan(0)
   })
 
   it('survivor-spending ratio defaults to a grounded ~0.75 in (0, 1]', () => {

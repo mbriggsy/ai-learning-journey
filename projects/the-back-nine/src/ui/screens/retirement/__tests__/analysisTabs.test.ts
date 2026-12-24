@@ -1088,7 +1088,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // between the one future and the many futures' figure (b9-37's re-readers took that figure for the forecast); and
     // neither a floor, where the fan's low end sits under the steady path (b9-42's cold read took it for one).
     expect(steadyNote(at({}))).toBe(
-      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s futures holds more in ${START + LAST.t}, about $${formatDeltaDollar(k.p50)} (half above, half below). Each middle return already counts what its swings cost. Stocks and bonds together lose less to swings than each alone. Neither is a forecast or a worst case.`,
+      `One future: a steady market, with stocks, bonds and cash each at their middle return every year, and middle lifespans. The middle of your plan’s futures holds more in ${START + LAST.t}, about $${formatDeltaDollar(k.p50)} (half above, half below). Each middle return already counts what its swings cost. A mix loses less to swings than stocks alone. Neither is a forecast or a worst case.`,
     )
     // Beside the bold steady figure, its low end: the fan's tenth that year, on the metric's grain (b9-42's cold read took
     // the lower steady figure for the cautious case).

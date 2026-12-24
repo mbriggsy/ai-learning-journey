@@ -551,6 +551,10 @@ function limitWords(id: SizedStressId, facts: StressPlanFacts | undefined, bases
 const usd = (v: number): string => formatMoney(Math.round(v))
 /** A figure carries cents (so its whole-dollar print is "about"). */
 const hasCents = (v: number): boolean => Math.abs(v - Math.round(v)) >= 0.005
+/** A market stress's line, with what it does to the plan's cash after it, where the plan holds some. */
+const withCashLine = (line: string, cashReturn: number | undefined, moved: (was: number) => number): string =>
+  cashReturn === undefined ? line : `${line} ${slots.stressBaseCash(meanWords(cashReturn), meanWords(moved(cashReturn)))}`
+
 /** An average return after inflation in words, to a tenth of a point (never "-0"). */
 function meanWords(fraction: number): string {
   const tenths = Math.round(fraction * 1000)
@@ -635,12 +639,16 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
     case 'longer-life':
       return null
     case 'higher-inflation':
-      return slots.stressBaseInflation(
-        String(size),
-        meanWords(bases.stockMean),
-        meanWords(inflatedMean(bases.stockMean, bases.inflation, size)),
-        meanWords(bases.bondMean),
-        meanWords(inflatedMean(bases.bondMean, bases.inflation, size)),
+      return withCashLine(
+        slots.stressBaseInflation(
+          String(size),
+          meanWords(bases.stockMean),
+          meanWords(inflatedMean(bases.stockMean, bases.inflation, size)),
+          meanWords(bases.bondMean),
+          meanWords(inflatedMean(bases.bondMean, bases.inflation, size)),
+        ),
+        bases.cashReturn,
+        (was) => inflatedMean(was, bases.inflation, size),
       )
     case 'out-of-pocket': {
       const was = bases.outOfPocket
@@ -658,7 +666,11 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
       return slots.stressBasePremiums(size, market === undefined ? null : pair(market.monthly, market.estimated), working === undefined || working === 0 ? null : pair(working), other === undefined ? null : pair(other))
     }
     case 'lower-returns':
-      return slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size)))
+      return withCashLine(
+        slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size))),
+        bases.cashReturn,
+        (was) => loweredMean(was, size),
+      )
   }
 }
 

@@ -43,6 +43,7 @@ import { medicareExtrasDisclosureView } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { METHODOLOGY_DISCLOSURES, leftOverLineKey, methodologyLines, type AssumptionSeat, type MethodologyDisclosure } from '../../assumptionRegistry'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
+import { cashReturnWords } from '../../cashReturn'
 import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
 import { mixWords, yieldTableDateWords, yieldTableRateWords } from '../../yieldDollars'
@@ -333,9 +334,10 @@ export function settingsRows(
   const market = disclosureRow(d, 'market', [
     slots.assumptionMarketStocks(pct(mkt.stock.mean), pct(mkt.stock.stdDev)),
     slots.assumptionMarketBonds(pct(mkt.bond.mean), pct(mkt.bond.stdDev)),
+    slots.assumptionMarketCash(cashReturnWords()),
     slots.assumptionMarketInflation(pct(mkt.inflation.mean)),
   ])
-  const returns: SettingsRow[] = [{ ...market, lines: [...market.lines, copy.assumptionMarketFloorNote] }]
+  const returns: SettingsRow[] = [{ ...market, lines: [...market.lines, copy.assumptionMarketCashProvenance, copy.assumptionMarketFloorNote] }]
 
   // ── Tax assumptions ──
   const state = d.retirementState

@@ -7,6 +7,7 @@ import { CircleAlert } from 'lucide-react'
 import { blendedMix } from '@intake/householdMix'
 import { mixPathPassed } from '@intake/mixPath'
 import { ChoiceGroup, DrawerFields, WholeInput } from '../../../kit'
+import { cashReturnWords } from '../../../cashReturn'
 import { copy, slots } from '../../../copy'
 import { mixPercents } from '../../investment/investmentView'
 import { ProfileIcon } from '../profileIcons'
@@ -119,7 +120,7 @@ export function MixPathDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
           </>
         )}
         <p className={HELP}>{copy.mixPathFundHelp}</p>
-        {form.moves ? <p className={HELP}>{copy.assetCashLine}</p> : null}
+        {form.moves ? <p className={HELP}>{slots.cashGrows(cashReturnWords())}</p> : null}
       </Fact>
     </ProfileDrawer>
   )

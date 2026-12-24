@@ -20,6 +20,7 @@ import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styled
 import { workingPrice } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { Route } from '../routes'
+import { cashReturnWords } from '../../cashReturn'
 import { copy, slots } from '../../copy'
 import { movedToYear } from '../../planMove'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
@@ -570,13 +571,13 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(main).toHaveAttribute('data-shell-screen', 'asset-allocation')
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.assetTabSummary, copy.assetTabDetail])
     expect(main.querySelectorAll('[data-asset-row]')).toHaveLength(3)
-    expect(screen.getByText(copy.assetCashLine)).toBeInTheDocument()
+    expect(screen.getByText(slots.cashGrows(cashReturnWords()))).toBeInTheDocument()
     // No what-if open: the words and the door, never a second donut.
     expect(screen.getByText(copy.assetNoWhatIfOpen)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: copy.assetTryMix })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: copy.assetTabDetail }))
     expect(main.querySelectorAll('[data-asset-detail-row]')).toHaveLength(3)
-    expect(screen.getByText(copy.assetCashLine)).toBeInTheDocument()
+    expect(screen.getByText(slots.cashGrows(cashReturnWords()))).toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('navigation', { name: copy.shellPagesLabel })).getByRole('link', { name: copy.shellPageTaxAllocation }))
     expect(main).toHaveAttribute('data-shell-screen', 'tax-allocation')
     const part = main.querySelector<HTMLButtonElement>('[data-taxalloc-part="pretax"]')!

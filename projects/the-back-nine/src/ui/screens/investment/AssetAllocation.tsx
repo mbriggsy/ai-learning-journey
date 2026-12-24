@@ -6,11 +6,12 @@
  * LAYOUT, as RightCapital draws it: the title and intro; two folder tabs, Summary and Detail. Summary: two thick donuts
  * facing each other, "Current mix" (its picker: all accounts, a person's, a tax bucket's) and "What-if mix" (the mix of the
  * what-if open on Analysis, or the words saying there is none, with a door to try one), each centre printing stocks
- * against bonds and cash; between them the table of each part's current and what-if share. No annual return or standard
+ * against bonds against cash; between them the table of each part's current and what-if share. No annual return or standard
  * deviation lines (no engine output stands behind them). Detail: the same scope picker (its Current column reads the
- * accounts shown), then a table of each part (what the run grows it as, what it is held as, current, what-if) beside
+ * accounts shown), then a table of each part (current, what-if) beside
  * diverging bars centred on 0. Under either: the one-mix line (under a scope narrower than all accounts, or under every scope while the mix shifts: the run grows
- * every account at the household's one blend), the one-split note and the cash line. The charts ride Highcharts'
+ * every account at the household's one blend), the one-split note, how cash grows, and the answer with cash grown as bonds beside the one now
+ * (`cashBefore.ts`). The charts ride Highcharts'
  * lazy chunk.
  */
 import { lazy, Suspense, type Ref } from 'react'
@@ -18,6 +19,7 @@ import { Button, PageFrame, Select, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from '../dashboard/snapshotView'
+import type { CashBeforeView } from '../../workbench/cashBefore'
 import { Swatch } from './Swatch'
 import type { AssetMixView, AssetAllocationView, AssetTab, MixDonut, MixScope } from './investmentView'
 
@@ -42,6 +44,8 @@ export interface AssetAllocationProps {
   readonly onScope: (scope: MixScope) => void
   /** The door where there is no what-if mix: Analysis with its Action Items open at the mix. */
   readonly onTryMix: () => void
+  /** The household's answer with its cash grown as bonds, beside the one now; absent where the plan holds too little. */
+  readonly cashBefore?: CashBeforeView
 }
 
 function Centre({ donut }: { readonly donut: MixDonut }) {
@@ -135,9 +139,15 @@ function NoWhatIf({ words, onTryMix, tall }: { readonly words: string; readonly 
   )
 }
 
-function Notes({ view }: { readonly view: AssetMixView }) {
+function Notes({ view, before }: { readonly view: AssetMixView; readonly before: CashBeforeView | undefined }) {
   return (
     <div className="laptop:columns-2 laptop:gap-x-10" data-asset-notes="">
+      {before !== undefined ? (
+        <section aria-label={copy.cashBeforeTitle} aria-live="polite" className="mb-2 break-inside-avoid" data-cash-before={before.kind}>
+          <h2 className="text-body font-semibold text-stone-900">{copy.cashBeforeTitle}</h2>
+          <p className="text-body text-stone-900">{before.words.join(' ')}</p>
+        </section>
+      ) : null}
       {view.notes.map((l) => (
         <p key={l} className="mb-1 break-inside-avoid text-label text-stone-600" data-asset-note="">
           {l}
@@ -147,7 +157,7 @@ function Notes({ view }: { readonly view: AssetMixView }) {
   )
 }
 
-function Summary({ view, onScope, onTryMix }: { readonly view: AssetMixView; readonly onScope: (scope: MixScope) => void; readonly onTryMix: () => void }) {
+function Summary({ view, cashBefore, onScope, onTryMix }: { readonly view: AssetMixView; readonly cashBefore: CashBeforeView | undefined; readonly onScope: (scope: MixScope) => void; readonly onTryMix: () => void }) {
   const titleClasses = 'text-center text-chart-title font-regular text-plum'
   return (
     <div className="flex flex-col gap-6 compact:gap-3" data-asset="summary">
@@ -175,12 +185,12 @@ function Summary({ view, onScope, onTryMix }: { readonly view: AssetMixView; rea
           )}
         </section>
       </div>
-      <Notes view={view} />
+      <Notes view={view} before={cashBefore} />
     </div>
   )
 }
 
-function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; readonly onScope: (scope: MixScope) => void; readonly onTryMix: () => void }) {
+function Detail({ view, cashBefore, onScope, onTryMix }: { readonly view: AssetMixView; readonly cashBefore: CashBeforeView | undefined; readonly onScope: (scope: MixScope) => void; readonly onTryMix: () => void }) {
   const wide = useWide()
   const besideTable = wide
   const withWhatIf = view.detail.axisMax !== null
@@ -194,9 +204,6 @@ function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; read
         <table aria-label={copy.assetTableTitle} className="w-full border-collapse tabular-nums" data-asset-detail-table="">
           <thead>
             <tr className="h-11 border-b-2 border-stone-300 bg-stone-200 text-label text-stone-900">
-              <th scope="col" className="px-2 text-left font-semibold whitespace-nowrap wide:px-3">
-                {copy.assetColGrowsLike}
-              </th>
               <th scope="col" className="px-2 text-left font-semibold whitespace-nowrap wide:px-3">
                 {copy.assetColPart}
               </th>
@@ -213,11 +220,6 @@ function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; read
           <tbody>
             {view.detail.rows.map((r) => (
               <tr key={r.part} className="border-b border-stone-300 text-body text-stone-900" data-asset-detail-row={r.part}>
-                {r.groupStart ? (
-                  <td rowSpan={r.groupSize} className={`${cell} border-r border-stone-300 px-2 wide:px-3`} data-asset-grows-like="">
-                    {r.growsLike}
-                  </td>
-                ) : null}
                 <th scope="row" className={`${cell} px-2 text-left font-regular wide:px-3`}>
                   <span className="flex items-center gap-2">
                     <Swatch colorIndex={r.colorIndex} pattern={r.pattern} />
@@ -257,12 +259,12 @@ function Detail({ view, onScope, onTryMix }: { readonly view: AssetMixView; read
           <NoWhatIf words={view.whatIf.kind === 'none' ? view.whatIf.words : copy.assetNoWhatIfOpen} onTryMix={onTryMix} tall={false} />
         )}
       </div>
-      <Notes view={view} />
+      <Notes view={view} before={cashBefore} />
     </div>
   )
 }
 
-export function AssetAllocation({ headingRef, view, tab, onTab, onScope, onTryMix }: AssetAllocationProps) {
+export function AssetAllocation({ headingRef, view, tab, onTab, onScope, onTryMix, cashBefore }: AssetAllocationProps) {
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="asset-allocation">
       <PageFrame
@@ -280,9 +282,9 @@ export function AssetAllocation({ headingRef, view, tab, onTab, onScope, onTryMi
             ))}
           </div>
         ) : tab === 'summary' ? (
-          <Summary view={view} onScope={onScope} onTryMix={onTryMix} />
+          <Summary view={view} cashBefore={cashBefore} onScope={onScope} onTryMix={onTryMix} />
         ) : (
-          <Detail view={view} onScope={onScope} onTryMix={onTryMix} />
+          <Detail view={view} cashBefore={cashBefore} onScope={onScope} onTryMix={onTryMix} />
         )}
       </PageFrame>
     </div>

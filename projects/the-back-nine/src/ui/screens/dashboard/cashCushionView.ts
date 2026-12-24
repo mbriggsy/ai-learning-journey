@@ -3,8 +3,7 @@
  * tab; his build menu's "Cash cushion check", 2026-12-21). Pure: `CashCushion.tsx` draws it and decides nothing.
  *
  * WHAT IT SAYS. The cash the household can reach today, against a target number of months of expenses, and the gap in
- * dollars. A check only: no answer reads it, and the plan sets no cash aside (it grows cash the way it grows bonds;
- * the register's *Money the household says is in cash is grown and swung like bonds*), which the page says.
+ * dollars. A check only: no answer reads it, and the plan sets no cash aside, which the page says beside how the run grows cash.
  *
  * CASH is `cashOnHand` (`householdMix.ts`): bank accounts, and the cash inside the other taxable accounts.
  * RightCapital's own default ("all bank account assets, in addition to cash within taxable investment accounts", its
@@ -48,6 +47,7 @@ import { governedSpendNotes } from '@intake/steps'
 import { workingYearCostFigure, workingYearCostStaleSentence } from '@intake/workingYearQuote'
 import { owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { cashReturnWords } from '../../cashReturn'
 import { copy, slots } from '../../copy'
 import { accountName } from '../investment/investmentView'
 import { loanOwedNow, wallMonth } from '../profile/drawers/loanFields'
@@ -200,6 +200,6 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
       rows: cashRows.map((r) => ({ label: r.label, figure: money(r.dollars) })),
       total: { label: copy.cushionTotal, figure: money(cash) },
     },
-    notes: [...about, ...lumps, ...expensesNotes(d, working), copy.cushionPlanNoAside, copy.cushionPlanGrows, slots.cushionTargetNote(CUSHION_MONTHS.start)],
+    notes: [...about, ...lumps, ...expensesNotes(d, working), copy.cushionPlanNoAside, slots.cashGrows(cashReturnWords()), slots.cushionTargetNote(CUSHION_MONTHS.start)],
   }
 }

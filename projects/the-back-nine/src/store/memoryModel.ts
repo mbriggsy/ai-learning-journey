@@ -540,6 +540,10 @@ export interface MemoryModelDeps {
   readonly startCalendarYear?: number
 }
 
+/** What a date search run beside the plan's own came to ({@link MemoryModel.searchDateBeside}). `stopped`: a newer run took
+ *  the engine before it finished, so nothing is known and it can be asked again. */
+export type SearchBeside = { readonly kind: 'dates'; readonly outcome: DatesOutcome } | { readonly kind: 'stopped' } | { readonly kind: 'failed' }
+
 export interface MemoryModel {
   subscribe(listener: () => void): () => void
   getSnapshot(): MemoryModelSnapshot
@@ -570,6 +574,10 @@ export interface MemoryModel {
    *  reconstructed payload if newer (the epoch-discard discipline). No-op if no solve builder is
    *  wired (P2/P3 models). */
   dispatchSolve(): Promise<void>
+  /** One more full date search, for a page that sets another run's dates beside the plan's. On the store's CURRENT epoch:
+   *  it never stops the plan's own search, and the next recompute stops it. Writes nothing to the snapshot. `failed` at
+   *  once with no worker, where the search would freeze the page. */
+  searchDateBeside(input: DateSearchInput, seed: number): Promise<SearchBeside>
   /** U17 §S5 — the solve fingerprint the CURRENT draft WOULD produce, or `null` when the draft can
    *  no longer build a solve request (a defaulted bucket / a removed required fact). `null` is
    *  fail-CLOSED: it reads as `inputs-unavailable`, NEVER as "nothing changed".
@@ -706,6 +714,17 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   // replaces the draft in this same store, and one plan's stop year says nothing about the other's).
   let settledDate: { readonly outcome: DatesOutcome; readonly inputKey: string; readonly seed: number | undefined } | null = null
 
+  /** One date search beside the plan's own, on an epoch already sent, so it stops nothing and the next recompute stops it. */
+  const searchBeside = async (input: DateSearchInput, seed: number, epoch: number): Promise<SearchBeside> => {
+    try {
+      const res = dateSearchFromWire(await deps.client.engine.runDateSearch(input, seed, 'final', epoch))
+      if (!res.ok) return { kind: 'failed' }
+      return res.outcome.kind === 'cancelled' ? { kind: 'stopped' } : res.outcome.kind === 'dates' ? { kind: 'dates', outcome: res.outcome } : { kind: 'failed' }
+    } catch (e) {
+      return { kind: isEngineReset(e) ? 'stopped' : 'failed' }
+    }
+  }
+
   /** This plan's held final date: judges a solve already made, while a new date may be in the works. Undefined with
    *  none held, or with everyone retired. */
   const heldDate = (): DatesOutcome | undefined =>
@@ -808,14 +827,9 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     const seed = planDates.seed
     const epoch = dispatchedEpoch
     return async () => {
-      let landed: WinnerDates | null
-      try {
-        const res = dateSearchFromWire(await deps.client.engine.runDateSearch(input, seed, 'final', epoch))
-        if (res.ok && res.outcome.kind === 'cancelled') landed = null
-        else landed = res.ok && res.outcome.kind === 'dates' ? { planKey, state: 'checked', outcome: res.outcome } : { planKey, state: 'failed' }
-      } catch (e) {
-        landed = isEngineReset(e) ? null : { planKey, state: 'failed' }
-      }
+      const res = await searchBeside(input, seed, epoch)
+      const landed: WinnerDates | null =
+        res.kind === 'stopped' ? null : res.kind === 'dates' ? { planKey, state: 'checked', outcome: res.outcome } : { planKey, state: 'failed' }
       // Only the check still held may land: a pick gone out of date, or a check for a newer answer, has replaced it.
       if (solveAnswer.kind !== 'committed' || solveAnswer.winnerDates !== held) return
       if (landed !== null) {
@@ -1018,6 +1032,8 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     },
 
     getSnapshot: () => snapshot,
+
+    searchDateBeside: (input, seed) => (deps.client.runningInWorker ? searchBeside(input, seed, dispatchedEpoch) : Promise.resolve({ kind: 'failed' })),
 
     update(mutate) {
       draft = mutate(draft)

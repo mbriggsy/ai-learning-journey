@@ -219,6 +219,53 @@ export function steadyFuture(params: Pick<SimulationParams, 'maxHorizonYears' | 
 }
 
 /**
+ * The return of everything that is not stocks in sim year `t`: the year's bond return, with the household's cash blended
+ * in at its share of that part ({@link CashShare}). ONE home, read where each year's drawn return is formed and by the
+ * steady market, so both year loops, the spending styles and an inherited account all grow cash the same way.
+ *
+ * A run with no cash, a year with none, and a year that is all stocks (nothing else to grow) hand back the bond return
+ * itself, bit for bit.
+ */
+export function withCash(params: Pick<SimulationParams, 'stockWeight' | 'stockWeightByYear' | 'cash'>, t: number, bondReturn: number): number {
+  const cash = params.cash
+  if (cash === undefined) return bondReturn
+  const held = cash.weightByYear === undefined ? cash.weight : cash.weightByYear[t]!
+  const notStocks = 1 - (params.stockWeightByYear === undefined ? params.stockWeight : params.stockWeightByYear[t]!)
+  if (held === 0 || !(notStocks > 0)) return bondReturn
+  // Shares read off one mix can pass their whole by a rounding: the cash is never more than all of it.
+  const share = Math.min(1, held / notStocks)
+  return (1 - share) * bondReturn + share * cash.realReturn
+}
+
+/** How far stocks plus cash may pass the whole: the two shares are divided out of one mix, so they can miss it by a rounding. */
+const MIX_ROUNDING = 1e-9
+
+/** Why a run's cash ({@link CashShare}) is malformed, or null. Finiteness first (insight 010); called after the stock
+ *  shares are known good. */
+function cashShareRefusal(params: SimulationParams): string | null {
+  const cash = params.cash
+  if (cash === undefined) return null
+  if (typeof cash !== 'object' || cash === null) return 'cash must be an object'
+  if (!Number.isFinite(cash.realReturn) || cash.realReturn <= -1 || cash.realReturn > 1) return 'cash.realReturn out of (-1,1]'
+  const bad = (held: unknown, stocks: number): string | null => {
+    if (typeof held !== 'number' || !Number.isFinite(held) || held < 0 || held > 1) return 'out of [0,1]'
+    return held + stocks > 1 + MIX_ROUNDING ? 'and the stock share pass 100%' : null
+  }
+  const today = bad(cash.weight, params.stockWeight)
+  if (today !== null) return `cash.weight ${today}`
+  if ((cash.weightByYear === undefined) !== (params.stockWeightByYear === undefined)) return 'cash.weightByYear rides exactly when stockWeightByYear does'
+  if (cash.weightByYear === undefined) return null
+  const weights: unknown = cash.weightByYear
+  if (!Array.isArray(weights)) return 'cash.weightByYear must be a list'
+  if (weights.length !== params.maxHorizonYears) return `cash.weightByYear has ${weights.length} years (the run has ${params.maxHorizonYears})`
+  for (let t = 0; t < weights.length; t++) {
+    const year = bad(weights[t], params.stockWeightByYear![t]!)
+    if (year !== null) return `cash.weightByYear year ${t} ${year}`
+  }
+  return weights[0] === cash.weight ? null : 'cash.weightByYear must open at cash.weight'
+}
+
+/**
  * The steady future's one yearly growth factor (the Act 5 plan's U12, slice 2): every market score 0, so each leg
  * earns the engine's own transform of 0 (`simpleReturnFromNormal(toLogMoments(mean, stdDev), 0)`, the bond's score
  * mixed through the correlation is 0 too), split at the run's stock weight the way `stepYear` splits a year's
@@ -226,11 +273,11 @@ export function steadyFuture(params: Pick<SimulationParams, 'maxHorizonYears' | 
  *
  * On a plan whose mix shifts (`stockWeightByYear`), one factor per sim year, each split at that year's share.
  */
-export function steadyGrowthFactor(params: Pick<SimulationParams, 'market' | 'stockWeight' | 'stockWeightByYear'>): SteadyGrowth {
+export function steadyGrowthFactor(params: Pick<SimulationParams, 'market' | 'stockWeight' | 'stockWeightByYear' | 'cash'>): SteadyGrowth {
   const stock = simpleReturnFromNormal(toLogMoments(params.market.stock.mean, params.market.stock.stdDev), 0)
   const bond = simpleReturnFromNormal(toLogMoments(params.market.bond.mean, params.market.bond.stdDev), 0)
-  if (params.stockWeightByYear !== undefined) return params.stockWeightByYear.map((w) => w * (1 + stock) + (1 - w) * (1 + bond))
-  return params.stockWeight * (1 + stock) + (1 - params.stockWeight) * (1 + bond)
+  if (params.stockWeightByYear !== undefined) return params.stockWeightByYear.map((w, t) => w * (1 + stock) + (1 - w) * (1 + withCash(params, t, bond)))
+  return params.stockWeight * (1 + stock) + (1 - params.stockWeight) * (1 + withCash(params, 0, bond))
 }
 
 /**
@@ -1783,6 +1830,8 @@ export function validateParams(params: SimulationParams): string | null {
     }
     if (weights[0] !== params.stockWeight) return 'stockWeightByYear must open at stockWeight'
   }
+  const cashRefusal = cashShareRefusal(params)
+  if (cashRefusal !== null) return cashRefusal
   // The engine-stresses plan's KTD3 (R16): only what is malformed in every world is refused here (insight 203); whether
   // a plan has stocks to drop, or a stop year to drop them at, is the offer gates' call in intake (KTD7).
   if (params.stockShocks !== undefined) {
@@ -3487,7 +3536,7 @@ export function simulate(
       // still drawn and read (`zs`, which also mixes into the bond's), so every future stays paired with the plan's (R14).
       // Absent ⇒ the literal expression.
       realStock.push(stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined ? shockYearRealStock : simpleReturnFromNormal(logStock, zs))
-      realBond.push(simpleReturnFromNormal(logBond, zb))
+      realBond.push(withCash(params, t, simpleReturnFromNormal(logBond, zb)))
       const incomeOut: YearIncomeByPerson | undefined = wantLedger ? { pay: [], payTaxable: [], otherGross: [], otherTaxable: [] } : undefined
       const cash = cashTermsForYear(t, params, offsets, deathOffsets, higherClaimOffset, schedule, incomeOut)
       if (incomeOut) {

@@ -268,7 +268,7 @@ describe('the lower-returns stress: the draft as it was, and an edit of the buil
     expect(stressed.market.bond.mean).toBeCloseTo(shared.bond.mean - 0.02, 12)
     expect({ ...stressed.market, stock: shared.stock, bond: shared.bond }).toEqual(shared)
     expect([stressed.market.stock.stdDev, stressed.market.bond.stdDev]).toEqual([shared.stock.stdDev, shared.bond.stdDev])
-    expect({ ...stressed, market: plan.market }).toEqual(plan)
+    expect({ ...stressed, market: plan.market, cash: plan.cash }).toEqual(plan)
     expect(productionMarket.value).toEqual(shared)
     expect(plan.market).toEqual(shared)
   })
@@ -421,7 +421,7 @@ describe('Combined: every chosen stress at once', () => {
     const all = r.editParams(plan)
     expect(all.stockShocks).toEqual([{ year: 0, drop: 0.2 }, { year: 6, drop: 0.3 }])
     expect(all.market.stock.mean).toBeCloseTo(plan.market.stock.mean - 0.02, 12)
-    expect({ ...all, market: plan.market, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
+    expect({ ...all, market: plan.market, cash: plan.cash, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
   })
 
   it('composes in an order holding every stress once', () => {
@@ -435,7 +435,7 @@ describe('Combined: every chosen stress at once', () => {
     const plan = buildSpineParams(r.draft)!
     const stressed = r.editParams(plan)
     expect(stressed.market.stock.mean).toBeCloseTo(productionMarket.value.stock.mean - 0.01, 12)
-    expect({ ...stressed, market: plan.market }).toEqual(plan)
+    expect({ ...stressed, market: plan.market, cash: plan.cash }).toEqual(plan)
     // With no params stress chosen, Combined carries no edit at all.
     const drafts = applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'out-of-pocket', size: 50 }], spineFacts(health))
     expect(drafts.ok && 'editParams' in drafts).toBe(false)
@@ -470,7 +470,7 @@ describe('the higher-inflation stress (the engine-stresses plan’s U6): the run
     expect(stressed.market.bond.mean).toBeCloseTo(((1 + shared.bond.mean) * (1 + inflation)) / (1 + inflation + 0.02) - 1, 12)
     expect({ ...stressed.market, stock: shared.stock, bond: shared.bond }).toEqual(shared)
     expect([stressed.market.stock.stdDev, stressed.market.bond.stdDev]).toEqual([shared.stock.stdDev, shared.bond.stdDev])
-    expect({ ...stressed, market: plan.market, inflationShift: undefined }).toEqual({ ...plan, inflationShift: undefined })
+    expect({ ...stressed, market: plan.market, cash: plan.cash, inflationShift: undefined }).toEqual({ ...plan, inflationShift: undefined })
     expect(productionMarket.value).toEqual(shared)
     expect(validateParams(stressed)).toBeNull()
   })

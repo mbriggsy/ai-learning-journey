@@ -10,25 +10,24 @@
  * fund's parts can sum to 97 or 101), and weighted by balance. So the stock share drawn is `householdStockWeight`'s, the
  * weight the run grows the savings at; the test holds them equal.
  *
- * CASH IS DRAWN, AND SAID. The run folds each account's cash into its bonds (`stockWeightForBlend`: stock over the three),
- * so cash earns the bond return with bond-sized swings. Wherever cash is drawn the page says so (`assetCashLine`, the
- * register's *Money the household says is in cash is grown and swung like bonds*), and the centre prints the run's own
- * two parts: stocks against bonds and cash together.
+ * THREE PARTS, AS THE RUN GROWS THEM. Cash earns its own one return (`methodology.cashRealReturn`), so the centre prints
+ * three figures and, where the household's mix holds cash, the page says how it grows (`cashNotes`).
  *
  * ONE ROUNDING RULE FOR EVERY PRINTED PERCENT (insight 146): `wholePercents`, largest remainder over whole percents, so
- * a donut's printed parts always sum to 100 and the centre's two figures are the parts' own (stocks, then the rest).
+ * a donut's printed parts always sum to 100 and the centre's three figures are the parts' own.
  *
  * AN ACCOUNT WITH NO MIX: `householdStockWeight` is null, the plan names the missing mix and the run does not run, so the
  * page draws no donut and names each such account (never a default split).
  */
 import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
-import { MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
+import { CASH_SHOWN_FROM, MIX_PARTS, accountMix, blendedMix, singleStockDollars, type Mix, type MixPart } from '@intake/householdMix'
 import { liveMixPath } from '@intake/mixPath'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import { countedBalance, owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
+import { cashReturnWords } from '../../cashReturn'
 import { copy, slots } from '../../copy'
 import { homeStopgap } from '../../homeStopgap'
 import { enteredAccountName, tablePerson } from '../../workbench/tableRun'
@@ -150,7 +149,7 @@ export interface MixDonut {
    *  table still prints it). */
   readonly slices: readonly DonutSlice[]
   readonly pcts: Readonly<Record<MixPart, number>>
-  /** "62% / 38%": stocks, then bonds and cash together (the run's two parts). */
+  /** "62 / 28 / 10": stocks, bonds and cash, in percent. */
   readonly centre: string
 }
 
@@ -164,11 +163,6 @@ export interface MixRow {
 }
 
 export interface DetailRow extends MixRow {
-  /** What the run grows it as (cash rides the bonds). */
-  readonly growsLike: string
-  /** The first row of its "grows like" group (the group's word spans its rows). */
-  readonly groupStart: boolean
-  readonly groupSize: number
   /** What-if less current, in whole points (the printed figures' own difference), or null with no what-if mix. */
   readonly shift: number | null
   readonly shiftText: string | null
@@ -207,7 +201,7 @@ function donutOf(mix: Mix): MixDonut {
   const slices = MIX_PARTS.filter((p) => pcts[p] > 0).map(
     (p): DonutSlice => ({ id: p, name: PART_NAME[p], share: mix[p], pct: pcts[p], ...PART_LOOK[p], point: slots.assetSlicePoint(PART_NAME[p], pcts[p]) }),
   )
-  return { slices, pcts, centre: slots.assetCentre(pcts.stock, 100 - pcts.stock) }
+  return { slices, pcts, centre: slots.assetCentre(pcts.stock, pcts.bond, pcts.cash) }
 }
 
 const ownerAccounts = (d: ScenarioDraft, i: number) => d.enteredAccounts.filter((a) => a.ownerIndex === i)
@@ -244,6 +238,14 @@ function singleStocks(d: ScenarioDraft): readonly string[] {
   return [slots.assetSingleStocks(money(dollars), Math.round((dollars / total) * 100))]
 }
 
+/** How the run grows cash: the figure where the household's mix, in some year, or the what-if's (`also`) holds enough to
+ *  speak of, and what it leaves out where the household's own does. */
+export function cashNotes(d: ScenarioDraft, also: Mix | null = null): readonly string[] {
+  const enough = (m: Mix | null | undefined): boolean => (m?.cash ?? 0) >= CASH_SHOWN_FROM
+  const own = enough(blendedMix(d.enteredAccounts, d.tickerClassifications)?.mix) || enough(liveMixPath(d)?.target)
+  return [...(own || enough(also) ? [slots.cashGrows(cashReturnWords())] : []), ...(own ? [copy.assetCashLimits, copy.assetCashHeld] : [])]
+}
+
 /** The what-if mix lever in a bundle, as shares. */
 function leverMix(levers: readonly WhatIfLeverV6[]): Mix | null {
   const l = levers.find((x) => x.kind === 'mix')
@@ -275,9 +277,6 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
     const shift = shifts[i] ?? null
     return {
       ...r,
-      growsLike: r.part === 'stock' ? copy.assetStocks : copy.assetBonds,
-      groupStart: r.part !== 'cash',
-      groupSize: r.part === 'bond' ? 2 : 1,
       shift,
       shiftText: shift === null ? null : slots.assetShift(shift),
     }
@@ -316,7 +315,7 @@ export function assetAllocationView(input: AssetAllocationInput): AssetAllocatio
     rows,
     detail: { rows: detailRows, axisMax: w === null ? null : Math.max(10, Math.ceil(biggest / 10) * 10) },
     // With the picker on the group, its label stands alone over the ring, so the notes say what "Taxable" holds.
-    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, copy.assetCashLine, ...(scope === 'bucket:taxable' ? [copy.investBucketTaxableHolds] : [])],
+    notes: [...oneMix, ...singleStocks(d), copy.assetOneSplitNote, ...cashNotes(d, wMix), ...(scope === 'bucket:taxable' ? [copy.investBucketTaxableHolds] : [])],
   }
 }
 

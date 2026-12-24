@@ -1278,10 +1278,11 @@ describe('constants — a flag-false entry never self-describes as non-primary (
 
   /** The pinning walk's whole universe: the registry plus the methodology substrate it also walks. */
   const walkUniverse = async (): Promise<Record<string, { readonly citation: string; readonly directionalUntilPinned: boolean }>> => {
-    const { productionMarket, survivorSpendingRatio } = await import('../../reference/methodology')
+    const { cashRealReturn, productionMarket, survivorSpendingRatio } = await import('../../reference/methodology')
     return {
       ...ALL_CONSTANTS,
       'methodology.productionMarket': productionMarket,
+      'methodology.cashRealReturn': cashRealReturn,
       'methodology.survivorSpendingRatio': survivorSpendingRatio,
     }
   }

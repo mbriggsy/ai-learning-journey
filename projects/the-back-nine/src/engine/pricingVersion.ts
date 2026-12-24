@@ -83,8 +83,10 @@ import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
  *  r = 1 is unmoved up to one ulp when M carries cents; r > 1, refused when committed but still
  *  priced if a vault carries it, moves the spend the other way).
  *  `socialSecurity` (row 32, the spousal part's start): what a run's people are paid in Social Security. It reaches any run
- *  with a benefit, so a row that moves fewer households says which by its `reach`. */
-export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'socialSecurity'
+ *  with a benefit, so a row that moves fewer households says which by its `reach`.
+ *  `cash` (row 33, the cash build): what the savings held in cash earn. Reaches a run that carries a cash share
+ *  (`SimulationParams.cash`), a fund's own cash included. */
+export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'socialSecurity' | 'cash'
 
 /** A ROW-LEVEL qualifier narrowing WHICH households a row's families reach — each maps onto ONE
  *  producer's-output exposure read in `src/store/staleness.ts` (`PRICING_REACH_READS`, exhaustive by
@@ -436,6 +438,15 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 37,
     commits: ['(a spousal part is cut by the age it starts, and delayed credits come off it)'],
     what: 'Two faults on a couple whose lower full benefit is under half the other’s (42 U.S.C. §402(q)(1), (q)(3)(B)(ii), (q)(6), (k)(3)(A), (w)(1)). The spousal part was cut by the lower earner’s own claim age; the law cuts it by the age it starts, the later of the two claims, and not at all from full retirement age: $3,000 a month at 70 beside $800 at 62, both born 1964, pays $700, not $455 (rosier). And past full retirement age it was paid whole beside the lower earner’s own delayed credits; the law takes each credit dollar off it: $36,000 and $14,400 a year, the lower one at 70, pays $18,000 in all, not $21,456 (harsher). What pay holds back and gives back later follows the new amounts. The first row under `socialSecurity`: no other family names what moved, and folding it into `tax` would name the wrong thing.',
+  }),
+  row({
+    version: 33,
+    kind: 'reprice',
+    families: ['cash'],
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 38,
+    commits: ['(money in cash earns a cash return, the cash build)'],
+    what: 'The savings held in cash earn one return after inflation, 0.68% a year (`methodology.cashRealReturn`), the same in every future with no swing. They were grown and swung as bonds: 1% a year on average, swings of about 6% (the register’s *Money the household says is in cash is grown and swung like bonds*). Either way: the lower return is harsher, the missing swing rosier, and at small shares both are fractions of a point. Every figure that reads later balances moves with them (taxes on draws, the Medicare surcharge), but no tax or health method changed, so `cash` is declared alone. Reach: a run that carries a cash share, a fund’s own cash included. SCORED: SOLVER_CODE_VERSION 37 → 38. Plus the header’s stale-PWA residual (1).',
   }),
 ])
 

@@ -158,6 +158,7 @@ import { HealthCare } from '../screens/retirement/HealthCare'
 import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
 import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
+import { useCashBefore } from '../workbench/useCashBefore'
 import { useStress } from '../workbench/useStress'
 import { useCareOdds } from '../workbench/useCareOdds'
 import { careOddsView, type CareOddsView } from '../screens/retirement/careOddsView'
@@ -2132,6 +2133,8 @@ export default function Shell({
     () => (screen === 'asset-allocation' ? assetAllocationView({ draft, scope: assetScope, whatIf: { name: leftName, levers: whatIf.shown } }) : null),
     [screen, draft, assetScope, leftName, whatIf.shown],
   )
+  // The cash build's before and after: asked only while this page is open, off the answer on screen.
+  const cashBefore = useCashBefore(model, snapshot, screen === 'asset-allocation')
   const taxAllocPage = useMemo(
     () => (screen === 'tax-allocation' ? taxAllocationView(draft, taxPick, agedBalancesYear) : null),
     [screen, draft, taxPick, agedBalancesYear],
@@ -2683,6 +2686,7 @@ export default function Shell({
               onTab={setAssetTab}
               onScope={setAssetScope}
               onTryMix={() => tryLever('mix')}
+              {...(cashBefore !== null ? { cashBefore } : {})}
             />
           </>
         ) : estatePage !== null ? (

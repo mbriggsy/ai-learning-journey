@@ -3,6 +3,7 @@ import { householdStockWeight, KIND_TO_BUCKET, resolveBlend } from '@intake/inta
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
+import { cashReturnWords } from '../../../cashReturn'
 import { copy, slots } from '../../../copy'
 import {
   accountMix,
@@ -107,11 +108,11 @@ describe('Asset Allocation — the current mix is the run’s', () => {
     expect(mixView(fund).notes.some((n) => n.includes('single stocks'))).toBe(false)
   })
 
-  it('the centre prints stocks against bonds and cash together, the parts’ own printed figures', () => {
+  it('the centre prints all three parts, their own printed figures', () => {
     const v = mixView(mixed)
     const p = v.current.pcts
     expect(p.stock + p.bond + p.cash).toBe(100)
-    expect(v.current.centre).toBe(slots.assetCentre(p.stock, p.bond + p.cash))
+    expect(v.current.centre).toBe(slots.assetCentre(p.stock, p.bond, p.cash))
     expect(v.rows.map((r) => r.current)).toEqual([slots.assetPct(p.stock), slots.assetPct(p.bond), slots.assetPct(p.cash)])
   })
 
@@ -162,9 +163,9 @@ describe('Asset Allocation — the pickers', () => {
       const v = mixView(mixed, scope)
       expect(v.scope).toBe(scope)
       expect(v.notes[0]).toBe(slots.assetOneMixLine(allStock))
-      expect(v.notes).toContain(copy.assetCashLine)
+      expect(v.notes).toContain(slots.cashGrows(cashReturnWords()))
     }
-    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, copy.assetCashLine])
+    expect(mixView(mixed).notes).toEqual([copy.assetOneSplitNote, slots.cashGrows(cashReturnWords()), copy.assetCashLimits, copy.assetCashHeld])
   })
 
   it('what “Taxable” holds is said only where the label shows: with the picker on that group, and beside Tax Allocation’s part', () => {
@@ -209,20 +210,27 @@ describe('Asset Allocation — the what-if side', () => {
     expect(v.detail.rows.map((r) => r.shift)).toEqual([20, -15, -5])
     expect(v.detail.rows.map((r) => r.shiftText)).toEqual(['+20%', '−15%', '−5%'])
     expect(v.detail.axisMax).toBe(20)
-    expect(v.detail.rows.map((r) => r.growsLike)).toEqual([copy.assetStocks, copy.assetBonds, copy.assetBonds])
   })
 })
 
 describe('Asset Allocation — honesty', () => {
   it('no return or risk figure exists anywhere in the view', () => {
     const text = JSON.stringify(mixView(mixed, 'all', [{ kind: 'mix', stockPct: 50, bondPct: 40, cashPct: 10 }]))
-    expect(/return|deviation|volatil|risk|σ|sigma/i.test(text.replace(copy.assetCashLine, ''))).toBe(false)
+    expect(/return|deviation|volatil|risk|σ|sigma/i.test(text)).toBe(false)
   })
 
-  it('the cash line shows wherever cash is drawn (both tabs read the same notes)', () => {
+  it('a plan with no cash says nothing of cash, until its mix shifts into some or a what-if holds some', () => {
+    const none: ScenarioDraft = { ...DEV_SEEDS.retired, enteredAccounts: DEV_SEEDS.retired.enteredAccounts.map((a) => ({ ...a, manualBlend: exact(60, 40, 0) })) }
+    const says = (d: ScenarioDraft, levers: readonly WhatIfLeverV6[] = []) => mixView(d, 'all', levers).notes.includes(slots.cashGrows(cashReturnWords()))
+    expect(says(none)).toBe(false)
+    expect(says({ ...none, mixPath: { stockPct: 40, bondPct: 40, cashPct: 20, byYear: none.startCalendarYear + 10 } })).toBe(true)
+    expect(says(none, [{ kind: 'mix', stockPct: 50, bondPct: 40, cashPct: 10 }])).toBe(true)
+  })
+
+  it('how cash grows shows wherever cash is drawn (both tabs read the same notes)', () => {
     const v = mixView(mixed)
     expect(v.rows.some((r) => r.part === 'cash')).toBe(true)
-    expect(v.notes).toContain(copy.assetCashLine)
+    expect(v.notes).toContain(slots.cashGrows(cashReturnWords()))
     expect(v.notes).toContain(copy.assetOneSplitNote)
   })
 

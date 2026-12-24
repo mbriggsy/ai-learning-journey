@@ -2451,6 +2451,24 @@ export interface LifePolicyParams {
   readonly ends: 'never' | 'work' | { readonly age: number }
 }
 
+/**
+ * The household's savings in cash: one share of ALL of them (never an account's), growing at one return after inflation
+ * that is the same in every future. It takes no draw of its own: the year's one (stock, bond) pair is drawn as before,
+ * and the cash is blended into the return of everything that is not stocks (`simulate.withCash`). So a share here is a
+ * share of all the savings, inside the part `stockWeight` leaves.
+ *
+ * PRESENCE-KEYED on `SimulationParams.cash`: intake writes it only where the mix holds cash in some year.
+ */
+export interface CashShare {
+  /** The yearly return after inflation. The caller's (`methodology.cashRealReturn`): the engine injects nothing. */
+  readonly realReturn: number
+  /** The share in today's mix, in [0, 1 − stockWeight]. */
+  readonly weight: number
+  /** The share in each sim year, on a plan whose mix shifts: present exactly when `stockWeightByYear` is, the same
+   *  length, and opening at `weight`. */
+  readonly weightByYear?: readonly number[]
+}
+
 /** The pure input to the Monte Carlo engine. Deterministic in (`params`, `seed`):
  *  the same params + the same 32-bit seed reproduce a byte-identical distribution
  *  on one JS engine. The seed is INJECTED by the caller (P2 orchestration); the
@@ -2460,7 +2478,7 @@ export interface SimulationParams {
   readonly initialPortfolio: number
   /** Desired total real spending per year (the figure the first-answer reads against). */
   readonly annualSpendingReal: number
-  /** Fraction of the portfolio in stocks (the rest in bonds); rebalanced annually. */
+  /** Fraction of the portfolio in stocks (the rest in bonds, and cash where {@link cash} rides); rebalanced annually. */
   readonly stockWeight: number
   /** The mix that shifts (the shifting mix build): the stock share the savings are split at in each sim year, one entry
    *  per year of the horizon, read by both year loops in place of {@link stockWeight} and by the steady growth factor
@@ -2472,6 +2490,9 @@ export interface SimulationParams {
    *  run). Exactly `maxHorizonYears` entries, each finite and in [0, 1] (`validateParams`). Built from the household's
    *  saved path by `intakeMap.buildParams`. */
   readonly stockWeightByYear?: readonly number[]
+  /** The savings held in cash (the cash build): ABSENT ⇒ no cash, every year grows as it always has (byte-identical).
+   *  See {@link CashShare}. */
+  readonly cash?: CashShare
   /** The couple. MVP models two persons; a single person is the degenerate case. */
   readonly people: readonly PersonInputs[]
   /** Survivor spending as a fraction of the couple's spending after the first death

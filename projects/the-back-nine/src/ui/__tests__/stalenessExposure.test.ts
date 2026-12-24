@@ -61,6 +61,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
       socialSecurity: 'priced',
       spousalPart: 'unpriced',
+      cash: 'priced',
       pricedState: undefined,
     })
   })
@@ -168,6 +169,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       yieldTable: 'unpriced', // nothing built, so nothing reads the table
       socialSecurity: 'priced',
       spousalPart: 'unpriced',
+      cash: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -307,6 +309,7 @@ describe('exposureForDraft — no run at all', () => {
       yieldTable: 'unknown',
       socialSecurity: 'unknown',
       spousalPart: 'unknown',
+      cash: 'unknown',
       pricedState: undefined,
     })
     // …and the working-year read's own producer says the same off the missing-facts arm (it is not

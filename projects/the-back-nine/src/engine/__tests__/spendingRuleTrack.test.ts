@@ -491,7 +491,7 @@ describe('F8: on a steady market the steady-market savings are the loop’s own 
     it(`\`${key}\`${shifts ? ' with a mix that shifts' : ''}`, () => {
       const plan = withRule(seed(key, 1), GUARDRAILS)
       const p = shifts
-        ? { ...plan, stockWeightByYear: Array.from({ length: plan.maxHorizonYears }, (_, t) => (t >= 8 ? 0.1 : plan.stockWeight + ((0.1 - plan.stockWeight) * t) / 8)) }
+        ? { ...plan, stockWeightByYear: Array.from({ length: plan.maxHorizonYears }, (_, t) => (t >= 8 ? 0.1 : plan.stockWeight + ((0.1 - plan.stockWeight) * t) / 8)), cash: { ...plan.cash!, weightByYear: Array.from({ length: plan.maxHorizonYears }, (_, t) => plan.cash!.weight + Math.min(t, 8) * 0.04) } }
         : plan
       const rows = ruleRows(p, steadyMarket(p))
       const death = rows.findIndex((r) => r.t > 0 && (r.ruleYear!.events & RESET) !== 0)

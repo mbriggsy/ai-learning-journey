@@ -2,7 +2,7 @@
  * The solve-payload identity gate's ACA household — its own file only so vitest runs it in parallel
  * with `solvePayloadIdentity.test.ts`, whose header carries the gate's law.
  *
- * F2 `healthnc` at 96 paths: pre-65 ACA years + NC, the household whose named-driver probe is LIVE —
+ * F2 `healthnc` at 144 paths: pre-65 ACA years + NC, the household whose named-driver probe is LIVE —
  * at this path count the probe FLIPS the crown (`aca-enhanced-subsidies`), so the arm exercises the
  * probe's flip branch, not only its no-flip one (pinned below: a seam that silently skipped this
  * probe would name the sentinel instead, and the pin reds before the identity does).
@@ -23,6 +23,9 @@
  * solver 16 too, and it is the cheaper of the two, so the arm moves to 96. (Re-checked 2026-12-23 on the 2027 figures,
  * SOLVER_CODE_VERSION 34: 96 still flips.)
  *
+ * RE-DERIVED 2026-12-23 (cash earns a cash return, SOLVER_CODE_VERSION 35): 96 no longer flips. Swept 112 to 224 under solver 35:
+ * 112 reads `sampling-noise-near-tie`; 128, 144, 160, 176, 192, 208 and 224 all flip. The arm moves to 144, inside that run.
+ *
  * THE CAP, RE-DECLARED 2026-12-07 (b9-cloud-27): 180 s → 300 s, because the arm's real cost grew, measured. Alone
  * on one quiet 4-CPU machine, a frozen copy of U4's `54d9e87e` ran it in 97.4 s and 101.1 s, the tree at
  * `29c495a` in 125.2 s and 128.4 s (+27 %, the solver's own growth since U4); CI's 4-vCPU runner, where the late
@@ -36,7 +39,7 @@ import { assertSolveIdentical, identityRequest } from './solveIdentityFixtures'
 
 describe('the solve-payload identity gate — the ACA household', () => {
   it('F2 healthnc · pay-less-tax — pre-65 ACA + NC: the live probe that flips the crown', () => {
-    const req = identityRequest('healthnc', 'pay-less-tax', { paths: 96 })
+    const req = identityRequest('healthnc', 'pay-less-tax', { paths: 144 })
     expect(req.base.overlay?.enrolledPremium?.some((p) => p > 0), 'F2: an ACA enrolled premium is priced').toBe(true)
     const out = assertSolveIdentical('F2', req, 'recommended')
     if (out.kind !== 'recommended') throw new Error('unreachable')

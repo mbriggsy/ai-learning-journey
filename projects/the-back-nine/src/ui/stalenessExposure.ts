@@ -73,6 +73,7 @@ import {
   survivorMedicalLeanForRun,
   workingYearCostForRun,
   workingYearTaxForRun,
+  cashInRunFor,
   yieldTableReadForRun,
 } from '@intake/intakeMap'
 import type { ExposureRead, StalenessExposure } from '@store/staleness'
@@ -179,6 +180,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
       yieldTable: 'unknown',
       socialSecurity: 'unknown',
       spousalPart: 'unknown',
+      cash: 'unknown',
       pricedState: undefined,
     }
   }
@@ -197,6 +199,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
     yieldTable: yieldTableReadForRun(d),
     socialSecurity: read(socialSecurityForRun(d)),
     spousalPart: read(spousalPartForRun(d)),
+    cash: read(cashInRunFor(d)),
     pricedState: pricedStateForRun(d),
   }
 

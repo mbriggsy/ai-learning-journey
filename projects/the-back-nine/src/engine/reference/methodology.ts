@@ -81,6 +81,28 @@ export const productionMarket: Sourced<MarketAssumptions> = sourced(
 )
 
 /**
+ * What cash earns a year after inflation, for life: the same in every future, with no swing (`simulate.withCash`).
+ *
+ * One published table prints cash and inflation side by side for three forecasters (the 2027 Budget's Table 1-2, 91-day
+ * Treasury bills and CPI-U). Each one's last printed year, bills over prices:
+ *   - CBO, 2035:                  3.0% and 2.3%, so 1.030 / 1.023 - 1 = 0.68% (the lowest: the one used, rounded down)
+ *   - Blue Chip consensus, 2036:  3.0% and 2.2%, so 0.78%
+ *   - the Administration, 2036:   3.1% and 2.2%, so 0.88%
+ *
+ * Never the yield table's cash row (what one fund paid last year, before inflation), and never netted against
+ * `productionMarket`'s own inflation: a return after inflation is only as good as the inflation it was forecast beside.
+ */
+export const cashRealReturn: Sourced<number> = sourced(0.0068, {
+  citation:
+    'Office of Management and Budget, Analytical Perspectives, Budget of the U.S. Government, Fiscal Year 2027, chapter 1 "Economic Assumptions", Table 1-2 "Comparison of Economic Assumptions": CBO for 2035, 91-day Treasury bills 3.0% and CPI-U 2.3% (whitehouse.gov/wp-content/uploads/2026/04/ap_1_assumptions_fy2027.pdf, opened 2026-12-23)',
+  directionalUntilPinned: true,
+  // A long-run forecast has no dated pin event, as `productionMarket` has none.
+  directionalKind: 'methodology-substrate',
+  pinTo: 'the next budget\'s Table 1-2, or CBO\'s own long-run three-month Treasury bill rate and CPI-U',
+  note: 'The lowest of the three forecasters the table prints. A bill rate is what cash can earn: a bank account that pays less earns less than this.',
+})
+
+/**
  * Survivor spending as a fraction of the couple's spending after the first death.
  * Grounded ~0.75 (planning range 67–80%; Blanchett widowhood literature). It scales
  * the survivor's spending on both tracks and so rides Tier 1's full-plan survival (and

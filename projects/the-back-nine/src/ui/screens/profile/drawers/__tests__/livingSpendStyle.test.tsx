@@ -474,7 +474,7 @@ describe('U10’s walk: what the drawer says beside each rule', () => {
     const { model } = profileStore(DEV_SEEDS.budgetguardrails)
     const dialog = openLiving(model, { startRateNow: 0.0419674 })
     const help = dialog.querySelector('[data-spend-style-help]')!.textContent!
-    expect(help).toContain(`${copy.spendStyleGuardrailsHelp} In a steady market, stocks and bonds each earn their middle return every year.`)
+    expect(help).toContain(`${copy.spendStyleGuardrailsHelp} In a steady market, stocks, bonds and cash each earn their middle return every year.`)
     // U10's second read: the level budget's essential lines in dollars (A-W1 fork (a): the seed's Mortgage & taxes $18,000 +
     // utilities $4,800 + Groceries $9,600 + getting around $4,800 + Everything else $4,400 = $41,600), which ones step down
     // (A-W6), and a bill the household gave a budget line is living spending to the rule (A-H2), each its own paragraph and

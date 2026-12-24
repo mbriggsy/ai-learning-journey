@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { OverlayParams, PersonInputs, SimulationParams } from '@shared/model'
 import { ALL_CONSTANTS } from '@engine/constants'
-import { productionMarket, survivorSpendingRatio } from '../../reference/methodology'
+import { cashRealReturn, productionMarket, survivorSpendingRatio } from '../../reference/methodology'
 import { consumedConstantEntries } from '../consumedConstants'
 
 const P65: PersonInputs = {
@@ -68,6 +68,13 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
     expect(keys).not.toContain('methodology.productionMarket')
     expect(keys).not.toContain('methodology.survivorSpendingRatio')
     expect(survivorSpendingRatio.value, 'the default the override severed').toBe(0.75)
+  })
+
+  it('the cash return is read only by a run that carries cash at it', () => {
+    const at = (realReturn: number) => keysOf(makeParams({ cash: { realReturn, weight: 0.1 } }))
+    expect(at(cashRealReturn.value)).toContain('methodology.cashRealReturn')
+    expect(at(0.001)).not.toContain('methodology.cashRealReturn')
+    expect(keysOf(makeParams())).not.toContain('methodology.cashRealReturn')
   })
 
   it('tax ON pulls the federal family — priced entries only, never the doc/meta rows', () => {

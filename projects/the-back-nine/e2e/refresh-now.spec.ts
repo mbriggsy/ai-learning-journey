@@ -239,13 +239,32 @@ test.describe('"Refresh now" never ends on a white page', () => {
     expect(loads).toBe(before)
   })
 
-  test('a screen that never arrives after B9 has opened: the net', async ({ page }) => {
+  test('a screen that never arrives after B9 has opened: the net, and its button works again after Cancel', async ({ page }) => {
     await page.route('**/assets/IntakeApp-*.js', () => {})
     await page.goto(home.address, { waitUntil: 'commit' })
     await expect(page.getByRole('button', { name: copy.coldStartBegin })).toBeVisible({ timeout: 30_000 })
     await page.waitForTimeout(1_000) // the net looks four times a second: let it see B9 open
     await page.getByRole('button', { name: copy.coldStartBegin }).click()
-    await expect(net(page).getByRole('alert'), 'the page stayed white and said nothing').toContainText('This page has not opened yet.', { timeout: 20_000 })
+    const words = net(page).getByRole('alert')
+    await expect(words, 'the page stayed white and said nothing').toContainText('This page has not opened yet.', { timeout: 20_000 })
+    await expect(words).toContainText('If you changed a saved plan, you can lose the changes you haven’t saved.')
+
+    // The app's own guard over unsaved work (`useUnloadGuard`), stood in for: the browser asks before it reloads.
+    await page.evaluate(() => window.addEventListener('beforeunload', (e) => e.preventDefault()))
+    const button = net(page).getByRole('button')
+    const press = async () => {
+      const question = page.waitForEvent('dialog', { timeout: 20_000 })
+      await button.click()
+      const asked = await question
+      expect(asked.type()).toBe('beforeunload')
+      return asked
+    }
+    await (await press()).dismiss()
+    await expect(words, 'the title still says it is loading').toContainText('This page has not opened yet.')
+    await expect(button, 'the button stayed dead').not.toHaveAttribute('aria-disabled', 'true')
+    await (await press()).accept()
+    await expect(page.getByRole('button', { name: copy.coldStartBegin })).toBeVisible({ timeout: 30_000 })
+    await expect(net(page)).toHaveCount(0)
   })
 
   test('a browser that never answers for the saved plan: the net, then B9', async ({ page }) => {

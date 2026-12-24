@@ -23,6 +23,7 @@
   /** Six seconds, counted in ticks: a sleeping laptop or a background tab must not count as time spent white. */
   const WAIT_TICKS = 24
   const ANSWER_MS = 4000
+  const BACK_MS = 1000
   let page = null
   let opened = false
   let blankTicks = 0
@@ -94,18 +95,28 @@
     button.addEventListener('click', () => {
       // Never `disabled`: that would drop a keyboard's place on the page.
       if (button.getAttribute('aria-disabled') === 'true') return
+      const asked = title.textContent
       button.setAttribute('aria-disabled', 'true')
       Object.assign(button.style, { cursor: 'default', opacity: '0.6' })
       title.textContent = 'Loading B9…'
-      void loadFromServer()
+      // Over unsaved work the browser asks before it reloads (`useUnloadGuard`). After Cancel this page is still here,
+      // so the button must work again.
+      void loadFromServer().then(() => setTimeout(() => {
+        title.textContent = asked
+        Object.assign(button.style, { cursor: 'pointer', opacity: '' })
+        button.removeAttribute('aria-disabled')
+      }, BACK_MS))
     })
     const title = make('p', opened ? 'This page has not opened yet.' : 'B9 has not opened yet.', { margin: '0 0 8px', fontSize: '22px', lineHeight: '1.3', fontWeight: '600' })
     const words = make('div', '', {})
     words.setAttribute('role', 'alert')
     words.append(
       title,
-      // Once B9 has been open, the page may have held an entry he had not saved.
-      make('p', `Reload the page to load B9 again. That deletes nothing you saved${opened ? '' : ' or entered'}.`, { margin: '0' }),
+      // Before B9 opens, the page holds nothing of his. After that it can: the setup is kept as he types it, but a change
+      // to a saved plan lives in this page alone until he saves it, and the reload drops it.
+      make('p', opened
+        ? 'Reload the page to load B9 again. B9 keeps your saved plan and your setup entries. If you changed a saved plan, you can lose the changes you haven’t saved.'
+        : 'Reload the page to load B9 again. That deletes nothing you saved or entered.', { margin: '0' }),
     )
     card.append(make('h1', 'The Back Nine', { margin: '0', fontSize: '22px', lineHeight: '1.3', fontWeight: '600', color: '#5c4c64' }), words, button)
     main.append(card)

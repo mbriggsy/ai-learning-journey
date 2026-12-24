@@ -2630,8 +2630,8 @@ export const copy = {
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
   staleRetirementHold: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60. If your other money can’t cover your expenses until then, B9 counts that future as run out.',
   // The cash build's one line above Snapshot, for a while after it ships: the answer moved and nobody changed a number.
-  staleCashDate: 'B9 now grows your cash at its own return, not as bonds. So your date can move even if you changed nothing.',
-  staleCashOdds: 'B9 now grows your cash at its own return, not as bonds. So your odds can move even if you changed nothing.',
+  staleCashDate: 'B9 now grows your cash at its own rate, not as bonds. So your date can move even if you changed nothing.',
+  staleCashOdds: 'B9 now grows your cash at its own rate, not as bonds. So your odds can move even if you changed nothing.',
   staleCashDoorDate: 'See your date both ways',
   staleCashDoorOdds: 'See your odds both ways',
   staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back. That isn’t current law. Under current law, these figures can be worse.',
@@ -5060,10 +5060,10 @@ export const copy = {
   assetOneSplitNote: 'B9 counts everything in your accounts as stocks, bonds or cash.',
   // How the run grows cash (the cash build). The figure's sentence is `slots.cashGrows`; these two name what it leaves out and
   // that the share holds, on every page that shows a mix with cash in it.
-  assetCashLimits: 'B9 takes its cash return from forecasts for Treasury bills. If your bank pays less than Treasury bills do, B9 counts that cash too high. Then your answer can look better than it really is. B9 also leaves out any year when prices jump and cash falls behind.',
+  assetCashLimits: 'B9 takes its cash growth from forecasts for Treasury bills. If your bank pays less than Treasury bills do, B9 counts that cash too high. Then your answer can look better than it really is. B9 also leaves out any year when prices jump and cash falls behind.',
   assetCashHeld: 'B9 keeps the same share of your savings in cash every year, unless you enter a mix that shifts.',
   // The date before and after (`src/ui/workbench/cashBefore.ts`).
-  cashBeforeTitle: 'Your cash now grows at its own return, not as bonds',
+  cashBeforeTitle: 'Your cash now grows at its own rate, not as bonds',
   cashBeforeWaitingDate: 'B9 is working out your date with cash grown as bonds. It can take a few minutes.',
   cashBeforeWaitingOdds: 'B9 is working out your odds with cash grown as bonds.',
   cashBeforeWaitingAnswer: 'B9 is working out your answer. This comparison comes after it.',

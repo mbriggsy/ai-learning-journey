@@ -129,6 +129,21 @@ export const ncStandardDeduction = sourced<StateStandardDeduction>(
   },
 )
 
+/** The most home-loan interest and real estate tax a North Carolina itemized list may hold together: one figure, joint or
+ *  single, with no price adjustment, so its reader (`itemized.stateItemizedDeduction`) divides it by the year's price level.
+ *  Never a `StateTaxProfile` key: the profile is serialized into the saved state-tax stamp, and the pricing ledger tells a
+ *  household of this change already. */
+export const ncItemizedHomeCostsCap = sourced(
+  20_000,
+  {
+    citation:
+      'N.C.G.S. § 105-153.5(a)(2)b. (home-loan interest under Code § 163(h) plus property tax on real estate under § 164, at most $20,000 together), read on ncleg.gov 2026-12-24 · NCDOR Form D-400 Schedule A and its instructions (corroboration, through a search excerpt the same day)',
+    directionalUntilPinned: false,
+    pinTo: 'ncleg.gov codified G.S. 105-153.5(a)(2)',
+    note: 'The rest of the list: charitable giving as § 170 allows it, medical costs as § 213 allows them, and two facts B9 does not hold (income repaid, gambling losses). State income tax is not on it, and § 68’s cut does not apply. Whether to itemize is chosen for the state alone, whatever the federal return did.',
+  },
+)
+
 /** NC base system — starts from FEDERAL AGI (§ 105-153.4), then NC's own standard deduction
  *  and § 105-153.5 modifications. NO local/municipal income tax anywhere in NC (single
  *  statewide tax; Chapter 105 grants no local income-tax authority — the key contrast with
@@ -513,6 +528,22 @@ export function stateStandardDeductionFor(state: PricedState, filing: 'mfj' | 's
   return filing === 'mfj' ? sd.mfj : sd.single
 }
 
+/** The limit on home-loan interest and property tax together in a priced state's own itemized list, as the statute writes it;
+ *  `null` where B9 prices no such list (Pennsylvania's tax has none, and Florida has no income tax). */
+export function stateItemizedHomeCostsCapFor(state: PricedState): number | null {
+  switch (state) {
+    case 'NC':
+      return ncItemizedHomeCostsCap.value
+    case 'PA':
+    case 'FL':
+      return null
+    default: {
+      const never: never = state
+      throw new Error(`unhandled priced state ${String(never)}`)
+    }
+  }
+}
+
 /**
  * The CURRENT build's state-tax vintage stamp (the state-tax unit — the `controls.stateTaxMoved`
  * clock producer; the taxVintageStamp/healthcareVintageStamp mirror). Each field is one
@@ -578,6 +609,7 @@ export function earliestPricedRateYear(state: PricedState): number | null {
 export const stateTaxConstants = {
   ncRateSchedule,
   ncStandardDeduction,
+  ncItemizedHomeCostsCap,
   ncBaseSystem,
   ncSocialSecurity,
   ncRetirementIncome,

@@ -250,9 +250,11 @@ describe('the read-back (R11)', () => {
       return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-gain]')
     }
     const loss = (amount: number, year = Y): Pick<ScenarioDraft, 'lossCarryover'> => ({ lossCarryover: { amount, year } })
-    expect(gain({ ...HOMESALE, ...loss(24_000) }).at(-1)).toBe(copy.homeSalePastLosses)
+    // The seed's couple is in North Carolina, whose tax takes the loss too.
+    expect(gain({ ...HOMESALE, ...loss(24_000) }).at(-1)).toBe(copy.homeSalePastLossesNC)
+    expect(gain({ ...HOMESALE, ...loss(24_000), retirementState: 'PA' }).at(-1)).toBe(copy.homeSalePastLosses)
     for (const d of [HOMESALE, { ...HOMESALE, ...loss(0) }, { ...HOMESALE, ...loss(24_000, Y - 1) }, { ...withItems(HOMESALE, [sale({ soldForReal: 400_000, paidDollars: 300_000 })]), ...loss(24_000) }]) {
-      expect(gain(d)).not.toContain(copy.homeSalePastLosses)
+      expect(gain(d).join(' ')).not.toMatch(/past losses/)
     }
   })
 

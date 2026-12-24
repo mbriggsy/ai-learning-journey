@@ -261,7 +261,9 @@ function otherIncomeBehind(agi: number, taxed: (other: number) => number): numbe
  * retirement draw PA exempts at the qualified age, so the state base is never smaller than the run's
  * own; for a flat rate over a standard deduction the marginal is non-decreasing in the base, so the
  * probe can read the full rate where the run reads less (taxable SS lifting the AGI over NC's
- * deduction while the run's SS-free base sits under it) and never the reverse. The probe dollar
+ * deduction while the run's SS-free base sits under it). One case leans the other way, by under half a cent: a list with
+ * medical costs on it shrinks by 7.5% of federal income, and the run's dollar can lift that by more than $1 where it brings
+ * Social Security into tax. The probe dollar
  * rides `conversion`, the channel the tile is about (NC taxes it; PA only below the qualified age).
  *
  * `minLivingAge` is the caller's MIN over EVERY entered member at the anchor (living or not — the
@@ -278,6 +280,8 @@ export function stateConversionMarginal(at: {
   readonly agi: number
   readonly minLivingAge: number
   readonly priceShift: PriceShift
+  /** The anchor's deductible costs, for a state with an itemized list of its own; undefined for a run with none. */
+  readonly items: ItemizedYear | undefined
 }): number {
   if (at.state === undefined) return 0
   const without: StateTaxYearContext = {
@@ -291,6 +295,7 @@ export function stateConversionMarginal(at: {
     realizedGain: 0,
     ssBenefitTaxable: 0,
     minLivingAge: at.minLivingAge,
+    ...(at.items !== undefined ? { items: at.items } : {}),
   }
   const withProbe: StateTaxYearContext = { ...without, conversion: STATE_PROBE_DOLLARS }
   return (stateIncomeTax(withProbe) - stateIncomeTax(without)) / STATE_PROBE_DOLLARS
@@ -882,6 +887,7 @@ export function composeHealthSheet(
           ? Math.min(...anchorAges)
           : Number.NEGATIVE_INFINITY,
       priceShift: priceShiftFor(undefined, draft.startCalendarYear),
+      items: anchor.itemizedP50,
     })
     const cents = Math.round((marginal + drag + stateMarginal) * 100)
 

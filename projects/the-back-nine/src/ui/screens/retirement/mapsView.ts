@@ -220,9 +220,9 @@ function inSpecs(meta: TableMeta): LeafSpec[] {
 }
 
 /** What past losses took off the gains of a year with a taxed home sale, said after the sale's own note. */
-function pastLossesOffGains(r: LedgerYearRow): string[] {
+function pastLossesOffGains(r: LedgerYearRow, meta: Pick<TableMeta, 'pastLossesLowerNc'>): string[] {
   const off = r.taxParts?.capitalLoss?.gains ?? 0
-  return tableFigure(off, { sign: '', entered: false, t: r.t }) === null ? [] : [slots.mapsHomeSalePastLosses(formatTableDollars(off))]
+  return tableFigure(off, { sign: '', entered: false, t: r.t }) === null ? [] : [slots.mapsHomeSalePastLosses(formatTableDollars(off), meta.pastLossesLowerNc)]
 }
 
 /** The money out, in the Summary's order: Expenses, the taxes, Planned saving, then income not kept. */
@@ -461,7 +461,7 @@ export function mapsView(input: MapsInput): MapsView {
     // Named by the kinds whose money came in this year (gap 5's U11): a sale's kept money is never called a gift.
     ...(shows('one-time-kept') ? [ONE_TIME_WORDS[runOneTimeMixOf((meta.oneTime ?? []).flatMap((i, k) => ((r.oneTimeInByItem?.[k] ?? 0) > 0 ? [i.kind] : []))) ?? 'gift'].mapsKept] : []),
     // A home sale's taxed slice is income with no money moved (KTD9): only its tax is on the map, said so.
-    ...(r.homeSaleTaxedGain !== undefined && tableFigure(r.homeSaleTaxedGain, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsHomeSaleTaxed(formatTableDollars(r.homeSaleTaxedGain)), ...pastLossesOffGains(r)] : []),
+    ...(r.homeSaleTaxedGain !== undefined && tableFigure(r.homeSaleTaxedGain, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsHomeSaleTaxed(formatTableDollars(r.homeSaleTaxedGain)), ...pastLossesOffGains(r, meta)] : []),
     ...(r.inherited ?? []).flatMap((e, k) => {
       const booked = tableFigure(e.booked, { sign: '', entered: false, t: r.t })
       const name = meta.inherited[k]?.name

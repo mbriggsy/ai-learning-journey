@@ -336,6 +336,10 @@ export interface StalenessExposure {
    *  plan's non-goal): v15 carries no reach qualifier, so the yield's reach is told through v15 itself, and v12's reach
    *  stays the floor's as it shipped. */
   readonly workingYearTax: ExposureRead
+  /** Can what lowers federal income, or North Carolina's own itemized list, lower this run's state tax
+   *  (`stateDeductionsForRun`, the engine's own test over the built overlay)? The ledger's `reach: 'state-deductions'` read.
+   *  `'unpriced'` is a PROOF that the row moved nothing here. */
+  readonly stateDeductions: ExposureRead
   /** Does THIS run carry the pay check's W (`workingYearCostForRun` — the date route's window-top
    *  candidate lands `workingYearCostReal` on its rebuilt construct)? The working-years table
    *  (payroll tax, the earnings test) has exactly one reader, the W-keyed check (KTD1: a run without
@@ -409,6 +413,7 @@ const PRICING_FAMILY_READS: Readonly<
 const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) => ExposureRead>> = {
   'working-years': (e) => e.workingYearTax,
   'spousal-part': (e) => e.spousalPart,
+  'state-deductions': (e) => e.stateDeductions,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A

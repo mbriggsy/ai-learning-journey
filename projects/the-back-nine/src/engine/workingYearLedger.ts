@@ -553,7 +553,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       events.push({ code: 'stateRateStep' })
     }
     if (steps.seniorBonusSunset && aboveZero(year.lines.taxOnOutsideIncomeParts.federal)) events.push({ code: 'seniorBonusSunset' })
-    if (steps.saltCapDrop && aboveZero(year.lines.taxOnOutsideIncomeParts.federal)) events.push({ code: 'saltCapDrop' })
+    const { federal, state } = year.lines.taxOnOutsideIncomeParts
+    if ((steps.saltCapDrop && aboveZero(federal)) || (steps.stateSaltCapDrop && aboveZero(state))) events.push({ code: 'saltCapDrop' })
     const bottomLine = workingYearBottomLine(year.lines.cash)
     // A short year no named event can have made short is short by drift: it says so beside what it names, so
     // a run of short years it anchors never borrows a reason that only helped (the b9-9 review).

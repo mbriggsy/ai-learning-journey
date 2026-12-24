@@ -5709,7 +5709,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 
 - **Built 2026-12-24 (saved shape 42).** The entry was *Tax is always figured with the standard deduction…*. Profile → Income → Tax deductions now asks for property tax, giving, which loans are the home's, medical costs, long-term care, and whether giving comes straight from an IRA. Each year the run takes the larger deduction (`src/engine/itemized.ts`). The record, with the law it was read from: [tax-losses-and-deductions-build-spec.md](plans/features/tax-losses-and-deductions-build-spec.md), Build B.
 - **The gap (read).** Left out, each on the side that taxes more:
-  - **State returns.** North Carolina's and Pennsylvania's own rules could not be opened from the build machine. So neither state's deduction moves, and North Carolina still counts giving from an IRA as income. This one moves a figure every year for a North Carolina couple who gives.
+  - **Pennsylvania's return.** Its own rules on giving from an IRA are not read, so that gift still counts as a withdrawal there (taxed only before 60). North Carolina's half was built 2026-12-24 (lane nc-loss, [nc-loss-build-spec.md](plans/features/nc-loss-build-spec.md)): its own itemized list, giving from an IRA and past losses all lower its tax. Left out there: income repaid, and gambling losses.
   - **Medical costs in a year someone works.** The year's cost is one figure, and B9 does not know how much of it is medical.
   - **Health premiums before Medicare:** the marketplace's, whose size depends on the income the deduction would lower, and a former employer's plan's or COBRA's.
   - **Giving above 60% of a year's income.** The law carries the rest to later years; B9 drops it.
@@ -5719,7 +5719,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **On the other side, the minimum tax (AMT).** B9 does not charge it. `scripts/measure-amt.ts` works it on the run's own rows (2026-12-24, on the 2027 tables): neither itemizing couple it holds owes it in any year (the nearest is $3,772 under), and no dev seed does. One year with a very large gain can owe it, itemizing or not: a working couple who sell a $1.5M home bought for $250,000 owe up to $16,487.
 - **Direction.** Gloomier, all but the last. Unmeasured.
 - **D7.** Two questions are not asked: when a home loan was taken, and how much of a working year's cost is medical.
-- **Prescription.** (1) Open North Carolina's individual income tax rules: which federal itemized costs it allows, and whether it leaves giving from an IRA out of income. Then Pennsylvania's. Type neither from memory (burned/062). (2) Build the state half. (3) Take the others only where a household that uses the card would see its figures move.
+- **Prescription.** (1) Open Pennsylvania's rule on giving from an IRA before 59½. Never type it from memory (burned/062). (2) Build it if it differs. (3) Take the others only where a household that uses the card would see its figures move.
 - ⚑ NEGATIVE:
   - Never let giving from an IRA pass the giving entered, or what is left of the year's need after its income. Never count it as spending twice, and never deduct it too.
   - Never deduct a cost the expenses do not hold, or a medical cost the HSA paid.

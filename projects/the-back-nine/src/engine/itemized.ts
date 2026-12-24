@@ -60,6 +60,14 @@ export function saltCapReal(agi: number, calendarYear: number, priceShift: Price
   return Math.max(law.floor / index, (law.cap * rise) / index - law.incomeRate * overLine)
 }
 
+/** The part of a year's cash gifts a list may hold at an `income` never under $0 (IRC §170), and of its medical costs (§213):
+ *  the federal list and North Carolina's read the same two. */
+const givingAllowed = (giving: number, income: number): number => {
+  const gifts = charitableGiving.value
+  return Math.max(0, Math.min(giving, gifts.cashShareOfIncome * income) - gifts.floorShareOfIncome * income)
+}
+const medicalAllowed = (medical: number, income: number): number => Math.max(0, medical - medicalDeductionFloor.value * income)
+
 /** A year's itemized deductions at an income of `agi`. `seniorBonus` comes off income before the high-income cut (it is no
  *  itemized deduction, so it is neither cut nor in the income tested); `topBracketStart` is where the 37% bracket starts. */
 export function itemizedDeduction(
@@ -72,13 +80,32 @@ export function itemizedDeduction(
 ): ItemizedDeduction {
   const income = Math.max(0, agi)
   const stateAndLocal = Math.min(items.propertyTax + items.stateTax, saltCapReal(income, calendarYear, priceShift))
-  const gifts = charitableGiving.value
-  const giving = Math.max(0, Math.min(items.giving, gifts.cashShareOfIncome * income) - gifts.floorShareOfIncome * income)
-  const medical = Math.max(0, items.medical - medicalDeductionFloor.value * income)
+  const giving = givingAllowed(items.giving, income)
+  const medical = medicalAllowed(items.medical, income)
   const allowed = stateAndLocal + items.homeInterest + giving + medical
   const { numerator, denominator } = itemizedDeductionCut.value
   const cut = (numerator * Math.min(allowed, Math.max(0, income - seniorBonus - topBracketStart))) / denominator
   return { stateAndLocal, homeInterest: items.homeInterest, giving, medical, cut, total: allowed - cut }
+}
+
+/** A year's itemized deductions on a state's own return, at a federal `agi` (North Carolina, G.S. 105-153.5(a)(2)): home-loan
+ *  interest plus the property tax §164 allows, at most `homeCostsCap` together (nominal dollars: the statute froze it), then
+ *  giving and medical costs as the federal list reads them. State income tax is not on it, so property tax has §164's cap to
+ *  itself; the high-income cut (§68) does not apply.
+ *  Under its 60% ceiling, giving can grow a little faster than the state's base: a dollar drawn can lift federal income by up to
+ *  $1.85 where more Social Security becomes taxed, and the state's base by $1. So there the state's tax falls a little as
+ *  income rises (`taxOverlay.workingYearStateCharge` has the working year's rule). */
+export function stateItemizedDeduction(items: ItemizedYear, agi: number, homeCostsCap: number, calendarYear: number, priceShift: PriceShift): number {
+  const income = Math.max(0, agi)
+  const propertyTax = Math.min(items.propertyTax, saltCapReal(income, calendarYear, priceShift))
+  const home = Math.min(propertyTax + items.homeInterest, homeCostsCap / cumulativePriceIndex(calendarYear, priceShift))
+  return home + givingAllowed(items.giving, income) + medicalAllowed(items.medical, income)
+}
+
+/** The most {@link stateItemizedDeduction} can come to at any income. */
+export function stateItemizedCeiling(items: ItemizedYear, homeCostsCap: number, calendarYear: number, priceShift: PriceShift): number {
+  const propertyTax = Math.min(items.propertyTax, saltCapReal(0, calendarYear, priceShift))
+  return Math.min(propertyTax + items.homeInterest, homeCostsCap / cumulativePriceIndex(calendarYear, priceShift)) + items.giving + items.medical
 }
 
 /** The cash gifts a return that takes the standard deduction may deduct beside it, real dollars (IRC §170(p)). */

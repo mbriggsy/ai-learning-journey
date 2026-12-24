@@ -28,6 +28,10 @@
  *     limit) and taxes any other's whole gain at the flat rate.
  *   - A brokerage account's yearly taxable interest and dividends (the yearly yield build's KTD6) ride one channel of
  *     their own: NC and PA tax them at the flat rate at any age. Tax-free interest is never on it.
+ *   - What lowers federal income lowers a `federal-agi-derived` base too: the year's part of a loss carried in from past
+ *     years, and a gift sent straight from an IRA, which is in no part of it. NC then takes the larger of its standard
+ *     deduction and its own itemized list, whatever the federal return took. PA carries no loss forward, keeps the gift as a
+ *     withdrawal and has no list.
  *   - FL (`no-income-tax`): a STRUCTURAL literal 0 — no base arithmetic at all, so a priced-$0 state is
  *     byte-identical to an absent state (the FL honesty demonstration; never a computed-then-zeroed
  *     value that would perturb the reduce-to-spine float lineage).
@@ -38,13 +42,16 @@
  */
 import {
   STATE_TAX_PROFILES,
+  isPricedState,
+  stateItemizedHomeCostsCapFor,
   stateRateForYear,
   stateStandardDeductionFor,
   type PricedState,
   type StateBaseSystem,
   type StateIncomeTreatment,
 } from '@engine/constants'
-import type { FilingStatus, RetirementState } from '@shared/model'
+import type { FilingStatus, ItemizedYear, OverlayParams, RetirementState } from '@shared/model'
+import { stateItemizedCeiling, stateItemizedDeduction } from '@engine/itemized'
 import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
 
 // Compile-time guard: every PRICED state is a member of the shared persistable roster vocabulary
@@ -137,6 +144,20 @@ export interface StateTaxYearContext {
    *  reduces. Never `realizedGain` (the draws' own gains) nor `ongoingTaxable` (PA's clamped-year check reads that).
    *  Tax-free interest is never handed here: it enters no state's base (R11). PRESENCE-keyed: absent ⇒ the literal base. */
   readonly taxableYield?: number
+  /** What a loss carried in from past years took off this year's gains and off its other income, one sum (`capitalLoss.ts`'s
+   *  split). Read by a `federal-agi-derived` state alone (NC: G.S. 105-153.4(a) starts from federal AGI, and no change in
+   *  105-153.5 or 105-153.6 names a capital loss). A `class-based` state ignores it: PA carries no loss forward and sets no
+   *  class's loss against another's income. PRESENCE-keyed: absent ⇒ the literal base. */
+  readonly capitalLossTaken?: number
+  /** The year's gifts sent straight from an IRA, which `pretaxDistribution` never holds. Federal AGI leaves them out, so a
+   *  `federal-agi-derived` state does too (NC added them back for 2014 through 2018 alone, G.S. 105-153.5(c2)(3)). A
+   *  `class-based` state counts them as the withdrawal they are (B9 has not read PA's own rule, so it takes the costlier
+   *  side). PRESENCE-keyed. */
+  readonly iraGift?: number
+  /** The year's deductible costs, for a state with an itemized list of its own ({@link stateItemizedDeduction}; its `stateTax`
+   *  is never read here). The state takes the larger of the list and its standard deduction. PRESENCE-keyed: absent, or a
+   *  list no larger ⇒ the standard deduction, to the bit. */
+  readonly items?: ItemizedYear
   /** Higher taxes (the engine-stresses plan's KTD5, `SimulationParams.taxRateFactor`): the multiple of the state's rate a
    *  stress copy charges. PRESENCE-keyed: absent ⇒ the law's rate. */
   readonly rateFactor?: number
@@ -150,6 +171,36 @@ function includeClampedBase(amount: number, system: StateBaseSystem): number {
     case 'federal-agi-derived':
       return amount
     case 'class-based':
+    case 'no-income-tax':
+      return 0
+    default: {
+      const never: never = system
+      throw new Error(`unhandled state base system ${String(never)}`)
+    }
+  }
+}
+
+/** What a past loss takes off the state's base, by its base system. Exhaustive, as {@link includeClampedBase} is. */
+function lossOffBase(amount: number, system: StateBaseSystem): number {
+  switch (system) {
+    case 'federal-agi-derived':
+      return amount
+    case 'class-based':
+    case 'no-income-tax':
+      return 0
+    default: {
+      const never: never = system
+      throw new Error(`unhandled state base system ${String(never)}`)
+    }
+  }
+}
+
+/** How much of a gift sent straight from an IRA the state counts as a withdrawal, by its base system. Exhaustive likewise. */
+function giftInBase(amount: number, system: StateBaseSystem): number {
+  switch (system) {
+    case 'class-based':
+      return amount
+    case 'federal-agi-derived':
     case 'no-income-tax':
       return 0
     default: {
@@ -199,8 +250,10 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
   // state's qualified age (min living age ≥ it). NC has no gate (qualifiedAge null ⇒ always "qualified",
   // but NC's treatments are `taxed-ordinary`, which ignores the flag).
   const qualified = profile.qualifiedAge === null || ctx.minLivingAge >= profile.qualifiedAge
-  const base =
-    includeByTreatment(ctx.pretaxDistribution, profile.retirementIncomeTreatment, qualified) +
+  const pretaxDistribution =
+    ctx.iraGift === undefined ? ctx.pretaxDistribution : ctx.pretaxDistribution + giftInBase(ctx.iraGift, profile.baseSystem)
+  const baseBeforeLoss =
+    includeByTreatment(pretaxDistribution, profile.retirementIncomeTreatment, qualified) +
     includeByTreatment(ctx.conversion, profile.conversionTreatment, qualified) +
     includeByTreatment(ctx.realizedGain, profile.capGainsTreatment, qualified) +
     includeByTreatment(ctx.ssBenefitTaxable, profile.ssTreatment, qualified) +
@@ -225,6 +278,9 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
       : includeByTreatment(ctx.homeSaleGainNotExcludable, profile.homeSaleGainNotExcludableTreatment, qualified)) +
     // The yearly yield (the yearly yield build's U4) on its own channel — `+ 0` exactly when no yield rides.
     (ctx.taxableYield === undefined ? 0 : includeByTreatment(ctx.taxableYield, profile.taxableYieldTreatment, qualified))
+  // A loss from past years, off the whole base before the deduction, as federal AGI holds it. The floor below stops a base
+  // it takes under $0.
+  const base = ctx.capitalLossTaken === undefined ? baseBeforeLoss : baseBeforeLoss - lossOffBase(ctx.capitalLossTaken, profile.baseSystem)
   // The statute's deduction is a FROZEN NOMINAL figure (NC: no COLA; PA: none at all), so in the
   // engine's real dollars it shrinks every year — deflated by the ONE price index for this CALENDAR
   // year (identity at the anchor, so year 0 is the statute figure). Subtracting it flat would index
@@ -236,5 +292,31 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
   const rate = ctx.rateFactor === undefined ? lawRate : lawRate * ctx.rateFactor
   const standardDeduction =
     stateStandardDeductionFor(ctx.state, ctx.filing) / cumulativePriceIndex(ctx.calendarYear, ctx.priceShift)
-  return Math.max(0, base - standardDeduction) * rate
+  const homeCostsCap = ctx.items === undefined ? null : stateItemizedHomeCostsCapFor(ctx.state)
+  if (ctx.items === undefined || homeCostsCap === null) return Math.max(0, base - standardDeduction) * rate
+  // The list's floors read federal AGI. A state with a list is `federal-agi-derived` and exempts Social Security, so its base
+  // before any deduction, with the taxed benefit put back, IS that income.
+  const federalAgi = base + ctx.ssBenefitTaxable
+  const list = stateItemizedDeduction(ctx.items, federalAgi, homeCostsCap, ctx.calendarYear, ctx.priceShift)
+  return Math.max(0, base - Math.max(standardDeduction, list)) * rate
+}
+
+/** Can what lowers federal income, or the state's own itemized list, lower this run's state tax? The pricing ledger's
+ *  `'state-deductions'` reach, read off a built overlay. A past loss, a gift from an IRA and counted medical costs always
+ *  answer yes. A list answers yes where the most it can hold passes the single standard deduction in some year (a couple's
+ *  survivor files single). May say yes to a run that never moves, never no to one that does. */
+export function stateDeductionsReach(overlay: Pick<OverlayParams, 'retirementState' | 'capitalLossCarryover' | 'itemized'>, firstYear: number, priceShift: PriceShift): boolean {
+  const state = overlay.retirementState
+  if (state === undefined || !isPricedState(state) || STATE_TAX_PROFILES[state].baseSystem !== 'federal-agi-derived') return false
+  if (overlay.capitalLossCarryover !== undefined) return true
+  const { itemized } = overlay
+  if (itemized === undefined) return false
+  if (itemized.iraGiftShareByPerson !== undefined || itemized.medical === true) return true
+  const cap = stateItemizedHomeCostsCapFor(state)
+  if (cap === null) return false
+  return itemized.propertyTaxReal.some((propertyTax, t) => {
+    const year = firstYear + t
+    const items: ItemizedYear = { propertyTax, stateTax: 0, homeInterest: itemized.homeInterestReal[t] ?? 0, giving: itemized.givingReal, medical: 0 }
+    return stateItemizedCeiling(items, cap, year, priceShift) > stateStandardDeductionFor(state, 'single') / cumulativePriceIndex(year, priceShift)
+  })
 }

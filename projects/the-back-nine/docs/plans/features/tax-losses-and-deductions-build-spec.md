@@ -22,7 +22,7 @@ return he filed can be a year older. B9 uses it year by year.
 - When one of them passes: the return for that year is joint and uses the whole loss. After it, the share that belonged to the one who passed is
   gone (Publication 550, "Decedent's capital loss"). The one left keeps only the losses that were theirs.
 - States: Pennsylvania's own guide and North Carolina's D-401 could not be opened from this machine. Rule from the brief: unread means no help there.
-  Neither state's tax moves. Florida has no income tax.
+  Neither state's tax moves. Florida has no income tax. (North Carolina's was read and built later the same day: [nc-loss-build-spec.md](nc-loss-build-spec.md).)
 
 ## Decisions
 - A1. One combined box, treated as long-term. Exact unless the plan has short-term gains; B9 models none.
@@ -121,6 +121,7 @@ aged plant identical to main with a $1 plant as control. The loop timed against 
   between two stops that charges Retirement expenses, B9 works that tax out itself, so it counts. A sales tax choice (Florida) is not asked. Cautious.
 - B7. Giving over 60% of income is not carried forward. Cautious.
 - B8. State returns keep today's deduction, and giving from an IRA still counts as income there. North Carolina's rule could not be opened from the build machine.
+  Replaced for North Carolina later the same day ([nc-loss-build-spec.md](nc-loss-build-spec.md)); Pennsylvania's half stands.
   The card says so.
 - B9. Giving from an IRA starts the year a person turns 71 (70½ is then passed by June 30 at the latest), only in years with no one working. It comes from that person's
   own pre-tax money, at most the share of it that sits in IRAs today; the same share of the required withdrawal is met by it. Never more than the giving, the

@@ -198,9 +198,13 @@ describe('the drawer: costs their tax return may deduct', () => {
       copy.taxDeductionsFactFromIra,
       copy.taxDeductionsFactFromIraNone,
       copy.taxDeductionsFactWorkplace,
-      'B9 does not lower your North Carolina tax with these costs. So that tax can look too high.',
-      copy.taxDeductionsFactNoStateFromIra,
+      copy.taxDeductionsFactStateOwn,
+      'For North Carolina tax, property tax and home-loan interest count up to $20,000 together. State income tax does not count.',
+      copy.taxDeductionsFactStateFromIra,
+      copy.taxDeductionsFactStateLeftOut,
     ])
+    // The tax on a car is only a question where they entered a property tax.
+    expect(facts({ ...full, taxDeductions: { ...full.taxDeductions, propertyTax: { amount: 4_000, inExpenses: true } } })).toContain(copy.taxDeductionsFactStateRealEstate)
     // Pennsylvania taxes no pre-tax withdrawal at these ages, so only its first line stands; Florida has no income tax.
     expect(facts({ ...full, retirementState: 'PA' }).slice(-1)).toEqual(['B9 does not lower your Pennsylvania tax with these costs.'])
     expect(facts({ ...full, retirementState: 'FL' }).slice(-1)).toEqual([copy.taxDeductionsFactWorkplace])
@@ -255,14 +259,29 @@ describe('the drawer', () => {
     expect(recompute).not.toHaveBeenCalled()
   })
 
+  it('in North Carolina the loss lowers the state’s tax too, so its words name both and no line says the state’s is too high; only Pennsylvania has a line of its own', () => {
+    const items = (dialog: HTMLElement) => within(dialog).getAllByRole('listitem').map((li) => li.textContent)
+    const nc = open(profileStore({ ...plan, retirementState: 'NC' }).model)
+    expect(nc).toHaveTextContent(copy.taxDeductionsLossIntroNC)
+    expect(nc).toHaveTextContent(copy.taxDeductionsLossLeadNC)
+    expect(items(nc)).not.toContain(copy.taxDeductionsLossStates)
+    cleanup()
+    for (const [retirementState, said] of [['PA', true], ['FL', false], ['elsewhere', false]] as const) {
+      const dialog = open(profileStore({ ...plan, retirementState }).model)
+      expect(dialog).toHaveTextContent(copy.taxDeductionsLossIntro)
+      expect(dialog).toHaveTextContent(copy.taxDeductionsLossLead)
+      expect(items(dialog).includes(copy.taxDeductionsLossStates), retirementState).toBe(said)
+      cleanup()
+    }
+  })
+
   it('names the worksheet by its two years and says what B9 does with the loss, the yearly limit read from the engine’s table', () => {
     const dialog = open(profileStore(plan).model)
     expect(dialog).toHaveTextContent(`Capital Loss Carryover Worksheet from ${Y - 1} to ${Y}`)
-    expect(within(dialog).getAllByRole('listitem').slice(0, 5).map((li) => li.textContent)).toEqual([
+    expect(within(dialog).getAllByRole('listitem').slice(0, 4).map((li) => li.textContent)).toEqual([
       copy.taxDeductionsLossGains,
       'Then B9 takes up to $3,000 a year off the rest of your income, in working years too.',
       copy.taxDeductionsLossPasses,
-      copy.taxDeductionsLossStates,
       copy.taxDeductionsLossOwnSales,
     ])
     expect(dialog.querySelector('[data-loss-old]')).toBeNull()

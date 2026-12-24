@@ -20,6 +20,7 @@ import { bracketsFor, deductionCeiling, deductionStack, federalTaxParts, ordinar
 import { runTaxAwareDecumulation, type Household, type HouseholdYear, type ItemizedPath, type OverlayPerson, type TaxOverlayConfig, type TaxYearInputs, type WorkingYearCashLines, type WorkingYearCheckTerms } from '@engine/taxOverlay'
 import { workingYearLedger } from '@engine/workingYearLedger'
 import { homeLoanInterestLimit, medicareCostTrend, stateRateForYear } from '@engine/constants'
+import { stateIncomeTax } from '@engine/stateTax'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { CareHomeParams, DrawdownPolicy, ItemizedParams, ItemizedYear, LedgerLoopRow, LedgerYearRow, RunOutTailEntry, SimulationParams, SpendingRule } from '@shared/model'
@@ -218,15 +219,16 @@ describe('medical and long-term care', () => {
 })
 
 describe('state income tax is one of the costs', () => {
-  // $200,000 of income in North Carolina: ($200,000 − $25,500) × 3.99% = $6,962.55. Line 5e $21,962.55, 10 $12,000,
-  // 14 $10,000 − $1,000. $42,962.55 in all. Taxable $157,037.45: $11,600 + 22% × $56,237.45 = $23,972.239.
+  // $200,000 of income in North Carolina, whose own list is the larger: $20,000 of home costs and $9,000 of giving, so
+  // $171,000 × 3.99% = $6,822.90. Line 5e $21,822.90, 10 $12,000, 14 $10,000 − $1,000. $42,822.90 in all. Taxable
+  // $157,177.10: $11,600 + 22% × $56,377.10 = $24,002.962.
   const costs: Entry = { property: 15_000, interest: 12_000, giving: 10_000 }
 
   it('a retired couple', () => {
     const r = rent(200_000, 1, itemize(1, costs), nc).rows[0]!
-    expect(r.taxParts!.stateTax).toBeCloseTo(6_962.55, 6)
-    expect(r.taxParts!.itemized!.stateAndLocal).toBeCloseTo(21_962.55, 5)
-    expect(r.taxPaid).toBeCloseTo(23_972.239 + 6_962.55, 4)
+    expect(r.taxParts!.stateTax).toBeCloseTo(6_822.9, 6)
+    expect(r.taxParts!.itemized!.stateAndLocal).toBeCloseTo(21_822.9, 5)
+    expect(r.taxPaid).toBeCloseTo(24_002.962 + 6_822.9, 4)
   })
 
   const pa: Household = { ...joint, retirementState: 'PA' }
@@ -248,22 +250,26 @@ describe('state income tax is one of the costs', () => {
 
   it('a working couple: the tax on the pay itself is the same return’s', () => {
     const { row, lines } = working(nc, 0, true)
-    expect(lines.taxOnOutsideIncomeParts.federal).toBeCloseTo(23_972.239, 4)
-    expect(lines.taxOnOutsideIncomeParts.state).toBeCloseTo(6_962.55, 6)
+    expect(lines.taxOnOutsideIncomeParts.federal).toBeCloseTo(24_002.962, 4)
+    expect(lines.taxOnOutsideIncomeParts.state).toBeCloseTo(6_822.9, 6)
     expect(row.taxPaid).toBeCloseTo(0, 6)
   })
 
   it('…and a $50,000 conversion on top pays what the whole return grows by', () => {
-    // $250,000: state $8,957.55; 5e $23,957.55; 14 $8,750; $44,707.55. Taxable $205,292.45: $34,588.339. Less $23,972.239 is
-    // $10,616.10 of federal tax, and $1,995 of state tax.
+    // $250,000: 14 $8,750, so the state's list is $28,750 and its tax $221,250 × 3.99% = $8,827.875. 5e $23,827.875;
+    // $44,577.875. Taxable $205,422.125: $34,616.8675. Less $24,002.962 is $10,613.9055 of federal tax, and $2,004.975 of
+    // state tax.
     const { row } = working(nc, 50_000, true)
-    expect(row.taxPaid).toBeCloseTo(10_616.1 + 1_995, 4)
-    expect(row.taxParts!.itemized!.total).toBeCloseTo(44_707.55, 4)
+    expect(row.taxPaid).toBeCloseTo(10_613.9055 + 2_004.975, 4)
+    expect(row.taxParts!.itemized!.total).toBeCloseTo(44_577.875, 4)
   })
 
   it('…with a carried-over loss: $3,000 off income also lifts the gifts’ floor by $15', () => {
-    // $197,000: $21,962.55 + $12,000 + ($10,000 − $985) = $42,977.55. Taxable $154,022.45: $11,600 + 22% × $53,222.45.
-    expect(working(nc, 0, true, 20_000).lines.taxOnOutsideIncomeParts.federal).toBeCloseTo(23_308.939, 4)
+    // $197,000 on both returns. State: $197,000 − $20,000 − ($10,000 − $985) = $167,985, $6,702.6015. Federal: $21,702.6015 +
+    // $12,000 + $9,015 = $42,717.6015. Taxable $154,282.3985: $11,600 + 22% × $53,482.3985.
+    const { federal, state } = working(nc, 0, true, 20_000).lines.taxOnOutsideIncomeParts
+    expect(state).toBeCloseTo(6_702.6015, 6)
+    expect(federal).toBeCloseTo(23_366.12767, 4)
   })
 
   it('Pennsylvania’s tax on pay sits in the household’s own cost, so none of it is deducted', () => {
@@ -441,10 +447,10 @@ describe('gifts straight from an IRA, on runs with no market', () => {
     expect(at(1955, false)).toBeUndefined()
   })
 
-  it('North Carolina still taxes the gift as a withdrawal: B9 has not read its own rule', () => {
-    // ($50,000 + $10,000 − $25,500) × 3.99% = $1,376.55, with the $10,000 given or taken.
+  it('North Carolina leaves the gift out of income too', () => {
+    // ($50,000 − $25,500) × 3.99% = $977.55. With the $10,000 taken and given in cash, $1,376.55.
     const at = (shares: { shares?: readonly number[] }) => year(60_000, { giving: 10_000, ...shares }, {}, { ...elders, retirementState: 'NC' }).rows[0]!.taxParts!.stateTax
-    expect(at({ shares: [1, 1] })).toBeCloseTo(1_376.55, 6)
+    expect(at({ shares: [1, 1] })).toBeCloseTo(977.55, 6)
     expect(at({})).toBeCloseTo(1_376.55, 6)
   })
 
@@ -888,18 +894,18 @@ describe('the tax gross-up', () => {
     'the cut': { ...NONE, homeInterest: 200_000 },
     all: { propertyTax: 60_000, stateTax: 0, homeInterest: 60_000, giving: 60_000, medical: 400_000 },
   }
-  /** North Carolina's highest rate in these years (2026's). */
-  const NC_RATE = stateRateForYear('NC', 2026)
   /** What one more pre-tax dollar costs, in North Carolina, `gain` stacked on top. */
   const slope = (items: ItemizedYear, filing: 'mfj' | 'single', year: number, ss: number, gain: number, x: number): number => {
     const tax = (y: number): number => {
       const benefit = taxableSocialSecurity(y + gain, ss, filing, year, 0)
-      const state = Math.max(0, y + gain - 25_500) * NC_RATE
+      const state = stateIncomeTax({ state: 'NC', filing, calendarYear: year, priceShift: 0, minLivingAge: 70, pretaxDistribution: y, conversion: 0, ongoingTaxable: 0, realizedGain: gain, ssBenefitTaxable: benefit, items })
       return ordinaryPlusCapitalGainsTax(y + benefit, gain, gain, filing, 0, year, 0, { ...items, stateTax: state }) + state
     }
     return tax(x + 1) - tax(x)
   }
-  it('no part ever makes a dollar of income lower the tax, and with a benefit someone is paid the slope stays under 0.6', () => {
+  it('no part makes a dollar of income lower the tax by a cent, and with a benefit someone is paid the slope stays under 0.6', () => {
+    // North Carolina's own list alone can lower it: giving at its 60% ceiling grows by 59.5% of federal income, which a benefit
+    // coming into tax lifts by $1.85 a dollar, against $1 of the state's base. (1.85 × 0.595 − 1) × 3.99% is 0.4 cents.
     let highest = 0
     for (const items of Object.values(ARMS))
       for (const filing of ['mfj', 'single'] as const)
@@ -908,7 +914,7 @@ describe('the tax gross-up', () => {
             for (const gain of [0, 40_000, 200_000, 600_000])
               for (let x = 0; x < 1_400_000; x += 5_500) {
                 const k = slope(items, filing, year, ss, gain, x)
-                expect(k).toBeGreaterThanOrEqual(-1e-6)
+                expect(k).toBeGreaterThanOrEqual(-0.0041)
                 if (k > highest) highest = k
               }
     expect(highest).toBeGreaterThan(0.5)
@@ -917,7 +923,7 @@ describe('the tax gross-up', () => {
 
   it('a benefit no one is paid can take it past 1 where the cap phases down', () => {
     // 35% and the 15% to 20% step, 1.85 of income a dollar, 1.3 of taxable income a dollar of that, and the state's 4%.
-    expect(slope(ARMS['state and local']!, 'single', 2028, 800_000, 40_000, 107_250)).toBeCloseTo((0.35 + 0.05) * 1.85 * 1.3 + NC_RATE, 2)
+    expect(slope(ARMS['state and local']!, 'single', 2028, 800_000, 40_000, 107_250)).toBeCloseTo((0.35 + 0.05) * 1.85 * 1.3 + stateRateForYear('NC', 2028), 2)
   })
 
   it('it converges all the same: random years at the highest tax stress, a loss and a conversion in half of them', () => {

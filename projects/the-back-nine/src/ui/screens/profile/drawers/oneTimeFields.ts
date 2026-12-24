@@ -388,7 +388,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   // The state speaks only where some part is taxed (a gain all left out is taxed by none of the priced states).
   const anyTaxed = rb.gain.taxedReal > 0 || (rb.survivorGain?.taxedReal ?? 0) > 0
   // A loss from past years comes off this gain too, so the taxed figures above can be more than the run taxes.
-  if (anyTaxed && countedLoss(d) !== undefined) gain.push(copy.homeSalePastLosses)
+  if (anyTaxed && countedLoss(d) !== undefined) gain.push(d.retirementState === 'NC' ? copy.homeSalePastLossesNC : copy.homeSalePastLosses)
   const state = d.retirementState
   const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [state === undefined ? copy.homeSaleStateUnanswered : copy.homeSaleStateUnpriced]
   return {

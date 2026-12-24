@@ -73,7 +73,8 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *    entries (key prefix `state.<code>`), never a sibling state's. A state's inherited-IRA treatment
  *    (`state.<code>InheritedDistribution`, the Act 5 plan's U12) requires the run to carry an inherited IRA; its two
  *    home-sale treatments (`state.<code>HomeSaleGain(Not)Excludable`, gap 5's U8) a home sale on its one-time list (U9);
- *    its yearly-yield treatment (`state.<code>TaxableYield`, the yearly yield build's U4) a tax-on run carrying the profile.
+ *    its yearly-yield treatment (`state.<code>TaxableYield`, the yearly yield build's U4) a tax-on run carrying the profile;
+ *    the limit in its own itemized list (`state.<code>ItemizedHomeCostsCap`) a run with costs to deduct.
  *  - `health.*` — consumed iff `overlay.healthcareEnabled`; the applicable-% table follows the
  *    run's regime flag (`enhancedSubsidies` selects the enhanced table, else the statutory
  *    cliff table — one regime per run); `medicareExtrasTypical` requires the priced extras
@@ -130,6 +131,8 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
       if (key.endsWith('InheritedDistribution')) return inheritedRides
       if (key.endsWith('HomeSaleGainExcludable') || key.endsWith('HomeSaleGainNotExcludable')) return homeSaleRides
       if (key.endsWith('TaxableYield')) return yieldRides
+      // The state's own itemized list: read only by a run that enters costs to deduct.
+      if (key.endsWith('ItemizedHomeCostsCap')) return o?.itemized !== undefined
       return true
     })
   }

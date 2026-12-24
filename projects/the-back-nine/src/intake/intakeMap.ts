@@ -69,6 +69,7 @@ import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constan
 import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import { anyDollar, depositsInYear, everDeposits } from '@shared/depositSteps'
+import { stateDeductionsReach } from '@engine/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
@@ -1642,6 +1643,14 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
   }
   const spine = buildSpineParams(d)
   return spine === null ? 'unknown' : workingYearTaxReachOfRun(spine)
+}
+
+/** "Can what lowers federal income, or the state's own itemized list, lower THIS run's state tax?": the ledger's
+ *  `reach: 'state-deductions'` read, off the BUILT params on either route. An unbuildable draft reads `'unknown'`. */
+export function stateDeductionsForRun(d: ScenarioDraft): ExposureRead {
+  const params = builtRunParams(d)
+  if (params === null) return 'unknown'
+  return params.overlay !== undefined && stateDeductionsReach(params.overlay, d.startCalendarYear, priceShiftFor(undefined, d.startCalendarYear)) ? 'priced' : 'unpriced'
 }
 
 /** "Does THIS run read the yield table's figures?" — the exposure read for the yield table's clock (the yearly yield

@@ -665,6 +665,39 @@ const stateWageProbes = (g: StateGrid, wageFor: (w: number) => number = (w) => w
   }
   return out
 }
+/** What lowers a federal-income base (ledger v34): a past loss, a gift sent straight from an IRA, and the costs a state's own
+ *  list may hold, each alone and all together, retired and in the floor's state charge. `ignored` is the planted mutant: the
+ *  three fields left out, which is how the state was priced before. */
+const LOWERED_ITEMS = { propertyTax: 15_011.17, stateTax: 0, homeInterest: 9_007.31, giving: 12_003.41, medical: 0 }
+const LOWERED: ReadonlyArray<readonly [string, Pick<StateTaxYearContext, 'capitalLossTaken' | 'iraGift' | 'items'>]> = [
+  ['loss', { capitalLossTaken: 8_009.23 }],
+  ['gift', { iraGift: 10_013.37 }],
+  ['items', { items: LOWERED_ITEMS }],
+  ['medical', { items: { ...LOWERED_ITEMS, medical: 30_017.19 } }],
+  ['all', { capitalLossTaken: 8_009.23, iraGift: 10_013.37, items: LOWERED_ITEMS }],
+]
+const stateLoweredProbes = (g: StateGrid, ignored = false): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const state of PRICED_STATES) {
+    for (const filing of FILING_STATUSES) {
+      for (const calendarYear of g.floorYears) {
+        for (const [what, fields] of LOWERED) {
+          g.channels.forEach((ch, i) => {
+            out.push([`lowered ${what} ${state} ${filing} ${calendarYear} channels#${i}`, stateIncomeTax({ state, filing, calendarYear, priceShift: 0, minLivingAge: 58, ...ch, ...(ignored ? {} : fields) })])
+          })
+        }
+        const floor = prepareWorkingYearFloor(
+          { ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 },
+          { ssBenefit: 0, filing, count65: 0, calendarYear, priceShift: 0, pricedState: state, minLivingAge: 58, ...(ignored ? {} : { lossOffset: 2_003.11, items: LOWERED_ITEMS }) },
+        )
+        g.channels.forEach((ch, i) => {
+          out.push([`lowered floor ${state} ${filing} ${calendarYear} channels#${i}`, workingYearStateCharge(floor, ignored ? ch : { ...ch, capitalLossTaken: 2_003.11 })])
+        })
+      }
+    }
+  }
+  return out
+}
 const STATE_TAX: FamilyProbe<StateGrid> = {
   grid: {
     years: [2026, 2027, 2029, 2030, 2033, 2040, 2055],
@@ -688,7 +721,7 @@ const STATE_TAX: FamilyProbe<StateGrid> = {
     ],
     floorYears: [2026, 2030, 2040],
   },
-  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g), ...stateBasisProbes(BASIS_GRID), ...stateYieldProbes(YIELD_GRID), ...stateAimProbes(AIM_GRID)],
+  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g), ...stateBasisProbes(BASIS_GRID), ...stateYieldProbes(YIELD_GRID), ...stateAimProbes(AIM_GRID), ...stateLoweredProbes(g)],
   perturb: (g) => ({ ...g, channels: g.channels.map((c, i) => (i === 1 ? { ...c, pretaxDistribution: 39_000 } : c)) }),
 }
 
@@ -1253,12 +1286,16 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // v31 (a marketplace plan priced by the age on January 1, 2026-12-24): `aca` alone. No grid changed; the age factor under its
   // `escalateQuote` and grown-price probes did, so its pin AND the earlier `aca` slices an arm compares with a run
   // (`PRE_YIELD_PINS`, `PRE_KEYED_ACA_PIN`, `PRE_AIM_PINS`) were recomputed on it.
-  tax: { atVersion: 30, digest: 1_625_704_897 },
-  stateTax: { atVersion: 30, digest: 2_203_913_764 },
+  // v34 (a past loss, giving from an IRA and the state's own list lower North Carolina's tax, 2026-12-24): the `stateTax` grid
+  // GREW (the lowered slice); every earlier probe still digests to its v30 pin ({@link PRE_LOWERED_STATE_PIN}). `tax`,
+  // `medicare` and `aca` are re-stamped, digests unchanged: their moves come through the year loop (a year that owes less
+  // draws less), which the pricer-level grids cannot reach.
+  tax: { atVersion: 34, digest: 1_625_704_897 },
+  stateTax: { atVersion: 34, digest: 3_978_675_755 },
   // v26 (the extras and out-of-pocket medical grow, 2026-12-19): the `medicare` and `spending` grids GREW (the grown slices);
   // every earlier probe is unmoved, so the earlier-slice pins hold. `tax`, `stateTax` and `aca` are re-stamped, digests unchanged.
-  medicare: { atVersion: 30, digest: 843_639_101 },
-  aca: { atVersion: 31, digest: 4_156_205_526 },
+  medicare: { atVersion: 34, digest: 843_639_101 },
+  aca: { atVersion: 34, digest: 4_156_205_526 },
   contributions: { atVersion: 30, digest: 2_612_961_831 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 26, digest: 616_035_958 },
@@ -1267,6 +1304,9 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // NEW at ledger v33 (cash earns a cash return): the family's first pin.
   cash: { atVersion: 33, digest: 1_922_080_658 },
 }
+
+/** The `stateTax` pin as it stood before ledger v34 (the lowered slice not yet probed). */
+const PRE_LOWERED_STATE_PIN = { atVersion: 30, digest: 2_203_913_764 } as const satisfies WitnessPin
 
 /** The `tax` / `stateTax` pins as they stood before ledger v12 — the digest of each family's LEGACY
  *  slice (the probes that existed then, verbatim). Two arms read them: the floor is purely ADDITIVE
@@ -1424,7 +1464,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   })
 
   it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
-    const newest = { tax: /v30 declares/, stateTax: /v30 declares/ } as const
+    const newest = { tax: /v34 declares/, stateTax: /v34 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
@@ -1524,7 +1564,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v30 declares/)
+    expect(v.message).toMatch(/v34 declares/)
   })
 })
 
@@ -1560,7 +1600,7 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v30 declares/)
+      expect(v.message, family).toMatch(/v34 declares/)
     }
   })
 })
@@ -1602,7 +1642,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
     // The newest row declaring each family: v15 for two, v16 for `aca` (the marketplace limit by coverage year), v17 for
     // `medicare` (the surcharge lines in the statute's form).
-    const newest = { tax: /v30 declares/, stateTax: /v30 declares/, medicare: /v30 declares/, aca: /v31 declares/ } as const
+    const newest = { tax: /v34 declares/, stateTax: /v34 declares/, medicare: /v34 declares/, aca: /v34 declares/ } as const
     for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
       const pin = PRE_YIELD_PINS[family]
       const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
@@ -1639,7 +1679,7 @@ describe('the keyed probes (ledger v16, gap 6’s U12) — coverage 2026 unmoved
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v31 declares/)
+    expect(v.message).toMatch(/v34 declares/)
   })
 })
 
@@ -1649,7 +1689,7 @@ describe('the statute-form lines (ledger v17, gap 6’s U5 step (2)) — the mov
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v30 declares/)
+    expect(v.message).toMatch(/v34 declares/)
   })
 
   it('the grid sees the move: MAGI 2025’s tier-3 line is CMS’s printed $177,000 single / $354,000 joint (the compounded form read $176,000)', () => {
@@ -1662,7 +1702,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
   const withoutAim = (p: Probed): Probed => p.filter(([label]) => !label.startsWith('aim '))
   const PRE_AIM_SLICES = {
     tax: () => withoutAim(TAX.run(TAX.grid)),
-    stateTax: () => withoutAim(STATE_TAX.run(STATE_TAX.grid)),
+    stateTax: () => withoutAim(STATE_TAX.run(STATE_TAX.grid)).filter(([label]) => !label.startsWith('lowered ')),
     medicare: () => withoutAim(MEDICARE.run(MEDICARE.grid)).filter(([label]) => !label.startsWith('grown ')),
     aca: () => withoutAim(ACA.run(ACA.grid)).filter(([label]) => !label.startsWith('grown ')),
   } as const
@@ -1676,7 +1716,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
   it('AIM IGNORED (the planted mutant, kept as an arm): every fill aimed at the line’s own last safe dollar moves all four digests off their pins', () => {
     const planted = {
       tax: witnessDigest([...PRE_AIM_SLICES.tax(), ...taxAimProbes(AIM_GRID, LINE_AIM)]),
-      stateTax: witnessDigest([...PRE_AIM_SLICES.stateTax(), ...stateAimProbes(AIM_GRID, LINE_AIM)]),
+      stateTax: witnessDigest([...PRE_AIM_SLICES.stateTax(), ...stateAimProbes(AIM_GRID, LINE_AIM), ...stateLoweredProbes(STATE_TAX.grid)]),
       medicare: witnessDigest([...PRE_AIM_SLICES.medicare(), ...medicareAimProbes(AIM_GRID, LINE_AIM)]),
       aca: witnessDigest([...PRE_AIM_SLICES.aca(), ...acaAimProbes(AIM_GRID, LINE_AIM)]),
     }
@@ -1701,7 +1741,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(family === 'aca' ? /v31 declares/ : /v30 declares/)
+      expect(v.message, family).toMatch(/v34 declares/)
     }
   })
 })
@@ -1778,8 +1818,25 @@ describe('checkWitness — planted failures, both ways (the checker itself is un
     // `aca` was declared by no row before v15 (the yearly yield): the ledger as it stood then reads 0.
     const beforeV15 = ENGINE_PRICING_LEDGER.filter((r) => r.version < 15)
     expect(latestVersionDeclaring('aca', beforeV15)).toBe(0)
-    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(31) // v31: a marketplace plan priced by the age on January 1 (v30: the printed 2027 figures, keyed by year (v29: a retired year's income above its spending pays its own bills (v28: a couple's draw comes from each required withdrawal first (v27: the brackets and the deduction rise slower than prices (v26: the extras and out-of-pocket medical grow (v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum))
+    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(34) // v34: what lowers North Carolina's tax; before it v31: a marketplace plan priced by the age on January 1 (v30: the printed 2027 figures, keyed by year (v29: a retired year's income above its spending pays its own bills (v28: a couple's draw comes from each required withdrawal first (v27: the brackets and the deduction rise slower than prices (v26: the extras and out-of-pocket medical grow (v25: marketplace premiums outgrow prices, and the required share grows with them (v24 prices rise 2.41% a year to 2035 (v23 a year on the poverty line pays the full premium (v22 the bracket-fill rails count the post-fill draw’s gain; v21 the marketplace rail’s committed-over branch gives the RMD’s free fill; v20 the inherited split’s shortfall read from the balances; v19 the bracket-fill marketplace rail landed in the solve’s own sum))
     expect(latestVersionDeclaring('aca', withNewRow('aca'))).toBe(ENGINE_PRICING_LEDGER.length + 1)
     expect(latestVersionDeclaring('tax', withNewRow('aca'))).toBe(latest)
+  })
+})
+
+describe('what lowers a state’s federal-income base (ledger v34) — additive, and not blind', () => {
+  const slice = (keep: boolean): Probed => STATE_TAX.run(STATE_TAX.grid).filter(([label]) => label.startsWith('lowered ') === keep)
+
+  it('a year with none of the three is priced as before: every earlier probe still digests to its v30 pin', () => {
+    expect(witnessDigest(slice(false))).toBe(PRE_LOWERED_STATE_PIN.digest)
+  })
+
+  it('THREE FIELDS IGNORED (the planted mutant): North Carolina’s probes move, Pennsylvania’s only by the gift, Florida’s never', () => {
+    const [with_, without] = [slice(true), stateLoweredProbes(STATE_TAX.grid, true)]
+    const moved = with_.filter(([, x], i) => x !== without[i]![1]).map(([label]) => label)
+    for (const what of ['loss', 'items', 'medical', 'all', 'floor']) expect(moved.some((l) => l.startsWith(`lowered ${what} NC`)), what).toBe(true)
+    expect(moved.filter((l) => / PA /.test(l)).every((l) => /^lowered (gift|all) /.test(l))).toBe(true)
+    expect(moved.some((l) => l.startsWith('lowered gift NC'))).toBe(false) // the withdrawal it no longer adds back is the caller's
+    expect(moved.some((l) => / FL /.test(l))).toBe(false)
   })
 })

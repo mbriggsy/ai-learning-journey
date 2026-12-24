@@ -1044,7 +1044,7 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
       figure: slots.healthFigCents(22),
       lines: [slots.shadowRateLine(22)],
     })
-    expect(Object.is(stateConversionMarginal({ state: undefined, filing: 'mfj', calendarYear: 2026, agi: 60_000, minLivingAge: 60, priceShift: 0 }), 0)).toBe(true)
+    expect(Object.is(stateConversionMarginal({ state: undefined, filing: 'mfj', calendarYear: 2026, agi: 60_000, minLivingAge: 60, priceShift: 0, items: undefined }), 0)).toBe(true)
   })
 })
 

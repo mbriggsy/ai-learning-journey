@@ -373,5 +373,10 @@
  * VERSION 38 (2026-12-24): the savings held in cash earn one cash return with no swing, where they were grown and swung as
  * bonds (`methodology.cashRealReturn`). A SCORED pricing change: on a plan that holds cash, every candidate's later balances move. It appends
  * `ENGINE_PRICING_LEDGER` row v33 recording this version.
+ *
+ * VERSION 39 (2026-12-24): in North Carolina a past loss, giving straight from an IRA and the state's own itemized list lower
+ * the state's tax (`stateTax.stateIncomeTax`). A SCORED pricing change on a plan that holds one of them: a year's state tax
+ * falls, and with it what a conversion or a pre-tax dollar costs there. It appends `ENGINE_PRICING_LEDGER` row v34 recording
+ * this version.
  */
-export const SOLVER_CODE_VERSION = 38
+export const SOLVER_CODE_VERSION = 39

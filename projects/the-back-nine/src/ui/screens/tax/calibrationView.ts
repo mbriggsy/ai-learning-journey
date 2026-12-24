@@ -661,7 +661,7 @@ function piecesView(
       ...floorTrackNote(plan),
       copy.calibrationPiecesNote,
       ...(input.cutLine != null ? [input.cutLine] : []),
-      ...pastLossesWords(row, year),
+      ...pastLossesWords(row, year, plan.meta),
       ...deductionWords(row, year, plan.meta),
       ...(drawn.some((r) => pastLossesOf(r) > 0) ? [slots.calibrationPiecesPastLossesChart(formatEnteredDollar(capitalLossLimit.value))] : []),
       ...axisPastNote(plan.meta, plan.rows, input.timeAxis),
@@ -830,7 +830,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, ...(makesPretaxDeposits(shown.filter(isSplit)) ? [copy.calibrationMedicareWholePayNote] : []), copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
-    ...(shown.some((x) => isSplit(x) && (chart === 'brackets' ? pastLossesOf(x) > 0 : pastLossesWords(x, start + x.t).length > 0)) ? [copy.calibrationPastLossesNote] : []),
+    ...(shown.some((x) => isSplit(x) && (chart === 'brackets' ? pastLossesOf(x) > 0 : pastLossesWords(x, start + x.t, {}).length > 0)) ? [copy.calibrationPastLossesNote] : []),
     ...aloneNote,
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]

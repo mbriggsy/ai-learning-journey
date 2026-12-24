@@ -1651,8 +1651,8 @@ describe('workingYearLawSteps reads consecutive years of one household', () => {
         { ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
         { ssBenefit: 0, filing: 'single', count65: 0, calendarYear, priceShift: 0, pricedState: 'NC', minLivingAge: 55 },
       )
-    expect(workingYearLawSteps(floorIn(2026), floorIn(2027))).toEqual({ stateRateStep: true, seniorBonusSunset: false, saltCapDrop: false })
-    expect(workingYearLawSteps(floorIn(2027), floorIn(2028))).toEqual({ stateRateStep: false, seniorBonusSunset: false, saltCapDrop: false })
+    expect(workingYearLawSteps(floorIn(2026), floorIn(2027))).toEqual({ stateRateStep: true, seniorBonusSunset: false, saltCapDrop: false, stateSaltCapDrop: false })
+    expect(workingYearLawSteps(floorIn(2027), floorIn(2028))).toEqual({ stateRateStep: false, seniorBonusSunset: false, saltCapDrop: false, stateSaltCapDrop: false })
     expect(() => workingYearLawSteps(floorIn(2026), floorIn(2028))).toThrow(/consecutive/)
   })
 })

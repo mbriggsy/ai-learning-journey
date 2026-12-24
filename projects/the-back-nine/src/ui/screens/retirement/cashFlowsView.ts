@@ -1456,7 +1456,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     // Where a retired year keeps nothing, the one place that can change it.
     ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),
     // The home sale's taxed gain is the gain before past losses: said where they came off one.
-    ...(leavesOf(columns).some((l) => l.id === 'home-sale-taxed') && rows.some((r) => (r.homeSaleTaxedGain ?? 0) >= 1 && (r.taxParts?.capitalLoss?.gains ?? 0) >= 1) ? [copy.cashFlowsHomeSalePastLosses] : []),
+    ...(leavesOf(columns).some((l) => l.id === 'home-sale-taxed') && rows.some((r) => (r.homeSaleTaxedGain ?? 0) >= 1 && (r.taxParts?.capitalLoss?.gains ?? 0) >= 1) ? [meta.pastLossesLowerNc ? copy.cashFlowsHomeSalePastLossesNC : copy.cashFlowsHomeSalePastLosses] : []),
     ...(tab === 'invested' ? investedNotes(rows) : []),
     ...(paid !== undefined && fields.some((f) => f.id === 'loan-payments') && [paid, ...laterShown].some((y) => y.kind !== 'working' && y.loanOwed - y.loanPaid >= 1) ? [copy.cashFlowsLoanPaidPartNote] : []),
     // The drill's care column is blank from the run-out on, and care that starts there draws no column at all.

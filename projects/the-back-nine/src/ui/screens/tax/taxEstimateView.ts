@@ -71,11 +71,11 @@ export const printedSigned = (n: number): string => (dollars(-n) > 0 ? `(${print
 export const pastLossesOf = (r: SplitRow): number => dollars(r.taxParts.capitalLoss?.other ?? 0)
 
 /** The year's sentence about past losses, or none: the same words on the 1040's line 7a, Tax Estimate and Calibration. */
-export function pastLossesWords(r: SplitRow, year: number): string[] {
+export function pastLossesWords(r: SplitRow, year: number, meta: Pick<TableMeta, 'pastLossesLowerNc'>): string[] {
   const loss = r.taxParts.capitalLoss
   if (loss === undefined || (dollars(loss.gains) === 0 && dollars(loss.other) === 0)) return []
   const fig = (n: number): string | null => (dollars(n) > 0 ? printed(n) : null)
-  return [slots.taxYearPastLosses(year, fig(loss.gains), fig(loss.other), fig(loss.kept), fig(loss.left))]
+  return [slots.taxYearPastLosses(year, fig(loss.gains), fig(loss.other), fig(loss.kept), fig(loss.left), meta.pastLossesLowerNc)]
 }
 
 /** A year's income before deductions as it prints: the sum of its rounded pieces, so Tax Estimate, the 1040 and
@@ -389,7 +389,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     gainBrackets: bandRows(capitalGainsBandsFor(row.filing, year, priceShift), ordinaryTaxable, ordinaryTaxable + gainTaxable, gTop),
     filingWords: row.filing === 'mfj' ? slots.taxEstimateFilingJoint(year) : slots.taxEstimateFilingSingle(year),
     // The essentials line leads: it explains the drop in the columns beside it, so it shows in the first frame with the total.
-    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
+    yearNotes: [...(meta.track === 'floor' ? [copy.taxEstimateFloorTrack] : []), ...pastLossesWords(row, year, meta), ...deductionWords(row, year, meta), ...(row.workingYear !== undefined ? [copy.taxYearWorking] : []), ...yearTaxNotes(row, meta.stateTaxReading, meta.spendingFrom)],
     notes: [
       copy.taxEstimateIncomeNote,
       ...axisPastNote(meta, plan.rows, input.timeAxis),

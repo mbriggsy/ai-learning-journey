@@ -185,6 +185,8 @@ export interface TableMeta {
    *  the tax pages then name the deduction each year used. `giving`: giving to charity is among them. PRESENT only then, so a
    *  plan with a blank Tax deductions card reads as it did. */
   readonly deducts?: { readonly giving: boolean }
+  /** PRESENT only where the run carries a past loss and prices North Carolina, whose tax takes the loss as the federal tax does. */
+  readonly pastLossesLowerNc?: true
   /** Build 2's left-over shown state for the answer's draft (the one draft-level read): why a working year's left
    *  over the run credits nothing is not kept. */
   readonly leftOverState: LeftOverShownState
@@ -764,6 +766,7 @@ export function tableRequestsOn(
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
       ...(params.overlay?.itemized !== undefined ? { deducts: { giving: params.overlay.itemized.givingReal > 0 } } : {}),
+      ...(state === 'NC' && params.overlay?.capitalLossCarryover !== undefined ? { pastLossesLowerNc: true as const } : {}),
       leftOverState,
       ...(answerKind !== undefined ? { leftOverAnswer: answerKind } : {}),
       ...(planKeepsNone ? { leftOverPlanKeepsNone: true as const } : {}),

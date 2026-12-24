@@ -63,7 +63,7 @@ const sum = (xs: readonly number[]): number => xs.reduce((s, x) => s + dollars(x
 const percentOf = (share: number): string => String(Math.round(share * 1000) / 10)
 
 /** The form's lines for one row, in its order. `deducts`: what the plan's run could deduct (`TableMeta.deducts`). */
-export function formSections(r: SplitRow, year: number, { statePriced, deducts }: Pick<TableMeta, 'statePriced' | 'deducts'>): readonly FormSection[] {
+export function formSections(r: SplitRow, year: number, { statePriced, deducts, pastLossesLowerNc }: Pick<TableMeta, 'statePriced' | 'deducts' | 'pastLossesLowerNc'>): readonly FormSection[] {
   const p = r.taxParts
   const wages = sum(r.payTaxableByPerson)
   const qualified = dollars(p.qualifiedDividends)
@@ -72,7 +72,7 @@ export function formSections(r: SplitRow, year: number, { statePriced, deducts }
   const security = dollars(p.socialSecurityTaxed)
   // Line 7a is one net figure, as on the form: the gains left after past losses, less what those losses take off other income.
   const gain = Math.max(0, dollars(p.gain) - qualified) - pastLossesOf(r)
-  const lossWords = pastLossesWords(r, year)
+  const lossWords = pastLossesWords(r, year, { ...(pastLossesLowerNc ? { pastLossesLowerNc } : {}) })
   const additional = sum([...r.otherIncomeByPerson.map((o) => o.taxable), p.enteredInvestment])
   // Each reason only where the household has that income.
   const additionalWhy = [

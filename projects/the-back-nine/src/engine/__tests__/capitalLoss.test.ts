@@ -152,11 +152,14 @@ describe('the income tests and the 3.8% tax', () => {
     expect(at(9_000)).toBeCloseTo(76, 6)
   })
 
-  it('the state’s tax does not move', () => {
-    const nc: Household = { ...single, retirementState: 'NC' }
-    const at = (loss?: number) => rent(80_000, 1, loss, yields({ capitalGainDistributions: 0.02 }), nc, 100_000).rows[0]!.taxParts!.stateTax
-    expect(at(30_000)).toBe(at())
-    expect(at()).toBeGreaterThan(0)
+  it('North Carolina’s tax falls by its rate on what the loss took; Pennsylvania’s and Florida’s do not move', () => {
+    const at = (retirementState: 'NC' | 'PA' | 'FL', loss?: number) =>
+      rent(80_000, 1, loss, yields({ capitalGainDistributions: 0.02 }), { ...single, retirementState }, 100_000).rows[0]!.taxParts!.stateTax
+    // $2,000 of gain and $3,000 of the rent, at 3.99%: $199.50 (`stateDeductions.test.ts` works the rest).
+    expect(at('NC') - at('NC', 30_000)).toBeCloseTo(199.5, 6)
+    expect(at('PA', 30_000)).toBe(at('PA'))
+    expect(at('PA')).toBeGreaterThan(0)
+    expect(at('FL', 30_000)).toBe(0)
   })
 
   it('it lowers the Social Security that is taxed: a $24,000 benefit beside $22,000, by half of the $3,000', () => {

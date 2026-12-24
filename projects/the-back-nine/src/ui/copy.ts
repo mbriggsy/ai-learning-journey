@@ -4051,6 +4051,8 @@ export const copy = {
     'Home sale gain counted for tax is the part of the gain the law taxes. It counts as that year’s income, so Income tax includes the tax on it. It isn’t money coming in.',
   /** After that note, where past losses came off a shown sale's year. */
   cashFlowsHomeSalePastLosses: 'For federal tax, B9 takes past losses off that gain first.',
+  /** The same where North Carolina's tax takes them too. */
+  cashFlowsHomeSalePastLossesNC: 'For federal and North Carolina tax, B9 takes past losses off that gain first.',
   // The year's yield in the Income drill (the yearly yield build's U5, R23; KTD17), on the home sale's pattern above: income
   // with no money moved, its tax inside Income tax. Tax-free interest is left out of the figure. PILOT-DRAFTED, shipped flagged.
   // The U6 fix round: the header says the money stays in the account (M35; the note now sits directly under the table,
@@ -5267,10 +5269,15 @@ export const copy = {
   /** The card's row while the box is blank. Never "Not answered yet": nobody owes this one. */
   taxDeductionsNone: 'None entered',
   taxDeductionsLossIntro: 'If you sold investments at a loss in past years, part of that loss may still lower your federal tax.',
+  // North Carolina's tax starts from federal income, so a past loss lowers it too: its own intro and lead, and no line on
+  // state tax. Pennsylvania carries no loss forward.
+  taxDeductionsLossIntroNC: 'If you sold investments at a loss in past years, part of that loss may still lower your tax.',
+  taxDeductionsLossLeadNC: 'What B9 does with the loss, for federal and North Carolina tax:',
   taxDeductionsLossLead: 'What B9 does with the loss, for federal tax only:',
   taxDeductionsLossGains: 'B9 takes it off each year’s gains first, from investments or a home sale.',
   taxDeductionsLossPasses: 'After one of you passes, B9 assumes half of what is left stays.',
-  taxDeductionsLossStates: 'B9 lowers no state tax with it. So any state tax in your plan can look too high.',
+  /** Said in Pennsylvania alone, the one priced income tax it does not lower. */
+  taxDeductionsLossStates: 'Pennsylvania does not count losses from past years, so B9 lowers no Pennsylvania tax with it.',
   taxDeductionsLossOwnSales: 'If B9 sells an investment at a loss in your plan, that loss lowers no tax.',
   // What they may deduct (Build B). B9 never adds one of these to spending, so property tax and giving count only once the
   // expenses hold them. Each fact is what the run does (`src/engine/itemized.ts`, `src/intake/taxDeductions.ts`); the
@@ -5304,8 +5311,12 @@ export const copy = {
   taxDeductionsFactCareSale: 'If your plan sells your home for long-term care, B9 counts no property tax or home-loan interest after that year.',
   taxDeductionsFactFromIraNone: 'In a year when your income pays all your costs, no giving comes from an IRA.',
   taxDeductionsFactWorkplace: 'Money in a workplace plan must move to an IRA before you can give it this way.',
-  // B9's own choice, never the state's rule: its rule could not be read (the build spec's B8).
-  taxDeductionsFactNoStateFromIra: 'B9 still counts giving from an IRA as income in North Carolina, so that tax can look too high.',
+  // North Carolina's own list (G.S. 105-153.5(a)(2)), chosen for the state's return alone; `taxDeductionsFactStateHome` has its
+  // dollar limit.
+  taxDeductionsFactStateOwn: 'North Carolina has its own standard deduction. Each year B9 compares it with these costs, and uses the larger one for that tax.',
+  taxDeductionsFactStateRealEstate: 'North Carolina counts property tax on real estate only. If your figure includes tax on a car, your North Carolina tax can look too low.',
+  taxDeductionsFactStateLeftOut: 'B9 leaves out two rare North Carolina deductions: income you had to pay back, and gambling losses.',
+  taxDeductionsFactStateFromIra: 'North Carolina does not tax giving from an IRA.',
   taxDeductionsRowPropertyTax: 'Property tax',
   taxDeductionsRowGiving: 'Giving to charity',
   taxDeductionsRowLoans: 'Home loans',
@@ -5400,6 +5411,7 @@ export const copy = {
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
   /** Under the taxed figures, on a plan with a loss from past years to use. */
   homeSalePastLosses: 'If you still have past losses that year, B9 takes them off this gain first, for federal tax.',
+  homeSalePastLossesNC: 'If past losses are left that year, B9 takes them off this gain first, for federal and North Carolina tax.',
   homeSaleStateUnpriced: 'B9 doesn’t have your state’s tax yet, so it counts no state tax on the gain.',
   homeSaleStateUnanswered: 'You haven’t chosen your state yet, so B9 counts no state tax on the gain. Choose it on Family.',
   homeSaleOtherStateNote:
@@ -10406,8 +10418,8 @@ export const slots = {
   /** Maps in a year with a home sale's taxed slice (KTD9; `mapsInheritedBooked`'s shape): income with no money moved. */
   mapsHomeSaleTaxed: (amount: string): string =>
     `About $${amount} of a home sale’s gain counts as this year’s income. The map shows the tax on it. The gain isn’t money coming in.`,
-  /** After that, where past losses came off the year's gains. Federal alone: no state's tax moves with them. */
-  mapsHomeSalePastLosses: (amount: string): string => `For federal tax, past losses took about $${amount} off this year’s gains.`,
+  /** After that, where past losses came off the year's gains. `nc`: North Carolina's tax takes them too; no other state's does. */
+  mapsHomeSalePastLosses: (amount: string, nc = false): string => `For federal ${nc ? 'and North Carolina ' : ''}tax, past losses took about $${amount} off this year’s gains.`,
   /** A year with a purchase that does not come every year. `besideYearly`: the year also holds one that does, which the
    *  amount leaves out. */
   workbenchRowPurchases: (amount: string, besideYearly: boolean): string =>
@@ -12505,9 +12517,9 @@ export const slots = {
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
   /** What a loss from past years did in the shown year, on every page that prints the year's income (lane tax-b5): what came
    *  off the gains, what came off other income, the part of that the deductions had already covered, and what is left, each null
-   *  for none. */
-  taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null): string =>
-    `For federal tax in ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
+   *  for none. `nc`: North Carolina's tax takes them too, so the sentence names no one tax and the next one names both. */
+  taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null, nc = false): string =>
+    `${nc ? 'In' : 'For federal tax in'} ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${nc ? ' They count for federal and North Carolina tax.' : ''}${kept !== null ? ` Your deductions already covered ${kept} of that income, so B9 keeps that part of the loss.` : ''}${left !== null ? ` That leaves ${left} at the end of the year.` : ''}`,
   /** Which deduction the shown year used, on a plan that holds costs to deduct. */
   taxYearItemized: (year: number, amount: string): string => `For federal tax in ${year}, B9 itemizes your deductions. They come to ${amount}, more than the standard deduction.`,
   taxYearStandard: (year: number): string => `For federal tax in ${year}, B9 uses the standard deduction. Itemizing would come to less.`,
@@ -13332,8 +13344,9 @@ export const slots = {
   taxDeductionsFactLoans: (limit: string): string => `Home-loan interest counts on up to $${limit} of loans.`,
   taxDeductionsFactMedical: (percent: string): string => `Medical costs count only above ${percent}% of your income.`,
   taxDeductionsFactHomeSold: (year: number): string => `The sale of your main home is in ${year}. After that year, B9 counts no property tax and no home-loan interest, even if you buy another home.`,
-  /** `canLower`: the state's own rules let some of these costs lower its tax, so B9's figure leans high. */
-  taxDeductionsFactState: (state: string, canLower: boolean): string => `B9 does not lower your ${state} tax with these costs.${canLower ? ' So that tax can look too high.' : ''}`,
+  /** A priced state with no itemized list of its own (Pennsylvania). */
+  taxDeductionsFactState: (state: string): string => `B9 does not lower your ${state} tax with these costs.`,
+  taxDeductionsFactStateHome: (limit: string): string => `For North Carolina tax, property tax and home-loan interest count up to $${limit} together. State income tax does not count.`,
   taxDeductionsLossOldDrawer: (amount: string, typedFor: number, start: number): string =>
     `You entered $${amount} for ${typedFor}. Your plan starts in ${start}, so B9 does not count it. Enter the loss carried into ${start}.`,
   // The mix that shifts (the shifting mix build).

@@ -19,6 +19,9 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { exposureForDraft } from '../stalenessExposure'
 import { DEV_SEEDS } from '../devSeeds'
+import { ENGINE_PRICING_LEDGER } from '@engine/pricingVersion'
+import { deriveStaleness } from '@store/staleness'
+import { scenarioFromDraft } from '../scenarioFromDraft'
 import { workingYearTaxReach } from '@engine/dateSearch'
 import {
   blendTableReadForRun,
@@ -57,6 +60,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       spending: 'unpriced',
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
+      stateDeductions: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
       socialSecurity: 'priced',
@@ -139,6 +143,24 @@ describe('exposureForDraft — a spending line at its own rate (gap 4’s leftov
   })
 })
 
+describe('exposureForDraft — what lowers North Carolina’s tax (ledger v34)', () => {
+  it('a past loss, giving from an IRA or costs over the standard deduction is priced there, and the line names their state tax; Pennsylvania and a blank card hear nothing of it', () => {
+    const { ncloss, nc } = DEV_SEEDS
+    expect(exposureForDraft(ncloss).stateDeductions).toBe('priced')
+    expect(exposureForDraft({ ...ncloss, retirementState: 'PA' }).stateDeductions).toBe('unpriced')
+    expect(exposureForDraft(nc).stateDeductions).toBe('unpriced')
+    const row = ENGINE_PRICING_LEDGER.filter((r) => r.reach === 'state-deductions')
+    const named = (d: ScenarioDraft) => {
+      const built = scenarioFromDraft(d)
+      if (!built.ready) throw new Error('[test setup] not ready')
+      const day = row[0]!.sinceEpochDay
+      return deriveStaleness({ ...built.scenario, savedAt: day - 1 }, day + 1, exposureForDraft(d), { costStale: false, leftOverStale: false }, row).pricing.namedFamilies
+    }
+    expect(named(ncloss)).toEqual(['tax', 'stateTax', 'medicare'])
+    expect(named(nc)).toEqual([])
+  })
+})
+
 describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar, made falsifiable)', () => {
   // All-65+ ages, positive spend, IRMAA seed present, and NO accounts / NO income / NO premium —
   // so `missingRequiredFacts` is empty (the spine route needs no account) while `buildOverlay`
@@ -165,6 +187,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       spending: 'unpriced',
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
+      stateDeductions: 'unpriced',
       workingYearCost: 'unpriced',
       yieldTable: 'unpriced', // nothing built, so nothing reads the table
       socialSecurity: 'priced',
@@ -305,6 +328,7 @@ describe('exposureForDraft — no run at all', () => {
       spending: 'unknown',
       ratedSpending: 'unknown',
       workingYearTax: 'unknown',
+      stateDeductions: 'unknown',
       workingYearCost: 'unknown',
       yieldTable: 'unknown',
       socialSecurity: 'unknown',

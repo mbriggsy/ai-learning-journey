@@ -538,8 +538,9 @@ describe('mapsView — the parts of a year', () => {
   })
 
   it('past losses in a home sale’s year (lane tax-b5): Maps and the Income drill say they come off its gain; without them neither does', () => {
-    const draft = DEV_SEEDS.homesale
-    for (const loss of [undefined, 200_000]) {
+    // The seed's couple is in North Carolina, whose tax takes the loss as the federal tax does; Pennsylvania's does not.
+    for (const [loss, state] of [[undefined, 'NC'], [200_000, 'NC'], [200_000, 'PA']] as const) {
+      const draft = { ...DEV_SEEDS.homesale, retirementState: state }
       const d = loss === undefined ? draft : { ...draft, lossCarryover: { amount: loss, year: draft.startCalendarYear } }
       const run = tableRunFor({ kind: 'headline', tier: 'final', draft: d, inputKey: 'k' } as unknown as ModelAnswer)
       if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('[test setup] no steady run')
@@ -554,10 +555,10 @@ describe('mapsView — the parts of a year', () => {
       const mapNotes = at(it, r.t).notes
       if (loss === undefined) {
         expect(mapNotes.join(' ')).not.toMatch(/past losses/i)
-        expect(income.footnotes).not.toContain(copy.cashFlowsHomeSalePastLosses)
+        expect(income.footnotes.join(' ')).not.toMatch(/past losses/i)
       } else {
-        expect(mapNotes).toContain(slots.mapsHomeSalePastLosses(formatTableDollars(off)))
-        expect(income.footnotes).toContain(copy.cashFlowsHomeSalePastLosses)
+        expect(mapNotes).toContain(slots.mapsHomeSalePastLosses(formatTableDollars(off), state === 'NC'))
+        expect(income.footnotes).toContain(state === 'NC' ? copy.cashFlowsHomeSalePastLossesNC : copy.cashFlowsHomeSalePastLosses)
       }
     }
   })

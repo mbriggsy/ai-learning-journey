@@ -6,7 +6,7 @@
  */
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { capitalLossLimit, homeLoanInterestLimit, medicalDeductionFloor, saltCap } from '@engine/constants'
-import { isPricedState } from '@engine/constants/stateTax'
+import { isPricedState, ncItemizedHomeCostsCap } from '@engine/constants/stateTax'
 import { saltCapPrinted } from '@engine/itemized'
 import { useGestureHold } from '@intake/gestureHold'
 import { formatMoney } from '@intake/moneyFormat'
@@ -57,8 +57,17 @@ function costFacts(d: ScenarioDraft, form: TaxDeductionsForm, asks: TaxDeduction
     ...(careStopsLiving(d) ? [copy.taxDeductionsFactCareStops] : []),
     ...(form.medical ? [slots.taxDeductionsFactMedical(String(medicalDeductionFloor.value * 100)), copy.taxDeductionsFactMedicalOut] : []),
     ...(fromIra ? [copy.taxDeductionsFactFromIra, copy.taxDeductionsFactFromIraNone, copy.taxDeductionsFactWorkplace] : []),
-    ...(taxedBy !== null ? [slots.taxDeductionsFactState(stateLabel(taxedBy), taxedBy === 'NC')] : []),
-    ...(taxedBy === 'NC' && fromIra ? [copy.taxDeductionsFactNoStateFromIra] : []),
+    ...(taxedBy === 'PA' ? [slots.taxDeductionsFactState(stateLabel(taxedBy))] : []),
+    // North Carolina's own list, whatever the federal return took (`stateTax.ts`).
+    ...(taxedBy === 'NC'
+      ? [
+          copy.taxDeductionsFactStateOwn,
+          ...((form.propertyTax ?? 0) > 0 || form.homeLoanIds.length > 0 ? [slots.taxDeductionsFactStateHome(formatMoney(ncItemizedHomeCostsCap.value))] : []),
+          ...((form.propertyTax ?? 0) > 0 ? [copy.taxDeductionsFactStateRealEstate] : []),
+          ...(fromIra ? [copy.taxDeductionsFactStateFromIra] : []),
+          copy.taxDeductionsFactStateLeftOut,
+        ]
+      : []),
   ]
 }
 
@@ -87,6 +96,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
     const d = model.getSnapshot().draft
     return { draft: d, seed: taxDeductionsFormFrom(d), year: d.startCalendarYear, old: lossFromAnotherYear(d) ? d.lossCarryover! : null }
   })
+  const inNc = draft.retirementState === 'NC'
   const edit = useDrawerEdit<TaxDeductionsForm, TaxDeductionsField>(seed, open)
   const { form, set } = edit
   // A figure commits on the press that leaves its box, and its question then opens above the boxes below it: hold what is on
@@ -139,7 +149,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={edit.check.elsewhere}
     >
-      <p className="text-body text-stone-900">{copy.taxDeductionsLossIntro}</p>
+      <p className="text-body text-stone-900">{inNc ? copy.taxDeductionsLossIntroNC : copy.taxDeductionsLossIntro}</p>
       {old !== null ? (
         <p className="text-body text-stone-900" data-loss-old="">
           {slots.taxDeductionsLossOldDrawer(formatMoney(old.amount), old.year, year)}
@@ -161,12 +171,13 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
       </Fact>
       <div className="flex flex-col gap-3 border-t border-stone-300 pt-6">
         <HelpList
-          lead={copy.taxDeductionsLossLead}
+          lead={inNc ? copy.taxDeductionsLossLeadNC : copy.taxDeductionsLossLead}
           items={[
             copy.taxDeductionsLossGains,
             slots.taxDeductionsLossOther(formatMoney(capitalLossLimit.value)),
             copy.taxDeductionsLossPasses,
-            copy.taxDeductionsLossStates,
+            // North Carolina's lead names its tax already, and B9 charges no other state's.
+            ...(draft.retirementState === 'PA' ? [copy.taxDeductionsLossStates] : []),
             copy.taxDeductionsLossOwnSales,
           ]}
         />

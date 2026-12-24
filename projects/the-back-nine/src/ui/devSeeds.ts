@@ -1335,6 +1335,23 @@ const homeSaleSeed: ScenarioDraft = {
 }
 
 /**
+ * THE NORTH CAROLINA LOSS WITNESS — `?seed=ncloss`: `homesale`'s couple ten years older, past the age giving can come from an
+ * IRA, with a $60,000 loss from past years, $12,000 of giving a year sent straight from the IRA, and property tax. North
+ * Carolina's tax takes the first two as federal income does (`stateTax.ts`); the property tax alone never passes its
+ * standard deduction. Made-up figures; its years are written from
+ * `SEED_BUILD_YEAR` (insight 166). Fact-complete.
+ */
+const ncLossSeed: ScenarioDraft = {
+  ...homeSaleSeed,
+  people: [
+    { ...homeSaleSeed.people[0], birthYear: 1950, currentAge: 76, retirementAge: 65 },
+    { ...homeSaleSeed.people[1]!, birthYear: 1951, currentAge: 75, retirementAge: 63 },
+  ],
+  lossCarryover: { amount: 60_000, year: SEED_BUILD_YEAR },
+  taxDeductions: { propertyTax: { amount: 6_000, inExpenses: true }, giving: { amount: 12_000, inExpenses: true, fromIra: true } },
+}
+
+/**
  * THE MORTGAGE WITNESS — `?seed=mortgage` (gap 4's U6): `retired`'s couple still paying a mortgage, the plan's AE3 loan
  * (the textbook $300,000 at 6% over 30 years: a $1,798.65 monthly payment), its balance read in January of the seeds'
  * year. It pays 12 × $1,798.65 = $21,583.80 a year in its own dollars through 2055 and $21,585.38 in 2055 (the last
@@ -2451,6 +2468,8 @@ export const DEV_SEEDS = {
   dateinherit: withConfirmedW(dateInheritSeed),
   // Gap 5's U10: a retired North Carolina couple selling their main home in 2030, its gain above the joint exclusion.
   homesale: homeSaleSeed,
+  // Lane nc-loss: a North Carolina couple in their seventies with a past loss, giving from an IRA and property tax.
+  ncloss: ncLossSeed,
   // Gap 4's U6: a retired couple paying the plan's AE3 mortgage ($300,000 at 6%, $1,798.65 a month) through 2055.
   mortgage: mortgageSeed,
   // Gap 4's U12: `dip`'s working couple paying a joint car loan ($30,000 at 6%, $579.98 a month) through 2030.

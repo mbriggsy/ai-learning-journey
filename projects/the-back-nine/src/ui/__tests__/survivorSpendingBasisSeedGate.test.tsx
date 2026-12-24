@@ -116,10 +116,11 @@ const ROWS: readonly {
   // engine's costs, never the spending basis, so its row is `pa`'s. `retiredkept` (Act 6 · RC5) is `retired` holding kept
   // what-ifs, which are never an engine input, so its row is `retired`'s. `inherited` (the Act 5 plan's U13) is `buckets`
   // with an HSA and two inherited IRAs: accounts are never a spending input, so its row is `buckets`' too. `homesale` (gap
-  // 5's U10) is `nc` with a home sale, which is money in and its tax, never a spending input, so its row is `nc`'s.
+  // 5's U10) is `nc` with a home sale, which is money in and its tax, never a spending input, so its row is `nc`'s; `ncloss` is
+  // `homesale` ten years older with tax deductions, never a spending input either.
   // `floorceiling` (gap 9's U5) is `retired` on Floor and Ceiling: the card reads the plan as entered (R10), so its row is
   // `retired`'s.
-  ...(['retired', 'retiredkept', 'floorceiling', 'buckets', 'inherited', 'steer', 'nc', 'homesale', 'pa', 'patypical', 'fl', 'elsewhere'] as const).map((key) => ({
+  ...(['retired', 'retiredkept', 'floorceiling', 'buckets', 'inherited', 'steer', 'nc', 'homesale', 'ncloss', 'pa', 'patypical', 'fl', 'elsewhere'] as const).map((key) => ({
     key,
     draft: () => DEV_SEEDS[key],
     annual: { survivor: 58_500, couple: 78_000 },
@@ -280,7 +281,7 @@ describe('the survivor card’s spending-basis line on every household that rend
   it('the census: the rows are exactly the spine dev seeds and the spine vault plants — a new one of either must add its row', () => {
     const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k]) !== null)
     expect(ROWS.filter((r) => !r.key.startsWith('vault:')).map((r) => r.key).sort()).toEqual([...spineSeeds].sort())
-    expect(spineSeeds).toHaveLength(39)
+    expect(spineSeeds).toHaveLength(40)
     // Every registered plant over a spine base renders the card, so each needs a row, doctored as the
     // registry doctors it: read off `AGED_PLANTS`, never re-typed, so a new spine plant reds here.
     const spinePlants = Object.entries(AGED_PLANTS).filter(([, p]) => p !== undefined && spineSeeds.includes(p.base))

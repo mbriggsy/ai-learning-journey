@@ -96,8 +96,11 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  family: the noun it gates ("your taxes") is already shipped and true for every household it names
  *  (the 2026-10-20 plan's KTD8 — a new family would be a new phrase for the same noun).
  *  `'spousal-part'` (row 32, 2026-12-24): the change reaches only a couple whose spousal part turns on when it starts or on
- *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`). */
-export type PricingReach = 'working-years' | 'spousal-part'
+ *  delayed credits (the engine's own `spousalPartTurnsOnStartOrCredits`, read through `intakeMap.spousalPartForRun`).
+ *  `'state-deductions'` (row 34, 2026-12-24): the change reaches only a plan in a state whose base starts from federal income
+ *  (North Carolina) that holds a counted past loss, giving straight from an IRA, or costs that could pass the state's
+ *  standard deduction (the engine's own `stateDeductionsReach`, read through `intakeMap.stateDeductionsForRun`). */
+export type PricingReach = 'working-years' | 'spousal-part' | 'state-deductions'
 
 export interface PricingLedgerRow {
   /** 1, 2, 3 … — strictly increasing, no gaps (shape-tested). */
@@ -447,6 +450,17 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 38,
     commits: ['(money in cash earns a cash return, the cash build)'],
     what: 'The savings held in cash earn one return after inflation, 0.68% a year (`methodology.cashRealReturn`), the same in every future with no swing. They were grown and swung as bonds: 1% a year on average, swings of about 6% (the register’s *Money the household says is in cash is grown and swung like bonds*). Either way: the lower return is harsher, the missing swing rosier, and at small shares both are fractions of a point. Every figure that reads later balances moves with them (taxes on draws, the Medicare surcharge), but no tax or health method changed, so `cash` is declared alone. Reach: a run that carries a cash share, a fund’s own cash included. SCORED: SOLVER_CODE_VERSION 37 → 38. Plus the header’s stale-PWA residual (1).',
+  }),
+  row({
+    version: 34,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare'],
+    states: ['NC'],
+    reach: 'state-deductions',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 39,
+    commits: ['(what lowers federal income lowers North Carolina’s tax too, lane nc-loss)'],
+    what: 'North Carolina’s tax starts from federal income (G.S. 105-153.4(a)), so three things now lower it as they lower the federal tax. A capital loss carried in from past years comes off the state’s base, off gains and off other income alike; it was left out. Giving sent straight from an IRA is no longer added back as a withdrawal (the state added it back for 2014 through 2018 alone). And the state takes the larger of its standard deduction and its own itemized list, whatever the federal return took (G.S. 105-153.5(a)(2)): home-loan interest and property tax, $20,000 at most together, giving, and medical costs; it always took the standard deduction. Rosier for a plan it reaches, except where the smaller state tax leaves less to deduct on the federal return. By hand, a retired couple with $100,000 of income and a $20,000 loss: $97,000 less $25,500 at 3.99% is $2,852.85, where it was $2,972.55. Pennsylvania and Florida are unmoved to the bit. The years draw less for tax, so federal tax, the marketplace discount and the Medicare surcharges move with the income, and all four families are declared. SCORED: SOLVER_CODE_VERSION 38 → 39. Reach: `state-deductions`. Plus the header’s stale-PWA residual (1).',
   }),
 ])
 

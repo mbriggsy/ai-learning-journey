@@ -716,6 +716,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   ]
 
   const SLOT_RENDER: Record<keyof typeof slots, string> = {
+    paperPrinted: slots.paperPrinted('December 24, 2026'),
+    paperBalances: [slots.paperBalances('December 20, 2026', null), slots.paperBalances('December 1, 2026', 'December 20, 2026')].join(' '),
+    paperTableStyle: [slots.paperTableStyle('Guardrails', 'full'), slots.paperTableStyle('Guardrails', 'floor')].join(' '),
     ssClaimYear: slots.ssClaimYear(2030),
     ssCutValue: slots.ssCutValue(15),
     ssCutOn: [slots.ssCutOn(15), slots.ssCutOn(100)].join(' '),

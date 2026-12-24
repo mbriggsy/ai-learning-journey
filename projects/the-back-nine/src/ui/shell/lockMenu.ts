@@ -18,6 +18,7 @@
  * - read-only (a second tab holds the plan): the reason, no Save, and Back up. The file is built from the plan this tab
  *   holds and writes nothing here, and if the stored plan has gone bad this may be the last good copy (2026-12-23);
  * - not saveable (an answer missing facts): the reason, and no Save.
+ * Every state ends with the door to Summary, the page he prints (`summary`).
  * Lock itself is left out: the app has no in-session lock today, and a dead control is never drawn. Since RC4 the menu is
  * also the old answer page's backup door: on a returning, writable session with no backup file on record its sentence
  * says so beside Back up.
@@ -25,7 +26,7 @@
 import { copy } from '../copy'
 import type { ResultSaveView } from '../resultSave'
 
-export type LockMenuAction = 'keep' | 'save' | 'retry' | 'reload' | 'backup'
+export type LockMenuAction = 'keep' | 'save' | 'retry' | 'reload' | 'backup' | 'summary'
 
 export interface LockMenuItem {
   readonly action: LockMenuAction
@@ -55,9 +56,16 @@ export interface LockMenuInput {
   /** The plan still owes a fact, so its pages show no answer (`answerOwed`): Keep then names the plan, never "this
    *  answer". */
   readonly answerOwed?: boolean
+  /** The door to Summary, the page he prints: last in every state, since a copy on paper needs no saved plan. */
+  readonly summary?: boolean
 }
 
-export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = false, answerOwed = false }: LockMenuInput): LockMenuView {
+export function composeLockMenu({ summary = false, ...input }: LockMenuInput): LockMenuView {
+  const view = saveMenu(input)
+  return summary ? { ...view, items: [...view.items, { action: 'summary', label: copy.lockMenuSummary }] } : view
+}
+
+function saveMenu({ save, readOnly, canBackUp, backupOffered = false, answerOwed = false }: Omit<LockMenuInput, 'summary'>): LockMenuView {
   const backup: readonly LockMenuItem[] = canBackUp ? [{ action: 'backup', label: copy.backupDoorCta }] : []
   // The re-offer's lead rides only where its Back up does (a promise with its door, insight 100).
   const offered = (sentence: string): string => (backupOffered && backup.length > 0 ? `${sentence} ${copy.backupDoorLead}` : sentence)

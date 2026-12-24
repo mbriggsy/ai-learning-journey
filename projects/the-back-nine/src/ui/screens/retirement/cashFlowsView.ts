@@ -233,6 +233,9 @@ export interface CashFlowsInput {
   readonly recommendedHeirs?: boolean
   /** The household's own Social Security cut, while it is on: every table here counts it, a what-if's too. */
   readonly cutLine?: string | null
+  /** The printed summary's table (`summaryPageView.ts`): of the Summary's columns only each year's two totals and what
+   *  explains them, with all savings at year's end beside them. Every note under it follows the columns shown. */
+  readonly totalsOnly?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -678,6 +681,15 @@ function summaryColumns(meta: TableMeta, rows: readonly LedgerYearRow[], drill: 
     if (members.length > 0) columns.push({ kind: 'group', id: band.id, header: band.header, columns: members })
   }
   return { columns, fields, drills }
+}
+
+/** The printed summary's columns: the Summary's own totals, the words and figures that explain a run-out, then the savings
+ *  left at year's end (the paired table's name for it, since no bucket column stands beside it). */
+const TOTALS_ONLY: ReadonlySet<string> = new Set([SHORT_YEAR.id, 'total-in', 'total-out', 'not-kept', 'shortage'])
+const END_TOTAL: FieldSpec = { id: 'end-total', header: copy.workbenchPairEndTotal, read: (r) => ledgerRowEndTotal(r), balance: true, always: true }
+function totalsColumns(top: readonly FieldSpec[]): { columns: CfNode[]; fields: FieldSpec[] } {
+  const fields = [...top.filter((f) => TOTALS_ONLY.has(f.id)), END_TOTAL]
+  return { columns: [YEAR, AGE, ...fields.map(leaf)], fields }
 }
 
 /** The leaves in reading order. */
@@ -1376,7 +1388,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     const top = summaryColumns(meta, rows, null, later, paid)
     // A drill this run cannot make (its group holds nothing more than the top shows) reads the Summary.
     validDrill = drill !== null && top.drills.has(drill)
-    const shown = validDrill ? summaryColumns(meta, rows, drill, later, paid) : top
+    const shown = input.totalsOnly === true ? totalsColumns(top.fields) : validDrill ? summaryColumns(meta, rows, drill, later, paid) : top
     columns = shown.columns
     fields = shown.fields
   } else {
@@ -1426,8 +1438,8 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
   const tableNotes = leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : tab === 'invested' && future === 'flat' ? [copy.cashFlowsFlatGrowth] : []
   const putInShown = (tab === 'accounts' && accounts === 'deposits') || leavesOf(columns).some((l) => l.id === 'deposits-all')
-  // Neither Invested assets nor Loan balances has an account's own column, so neither prints a key to them.
-  const sourceKey = tab === 'invested' || showsLoans ? [] : composed.sourceKey
+  // Neither Invested assets, Loan balances nor the printed totals have an account's own column, so none prints a key to them.
+  const sourceKey = tab === 'invested' || showsLoans || input.totalsOnly === true ? [] : composed.sourceKey
   // The pre-tax draw's columns: the Summary's (and its Withdrawals drill's), and Accounts' Withdrawals table's.
   const pretaxDraw = tab === 'summary' ? 'draw-pretax' : tab === 'accounts' && accounts === 'withdrawals' ? 'pretax' : null
   const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
@@ -1448,6 +1460,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...shortageNotes(columns, paid !== undefined),
     ...(tab === 'summary' && fields.some((f) => f.after !== undefined) ? laterYearsNotes(meta, rows, after) : []),
     ...(input.recommendedHeirs === true && (showsTotal || tab === 'invested') ? [copy.recommendedBeforeHeirsTax] : []),
+    ...(input.totalsOnly === true ? [copy.cashFlowsInvestedAccountsNote] : []),
   ]
   return {
     ...base,

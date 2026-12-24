@@ -24,6 +24,8 @@ export interface SnapshotDoors {
   readonly analysis?: { readonly href: string; readonly onOpen: () => void }
   readonly cashFlows?: { readonly href: string; readonly onOpen: () => void }
   readonly facts?: { readonly href: string; readonly onOpen: () => void }
+  /** Summary, the page he prints. */
+  readonly summary?: { readonly href: string; readonly onOpen: () => void }
 }
 
 export interface SnapshotProps {
@@ -94,10 +96,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
   return (
     <div className="rc-root flex w-full flex-1 flex-col bg-bg">
     <div className="mx-auto flex w-full max-w-[90rem] flex-col px-4 py-6 wide:px-10 wide:py-10 compact:py-5" data-screen="snapshot">
-      <header className="mb-6 compact:mb-3">
+      <header className="mb-6 flex items-center justify-between gap-4 compact:mb-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-page-title text-plum outline-none compact:text-step-title">
           {copy.shellPageSnapshot}
         </h1>
+        <OpenLink door={doors.summary} words={copy.snapshotSummaryOpen} />
       </header>
       <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2">
         {/* The ring card: the answer's own card inside it. */}

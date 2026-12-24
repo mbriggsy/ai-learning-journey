@@ -14,8 +14,8 @@ import { copy } from '../copy'
 /** The top bar's modules, in RightCapital's order (ref 1.2). A module shows only when a row names it. */
 export const MODULE_ORDER = ['dashboard', 'investment', 'retirement', 'tax', 'estate', 'profile'] as const
 /** The top bar's modules, plus Settings (RC18): the gear's page, never a module word in the bar (no row of its module
- *  is in `MODULE_ORDER`, so `navModules` never lists it), reached by the gear and by its own address. */
-export type ModuleId = (typeof MODULE_ORDER)[number] | 'settings'
+ *  is in `MODULE_ORDER`, so `navModules` never lists it), reached by the gear and by its own address. Summary, the page he prints, is the same: the lock menu and Snapshot reach it. */
+export type ModuleId = (typeof MODULE_ORDER)[number] | 'settings' | 'summary'
 
 /** The screens the shell can draw. RC3's Snapshot, RC4's Probability (with its Action Items tray, RC4b), RC7's
  *  Confidence (Analysis's second folder tab, a route of its own like Probability) and RC6's Cash
@@ -58,6 +58,7 @@ export type ScreenId =
   | 'profile-blueprint'
   | 'profile-notes'
   | 'settings'
+  | 'summary'
 
 export interface RouteRow {
   readonly module: ModuleId
@@ -156,6 +157,8 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'profile', page: 'notes', pageLabel: copy.shellPageNotes, screen: 'profile-notes', title: copy.shellPageNotes },
   // RC18: the gear's page. Its folder tabs are the page's own state, not routes (as Cash Flows' and Tax Strategies' are).
   { module: 'settings', page: 'plan', pageLabel: copy.settingsTitle, screen: 'settings', title: copy.settingsTitle },
+  // Lane paper: the one page he can print. Never a nav word; the lock menu, beside the backup, and Snapshot open it.
+  { module: 'summary', page: 'plan', pageLabel: copy.shellPageSummary, screen: 'summary', title: copy.shellPageSummary },
 ]
 
 /** The home: setup's end, a reopened vault and every dev seed land on Dashboard → Snapshot (RC4; RC3's door landed here). */

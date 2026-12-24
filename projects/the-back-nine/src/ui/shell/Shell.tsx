@@ -122,6 +122,8 @@ import { cashFlowsView, planSelect, type AccountsTable, type CashFlowsPick, type
 import type { MapsChoice } from '../screens/retirement/mapsView'
 import type { RecommendationSaveProp } from '../recommendationSaveView'
 import { currentEpochDay } from '../scenarioFromDraft'
+import { SummaryPage } from '../screens/summary/SummaryPage'
+import { summaryGate, summaryPageView } from '../screens/summary/summaryPageView'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { composeAnswerNotes } from '../answerNotes'
 import { TaxStrategies, type TaxTab } from '../screens/tax/TaxStrategies'
@@ -663,13 +665,17 @@ export default function Shell({
   }, [routeKey])
 
   // ── The lock menu: the one save machine's view, its actions wired to the handlers IntakeApp attached ──────────────
-  const lock = composeLockMenu({ save, readOnly, canBackUp: onBackup !== undefined, backupOffered, answerOwed: answerOwed(snapshot.draft) })
+  const lock = composeLockMenu({ save, readOnly, canBackUp: onBackup !== undefined, backupOffered, answerOwed: answerOwed(snapshot.draft), summary: true })
   const onLockAction = (action: LockMenuAction) => {
     if (action === 'keep' && save.kind === 'first') save.onKeep()
     else if (action === 'save' && save.kind === 'dirty') save.onSave()
     else if (action === 'retry' && save.kind === 'failed') save.onRetry()
     else if (action === 'reload') window.location.reload()
     else if (action === 'backup') onBackup?.()
+    else if (action === 'summary') {
+      const to = routeOfScreen('summary')
+      if (!routeEquals(to, route)) onNavigate(to)
+    }
   }
 
   // ── The table's runs, on each FINAL committed answer, whichever page shows ────────────────────────────────────────
@@ -2212,7 +2218,8 @@ export default function Shell({
     screen === 'allocation-path' ||
     screen === 'holdings' ||
     screen === 'profile-net-worth' ||
-    screen === 'profile-blueprint'
+    screen === 'profile-blueprint' ||
+    screen === 'summary'
   // A Profile drawer is open: the shell's Back ask is asked inside it (`ProfileDrawer.tsx`), never on the page beneath.
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false)
   // Cash Flows too, aged line and door included: its row-one line (`workbenchAged`) names the build year and claims nothing
@@ -2280,11 +2287,32 @@ export default function Shell({
   }
   const staleLines = useMemo(
     () =>
-      figured || screen === 'profile-blueprint'
+      figured || screen === 'profile-blueprint' || screen === 'summary'
         ? composeStaleLines(notes, !readOnly, rulesWhatIf ? { door: !readOnly } : undefined, committedAnswer?.draft, todayEpochDay)
         : [],
     [figured, screen, notes, readOnly, rulesWhatIf, committedAnswer, todayEpochDay],
   )
+
+  // ── Summary: the one page he can print. Your plan's own rows and answer, and nothing a what-if holds ──
+  const summaryYears = planRows(run, results.steady, snapshot.refiguring)
+  const summaryReady = screen === 'summary' ? summaryGate(snapshot, summaryYears, wallCalendarYear, readOnly) : null
+  const summaryPage =
+    summaryReady?.ready === true
+      ? summaryPageView({
+          snapshot,
+          wallCalendarYear,
+          todayEpochDay,
+          agedBalancesYear,
+          ...(balancesYear !== undefined ? { balancesYear } : {}),
+          staleLines,
+          years: summaryYears,
+          steady,
+          committedRows,
+          roughYears: roughWindowYears(),
+          ...(startRateNow !== undefined ? { startRateNow } : {}),
+          ...(oneTimeNow !== undefined ? { oneTimeNow } : {}),
+        })
+      : null
 
   // ── Settings (RC18): its folder tab held here, so a page move keeps it ──
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('methodology')
@@ -2315,7 +2343,7 @@ export default function Shell({
   }
 
   // The Invested accounts card's door: Profile → Net Worth, where the accounts are (RC13b; the facts page is gone).
-  const snapshotDoors: SnapshotDoors = { analysis: doorTo('probability'), cashFlows: doorTo('cash-flows'), facts: doorTo('profile-net-worth') }
+  const snapshotDoors: SnapshotDoors = { analysis: doorTo('probability'), cashFlows: doorTo('cash-flows'), facts: doorTo('profile-net-worth'), summary: doorTo('summary') }
   const strategiesDoor = doorTo('tax-strategies')
   const recView = snap?.rec.view
   const solve = snapshot.solve
@@ -2507,7 +2535,7 @@ export default function Shell({
           const page = module.pages.find((p) => p.id === id)
           if (page !== undefined && !routeEquals(page.route, route)) onNavigate(page.route)
         }}
-        className={screen === 'settings' ? 'hidden' : 'hidden wide:block'}
+        className={screen === 'settings' || screen === 'summary' ? 'hidden' : 'hidden wide:block'}
       />
       <main
         className={figuredPage ? 'result flex flex-1 flex-col bg-bg pb-10' : 'result flex flex-1 flex-col pb-10'}
@@ -2753,6 +2781,11 @@ export default function Shell({
               {...(startRateNow !== undefined ? { startRateNow } : {})}
               {...(oneTimeNow !== undefined ? { oneTimeNow } : {})}
             />
+          </>
+        ) : summaryReady !== null ? (
+          <>
+            {leave}
+            <SummaryPage headingRef={headingRef} gate={summaryReady} view={summaryPage} onOpenFact={openLiveDoor} />
           </>
         ) : settingsPage !== null ? (
           <>

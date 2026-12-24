@@ -312,3 +312,41 @@
     background-color: var(--color-bg);
   }
 }
+
+/* Summary on paper (`src/ui/screens/summary/SummaryPage.tsx`). While its sheet is on the page, printing prints the sheet and
+   nothing else: everything that is not the sheet, inside it, or around it is gone, so a menu, a banner or a toast added
+   later is too. The sheet is drawn at Letter's width less these margins, so its text keeps its size and its lines. A page
+   with no sheet (any other screen, or Summary while its answer is not finished) prints as the browser has it. Unlayered, so
+   it wins over the utilities on the elements around the sheet. */
+@page b9-summary {
+  margin: 0.6in;
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font-family: var(--font-ui);
+    font-size: 9pt;
+  }
+}
+@media print {
+  body:has([data-paper]) :not(:has([data-paper])):not([data-paper], [data-paper] *) {
+    display: none;
+  }
+  body:has([data-paper]),
+  body :has([data-paper]) {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  [data-paper] {
+    page: b9-summary;
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+  [data-paper] > header + section {
+    margin-top: 0.75rem;
+  }
+  [data-paper] thead {
+    display: table-header-group;
+  }
+}

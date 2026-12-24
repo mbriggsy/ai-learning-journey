@@ -2996,6 +2996,23 @@ export const copy = {
   // count rides the X-of-10 slots (`ringReading.ts`); every projected figure wears `~` through the slots below. ---
   shellModuleDashboard: 'Dashboard',
   shellPageSnapshot: 'Snapshot',
+  // --- Summary (`summaryPageView.ts`): the one page he can print or save as a PDF. Every other word on it is its own
+  // page's (`paperWords.ts` leaves out what only a screen can carry). `paperFileTitle` names the PDF: never a figure in it. ---
+  shellPageSummary: 'Summary',
+  lockMenuSummary: 'Print or save as PDF',
+  snapshotSummaryOpen: 'Print or save as PDF',
+  paperFileTitle: 'The Back Nine summary',
+  paperTitle: 'Your plan on paper',
+  paperPrint: 'Print or save as PDF',
+  paperNotLocked: 'This copy is not locked. Anyone who has it can read it.',
+  paperNotesOut: 'It leaves out what you wrote on Notes.',
+  paperOff: 'B9 prints only a finished answer.',
+  paperEnteredTitle: 'What you entered',
+  paperStrategyTitle: 'Your withdrawals and Roth conversions',
+  paperYearsTitle: 'Your plan year by year, in the steady market',
+  paperYearNotesTitle: 'What changes in these years',
+  paperAssumesTitle: 'What B9 assumes',
+  paperEstimate: 'Every figure B9 works out here is an estimate. Your real years will differ.',
   snapshotRingTitle: 'Your plan across many futures',
   // The ring's caption where the reading carries no outcome word (a what-if or answer the engine could not grade).
   snapshotRingNoReading: 'Not enough to count yet',
@@ -7631,6 +7648,12 @@ const yieldAccount = (whose: string, holding: string | null, name: string | unde
 const BEFORE_HELD_BACK = ', before anything Social Security holds back'
 
 export const slots = {
+  /** Summary's head: the day it is printed. */
+  paperPrinted: (day: string): string => `Printed ${day}`,
+  /** The day his balances are from, or the first and the last where they were entered on different days. */
+  paperBalances: (from: string, to: string | null): string => (to === null ? `Balances entered ${from}` : `Balances entered from ${from} to ${to}`),
+  /** Over Summary's table, on a plan with a spending style: the table is drawn without it (the count above it is not). */
+  paperTableStyle: (rule: string, track: SpendTrack): string => (track === 'floor' ? `This table is without ${rule}.` : `This table uses ${SPENDS.full}, without ${rule}.`),
   /** The year the typed claim AGE lands on (birth year + age), under its field: a fact echo. */
   ssClaimYear: (year: number): string => `That’s ${year}.`,
   /** The claim window, shown before an age is entered, so the user is guided into it instead of told they’re wrong after.

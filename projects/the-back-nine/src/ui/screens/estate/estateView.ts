@@ -307,7 +307,7 @@ export function estateView(input: EstateInput): EstateView {
           ? slots.estateBetweenYears(survivor.mid, survivor.you, t2 - t1)
           : slots.estateBetweenNone(survivor.mid, survivor.you, t2 - t1)
         : ranOutT !== null
-          ? slots.estateBetweenRunsOut(survivor.mid, survivor.you, start + ranOutT)
+          ? slots.estateBetweenRunsOut(survivor.mid, survivor.you, t2 - t1, start + ranOutT)
           : slots.estateBetween(survivor.mid, survivor.you, t2 - t1)
 
   // ── Why a figure is not known, or leans ──
@@ -344,7 +344,7 @@ export function estateView(input: EstateInput): EstateView {
     ...(has((id) => id === 'taxable') ? [{ label: copy.workbenchSourceTaxable, words: copy.estateTaxTaxable }] : []),
   ]
   const ownsLoans = shown.some(({ s }) => s.step.box.lines.some((l) => l.id === 'loans' && l.value !== null))
-  const policies = (draft.lifeInsuranceByPerson ?? []).some((p) => p?.paysOther === true)
+  const policies = (draft.lifeInsuranceByPerson ?? []).some((p) => p != null)
   // What a purchase or a new loan buys is in no total here, though the loan comes off.
   const buysLater = (meta.purchaseYears ?? []).length > 0 || loans.some((l) => l.startsThen === true)
   const floor = meta.track === 'floor' ? slots.mapsFloorTrack(answerOnEssentials(meta)) : ''
@@ -368,6 +368,7 @@ export function estateView(input: EstateInput): EstateView {
       copy.estateOwnForms,
       ...(one === null ? [] : [slots.estateAllToOne(survivor.mid, goesAway.some(Boolean))]),
       copy.estateBeforeTax,
+      ...(shown.every(({ t }) => loansOff(t)) ? [copy.estateLoansOnly] : []),
       copy.estateLeavesOutThings,
       ...(buysLater ? [copy.estateLeavesOutBought] : []),
       ...(two.taxed > 0 && ownsLoans ? [copy.estateLoansFirst] : []),

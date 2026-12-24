@@ -5678,7 +5678,7 @@ export const copy = {
   heirsMakeEqual: 'Make them equal',
   heirsEqual: 'Each one gets an equal share.',
   heirsOne: 'This heir gets all of it.',
-  heirsNoRun: 'B9 uses these names and shares on Estate → Flowchart only. They don’t change your odds.',
+  heirsNoRun: 'Estate → Flowchart uses these names and shares. They don’t change your answer.',
   errHeirShareBlank: 'Enter a share for every heir, or choose “Make them equal”.',
   errHeirShareZero: 'Every share must be above 0%. Delete an heir who gets nothing.',
   // --- Estate → Flowchart (`screens/estate/estateView.ts`): one future's balances, before any tax the heirs pay. ---
@@ -5688,7 +5688,7 @@ export const copy = {
   estateTotal: 'Total',
   estateNotKnown: 'Not known',
   estateLoans: 'Loans still owed',
-  estateHeirsGet: 'What your heirs get',
+  estateHeirsGet: 'What your heirs get, before any tax they pay',
   estateWhatIsLeft: 'What is left',
   estateElsewhereTitle: 'Goes to someone else',
   estateElsewhereWhy: 'You marked an inherited IRA to go to someone else. B9 counts it in no other box from there.',
@@ -5702,19 +5702,20 @@ export const copy = {
   estateLoansUnread: 'B9 doesn’t know what you owed before the date of the loan balance you entered.',
   estateKindsTitle: 'The income tax your heirs pay',
   /** B9 asks for no after-tax money in an IRA, and that part is not taxed again (Publication 590-B, "IRA with basis"). */
-  estateTaxPretax: 'B9 takes it that a person pays income tax on all of it. A charity pays none.',
+  estateTaxPretax: 'B9 assumes a person pays income tax on all of it. A charity pays none.',
   estateTaxHsa: 'A person pays income tax on all of it. A charity pays none.',
   estateTaxRoth: 'No income tax, once the Roth is five years old.',
   estateTaxTaxable: 'No income tax on its growth before the second of you passes.',
   estateNotesTitle: 'About these figures',
-  estateLeavesOut: 'B9 leaves out estate tax, inheritance tax and trusts.',
+  estateLeavesOut: 'B9 leaves out estate tax and inheritance tax, so your heirs can get less than this. It leaves out trusts too.',
   estateBeforeTax: 'Every figure is before any tax your heirs pay.',
+  estateLoansOnly: 'These figures take off only the loans you added under Profile → Net Worth. If you owe anything else, they look too high.',
   estateLeavesOutThings: 'These figures leave out cars, land and a business.',
   estateLeavesOutBought: 'They also leave out anything you buy with a purchase or a new loan, a home included. So they can look lower than they really are.',
   estateLoansFirst: 'B9 takes the loans off your home and your other savings first, before pre-tax accounts and HSAs.',
-  estateLifeFirstOnly: 'B9 counts life insurance only when the first of you passes. It adds nothing when the second does.',
+  estateLifeFirstOnly: 'B9 counts a life insurance policy only when it pays the one left. If a policy pays your heirs, they can get more than this.',
   estateYearEnd: 'Each step shows the end of its year, in today’s dollars.',
-  estateOwnForms: 'Each account goes to whoever its own form names, whatever you enter here.',
+  estateOwnForms: 'Each account goes to whoever its beneficiary form names. What you enter in B9 doesn’t change that.',
   lifeCardBlankNote: 'B9 counts no life insurance in your plan.',
   /** The card, where that fact stops both policies: once for the two, never once a policy. */
   lifeCardBefore65Both: 'In B9, neither of you passes before 65, so neither policy pays in your plan.',
@@ -13429,23 +13430,22 @@ export const slots = {
   estatePayout: (policy: string, year: number): string => `${policy}, paid in ${year}`,
   estatePayoutLeftOut: (policy: string): string => `${policy} isn’t shown. B9 adds no money to a future after its savings run out.`,
   /** `marked`: an inherited IRA goes to someone else. */
-  estateAllToOne: (mid: string, marked: boolean): string => `B9 takes it that everything goes to ${mid} first${marked ? ', except an inherited IRA you marked for someone else' : ''}.`,
+  estateAllToOne: (mid: string, marked: boolean): string => `B9 assumes everything goes to ${mid} first${marked ? ', except an inherited IRA you marked for someone else' : ''}.`,
   estateHeirTaxed: (fig: string): string => `${fig} of it is pre-tax or HSA money`,
   /** The years the one left lives on after the first step, in one market: never an arrow from one total to the next. */
-  estateBetween: (mid: string, you: boolean, years: number): string =>
-    upperFirst(`${mid} ${you ? 'live' : 'lives'} on this money for ${years === 1 ? '1 more year' : `${years} more years`}, and the market moves it.`),
-  estateBetweenRunsOut: (mid: string, you: boolean, year: number): string => upperFirst(`${mid} ${you ? 'live' : 'lives'} on this money until it runs out in ${year}.`),
+  estateBetween: (mid: string, you: boolean, years: number): string => `${slots.estateBetweenYears(mid, you, years)} Spending, income and the market change the savings in that time.`,
+  estateBetweenRunsOut: (mid: string, you: boolean, years: number, year: number): string => `${slots.estateBetweenYears(mid, you, years)} The money runs out in ${year}.`,
   estateBetweenNone: (mid: string, you: boolean, years: number): string => upperFirst(`${mid} ${you ? 'live' : 'lives'} ${years === 1 ? '1 more year' : `${years} more years`} with no savings left.`),
   estateBetweenYears: (mid: string, you: boolean, years: number): string => upperFirst(`${mid} ${you ? 'live' : 'lives'} ${years === 1 ? '1 more year' : `${years} more years`}.`),
   estateHeld: (year: number): string => `In ${year}, the only money left was in accounts B9 doesn’t draw from until 59½. B9 can’t tell what is left of it after that.`,
   estateLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment. So B9 can’t tell what you still owe.`,
-  estateLoansNotOff: (year: number, fig: string): string => `At the end of ${year}, you still owe about $${fig} on your loans. B9 hasn’t taken it off, because it doesn’t count every home.`,
+  estateLoansNotOff: (year: number, fig: string): string => `At the end of ${year}, about $${fig} is still owed on your loans. B9 hasn’t taken it off, because these figures leave out a home.`,
   estateNextMissing: (year: number): string =>
     `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So these figures leave that home out. Enter it in the home sale, under Profile → Income.`,
   /** `before`: a step shown comes before the sale, so it counts the whole price. */
   estateUnplaced: (year: number, home: string, fig: string, care: boolean, before: boolean): string =>
     `In ${year}, about $${fig} of the sale price (${home}) goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. ${
-      before ? `If it goes to a loan, the figures before ${year} are too high. To fix that, add the loan under Profile → Net Worth.` : 'These figures leave it out from then on.'
+      before ? `If it goes to a loan, the figures before ${year} are too high. To fix that, add the loan under Profile → Net Worth. Then add $${fig} to the sale’s money left to invest.` : 'These figures leave it out from then on.'
     }`,
   heirNumbered: (n: number): string => `Heir ${n}`,
   heirDelete: (name: string): string => `Delete ${name}`,

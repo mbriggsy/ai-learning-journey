@@ -2312,7 +2312,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     estateAllToOne: [slots.estateAllToOne('Sam', true), slots.estateAllToOne('Sam', false)].join(' '),
     estateHeirTaxed: slots.estateHeirTaxed('~$249,000'),
     estateBetween: [slots.estateBetween('Sam', false, 8), slots.estateBetween('you', true, 1)].join(' '),
-    estateBetweenRunsOut: slots.estateBetweenRunsOut('Sam', false, 2054),
+    estateBetweenRunsOut: slots.estateBetweenRunsOut('Sam', false, 8, 2054),
     estateBetweenNone: slots.estateBetweenNone('Sam', false, 8),
     estateBetweenYears: slots.estateBetweenYears('Sam', false, 8),
     estateHeld: slots.estateHeld(2032),

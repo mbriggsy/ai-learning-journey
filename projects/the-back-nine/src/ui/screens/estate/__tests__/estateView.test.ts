@@ -76,7 +76,7 @@ describe('the hand case', () => {
   it('step two is $1,115,000: Riley at 60% gets $669,000 and Jordan $446,000, with the taxed part of each', () => {
     expect(v.second.box.total.value).toBe(1_115_000)
     expect(v.heirs.map((h) => [h.name, h.share, h.totalValue, h.taxedValue])).toEqual([['Riley', '60%', 669_000, 249_000], ['Jordan', '40%', 446_000, 166_000]])
-    expect(v.between).toBe('Sam lives on this money for 8 more years, and the market moves it.')
+    expect(v.between).toBe('Sam lives 8 more years. Spending, income and the market change the savings in that time.')
   })
 
   it('three equal heirs get true thirds, the dollar left over first in the list; no heirs asks for them', () => {
@@ -140,7 +140,10 @@ describe('the cases that could mislead', () => {
     const v = viewOf(rowsOf(), { loans: [{ ...loan, balance: 90_000, monthlyPayment: 1 } as LoanRecord] })
     expect(v.homeAsk!.door!.target).toEqual({ kind: 'home-kept' })
     expect(v.first!.box.total.value).toBe(1_170_000)
-    expect(v.why.filter((w) => w.includes('still owe about $'))).toHaveLength(2)
+    expect(v.why.filter((w) => w.includes('is still owed on your loans'))).toHaveLength(2)
+    // Only where every loan he added comes off does the page say that it takes off no other.
+    expect(v.notes).not.toContain(copy.estateLoansOnly)
+    expect(viewOf(rowsOf(), home).notes).toContain(copy.estateLoansOnly)
   })
 
   it('a home sold with the next one not answered: said, and no loan comes off', () => {
@@ -148,7 +151,7 @@ describe('the cases that could mislead', () => {
     const v = viewOf(rowsOf(), { oneTimeInflows: [sale], loans: [{ ...loan, balance: 90_000, monthlyPayment: 1 } as LoanRecord] })
     expect(v.second.box.total.value).toBe(715_000)
     expect(v.why).toContain(slots.estateNextMissing(2040))
-    expect(v.why.some((w) => w.includes('still owe about $'))).toBe(true)
+    expect(v.why.some((w) => w.includes('is still owed on your loans'))).toBe(true)
   })
 
   const NONE: End = [0, 0, 0, 0, 0]
@@ -157,7 +160,7 @@ describe('the cases that could mislead', () => {
   it('the money runs out: the year is said first, the home still counts, and savings are $0', () => {
     const v = viewOf(until(28), home)
     expect(v.ranOut).toBe(slots.netWorthRanOut(2054, true))
-    expect(v.between).toBe('Sam lives on this money until it runs out in 2054.')
+    expect(v.between).toBe('Sam lives 8 more years. The money runs out in 2054.')
     expect(parts(v.second.box)).toEqual({ savings: 0, homes: 400_000 })
     expect(v.heirs.map((h) => h.totalValue)).toEqual([240_000, 160_000])
   })
@@ -201,6 +204,12 @@ describe('the cases that could mislead', () => {
     const v = viewOf(until(GONE), home, {}, metaOf({ oneTime: [LIFE] }))
     expect(parts(v.first!.box)).not.toHaveProperty('payout')
     expect(v.why).toContain(slots.estatePayoutLeftOut(LIFE.name))
+  })
+
+  it('a policy that pays someone else, an heir perhaps, is in no figure, and the page says the heirs can get more', () => {
+    const policy = { amount: 300_000, ends: 'never', paysOther: false } as const
+    expect(viewOf(rowsOf(), { ...home, lifeInsuranceByPerson: [policy, null] }).notes).toContain(copy.estateLifeFirstOnly)
+    expect(viewOf(rowsOf(), home).notes).not.toContain(copy.estateLifeFirstOnly)
   })
 
   it('no final answer: Cash Flows’ own waiting words', () => {

@@ -282,9 +282,12 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached, ...(facts.careCost === true ? { steadyOnly: true as const } : {}) }
 }
 
-/** Does the run charge a working year's cost in any year: it carries W, and someone works in its first year (a run stopping
- *  in its first year carries W and has no working year). */
-const chargesWorkingCost = (params: SimulationParams): boolean => params.overlay?.accumulation?.workingYearCostReal !== undefined && params.people.some((p) => p.retirementAge > p.currentAge)
+/** Does the run charge a working year's cost in any year: it carries W, someone works in its first year (a run stopping in
+ *  its first year carries W and has no working year), and Retirement expenses don't start that same year. */
+const chargesWorkingCost = (params: SimulationParams): boolean => {
+  const acc = params.overlay?.accumulation
+  return acc?.workingYearCostReal !== undefined && params.people.some((p) => p.retirementAge > p.currentAge) && (acc.retirementSpending === undefined || acc.retirementSpending.fromYear > 0)
+}
 
 /** What health premiums raises, in the household's own figures ({@link StressBases}). */
 function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'workingPremiums'> {
@@ -293,7 +296,7 @@ function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<Stre
   const w = draft.workingYearCost
   return {
     ...(charged ? { marketplacePremium: { monthly: enrolled, estimated: draft.health.enrolledPremiumMonthlyToday === undefined } } : {}),
-    ...(chargesWorkingCost(params) && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
+    ...((chargesWorkingCost(params) || (params.overlay?.accumulation?.retirementSpending?.premiumsReal ?? 0) > 0) && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
   }
 }
 

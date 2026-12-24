@@ -257,6 +257,14 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     expect(stressKey(ask, a)).not.toBe(stressKey(ask, b))
   })
 
+  it('premiums the later job still pays between two stops rise too, where Retirement expenses start at the first stop', () => {
+    const cost = { kind: 'entered', amountReal: 95_000, entryPeriod: 'year', premiumsReal: 9_000, stateTaxReading: DEV_SEEDS.dip.workingYearCost!.stateTaxReading } as const
+    const two = dated({ ...DEV_SEEDS.dip, workingYearCost: cost, laterStop: { personIndex: 1, years: 4, coversBoth: true, spendingStarts: 'first-stop' } }, 3)
+    const run = runOf(stressRunFor(two, SEED, { kind: 'one', choice: { id: 'health-premiums', size: 50 } }))
+    const between = (p: SimulationParams) => p.overlay!.accumulation!.retirementSpending?.premiumsReal
+    expect([between(planParams(two)), between(run.many.params)]).toEqual([9_000, 13_500])
+  })
+
   it('the hook’s facts are the runner’s: the same table base, no facts where the answer builds no run', () => {
     const answer = dated(DEV_SEEDS.dip, 3)
     expect(factsOf(answer)).toEqual({ stockWeight: planParams(answer).stockWeight, stopOffsetYears: 3 })

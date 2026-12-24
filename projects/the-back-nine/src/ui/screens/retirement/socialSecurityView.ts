@@ -29,6 +29,7 @@
  * read: a crossing after the second death is not one. A last year whose two totals print the same has no leader, so it
  * reads "about the same" by then on either branch, never "stays ahead".
  */
+import { claimStart, firstCheckYear } from '@engine/birthMonth'
 import { birthMonthsOf } from '../../birthMonthWords'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
@@ -144,7 +145,8 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
   return people.map((_, i): ClaimPerson => {
     const f = facts[i] ?? null
     const age = f?.age ?? 0
-    const claimed = f !== null && f.age >= f.claim
+    // With the month in, a first check that comes next January has not started this year.
+    const claimed = f !== null && f.age >= f.claim && firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth)) <= 0
     const other = facts[1 - i] ?? null
     const hasBenefit = f !== null && (f.pia > 0 || (people.length === 2 && other !== null && other.pia > 0))
     const b = benefits[i]

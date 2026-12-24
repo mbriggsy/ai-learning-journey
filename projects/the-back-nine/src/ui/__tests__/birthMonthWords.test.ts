@@ -10,7 +10,7 @@ import { blankMonthLine, claimPeople } from '../screens/retirement/socialSecurit
 import { buildPerson, personFormFrom } from '../screens/profile/drawers/familyFields'
 import { familyView } from '../screens/profile/profileView'
 import { headlineAnswer } from '../screens/tax/__tests__/fixtures'
-import { tableRunFor } from '../workbench/tableRun'
+import { claimsAhead, tableRunFor } from '../workbench/tableRun'
 
 const plan: ScenarioDraft = DEV_SEEDS.retired
 const withMonths = (a?: number, b?: number): ScenarioDraft => ({
@@ -44,8 +44,21 @@ describe('the line on a claim year counted whole', () => {
     const claimYear = plan.people.map((p) => p.birthYear! + p.socialSecurityClaimAge!)
     expect(notes(plan)[0]![0]).toContain('B9 counts a full first year of Social Security until you add')
     const filled = notes(withMonths(6, 12)).flat()
-    expect(filled).toContain(`${names[0]}’s first Social Security payment comes in July ${claimYear[0]}.`)
-    expect(filled).toContain(`${names[1]}’s first Social Security payment comes in January ${claimYear[1]! + 1}.`)
+    expect(filled).toContain(`${names[0]}’s Social Security starts to pay in July ${claimYear[0]}.`)
+    expect(filled).toContain(`${names[1]}’s Social Security starts to pay in January ${claimYear[1]! + 1}.`)
+  })
+})
+
+describe('a claim ahead', () => {
+  const people = (over: readonly object[]) => buildSpineParams(withMonths(6, 3))!.people.map((p, i) => ({ ...p, ...over[i] }))
+  it('someone with no record of their own is paid only once the other files too', () => {
+    const [him, her] = claimsAhead(people([{ currentAge: 66, pia: 36_000, socialSecurityClaimAge: 70 }, { currentAge: 65, pia: 0, socialSecurityClaimAge: 66 }]), 2026)
+    expect(him!.start).toMatchObject({ checkYear: 2030, checkMonth: 7 })
+    expect(her).toMatchObject({ t: 4, start: { checkYear: 2030, checkMonth: 7 } })
+  })
+  it('a claim before full retirement age by someone still working: pay can hold it back, and the note says so', () => {
+    const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026)
+    expect(claim!.start).toMatchObject({ checkYear: 2027, checkMonth: 8, payCanHold: true })
   })
 })
 

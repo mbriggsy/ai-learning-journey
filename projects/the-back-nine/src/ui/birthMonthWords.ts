@@ -20,12 +20,13 @@ export const birthMonthAskFor = (d: ScenarioDraft): string => birthMonthsOf(blan
 const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** A claim year's own note, by its row: until the birth month is in, that B9 counts the whole year; then, when the first
- *  payment comes (a December birthday's is the next January). Nothing for a year they are not living in. */
+ *  payment comes (a December birthday's is the next January), or can, where someone's pay can still hold it back. Nothing
+ *  for a year they are not living in, and no first payment for a survivor, who is already paid. */
 export function claimYearNotes(meta: TableMeta, r: LedgerYearRow): readonly string[] {
   const here = (meta.claims ?? []).filter((c) => c.t === r.t && r.alive[c.person] === true)
   const blank = here.filter((c) => c.start === undefined).map((c) => meta.people[c.person]!.possessive)
   return [
-    ...here.flatMap((c) => (c.start === undefined ? [] : [slots.birthMonthFirstPayment(upperFirst(meta.people[c.person]!.possessive), monthYearWords(c.start.checkYear, c.start.checkMonth))])),
+    ...here.flatMap((c) => (c.start === undefined || !r.alive.every(Boolean) ? [] : [(c.start.payCanHold ? slots.birthMonthFirstPaymentHeld : slots.birthMonthFirstPayment)(upperFirst(meta.people[c.person]!.possessive), monthYearWords(c.start.checkYear, c.start.checkMonth))])),
     ...(blank.length > 0 ? [slots.birthMonthBlank(birthMonthsOf(blank))] : []),
   ]
 }

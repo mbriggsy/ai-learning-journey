@@ -21,7 +21,7 @@ The rules as built live in `docs/architecture.md` §7.7 (*Birth months*) and in 
 
 - **One field, one function.** `birthMonth` on a person (1 to 12, optional) is asked in the person drawer, which Profile → Family and the setup share. Never "still needed", never a day; clearing it deletes the key. Every count of a claim year goes through `checksInYear`.
   A best-ages search can call `claimStart` and `checksInYear` with no run at all.
-- **The words.** A blank month: one line on Social Security and one under Cash Flows' notes by year, naming whoever is blank. With it in: the claim year's note says when the first payment comes, which can be the next January. The five "B9 doesn't ask your birth month"
+- **The words.** A blank month: one line on Social Security and one under Cash Flows' notes by year, naming whoever is blank. With it in: the claim year's note says when it starts to pay, which can be the next January, or when it can, where pay can hold it back. The five "B9 doesn't ask your birth month"
   sentences now ask for it. With every month in, the two Settings lines go; the one on a survivor's first year stays, since the month of a death can't be known.
 - **The working-year picture** names a claim in the first year with a check and the first full year after it (`claimFullYear`, `spousalFullYear`), never as the earnings test's step. A claim in the plan's first year while working makes that year short, and year 0's left over caps every later
   year's: gloomy, kept, because a raise after year 0 never lifts that cap for anyone.
@@ -29,6 +29,8 @@ The rules as built live in `docs/architecture.md` §7.7 (*Birth months*) and in 
 - **Hand figures** come from the CFR, written before the engine printed them: `src/engine/__tests__/birthMonth.test.ts`. Seeds `birthmonth` and `birthmonthhealth`; no older seed holds a month.
 - **Left as it is, its own build: the spousal part is reduced from the lower earner's own claim age even when it starts years later** (the register's *Ages are whole years…*). Gloomy, and it moves plans with no month too.
 - **Three blind readers** read the plan (34 faults). The ones that mattered: a widow(er)'s credits could pass her reduction months and throw; part-year totals fed to a loop that wants monthly rates; a December claim never tested; the plan's first January check paid though last December was held.
+- **One fresh reader** read the build and confirmed six faults, all fixed: a held-back widow(er) was paid one January check (after the death, and when their own benefit starts that month); a start named on screen while pay held all of it; a start date for someone with no
+  record of their own; a run-out note lost; two pages at odds in a December claim year.
 
 ## Ready 2: the year someone turns 65
 

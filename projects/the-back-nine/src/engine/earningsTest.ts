@@ -611,13 +611,29 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     const testedYear = t <= lastWorkYear && isTestedYear(t)
     if (testedYear || anyMonth) fillMonths()
     if (anyMonth) {
-      // Last December's months, off this January's check. A death between the two leaves the survivor's own piece alone.
+      // Last December's months, off this January's check.
       for (let i = 0; i < n; i++) {
+        // A death between the two: January's check is the widow(er) benefit's now, whatever was owed in December. So it is
+        // charged on last year's pay as if that benefit had been owed all of last year: held where that pay reaches December.
+        if (auxIsWidow && !carryWasWidow && ownLags[i]! && auxFrom[i] === 0 && t < deathOffsets[i]!) {
+          const widow = monthlyCents(widowPayable, `person ${i}'s widow(er) benefit in January`)
+          const january = offsets[i]!.ownStart!.owed >= MONTHS * t ? widow : fullOwn[i]![0]! + fullAux[i]![0]!
+          // (Someone turning 60 this January has no check for the December before it.)
+          if (january > 0 && people[i]!.currentAge + t > 60 && earnerKind(i, t - 1) === 'before') {
+            const unpaid = MONTHS * january - excessDollars(payInYear(offsets[i]!.earnedIncomeReal, t - 1), 'before', 0, exempt) * 100
+            if (unpaid < january) withheldCents += january - (unpaid <= 0 ? 0 : floorToDollarCents(unpaid))
+          }
+          carryOwn[i] = noCarry
+          carryAux[i] = noCarry
+          continue
+        }
         const pieces = t < deathOffsets[i]! ? [[carryOwn, fullOwn], [carryAux, fullAux]] as const : []
         for (const [carry, full] of pieces) {
           const c = carry[i]!
-          if (c.cents === 0 || (carry === carryAux && carryWasWidow !== auxIsWidow)) continue
-          const check = full[i]![0]!
+          if (c.cents === 0) continue
+          // An own benefit first owed this January is not in its check: that one is December's, the widow(er) benefit whole.
+          const widowWhole = carry === carryAux && auxIsWidow && offsets[i]!.ownStart?.owed === MONTHS * t
+          const check = widowWhole ? monthlyCents(widowPayable, `person ${i}'s widow(er) benefit in December`) : full[i]![0]!
           withheldCents += c.whole ? check : Math.min(c.cents, check)
           reasons |= c.reason
         }

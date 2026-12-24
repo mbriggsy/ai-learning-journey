@@ -123,7 +123,7 @@ export const copy = {
   birthMonthLabel: 'Birth month (optional)',
   /** The list's first choice: no month given. */
   birthMonthNone: 'Not entered',
-  birthMonthHelp: 'With it, B9 counts only the Social Security payments that arrive in the first year.',
+  birthMonthHelp: 'With it, B9 counts only the months Social Security really pays in its first year.',
   sexLegend: 'Sex',
   sexMale: 'Male',
   sexFemale: 'Female',
@@ -2038,7 +2038,7 @@ export const copy = {
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
-    'In the year your Social Security starts, B9 counts 12 months of it. The real payments start after your birthday. To count only those, add your birth month under Profile → Family. Until then, your answer can look better than it really is.',
+    'In the year your Social Security starts, B9 counts 12 months of it. It really starts to pay after your birthday. To count only those, add any birth month still blank under Profile → Family. Until then, your answer can look better than it really is.',
   // What stays with every month in: the month of a death can't be known (`benefitYear.ts`).
   assumptionWorkingYearCheckSurvivorYear:
     'In the first year one of you is on your own, B9 pays the survivor benefit from January. So that year can look a little better than it really is.',
@@ -2132,7 +2132,7 @@ export const copy = {
     'You said you save some of the money left over, or aren’t sure. B9 doesn’t ask how much yet, so it adds none to your savings.',
   // Leans a little worse than real (K10–K13, K15).
   assumptionWorkingYearCheckBirthMonth:
-    'In the year you reach full retirement age, B9 holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. To count the real months, add your birth month under Profile → Family.',
+    'In the year you reach full retirement age, B9 holds back the most Social Security the law could. It never adds that back to your later benefit. So that year, and your benefit after it, can look a little worse than they really are. To count the real months, add any birth month still blank under Profile → Family.',
   assumptionWorkingYearCheckPreTaxBenefits:
     'If health premiums or HSA money come out of your pay before tax, B9 taxes that money anyway. So your tax looks a little high, and your answer a little worse than it really is.',
   assumptionWorkingYearCheckNoSocialSecurityJob:
@@ -7952,7 +7952,10 @@ export const slots = {
   /** Where a claim year's money shows and the month is blank (Social Security, and Cash Flows' notes by year). */
   birthMonthBlank: (ask: string): string => `B9 counts a full first year of Social Security until you add ${ask}, under Profile → Family.`,
   /** The same year with the month in: when the first payment comes, which can be the next January. `whose` opens the sentence. */
-  birthMonthFirstPayment: (whose: string, monthYear: string): string => `${whose} first Social Security payment comes in ${monthYear}.`,
+  birthMonthFirstPayment: (whose: string, monthYear: string): string => `${whose} Social Security starts to pay in ${monthYear}.`,
+  /** The same where someone still works before full retirement age, so pay can hold it back. */
+  birthMonthFirstPaymentHeld: (whose: string, monthYear: string): string =>
+    `${whose} Social Security can start to pay in ${monthYear}. Pay from work can hold back some or all of it.`,
   /** The tax line's detail when the run carries working-year investment income (R5 keeps that income
    *  out of Coming in, but its tax is in this line's figure). b9-7's U10 Caddie card: the missing reason
    *  read as a dropped cushion (three seats; the refuter kept it, medium, gloomy). A two-branch rewrite

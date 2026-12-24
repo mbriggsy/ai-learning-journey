@@ -388,7 +388,11 @@ export function laterYearsNotes(meta: TableMeta, rows: readonly LedgerYearRow[],
   const lateMoney = (meta.oneTime ?? []).some((item, k) => item.neverDue !== true && !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0))
   // A claim still ahead at the run-out: the benefit steps up in a year no one died. Not the first full year of one already
   // begun, where a birth month made its start year a part one.
-  const fillsUp = (t: number): boolean => (meta.claims ?? []).some((c) => c.start?.fullFrom === t && meta.startCalendarYear + t > c.start.checkYear)
+  const fillsUp = (t: number): boolean => {
+    const claims = meta.claims ?? []
+    const year = meta.startCalendarYear + t
+    return claims.some((c) => c.start?.fullFrom === t && year > c.start.checkYear) && !claims.some((c) => (c.start === undefined ? c.t === t : c.start.checkYear === year))
+  }
   const claims = later.some((y, i) => {
     const before = later[i - 1] ?? last
     return y.socialSecurity - before.socialSecurity >= 1 && !fillsUp(y.t) && y.alive.every((a, p) => a === before.alive[p])

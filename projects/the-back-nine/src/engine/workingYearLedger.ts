@@ -473,7 +473,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
         // With a birth month in, a start year can hold 1 to 11 checks, and the next year fills up: the start's own second
         // half, never the test's step.
         const before = bothAliveYearBenefit(t - 1, o, higherClaimOffset)
-        const fills = (now: number | undefined, was: number | undefined): boolean => now === 12 && was !== undefined && was > 0 && was < 12
+        // Not in a year pay holds any of it back: the test's own step names that one.
+        const fills = (now: number | undefined, was: number | undefined): boolean => heldBack(t) === 0 && now === 12 && was !== undefined && was > 0 && was < 12
         const spousalFills = o.spousalExcessAnnual > 0 && fills(pieces.spousalChecks, before.spousalChecks)
         if (fills(pieces.ownChecks, before.ownChecks) && (o.socialSecurityReal > 0 || spousalFills)) starts.push({ code: 'claimFullYear', person: i })
         else if (spousalFills) starts.push({ code: 'spousalFullYear', person: i })

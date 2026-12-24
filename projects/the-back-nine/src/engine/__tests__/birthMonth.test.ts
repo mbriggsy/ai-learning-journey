@@ -179,6 +179,17 @@ describe('the checks held back while working', () => {
     expect([s.paid[0], s.paid[1], s.paid[2]]).toEqual([0, 26_400, 28_800])
   })
 
+  it('a survivor whose pay holds back every month is paid nothing: the January after the death, and the January their own starts', () => {
+    // $300,000 of pay: ($300,000 - $24,480) / 2 is far above any year's benefit, so no check is ever paid before the FRA year.
+    const spouse = person({ currentAge: 64, pia: 24_000 })
+    const of = (survivor: PersonInputs) => {
+      const s = tested([spouse, survivor], [1, 60])
+      return Array.from(s.paid.slice(1, 5))
+    }
+    expect(of(worker({ currentAge: 61, birthMonth: 6, earnedIncomeReal: 300_000, socialSecurityClaimAge: 70 }))).toEqual([0, 0, 0, 0])
+    expect(of(worker({ currentAge: 62, birthMonth: 1, earnedIncomeReal: 300_000, pia: 24_000, socialSecurityClaimAge: 65 }))).toEqual([0, 0, 0, 0])
+  })
+
   it('random months over working couples and survivors: never more than owed, never a throw, each year whole cents', () => {
     let seed = 7
     const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n

@@ -2139,6 +2139,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     birthMonthAsk: [slots.birthMonthAsk(['Sam’s']), slots.birthMonthAsk(['Sam’s', 'your'])].join(' '),
     birthMonthBlank: slots.birthMonthBlank('Sam’s birth month'),
     birthMonthFirstPayment: slots.birthMonthFirstPayment('Sam’s', 'July 2033'),
+    birthMonthFirstPaymentHeld: slots.birthMonthFirstPaymentHeld('Sam’s', 'July 2033'),
     setupStepTitle: slots.setupStepTitle(2, 'Income'),
     profileStoppedAt: slots.profileStoppedAt(65),
     profileStartsAt: slots.profileStartsAt(67, 2027),

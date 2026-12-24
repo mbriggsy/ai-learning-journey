@@ -403,7 +403,7 @@ export function citationSurfaces(cwd: string): string[] {
 }
 
 /** Index every source-ish file under the project (plus the monorepo-root workflow dir, where CI lives)
- *  by basename, so a bare `staleness.ts:1016` resolves. */
+ *  by basename, so a bare `staleness.ts:1025` resolves. */
 export function buildSourceResolver(cwd: string): (cited: string, from: number, to: number) => string[] | null {
   const byBase = new Map<string, string[]>()
   const SKIP = new Set(['node_modules', '.git', 'dist', 'temp', '.playwright-mcp', 'coverage'])

@@ -115,6 +115,15 @@ export function composeVerdictStateNote(
   return `${affirm}${countsCare ? copy.verdictStatePricedDoorTail : copy.careVerdictDoorTailBlank}`
 }
 
+/** The state clause under one plan's figures or under two side by side. Each side reads its own answer on when Retirement
+ *  expenses start, since a what-if can change it; where the two clauses differ, each names its side. */
+export function composeSidesStateNote(pricedState: PricedState | undefined, countsCare: boolean, sides: readonly { readonly name: string; readonly spendsFirst: boolean }[]): string | null {
+  const notes = sides.map((s) => ({ name: s.name, note: composeVerdictStateNote(pricedState, false, countsCare, s.spendsFirst) }))
+  const first = notes[0]?.note ?? null
+  if (notes.every((n) => n.note === first)) return first
+  return notes.flatMap((n) => (n.note === null ? [] : [slots.cashFlowsSideNote(n.name, n.note)])).join(' ')
+}
+
 /** The Winner card's and the Summary's state clause. Where the state-tax note has already said the state is not priced
  *  (`speaksState`), the clause stays out and only its no-care sentence is left to say. */
 export function composeStrategyStateNote(pricedState: PricedState | undefined, speaksState: boolean, countsCare: boolean, spendsFirst: boolean): string | null {

@@ -5,11 +5,12 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_SEARCH_PATHS, buildCandidateParams, offsetReading } from '@engine/dateSearch'
 import { runEngine } from '@engine/engineProtocol'
-import type { LaterStop } from '@shared/model'
+import type { LaterStop, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { buildDateInput, buildSpineParams, missingRequiredFacts } from '../intakeMap'
-import { anyUnder60, laterStopFor, withoutLaterStop } from '../laterStop'
+import { anyUnder60, laterStopFor, spendsFromFirstStop, spendsFromFirstStopUnder, withoutLaterStop } from '../laterStop'
+import { applyBundle } from '../whatIf'
 
 const dip = DEV_SEEDS.dip
 const SMALLER: LaterStop = { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true }
@@ -74,6 +75,30 @@ describe('who keeps working after the first stop', () => {
     expect([clears(dip, 4), clears(dip, 5)]).toEqual([false, true])
     expect([clears({ ...dip, laterStop: SMALLER }, 2), clears({ ...dip, laterStop: SMALLER }, 3)]).toEqual([false, true])
   }, 240_000)
+})
+
+describe('when Retirement expenses start, under a what-if', () => {
+  const later = (spendingStarts?: LaterStop['spendingStarts']): WhatIfLeverV6 => ({ kind: 'later-stop', choice: { kind: 'later', laterStop: { ...SMALLER, ...(spendingStarts !== undefined ? { spendingStarts } : {}) } } })
+  const together: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'together' } }
+
+  it('reads what the what-if’s own copy holds: its answer, the plan’s where it gives none, never the plan’s once they stop together', () => {
+    const first: ScenarioDraft = { ...dip, laterStop: { ...SMALLER, spendingStarts: 'first-stop' } }
+    const cases: readonly (readonly [ScenarioDraft, readonly WhatIfLeverV6[], boolean])[] = [
+      [dip, [], false],
+      [dip, [later('first-stop')], true],
+      [dip, [later()], false],
+      [first, [], true],
+      [first, [later()], true],
+      [first, [later('second-stop')], false],
+      [first, [together], false],
+    ]
+    for (const [d, levers, reads] of cases) {
+      expect(spendsFromFirstStopUnder(d, levers), JSON.stringify(levers)).toBe(reads)
+      const applied = applyBundle(d, levers, d.startCalendarYear)
+      if (!applied.ok) throw new Error('the what-if was refused')
+      expect(spendsFromFirstStop(applied.draft), 'the copy the run is built from').toBe(reads)
+    }
+  })
 })
 
 describe('nothing from a retirement account before 59½', () => {

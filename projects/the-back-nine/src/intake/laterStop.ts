@@ -5,7 +5,7 @@
  * The later stop is asked, shown and run only while BOTH people work: with one worker there is no first stop to work past.
  * A move to retired clears the saved answer (`familyFields.ts`), and this is the one read that decides whether it runs.
  */
-import type { LaterStop } from '@shared/model'
+import type { LaterStop, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
 import { workingYearStateTaxReading } from './workingYearQuote'
@@ -25,6 +25,15 @@ export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'laterStop'>): La
 /** Whether this plan's Retirement expenses start at the first of two stops (`LaterStop.spendingStarts`): the one read every
  *  sentence about which years they cover takes. */
 export const spendsFromFirstStop = (d: Pick<ScenarioDraft, 'people' | 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'
+
+/** The same read for a what-if's copy, by the rule its later-stop lever is applied with (`whatIf.ts`): a lever that says
+ *  nothing of when Retirement expenses start leaves the plan's answer standing. No such lever: the plan's own. */
+export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'laterStop'>, levers: readonly WhatIfLeverV6[]): boolean {
+  const lever = levers.find((l) => l.kind === 'later-stop')
+  if (lever?.kind !== 'later-stop') return spendsFromFirstStop(d)
+  if (lever.choice.kind === 'together' || !bothWork(d)) return false
+  return (lever.choice.laterStop.spendingStarts ?? d.laterStop?.spendingStarts) === 'first-stop'
+}
 
 /** Years from the first stop to the one a budget's own years count from: 0 where one stop, or spending from the first. For a
  *  page with only a draft; one with a run reads the run's own `retirementSpending`. */

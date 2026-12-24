@@ -110,9 +110,9 @@ import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, r
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
-import { spendsFromFirstStop } from '@intake/laterStop'
+import { spendsFromFirstStop, spendsFromFirstStopUnder } from '@intake/laterStop'
 import { planCountsCare } from '@intake/longTermCare'
-import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
+import { composeSidesStateNote, composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
 import { cashFlowsView, planSelect, type AccountsTable, type CashFlowsPick, type CashFlowsTab, type RunRows, type SummaryDrill } from '../screens/retirement/cashFlowsView'
@@ -1201,7 +1201,19 @@ export default function Shell({
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
       wallCalendarYear,
-      stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(cfAnswer.draft.longTermCareByPerson), spendsFromFirstStop(cfAnswer.draft)) : null,
+      stateClause:
+        cfAnswer !== null
+          ? composeSidesStateNote(
+              notes.statePricedNote,
+              planCountsCare(cfAnswer.draft.longTermCareByPerson),
+              cfPick === 'paired'
+                ? [
+                    { name: copy.workbenchRailPlanLabel, spendsFirst: spendsFromFirstStop(cfAnswer.draft) },
+                    { name: leftName, spendsFirst: spendsFromFirstStopUnder(cfAnswer.draft, whatIf.shown) },
+                  ]
+                : [{ name: otherName, spendsFirst: spendsFromFirstStopUnder(cfAnswer.draft, cfBundle) }],
+            )
+          : null,
       // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
       ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
       // The same line closing the downloaded file, in its file form where it has one (U11 round 1, D6).
@@ -1530,7 +1542,13 @@ export default function Shell({
       compared,
       alternative,
       timeAxis: display.timeAxis,
-      stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false, planCountsCare(committedAnswer.draft.longTermCareByPerson), spendsFromFirstStop(committedAnswer.draft)) : null,
+      stateClause:
+        committedAnswer !== null
+          ? composeSidesStateNote(notes.statePricedNote, planCountsCare(committedAnswer.draft.longTermCareByPerson), [
+              { name: compared.title, spendsFirst: spendsFromFirstStopUnder(committedAnswer.draft, rightBundle) },
+              ...(alternative !== null ? [{ name: alternative.title, spendsFirst: spendsFromFirstStopUnder(committedAnswer.draft, whatIf.shown) }] : []),
+            ])
+          : null,
       roughYears: years,
       readOnly,
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
@@ -1985,7 +2003,7 @@ export default function Shell({
       offers: stress.offers,
       committed: stress.committed,
       bars: stress.bars,
-      stateClause: taxStateClause,
+      stateClause: stressOn === undefined ? taxStateClause : composeVerdictStateNote(pricedStateForRun(stress.subject.draft), false, planCountsCare(stress.subject.draft.longTermCareByPerson), spendsFromFirstStop(stress.subject.draft)),
       refiguring: snapshot.refiguring,
       // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
       noDate: run.kind === 'run' && run.meta.route === 'no-date',

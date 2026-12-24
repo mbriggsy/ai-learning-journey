@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  composeSidesStateNote,
   composeVerdictMedicareResidual,
   composeVerdictStateNote,
   composeRothOmissionsNote,
@@ -285,6 +286,15 @@ describe('Retirement expenses from the first of two stops (spending by year)', (
       expect(words).not.toContain('leaves out the tax on pay')
     }
     for (const s of ['NC', 'FL', undefined] as const) expect(composeVerdictStateNote(s, false, false, true)).toBe(composeVerdictStateNote(s, false, false, false))
+  })
+
+  it('two plans side by side: one clause where both say the same, each named where they differ', () => {
+    const sides = (a: boolean, b: boolean) => [{ name: 'Your plan', spendsFirst: a }, { name: 'New what-if', spendsFirst: b }]
+    expect(composeSidesStateNote('PA', true, sides(true, true))).toBe(composeVerdictStateNote('PA', false, true, true))
+    expect(composeSidesStateNote('NC', true, sides(false, true))).toBe(composeVerdictStateNote('NC', false, true, false))
+    expect(composeSidesStateNote('PA', true, sides(false, true))).toBe(
+      `Your plan: ${composeVerdictStateNote('PA', false, true, false)} New what-if: ${composeVerdictStateNote('PA', false, true, true)}`,
+    )
   })
 })
 

@@ -125,7 +125,7 @@ import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } f
 import { countedPia, cutBenefit } from './benefitCut'
 import { CASH_SHOWN_FROM } from './householdMix'
 import { cobraIsOver, marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
-import { marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
+import { coverPriced, marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
@@ -303,7 +303,7 @@ function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<Stre
   const chargesCover = params.overlay?.enrolledPremium?.some((p) => p > 0) === true
   // Prices left over from before nobody was on the marketplace are charged in no year.
   const charged = enrolled !== undefined && !nobodyOnMarketplace(draft) && chargesCover
-  const other = !chargesCover ? 0 : draft.people.reduce((sum, p, i) => sum + ((p.currentAge ?? 65) < 65 && !cobraIsOver(draft, i as 0 | 1) ? (otherCoverPrice(draft, i) ?? 0) : 0), 0)
+  const other = !chargesCover ? 0 : draft.people.reduce((sum, _, i) => sum + (coverPriced(draft, i) && !cobraIsOver(draft, i as 0 | 1) ? (otherCoverPrice(draft, i) ?? 0) : 0), 0)
   const w = draft.workingYearCost
   return {
     ...(other > 0 ? { otherCoverPremiums: other } : {}),

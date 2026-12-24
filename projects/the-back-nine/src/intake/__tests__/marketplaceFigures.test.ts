@@ -87,7 +87,7 @@ describe('marketplaceFigures: a typed price wins, and a blank one beside a picke
   it('someone 20 on January 1 is under the lists’ first age, and the year someone reaches 65 has no price', () => {
     const [a, b] = couple().people
     const ages = (x: number, y: number, preMedicareCoverByPerson?: ScenarioDraft['health']['preMedicareCoverByPerson']) =>
-      marketplaceAges({ people: [{ ...a, currentAge: x }, { ...b, currentAge: y }], health: preMedicareCoverByPerson === undefined ? {} : { preMedicareCoverByPerson } })
+      marketplaceAges({ startCalendarYear: 2026, people: [{ ...a, currentAge: x }, { ...b, currentAge: y }], health: preMedicareCoverByPerson === undefined ? {} : { preMedicareCoverByPerson } })
     expect(ages(21, 60)).toBeNull()
     expect(ages(22, 60)).toEqual([21, 59])
     expect(ages(64, 65)).toEqual([63])

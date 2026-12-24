@@ -20,6 +20,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { commitBudgetPatch } from '@budget/budgetToSpending'
 import { isWorkingOwner } from '@intake/intakeMap'
 import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
+import { withoutTurned65 } from '@intake/marketplaceFigures'
 import { purchaseYears } from '@intake/purchases'
 import { everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
@@ -33,7 +34,7 @@ export type PlanMover = 'drawer' | 'pick-up'
 export function movedToYear(d: ScenarioDraft, year: number, by: PlanMover): ScenarioDraft {
   if (year <= d.startCalendarYear) return d
   const dated = by === 'pick-up' ? { ...d, enteredAccounts: withUndatedFrom(d.enteredAccounts, d.startCalendarYear) } : d
-  const moved = asOfYear(dated, year)
+  const moved = asOfYear(withoutTurned65(dated), year)
   // The budget moved: only a retired couple's does (`asOfYear` leaves the others the same list).
   return moved.budget === undefined || moved.budget === d.budget ? moved : { ...moved, ...commitBudgetPatch(moved.budget, moved.health.oopMedicalAnnual) }
 }

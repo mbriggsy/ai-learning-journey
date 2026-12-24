@@ -48,7 +48,7 @@ import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots, type LineAbsentRun } from './copy'
 import { buildSpineParams, hasOtherCover, marketplacePriceByYear, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
 import { lineYearsInRun } from '@intake/conversionLines'
-import { marketplaceFigures, type MarketplaceInputs } from '@intake/marketplaceFigures'
+import { marketplaceFigures, pricedAt65, type MarketplaceInputs } from '@intake/marketplaceFigures'
 import type { YieldEstimateFlag } from './yieldEstimateFlag'
 
 /** Humane rounding for a readout dollar (the `~$X` grammar owns the imprecision). */
@@ -745,7 +745,7 @@ export function composeHealthSheet(
      *  probe's `minLivingAge` (PA's qualified-age gate — {@link stateConversionMarginal}). Medicare
      *  ENROLLMENT is read off the wire (`medicareEnrolledP50`), never re-derived here from ages
      *  (council 2026-09-13); the era year needs only the household's COUNT. */
-    readonly people: ReadonlyArray<{ readonly currentAge?: number }>
+    readonly people: MarketplaceInputs['people']
     /** `irmaaMagiSeed`: the incomes the household entered for Medicare's look-back before the plan's first year (index 0
      *  two years back, 1 one year back) — the step card credits a pre-plan bill's income to them, never to the plan. */
     readonly health: MarketplaceInputs['health'] & { readonly irmaaMagiSeed?: readonly (number | undefined)[] }
@@ -860,6 +860,8 @@ export function composeHealthSheet(
         draft.people.flatMap((p) => (p.currentAge !== undefined ? [p.currentAge] : [])),
         draft.startCalendarYear,
         yearsIn + 1,
+        // Someone who turns 65 in the plan's first year is in the quote where the run prices their months: their part leaves with them.
+        draft.people.flatMap((p, i) => (p.currentAge !== undefined ? [pricedAt65(draft, i) ? p.birthMonth : undefined] : [])),
       )[yearsIn] ?? 0
     // The drag term exists only while the credit is genuinely alive at the anchor: past the
     // cliff the PTC is already 0, but `slidingScalePtc` is deliberately CLIFF-REMOVED (the

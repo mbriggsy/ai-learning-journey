@@ -10,9 +10,9 @@ import type { MedicareExtrasEntryV3, PreMedicareCoverV39 } from '@shared/model'
 import { budgetGoverns, isActiveAt, isRampedBudget } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import { medicareExtrasTypical } from '@engine/constants/health'
-import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, isDateRoute } from './intakeMap'
+import { anyRetiredPre65WhileAnotherWorks, isDateRoute, showsCoverBeforeMedicare } from './intakeMap'
 import { medicalExceedsTotal } from './budgetChecks'
-import { carriedCover, carriedPrices } from './marketplaceFigures'
+import { asks65, carriedCover, carriedPrices } from './marketplaceFigures'
 import { accountField, depositStepField, personField, WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, type FieldPath } from './sanity'
 
 /** The notes a governing budget's spending total carries, wherever it is shown (the spend step's governed face, the
@@ -113,7 +113,7 @@ export function intakeStepIds(draft: ScenarioDraft): readonly StepSectionId[] {
   // load-bearing (the spending's leave-out list branches on the answered state; a step after spend would leave
   // that list generic).
   steps.push('social-security', 'retirement-state', 'spend')
-  if (anyPre65OrUnknown(draft)) steps.push('health-quote')
+  if (showsCoverBeforeMedicare(draft)) steps.push('health-quote')
   // Straight after the quote it qualifies: the quote says what pre-65 coverage COSTS, this says
   // WHO is paying it during the working years. Gated on the exported predicate, never re-derived.
   if (anyRetiredPre65WhileAnotherWorks(draft)) steps.push('employer-coverage')
@@ -214,7 +214,8 @@ export function writeOopMedical(d: ScenarioDraft, v: number | undefined): Scenar
 }
 
 /** The health answers as a new price finds them. A price entered is for the plan's own year, so the earlier year the old ones
- *  were for goes (`marketplaceQuoteYear`), a price taken out included. Every OTHER typed price then stays at what the plan read
+ *  were for goes (`marketplaceQuoteYear`), a price taken out included; where the marketplace prices are asked for someone who turns
+ *  65 in that year too, the plan's own year takes its place and says so (`marketplaceFigures.asks65`). Every OTHER typed price then stays at what the plan read
  *  it as, to the cent: left as it was typed, last year's price would read as this year's, too low. */
 function healthPricedThisYear(d: ScenarioDraft): ScenarioDraft['health'] {
   const carried = carriedPrices(d)
@@ -222,6 +223,7 @@ function healthPricedThisYear(d: ScenarioDraft): ScenarioDraft['health'] {
   const covers = typed.preMedicareCoverByPerson
   return {
     ...typed,
+    ...(asks65(d) ? { marketplaceQuoteYear: d.startCalendarYear } : {}),
     ...(carried?.enrolled !== undefined ? { enrolledPremiumMonthlyToday: carried.enrolled } : {}),
     ...(carried?.slcsp !== undefined ? { slcspMonthlyToday: carried.slcsp } : {}),
     ...(covers !== undefined

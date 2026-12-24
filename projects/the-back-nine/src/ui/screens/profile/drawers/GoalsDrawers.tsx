@@ -9,7 +9,7 @@ import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { cobraIsOver, anyRetiredPre65WhileAnotherWorks, hasOtherCover, isDateRoute, ownCoverPerson, ownMarketplaceCover, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces, tooYoungForList } from '@intake/marketplaceFigures'
+import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces, monthsBefore65ThisYear, needsMarketplacePrice, tooYoungForList } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -77,7 +77,9 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const edit = useDrawerEdit<HealthForm, HealthField>(seed, open)
   const { form, check, set } = edit
   // The coverage question is asked where the walk asks it: a member retired before 65 while the other still works.
-  const asksCoverage = anyRetiredPre65WhileAnotherWorks(draft)
+  // Someone who turns 65 in the plan's first year, with months before the birthday: the questions stay open to them, and none is owed.
+  const months65 = (i: number) => monthsBefore65ThisYear(draft.people[i]) > 0
+  const asksCoverage = anyRetiredPre65WhileAnotherWorks(draft) || (isDateRoute(draft) && draft.people.some((p, i) => p.workStatus === 'retired' && months65(i)))
   const quoteHelpId = useId()
   // Note 26b: a picked county fills both boxes with B9's prices. A blank in the form is B9's, so clearing a typed one gives
   // B9's back, and nothing of B9's is ever saved as if he had typed it.
@@ -88,11 +90,15 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const quoted = quotedPeople(draft, form)
   const needsQuote = quoted !== ''
   // One of the two on another plan: the quote is for the other alone.
-  const everyone = quotedPeople(draft, { covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
+  const everyone = quotedPeople(draft, { area: form.area, covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
+  // The quote holds someone who turns 65 this year too, for the months before their Medicare.
+  const with65 = quoted.split(',').some((i) => i !== '' && draft.people[Number(i)]?.currentAge === 65)
   const quoteWho =
-    quoted === everyone ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0), draft.startCalendarYear)
-  const own = ownCoverPerson(shown)
-  const ownMarketplace = ownMarketplaceCover(shown)
+    with65 && quoted.includes(',') ? slots.healthQuoteWhoBoth(draft.startCalendarYear) : quoted === everyone && !with65 ? slots.healthQuoteWho(draft.startCalendarYear) : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0), draft.startCalendarYear)
+  // Their own cover's two questions come before B9 can price it, so they are asked on the covers alone.
+  const own65 = isDateRoute(draft) && form.covered === false ? draft.people.findIndex((p, i) => p.workStatus === 'retired' && months65(i)) : -1
+  const own = own65 >= 0 ? own65 : ownCoverPerson(shown)
+  const ownMarketplace = own65 >= 0 && needsMarketplacePrice(form.covers[own65]!.kind) ? own65 : ownMarketplaceCover(shown)
   const priced = marketplaceAges(shown) !== null
   const figures = marketplaceFigures(shown)
   const ofB9 = form.area !== undefined && priced
@@ -148,7 +154,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
     const was = edit.read()
     const covers = was.covers.map((c, j) => (j === i ? { ...c, ...change } : c)) as unknown as HealthForm['covers']
     const before = quotedPeople(draft, was)
-    const after = quotedPeople(draft, { covers })
+    const after = quotedPeople(draft, { area: was.area, covers })
     if (before === after) return set('covers', { covers })
     // Nor may going back to typing bring a price typed for the other group.
     typedBefore.current = { enrolled: undefined, slcsp: undefined }
@@ -211,7 +217,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       ) : null}
       {draft.people.map((p, n) => {
         const i = n as 0 | 1
-        if (p.currentAge !== undefined && p.currentAge >= 65) return null
+        if (p.currentAge !== undefined && p.currentAge >= 65 && !months65(i)) return null
         const cover = form.covers[i]
         const name = tablePerson(draft, i, 0, 0).label
         // The two marketplace prices' own rule (`carried`, above), for this person's plan.
@@ -373,7 +379,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           </DrawerFields>
           {carried !== null && (thenPlan !== null || thenBenchmark !== null) ? (
             <p id={carriedId} className="text-label text-stone-900 tabular-nums" data-health-prices-carried="">
-              {slots.healthPricesCarried({ from: carried.from, to: draft.startCalendarYear, plan: thenPlan, benchmark: thenBenchmark, readOnly })}
+              {carried.part === true ? slots.healthPricesCarriedPart(carried.from, draft.startCalendarYear, readOnly) : slots.healthPricesCarried({ from: carried.from, to: draft.startCalendarYear, plan: thenPlan, benchmark: thenBenchmark, readOnly })}
             </p>
           ) : null}
           {figures.b9 !== null ? (

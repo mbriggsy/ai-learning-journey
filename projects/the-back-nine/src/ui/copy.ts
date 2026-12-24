@@ -8813,6 +8813,9 @@ export const slots = {
   /** Who a quote is for, and at which age: insurers price a year by the age on January 1 (`healthOverlay.marketplaceAge`), and
    *  the run leaves out whoever turns 65 in it. `planYear`: the plan's first year, never "today", which expires. */
   healthQuoteWho: (planYear: number): string => `Get one quote for everyone still under 65 at the end of ${planYear}. Use your ages on January 1, ${planYear}.`,
+  /** The same where someone in the quote turns 65 in that year (`marketplaceFigures.asks65`): B9 charges it for the months before their
+   *  birthday, so leaving them out would read their months as part of the other's price. */
+  healthQuoteWhoBoth: (planYear: number): string => `Get one quote for the two of you. Include whoever turns 65 in ${planYear}. Use your ages on January 1, ${planYear}.`,
   /** KFF's calculator (read 2026-12-21): ZIP, an income, the ages; its "Without financial help" silver price is the benchmark.
    *  The same January 1 ages as {@link healthQuoteWho}. */
   healthQuoteKff: (planYear: number): string => `The KFF calculator below gives the benchmark price. Enter your ZIP and any income. For each person in the quote, enter the age on January 1, ${planYear}. Use the price “without financial help”.`,
@@ -8832,6 +8835,10 @@ export const slots = {
     const worked = both ? `B9 works out ${p.to}’s prices from those. The boxes show them.` : `B9 works out ${p.to}’s price from that. Its box shows it.`
     return `For ${p.from}, you entered ${typed}. ${worked}${p.readOnly ? '' : both ? ' Enter new prices to replace them.' : ' Enter a new price to replace it.'}`
   },
+  /** The same where someone on the marketplace turned 65 in the year the prices were for: the plan can hold the other one's part of
+   *  what he entered, so no figure is quoted as his. */
+  healthPricesCarriedPart: (from: number, to: number, readOnly: boolean): string =>
+    `B9 works out ${to}’s prices from the ones you entered for ${from}, less the part for whoever turned 65.${readOnly ? '' : ' Enter new prices to replace them.'}`,
   /** The Goals card's note for the same prices. Its rows hold the worked-out ones, so it says his own figures first and whose
    *  the rows are: "these prices" beside them read as if he had entered those (the browser look, 2026-12-23). `plan` /
    *  `benchmark`: his figure a month, null where that row is B9's own from its list. */
@@ -8839,6 +8846,8 @@ export const slots = {
     p.plan !== null && p.benchmark !== null
       ? `For ${p.from}, you entered $${p.plan} and $${p.benchmark} a month. The prices here are B9’s for ${p.to}, worked out from yours.`
       : `For ${p.from}, you entered $${p.plan ?? p.benchmark} a month for the ${p.plan !== null ? 'plan you’d buy' : 'benchmark plan'}. Its price here is B9’s for ${p.to}, worked out from yours.`,
+  /** Its twin for {@link healthPricesCarriedPart}. */
+  profilePricesCarriedPart: (from: number, to: number): string => `The prices here are B9’s for ${to}, worked out from the ones you entered for ${from}.`,
   /** The same for the price of one person's plan off the marketplace (`carriedCover`), under its own box. */
   healthCoverPriceCarried: (p: { readonly from: number; readonly to: number; readonly price: string; readonly readOnly: boolean }): string =>
     `For ${p.from}, you entered $${p.price} a month. B9 works out ${p.to}’s price from that. The box shows it.${p.readOnly ? '' : ' Enter a new price to replace it.'}`,
@@ -13027,6 +13036,10 @@ export const slots = {
   /** Both months blank, and both years whole: one line for the two. `second` is null where they turn 65 in one year. */
   healthTurning65BlankBoth: (first: { readonly mid: string; readonly year: number }, second: { readonly mid: string; readonly year: number } | null): string =>
     `Both birth months are blank. So B9 counts ${second === null ? `the two of you on Medicare for all of ${first.year}` : `${first.mid} on Medicare for all of ${first.year}, and ${second.mid} for all of ${second.year}`}. The months before those birthdays can cost more or less than that. Add both birth months under Profile → Family.`,
+  /** The plan's first year, where someone turns 65 in it and B9 can't price the months before the birthday (`turning65Words.ts`): it
+   *  stays whole on Medicare, and a birth month alone would not change it. */
+  healthTurning65Whole: (mid: string, year: number): string =>
+    `B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that.`,
   healthPersonNoPremium: (mid: string, span: string): string =>
     `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>

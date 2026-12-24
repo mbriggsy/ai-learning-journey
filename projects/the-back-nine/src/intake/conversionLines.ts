@@ -56,7 +56,7 @@ export function lineYearsInRun(params: SimulationParams | null, line: Conversion
  *  - `all-medicare`: the marketplace limit, in a year everyone is on Medicare (the engine's own enrolment,
  *    `overlayYearContext` over the run's onsets); `turning65` names the people whose Medicare starts that year at 65
  *    (their onset is their 65th year) and whose months before the birthday B9 still counts as Medicare: their birth month
- *    is blank, or the year is the plan's first. A known month prices those months (the year then has the line), and January
+ *    is blank, or the year is the plan's first and B9 can't price them. A known month prices those months (the year then has the line), and January
  *    has none;
  *  - `no-discount`: the marketplace limit, in a year that charges cover before Medicare but where nobody can get the discount
  *    (COBRA, a former employer's plan, another plan at full price, or someone who could join the plan at work);
@@ -138,7 +138,7 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     if (year0.medicareEnrolledCount >= year0.livingCount) {
       // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work), counted whole.
       const turning65 = params.people.flatMap((p, i) =>
-        65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t && hadMarketplace(i, t) && (p.birthMonth === undefined || (t === 0 && monthsBeforeMedicare(p.birthMonth) > 0))
+        65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t && hadMarketplace(i, t) && (p.birthMonth === undefined || (t === 0 && monthsBeforeMedicare(p.birthMonth) > 0 && overlay.medicareMidFirstYear?.[i] !== true))
           ? [i]
           : [],
       )

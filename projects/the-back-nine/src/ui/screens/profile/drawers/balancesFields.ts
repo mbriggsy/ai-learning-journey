@@ -31,8 +31,8 @@
  */
 import { canonicalIdentityToken, type EnteredAccount } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
-import { anyPre65OrUnknown, nobodyOnMarketplace } from '@intake/intakeMap'
-import { carriedCover, carriedPrices } from '@intake/marketplaceFigures'
+import { nobodyOnMarketplace, showsCoverBeforeMedicare } from '@intake/intakeMap'
+import { carriedCover, carriedPrices, coverPriced } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
 import { oneOffsInYear, purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { balanceFigureMoved, withBalanceCleared, withBalanceEntered } from '@store/balanceDates'
@@ -116,8 +116,8 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  */
 export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year, 'drawer')
-  const other = moved.people.flatMap((p, i) => ((p.currentAge ?? 0) < 65 ? (carriedCover(moved, i) ?? []) : []))[0]
-  const prices = other ?? (anyPre65OrUnknown(moved) && !nobodyOnMarketplace(moved) ? carriedPrices(moved) : null)
+  const other = moved.people.flatMap((p, i) => (p.currentAge === undefined || coverPriced(moved, i) ? (carriedCover(moved, i) ?? []) : []))[0]
+  const prices = other ?? (showsCoverBeforeMedicare(moved) && !nobodyOnMarketplace(moved) ? carriedPrices(moved) : null)
   return [
     ...(prices !== null ? [slots.balancesMoveCheckPrices(prices.from, year, other !== undefined)] : []),
     ...(d.mixPath === undefined

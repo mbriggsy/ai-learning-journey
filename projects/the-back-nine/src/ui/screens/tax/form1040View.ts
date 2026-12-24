@@ -28,7 +28,8 @@ export interface FormLine {
 
 export interface FormSection {
   readonly id: 'income' | 'deductions' | 'tax' | 'other'
-  readonly title: string
+  /** Null where nothing follows it but the total: the taxes off the form, for a household with none. */
+  readonly title: string | null
   readonly lines: readonly FormLine[]
 }
 
@@ -79,6 +80,11 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
   const payroll = dollars(r.workingYear?.payrollTax ?? 0) - dollars(p.additionalMedicare)
   const line = (no: string, label: string, n: number, more: Partial<FormLine> = {}): FormLine => ({ line: no, label, amount: printed(n), ...more })
   const blank = (no: string, label: string, why: string): FormLine => ({ line: no, label, amount: null, why })
+  const offForm = [
+    ...(unknown > 0 ? [line('', copy.taxEstimatePartUnknown, unknown)] : []),
+    ...(statePriced ? [line('', copy.taxEstimatePartState, state)] : []),
+    ...(r.workingYear !== undefined ? [line('', copy.form1040Payroll, payroll)] : []),
+  ]
   const part = (label: string, n: number, no = ''): FormLine[] => (dollars(n) === 0 ? [] : [line(no, label, n, { role: 'part' })])
   return [
     {
@@ -130,11 +136,9 @@ export function formSections(r: SplitRow, statePriced: boolean): readonly FormSe
     },
     {
       id: 'other',
-      title: copy.form1040OffForm,
+      title: offForm.length > 0 ? copy.form1040OffForm : null,
       lines: [
-        ...(unknown > 0 ? [line('', copy.taxEstimatePartUnknown, unknown)] : []),
-        ...(statePriced ? [line('', copy.taxEstimatePartState, state)] : []),
-        ...(r.workingYear !== undefined ? [line('', copy.form1040Payroll, payroll)] : []),
+        ...offForm,
         line('', copy.form1040AllTaxes, tax + extra + unknown + state + Math.max(0, payroll), { role: 'total' }),
       ],
     },

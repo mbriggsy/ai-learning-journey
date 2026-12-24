@@ -83,11 +83,13 @@ export function Form1040Panel({
             </thead>
             {view.sections.map((s) => (
               <tbody key={s.id} data-form-section={s.id}>
-                <tr className="border-y border-stone-900 bg-stone-900">
-                  <th scope="rowgroup" colSpan={3} className="px-3 py-1.5 text-left text-label font-semibold text-bg wide:px-5">
-                    {s.title}
-                  </th>
-                </tr>
+                {s.title !== null ? (
+                  <tr className="border-y border-stone-900 bg-stone-900">
+                    <th scope="rowgroup" colSpan={3} className="px-3 py-1.5 text-left text-label font-semibold text-bg wide:px-5">
+                      {s.title}
+                    </th>
+                  </tr>
+                ) : null}
                 {s.lines.map((l) => (
                   <Row key={`${l.line}-${l.label}`} row={l} />
                 ))}

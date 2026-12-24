@@ -125,6 +125,16 @@ describe('form1040View', () => {
     ])
   })
 
+  it('the taxes off the form: their heading stands over at least one, and with none only the year’s total is left', () => {
+    const plan = rowsOf(DEV_SEEDS.retired)
+    const foot = (statePriced: boolean) => {
+      const s = formOf({ ...plan, meta: { ...plan.meta, statePriced } }).sections.at(-1)!
+      return [s.title, ...s.lines.map((l) => l.label)]
+    }
+    expect(foot(true)).toEqual([copy.form1040OffForm, copy.taxEstimatePartState, copy.form1040AllTaxes])
+    expect(foot(false)).toEqual([null, copy.form1040AllTaxes])
+  })
+
   it('line 1a is pay less the pre-tax deposits, worked from the household: $262,000 − $22,000 + $188,000 − $19,000', () => {
     expect(linesOf(rowsOf(DEV_SEEDS.tablewidest, 4)).of('1a').amount).toBe('$409,000')
   })

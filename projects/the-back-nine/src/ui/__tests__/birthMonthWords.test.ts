@@ -113,7 +113,7 @@ describe('the same line where both started before the plan', () => {
     expect([lines(older, { birthMonth: 7 }), lines(older)], 'in July, or with Alex’s month blank').toEqual([[SPOUSAL], [SPOUSAL]])
   })
 
-  it('prints exactly where some month moves what the engine pays', () => {
+  it('prints exactly where some month moves what the engine pays, apart from the one month a claim at 62 always moves', () => {
     const months = Array.from({ length: 12 }, (_, k) => k + 1)
     let printed = 0
     let silent = 0
@@ -121,17 +121,17 @@ describe('the same line where both started before the plan', () => {
       const currentAge = 2026 - birthYear
       for (const herClaim of [62, 63, 65, 67]) {
         for (const hisYear of [2022, 2023, 2024, 2025]) {
-          // His claim at 64 comes in `hisYear`; both started before 2026.
+          // Alex's claim comes in `hisYear`; both started before 2026.
           if (herClaim >= currentAge) continue
-          for (const his of [undefined, ...months]) {
-            const alexThen = { birthYear: hisYear - 64, currentAge: 2026 - hisYear + 64, ...(his === undefined ? {} : { birthMonth: his }) }
+          for (const [hisClaim, his] of [62, 64].flatMap((c) => [undefined, ...months].map((m) => [c, m] as const))) {
+            const alexThen = { birthYear: hisYear - hisClaim, currentAge: 2026 - hisYear + hisClaim, socialSecurityClaimAge: hisClaim, ...(his === undefined ? {} : { birthMonth: his }) }
             const part = (hers?: number) =>
-              householdBenefits([{ piaAnnual: 36_000, claimAge: 64, ...alexThen }, { piaAnnual: 6_000, claimAge: herClaim, birthYear, ...(hers === undefined ? {} : { birthMonth: hers }) }])[1]!.spousalExcessAnnual
+              householdBenefits([{ piaAnnual: 36_000, claimAge: hisClaim, ...alexThen }, { piaAnnual: 6_000, claimAge: herClaim, birthYear, ...(hers === undefined ? {} : { birthMonth: hers }) }])[1]!.spousalExcessAnnual
             // At 62 any month typed moves the part by one, since a claim is then owed a month later: there the line needs Alex to start later too.
-            const later = 12 * hisYear + (his ?? 1) > 12 * (birthYear + herClaim) + 1
+            const later = hisYear > birthYear + herClaim || (hisYear === birthYear + herClaim && his !== undefined && (hisClaim === 62 || his > 1))
             const moves = (herClaim > 62 || later) && months.some((hers) => part(hers) !== part())
             const got = lines({ birthYear, currentAge, socialSecurityClaimAge: herClaim }, alexThen)
-            expect(got, `Sam born ${birthYear}, started at ${herClaim}; Alex started in ${hisYear}, month ${his}`).toEqual(moves ? [SPOUSAL] : [])
+            expect(got, `Sam born ${birthYear}, started at ${herClaim}; Alex started at ${hisClaim} in ${hisYear}, month ${his}`).toEqual(moves ? [SPOUSAL] : [])
             if (moves) printed++
             else silent++
           }

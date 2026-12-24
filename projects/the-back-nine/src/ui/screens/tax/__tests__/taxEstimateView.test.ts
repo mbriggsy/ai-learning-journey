@@ -61,17 +61,20 @@ describe('taxEstimateView', () => {
       said += words.length
     }
     expect(said).toBeGreaterThan(1)
+    // North Carolina's tax takes the loss too; in another state the sentence names the federal tax alone.
+    const alone = viewOf({ ...plan, meta: { ...plan.meta, pastLossesLowerNc: undefined } as typeof plan.meta })
+    expect(alone.yearNotes.some((n) => n.startsWith(`For federal tax in ${plan.meta.startCalendarYear}, past losses took `) && !n.includes('North Carolina'))).toBe(true)
     // Made up: a year that lives on Roth money, with $400 of interest and $2,900 of past losses against it.
     const r = plan.rows[0]!
     const bare: LedgerYearRow = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, surtax: 0, stateTax: 0, capitalLoss: { gains: 0, other: 2_900, kept: 0, left: 21_000 } } }
     const v = viewOf({ ...plan, rows: [bare, ...plan.rows.slice(1)] })
     expect(v.income).toContain('($2,500)')
     expect([v.total.share, v.blanks[0]?.year]).toEqual([null, plan.meta.startCalendarYear])
-    expect(v.yearNotes).toContain(`For federal tax in ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. That leaves $21,000 at the end of the year.`)
+    expect(v.yearNotes).toContain(`In ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. They count for federal and North Carolina tax. That leaves $21,000 at the end of the year.`)
     // The deductions had covered $2,900 already, so all of it stays: the sentence says why the figure did not fall.
     const kept = { ...bare, taxParts: { ...bare.taxParts!, capitalLoss: { gains: 0, other: 2_900, kept: 2_900, left: 23_900 } } }
     expect(viewOf({ ...plan, rows: [kept, ...plan.rows.slice(1)] }).yearNotes).toContain(
-      `For federal tax in ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. Your deductions already covered $2,900 of that income, so B9 keeps that part of the loss. That leaves $23,900 at the end of the year.`,
+      `In ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. They count for federal and North Carolina tax. Your deductions already covered $2,900 of that income, so B9 keeps that part of the loss. That leaves $23,900 at the end of the year.`,
     )
   })
 

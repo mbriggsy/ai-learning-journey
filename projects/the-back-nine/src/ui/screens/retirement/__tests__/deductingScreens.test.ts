@@ -175,7 +175,10 @@ describe('the tax pages name the deduction and add up', () => {
         const [other, kept, left] = [loss.other, loss.kept, loss.left].map((x) => Math.round(x) > 0)
         kinds.add(`${r.taxParts!.itemized !== undefined ? 'itemized' : 'standard'}${kept ? ', kept' : ''}`)
         const { yearNotes: said, gainWords } = estimateOf(plan, year)
-        const at = said.findIndex((n) => n.startsWith(`For federal tax in ${year}, past losses took `))
+        // In North Carolina the loss lowers the state's tax too, so the sentence names both and opens on the year alone.
+        const nc = plan.meta.pastLossesLowerNc === true
+        const at = said.findIndex((n) => n.startsWith(`${nc ? 'In' : 'For federal tax in'} ${year}, past losses took `))
+        expect(said[at]!.includes(' They count for federal and North Carolina tax.'), `${year}`).toBe(nc)
         expect([said[at]!.includes(' off the rest of your income.'), said[at]!.includes(' Your deductions already covered '), said[at]!.includes('other income')], `${year}`).toEqual([other, kept, false])
         expect(said[at + 1], `${year}`).toMatch(new RegExp(`^For federal tax in ${year}, B9 (itemizes|uses the standard deduction)`))
         expect(piecesOf(plan, year).chartNotes, `${year}`).toEqual(expect.arrayContaining(said.slice(at, at + 2)))

@@ -26,10 +26,11 @@ const oldStartTotal = (r: LedgerYearRow): number => {
   const start = ledgerRowStartTotal(r)
   return r.inherited === undefined ? start : start - r.inherited.reduce((s, e) => s + e.leftTheRun, 0)
 }
-/** analysisRuns' `withdrawn` as it stood before U3. */
+/** analysisRuns' `withdrawn` as it stood before U3, with the gift sent straight from an IRA that joined it later (`ncloss`). */
 const oldWithdrawn = (r: LedgerYearRow): number => {
   const general = r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend
-  return r.inherited === undefined ? general : general + ledgerRowInheritedSpent(r)
+  const beforeGift = r.inherited === undefined ? general : general + ledgerRowInheritedSpent(r)
+  return r.iraGift === undefined ? beforeGift : beforeGift + r.iraGift.total
 }
 /** Retirement Details' and Snapshot's rate as they stood before U3 (both gated on an opening above 0). */
 const oldRatePercent = (r: LedgerYearRow): number => (oldWithdrawn(r) / oldStartTotal(r)) * 100

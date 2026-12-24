@@ -53,7 +53,7 @@ The board of lamps is exact but plain. He asked for something "crazy creative an
 
 **What moves**
 
-- R11. A session keeps its room and its face, by session id, until it closes, also across page loads. A closed session's room goes To Let and the next arrival takes it.
+- R11. A session keeps its room and its face, by session id, until it closes, also across page loads. A closed session's room goes up for rent and the next arrival takes it.
 - R12. A session that starts to need him gets up, walks to the lift, rides up and joins the line. Answered, it goes back. Its room meanwhile is dark, the chair still swinging, and says `gone up to you`.
 - R13. The landing's height never depends on how many are in line.
 - R14. A `sent` event is one canister, once, on its real route: sender's pipe, shaft, machine, receiver's pipe, basket. History is never replayed.
@@ -251,7 +251,7 @@ Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 
 **Drawings.** `(0,0)` is where feet stand. Everything faces right; the caller flips and scales. `L` is a face, from `face(n)`.
 
-`drawRoom` draws in units: `(0,0)` is the floor at the end away from the shaft, `x` runs to `w / scale` at the shaft, and its marks are in the same units. The stage flips it for the right side. `drawToLet`, `drawCloud`, `drawMachine`, `drawUrn`, `drawLift` and `drawRest` draw in pixels from the top left corner of their `w` x `h` box and are never flipped. `fabric` and `drawLightsOut` draw in page pixels.
+`drawRoom` draws in units: `(0,0)` is the floor at the end away from the shaft, `x` runs to `w / scale` at the shaft, and its marks are in the same units. The stage flips it for the right side. `drawForRent`, `drawCloud`, `drawMachine`, `drawUrn`, `drawLift` and `drawRest` draw in pixels from the top left corner of their `w` x `h` box and are never flipped. `fabric` and `drawLightsOut` draw in page pixels.
 
 | File | Function | Returns |
 |---|---|---|
@@ -261,7 +261,7 @@ Spot  { kind: 'room' | 'line' | 'rest' | 'cloud' | 'out', level, x, key }
 | `people` | `face(n)`; `head torso arm leg hand shoe limb chair` | look A's parts, same arguments. `head` wraps itself in `<g data-head>`, which marks a face for the check. Its last argument may hold `s`, its size |
 | `people` | `rise(L, rot, flip)`, `gaze(L, x, y, rot, o)` | how far a head reaches above its chin, so that a pose can keep it under a ceiling; the point between its eyes |
 | `rooms` | `picture(person, room, { out, coming, jolt })` | a small plain object of all this drawing depends on. Its text, with the face number, `w`, `h` and `scale`, is the redraw key. `out` gives the empty chair in the dark, whatever the state. `coming` is taken off the basket. `jolt` gives the startled face of somebody whose message has just landed |
-| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawToLet(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color of `WALL` (`busy`, `idle`, `dark`, `unknown`), painted by the stage under the pipes. Everything that jumps with the person is in `<g data-jump>`; a cloud has one too. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room and as wide as the words need in this font; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
+| `rooms` | `drawRoom(picture, L, w, h, scale)`, `drawForRent(w, h)` | `{ wall, svg, marks: { head, plate } }`. `wall` is one color of `WALL` (`busy`, `idle`, `dark`, `unknown`), painted by the stage under the pipes. Everything that jumps with the person is in `<g data-jump>`; a cloud has one too. `plate` is the empty box for the window figure, `{ x, y, w, h }`, drawn with the room and as wide as the words need in this font; `head` is `[x, y]` between the eyes, or `null` when they are shut or nobody is there |
 | `stand` | `standing(pose, L)`, `walking(L, step, prop, left)`, `bunch(Ls)`, `poseFor(person, kind)` | markup, 95 to 100 units tall. `poseFor` gives the pose's name for `line` or `rest`; the pose `ride` is for the lift. `prop` is `new`, `leaving`, `form`, `ask`, `told` (the `!` of an answer), `hat` or `''`. `step` counts up, or is `still` for both feet on the ground. `left` says that the caller turns it to the left, so that the question mark still reads right |
 | `stand` | `STEP` | the ground covered from one drawing of the walk to the next, in units |
 | `stand` | `pilot pilotEyes hungCap tail` | the flying cap on a head, the point between its eyes, the cap with nobody in it, and the scarf; for `clouds` |
@@ -357,7 +357,7 @@ Ladder of shapes, as rooms a side x floors: **1x1, 1x2, 2x2, 2x3, 3x3, 3x4**, th
 
 Everybody has a room in this table, the tightest case. The crowded day has 11 rooms and 3 people in the break room.
 
-| Sessions | Laptop rung | Rooms (To Let) | Picture | Floor | Scale | Laptop page | Phone floors |
+| Sessions | Laptop rung | Rooms (for rent) | Picture | Floor | Scale | Laptop page | Phone floors |
 |---|---|---|---|---|---|---|---|
 | 1 | 1x1 | 2 (1) | 438 x 146 | 180 | 1.45 | 731, 201 of sky above | 1 |
 | 6 | 2x2 | 8 (2) | 219 x 146 | 180 | 1.09 | 731, 21 of sky above | 3 |
@@ -467,8 +467,8 @@ stateDiagram-v2
 | Answered on the way up | Turn round where they are. In the lift, ride to the next floor first, then turn |
 | Asks again on the way down | The same, to its new place in line |
 | Somebody ahead is answered, somebody comes in ahead, or its own `since` changes | The goal moves, forward or back. The walker aims for the new spot |
-| Closes in line, or on the way | Take the box, go to the lift, ride out. The room is a dark, empty desk until they are out of the building, and then To Let. Somebody new may take it at once |
-| Closes at the desk | Light off, pack the box, walk to the lift, ride out. Then the room is To Let |
+| Closes in line, or on the way | Take the box, go to the lift, ride out. The room is a dark, empty desk until they are out of the building, and then for rent. Somebody new may take it at once |
+| Closes at the desk | Light off, pack the box, walk to the lift, ride out. Then the room is for rent |
 | Opens again while walking out | The same walker gets a new goal and turns round. Its room is the first free one |
 | Opens, then starts work at once | Coming out of the lift with a box, goes on to its room, not the break room |
 | State changes, place does not | Nothing for the walker. The pose is right on arrival |
@@ -521,7 +521,7 @@ Rules are the board's. Bands of minutes are this plan's.
 | Plain helpers | two small figures in one trench coat, in outline only | 0, 1, 2 or more (two coats) |
 | Waits | cobweb and spider on the pipe | with every pose but `waiting` |
 | Busiest | a drawer unit in the desk, a portrait where there is wall | in every pose; `hub` can be null |
-| Room | To Let | |
+| Room | For Rent | |
 
 **On their feet**
 

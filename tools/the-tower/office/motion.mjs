@@ -340,7 +340,7 @@ function behind(w) {
   if (out && car.level === 'ground') { // gone for good
     forget(w)
     on.lift(y, '', 0)
-    on.repaint() // his room is to let now
+    on.repaint() // his room is for rent now
     return free
   }
   if (!out && w.goal.level === car.level) { // comes out

@@ -153,7 +153,7 @@ rules are the board's own, copied, and a check compares the two pages.
 | A desk with drawers, and often a portrait | The busiest session of the last three hours, or of the day when those were quiet |
 | Somebody behind a newspaper | A state the page does not know. The word is printed |
 | The wall of a room | Green: working. Pink: idle, and the break room has it too. Dark: gone up to you, or asleep. Gray stripes: a state the page does not know |
-| `TO LET` | A free room |
+| `FOR RENT` | An empty room. The next session to open moves in |
 | The break room | Sessions with nothing to do yet. With a box in their arms: ready, first day. On a stool: idle. On the couch: idle for 30 min or more |
 | A big `!` carried home from your door | You answered that session, or it no longer needs you |
 | A box carried out of the lift, or into it | A session has just opened, or closed |

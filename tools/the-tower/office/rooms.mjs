@@ -3,12 +3,12 @@
 //   picture(person, room, { out, coming, jolt })  what the drawing depends on, and nothing else. Its text is the
 //                                                 redraw key. jolt: a message has just landed, and it shows in the face
 //   drawRoom(picture, L, w, h, scale)             { wall, svg, marks: { head, plate } }
-//   drawToLet(w, h)                               the same, for an empty room
+//   drawForRent(w, h)                               the same, for an empty room
 //   WALL                                          the color of a wall says how somebody is
 //
 // drawRoom draws in units: (0,0) is the floor at the end away from the shaft, x runs to w / scale at the shaft, up is
 // minus. The stage scales it and turns it round for the right side of the building; marks are in the same units.
-// drawToLet draws in pixels from the room's top left corner and is never turned round.
+// drawForRent draws in pixels from the room's top left corner and is never turned round.
 import { CHALK, DUSK, HAM, INK, NIGHT, PIST, TOB, at, box, cactus, canister, carton, cels, cobweb, dot, f, fill, lampy, line, measure, rnd, seed, sign, slip, typewriter, zeds } from './pen.mjs'
 import { arm, chair, gaze, hand, head, leg, limb, rise, shoe, torso } from './people.mjs'
 
@@ -362,7 +362,7 @@ export function drawRoom(p, L, w, h, scale) {
   }
 }
 
-export function drawToLet(w, h) {
-  const t = sign('TO LET', 13, 1.8), s = Math.max(0.8, Math.min(1.5, (h - 20) / 62)) // under the ceiling pipe in every room
-  return { wall: DUSK, svg: at(w / 2, h / 2 + 9 + 10 * s, line('M-34,-13L0,-34L36,-14', 1.2) + dot(0, -34, 1.6) + slip('M-42,-14L43,-16L41,14L-41,13Z', CHALK, 1.6, 1, 1.5) + at(-t.w / 2, 6, t.svg), 0, s), marks: { head: null, plate: null } }
+export function drawForRent(w, h) {
+  const t = sign('FOR RENT', 13, 1.8), s = Math.max(0.8, Math.min(1.5, (h - 20) / 62)) // under the ceiling pipe in every room
+  return { wall: DUSK, svg: at(w / 2, h / 2 + 9 + 10 * s, line('M-42,-13L0,-34L44,-14', 1.2) + dot(0, -34, 1.6) + slip('M-52,-14L53,-16L51,14L-51,13Z', CHALK, 1.6, 1, 1.5) + at(-t.w / 2, 6, t.svg), 0, s), marks: { head: null, plate: null } }
 }

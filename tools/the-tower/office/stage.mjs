@@ -23,7 +23,7 @@ const layer = {}
 const drawn = new Map() // key -> { g, sig, place, marks }
 let last = null // { facts, plan, walking, coming } of the last paint
 let mood = 'still', ride = null
-const leavers = new Map() // room -> whose it was: it is to let when he is out of the building
+const leavers = new Map() // room -> whose it was: it is for rent when he is out of the building
 const jolted = new Map() // id -> the timer that ends the face of somebody who was just startled
 let away = new Set() // who was walking at the last paint
 const still = matchMedia('(prefers-reduced-motion: reduce)')
@@ -155,7 +155,7 @@ export function paint(facts, plan, { walking, coming }) {
     const sig = JSON.stringify([pic, p ? plan.faces[p.id] : 0, f(r.w), f(r.h), scale])
     let wall = drawn.get('room:' + r.key)?.wall
     const it = put('rooms', 'room:' + r.key, sig, { x: f(r.x), y: f(r.y), width: f(r.w), height: f(r.h) }, () => {
-      const made = pic ? rooms.drawRoom(pic, people.face(p ? plan.faces[p.id] : 0), r.w, r.h, scale) : rooms.drawToLet(r.w, r.h)
+      const made = pic ? rooms.drawRoom(pic, people.face(p ? plan.faces[p.id] : 0), r.w, r.h, scale) : rooms.drawForRent(r.w, r.h)
       wall = made.wall
       return pic ? { ...made, svg: `<g transform="translate(${r.s ? f(r.w) : 0} ${f(r.h)}) scale(${r.s ? -scale : scale} ${scale})">${made.svg}</g>` } : made
     }, 'svg')

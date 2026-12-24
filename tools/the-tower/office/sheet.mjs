@@ -100,8 +100,8 @@ export function mount(body, query) {
   SEATED.forEach(([label, person, how], i) => room(label, person, how, i))
   part('On top of any of those')
   ON_TOP.forEach(([label, person, how], i) => room(label, person, how, i + 3))
-  const let_ = rooms.drawToLet(w, h)
-  cell('To Let', w, h, let_.svg, let_.wall)
+  const let_ = rooms.drawForRent(w, h)
+  cell('For Rent', w, h, let_.svg, let_.wall)
 
   part('The twenty-four faces, seated')
   for (let n = 0; n < 24; n++) room(`face ${n}`, p({ look: 'idle', mins: 2 }), {}, n)

@@ -975,8 +975,8 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
       expect(d.rough.years, 'the rough market: only 2026 crosses').toEqual([2026])
       expect(d.rough.shrinkYears, 'the rough market: the later conversions still shrink the discount').toEqual([2027, 2028, 2029])
       // The shrink years' distance (re-measured 2026-12-23, cash’s own return): the closest is 2028, $1,779 under.
-      // It was $1,771: 2027 opens with less, so 2028's brokerage account is $120 smaller, pays $3 less interest and
-      // dividends and is sold with $5 less gain.
+      // It was $1,771: 2027 opens with less, so 2028's brokerage account is $120 smaller and pays
+      // $2.70 less interest and dividends, sells with $3.60 less gain, and the IRA gives $1.80 less.
       expect(d.steady.closestShrink).toBeNull()
       expect(d.rough.closestShrink?.year).toBe(2028)
       expect(Math.round(d.rough.closestShrink!.gap)).toBe(1_779)

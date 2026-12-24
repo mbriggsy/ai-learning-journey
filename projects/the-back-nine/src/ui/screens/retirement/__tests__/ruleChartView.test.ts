@@ -56,9 +56,9 @@ const S = DEV_SEEDS as unknown as Record<string, ScenarioDraft>
  * rebuilt outside the engine: the lognormal middle of each leg, the replayed years’ scores from the committed Shiller series, and
  * 0.68% on the share in cash (9.61% of `budgetguardrails`’ savings). What each year draws is the ledger’s, from the build before.
  *  - Steady: cash earns 0.68% where bonds’ middle year earns 0.82%, so the savings grow by 0.0137 points a year less.
- *  - Rough: the replay is 1966 to 1995. Its bonds lost to prices in 1974, 1975, 1979 and 1980 (4.9%, 7.1%, 2.1% and 5.6%, on
- *    2034, 2035, 2039 and 2040), and cash did not. They won from 1982 on (6.1% to 8.7% a year, 2042 to 2045). So a plan that
- *    is out of money by 2044 has more left with cash as cash.
+ *  - Rough: the replay is 1966 to 1995, at the plan's own market. Its bonds lose most to prices in 1974, 1975, 1979 and 1980
+ *    (4.9%, 7.1%, 2.1% and 5.6%, on 2034, 2035, 2039 and 2040), and cash does not. They win from 1982 on (6.1% to 8.7% a
+ *    year, 2042 to 2045). So a plan that is out of money by 2044 has more left with cash as cash.
  */
 /** `budgetguardrails` with $14,500 more in its IRA ($844,500), so its typed shares run out in the years the tests below need.
  *  At 8% that is 2043 steady and 2042 rough. At 5.5% it is 2049 steady and 2047 rough. At 4.4% with the skip off, the rough
@@ -1937,7 +1937,7 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     expect([START + runOut.t, later?.fromYear, later?.living.length, ruleLater?.fromYear, ruleLater?.living.length], '[test setup] the lane').toEqual([2043, 2043, 7, 2043, 7])
     expect(later!.living.every((v) => v === runOut.ruleYear!.livingEntered) && runOut.ruleYear!.livingEntered === 51_500, '[test setup] $51,500 a year').toBe(true)
     // With the rule, to the dollar: $64,480 in 2043, the run-out year, partly from the last savings. By hand: $914,500, less
-    // each year's draw, at 1.023069 a year (0.5616 stocks, 0.3423 bonds, 0.0961 cash) opens 2043 with $65,465.28. Add
+    // each year's draw, at 1.023067 a year (0.5615 stocks, 0.3423 bonds, 0.0962 cash) opens 2043 with $65,465.28. Add
     // Alex's $24,639.60. Take $9,058.56 of federal tax ($60,454 out of the IRA and 85% of the benefit, less the $17,305
     // deduction), $8,376.16 of medical, $4,296.61 of extras and $3,893.18 of Part B: $64,480.37.
     // The years after it by hand. Alex's benefit is $24,639.60 ($2,053.30 a month: $2,000 and four months' credit).

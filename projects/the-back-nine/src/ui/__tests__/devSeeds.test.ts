@@ -2344,7 +2344,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
 // U3's integration witness; engine tests never import @ui, so it lives here). `dip`'s crowned Y = 5
 // candidate, built through the REAL date-route builders (`buildDateInput` → `buildCandidateParams`),
 // re-shaped to a ZERO market (stocks and bonds mean 0 / stdDev 0 ⇒ every simple return is exp(0) − 1
-// = 0 exactly) over a FIXED 5-year horizon on one path — so the only money that leaves the portfolio
+// = 0 exactly, and the 0.14 % its fund holds in cash earns 0) over a FIXED 5-year horizon on one path — so the only money that leaves the portfolio
 // is year 4's tax, and every figure below is derived BY HAND from the primary IRS table (DND 012 —
 // never from `src/engine/constants/tax.ts`, never from the function under test).
 //
@@ -2396,7 +2396,7 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
 
   const zeroMarket = (p: SimulationParams): SimulationParams => ({
     ...p,
-    market: { ...p.market, stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 } },
+    market: { ...p.market, stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 } }, ...(p.cash !== undefined ? { cash: { ...p.cash, realReturn: 0 } } : {}),
     longevityMode: 'fixed-horizon',
     maxHorizonYears: 5,
   })

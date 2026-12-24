@@ -55,8 +55,8 @@ import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, h
 /** What the live `floorceiling` page prints. The recorded answer beside it (`styledAnswers.ts`) was read before 2026-12-19, when
  *  medical costs began to outgrow prices and the seed went to $1,170,000: its counts were 56 and 7 years. */
 const FLOOR_CEILING_LIVE = {
-  said: { ...RETIRED_SAID.higherFloorCeiling, row: 'Less spending: about 85 of 100 take a cut, 57 of them to 85% of plan.' },
-  price: 'The cost is less spending: about 85 of 100 futures take a cut, 57 of them to 85% of your plan, the middle one for 8 years.',
+  said: { ...RETIRED_SAID.higherFloorCeiling, row: 'Less spending: about 85 of 100 take a cut, 56 of them to 85% of plan.' },
+  price: 'The cost is less spending: about 85 of 100 futures take a cut, 56 of them to 85% of your plan, the middle one for 8 years.',
 }
 
 /**

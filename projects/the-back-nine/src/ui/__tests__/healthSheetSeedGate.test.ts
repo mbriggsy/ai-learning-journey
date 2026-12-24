@@ -269,7 +269,7 @@ describe('the mixed years on the shipped seeds, through the real engine (council
   it('`healthnc` and `health` (61/59): 2030 and 2031 are mixed, the least room is 2031’s own (its marketplace income against its own limit, never 2030’s or the Medicare income), the odds about 1 of 10, the gap guard last; the step card leads with 2030’s limit', () => {
     const nc = sheetOf('healthnc')
     // healthnc 2031: its marketplace income reads 66,957 (66,833 while cash grew as bonds), against 2031's own limit;
-    // overCliffFraction 0.12 → 1 of 10. It rose though cash earns less: a tenth of the savings no longer swings, which alone
+    // overCliffFraction 0.12 → 1 of 10. It rose though cash earns less: the 7% of its savings in cash no longer swings, which alone
     // lifts the middle future's income to 67,020, and the lower return takes 64 of that back.
     expect(factOf(nc, 'mixed')).toEqual({
       id: 'mixed',
@@ -508,8 +508,8 @@ describe('the conversions that take their years past the line, through the real 
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_999)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_232)
     // The four years on the ledger: $11,515 of tax and $49,597 of discount, each year past its own line (gap 6's U12: 2027
-    // to 2029 meet their own, lower one). The discount is $3 more than while cash grew as bonds: without the conversions the
-    // savings and their income are a little smaller, so its premiums are $3 lower. The first year's two figures above are 2026's.
+    // to 2029 meet their own, lower one). The discount is nearly $4 more than while cash grew as bonds: without the conversions the
+    // savings and their income are a little smaller, so its premiums are that much lower. The first year's two figures above are 2026's.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
     expect(Math.round(four((r) => r.taxPaid))).toBe(11_515)
     expect(Math.round(four((r) => r.premiums.acaNet))).toBe(49_597)

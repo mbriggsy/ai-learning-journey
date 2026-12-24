@@ -22,7 +22,7 @@ import { medicareChargeForYear, runTaxAwareDecumulation, type HealthYearSink, ty
 import { partYearsFor } from '@engine/turning65'
 import { simulate, steadyFuture } from '@engine/simulate'
 import { buildHealthcareStreams } from '@engine/healthcareStreams'
-import { deriveConversionAnchor, workingWindowsFor } from '@engine/solver/solveAnchor'
+import { committedIncomeForYear, deriveConversionAnchor, workingWindowsFor } from '@engine/solver/solveAnchor'
 import { validationMarket } from '@engine/reference/methodology'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { buildDateInput, marketplacePriceByYear } from '@intake/intakeMap'
@@ -416,6 +416,48 @@ describe('whole runs', () => {
     // The same lists with the month blank are the short list a run has always taken.
     const blank = { ...missing, people: [aged(62), aged(58)] }
     expect(simulate(blank, 7).indeterminate).toBe(false)
+  })
+})
+
+describe('beside a spousal part that starts in the same year', () => {
+  // Sam, 64, born July 1962, started at 62 on a full $800 a month. Alex, 66, born April 1960, starts at 67 on $3,000. So 2027 holds
+  // three starts: Alex's checks and Sam's spousal part (owed from April, so 8 checks from May), and Sam's Medicare (from July).
+  // Sam's own: 62 with the month known is 59 months early, 20% + 23 x 5/12% = 29.5833% off $800: $563.30, 12 checks.
+  // The part: half of $3,000 less $800 is $700. Sam is 67 in July 2029, 27 months after April 2027: 27 x 25/36% = 18.75% off, $568.70.
+  // (Cut by Sam's own start it would be $457.90.) 2027 pays 12 x 563.30 + 8 x 568.70 + 8 x 3,000 = $35,309.20.
+  // 2028 pays 12 of each: 6,759.60 + 6,824.40 + 36,000 = $49,584.00.
+  const pension = Array.from({ length: 12 }, () => 40_000)
+  const both: SimulationParams = {
+    initialPortfolio: 1_000_000, annualSpendingReal: 100_000, stockWeight: 0.5, survivorSpendingRatio: 0.75, drawdownPolicy: 'proportional',
+    people: [
+      { ...aged(66, 4), pia: 36_000, socialSecurityClaimAge: 67 },
+      { ...aged(64, 7), sex: 'female', pia: 9_600, socialSecurityClaimAge: 62 },
+    ],
+    market: validationMarket.value, paths: 1, maxHorizonYears: 12, longevityMode: 'sampled',
+    overlay: {
+      // All savings are Roth money, so the year's income is the $40,000 pension and Social Security alone.
+      taxEnabled: true, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, initialTaxableBasis: 0,
+      filing: 'mfj', healthcareEnabled: true, irmaaMagiSeed: [50_000, 50_000],
+      enrolledPremium: [12_000, 6_000, ...Array.from({ length: 10 }, () => 0)], slcsp: [13_200, 6_600, ...Array.from({ length: 10 }, () => 0)],
+      income: { incomeByPerson: [{ grossFull: pension, taxableFull: pension, grossSurvivor: pension, taxableSurvivor: pension }, {}] },
+    },
+  }
+
+  it('the discount for the six months before 65 is judged on the checks that come, the part at its own age', () => {
+    const rows = resolved(both, true).ledgerRows!
+    expect(rows[1]!.socialSecurity).toBeCloseTo(35_309.2, 2)
+    expect(rows[2]!.socialSecurity).toBeCloseTo(49_584, 2)
+    // $75,309.20 is 356% of the line for two, so 10.22%: $7,696.60, $641.38 a month. The benchmark is $1,100 a month and the plan
+    // $1,000: 6 x (1,100 - 641.38) = $2,751.70 off $6,000 leaves $3,248.30.
+    expect(rows[1]!.acaIncome).toBeCloseTo(75_309.2, 2)
+    expect(rows[1]!.premiums.acaNet).toBeCloseTo(3_248.3, 2)
+    // Medicare: 12 months for Alex and 6 for Sam, 18 x 209.40 = $3,769.20, or $3,680.50 in 2026 dollars.
+    expect(rows[1]!.premiums.medicare).toBeCloseTo(3_680.5, 2)
+    expect(rows[1]!.premiumsByPerson.map((p) => p.cover)).toEqual(['medicare', 'marketplace-then-medicare'])
+  })
+
+  it('the Roth solver reads the same two years', () => {
+    expect([1, 2].map((t) => committedIncomeForYear(both, t).ssBenefit)).toEqual([expect.closeTo(35_309.2, 2), expect.closeTo(49_584, 2)])
   })
 })
 

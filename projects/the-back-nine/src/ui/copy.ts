@@ -4687,6 +4687,8 @@ export const copy = {
   claimsSearchFewerBars: 'The odds on Summary use fewer futures, so they can differ a little from this table.',
   /** A plan dated on its essentials alone: the search ranks on full spending (D1), the page's odds are the essentials'. */
   claimsSearchFullSpending: 'This table counts futures with your full spending. The odds on Summary use the essentials alone.',
+  /** The closed row under the table at his window. */
+  claimsSearchHow: 'How B9 counted these ages',
   claimsSearchTry: 'Try these ages',
   /** The door over a what-if not yet kept ({@link copy.staleRulesWhatIfDoorAsk}'s case). */
   claimsSearchTryAsk: 'These ages replace the what-if you were trying on Analysis. It has changes you haven’t kept, so you lose them. Your plan stays as it is.',

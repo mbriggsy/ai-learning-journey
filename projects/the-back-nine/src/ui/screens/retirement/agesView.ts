@@ -33,6 +33,9 @@ export type AgesView =
       readonly notes: readonly string[]
       /** About the plan's own run, as the page's other tabs say it. */
       readonly planNotes: readonly string[]
+      /** The same notes for his window, where the answer is one frame: what B9 did not try and what the count leaves out stay in
+       *  sight, and the rest is the closed row's paragraphs. Every note above is in one of the two. */
+      readonly wide: { readonly inSight: readonly string[]; readonly counted: readonly (readonly string[])[] }
       /** The pair to try, or null where the plan's own ages stand. */
       readonly found: Ages | null
     }
@@ -49,9 +52,11 @@ export interface AgesViewInput {
   readonly planClockYears: number
   readonly stateClause: string | null
   readonly ruleClause: string | null
+  /** The style's line with its scope alone (`planRuleScopeAlone`), for the paragraph in sight. */
+  readonly ruleAlone: string | null
 }
 
-export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause }: AgesViewInput): AgesView {
+export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone }: AgesViewInput): AgesView {
   const pairs = agePairs(draft, planClockYears)
   if (pairs.kind === 'none') return { kind: 'none' }
   const people = claimPeople(draft)
@@ -72,7 +77,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
     const line = stage === 'first-look' ? slots.claimsSearchLooking(done, of, inPairs) : slots.claimsSearchCounting(done, of, inPairs)
     return { kind: 'running', line, short: slots.claimsSearchShort(done, of), done, of }
   }
-  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause })
+  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone })
 }
 
 function resultView(r: AgesResult, input: AgesViewInput): AgesView {
@@ -111,9 +116,8 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
     const [lower, higher] = [people[l.personIndex]!.words, people[1 - l.personIndex]!.words]
     return slots.claimsSearchLeftOut(l.pairs, lower.mid, lower.you, higher.mid, higher.you, l.reason)
   })
-  const notes = [
-    slots.claimsSearchTried(r.tried, ranges, inPairs),
-    ...leftOut,
+  const tried = slots.claimsSearchTried(r.tried, ranges, inPairs)
+  const aboutCount = [
     slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US')),
     ...(r.working ? [] : [copy.claimsSearchFewerBars]),
     ...(input.meta.track === 'floor' ? [copy.claimsSearchFullSpending] : []),
@@ -121,11 +125,13 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
     ...(r.plan.alone.length > 0 ? [copy.claimsSearchAloneNote] : []),
     copy.claimsSearchRestStays,
   ]
-  const planNotes = [
-    // The floor track's own note is about the year figures' essentials pass, which this table's counts don't use.
-    ...runNotes({ ...input.meta, track: 'full' }, input.planClockYears, people),
-    ...(input.stateClause !== null ? [input.stateClause] : []),
-    ...(input.ruleClause !== null ? [input.ruleClause] : []),
-  ]
-  return { kind: 'result', hero: r.found === null ? copy.claimsSearchHeroStands : agesWords(r.found.ages), lines, table, notes, planNotes, found: r.found?.ages ?? null }
+  const state = input.stateClause !== null ? [input.stateClause] : []
+  const rule = input.ruleClause !== null ? [input.ruleClause] : []
+  // The floor track's own note is about the year figures' essentials pass, which this table's counts don't use.
+  const runs = runNotes({ ...input.meta, track: 'full' }, input.planClockYears, people)
+  const wide = {
+    inSight: [...leftOut, ...state, ...(input.ruleAlone !== null ? [input.ruleAlone] : [])],
+    counted: [[tried, ...aboutCount], [...runs, ...rule]],
+  }
+  return { kind: 'result', hero: r.found === null ? copy.claimsSearchHeroStands : agesWords(r.found.ages), lines, table, notes: [tried, ...leftOut, ...aboutCount], planNotes: [...runs, ...state, ...rule], wide, found: r.found?.ages ?? null }
 }

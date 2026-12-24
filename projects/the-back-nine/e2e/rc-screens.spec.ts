@@ -4795,13 +4795,42 @@ async function auditClaimsCumulative(page: Page, who: string): Promise<void> {
   await assertLinesClearOfLabels(page, chart, who)
 }
 
-/** Every starting age tried, from the press to the pair in the tray. `retired`: 30 pairs, 67 and 67 today, and waiting lasts in
- *  clearly more futures, so a pair is found. The one arm that runs the whole search. */
+/** Every starting age tried, from the page's press to its table. `retired`: 30 pairs, 67 and 67 today, and waiting lasts in
+ *  clearly more futures, so a pair is found. A couple still working takes the longest. */
 async function searchEveryAge(page: Page): Promise<void> {
+  if ((await page.locator('[data-claims-search-door]').count()) === 0) await page.getByRole('tab', { name: copy.claimsTabComparison }).click()
   await page.locator('[data-claims-search-door]').click()
   await expect(page.locator('[data-claims-ages="running"]')).toBeVisible()
-  await expect(page.locator('[data-claims-ages="result"]'), 'the search never finished').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-claims-ages="result"]'), 'the search never finished').toBeVisible({ timeout: AGES_SEARCH_MS })
   await settleLayout(page)
+}
+
+/** The longest search: a styled couple still working took near 5 minutes at two workers. */
+const AGES_SEARCH_MS = 600_000
+
+/** The answer whole in his window, with the row that says how B9 counted closed, as it opens. */
+async function assertAgesFrame(page: Page, who: string): Promise<void> {
+  await assertClaimsFrame(page, `${who} Every age`)
+  await expect(page.locator('details[data-claims-ages-how]'), `${who}: the row that says how B9 counted`).toHaveCount(1)
+  await expect(page.locator('details[data-claims-ages-how][open]'), `${who}: the row closed`).toHaveCount(0)
+}
+
+/** The phone's Summary with the pair B9 found among its bars: every word printed whole and clear of every other, the
+ *  "Highcharts.com" credit included. */
+async function assertPhoneSummary(page: Page, bars: number, who: string): Promise<void> {
+  const chart = '[data-chart="claims-summary"]'
+  await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
+  await claimsChartDrawn(page, 'claims-summary')
+  await expect(page.locator(`${chart} .highcharts-xaxis-labels text`), `${who}: the bars`).toHaveCount(bars)
+  expect.soft(hcTextFailures(await hcAudit(page, chart, '[data-claims-bars]'), await hcFloorPx(page), { texts: [], counts: { 'axis-label': bars } }), `${who}: Summary’s text`).toEqual([])
+  await assertChartTextApart(page, chart, `${who} Summary`)
+  // Two figures side by side need a gap the eye can see: "~$1.21mm" and "~$1.17mm" once stood a hair apart.
+  const gaps = await page.evaluate((sel) => {
+    const boxes = [...document.querySelectorAll(`${sel} .highcharts-xaxis-labels text`)].map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left)
+    return boxes.slice(1).map((b, i) => b.left - boxes[i]!.right)
+  }, chart)
+  console.log(`[rc9-gap] ${who}: ${gaps.map((g) => g.toFixed(1)).join(', ')} px between the bars' words`)
+  expect(Math.min(...gaps), `${who}: a gap between the words of any two bars`).toBeGreaterThanOrEqual(8)
 }
 
 for (const [who, use] of [['his window', { viewport: REAL, deviceScaleFactor: REAL_DPR }], ['the phone', { viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true }]] as const) {
@@ -4817,7 +4846,8 @@ for (const [who, use] of [['his window', { viewport: REAL, deviceScaleFactor: RE
       const [alex, sam] = /^Alex at (\d+), Sam at (\d+)$/.exec(hero)!.slice(1)
       expect(await page.locator('main.result').innerText()).not.toMatch(/optimal|\bbest\b/i)
       if (phone) await noSidewaysScroll(page, 'Every age on the phone')
-      else await assertClaimsFrame(page, 'retired Every age')
+      else await assertAgesFrame(page, 'retired')
+      if (phone) await assertPhoneSummary(page, 4, 'retired PHONE')
       await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
       await claimsChartDrawn(page, 'claims-summary')
       await assertAxisWordsClear(page, '[data-chart="claims-summary"]', '[data-claims-bars]', `${who}: the bars with the pair found`)
@@ -4834,6 +4864,17 @@ for (const [who, use] of [['his window', { viewport: REAL, deviceScaleFactor: RE
     })
   })
 }
+
+test.describe('Social Security’s Summary on the phone, three bars', () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  test('?seed=date, the pair found: every word clear of every other', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS * 2 + AGES_SEARCH_MS + 300_000)
+    await enterClaims(page, 'date', true)
+    await claimsChartDrawn(page, 'claims-annual')
+    await searchEveryAge(page)
+    await assertPhoneSummary(page, 3, 'date PHONE')
+  })
+})
 
 test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
@@ -4879,8 +4920,8 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
   // A plan opened in a later year than its first carries the re-entry banner above the page and one more note under the
   // chart; from January 1 every plan built the year before is one.
   // `datestale` is a couple still working, whose notes run longest.
-  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle`, async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 600_000)
+  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle, the ages B9 found included`, async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + AGES_SEARCH_MS + 600_000)
     await gotoVaultFinal(page, plant, plant === 'datestale' ? COLD_DATE_FINAL_MS : undefined)
     await showPage(page, CLAIMS_PAGE)
     await claimsChartDrawn(page, 'claims-annual')
@@ -4893,6 +4934,22 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
     await claimsChartDrawn(page, 'claims-summary')
     await assertClaimsFrame(page, `${plant} Summary`)
+    await searchEveryAge(page)
+    await assertAgesFrame(page, plant)
+  })
+
+  // A later year's banner and note, and a spending style's lines, on one page.
+  test('?vault=floorceiling opened in 2027: the ages B9 found, one frame to the handle', async ({ page }) => {
+    test.setTimeout(COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 300_000)
+    await pinDay(page, Date.UTC(2027, 0, 15) / 86_400_000)
+    await page.goto('/?vault=floorceiling')
+    await page.getByRole('button', { name: 'Open my plan' }).click({ timeout: 30_000 })
+    await page.getByRole('button', { name: slots.reentryAffirmNewYear(2026), exact: true }).click({ timeout: 30_000 })
+    await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
+    await showPage(page, CLAIMS_PAGE)
+    await claimsChartDrawn(page, 'claims-annual')
+    await searchEveryAge(page)
+    await assertAgesFrame(page, 'floorceiling in 2027')
   })
 
   // One still working beside one whose Social Security has started, on savings no date is found for: the page's longest notes.

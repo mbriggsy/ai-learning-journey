@@ -11,7 +11,7 @@ import type { AgesSearchState } from '../useAgesSearch'
 const RETIRED = DEV_SEEDS['retired']!
 const META = { people: RETIRED.people.map((p, i) => ({ label: p.name, mid: p.name, possessive: `${p.name}’s`, pronoun: '', you: false, currentAge: p.currentAge, lastAge: 90 + i })), route: 'spine', track: 'full', startCalendarYear: 2026 } as unknown as TableMeta
 const view = (state: AgesSearchState, draft: ScenarioDraft = RETIRED, more: Partial<Parameters<typeof agesView>[0]> = {}) =>
-  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ...more })
+  agesView({ draft, state, meta: META, planClockYears: 0, stateClause: null, ruleClause: null, ruleAlone: null, ...more })
 const RESULT: AgesResult = {
   tried: 30,
   choices: [[66, 67, 68, 69, 70], [65, 66, 67, 68, 69, 70]],
@@ -73,6 +73,15 @@ describe('the Every age tab', () => {
       'RULE',
     ]))
     expect(v.planNotes).not.toContain(copy.claimsFloorTrack)
+  })
+
+  it('at his window: what it left out stays in sight, the rest is in the row, and no sentence is lost between them', () => {
+    const v = resultOf({ leftOut: [{ reason: 'spousal-counted-low', personIndex: 1, pairs: 30 }], mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE and why', ruleAlone: 'RULE', meta: { ...META, track: 'floor' } })
+    expect(v.wide.inSight).toEqual([slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false, 'spousal-counted-low'), 'STATE', 'RULE'])
+    const counted = v.wide.counted.flat()
+    expect([...v.wide.inSight.filter((s) => s !== 'RULE'), ...counted].sort()).toEqual([...v.notes, ...v.planNotes].sort())
+    expect(counted).toEqual(expect.arrayContaining([copy.claimsSearchNoTotalNote, copy.claimsSearchFullSpending, slots.claimsAsOfBuild(2026), 'RULE and why']))
+    expect(resultOf({}).wide.inSight).toEqual([])
   })
 
   it('before the press, running, stopped short, and a plan it can’t search', () => {

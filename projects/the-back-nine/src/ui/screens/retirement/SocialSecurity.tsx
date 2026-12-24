@@ -336,7 +336,7 @@ function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesVie
   if (view.kind === 'result') {
     return (
       <div className="flex flex-col gap-4 compact:gap-3" data-claims-ages="result">
-        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[3fr_7fr] laptop:items-center laptop:gap-10">
+        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[4fr_6fr] laptop:items-center laptop:gap-10">
           <div className="flex flex-col items-center gap-2 text-center">
             <p className="text-[1.75rem] font-semibold text-balance text-stone-900 tabular-nums compact:text-[1.5rem]" data-claims-ages-hero="">
               {view.hero}
@@ -350,9 +350,21 @@ function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesVie
           </div>
           <AgesFigures table={view.table} />
         </div>
-        <div className="flex flex-col gap-1">
-          <Lines lines={wide ? [view.notes.join(' '), view.planNotes.join(' ')] : [...view.notes, ...view.planNotes]} hook="note" />
-        </div>
+        {wide ? (
+          <div className="flex flex-col gap-2">
+            {view.wide.inSight.length > 0 ? <Lines lines={[view.wide.inSight.join(' ')]} hook="note" /> : null}
+            <details className="text-label text-stone-900" data-claims-ages-how="">
+              <summary className="cursor-pointer text-blue-ink underline-offset-4 hover:underline">{copy.claimsSearchHow}</summary>
+              <div className="flex flex-col gap-1 pt-2">
+                <Lines lines={view.wide.counted.map((p) => p.join(' '))} hook="note" />
+              </div>
+            </details>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <Lines lines={[...view.notes, ...view.planNotes]} hook="note" />
+          </div>
+        )}
       </div>
     )
   }

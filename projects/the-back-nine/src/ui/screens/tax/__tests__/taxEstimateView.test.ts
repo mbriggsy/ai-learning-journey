@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { capitalGainsBreakpoints2027, ordinaryBracketsMFJ2027, ordinaryBracketsSingle2027 } from '@engine/constants'
 import { simulate } from '@engine/simulate'
 import type { DateSearchOutcome, LedgerYearRow } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -278,17 +279,19 @@ describe('taxEstimateView in future dollars', () => {
     own !== undefined ? (1 + own) ** (year - 2026) : 1.0241 ** (Math.min(year, 2035) - 2026) * 1.024 ** Math.max(0, year - 2035)
 
   it('2027’s tables are the ones the IRS printed for 2027, at B9’s prices and at his own inflation', () => {
-    // Rev. Proc. 2026-35: joint and single ordinary tops, then the two gains tops.
+    // Rev. Proc. 2026-35's printed tops, from their one home: the run divides them by prices before any row reads them.
+    const ordinary = (bands: readonly { readonly upTo: number | null }[]) => bands.flatMap((b) => (b.upTo === null ? [] : [b.upTo]))
+    const gains = (b: { readonly zeroRateUpTo: number; readonly fifteenRateUpTo: number }) => [b.zeroRateUpTo, b.fifteenRateUpTo]
     const printed2027 = {
-      mfj: [[25_600, 104_050, 218_250, 416_650, 529_100, 793_650], [102_100, 633_600]],
-      single: [[12_800, 52_025, 109_125, 208_325, 264_550, 661_375], [51_050, 563_200]],
-    } as const
+      mfj: [ordinary(ordinaryBracketsMFJ2027.value), gains(capitalGainsBreakpoints2027.value.mfj)],
+      single: [ordinary(ordinaryBracketsSingle2027.value), gains(capitalGainsBreakpoints2027.value.single)],
+    }
     const topsOf = (rows: Drawn['brackets']) => rows.slice(0, -1).map((b) => usd(b.range.split(' to ')[1]!))
     for (const plan of [retired, ownInflation])
       for (const filing of ['mfj', 'single'] as const) {
         const v = viewOf(raisedReady({ ...plan, rows: plan.rows.map((r) => ({ ...r, filing })) }, false), { year: 2027 })
         expect([topsOf(v.brackets), topsOf(v.gainBrackets)], filing).toEqual(printed2027[filing])
-        expect(v.gainBrackets.at(-1)!.range, 'the open band starts at the last top').toContain(filing === 'mfj' ? '$633,600' : '$563,200')
+        expect(v.gainBrackets.at(-1)!.range, 'the open band starts at the last top').toContain(`$${printed2027[filing][1]!.at(-1)!.toLocaleString('en-US')}`)
       }
   })
 

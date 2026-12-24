@@ -75,7 +75,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm exec tsx scripts/serve-dist-with-headers.ts',
     url: 'http://127.0.0.1:4180', // 127.0.0.1, NOT localhost (dodges the IPv4/IPv6 readiness flake)
-    reuseExistingServer: !process.env.CI, // CI: fresh server (throws if the port is occupied — fail loud)
+    reuseExistingServer: false, // a server already on the port may hold an older dist/: stop ("is already used"), never test it
     timeout: 120_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 500 }, // clean Node exit on Linux CI (ignored on Windows)
     stdout: 'pipe',

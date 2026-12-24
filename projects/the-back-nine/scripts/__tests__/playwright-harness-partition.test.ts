@@ -209,6 +209,20 @@ describe('the Playwright harnesses partition e2e/ — one owner per spec, no ins
     ).toMatch(/['"]\*\*\/held\/\*\*['"]/)
   })
 
+  it('no harness reuses a server already on its port', () => {
+    // Read as text: `!process.env.CI` is false on CI, so the evaluated config would pass there with the fault in it.
+    const reuse = configFiles().flatMap((config) =>
+      [...readFileSync(join(ROOT, config), 'utf-8').matchAll(/^\s*reuseExistingServer:\s*([^,\n]+),/gm)].map((m) => `${config}: ${m[1]}`),
+    )
+    expect(reuse, "a harness that reuses a server can measure another copy's app, or an older dist/").toEqual([
+      'e2e/held/solve-timing.config.ts: false',
+      'playwright.caddie.config.ts: false',
+      'playwright.config.ts: false',
+      'playwright.fit-rv.config.ts: false',
+      'playwright.fit.config.ts: false',
+    ])
+  })
+
   it('the CI workflow resolves to a gate set that names the CSP gate and only configs this test collects', () => {
     // Non-vacuity of the role derivation: if the yml regex or the script map drifts, the partition
     // arm below would classify EVERY config as on-demand and the held rule would pass for nothing —

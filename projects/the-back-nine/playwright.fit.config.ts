@@ -14,9 +14,9 @@ import { defineConfig } from '@playwright/test'
  *    stale-artifact trap) and boot both servers for either gate.
  * playwright.config.ts carries the mirror `testIgnore` so neither harness runs the other's specs.
  *
- * Port 4190: dedicated — never 5173 (Briggsy's own dev server may hold it; `reuseExistingServer`
- * against HIS instance would measure uncommitted local state) and never 4180/4181 (the CSP
- * harness's enforced/control pair). `--strictPort` fails loud on a collision.
+ * Port 4190: dedicated — never 5173 (Briggsy's own dev server may hold it) and never 4180/4181 (the
+ * CSP harness's enforced/control pair). A server already answering on it stops the run
+ * (`reuseExistingServer: false`), whichever copy it belongs to.
  *
  * Not in tsconfig.json's `include`, so `tsc --noEmit` skips it; Playwright compiles it itself.
  */
@@ -75,7 +75,7 @@ export default defineConfig({
     // that watches the engine WORK calls `liveEngine(page)` (e2e/reviewSurface.ts) and always runs live.
     env: { VITE_FIT_ENGINE_CACHE: '1' },
     url: 'http://127.0.0.1:4190',
-    reuseExistingServer: !process.env.CI, // CI: fresh server (strictPort throws if occupied — fail loud)
+    reuseExistingServer: false, // a server already on the port may be another copy's: stop ("is already used"), never measure it
     timeout: 120_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 500 }, // clean Node exit on Linux CI (ignored on Windows)
     stdout: 'pipe',

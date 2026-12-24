@@ -58,7 +58,7 @@ export default defineConfig({
     // --bypass-lock: Vite 8.4 refuses a second dev server on one project, and this one runs beside an open `pnpm dev`.
     command: 'pnpm dev --port 4192 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4192',
-    reuseExistingServer: !process.env.CI, // CI: fresh server (strictPort throws if occupied — fail loud)
+    reuseExistingServer: false, // a server already on the port may be another copy's: stop ("is already used"), never measure it
     timeout: 120_000,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 500 }, // clean Node exit on Linux CI (ignored on Windows)
     stdout: 'pipe',

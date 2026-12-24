@@ -89,7 +89,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const needsQuote = quoted !== ''
   // One of the two on another plan: the quote is for the other alone.
   const everyone = quotedPeople(draft, { covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
-  const quoteWho = quoted === everyone ? copy.healthQuoteWho : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).label)
+  const quoteWho = quoted === everyone ? copy.healthQuoteWho : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).mid)
   const own = ownCoverPerson(shown)
   const ownMarketplace = ownMarketplaceCover(shown)
   const priced = marketplaceAges(shown) !== null

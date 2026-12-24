@@ -785,9 +785,14 @@ describe('Retirement Details', () => {
     const other = (rows: typeof loaned) => rows.map((r) => (r.t === 0 ? { ...r, premiumsByPerson: r.premiumsByPerson.map((p) => ({ ...p, cover: 'other' as const })) } : r))
     for (const [rows, loans] of [[RETIRED.rows, false], [loaned, true]] as const) {
       const notes = notesOf('spending:compared', { compared: side('compared', ready(other([...rows]))), alternative: side('alternative', ready(RETIRED.rows)) })
-      expect(notes).toContain(slots.rdSpendNoteOtherCover(loans))
+      const discount = rows.some((r) => r.t > 0 && r.premiumsByPerson.some((p) => p.cover === 'marketplace'))
+      expect(notes).toContain(slots.rdSpendNoteOtherCover(loans, discount))
       expect(notes.join(' ')).not.toContain('Health premiums are marketplace premiums')
     }
+    // Nobody on the marketplace in any shown year: the note never speaks of a discount.
+    const full = loaned.map((r) => ({ ...r, premiumsByPerson: r.premiumsByPerson.map((p) => ({ ...p, cover: p.cover === 'medicare' ? p.cover : ('other' as const) })) }))
+    const said = notesOf('spending:compared', { compared: side('compared', ready(full)), alternative: side('alternative', ready(RETIRED.rows)) }).join(' ')
+    expect(said).toContain('Health premiums are your cover before Medicare. They also hold Medicare')
     expect(copy.rdSpendNoteLoans.startsWith('Spending is what you entered, with your loan payments and any medical costs you pay yourself.')).toBe(true)
   })
 

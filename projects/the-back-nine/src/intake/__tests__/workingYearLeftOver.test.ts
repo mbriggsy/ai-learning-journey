@@ -917,7 +917,10 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
     expect(cost.details).toContain(copy.workingLedgerCostPremiumsInWOwn)
     // The picture's own row: year 0's full price off the run's list, said to be before the discount; the tax line turns on.
     const full = buildCandidateParams(buildDateInput(solo)!, 1, 1).overlay!.enrolledPremium![0]!
-    expect(picture.savings.rows).toEqual([{ label: copy.workingLedgerOwnCover, value: slots.workingLedgerAmount(formatMoney(Math.round(full))), details: [copy.workingLedgerOwnCoverFull] }])
+    expect(picture.savings.rows).toEqual([{ label: copy.workingLedgerOwnCover, value: slots.workingLedgerAmount(formatMoney(Math.round(full))), details: [copy.workingLedgerOwnCoverFull, copy.workingLedgerOwnCoverDiscount] }])
+    // Could they join the plan at work: no discount can come, so the row never speaks of one.
+    const joins: ScenarioDraft = { ...solo, health: { ...solo.health, couldJoinPlanAtWork: true } }
+    expect(ledgerPicture(workingYearLedgerForRun(joins) as WorkingYearLedger, joins, false).savings.rows[0]!.details).toEqual([copy.workingLedgerOwnCoverFull])
     expect(picture.savingsTax).toBe(copy.workingLedgerSavingsTax)
     for (const line of COUNT_IT) expect([...premiumHelpLines(solo), ...workingCostExtras(false, false, true), ...(cost.details ?? [])]).not.toContain(line)
     // A household the plan at work covers keeps the picture it had, field for field.

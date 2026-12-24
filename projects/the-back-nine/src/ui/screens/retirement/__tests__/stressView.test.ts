@@ -461,7 +461,10 @@ describe('stressView — the bars', () => {
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, workingPremiums: 0 })).toBe(MEDICARE)
     // `health` buys marketplace cover, so its own line names that premium.
     // COBRA at $950 and a former employer's plan at $420 a month: $1,370, and $1,644 at 20% more.
-    expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, otherCoverPremiums: 1_370 })).toBe(`Your cover outside the marketplace goes from $1,370 a month to $1,644. It gets no discount. ${MEDICARE}`)
+    expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, otherCoverPremiums: 1_370 })).toBe(`At today’s prices, your cover outside the marketplace goes from $1,370 a month to $1,644. ${MEDICARE}`)
+    expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: { monthly: 1_000, estimated: false }, otherCoverPremiums: 420 })).toContain(
+      'So the discount can also grow. Your cover outside the marketplace goes from $420 a month to $504. That cover gets no discount.',
+    )
     expect(base.marketplacePremium?.monthly).toBe(DEV_SEEDS.health.health.enrolledPremiumMonthlyToday)
     const OTHERS = 'Long-term care, the medical costs you pay yourself and any premiums in “Retirement expenses” stay the same.'
     const under = (bases: StressBases) => {

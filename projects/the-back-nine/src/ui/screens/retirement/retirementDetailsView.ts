@@ -333,8 +333,10 @@ function careShortageNote(care: readonly CareShortage[]): string[] {
 function spendNote(rows: readonly LedgerYearRow[], careStops: boolean): string {
   const loans = rows.some((r) => (r.loanPayments ?? 0) > 0)
   // A shown year with a plan that isn't marketplace cover: the premiums are not "marketplace premiums after the discount".
-  const otherCover = rows.some((r) => r.premiumsByPerson.some((p) => p.cover === 'other' || p.cover === 'other-then-medicare'))
-  const note = otherCover ? slots.rdSpendNoteOtherCover(loans) : loans ? copy.rdSpendNoteLoans : copy.rdSpendNote
+  const covers = new Set(rows.flatMap((r) => r.premiumsByPerson.map((p) => p.cover)))
+  const otherCover = covers.has('other') || covers.has('other-then-medicare')
+  const marketplace = covers.has('marketplace') || covers.has('marketplace-then-medicare')
+  const note = otherCover ? slots.rdSpendNoteOtherCover(loans, marketplace) : loans ? copy.rdSpendNoteLoans : copy.rdSpendNote
   // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
   const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${copy.careStopsNote}` : ''}` : note
   return rows.some((r) => (r.purchaseCost ?? 0) > 0) ? `${withCare} ${copy.rdSpendNotePurchases}` : withCare

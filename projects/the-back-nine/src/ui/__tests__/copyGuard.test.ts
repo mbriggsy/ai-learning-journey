@@ -2873,7 +2873,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthFigure: slots.healthFigure('330,000'),
     healthYearPoint: slots.healthYearPoint('Alex’s age', 72, 2037, 'Medicare Part B, before any surcharge', '6,500', false),
     healthLifetimeAca: [slots.healthLifetimeAca('41,000'), slots.healthLifetimeAca('41,000', true)].join(' '),
-    rdSpendNoteOtherCover: [true, false].map(slots.rdSpendNoteOtherCover).join(' '),
+    rdSpendNoteOtherCover: [true, false].map((l) => slots.rdSpendNoteOtherCover(l, l)).join(' '),
     healthLifetimeMedicare: slots.healthLifetimeMedicare('290,000'),
     healthCliffLabel: slots.healthCliffLabel(2),
     healthCliffPoint: slots.healthCliffPoint(75, 80, 'Alex’s age', 2),
@@ -2936,7 +2936,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.stressBaseSsOnCut(['2,053', '1,615'], ['1,745', '1,373'], true, 15),
     stressMeanAbout: slots.stressMeanAbout('4', false) + ' / ' + slots.stressMeanAbout('0.9', true),
     stressBaseInflation: slots.stressBaseInflation('1', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
-    stressBasePremiums: [slots.stressBasePremiums(20, { was: '1,000', now: '1,200', about: false }, { was: '7,350', now: '8,820', about: true }), slots.stressBasePremiums(100, { was: '1,000', now: '2,000', about: true }, null), slots.stressBasePremiums(20, null, null), slots.stressBasePremiums(20, null, null, { was: '1,370', now: '1,644', about: false })].join(' / '),
+    stressBasePremiums: [slots.stressBasePremiums(20, { was: '1,000', now: '1,200', about: false }, { was: '7,350', now: '8,820', about: true }), slots.stressBasePremiums(100, { was: '1,000', now: '2,000', about: true }, null), slots.stressBasePremiums(20, null, null), slots.stressBasePremiums(20, null, null, { was: '1,370', now: '1,644', about: false }), slots.stressBasePremiums(20, { was: '1,000', now: '1,200', about: false }, null, { was: '1,370', now: '1,644', about: false })].join(' / '),
     stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),
     stressBaseReturns: slots.stressBaseReturns('about 5%', 'about 4%', 'about 1%', 'about 0%'),
     // Each line that speaks of Baseline's count, and Baseline's own name: with no style, with one, and on the essentials.

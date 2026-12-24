@@ -386,19 +386,20 @@ export const copy = {
     'COBRA is the old job’s plan, kept for up to 18 months after the job ends. B9 counts whole years. In a year that can be part COBRA, B9 charges COBRA or marketplace cover, whichever costs more. COBRA itself gets no discount. If the employer has fewer than 20 workers, COBRA can end sooner.',
   // `cobraIsOver`: the stop is too far back for the 18 months to reach this plan's first year.
   healthCoverCobraOver: 'From the age entered on Family, that job ended too long ago for COBRA. So B9 charges marketplace cover instead.',
-  healthCoverFullHelp: 'This is any plan that isn’t on healthcare.gov. B9 starts from this price and raises it each year until Medicare starts at 65. This plan gets no marketplace discount.',
+  // A stopgap: the law's age rule covers this plan too (45 CFR 147.102(a)), and the run adds only the premiums' own growth.
+  healthCoverFullHelp: 'This is any plan that isn’t on healthcare.gov. B9 starts from this price and raises it each year until Medicare starts at 65. B9 adds no rise for getting older, so your answer can look better than it is. This plan gets no marketplace discount.',
   healthOtherPriceLabel: 'Full monthly price of the plan outside the marketplace',
   healthOtherPriceHelp: 'Enter what you would pay for one person. Enter 0 if you would pay nothing.',
   // 26 U.S.C. §36B(c)(2)(B) and (C); 26 CFR §1.36B-2(c)(3)(iii)(A): being able to join counts, taken up or not. What the plan
-  // at work costs is not asked, and the law gives the discount back where it is dear: hence "may be too low".
+  // at work costs is not asked, and the law gives the discount back where it is dear: hence "can look worse".
   healthCouldJoinLegend: 'Could they join the plan at work?',
   healthCouldJoinHelp:
-    'Choose Yes even if they turned that plan down. The law then gives them no marketplace discount, unless that plan costs too much of your income. B9 doesn’t test that cost, so your discount may be too low.',
+    'Choose Yes even if they turned that plan down. The law then gives them no marketplace discount, unless that plan costs too much of your income. B9 doesn’t test that cost, so your answer can look worse than it is.',
   healthCouldJoinYes: 'Yes',
   healthCouldJoinNo: 'No',
   healthStoppedIncomeLabel: 'Interest and dividends of the one who stopped, a year',
   healthStoppedIncomeHelp:
-    'Count only money you haven’t entered as an account, such as a CD. Enter 0 if there is none. If you own that money together, count it once, with the other one’s. B9 uses this for the discount only while the other one works.',
+    'Count only money you haven’t entered as an account, such as a CD. Enter 0 if there is none. If you own that money together, count it in the figure for the one still working, not here. B9 uses this for the discount only while the other one works.',
   // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Retirement expenses (his sit-down's note 18: on a card of its own it read as a
   // third cost). Beside one figure it is a PART of that figure, and the run adds only its rise over prices; beside a budget
   // the compile adds it on top of the lines (`compileBudget`), so a line for it would count twice. It also sizes the HSA's
@@ -872,7 +873,9 @@ export const copy = {
   // The own plan of the one who has stopped (`alsoFromSavings.coverBeforeMedicare`): B9 works the discount out with the answer,
   // so the picture gives the full price and says so.
   workingLedgerOwnCover: 'Health cover before Medicare',
-  workingLedgerOwnCoverFull: 'This is the plan of the one who has stopped, at its full price, before any marketplace discount.',
+  workingLedgerOwnCoverFull: 'This is the health plan of the one who has stopped, at its full price.',
+  // Only where a discount can come (`discountWhileWorking`).
+  workingLedgerOwnCoverDiscount: 'Your answer also counts any marketplace discount on it.',
   workingLedgerMedicare: 'Medicare Part B',
   workingLedgerMedicareExtras: 'Part D, Medigap or Medicare Advantage',
   // "or earns" (the yearly yield build's U5): a brokerage account's reinvested yield is taxed every year, earned, never
@@ -4735,7 +4738,7 @@ export const copy = {
   healthPeopleHalf: 'A bar shows only where at least half of the futures have that person living, with money left.',
   healthPeopleSteadyAdds: 'This is one future, so the two of you add up to the total for both.',
   healthPeopleMarketplaceSplit: 'When you both have marketplace cover, B9 splits the premium after the discount. Each part follows that person’s age, because the price rises with age.',
-  healthPeopleOtherCover: 'B9 charges each of you the price of your own plan. The marketplace discount lowers only marketplace cover.',
+  healthPeopleOtherCover: 'Cover outside the marketplace costs its full price, with no marketplace discount.',
   healthPeopleMarketplaceStates: 'B9 uses the federal age curve for that. In a few states prices don’t follow it, so there the split is an estimate.',
   healthPeopleMedicareSplit: 'For the months you both have Medicare, Part B and the income surcharge are the same for each of you. The premiums beyond Part B are each person’s own.',
   healthPeopleOwnMedical: 'Medical costs you pay yourself are not in these bars. B9 holds one figure for the two of you.',
@@ -8454,7 +8457,7 @@ export const slots = {
   /** And on the Goals card, each person named as their row names them. */
   profileCoverCarried: (p: { readonly from: number; readonly to: number; readonly covers: readonly { readonly possessive: string; readonly price: string }[] }): string =>
     `For ${p.from}, you entered ${andList(p.covers.map((c) => `$${c.price} a month for ${c.possessive} cover`))}. ${p.covers.length > 1 ? 'Their prices here are' : 'Its price here is'} B9’s for ${p.to}, worked out from yours.`,
-  healthQuoteWhoOnly: (name: string): string => `Get a quote for ${name} only, at that age today.`,
+  healthQuoteWhoOnly: (mid: string): string => `Get a quote for ${mid} only, at today’s age.`,
   healthCoverHeadingOf: (name: string): string => `${copy.healthCoverHeading}: ${name}`,
   /** The Goals card's cover rows: whose, and which plan at what price ("Not answered yet" where the price is owed).
    *  `afterWork`: a plan at work covers them until the last cover at work ends. */
@@ -12509,8 +12512,8 @@ export const slots = {
   healthAxisNote: (axis: string): string => `${axis} along the bottom of each chart`,
   healthFigure: (fig: string): string => `~$${fig}`,
   /** {@link copy.rdSpendNote} and its loan form where a shown year holds a plan that isn't marketplace cover. */
-  rdSpendNoteOtherCover: (loans: boolean): string =>
-    `Spending is what you entered, with ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare, after any marketplace discount. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
+  rdSpendNoteOtherCover: (loans: boolean, discount: boolean): string =>
+    `Spending is what you entered, with ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare${discount ? ', after any marketplace discount' : ''}. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
   /** One bar's hover and spoken sentence, read without its legend: so it carries the legend's qualifier itself. */
   healthYearPoint: (axis: string, age: number, year: number, part: string, fig: string, steady: boolean): string =>
     `${axis} ${age}, in ${year}. ${part}: ${steady ? `~$${fig} in the steady market` : `a middle cost of ~$${fig}`}`,
@@ -12683,7 +12686,7 @@ export const slots = {
   stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null, other: PremiumRise | null = null): string =>
     [
       ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan, which sets the discount, costs more too. So the discount can also grow.`] : []),
-      ...(other !== null ? [`Your cover outside the marketplace goes from ${other.about ? 'about ' : ''}$${other.was} a month to ${other.about ? 'about ' : ''}$${other.now}. It gets no discount.`] : []),
+      ...(other !== null ? [`${market === null ? 'At today’s prices, your cover' : 'Your cover'} outside the marketplace goes from ${other.about ? 'about ' : ''}$${other.was} a month to ${other.about ? 'about ' : ''}$${other.now}.${market === null ? '' : ' That cover gets no discount.'}`] : []),
       ...(working !== null ? [`The premiums in “Expenses while you work” go from ${working.about ? 'about ' : ''}$${working.was} a year to ${working.about ? 'about ' : ''}$${working.now}.`] : []),
       `Part B, any premiums beyond it and Medicare’s income surcharge cost ${pct}% more than B9 counts, every year.`,
     ].join(' '),

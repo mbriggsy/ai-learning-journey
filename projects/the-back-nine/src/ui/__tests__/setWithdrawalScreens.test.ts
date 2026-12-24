@@ -6,6 +6,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { copy, slots } from '../copy'
 import { solveFactsFor } from '../solveFacts'
 import { setWithdrawalSaid, setWithdrawalYearNotes } from '../setWithdrawalWords'
+import { settingsRows } from '../screens/settings/settingsView'
 import { nextSetForm, setFormOf, setOfForm, setsCommit, type SetForm } from '../screens/retirement/trayView'
 import { railOffers } from '../workbench/railChrome'
 import { movedBySet } from '../workbench/yearTableChrome'
@@ -62,6 +63,12 @@ describe('the tray', () => {
 })
 
 describe('the pages', () => {
+  it('Settings’ withdrawal order says a set withdrawal comes first, so it never contradicts the order above it', () => {
+    const lines = (d: ScenarioDraft) => settingsRows(d, true, { startCalendarYear: Y, yearsSincePlanBuilt: 0 }, null, null).methodology.find((r) => r.seat === 'drawdown')!.lines
+    const d: ScenarioDraft = { ...PLAN, drawdownPolicy: 'pre-tax-first' }
+    expect(lines(d)).toEqual([copy.leverPolicyPreTaxFirstHelp])
+    expect(lines({ ...d, setWithdrawals: [roth(2030, 5)] })).toEqual([copy.leverPolicyPreTaxFirstHelp, 'You set $20,000 a year from your Roth accounts, from 2030 to 2034.', copy.cashFlowsSetNote])
+  })
   it('Tax Strategies hears of them on both routes', () => {
     for (const d of [PLAN, DEV_SEEDS.date]) {
       expect(solveFactsFor(d).setHeld).toBe(false)

@@ -2947,7 +2947,7 @@ export const copy = {
   // comparison ranks on, so the sentence became false. Settings → Tax Assumptions' row says how it is counted.
   // The held-pace note (the Act 5 plan's U13, KTD21): only on a plan with an inherited IRA; the solver keeps its pace.
   recDiscSetWithdrawals:
-    'Every strategy here keeps your set withdrawals. B9 doesn’t test leaving them out, which could do better.',
+    'Every strategy here keeps your set withdrawals, and B9 draws them first. B9 doesn’t test leaving them out, which could do better.',
   recDiscInheritedPace:
     'B9 assumes each inherited IRA keeps the same withdrawal pace in every strategy here.',
   // The state-tax scope note — priced only for the roster states; elsewhere the state piece is left
@@ -3653,7 +3653,7 @@ export const copy = {
   traySetSource: 'From',
   traySetNote: 'B9 draws these first. The rest of each year follows your withdrawal order.',
   traySetPretaxNote:
-    'Required withdrawals count toward this figure. If the year doesn’t need all of it, B9 moves the rest to Taxable. That is your brokerage and bank accounts.',
+    'You pay income tax on all of it. Required withdrawals count toward this figure. If they come to more, B9 draws them in full. What the year doesn’t need goes to your brokerage and bank accounts.',
   traySetNeedNote: 'B9 draws only what the year needs.',
   traySetNeedsAmount: 'Enter the amount to draw each year, in today’s dollars.',
   traySetNeedsStart: 'Enter the first year.',
@@ -9498,7 +9498,7 @@ export const slots = {
     `Before 59½, the law can add a 10% tax, and B9 doesn’t count it. Start in ${year} or later, when ${who} ${you ? 'turn' : 'turns'} 60.`,
   trayRefusedSetUnder60: (who: string, you: boolean, year: number): string =>
     `A set withdrawal in this what-if ends before ${who} ${you ? 'turn' : 'turns'} 60 in ${year}, so B9 can’t run it. Delete it, or change its years.`,
-  traySetHolds: (accounts: readonly string[]): string => `This is ${andList(accounts)}.`,
+  traySetHolds: (accounts: readonly string[]): string => `${accounts.length === 1 ? 'This is' : 'These are'} ${andList(accounts)}.`,
   traySetNth: (n: number): string => `Set withdrawal ${n}`,
   traySetDelete: (n: number): string => `Delete set withdrawal ${n}`,
   traySetNeeds: (n: number, words: string): string => `Set withdrawal ${n}: ${words}`,

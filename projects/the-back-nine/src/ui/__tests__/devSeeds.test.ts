@@ -1778,16 +1778,16 @@ describe('the record-bearing plants (the remembered recommendation the fit gate 
   it("'recold' — SUPERSEDED for TWO causes at once, each from a real producer (insight 101: the clause LIST, never one poster child)", () => {
     const { record, status, freshFingerprint } = plant(doctorRecordSuperseded)
 
-    // Cause 1 — the household raised their spend AFTER the save, so the fresh run identity is a
+    // The household raised their spend AFTER the save, so the fresh run identity is a
     // DIFFERENT real fingerprint (not a doctored string: both sides come from the same producer).
     expect(record.fingerprint).not.toBe(freshFingerprint)
     expect(freshFingerprint).toContain('"fp"=s"solver-run-fp/v2"')
-    // Cause 2 — the record was written by a LATER build (the compare is `!==`, fail-closed BOTH
+    // The record was written by a LATER build (the compare is `!==`, fail-closed BOTH
     // ways; `− 1` is unmintable today, the live constant being 1 and the codec flooring at ≥ 1).
     expect(record.solverCodeVersion).toBe(SOLVER_CODE_VERSION + 1)
 
-    // Both causes, in the producer's own declaration order (inputs → solver → rules).
-    expect(status.causes).toEqual(['inputs-changed', 'solver-changed'])
+    // With the solver moved, B9 can't know whether a number did (`numbersCause`), though here one did.
+    expect(status.causes).toEqual(['solver-changed', 'inputs-unknown'])
     expect(status.current).toBe(false)
     // The rulebook cause is deliberately DARK — the era stays fresh (the one field of this record
     // no hand should doctor), so its absence is the clock working, never the clock broken.

@@ -144,6 +144,66 @@ describe('the trichotomy — conjunct 1: the goal, told apart from the numbers',
   })
 })
 
+describe('the trichotomy — conjunct 1: their numbers are blamed only where nothing of B9’s moved', () => {
+  // The fingerprint is one string over their inputs AND the strategies tried, and that list's conversion amounts follow the
+  // tax tables. At promote 10 (2026-12-24) every pick kept before the 2027 figures said "Your numbers have changed since
+  // then" on a plan nobody had touched.
+  const MOVED = 'moved'
+  const causesOf = (
+    over: Partial<SavedRecommendationV3>,
+    { goal, fresh = MOVED, atRecordGoal, exposure = EXPOSURE }: { goal?: CurrentScenario['chosenGoal']; fresh?: string; atRecordGoal?: string; exposure?: typeof EXPOSURE } = {},
+  ) => {
+    const s: CurrentScenario = { ...freshSave(), chosenGoal: goal ?? 'leave-more' }
+    return deriveSavedRecommendationStatus({
+      record: recordFor(s, over),
+      scenario: s,
+      freshFingerprint: fresh,
+      ...(atRecordGoal !== undefined ? { freshFingerprintAtRecordGoal: atRecordGoal } : {}),
+      todayEpochDay: TODAY,
+      exposure,
+    }).causes
+  }
+  const era = eraOf(freshSave())
+  const lastYearsTaxes = { era: { ...era, taxVintageDetail: { ...era.taxVintageDetail, taxYear: era.taxVintageDetail.taxYear - 1 } } }
+  const olderSolver = { solverCodeVersion: SOLVER_CODE_VERSION - 1 }
+
+  it('a pick kept by the build before a new table: the method and the rules, and that B9 can’t tell about their numbers', () => {
+    expect(causesOf({ ...olderSolver, ...lastYearsTaxes })).toEqual(['solver-changed', 'rules-changed', 'inputs-unknown'])
+  })
+
+  it('the solver alone, or a rulebook alone, moved: the same, never their numbers', () => {
+    expect(causesOf(olderSolver)).toEqual(['solver-changed', 'inputs-unknown'])
+    expect(causesOf(lastYearsTaxes)).toEqual(['rules-changed', 'inputs-unknown'])
+  })
+
+  it('a new table that reached nothing of this plan’s run: the fingerprint matches, so nothing is said of their numbers', () => {
+    expect(causesOf({ ...olderSolver, ...lastYearsTaxes }, { fresh: FINGERPRINT })).toEqual(['solver-changed', 'rules-changed'])
+  })
+
+  it('a new table and another goal: the goal, the table, and that B9 can’t tell; matched at the old goal, no doubt is left', () => {
+    expect(causesOf(olderSolver, { goal: 'pay-less-tax', atRecordGoal: MOVED })).toEqual(['goal-changed', 'solver-changed', 'inputs-unknown'])
+    expect(causesOf(olderSolver, { goal: 'pay-less-tax', atRecordGoal: FINGERPRINT })).toEqual(['goal-changed', 'solver-changed'])
+  })
+
+  it('the fund table or the yield table re-dated, which move no solver version and no rulebook clock: named, never their numbers', () => {
+    const blend = { era: { ...era, dateVintage: { ...era.dateVintage, blendSnapshotAsOf: '2020-01-01' } } }
+    const yields = { era: { ...era, dateVintage: { ...era.dateVintage, yieldTableAsOf: '2020-01-01' } } }
+    const reads = { ...EXPOSURE, blend: 'priced', yieldTable: 'priced' } as const
+    const readsNeither = { ...EXPOSURE, blend: 'unpriced', yieldTable: 'unpriced' } as const
+    for (const over of [blend, yields]) {
+      expect(causesOf(over, { exposure: reads })).toEqual(['fund-figures-changed', 'inputs-unknown'])
+      expect(causesOf(over, { exposure: readsNeither }), 'a plan that reads neither table: a number of theirs moved').toEqual(['inputs-changed'])
+      expect(causesOf(over, { exposure: reads, fresh: FINGERPRINT }), 'the same run: still current').toEqual([])
+    }
+  })
+
+  it('nothing of B9’s moved: their numbers, or the goal, as before', () => {
+    expect(causesOf({})).toEqual(['inputs-changed'])
+    expect(causesOf({}, { goal: 'pay-less-tax', atRecordGoal: FINGERPRINT })).toEqual(['goal-changed'])
+    expect(causesOf({}, { goal: 'pay-less-tax', atRecordGoal: MOVED })).toEqual(['goal-changed', 'inputs-changed'])
+  })
+})
+
 describe('the trichotomy — conjunct 2: the solver code version (`!==`, never `<`)', () => {
   it('an OLDER record version ⇒ solver-changed', () => {
     const s = freshSave()
@@ -315,7 +375,7 @@ describe('the trichotomy — INSIGHT 101: every cause, never the first one found
     })
     const status = statusOf(s, record, 'a-completely-different-fingerprint')
     expect(status.current).toBe(false)
-    expect(status.causes).toEqual(['inputs-changed', 'solver-changed', 'rules-changed'])
+    expect(status.causes).toEqual(['solver-changed', 'rules-changed', 'inputs-unknown'])
   })
 
   it('the UNAVAILABLE variant also reports its siblings (the fail-closed arm is not a short-circuit)', () => {
@@ -333,7 +393,7 @@ describe('the trichotomy — INSIGHT 101: every cause, never the first one found
       },
     })
     const status = statusOf(s, record, 'moved')
-    expect(status.causes).toEqual(['inputs-changed', 'rules-changed'])
+    expect(status.causes).toEqual(['rules-changed', 'inputs-unknown'])
   })
 
   it('`causes` is EMPTY iff `current` — the two can never disagree', () => {

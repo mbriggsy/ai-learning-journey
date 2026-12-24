@@ -2964,7 +2964,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(standing).toHaveAttribute('data-standing', 'superseded')
     await expect(standing).toContainText(copy.recommendRecordSuperseded)
     await expect(standing).not.toContainText(copy.recommendRecordHolds)
-    await expect(card.locator('[data-record-causes] li')).toHaveText([copy.recommendRecordSupersededInputs, copy.recommendRecordSupersededSolver])
+    await expect(card.locator('[data-record-causes] li')).toHaveText([copy.recommendRecordSupersededSolver, copy.recommendRecordSupersededUnknown])
     await expect(card).not.toContainText(copy.recommendRecordSupersededRules)
     const savedIn = card.locator('[data-record-saved-in]')
     await expect(savedIn).toHaveCount(1)

@@ -431,6 +431,8 @@ const TEXT: SavedRecordCopy = {
     'inputs-unavailable': 'CAUSE-INPUTS-UNAVAILABLE',
     'solver-changed': 'CAUSE-SOLVER-CHANGED',
     'rules-changed': 'CAUSE-RULES-CHANGED',
+    'fund-figures-changed': 'CAUSE-FUND-FIGURES-CHANGED',
+    'inputs-unknown': 'CAUSE-INPUTS-UNKNOWN',
   },
   savedIn: (year) => `SAVED-IN-${year}`,
   reopenLabel: 'REOPEN-LABEL',
@@ -464,10 +466,10 @@ describe('savedRecordCardView — the minimal card', () => {
     expect(card.standing.clauses).toEqual(['CAUSE-INPUTS-UNAVAILABLE', 'CAUSE-SOLVER-CHANGED', 'CAUSE-RULES-CHANGED'])
     // The two-cause case, so the order claim is not a one-shot coincidence of the three-cause set.
     const two = statusOf({ ...recordFor(ready.scenario), solverCodeVersion: SOLVER_CODE_VERSION + 1 }, 'a-different-run')
-    expect(two.causes).toEqual(['inputs-changed', 'solver-changed'])
+    expect(two.causes).toEqual(['solver-changed', 'inputs-unknown'])
     expect(savedRecordCardView(two, record, TODAY, TEXT).standing.clauses).toEqual([
-      'CAUSE-INPUTS-CHANGED',
       'CAUSE-SOLVER-CHANGED',
+      'CAUSE-INPUTS-UNKNOWN',
     ])
   })
 

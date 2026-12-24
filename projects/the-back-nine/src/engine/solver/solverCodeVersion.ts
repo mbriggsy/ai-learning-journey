@@ -16,7 +16,10 @@
  *   - the deterministic tie-break (candidateTieBreak),
  *   - the candidate enumerator's grid or the RMD-first legality filter (candidates.ts),
  *   - the shared apply seam (applyCandidate),
- *   - a SCORED overlay's pricing (a change that moves a ranked figure).
+ *   - a SCORED overlay's pricing (a change that moves a ranked figure),
+ *   - anything else of ours the solve request is built from (`src/intake/solveDispatch.ts`): the market's odds, Social
+ *     Security's formulas, the search's settings, the fingerprint's own format. A kept recommendation whose fingerprint moved
+ *     with this version and every rulebook clock still says "Your numbers have changed", which would then be false.
  * A pure refactor that provably cannot move any ranked figure does NOT bump it. When in doubt,
  * BUMP — an over-cautious re-run is honest; a stale ranking read as current is not.
  *

@@ -2480,10 +2480,10 @@ export const copy = {
   //
   // WHY "may … fit" AND NOT THE TIDY MIRROR. "It no longer matches your plan" is FALSE on the
   // 'inputs-unavailable' cause, which says the opposite — that we cannot line it up at all. The hedge
-  // is therefore load-bearing rather than soft: this sentence must be true across SIX arms, not five
-  // — the five named causes plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:322-325),
+  // is therefore load-bearing rather than soft: this sentence must be true across every arm
+  // — each named cause plus the fail-CLOSED broken-contract arm (recommendationSaveView.ts:322-325),
   // where the card renders this line ALONE over an empty list. "May no longer fit" is honest on all
-  // six, including the one where the honest content is our own uncertainty, and it claims no
+  // of them, including the one where the honest content is our own uncertainty, and it claims no
   // knowledge the trichotomy does not have. It speaks the household's frame ("the two of you"), never
   // the mechanism's.
   //
@@ -2511,6 +2511,10 @@ export const copy = {
     'B9 can’t check it against your plan right now.',
   recommendRecordSupersededSolver: 'B9’s way of comparing strategies has changed since then.',
   recommendRecordSupersededRules: 'Some tax or health cost rules have changed since then.',
+  recommendRecordSupersededFundFigures: 'Some fund figures B9 uses have changed since then.',
+  /** Never without one of the three above it (`savedRecommendation.ts`'s `numbersCause`): "too" speaks of them. */
+  recommendRecordSupersededUnknown: 'B9 can’t tell whether your numbers have changed too.',
+  recommendRecordSupersededUnknownWorking: 'B9 can’t tell whether your numbers, or the year you stop working, have changed too.',
   recommendRecordReopenCta: 'Work out the current strategy',
   // The cost, worded the way `recommendPendingLabel` does (true and untrue in the same places — see it): a
   // real duration in plain words, never a spinner, a percentage, or a fabricated progress clock.

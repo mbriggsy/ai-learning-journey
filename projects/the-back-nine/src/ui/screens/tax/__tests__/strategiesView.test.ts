@@ -450,7 +450,7 @@ describe('Strategies: the record card', () => {
     const old = solveView(strategiesView(base({ record: record(false) }))).record!
     expect(old.standing).toBe('superseded')
     expect(old.lead).toBe(copy.recommendRecordSuperseded)
-    expect(old.causes).toEqual([copy.recommendRecordSupersededInputs, copy.recommendRecordSupersededSolver])
+    expect(old.causes).toEqual([copy.recommendRecordSupersededSolver, copy.recommendRecordSupersededUnknown])
     expect(old.savedIn).toMatch(/^Saved in \d{4}\.$/)
   })
 

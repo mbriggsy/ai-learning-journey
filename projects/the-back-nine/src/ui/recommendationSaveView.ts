@@ -305,7 +305,7 @@ export function savedRecordCardView(
 
   // EVERY CAUSE THAT HOLDS, IN THE PRODUCER'S OWN DECLARATION ORDER — insight 101 is binding: a
   // warning that names one cause when two hold describes its poster child, not the predicate's
-  // whole extension. `causes` is already stably ordered (goal → inputs → solver → rules) and carries no
+  // whole extension. `causes` is already stably ordered (`inputs-unknown` last: it speaks of the ones before it) and carries no
   // priority meaning, so this maps and never sorts, filters or truncates.
   const clauses = status.causes.map((cause) => text.causes[cause])
 

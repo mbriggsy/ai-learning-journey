@@ -2979,8 +2979,9 @@ export function doctorRecordedSolveHolds(s: CurrentScenario, todayEpochDay: numb
  * that names one cause when two hold describes its poster child, not the truth — the only live
  * route that proves the clause LIST renders rather than a single line).
  *
- *  · `inputs-changed` — the household raised their spend AFTER the save. The record keeps the
- *    fingerprint of the run it actually described; the fresh one is over the edited draft.
+ *  · `inputs-unknown` — the household raised their spend AFTER the save. The record keeps the
+ *    fingerprint of the run it actually described; the fresh one is over the edited draft. With the
+ *    solver moved too, B9 can't tell that from its own tables moving, and says so.
  *  · `solver-changed` — the record was written by a LATER build (`SOLVER_CODE_VERSION + 1`, the
  *    backup-restore / multi-device case `solverCodeVersion.ts` names by hand: the compare is `!==`,
  *    fail-closed in BOTH directions). `− 1` is unavailable: the live constant is 1 and the codec
@@ -2999,13 +3000,13 @@ export function doctorRecordSuperseded(s: CurrentScenario, todayEpochDay: number
   const withRecord = withMintedRecord(s, todayEpochDay - RECORD_AGED_DAYS, devRecommendationPayload(SOLVER_CODE_VERSION + 1), false, todayEpochDay)
   const edited: CurrentScenario = { ...withRecord, annualSpendingReal: withRecord.annualSpendingReal + RECORD_SPEND_EDIT }
   // NEVER A SILENT NO-OP (the `agedStateProfile` law): if the edit did not actually move the run
-  // identity, `inputs-changed` could not fire and this plant would quietly become a one-cause
+  // identity, `inputs-unknown` could not fire and this plant would quietly become a one-cause
   // fixture that still LOOKS like the two-cause one. Prove the divergence against the real producer.
   const fresh = recordFingerprintFor(edited, todayEpochDay)
   if (fresh === withRecord.savedRecommendation?.fingerprint) {
     throw new Error(
       `doctorRecordSuperseded: the +${RECORD_SPEND_EDIT} spend edit left the solver-run fingerprint ` +
-        `UNCHANGED, so 'inputs-changed' can never fire — this plant would render a one-cause card ` +
+        `UNCHANGED, so 'inputs-unknown' can never fire — this plant would render a one-cause card ` +
         `while claiming to be the two-cause one. Pick a field the run identity actually reads.`,
     )
   }

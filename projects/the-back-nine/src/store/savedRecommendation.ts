@@ -32,14 +32,12 @@ import { SOLVER_CODE_VERSION } from '@engine/solver/solverCodeVersion'
 import type { SolverRunFingerprint } from '@engine/validation/solverRunFingerprint'
 import { deriveStaleness, type StalenessExposure, type StalenessReport } from './staleness'
 
-/** Why a saved recommendation may no longer be re-presented as current. Each names a DIFFERENT
- *  repair: re-solve (goal, inputs), finish the answer (unavailable), re-solve under this build
- *  (solver), re-solve under today's rules (rules). */
+/** Why a saved recommendation may no longer be re-presented as current, each in words of its own. */
 export type SavedRecommendationSupersededCause =
   /** The plan's goal is no longer the one this pick was ranked for. */
   | 'goal-changed'
-  /** The fresh solver-run fingerprint differs from the record's — a ranking-affecting household
-   *  input moved since the run. */
+  /** The fresh solver-run fingerprint differs from the record's, and nothing of B9's that it is built from moved: a number
+   *  of theirs did ({@link numbersCause}). */
   | 'inputs-changed'
   /** NO fresh fingerprint can be built at all (the goal is unset, a required fact went missing,
    *  the builder refused) — so "does it still match?" is UNANSWERABLE. Fail-closed: an
@@ -50,6 +48,11 @@ export type SavedRecommendationSupersededCause =
   | 'solver-changed'
   /** A rulebook clock fired against the RECORD'S era (see the header). */
   | 'rules-changed'
+  /** The fingerprint differs, and the fund table or the yield table this plan reads was re-dated since the run. */
+  | 'fund-figures-changed'
+  /** The fingerprint differs AND something of B9's that it is built from moved, so whether a number of theirs moved too is
+   *  not knowable: always last, after what did move. */
+  | 'inputs-unknown'
 
 export interface SavedRecommendationStatus {
   /** True iff EVERY conjunct holds — i.e. iff `causes` is empty. The only state in which the
@@ -58,8 +61,8 @@ export interface SavedRecommendationStatus {
   /** EVERY cause that holds, never just the first one found — INSIGHT 101 IS BINDING: a warning
    *  that names one cause when two hold describes its poster child, not the predicate's whole
    *  extension, and S4's copy register is built directly on this output. Empty IFF `current`.
-   *  Order is the stable declaration order above (goal → inputs → solver → rules), so the copy layer can
-   *  compose deterministically; it carries NO priority meaning. */
+   *  Order is the stable declaration order above, so the copy layer can compose deterministically; it carries NO
+   *  priority meaning, but `inputs-unknown` speaks of the causes before it, so it stays last. */
   readonly causes: readonly SavedRecommendationSupersededCause[]
   /** The FULL staleness report computed against the RECORD's era — carried out (not just its
    *  `rulesMoved` bit) so S4's exposure-gated copy register can name WHICH rulebook moved without
@@ -94,6 +97,21 @@ export interface SavedRecommendationStatusInput {
    *  where the year work stops leaves no marketplace year: the date search priced them at every
    *  earlier year to find that one, and the record's run was made at it. */
   readonly exposure: StalenessExposure
+}
+
+/**
+ * Which words a differing fingerprint earns about THEIR NUMBERS. It is one string over their inputs AND the strategies tried,
+ * and that list's conversion amounts follow the tax, Medicare and marketplace tables: a new table moves it with nothing of
+ * theirs changed. So their numbers are blamed only where nothing of B9's moved. What the run is built from
+ * (`src/intake/solveDispatch.ts`), and what tells of each:
+ *  - the tax, Medicare, marketplace and price-path figures, the search's own settings, the market's odds, Social Security's
+ *    formulas: `SOLVER_CODE_VERSION` (its bump rule names them), most with a rulebook clock too;
+ *  - the typical Medicare extras, the deposit limits, the spending ratio's default: a rulebook clock;
+ *  - the fund table (an account's stock share) and the yield table: neither, only their own dates (`unattributed`);
+ *  - the year work stops: the words for a plan with someone working name it beside their numbers.
+ */
+function numbersCause(eraStaleness: StalenessReport, solverMoved: boolean): 'inputs-changed' | 'inputs-unknown' {
+  return solverMoved || eraStaleness.rulesMoved || eraStaleness.unattributed.moved ? 'inputs-unknown' : 'inputs-changed'
 }
 
 export function deriveSavedRecommendationStatus(
@@ -135,7 +153,10 @@ export function deriveSavedRecommendationStatus(
     leftOverStale: false,
   })
 
+  const solverMoved = record.solverCodeVersion !== SOLVER_CODE_VERSION
   const causes: SavedRecommendationSupersededCause[] = []
+  /** Set where the fingerprint moved and the goal alone does not explain it. */
+  let numbers: 'inputs-changed' | 'inputs-unknown' | undefined
 
   // ── conjunct 1: the household's ranking-affecting inputs ──────────────────────────────────
   // A null fresh fingerprint is its OWN named cause, never folded into 'inputs-changed': the two
@@ -147,7 +168,8 @@ export function deriveSavedRecommendationStatus(
     // named only where they moved too.
     const goalMoved = scenario.chosenGoal !== undefined && scenario.chosenGoal !== record.goal
     if (goalMoved) causes.push('goal-changed')
-    if (!goalMoved || freshFingerprintAtRecordGoal !== record.fingerprint) causes.push('inputs-changed')
+    if (!goalMoved || freshFingerprintAtRecordGoal !== record.fingerprint) numbers = numbersCause(eraStaleness, solverMoved)
+    if (numbers === 'inputs-changed') causes.push(numbers)
   }
 
   // ── conjunct 2: the ranking CODE ──────────────────────────────────────────────────────────
@@ -156,7 +178,7 @@ export function deriveSavedRecommendationStatus(
   // one, which the multi-device/backup-restore path makes real — is EQUALLY un-re-presentable:
   // this build's code cannot reproduce that build's ranking, so "still current" is a claim we
   // cannot support in either direction. Fail closed both ways.
-  if (record.solverCodeVersion !== SOLVER_CODE_VERSION) causes.push('solver-changed')
+  if (solverMoved) causes.push('solver-changed')
 
   // ── conjunct 3: the rulebooks, against the record's era ───────────────────────────────────
   // `rulesMoved`, NOT `anyStale`. `anyStale` additionally includes the expired-budget-window
@@ -170,6 +192,12 @@ export function deriveSavedRecommendationStatus(
   // did. Both narrowings are in the same direction as the note above — a record demoted for a
   // reason nothing is allowed to name would be the worst of the three states.
   if (eraStaleness.rulesMoved) causes.push('rules-changed')
+
+  // ── what else B9 knows of a moved fingerprint, and what it can't know ──────────────────────
+  if (numbers === 'inputs-unknown') {
+    if (eraStaleness.unattributed.moved) causes.push('fund-figures-changed')
+    causes.push(numbers)
+  }
 
   return { current: causes.length === 0, causes, eraStaleness }
 }

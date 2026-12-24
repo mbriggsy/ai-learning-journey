@@ -136,5 +136,5 @@ export const snap = (draft: ScenarioDraft, answer: ModelAnswer, solve: SolveAnsw
 
 export const record = (current = true): { readonly status: SavedRecommendationStatus; readonly record: SavedRecommendationV3 } => ({
   record: ({ action: { policy: 'taxable-first', rothConversion: { kind: 'none' } }, mintedAt: 18_000 }) as unknown as SavedRecommendationV3,
-  status: ({ current, causes: current ? [] : ['inputs-changed', 'solver-changed'], eraStaleness: {} }) as unknown as SavedRecommendationStatus,
+  status: ({ current, causes: current ? [] : ['solver-changed', 'inputs-unknown'], eraStaleness: {} }) as unknown as SavedRecommendationStatus,
 })

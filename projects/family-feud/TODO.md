@@ -6,36 +6,25 @@
 > handoffs) was pruned 2026-09-27 and lives at commit **`af491a71`** — `git show af491a71:projects/family-feud/TODO.md`.
 > Read it before the 2027 draft, not before.
 
-## ▶ START HERE — as of Mon 2026-12-21 18:00 (week 16, PLAYOFF semifinal)
+## ▶ START HERE — as of Thu 2026-12-24 18:10 (week 16, PLAYOFF semifinal vs kblizzy23)
 
-**We are PoppaBriggsy, roster 3, *Saquon Deez Nuts*. `briggsy007` is HUNTER** (CLAUDE.md landmine).
+**We are PoppaBriggsy, roster 3, *Saquon Deez Nuts*. `briggsy007` is HUNTER** (CLAUDE.md landmine). Hunter plays RMonk9
+in the other semifinal, so he can only be our opponent in the week 17 final.
 
-- **Week 15 WON, 101.06 to 89.48 over Cltchiefs.** Hunter won too (169.28 over BuschLight420). Expected semifinal:
-  **kblizzy23** (2 seed); Hunter plays RMonk9 (1), so Hunter only in the week 17 final. `/winners_bracket` read empty
-  rounds 2-3 on Mon 18:00 (`playoff_seed_type: 1`, re-seeding). **First step Tuesday: read `/winners_bracket` and confirm
-  our opponent.** Three-site best lineups (Mon 11:08): kblizzy23 151.8 · RMonk9 165.0 · Hunter 137.6.
-- **Three starters hurt:** London (concussion protocol, Sleeper `Out`), Tate (low-grade ankle sprain, week-to-week,
-  Sleeper `Out`; Ward expects him to play), Chase Brown (ankle, `Questionable`, plays Sat 4:30 at IND). Stevenson played
-  MNF Mon 12-21 8:15 PM: check his line and any tag before building anything.
-- **Tuesday's moves — Briggsy said yes Mon 12-21 ("yeah, let's check tomorrow").** Re-check the tags and news first. If
-  the picture changed (a tag no longer `Out`, a claim target taken or hurt), bring him the changed plan before acting;
-  if it holds, go:
-  1. London to IR, Tate to IR (`/team`; the week must have rolled over, and both tags must still read `Out`).
-  2. Claims in this order (we are 4th; kblizzy23 is 1st): **Samaje Perine** (CIN RB, Brown's insurance) no drop ·
-     **Harrison Wallace III** (ARI WR, 21 and 20 his last two) no drop · **Khalil Shakir** (BUF WR, 23/21/25 his last
-     three) dropping **Anthony Richardson** (QB, surplus: Ward wk 16, Mahomes wk 17). Through the league's Players tab
-     only (the waiver landmine). Claims clear Wed 12-23 ~03:15 ET.
-  - Skipped on purpose: Emanuel Wilson (SEA starts only if Charbonnet misses Christmas night; projects 7.0 against
-    the Rams' run defense). Kicker and DEF: nothing free beats Little 10.8 or SEA 8.0 by more than 0.3.
-- **Week 16 lineup plan (three-site, Mon 11:08):** Ward · **Swift (RB slot, starts Fri 1:00 PM no matter what)**,
-  Taylor · Collins (Thu 8:15 PM), Flowers · Fannin · Little · SEA. The two FLEX spots stay for the late players:
-  Brown plays, Tate out = Stevenson + Brown (141.0) · Tate plays, Brown out = Stevenson + Tate (142.8) · both play =
-  Tate + Stevenson or Brown, a coin flip (144.1) · neither = Stevenson + Perine or Hockenson (137.3) · London cleared
-  = London takes a FLEX. IR rule: if London or Tate gets cleared while on IR, every lineup swap freezes until a spot
-  is cleared for him (drop a pickup).
-- **Lock clock:** Collins Thu 8:15 PM · Swift Fri 1:00 PM · SEA Fri 8:15 PM · Taylor, Brown, Perine Sat 4:30 PM ·
-  Hockenson Sat 8:00 PM · Flowers, Fannin, Stevenson, London, Wallace Sun 1:00 PM · Ward, Tate Sun 4:05 PM · Little
-  Sun 8:20 PM. Shakir Fri 4:30 PM.
+- **Lineup SET Thu 17:49 and confirmed on `/rosters`:** Ward · Swift, Taylor · Flowers, Collins · Fannin · Brown,
+  Stevenson (FLEX) · Little · SEA. Three-site total about 142 to their 151.
+- **Roster is full at 16, IR is empty.** London and Tate read `Questionable`, so neither can go to IR. No claim of ours
+  ran Wed 12-23: Hunter has Shakir, Cltchiefs has Wallace. Perine is still a free agent (8.6 three-site).
+- **The backups:** Brown out = London if cleared, else Hockenson (Sat 8:00 PM). Swift out = Brown to RB, then London or
+  Hockenson in the FLEX. London needs a FULL practice Fri 12-25 plus a neurologist's clearance. Tate missed Wed and Thu,
+  and his inactives post about 2:35 PM Sunday, after the 1:00 PM players lock: don't plan on him.
+- **Checks owed (Briggsy said yes Thu 12-24; they are timers inside that session and die with it, so run any that is
+  missing by hand):** Fri 11:30 AM Swift inactives · Fri 4:02 PM London, Tate, Stevenson practice reports · Sat 3:00 PM
+  Brown and Taylor inactives. Not yet offered or scheduled: Sun 11:30 AM (Flowers, Fannin, Stevenson, London).
+- **Adds, drops and claims wait for Briggsy to name the player.** Lineup swaps for a scratched starter are a go.
+- **Lock clock:** Collins Thu 8:15 PM · Swift Fri 1:00 PM · SEA Fri 8:15 PM · Taylor, Brown, Richardson Sat 4:30 PM ·
+  Hockenson Sat 8:00 PM · Flowers, Fannin, Stevenson, London Sun 1:00 PM · Ward, Tate Sun 4:05 PM · Mahomes Sun
+  4:25 PM · Little Sun 8:20 PM · Goff Mon 8:15 PM.
 
 - **The four scheduled jobs are RETIRED (Briggsy, 2026-12-13: "feud jobs are retired - they've served their
   mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
@@ -70,7 +59,7 @@
 
 ## Ranked next
 
-1. **Tuesday 12-22: IR London and Tate, three claims, then the week 16 lineup** (START HERE).
+1. **Finish week 16: the three checks and Sunday's inactives** (START HERE). Then the week 17 final or the 3rd-place game.
 2. **Optional: make `--search` fast again without moving a number.** It takes 355-373 s for 2,736
    packages on the frozen night (72 s before swaps repeated) and peaks at **2.7 GB** even with the
    memos emptied per give (measured 10-23; a reviewer measured ~1 GB on the one-swap code). Fine on

@@ -514,7 +514,7 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
    *  under-filled, i.e. a broken seed wearing an exemption). A skip-list with no counter-assertion
    *  is how a broken seed hides, so this map is the assertion's SOURCE, never a bypass. */
   const REFUSAL_SEEDS: Partial<Record<keyof typeof DEV_SEEDS, string>> = {
-    datesolo: 'employerCoverageUnpriced',
+    datehsas: 'kindHsaBothSpouses',
   }
 
   for (const [key, d] of Object.entries(DEV_SEEDS)) {
@@ -666,6 +666,40 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
       out.lifestyle.kind,
     )
   }, 120_000)
+
+  // Health cover before 65 (2026-12-24): the two seeds on something other than the plain marketplace answer.
+  it("'datesolo' answers, with no date in the window: `date`'s odds when they stop today, lower at every later stop, where Sam's own premium was charged while Alex worked", async () => {
+    const curveOf = async (key: 'date' | 'datesolo') => {
+      const out = await runDateSearch(buildDateInput(DEV_SEEDS[key])!, DEV_SEEDS[key].seed!, { tier: 'provisional' })
+      if (out.kind !== 'dates') throw new Error(`${key}: no dates outcome`)
+      return { kind: out.lifestyle.kind, odds: out.lifestyle.curve.map((c) => c.survivalFraction) }
+    }
+    const [solo, both] = [await curveOf('datesolo'), await curveOf('date')]
+    expect(solo.kind).toBe('no-date-in-window')
+    expect(both.kind, 'the plan at work covers them both').toBe('window-edge-unconfirmed')
+    expect(solo.odds).toHaveLength(DATE_OFFSET_WINDOW_TOP + 1)
+    expect(solo.odds[0], 'nobody works: the two households are one').toBe(both.odds[0])
+    for (let y = 1; y <= DATE_OFFSET_WINDOW_TOP; y++) expect(solo.odds[y]!, `stop in ${y}`).toBeLessThan(both.odds[y]!)
+    // Pinned as found (2,000 futures): 85.15% at the last stop tested, against `date`'s 86.3%.
+    expect([solo.odds.at(-1), both.odds.at(-1)]).toEqual([0.852, 0.8635])
+  }, 240_000)
+
+  it("'healthcobra' lands a resolved spine answer: both off the marketplace for two years, at full price; then Alex on it with a discount, Sam's own price beside it", () => {
+    const d = DEV_SEEDS.healthcobra
+    expect(isDateRoute(d)).toBe(false)
+    expect(healthcarePriced(d)).toBe(true)
+    const wire = runEngine(buildSpineParams(d)!, d.seed!, { healthReadout: true })
+    if (wire.kind !== 'resolved') throw new Error('healthcobra: not resolved')
+    const { byYear, byPerson } = wire.healthReadout!
+    // $950 and $420 a month, whole: no discount reaches either plan.
+    expect(byYear[0]!.acaNetPremiumP50).toBeCloseTo((950 + 420) * 12, 6)
+    expect(byYear.slice(0, 7).map((y) => y.acaPricedFraction), 'the discount: only once COBRA is over, to Alex’s 65th').toEqual([0, 0, 1, 1, 0, 0, 0])
+    expect(byPerson!.map((p) => p.years.slice(0, 7).map((y) => (y.otherFraction ?? 0) > 0)), 'another plan: Alex two years, Sam to 65').toEqual([
+      [true, true, false, false, false, false, false],
+      [true, true, true, true, true, true, false],
+    ])
+    expect(byPerson![0]!.years.slice(0, 7).map((y) => y.marketplaceFraction)).toEqual([0, 0, 1, 1, 0, 0, 0])
+  })
 
   // The U9b 'datesplit' seed exists to cold-read the floor/lifestyle SPLIT (council 2026-07-02 Q3):
   // both tracks dated, the floor EARLIER (the expected ordering — no R27 inversion note). Provisional
@@ -2490,7 +2524,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'birthmonth', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'datefloorceiling', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'birthmonth', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'datefloorceiling', 'dateguardrails', 'datehsas', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
@@ -2535,6 +2569,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(DEV_SEEDS.date.workingYearCost).toEqual(quoted(84_000))
     expect(DEV_SEEDS.atceiling.workingYearCost).toEqual(quoted(84_000))
     expect(DEV_SEEDS.datesolo.workingYearCost).toEqual(quoted(84_000))
+    expect(DEV_SEEDS.datehsas.workingYearCost).toEqual(quoted(84_000))
     expect(DEV_SEEDS.dateborder.workingYearCost).toEqual(quoted(74_000))
     // 20,000 + 4,000 + 10,000 + 6,000 + 6,000 essentials, 14,000 + 6,000 lifelong discretionary, + 8,000 medical.
     expect(DEV_SEEDS.datesplit.workingYearCost).toEqual(quoted(74_000))
@@ -2622,8 +2657,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4), gap 5's
     // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
     // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7;
-    // `datefloorceiling`, U11's B12) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(36)
+    // `datefloorceiling`, U11's B12) included, and `datesolo` (health cover before 65: Sam's own premium comes from savings, so
+    // the check's lines are `date`'s own).
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(37)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2693,7 +2729,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-six above)').toBe(36)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-seven above)').toBe(37)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by

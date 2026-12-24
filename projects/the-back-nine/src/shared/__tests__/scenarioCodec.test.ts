@@ -33,6 +33,7 @@ import {
   INCOME_TYPES,
   LONG_TERM_CARE_ENTRY_KINDS,
   SPENDING_STARTS,
+  PRE_MEDICARE_COVER_KINDS,
   MEDICARE_EXTRAS_KINDS,
   RECOMMENDATION_GOALS,
   SAVED_RECOMMENDATION_GRADES,
@@ -575,6 +576,14 @@ const stretchHomes = (plan: CurrentScenario): readonly (readonly [path: string, 
   ['scenario.savedRecommendation.action.rothConversion.plan', { ...plan, savedRecommendation: recordWith({ kind: 'plan', plan: STRETCHES }) }],
   ['keptWhatIfs[0].levers[0].conversion.plan', { ...plan, keptWhatIfs: [{ id: 'kept-s', name: 'Stretches', levers: [{ kind: 'roth', conversion: { kind: 'plan', plan: STRETCHES } }] }] }],
 ]
+/** Version 39 (health cover before 65): each person's cover before Medicare, and the two answers about the one who stopped. */
+const COVER_V39 = {
+  preMedicareCoverByPerson: [{ kind: 'cobra', premiumMonthlyToday: 950 }, { kind: 'marketplace' }],
+  couldJoinPlanAtWork: false,
+  stoppedInvestmentIncome: 4_000,
+} as const
+const withCover = (base: CurrentScenario, cover: Partial<CurrentScenario['health']> = COVER_V39): CurrentScenario => ({ ...base, health: { ...base.health, ...cover } })
+const WITH_V39: CurrentScenario = withCover(WITH_V38)
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1412,7 +1421,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
   })
 
   // The schema-v33 bump's own literal (lane G).
-  it('THE ABSOLUTE PIN AT 33: a plan labeled with the literal 33 decodes as version 33, either answer kept', () => {
+  it('THE ABSOLUTE PIN AT 33: a plan labeled with the literal 33 opens in this build, either answer kept', () => {
     for (const plan of [WITH_V33, { ...WITH_V33, retiredIncomeLeft: 'spent' as const }]) {
       const decoded = decodeScenario(asVersion(plan, 33))
       expect(decoded.ok, 'a version-33 save must open in this build and in every later one').toBe(true)
@@ -1509,13 +1518,13 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  // The schema-v38 bump's own literal (lane-roth). Under a reverted constant (37) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 38: a plan labeled with the literal 38 decodes as version 38, a list of stretches kept in each home', () => {
+  // The schema-v38 bump's own literal (lane-roth).
+  it('THE ABSOLUTE PIN AT 38: a plan labeled with the literal 38 opens in this build, a list of stretches kept in each home', () => {
     for (const [path, plan] of stretchHomes(WITH_V38)) {
       const decoded = decodeScenario(asVersion(plan, 38))
       expect(decoded.ok, path).toBe(true)
       if (!decoded.ok) return
-      expect(decoded.scenario.schemaVersion).toBe(38)
+      expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
       expect(decoded.scenario).toEqual(plan)
     }
   })
@@ -1546,6 +1555,73 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decodeScenario(asVersion({ ...WITH_V38, rothConversion: { stretches: [a, { ...b, startYearOffset: 3 }] } }, 38)).ok, 'touching at another amount is two').toBe(true)
     expect(refused({ stretches: [a, { ...b, annualAmountReal: 0 }] })).toContain(`${at}.stretches[1].annualAmountReal: must be > 0`)
     expect(refused({ stretches: [a, { line: 'bracket-37', startYearOffset: 5, years: 1 }] })).toContain(`${at}.stretches[1].line`)
+  })
+
+  // The schema-v39 bump's own literal (health cover before 65). Under a reverted constant (38) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 39: a plan labeled with the literal 39 decodes as version 39, each person’s cover before Medicare and both answers about the one who stopped included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V39, 39))
+    expect(decoded.ok, 'a version-39 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(39)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V39)
+  })
+
+  it('a version-38 plan opens under the current label with every field as it was: the 38 → 39 step writes no answer', () => {
+    const decoded = decodeScenario(asVersion(WITH_V38, 38))
+    expect(decoded.ok && decoded.scenario).toEqual({ ...WITH_V38, schemaVersion: CURRENT_SCHEMA_VERSION })
+    expect(decoded.ok && Object.keys(COVER_V39).filter((k) => k in (decoded.scenario as CurrentScenario).health), 'no default of the three').toEqual([])
+  })
+
+  it('a plan whose DISK label is 3 to 38 and that holds any of the three health answers is refused as a writer bug naming it; its version-39 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    for (const field of ['preMedicareCoverByPerson', 'couldJoinPlanAtWork', 'stoppedInvestmentIncome'] as const) {
+      const plan = withCover(CURRENT, { [field]: COVER_V39[field] })
+      expect(decodeScenario(asVersion(plan, 39)).ok, `${field}: the version-39 twin opens`).toBe(true)
+      for (let label = 3; label <= 38; label++) {
+        expect(decodeScenario(asVersion(plan, label)), `${label} ${field}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `health.${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
+  })
+
+  it('each person’s cover is one of four kinds, and a price belongs only to a plan off the marketplace: $0 is an answer, one still owed is absent', () => {
+    const covers = (v: unknown) => mutated(WITH_V39, (o) => { (o.health as Obj).preMedicareCoverByPerson = v })
+    for (const kind of PRE_MEDICARE_COVER_KINDS) {
+      expect(decodeScenario(covers([{ kind }, { kind: 'marketplace' }])).ok, `${kind}, no price`).toBe(true)
+      for (const premiumMonthlyToday of [0, 420.5]) {
+        const out = decodeScenario(covers([{ kind: 'marketplace' }, { kind, premiumMonthlyToday }]))
+        if (kind === 'marketplace') expect(out).toEqual({ ok: false, reason: 'corrupt', detail: 'scenario.health.preMedicareCoverByPerson[1].premiumMonthlyToday: marketplace cover is priced by the quote, never by its own price' })
+        else expect(out.ok, `${kind} at ${premiumMonthlyToday}`).toBe(true)
+      }
+    }
+    // Never held against the people: a change on Family would make the plan impossible to save.
+    expect(decodeScenario(covers([{ kind: 'cobra' }])).ok, 'one entry for two people').toBe(true)
+    for (const v of [null, {}, 'cobra', 5]) expect(refusalOf(covers(v)), String(v)).toContain('health.preMedicareCoverByPerson: expected a list')
+    expect(refusalOf(covers([null, { kind: 'cobra' }])), 'a hole').toContain('health.preMedicareCoverByPerson[0]')
+    for (const kind of ['tricare', 'COBRA', '', null, undefined, 0]) expect(refusalOf(covers([{ kind: 'marketplace' }, { kind }])), String(kind)).toContain('health.preMedicareCoverByPerson[1].kind')
+    for (const premiumMonthlyToday of [-1, null, '420', 1e13]) {
+      expect(refusalOf(covers([{ kind: 'cobra', premiumMonthlyToday }])), String(premiumMonthlyToday)).toContain('health.preMedicareCoverByPerson[0].premiumMonthlyToday')
+    }
+  })
+
+  it('a price or an income past what a number can hold is refused by name (JSON reads 1e999 as Infinity)', () => {
+    const infinite = (path: string, set: (health: Obj) => void) => {
+      const text = new TextDecoder().decode(mutated(WITH_V39, (o) => set(o.health as Obj))).replace('"BIG"', '1e999')
+      expect(refusalOf(new TextEncoder().encode(text)), path).toContain(path)
+    }
+    infinite('health.preMedicareCoverByPerson[0].premiumMonthlyToday', (h) => { h.preMedicareCoverByPerson = [{ kind: 'cobra', premiumMonthlyToday: 'BIG' }] })
+    infinite('health.stoppedInvestmentIncome', (h) => { h.stoppedInvestmentIncome = 'BIG' })
+  })
+
+  it('the two answers about the one who stopped: a yes or a no, and a yearly figure from $0 up', () => {
+    const health = (field: string, v: unknown) => mutated(WITH_V39, (o) => { (o.health as Obj)[field] = v })
+    for (const v of [true, false]) expect(decodeScenario(health('couldJoinPlanAtWork', v)).ok, String(v)).toBe(true)
+    for (const v of ['no', 0, 1, null]) expect(refusalOf(health('couldJoinPlanAtWork', v)), String(v)).toContain('health.couldJoinPlanAtWork')
+    expect(decodeScenario(health('stoppedInvestmentIncome', 0)).ok, '$0 is an answer').toBe(true)
+    for (const v of [-1, null, '4000', 1e13]) expect(refusalOf(health('stoppedInvestmentIncome', v)), String(v)).toContain('health.stoppedInvestmentIncome')
   })
 
   // The schema-v28 bump's own literal (a loan that starts later).
@@ -2192,7 +2268,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2258,6 +2334,8 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     LONG_TERM_CARE_ENTRY_KINDS: ['none', 'home', 'assisted-living', 'nursing-home', 'own'],
     // Joined at the schema-v30 bump, in the bump's own commit (§7.3 rule (b)).
     SPENDING_STARTS: ['first-stop', 'second-stop'],
+    // The schema-v34 bump's new vocabulary (health cover before 65), recorded in the bump's own commit (§7.3 rule (b)).
+    PRE_MEDICARE_COVER_KINDS: ['marketplace', 'former-employer', 'cobra', 'full-price'],
     MEDICARE_EXTRAS_KINDS: ['none', 'entered', 'typical', 'unanswered'],
     RECOMMENDATION_GOALS: ['leave-more', 'pay-less-tax'],
     // The schema-v6 bump's three new vocabularies — recorded in the bump's own commit (rule (c)'s bump covers them).
@@ -2334,6 +2412,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     INCOME_TYPES,
     LONG_TERM_CARE_ENTRY_KINDS,
     SPENDING_STARTS,
+    PRE_MEDICARE_COVER_KINDS,
     MEDICARE_EXTRAS_KINDS,
     RECOMMENDATION_GOALS,
     ROTH_CONVERSION_CHOICE_KINDS,
@@ -4441,7 +4520,7 @@ describe('schema version 15 — the spending style, the hold figure and the styl
 
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
   it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever, the version-15 style lever the version-19 stock fall the three version-24 kinds, the two version-27 kinds and the version-35 purchase included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V35.keptWhatIfs!.flatMap((k) => k.levers)
+    const levers = WITH_V39.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -4453,9 +4532,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V35)
+    const bytes = encodeScenario(WITH_V39)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V35, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V39, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

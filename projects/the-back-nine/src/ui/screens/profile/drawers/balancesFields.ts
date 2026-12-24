@@ -31,8 +31,8 @@
  */
 import { canonicalIdentityToken, type EnteredAccount } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
-import { anyPre65OrUnknown } from '@intake/intakeMap'
-import { carriedPrices } from '@intake/marketplaceFigures'
+import { anyPre65OrUnknown, nobodyOnMarketplace } from '@intake/intakeMap'
+import { carriedCover, carriedPrices } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
 import { oneOffsInYear, purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { balanceFigureMoved, withBalanceCleared, withBalanceEntered } from '@store/balanceDates'
@@ -105,8 +105,8 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
 
 /**
  * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
- *  - marketplace prices he entered himself: B9 works the new year's out from them (`marketplaceFigures`), and his own new
- *    prices are better (B9's own follow by themselves and are never stored);
+ *  - health prices he entered himself, the marketplace's or another plan's: B9 works the new year's out from them
+ *    (`marketplaceFigures.ts`), and his own new prices are better (B9's own follow by themselves and are never stored);
  *  - a mix that changes over the years. It starts from the accounts' own mix, which a move leaves as he last entered it.
  *    One that is over by `year` runs no more: B9 then holds that mix for life, often more stocks than he planned, so the
  *    Goals card's own words for it are said here, before he saves (the review's finding 5);
@@ -116,9 +116,10 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  */
 export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year, 'drawer')
-  const prices = carriedPrices(moved)
+  const other = moved.people.flatMap((p, i) => ((p.currentAge ?? 0) < 65 ? (carriedCover(moved, i) ?? []) : []))[0]
+  const prices = other ?? (anyPre65OrUnknown(moved) && !nobodyOnMarketplace(moved) ? carriedPrices(moved) : null)
   return [
-    ...(prices !== null && anyPre65OrUnknown(moved) ? [slots.balancesMoveCheckPrices(prices.from, year)] : []),
+    ...(prices !== null ? [slots.balancesMoveCheckPrices(prices.from, year, other !== undefined)] : []),
     ...(d.mixPath === undefined
       ? []
       : [mixPathPassed(moved) ? slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(d.mixPath.byYear, year)) : slots.balancesMoveCheckMix(year)]),

@@ -1095,11 +1095,12 @@ is a guess a verifier must check, never a fact
 - **(b9-2, 11-16) The typed-below rider's completeness leans on two engine gates outside the copy** (the tax rider build's
   council, its architect). The rider ("Income tax and Medicare’s income surcharge can still differ between the
   two answers.", its gloss the sentence after each line's first rider) covers the
-  whole gap beyond the printed figure only because every working year prices no ACA premium and no HSA-qualified
-  out-of-pocket spend (explicit 0s, `src/engine/healthcareStreams.ts`'s gated working years), and the intake refuses the
-  date where the employer plan does not cover a retired pre-65 member (`health.employerPlanCoversRetiredMember`). Lifting
-  either gate, or any change that makes the two answers' draw schedules differ (CRN), reopens the rider's words: re-run
-  `src/engine/__tests__/typedBelowTaxRider.test.ts`'s identity first, then a council. The rider is one constant
+  whole gap beyond the printed figure only because every working year prices no premium before Medicare and no HSA-qualified
+  out-of-pocket spend (explicit 0s, `src/engine/healthcareStreams.ts`'s gated working years). One household does price one
+  since 2026-12-24: the one who stopped has marketplace cover of their own (`intakeMap.discountWhileWorking`), so its rider
+  names the marketplace discount too (`COMPARISON_RIDER_DISCOUNT`, the last household in the test below). Lifting
+  either gate further, or any change that makes the two answers' draw schedules differ (CRN), reopens the rider's words: re-run
+  `src/engine/__tests__/typedBelowTaxRider.test.ts`'s identity first. The rider is one constant
   (`COMPARISON_RIDER`) that no word test imports: every pin types it by hand.
 - **(b9-6, 11-15) The typed-below line's and seat's words read `workingYearTypedBelowWindow`'s spans, never a listed row, a retyped `min` or cap, or `checkAtQuote`**; `null` means no spans, not no line (the counts sentence still prints), and `unknown` keeps the fail-safe `workingCostTypedBelowAdds`.
 - **(b9-6, 11-15) W's stale line shares `checkAtQuote` / `laterShortOf` / `shortRunFrom`** (the rebuild's KTD5): touching that core changes W-stale words on four seeds; its holes are the widened V3 register entry's, never a fix inside a typed-below round.
@@ -1709,7 +1710,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-27, b9-sotd)** the phone rig: the laptop was 192.168.1.151, Windows labels the home Wi-Fi *Public*, and node already holds inbound Allow on Public + Private — `pnpm dev:phone` reaches his phone with no firewall change
 - **(2026-09-23 evening)** the Roth door's label depends on a committed conversion (`leverRothDoorCta` / `leverRothDoorEditCta`) — a selector on one label silently skipped the other seed; match both and assert the count.
 - **(2026-09-13 late)** `retired` has NO health door (post-65-only households render the verdict-level priced note), so its byte-identity is a composer fact, not a walkable surface — the Caddie walks `healthnc` + `healthgap`. [2026-10-16 doc audit: `retired` still has no door (its seed gate says so), but the rest is superseded. Its card is no longer byte-identical: `690bcae0` gave the one-figure arm the singular drug-and-supplement carve-out ("`retired`'s gate gains the line"), and `e17c40e4` made the two-person form dated and "start at" under the both-on-it eyebrow, with Briggsy's trend clause. And the arm IS walkable: `healthss` (62/62) is "the one door-bearing seed on the one-figure arm" (`healthSheetSeedGate.test.ts`; its row in `TODO.md`'s *Scenario seeds*, under its *Driving the app*), so a Medicare-card change walks all three — `LOOK_SEEDS=healthnc,healthgap,healthss` on the scrolled-card recipe in the b9-toronto3 bullet under *Claude Code, workflows and sessions*.]
-- **(2026-09-08)** `?seed=datesolo` NEVER stamps `data-answer-tier="final"` (the
+- **(2026-09-08)** `?seed=datehsas` (`datesolo` until 2026-12-24) NEVER stamps `data-answer-tier="final"` (the
 refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## CI

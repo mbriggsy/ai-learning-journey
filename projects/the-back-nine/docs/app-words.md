@@ -51,6 +51,9 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | One figure / Line by line | the two ways to enter spending | budget |
 | health premiums | what cover costs | insurance costs, coverage cost |
 | cover / marketplace cover | the health plan / one bought on healthcare.gov | |
+| cover before Medicare | the health plan each of you has until 65, on the marketplace or not | pre-65 coverage |
+| a former employer’s plan | the plan an old job still gives you until Medicare | retiree plan, retiree coverage |
+| COBRA | the old job’s plan, kept for up to 18 months after the job ends; say that once where it is first chosen | continuation coverage |
 | medical costs you pay yourself | doctor, dentist, prescriptions | out-of-pocket, OOP |
 | can't be cut | the spending a bad year must still pay | has to hold |
 | balance | what an account holds today | value today, amount |

@@ -100,5 +100,9 @@ describe('overdueMarketplaceYear: B9 says when its price list is out of date', (
     expect(overdueMarketplaceYear(couple(), day('2027-12-01'))).toBe(2027)
     const typed = couple({ health: { ...couple().health, enrolledPremiumMonthlyToday: 1_500, slcspMonthlyToday: 1_400 } })
     expect(overdueMarketplaceYear(typed, day('2027-12-01')), 'both typed: the list is not read').toBeNull()
+    // Nobody will be on the marketplace, so nobody needs a price: a county left behind says nothing. COBRA ends there.
+    const on = (kind: 'full-price' | 'cobra') => ({ ...couple(), health: { ...couple().health, preMedicareCoverByPerson: [{ kind, premiumMonthlyToday: 700 }, { kind: 'former-employer' as const, premiumMonthlyToday: 400 }] } })
+    expect(overdueMarketplaceYear(on('full-price'), day('2027-12-01'))).toBeNull()
+    expect(overdueMarketplaceYear(on('cobra'), day('2027-12-01'))).toBe(2027)
   })
 })

@@ -59,14 +59,14 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { COHORT_FADE } from '@viz/cohort'
 import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
-import { marketplaceFigures } from '@intake/marketplaceFigures'
-import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } from '@intake/intakeMap'
+import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from '@intake/marketplaceFigures'
+import { hasOtherCover, healthcarePriced, marketplaceDiscountApplies, medicareExtrasDisclosureView, nobodyOnMarketplace, ownCoverPerson, pricedStateForRun } from '@intake/intakeMap'
 import { hasCareCost } from '@intake/longTermCare'
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots, type StopTimes } from '../../copy'
 import type { PageWords } from '../../missingFactDoors'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
-import { composeHealthSheet, composeMedicareExtrasLines, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
+import { composeHealthSheet, composeMedicareExtrasLines, marketplaceLineFillFor, otherCoverFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
@@ -93,6 +93,8 @@ const PART_TITLE: Readonly<Record<HealthPart, string>> = {
   irmaa: copy.healthPartIrmaa,
   extras: copy.healthPartExtras,
 }
+/** The parts' names on this plan: the first is not all marketplace cover where someone under 65 has another plan. */
+const partTitlesOf = (draft: ScenarioDraft): Readonly<Record<HealthPart, string>> => (hasOtherCover(draft) ? { ...PART_TITLE, aca: copy.healthCoverHeading } : PART_TITLE)
 
 export interface HealthBar {
   /** The first person's age that year (the x axis). */
@@ -138,6 +140,8 @@ export interface HealthNoteGroup {
 
 export interface HealthChartsView {
   readonly kind: 'charts'
+  /** The page's opening line where it is not `healthIntro`: a plan with cover that isn't marketplace cover. */
+  readonly intro?: string
   /** `retired` and `date` read the many futures (`date`: at the stop year the answer gives); `working`, the steady market. */
   readonly route: 'retired' | 'date' | 'working'
   readonly title: string
@@ -294,6 +298,7 @@ const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + 
 function partCharts(
   years: readonly PartYear[],
   first: { readonly age: number; readonly start: number },
+  titles: Readonly<Record<HealthPart, string>>,
   axisTitle: string,
   steady: boolean,
   cliff: readonly CliffRun[],
@@ -301,13 +306,13 @@ function partCharts(
 ): HealthPartChart[] {
   return HEALTH_PARTS.map((id) => ({
     id,
-    title: PART_TITLE[id],
+    title: titles[id],
     legend: steady ? copy.healthLegendSteady : copy.healthLegendMiddle,
     bars: years.map((y) => {
       const age = first.age + y.t
       const year = first.start + y.t
       // The sentence a bar's hover and screen reader read alone, so it carries the legend's qualifier itself.
-      return { age, year, value: y[id], point: slots.healthYearPoint(axisTitle, age, year, PART_TITLE[id], formatDeltaDollar(y[id]), steady) }
+      return { age, year, value: y[id], point: slots.healthYearPoint(axisTitle, age, year, titles[id], formatDeltaDollar(y[id]), steady) }
     }),
     cliff: id === 'aca' ? cliff : [],
     ...(id === 'aca' && cliff.length > 0 && cliffKey !== undefined ? { cliffKey } : {}),
@@ -393,9 +398,9 @@ function careHealthNote(draft: ScenarioDraft): string {
 /** The lines every figured route carries after the part groups. */
 function pageFootnotes(draft: ScenarioDraft): string[] {
   const priced = pricedStateForRun(draft)
-  // A household with no marketplace years (everyone 65 or older) gets the Medicare items alone: the marketplace ones speak
-  // of a discount, cost-sharing and subsidy top-ups it never buys (the old sheet mounted only where they were priced).
-  const marketplace = healthcarePriced(draft)
+  // A household with no marketplace years (everyone 65 or older, or everyone under 65 on another plan) gets no line that
+  // speaks of the discount. One under 65 still has a plan's copays and deductibles, so that fact stays for them.
+  const marketplace = marketplaceDiscountApplies(draft)
   return [
     // The affirmation and its residual ship together (the affirmation alone would claim all of Medicare is priced). The
     // residual carries the page's one state clause and the extras' held-flat sentence.
@@ -406,7 +411,7 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
     marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare,
     // The residual above names state income tax already (priced or not), so the omissions list drops its state item
     // here: one state clause per page.
-    marketplace ? composeControlHealthOmissionsNote(true) : copy.healthOmissionsNoteMedicare,
+    marketplace ? composeControlHealthOmissionsNote(true) : nobodyOnMarketplace(draft) ? copy.healthOmissionsNoteOtherCover : copy.healthOmissionsNoteMedicare,
     // Build 1: long-term care is on no chart here, so the page says whether the plan counts one (the list above read as
     // complete without it; the register's *Long-term care is neither modeled nor listed as left out*).
     careHealthNote(draft),
@@ -437,10 +442,11 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
       input.sincePlanBuilt,
       input.conversionCounter,
       answer.kind === 'headline' ? marketplaceLineFillFor(draft, committed) : undefined,
+      answer.kind === 'headline' ? otherCoverFor(draft) : undefined,
     ),
     input.estimate,
   )
-  const acaLines = healthcarePriced(draft) ? [status.statusLine] : []
+  const acaLines = marketplaceDiscountApplies(draft) ? [status.statusLine] : []
 
   if (answer.kind === 'headline') {
     return futuresView(input, { route: 'retired', readout: answer.readout, lifetime: answer.taxAware, depletionYears: answer.depletionYears }, status.facts, acaLines)
@@ -468,12 +474,14 @@ type FuturesHealth = {
   readonly depletionYears: readonly DepletionYear[]
 } & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly provisional: boolean })
 
-/** The first calendar year B9 prices marketplace cover in, or undefined where it prices none: the plan's first with nobody
- *  working; else the year the last plan at work ends, which a later job without cover for both ends at the first stop
+/** The first calendar year B9 charges a person's cover before Medicare in, the marketplace's or another plan's, or undefined where
+ *  their price is $0 or not in: the plan's first with nobody working, or with cover of their own while the other works; else the
+ *  year the last plan at work ends, which a later job without cover for both ends at the first stop
  *  (`healthcareStreams.ts`' window). `at`: when work stops in the run. */
-function marketplaceFrom(draft: ScenarioDraft, at: StopTimes | undefined): number | undefined {
-  if (!healthcarePriced(draft) || !((marketplaceFigures(draft).enrolled ?? 0) > 0)) return undefined
-  if (at === undefined) return draft.startCalendarYear
+function coverFrom(draft: ScenarioDraft, person: number, at: StopTimes | undefined): number | undefined {
+  const marketplace = needsMarketplacePrice(coverKindOf(draft.health, person)) ? (marketplaceFigures(draft).enrolled ?? 0) : 0
+  if (!healthcarePriced(draft) || !(marketplace > 0 || (otherCoverPrice(draft, person) ?? 0) > 0)) return undefined
+  if (at === undefined || ownCoverPerson(draft) === person) return draft.startCalendarYear
   return laterStopFor(draft)?.coversBoth === false ? at.year : workEndsIn(at)
 }
 
@@ -485,14 +493,14 @@ function turning65Block(
   years: readonly { readonly t: number; readonly covers: readonly PremiumCover[] }[],
   at: StopTimes | undefined,
 ): string[] {
-  const from = marketplaceFrom(draft, at)
-  const lines = (of: (p: TablePerson, t: number, cover: PremiumCover, year: number) => string | null): string[] =>
-    years.flatMap((y) => people.flatMap((p, i) => of(p, y.t, y.covers[i] ?? 'none', draft.startCalendarYear + y.t) ?? []))
+  const from = people.map((_, i) => coverFrom(draft, i, at))
+  const lines = (of: (p: TablePerson, t: number, cover: PremiumCover, year: number, i: number) => string | null): string[] =>
+    years.flatMap((y) => people.flatMap((p, i) => of(p, y.t, y.covers[i] ?? 'none', draft.startCalendarYear + y.t, i) ?? []))
   const split = lines(turning65Line)
   return [
     ...split,
     ...(split.length > 0 ? [copy.healthTurning65Bars] : []),
-    ...lines((p, t, cover, year) => turning65BlankLine(p, t, cover, year, from !== undefined && year >= from)),
+    ...lines((p, t, cover, year, i) => turning65BlankLine(p, t, cover, year, from[i] !== undefined && year >= from[i])),
   ]
 }
 
@@ -519,7 +527,9 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
           cliff.map((c) => ({ from: c.fromAge + axis.offset, to: c.toAge + axis.offset, label: c.label })),
         )
       : undefined
-  const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff, cliffKey)
+  const titles = partTitlesOf(draft)
+  const other = hasOtherCover(draft)
+  const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, titles, axisTitle, false, cliff, cliffKey)
   const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
   const life = lifetimeMedians(futures.lifetime)
   // The hero and its two parts on one grain (the U6 card's M19).
@@ -545,17 +555,24 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   )
   const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
   const groups: readonly HealthNoteGroup[] = [
-    { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
+    { id: 'aca', title: titles.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [other ? copy.healthCliffKeyOtherCover : copy.healthCliffKey] : []), ...acaLines] },
     // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
     // points at "the lines below").
     // The one-left line after them, so the card's "the lines below" still lands on the extras.
-    { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...turning65, ...oneLeftLine] },
-    { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
+    { id: 'medicare', title: titles.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...turning65, ...oneLeftLine] },
+    { id: 'irmaa', title: titles.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
   ]
   const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)
-  // When work stops, and whose premiums these charts leave out: nobody buys marketplace cover in the first year and not
-  // everyone is on Medicare, so cover through work holds someone (both, or the one under 65 beside a spouse on Medicare).
-  const coveredAtFirst = charted[0]!.acaPricedFraction < 0.5 && charted[0]!.medicareEnrolledP50 < draft.people.length
+  // When work stops, and whose premiums these charts leave out: in the first year someone living has no premium, so cover
+  // through work holds them (both, or one: the other can be on Medicare, or have cover of their own). Read person by person;
+  // a readout with no person's figures asks the household's, which can't see one of two on the marketplace.
+  const first = charted[0]!
+  const firstByPerson = readout.byPerson?.map((p) => p.years.find((y) => y.yearsFromNow === first.yearsFromNow))
+  const worksAtFirst = futures.route === 'date' && (futures.stop.last?.year ?? futures.stop.year) > draft.startCalendarYear + first.yearsFromNow - 1
+  const coveredAtFirst =
+    worksAtFirst && firstByPerson !== undefined
+      ? firstByPerson.some((y) => y !== undefined && y.livingFraction >= COHORT_FADE.full && coverOf(y) === 'none')
+      : worksAtFirst && first.acaPricedFraction < 0.5 && first.medicareEnrolledP50 < draft.people.length
   const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [spendsFromFirstStop(draft) ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : [])] : []
   // A provisional date reads as settled without a word (Snapshot and Analysis tag theirs), and the final one can move it.
   const provisional = futures.route === 'date' && futures.provisional && !input.refiguring
@@ -572,6 +589,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   return {
     kind: 'charts',
     route: futures.route,
+    ...(other ? { intro: copy.healthIntroOtherCover } : {}),
     title: copy.healthChartTitle,
     description: copy.healthDescription,
     axisTitle: axis.title,
@@ -585,7 +603,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     metricLines:
       life === undefined
         ? chartsStop
-        : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
+        : [slots.healthLifetimeAca(lifeFig(life.aca), other), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
     notes,
     ...(people !== undefined ? { people } : {}),
     footnotes: [...stop, ...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
@@ -635,7 +653,9 @@ function workingView(
   const first = meta.people[0]!
   const axisTitle = slots.claimsAgeAxis(capitalize(first.possessive))
   const axis = healthAxis(timeAxis, axisTitle, meta.startCalendarYear, first.currentAge)
-  const parts = partCharts(years, { age: first.currentAge, start: meta.startCalendarYear }, axisTitle, true, [])
+  const titles = partTitlesOf(draft)
+  const other = hasOtherCover(draft)
+  const parts = partCharts(years, { age: first.currentAge, start: meta.startCalendarYear }, titles, axisTitle, true, [])
   const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
   // One path: its parts add up to its total exactly.
   const sum = (f: (y: PartYear) => number) => years.reduce((a, y) => a + f(y), 0)
@@ -659,12 +679,13 @@ function workingView(
     at,
   )
   const notes: HealthNoteGroup[] = [
-    { id: 'aca' as const, title: PART_TITLE.aca, facts: [], lines: [...acaLines] },
-    { id: 'medicare' as const, title: PART_TITLE.medicare, facts: [], lines: [...extrasBlock(draft), ...turning65] },
+    { id: 'aca' as const, title: titles.aca, facts: [], lines: [...acaLines] },
+    { id: 'medicare' as const, title: titles.medicare, facts: [], lines: [...extrasBlock(draft), ...turning65] },
   ].filter((g) => g.lines.length > 0)
   return {
     kind: 'charts',
     route: 'working',
+    ...(other ? { intro: copy.healthIntroOtherCover } : {}),
     title: slots.healthInSteady(copy.healthChartTitle),
     description: copy.healthDescriptionSteady,
     axisTitle: axis.title,
@@ -675,7 +696,7 @@ function workingView(
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     hero: slots.healthFigure(lifeFig(aca + medicare)),
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
-    metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
+    metricLines: [slots.healthLifetimeAca(lifeFig(aca), other), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
     people: peopleFromRows(rows.slice(0, last + 1), { people: meta.people, startCalendarYear: meta.startCalendarYear, calendarAxis: timeAxis === 'years', ...(at !== undefined ? { workEnds: workEndsIn(at), spendsFromFirst: meta.spendingFrom !== undefined } : {}) }, floor),
     footnotes: [steadyAloneLine(draft, meta), ...ranOut, lifespansLine(meta.people, false), ...stop, ...(floor ? [answerOnEssentials(meta) ? copy.healthFloorTrack : copy.healthFloorTrackAlone] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
@@ -690,7 +711,7 @@ export interface HealthTrayFact {
   readonly id: string
   readonly title: string
   /** The rows' words: who (where a person's), what, and the value, as the Profile page prints them. */
-  readonly rows: readonly { readonly heading?: string; readonly label: string; readonly value: string }[]
+  readonly rows: readonly { readonly heading?: string; readonly label: string; readonly value: string; readonly words?: true }[]
   /** The fact's one door (its Profile drawer, opened over this page), or null on a read-only tab (no door opens there). */
   readonly door: DrawerTarget | null
 }

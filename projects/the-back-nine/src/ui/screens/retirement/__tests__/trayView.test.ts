@@ -814,6 +814,20 @@ describe('the Roth row’s honesty lines (the deleted Roth sheet’s, ported wit
     )
   })
 
+  it('nobody on the marketplace: the discount rules have no row, and the note leaves out no health cost a conversion can’t change', () => {
+    const cobra = DEV_SEEDS.healthcobra
+    const nobody: ScenarioDraft = { ...cobra, health: { ...cobra.health, preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 700 }, cobra.health.preMedicareCoverByPerson![1]!] } }
+    expect(railOffers(cobra, undefined).aca).toEqual({ planEnhanced: false })
+    expect(railOffers(nobody, undefined).aca).toBeUndefined()
+    expect(rothNotes(cobra, undefined)).toContain(copy.rothOmissionsNoteAcaPriced)
+    expect(rothNotes(nobody, undefined)).toContain(copy.rothOmissionsNoteAll65)
+    expect(rothNotes({ ...nobody, retirementState: 'FL' }, undefined), 'nothing is left out').toEqual([copy.rothFundingNote])
+    // Someone who could join the plan at work, stopping when they turn 65: a run that never prices the discount either.
+    const joins: ScenarioDraft = { ...DEV_SEEDS.datesolo, health: { ...DEV_SEEDS.datesolo.health, couldJoinPlanAtWork: true } }
+    expect(rothNotes(joins, 7)).toContain(copy.rothOmissionsNoteAll65)
+    expect(rothNotes(joins, 2), 'two years on, both are on the marketplace').toContain(copy.rothOmissionsNoteAcaPriced)
+  })
+
   it('the Medicare residual rides only where no health door is reached (the sheet’s own gate), and some seed carries it', () => {
     const seeds = Object.values(DEV_SEEDS)
     const carrying = seeds.filter((d) => rothNotes(d, undefined).includes(copy.rothMedicareResidualNote))

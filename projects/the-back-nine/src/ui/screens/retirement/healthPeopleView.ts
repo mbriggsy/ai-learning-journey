@@ -108,11 +108,13 @@ const BAND_NAME: Readonly<Record<HealthAgeBand, string>> = {
 const BAND_STARTS: Readonly<Record<HealthAgeBand, number>> = { 'before-65': 0, '65-79': 65, '80-on': 80 }
 
 /** A year's cover across the futures. Most of the futures that pay for it have to buy the cover, or its middle is a $0 nobody
- *  was charged. Both kinds in one year are the year they turn 65, the same in every future. */
+ *  was charged. Medicare beside another kind in one year is the year they turn 65, the same in every future. */
 export function coverOf(y: HealthPersonYear): PremiumCover {
-  const both = y.marketplaceFraction > 0 && y.medicareFraction > 0
-  if ((both ? y.medicareFraction : y.marketplaceFraction + y.medicareFraction) * 2 < y.payingFraction) return 'none'
-  return both ? 'marketplace-then-medicare' : y.medicareFraction > y.marketplaceFraction ? 'medicare' : 'marketplace'
+  const other = y.otherFraction ?? 0
+  const before = other > y.marketplaceFraction ? 'other' : 'marketplace'
+  const both = y.marketplaceFraction + other > 0 && y.medicareFraction > 0
+  if ((both ? y.medicareFraction : y.marketplaceFraction + other + y.medicareFraction) * 2 < y.payingFraction) return 'none'
+  return both ? `${before}-then-medicare` : y.medicareFraction > Math.max(y.marketplaceFraction, other) ? 'medicare' : before
 }
 
 /** Each person across the futures. Undefined where the readout carries no person's figures. */
@@ -242,6 +244,7 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
     yearDollar: mmAxisFormatterFor(yearLattice.ceiling),
     lines: [
       ...reading,
+      ...(some((y) => y.cover === 'other' || y.cover === 'other-then-medicare') ? [copy.healthPeopleOtherCover] : []),
       ...(both('marketplace', 'marketplace-then-medicare') ? [copy.healthPeopleMarketplaceSplit, copy.healthPeopleMarketplaceStates] : []),
       ...(both('medicare') ? [copy.healthPeopleMedicareSplit] : []),
       ...(ctx.workEnds !== undefined && some((y) => y.cover === 'none' && ctx.startCalendarYear + y.t < ctx.workEnds!) ? [ctx.spendsFromFirst === true ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : []),

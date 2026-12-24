@@ -193,7 +193,7 @@ describe('what the answer still waits for, beside Complete', () => {
     const { workingYearCost: _w, ...noW } = DEV_SEEDS.date
     expect(noW.retirementState, '[test setup]').toBeUndefined()
     expect(missingBlock(noW, null).steps.map((g) => g.step)).toEqual(['family', 'expenses'])
-    expect(missingBlock(DEV_SEEDS.datesolo, null).steps).toEqual([])
+    expect(missingBlock(DEV_SEEDS.datehsas, null).steps).toEqual([])
   })
 
   it('the left-over question unanswered: named under "B9 has what it needs" as his choice, its button on the money card’s drawer; answered or never asked, not named', () => {
@@ -218,24 +218,24 @@ describe('what the answer still waits for, beside Complete', () => {
   })
 
   it('a fact no entry can fix never wears the "Still needed" frame: the withheld lead and the tool’s-limit line', () => {
-    const block = missingBlock(DEV_SEEDS.datesolo, null)
+    const block = missingBlock(DEV_SEEDS.datehsas, null)
     expect(block.lead).toBe(copy.answerWithheldLead)
     expect(block.steps).toEqual([])
-    expect(block.lines).toContain(`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`)
+    expect(block.lines).toContain(`${copy.answerCannotPrice} ${copy.kindHsaBothSpouses}`)
     expect(block.lines).toContain(copy.answerCannotPriceTail)
   })
 
   it('a withheld-only box promises no "until": nobody can enter what the tool cannot price (the review’s D2)', () => {
-    const block = missingBlock(DEV_SEEDS.datesolo, null)
+    const block = missingBlock(DEV_SEEDS.datehsas, null)
     expect(block.lines).not.toContain(copy.setupMissingUntil)
     expect(block.lines.at(-1)).toBe(copy.setupMissingOpens)
-    expect(missingBlock(DEV_SEEDS.datesolo, REFUSAL).lines.at(-1), 'Complete refusing: not even "still opens"').toBe(copy.answerCannotPriceTail)
+    expect(missingBlock(DEV_SEEDS.datehsas, REFUSAL).lines.at(-1), 'Complete refusing: not even "still opens"').toBe(copy.answerCannotPriceTail)
   })
 
   it('mixed: "until" goes right after the still-needed facts, never after the tool’s-limit tail', () => {
-    const lines = missingBlock({ ...DEV_SEEDS.datesolo, annualSpendingReal: undefined }, null).lines
+    const lines = missingBlock({ ...DEV_SEEDS.datehsas, annualSpendingReal: undefined }, null).lines
     expect(lines[0]).toBe(copy.setupMissingUntil)
-    expect(lines.slice(1)).toEqual([`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
+    expect(lines.slice(1)).toEqual([`${copy.answerCannotPrice} ${copy.kindHsaBothSpouses}`, copy.answerCannotPriceTail])
   })
 
   it('"Complete still opens your plan" and "You can press Complete now…" only while Complete would (the review’s D5; round 2)', () => {
@@ -318,8 +318,8 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
   })
 
   it('a fact no entry can fix takes no step’s ✓ (its step is done; the box says what the tool cannot price)', () => {
-    expect(missingRequiredFacts(DEV_SEEDS.datesolo).every((m) => m.kind === 'unrepresentable')).toBe(true)
-    expect(SETUP_STEPS.filter((s) => stepOwesFacts(DEV_SEEDS.datesolo, s))).toEqual([])
+    expect(missingRequiredFacts(DEV_SEEDS.datehsas).every((m) => m.kind === 'unrepresentable')).toBe(true)
+    expect(SETUP_STEPS.filter((s) => stepOwesFacts(DEV_SEEDS.datehsas, s))).toEqual([])
   })
 
   it('every fact the answer can wait for has a step (a new one would otherwise take every step’s ✓ away)', () => {

@@ -10,7 +10,7 @@
  *   Action items, so every figure here assumes subsidy rules that are not law (the rosy side: current law's smaller
  *   discount is the cautious case, insight 172). Its door is Settings' (the tray at the subsidy row), named for current
  *   law, where the tab can write. The caller reads the COMMITTED answer's draft, never the one being edited (insight
- *   088), and only where the rules can touch the plan (`healthcarePriced`, the tray row's own gate);
+ *   088), and only where the rules can touch the plan (`marketplaceDiscountApplies`, the tray row's own gate);
  * - the later-stop line (the separate-stops build's U4): someone keeps working after the first stop, so every stop year on
  *   the pages is the first stop and reads better alone than the plan is. It names no year, so it holds beside any run;
  * - the 59½ line: the plan leaves retirement accounts alone before then, so a future can run out with money still held;

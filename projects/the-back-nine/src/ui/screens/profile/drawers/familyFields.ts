@@ -9,7 +9,7 @@
  */
 import { personField, type FieldPath } from '@intake/sanity'
 import { withoutLaterStop } from '@intake/laterStop'
-import { writeWorkingYearInvestment } from '@intake/steps'
+import { writeOwnCoverFacts, writeWorkingYearInvestment } from '@intake/steps'
 import type { IncomeStream, RetirementState, Sex, WorkStatus } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { slots } from '../../../copy'
@@ -80,6 +80,10 @@ export function buildPerson(
   // X5: the move to working re-asks the investment income while working (the one writer, which re-zeroes a retired slot).
   if (changed(form, seed, 'workStatus') && form.workStatus === 'working' && d.health.workingYearInvestmentByPerson?.[i] !== undefined) {
     next = writeWorkingYearInvestment(next, i, undefined)
+  }
+  // Whether the one who stopped could join the plan at work, and their income, are answers about one person and one job.
+  if (changed(form, seed, 'workStatus') && (d.health.couldJoinPlanAtWork !== undefined || d.health.stoppedInvestmentIncome !== undefined)) {
+    next = writeOwnCoverFacts(next, { couldJoin: undefined, stoppedIncome: undefined })
   }
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)

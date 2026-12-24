@@ -16,24 +16,16 @@
  *     absolute sim-year at the same entered value, and CRN comparability across candidates
  *     holds on the value axis too.
  *   - `windowStart = max(0, max_i coverOffset_i)` — the window opens when the LAST plan at work ends
- *     (the §0 household-level R33 reading: employer family coverage while anyone holds it;
- *     a mixed household's retired pre-65 spouse is unpriced during `[0, Y)`). That is the last worker's
+ *     (the §0 household-level R33 reading: employer family coverage while anyone holds it). That is the last worker's
  *     stop, but for a later job whose plan does not cover them both (the separate-stops build's U6): there it
  *     is the first stop, and the working years after it are priced on the marketplace beside their pay.
- *     ⚠️ THE PREMISE IS NOW ASKED, NOT ASSUMED. This gate is honest ONLY when a plan at work
- *     really does cover the retired member, and it zeroes `oopMedical` as well as the premiums —
- *     so the understatement compounds and pulls the date EARLIER, the optimistic direction, on
- *     the flagship route. Intake therefore asks
- *     (`health.employerPlanCoversRetiredMember`, gated by `anyRetiredPre65WhileAnotherWorks`)
- *     and REFUSES the date when the answer is no, because `simulate.ts`'s wage-blind arm proves
- *     the alternative unpriceable rather than merely unpriced.
- *     (Corrected 2026-08-14: this block used to claim the residual was "disclosed through the §0
- *     channel, D2-owned". It was not. `METHODOLOGY_DISCLOSURES` carried five rows — market,
- *     longevity, survivor-ss, outlive-order, conversion-tax — and none of them was healthcare.
- *     A false disclosure claim in a comment is worse than silence: it retires the very question
- *     that would have found the defect. Re-checked 2026-10-20: the registry now carries SIX rows —
- *     the sixth, `working-year-tax`, prices working-year investment income, not healthcare — and the
- *     residual this bullet names is closed by the ask-and-refuse above, never by a row.)
+ *     Where the household says the plan at work does not cover the one who stopped, that person's OWN part of the price is
+ *     charged in the working years too, by {@link composeCover} (below).
+ *     THE PREMISE IS ASKED, NEVER ASSUMED: this gate is honest only when a plan at work really does cover the retired member,
+ *     and it zeroes `oopMedical` as well. Intake asks (`health.employerPlanCoversRetiredMember`, gated by
+ *     `anyRetiredPre65WhileAnotherWorks`). A yes is this gate. A no was refused until 2026-12-24, while the marketplace
+ *     discount could not read a worker's pay; it reads it now, so a no is priced (`own`, below). `oopMedical` stays gated on
+ *     work for both: what a working year costs holds the household's medical.
  *   - Gated working years carry an EXPLICIT 0 — an entered "no premium", never an absent
  *     hole: the validateParams date-route coverage arm treats ABSENT as the error (a silently
  *     healthcare-blind date), while the wage-blind arm rejects only POSITIVE premiums in
@@ -72,7 +64,8 @@
  * `windowStart` — so in `[d, windowStart)`:
  *   - a retired pre-65 survivor's coverage is still $0 (`enrolledPremium` / `slcsp` gated to 0: the
  *     plan at work the intake's premise leaned on was the worker's, and whatever replaces it is
- *     unpriced — the OPTIMISTIC direction, on the flagship route's mixed household);
+ *     unpriced — the OPTIMISTIC direction, on the flagship route's mixed household). Not so for a person with cover of
+ *     their OWN: their premium goes on, priced without the dead worker's pay, which is right;
  *   - `oopMedical` is still 0, so no HSA-qualified spend is sized in those years (the survivor's
  *     spending hold reads its own scalar, `survivorOopMedicalReal`, and is untouched);
  *   - the IRMAA-MAGI override still sums the dead worker's working-year figure to that worker's own
@@ -89,6 +82,105 @@
  */
 
 import { payInYear, type PayByYear } from '@engine/benefitYear'
+import type { PersonCoverParts } from '@shared/model'
+
+/** One person's cover before Medicare, as the plan has it: every price a full yearly price by ABSOLUTE sim year (real $), 0
+ *  from their 65th sim year; with `monthsAt65`, that year holds those months' price and the years after it 0. */
+export interface PersonCoverInput {
+  /** Their own part of the marketplace price and of its benchmark, on the age curve (`intakeMap.marketplaceSharesByYear`). */
+  readonly marketplacePremium: readonly number[]
+  readonly marketplaceBenchmark: readonly number[]
+  /** A plan that is not on the marketplace. `whole`: until Medicare. `cobra`: the old job's plan for 18 months, then the
+   *  marketplace. */
+  readonly other?: { readonly kind: 'whole' | 'cobra'; readonly premium: readonly number[] }
+  /** The months of the year they turn 65 that come before Medicare, where a birth month gives any (`turning65.ts`). */
+  readonly monthsAt65?: number
+  /** They have stopped, another person still works, and the plan at work does not cover them: their cover is their own from
+   *  the year they stopped. `discount` false: they could join that plan, so they get no marketplace discount while it lasts
+   *  (26 U.S.C. §36B(c)(2)(B), (C); 26 CFR §1.36B-2(c)(3)). What that plan costs is never asked, and the law gives the
+   *  discount back where it is dear, so a yes can read too low. */
+  readonly own?: { readonly discount: boolean }
+}
+
+/** The two price lists a run charges, and who holds what in them. */
+export interface ComposedCover {
+  readonly enrolledPremium: readonly number[]
+  readonly slcsp: readonly number[]
+  readonly preMedicareCover: readonly PersonCoverParts[]
+}
+
+/** COBRA's 18 months from the start of a year run six months into the next. */
+const COBRA_MONTHS_IN_SECOND_YEAR = 6
+
+/** What COBRA charges in sim year `t` for someone whose cover at work ended in sim year `s` (29 U.S.C. §1162(2)(A)(i): 18
+ *  months, for the worker and the spouse alike): `cobra` its price alone, `dearer` the dearer of it and the marketplace, or
+ *  `null` once it is over. Whole years, so a year that is part COBRA takes the dearer price, and no discount.
+ *   - A stop still ahead is at the start of year `s`: one whole year, then half of `s + 1`.
+ *   - A stop in the past is known only by the person's age then, so it can fall up to a year later than `s` says, and any
+ *     year may be a part year. The half year that could reach `s + 3` is not charged (they can move to the marketplace at
+ *     January 1), except where it is this year.
+ *  `months`: how much of year `t` they need it for, from January; under 12 only in the year they turn 65. Where the stop is
+ *  known to the start of year `s`, the second year's first six months are COBRA's own: someone who turns 65 by July of it
+ *  never needs the marketplace. */
+export function cobraInYear(s: number, t: number, wholeFirstYear: boolean, months = 12): 'cobra' | 'dearer' | null {
+  if (t < s) return null
+  if (s >= 0) return t === s || (t === s + 1 && months <= COBRA_MONTHS_IN_SECOND_YEAR) ? (wholeFirstYear ? 'cobra' : 'dearer') : t === s + 1 ? 'dearer' : null
+  return t <= s + 2 || (s === -3 && t === 0) ? 'dearer' : null
+}
+
+/**
+ * The two price lists of a household where somebody is not on the marketplace, or the one who stopped has cover of their own
+ * while the other works. ONE home, both routes: each tested date (`buildHealthcareStreams`) and the all-retired run.
+ *
+ * Before the year a person's own cover starts, nothing is charged for them (a plan at work covers them): the end of the LAST
+ * cover at work, or, with cover of their own, the year they stopped.
+ *
+ * A PLAN THAT IS NOT ON THE MARKETPLACE NEVER GETS THE DISCOUNT. It is written into the same `enrolledPremium`, with nothing in
+ * the benchmark, so a year with nobody on the marketplace has a $0 benchmark and pays in full. Where the two kinds meet, the
+ * engine caps the discount at the year's whole price, so a big benchmark over a cheap marketplace plan would pay for the other
+ * plan; §36B(b)(2)(A) caps it at the marketplace premium. So the benchmark is held at that premium. It leans gloomy there, by
+ * up to the household's own share of the benchmark; an exact answer needs a third price list.
+ *
+ * `coverEndsAhead`: the last cover at work ends at the start of that sim year (a tested date), not some time in the past. In
+ * the past nobody says whose job the cover came from, so COBRA is charged alone in its first year only where everyone
+ * stopped in that same year.
+ */
+export function composeCover(people: readonly HealthStreamPerson[], cover: readonly PersonCoverInput[], coverEndsAhead: boolean): ComposedCover {
+  if (cover.length !== people.length) throw new Error(`[healthcareStreams] ${cover.length} covers for ${people.length} people — never silently re-indexed`)
+  const lastCoverEnds = Math.max(...people.map((p) => p.coverOffset))
+  const everyoneStopsTogether = people.every((p) => p.coverOffset === lastCoverEnds)
+  const years = cover[0]?.marketplacePremium.length ?? 0
+  const enrolledPremium = new Array<number>(years).fill(0)
+  const slcsp = new Array<number>(years).fill(0)
+  const parts = people.map(() => ({ marketplace: new Array<number>(years).fill(0), other: new Array<number>(years).fill(0) }))
+  for (let t = 0; t < years; t++) {
+    let onMarketplace = 0
+    let onOther = 0
+    let benchmark = 0
+    cover.forEach((c, i) => {
+      const person = people[i]!
+      const from = c.own !== undefined ? person.coverOffset : lastCoverEnds
+      const turns65 = 65 - person.currentAge
+      // Their Medicare starts with the year they turn 65, or after the months of it a birth month leaves before the birthday.
+      const partYear = t === turns65 && (c.monthsAt65 ?? 0) > 0
+      if (t < from || (t >= turns65 && !partYear)) return
+      const marketplace = c.marketplacePremium[t]!
+      const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, coverEndsAhead || everyoneStopsTogether, partYear ? c.monthsAt65 : undefined) : null
+      if (c.other !== undefined && (c.other.kind === 'whole' || cobra !== null)) {
+        const price = cobra === 'dearer' ? Math.max(c.other.premium[t]!, marketplace) : c.other.premium[t]!
+        parts[i]!.other[t] = price
+        onOther += price
+        return
+      }
+      parts[i]!.marketplace[t] = marketplace
+      onMarketplace += marketplace
+      if (c.own === undefined || c.own.discount || t >= lastCoverEnds) benchmark += c.marketplaceBenchmark[t]!
+    })
+    enrolledPremium[t] = onMarketplace + onOther
+    slcsp[t] = onOther > 0 ? Math.min(benchmark, onMarketplace) : benchmark
+  }
+  return { enrolledPremium, slcsp, preMedicareCover: parts }
+}
 
 /** One household member, in the builder's vocabulary: their whole-year age at sim year 0 and
  *  their work-stop offset in sim-years (`retirementAge − currentAge`; ≤ 0 = already retired).
@@ -112,6 +204,9 @@ export interface EnteredHealthSchedules {
   readonly slcsp?: readonly number[]
   /** Per-year out-of-pocket qualified medical (real $; B1's HSA cap consumes it). */
   readonly oopMedical?: readonly number[]
+  /** Each person's cover before Medicare, where anyone's is not the plain marketplace answer ({@link PersonCoverInput}): the two
+   *  price lists are then composed from it, and `enrolledPremium` and `slcsp` above are not read. */
+  readonly coverByPerson?: readonly PersonCoverInput[]
   /** Per-person conservatively-high working-year IRMAA-MAGI figures (real $, from entered
    *  working-year income), aligned by index to the builder's `people`. A figure that changes once
    *  is a person whose smaller job follows the main one: each year records that year's own pay. */
@@ -124,6 +219,8 @@ export interface BuiltHealthStreams {
   readonly enrolledPremium?: readonly number[]
   readonly slcsp?: readonly number[]
   readonly oopMedical?: readonly number[]
+  /** Who holds which cover: present only with `coverByPerson`. */
+  readonly preMedicareCover?: readonly PersonCoverParts[]
   /** Per-person Medicare-enrollment onset (sim-year terms), people-aligned — ALWAYS built
    *  (the absent-signal biological default is the engine's, not this builder's). */
   readonly medicareOnsetSimYear: readonly number[]
@@ -210,8 +307,12 @@ export function buildHealthcareStreams(
   }
 
   return {
-    ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, coverEnds) } : {}),
-    ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, coverEnds) } : {}),
+    ...(entered.coverByPerson !== undefined
+      ? composeCover(people, entered.coverByPerson, true)
+      : {
+          ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, coverEnds) } : {}),
+          ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, coverEnds) } : {}),
+        }),
     ...(entered.oopMedical ? { oopMedical: windowGate(entered.oopMedical, windowStart) } : {}),
     medicareOnsetSimYear,
     ...(irmaaMagiOverride ? { irmaaMagiOverride } : {}),

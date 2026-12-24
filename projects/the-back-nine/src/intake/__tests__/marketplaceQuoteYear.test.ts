@@ -10,12 +10,13 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cpiGrowth } from '@engine/priceIndex'
+import { buildCandidateParams } from '@engine/dateSearch'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { asOfYear } from '@store/setupDraft'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams, marketplacePriceByYear } from '../intakeMap'
-import { carriedPrices, marketplaceFigures } from '../marketplaceFigures'
-import { writeHealthQuote } from '../steps'
+import { carriedCover, carriedPrices, marketplaceFigures, otherCoverPrice } from '../marketplaceFigures'
+import { writeHealthQuote, writePreMedicareCover } from '../steps'
 
 /** The federal curve's factors this file needs, typed from 45 CFR 147.102. */
 const CURVE: Readonly<Record<number, number>> = { 60: 2.714, 61: 2.81, 62: 2.873, 63: 2.952, 64: 3 }
@@ -137,5 +138,103 @@ describe('writeHealthQuote: a price entered is for the plan’s own year', () =>
 
   it('on a plan with no earlier year, writes the one price and nothing else', () => {
     expect(writeHealthQuote(RETIRED, 'slcsp', 1_500).health).toStrictEqual({ ...RETIRED.health, slcspMonthlyToday: 1_500 })
+  })
+})
+
+// Health cover before 65: each person's own plan, its price typed for the same earlier year, and a quote that can be for one of
+// the two alone.
+describe('cover that isn’t all marketplace, in a plan moved to a later year', () => {
+  type Covers = NonNullable<ScenarioDraft['health']['preMedicareCoverByPerson']>
+  const COBRA = { kind: 'cobra', premiumMonthlyToday: 2_400 } as const
+  const FORMER = { kind: 'former-employer', premiumMonthlyToday: 420 } as const
+  const MARKET = { kind: 'marketplace' } as const
+  const on = (d: ScenarioDraft, covers: Covers): ScenarioDraft => ({ ...d, health: { ...d.health, preMedicareCoverByPerson: covers } })
+  const stoppedAt = (d: ScenarioDraft, ages: readonly [number, number]): ScenarioDraft => ({
+    ...d,
+    people: [{ ...d.people[0], retirementAge: ages[0] }, { ...d.people[1], retirementAge: ages[1] }],
+  })
+  const partsOf = (d: ScenarioDraft) => {
+    const seeded = d.people.some((p) => p.currentAge! >= 64) ? { ...d, health: { ...d.health, irmaaMagiSeed: [80_000, 80_000] as const } } : d
+    return buildSpineParams(seeded)!.overlay!.preMedicareCover!
+  }
+
+  it.each([
+    ['one on each, one year on', on(RETIRED, [FORMER, MARKET]), 2027],
+    ['one on each, the marketplace’s the older, three years on, when they turn 65', on(RETIRED, [FORMER, MARKET]), 2029],
+    ['nobody on the marketplace', on(RETIRED, [FORMER, { kind: 'full-price', premiumMonthlyToday: 700 }]), 2027],
+    ['a working couple, a former employer’s plan after work', on(WORKING, [FORMER, MARKET]), 2028],
+  ] as const)('%s: each year’s price is the one the plan already read for it', (_name, plan, year) => {
+    const gap = year - 2026
+    const [before, after] = [listsOf(plan), listsOf(asOfYear(plan, year))]
+    const rise = cpiGrowth(2026, year, 0)
+    expect(after.enrolled[0]).toBeGreaterThan(0)
+    for (const which of ['enrolled', 'slcsp'] as const) {
+      after[which].forEach((v, t) => {
+        const then = before[which][t + gap]! * rise
+        if (then === 0) expect(v, `${which}, ${year + t}`).toBe(0)
+        else expect(v / then, `${which}, ${year + t}`).toBeCloseTo(1, 12)
+      })
+    }
+  })
+
+  it('by hand: another plan’s price takes the published step and no year on the curve; the quote takes only its own person’s year', () => {
+    const moved = asOfYear(on(RETIRED, [FORMER, MARKET]), 2027)
+    expect(moved.health.preMedicareCoverByPerson, 'the price he typed is never written over').toEqual([FORMER, MARKET])
+    expect(otherCoverPrice(moved, 0)).toBeCloseTo(420 * (703 / 624), 9)
+    expect(carriedCover(moved, 0)).toEqual({ from: 2026, typed: 420, now: 473.17 })
+    expect(carriedCover(moved, 1), 'marketplace cover has no price of its own').toBeNull()
+    expect(marketplaceFigures(moved).enrolled, 'the one of 62 alone').toBeCloseTo(1_600 * (703 / 624) * (CURVE[63]! / CURVE[62]!), 8)
+    expect(partsOf(moved)[0]!.other[0]).toBeCloseTo(12 * 420 * (703 / 624), 6)
+  })
+
+  it('a price still owed, or $0, or typed for the plan’s own year, is read as it stands', () => {
+    const moved = asOfYear(on(RETIRED, [{ kind: 'former-employer', premiumMonthlyToday: 0 }, { kind: 'cobra' }]), 2027)
+    expect([otherCoverPrice(moved, 0), otherCoverPrice(moved, 1)]).toEqual([0, undefined])
+    expect([carriedCover(moved, 0), carriedCover(moved, 1)]).toEqual([null, null])
+    const still = on(RETIRED, [FORMER, COBRA])
+    expect([otherCoverPrice(still, 0), carriedCover(still, 0)]).toEqual([420, null])
+  })
+
+  it('COBRA after a move leans cautious: a past stop is known only to the year, so the move can add a part year at the dearer price: all stopped in 2026, it is charged in 2027 and 2028 and is over in 2029', () => {
+    const plan = stoppedAt(on(RETIRED, [COBRA, FORMER]), [60, 62])
+    const years = (d: ScenarioDraft) => partsOf(d)[0]!.other.flatMap((v, t) => (v > 0 ? [d.startCalendarYear + t] : []))
+    expect(years(plan)).toEqual([2026, 2027])
+    const moved = asOfYear(plan, 2027)
+    expect(moved.people.map((p) => p.retirementAge), 'the age each stopped at is a fact').toEqual([60, 62])
+    // A stop behind the plan is known to the whole year alone, so it takes one more part year, at the dearer price.
+    expect(years(moved)).toEqual([2027, 2028])
+    expect(partsOf(moved)[0]!.other[0]).toBeCloseTo(12 * 2_400 * (703 / 624), 6)
+    expect(partsOf(moved)[0]!.marketplace[2]!, 'then the marketplace').toBeGreaterThan(0)
+    expect(years(asOfYear(plan, 2030))).toEqual([])
+  })
+
+  it('the one who stopped, with cover of their own while the other works: COBRA from their own stop, and every answer about them kept as entered', () => {
+    const solo = aged(DEV_SEEDS.datesolo, [58, 60])
+    const plan: ScenarioDraft = stoppedAt(on(solo, [MARKET, COBRA]), [solo.people[0].retirementAge!, 60])
+    const own = (d: ScenarioDraft) => buildCandidateParams(buildDateInput(d)!, 5, 1).overlay!.preMedicareCover![1]!
+    const years = (d: ScenarioDraft) => own(d).other.flatMap((v, t) => (v > 0 ? [d.startCalendarYear + t] : []))
+    expect(years(plan)).toEqual([2026, 2027])
+    const moved = asOfYear(plan, 2027)
+    expect(years(moved)).toEqual([2027, 2028])
+    expect(own(moved).other[0]).toBeCloseTo(12 * 2_400 * (703 / 624), 6)
+    expect(moved.health).toMatchObject({ employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 4_000 })
+    expect(buildDateInput(moved)!.stoppedInvestmentByPerson, 'the run still counts it').toEqual([0, 4_000])
+    // Past 65 they are on Medicare: nothing of their own is left to price or to count.
+    const at65 = buildDateInput({ ...asOfYear(plan, 2031), health: { ...asOfYear(plan, 2031).health, irmaaMagiSeed: [80_000, 80_000] } })!
+    expect('stoppedInvestmentByPerson' in at65).toBe(false)
+  })
+
+  it('a new price is for this year, and settles every other typed one at what the plan read it as', () => {
+    const moved = asOfYear(on(RETIRED, [COBRA, FORMER]), 2027)
+    const now = { cobra: carriedCover(moved, 0)!.now, former: carriedCover(moved, 1)!.now, ...carriedPrices(moved)! }
+    expect(now.former).toBe(473.17)
+    const quote = writeHealthQuote(moved, 'slcsp', 2_000).health
+    expect('marketplaceQuoteYear' in quote).toBe(false)
+    expect(quote).toMatchObject({ slcspMonthlyToday: 2_000, enrolledPremiumMonthlyToday: now.enrolled })
+    expect(quote.preMedicareCoverByPerson).toEqual([{ kind: 'cobra', premiumMonthlyToday: now.cobra }, { kind: 'former-employer', premiumMonthlyToday: now.former }])
+    const cover = writePreMedicareCover(moved, [{ kind: 'cobra', premiumMonthlyToday: 2_500 }, { kind: 'former-employer', premiumMonthlyToday: now.former }]).health
+    expect('marketplaceQuoteYear' in cover).toBe(false)
+    expect(cover).toMatchObject({ enrolledPremiumMonthlyToday: now.enrolled, slcspMonthlyToday: now.slcsp })
+    expect(cover.preMedicareCoverByPerson).toEqual([{ kind: 'cobra', premiumMonthlyToday: 2_500 }, { kind: 'former-employer', premiumMonthlyToday: now.former }])
   })
 })

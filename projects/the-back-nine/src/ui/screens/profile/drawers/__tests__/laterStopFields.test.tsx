@@ -142,6 +142,11 @@ describe('the later stop', () => {
     expect(open({ ...dip, people: [alex, sam] }, copy.personSpouse)).toHaveTextContent('Count from the year the first of you stops.')
     cleanup()
     expect(open({ ...dip, people: [alex, sam] }, copy.personYou)).toHaveTextContent('Count from the year your spouse stops.')
+    cleanup()
+    // Somebody's plan after work isn't marketplace cover: the note names the cover chosen on Goals.
+    const former = open({ ...dip, health: { ...dip.health, preMedicareCoverByPerson: [{ kind: 'marketplace' }, { kind: 'former-employer', premiumMonthlyToday: 400 }] } }, 'Sam')
+    expect(former).toHaveTextContent(slots.laterStopCoversNoNote('Alex', false, true))
+    expect(former).not.toHaveTextContent('B9 adds marketplace cover')
   })
 
   it('in the drawer: choosing a person asks the rest, and Save with nothing else answered saves nothing', () => {

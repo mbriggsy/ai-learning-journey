@@ -266,7 +266,7 @@ const stillWorking: ScenarioDraft = {
     // REFUSED without an answer. Answered `true` (Alex's plan at work covers them both), which is
     // the premise the window gate silently assumed for every such household before the question
     // shipped — so `?seed=date` keeps its crown and its outcome stays byte-identical.
-    // The `false` arm has its own witness: `?seed=datesolo`.
+    // The `false` arm has its own seed: `?seed=datesolo`.
     employerPlanCoversRetiredMember: true,
   },
   annualSpendingReal: 84_000,
@@ -1735,28 +1735,52 @@ const healthLineSeed: ScenarioDraft = {
 }
 
 /**
- * THE REFUSAL WITNESS for the employer-coverage premise — `?seed=datesolo`.
- *
- * `stillWorking` (Alex 58 working / Sam 60 retired at 58, pre-65) with the ONE field flipped:
- * Sam buys their own coverage rather than riding Alex's plan at work. Everything else is
- * byte-identical, so this seed isolates exactly one variable against `?seed=date`.
- *
- * WHAT IT DRIVES. `missingRequiredFacts` pushes the `unrepresentable` arm ⇒ `buildDateInput`
- * returns null ⇒ the strip renders the CANNOT-PRICE block ("B9 can’t count this yet:
- * … You have nothing to add here."), never the "Still needed" block. This is the
- * only live drive of that rendering, and without it the honest-refusal path would ship as an
- * undrivable branch behind a green suite (insight 048).
- *
- * WHY THE REFUSAL IS RIGHT rather than a price we could have guessed: Sam's pre-65 subsidy keys
- * off household MAGI, and `acaMagi` carries NO wage term — so a priced bridge year would invent
- * a phantom near-max subsidy off Alex's invisible $150k salary and understate the cost. The
- * engine already refuses that outright (`simulate.ts`, "rejection beats disclosure") and names
- * this household as the canonical blocked instance. Intake now says so instead of silently
- * pricing Sam at $0.
+ * ANOTHER PLAN THAN THE MARKETPLACE — `?seed=healthcobra`: `health`'s retired couple, Alex just stopped and on COBRA at $950 a
+ * month (18 months, then marketplace cover), Sam on a former employer's plan at $420 a month until 65. The two marketplace
+ * prices are Alex's alone. No planned conversion.
+ */
+const healthCobraSeed: ScenarioDraft = (() => {
+  const { rothConversion: _none, ...plan } = retiredHealth
+  const [alex, sam] = plan.people
+  return {
+    ...plan,
+    people: [{ ...alex, retirementAge: 61 }, sam],
+    health: {
+      ...plan.health,
+      enrolledPremiumMonthlyToday: 900,
+      slcspMonthlyToday: 850,
+      preMedicareCoverByPerson: [
+        { kind: 'cobra', premiumMonthlyToday: 950 },
+        { kind: 'former-employer', premiumMonthlyToday: 420 },
+      ],
+    },
+  }
+})()
+
+/**
+ * COVER OF THEIR OWN while the other works — `?seed=datesolo`. `stillWorking` (Alex 58 working / Sam 60, stopped at 58) with
+ * the plan at work covering Alex alone: Sam buys marketplace cover now, could not join that plan, and has $4,000 a year of
+ * interest of their own. B9 charges Sam's part of the price in the working years too, and the discount counts Alex's pay and
+ * Sam's interest. Until 2026-12-24 this household was refused, because the discount could not read pay.
  */
 const dateSoloCoverage: ScenarioDraft = {
   ...stillWorking,
-  health: { ...stillWorking.health, employerPlanCoversRetiredMember: false },
+  health: { ...stillWorking.health, employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 4_000 },
+}
+
+/**
+ * THE REFUSAL WITNESS — `?seed=datehsas`: `stillWorking` with an HSA each, which B9 can't count (one HSA owner a household,
+ * `missingRequiredFacts`' `kindHsaBothSpouses`). The one live drive of the CANNOT-PRICE block ("B9 can’t count this yet: …
+ * You have nothing to add here."), never the "Still needed" block: without it that branch ships undrivable (insight 048). A
+ * working household on purpose, so the money picture's calm line has a drive too.
+ */
+const dateTwoHsas: ScenarioDraft = {
+  ...stillWorking,
+  enteredAccounts: [
+    ...stillWorking.enteredAccounts,
+    { id: 'acct-0-hsa', ownerIndex: 0, kind: 'hsa', valueToday: 20_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } },
+    { id: 'acct-1-hsa', ownerIndex: 1, kind: 'hsa', valueToday: 15_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } },
+  ],
 }
 
 /**
@@ -2381,10 +2405,13 @@ export const DEV_SEEDS = {
   // Gap 6's U7: `health` filling to the marketplace limit for eight years, past Sam's 65th (AE2, AE6).
   healthline: healthLineSeed,
   // The pay check (U8 Phase B, U10 the rest): every date seed carries a confirmed W minted on its OWN
-  // final draft (`withConfirmedW`), so the W step opens on a fresh yes and the walk completes. `datesolo`
+  // final draft (`withConfirmedW`), so the W step opens on a fresh yes and the walk completes. `datehsas`
   // is the refusal witness, so its quote reads the DRAFT (`workingYearQuote` never builds a run) and its
   // money picture is the calm `'unknown'` face.
   datesolo: withConfirmedW(dateSoloCoverage),
+  datehsas: withConfirmedW(dateTwoHsas),
+  // Nobody on the marketplace this year: Alex on COBRA, then marketplace cover; Sam on a former employer's plan until 65.
+  healthcobra: healthCobraSeed,
   atceiling: withConfirmedW(atCeilingSeed),
   dateshort: withConfirmedW(dateShortWitness),
   datecoststale: dateCostStaleWitness,

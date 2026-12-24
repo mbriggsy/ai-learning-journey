@@ -7,9 +7,9 @@
  */
 import { useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
-import { anyRetiredPre65WhileAnotherWorks, isDateRoute, typicalExtrasMonthlyFor } from '@intake/intakeMap'
+import { cobraIsOver, anyRetiredPre65WhileAnotherWorks, hasOtherCover, isDateRoute, ownCoverPerson, ownMarketplaceCover, typicalExtrasMonthlyFor } from '@intake/intakeMap'
 import { EXTERNAL_LINKS } from '@intake/links'
-import { carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
+import { carriedCover, carriedPrices, listYearAhead, marketplaceAges, marketplaceFigures, marketplacePlaces } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { intakeStepIds } from '@intake/steps'
 import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
@@ -28,12 +28,16 @@ import {
   medicareFormFrom,
   ownHealthField,
   ownMedicareField,
+  quotedPeople,
+  withHealthForm,
   type ExtrasPick,
+  type HealthCover,
   type HealthField,
   type HealthForm,
   type MedicareField,
   type MedicareForm,
 } from './goalsFields'
+import type { PreMedicareCoverKind } from '@shared/model'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -47,6 +51,22 @@ const COVERAGE_ITEMS = [
   { value: 'covered', label: copy.employerCoverageCovered },
   { value: 'own', label: copy.employerCoverageOwn },
 ] as const satisfies readonly { value: 'covered' | 'own'; label: string }[]
+
+const COVER_ITEMS = [
+  { value: 'marketplace', label: copy.healthCoverMarketplace },
+  { value: 'former-employer', label: copy.healthCoverFormer },
+  { value: 'cobra', label: copy.healthCoverCobra },
+  { value: 'full-price', label: copy.healthCoverFull },
+] as const satisfies readonly { value: PreMedicareCoverKind; label: string }[]
+const COVER_HELP: Record<Exclude<PreMedicareCoverKind, 'marketplace'>, string> = {
+  'former-employer': copy.healthCoverFormerHelp,
+  cobra: copy.healthCoverCobraHelp,
+  'full-price': copy.healthCoverFullHelp,
+}
+const JOIN_ITEMS = [
+  { value: 'yes', label: copy.healthCouldJoinYes },
+  { value: 'no', label: copy.healthCouldJoinNo },
+] as const satisfies readonly { value: 'yes' | 'no'; label: string }[]
 
 /** The picker's own first item: no place, he types both prices. */
 const OWN_PRICES = 'own'
@@ -63,8 +83,17 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // B9's back, and nothing of B9's is ever saved as if he had typed it.
   const placesHelpId = useId()
   const places = marketplacePlaces(draft.retirementState)
-  const priced = marketplaceAges(draft) !== null
-  const figures = marketplaceFigures({ ...draft, health: { marketplaceArea: form.area, enrolledPremiumMonthlyToday: form.enrolled, slcspMonthlyToday: form.slcsp } })
+  // Every question below is asked of the plan as the form has it, never of the saved one.
+  const shown = withHealthForm(draft, form)
+  const quoted = quotedPeople(draft, form)
+  const needsQuote = quoted !== ''
+  // One of the two on another plan: the quote is for the other alone.
+  const everyone = quotedPeople(draft, { covers: [{ kind: 'marketplace', price: undefined }, { kind: 'marketplace', price: undefined }] })
+  const quoteWho = quoted === everyone ? copy.healthQuoteWho : slots.healthQuoteWhoOnly(tablePerson(draft, Number(quoted) as 0 | 1, 0, 0).label)
+  const own = ownCoverPerson(shown)
+  const ownMarketplace = ownMarketplaceCover(shown)
+  const priced = marketplaceAges(shown) !== null
+  const figures = marketplaceFigures(shown)
   const ofB9 = form.area !== undefined && priced
   // Prices he typed for an earlier year, on a plan that has moved since: the boxes hold this year's, worked out from them, and
   // the line under the boxes says what he typed. A box he changes leaves the line.
@@ -111,6 +140,23 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
     set('enrolled', {})
     set('slcsp', {})
   }
+  // The two prices are one quote for named people: with other people in it a typed one is wrong, so the boxes empty, and
+  // each group's own typed prices come back with it while the drawer is open.
+  const quotesOf = useRef<Record<string, Pick<HealthForm, 'enrolled' | 'slcsp'>>>({})
+  const pickCover = (i: 0 | 1, change: Partial<HealthCover>) => {
+    const was = edit.read()
+    const covers = was.covers.map((c, j) => (j === i ? { ...c, ...change } : c)) as unknown as HealthForm['covers']
+    const before = quotedPeople(draft, was)
+    const after = quotedPeople(draft, { covers })
+    if (before === after) return set('covers', { covers })
+    // Nor may going back to typing bring a price typed for the other group.
+    typedBefore.current = { enrolled: undefined, slcsp: undefined }
+    quotesOf.current[before] = { enrolled: was.enrolled, slcsp: was.slcsp }
+    set('covers', { covers, ...(quotesOf.current[after] ?? { enrolled: undefined, slcsp: undefined }) })
+    set('enrolled', {})
+    set('slcsp', {})
+    setFilled((n) => n + 1)
+  }
   // Quotes are already for the next year while the plan starts in this one, so the help says which year's price to type.
   const ahead = listYearAhead(draft)
   const yearHelp = ahead === null ? [] : [slots.healthQuoteYear(draft.startCalendarYear, ahead)]
@@ -138,6 +184,110 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
     >
+      {asksCoverage ? (
+        <Fact stamp="health.employerPlanCoversRetiredMember">
+          <section className="flex flex-col gap-3">
+            <h3 className="text-body font-medium text-stone-900">{copy.profileHealthCoverageHeading}</h3>
+            <ChoiceGroup<'covered' | 'own'>
+              legend={copy.employerCoverageLegend}
+              description={copy.employerCoverageHelp}
+              name="employer-coverage"
+              vertical
+              items={COVERAGE_ITEMS}
+              value={form.covered === undefined ? null : form.covered ? 'covered' : 'own'}
+              disabled={readOnly}
+              {...(check.fields.covered !== undefined ? { error: check.fields.covered } : {})}
+              onValueChange={(v) => set('covered', { covered: v === 'covered' })}
+            />
+            {own !== null && draft.workingYearCost !== undefined ? (
+              <p className="flex items-start gap-1.5 text-label text-stone-900" data-health-check-working-cost="">
+                <Info size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
+                {copy.healthOwnCheckWorkingCost}
+              </p>
+            ) : null}
+          </section>
+        </Fact>
+      ) : null}
+      {draft.people.map((p, n) => {
+        const i = n as 0 | 1
+        if (p.currentAge !== undefined && p.currentAge >= 65) return null
+        const cover = form.covers[i]
+        const name = tablePerson(draft, i, 0, 0).label
+        // The two marketplace prices' own rule (`carried`, above), for this person's plan.
+        const was = carriedCover(draft, i)
+        const priceThen = was !== null && cover.price === seed.covers[i].price ? was : null
+        return (
+          <section key={i} className="flex flex-col gap-3 border-t border-stone-300 pt-6 first:border-t-0 first:pt-0" data-health-cover={i}>
+            <h3 className="text-body font-medium text-stone-900">{slots.healthCoverHeadingOf(name)}</h3>
+            <Fact stamp="health.preMedicareCoverByPerson">
+              <ChoiceGroup<PreMedicareCoverKind>
+                legend={copy.healthCoverLegend}
+                {...(isDateRoute(draft) && own !== i ? { description: copy.healthCoverAfterWork } : {})}
+                name={`health-cover-${i}`}
+                vertical
+                items={COVER_ITEMS}
+                value={cover.kind}
+                disabled={readOnly}
+                onValueChange={(kind) => pickCover(i, { kind })}
+              />
+              {cover.kind !== 'marketplace' ? (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-label text-stone-600">{COVER_HELP[cover.kind]}</p>
+                  {cobraIsOver(shown, i) ? <p className="text-label text-stone-900">{copy.healthCoverCobraOver}</p> : null}
+                  <DrawerFields>
+                    <MoneyInput
+                      label={copy.healthOtherPriceLabel}
+                      description={[copy.healthOtherPriceHelp, ...yearHelp].join(' ')}
+                      value={cover.price}
+                      invalidMessage={copy.profileInvalidMoney}
+                      readOnly={readOnly}
+                      {...(priceThen !== null ? { describedByIds: `${carriedId}-${i}` } : {})}
+                      onCommit={(price) => pickCover(i, { price })}
+                    />
+                  </DrawerFields>
+                  {priceThen !== null ? (
+                    <p id={`${carriedId}-${i}`} className="text-label text-stone-900 tabular-nums" data-health-cover-price-carried="">
+                      {slots.healthCoverPriceCarried({ from: priceThen.from, to: draft.startCalendarYear, price: formatMoney(priceThen.typed), readOnly })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </Fact>
+            {ownMarketplace === i ? (
+              <>
+                <Fact stamp="health.couldJoinPlanAtWork">
+                  <ChoiceGroup<'yes' | 'no'>
+                    legend={copy.healthCouldJoinLegend}
+                    description={copy.healthCouldJoinHelp}
+                    name="health-could-join"
+                    items={JOIN_ITEMS}
+                    value={form.couldJoin === undefined ? null : form.couldJoin ? 'yes' : 'no'}
+                    disabled={readOnly}
+                    onValueChange={(v) => set('couldJoin', { couldJoin: v === 'yes' })}
+                  />
+                </Fact>
+                {form.couldJoin === false ? (
+                  <Fact stamp="health.stoppedInvestmentIncome">
+                    <DrawerFields>
+                      <MoneyInput
+                        label={copy.healthStoppedIncomeLabel}
+                        description={copy.healthStoppedIncomeHelp}
+                        value={form.stoppedIncome}
+                        invalidMessage={copy.profileInvalidMoney}
+                        readOnly={readOnly}
+                        onCommit={(stoppedIncome) => set('stoppedIncome', { stoppedIncome })}
+                      />
+                    </DrawerFields>
+                  </Fact>
+                ) : null}
+              </>
+            ) : null}
+          </section>
+        )
+      })}
+      {needsQuote ? (
+        <section className="flex flex-col gap-4 border-t border-stone-300 pt-6 first:border-t-0 first:pt-0" data-health-quote="">
+          <h3 className="text-body font-medium text-stone-900">{copy.healthQuoteHeading}</h3>
       {places !== null && priced ? (
         <div className="flex flex-col gap-2" data-health-places="">
           <DrawerFields>
@@ -170,11 +320,11 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
               in the boxes there is no quote to get, so the steps for getting one go. */}
           <div id={quoteHelpId} data-health-quote-help="">
             <HelpList
-              lead={isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
+              lead={own !== null || hasOtherCover(shown) ? copy.healthQuoteLeadOtherCover : isDateRoute(draft) ? copy.healthQuoteLeadWorking : copy.healthQuoteLead}
               items={
                 ofB9
                   ? [copy.healthQuoteBenchmark, slots.healthPriceChange(draft.startCalendarYear)]
-                  : [copy.healthQuoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, copy.healthQuoteKff]
+                  : [quoteWho, copy.healthQuoteFullPrice, copy.healthQuoteTaxCredit, ...yearHelp, copy.healthQuoteBenchmark, copy.healthQuoteKff]
               }
             />
           </div>
@@ -207,7 +357,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
             <Fact stamp="health.slcspMonthlyToday">
               <div ref={benchmarkRef}>
                 <MoneyInput
-                  key={form.area ?? OWN_PRICES}
+                  key={`${form.area ?? OWN_PRICES}-${quoted}`}
                   label={copy.slcspLabel}
                   describedByIds={pricesHelp}
                   value={figures.slcsp}
@@ -273,23 +423,7 @@ export function HealthDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
       <p className="text-label text-stone-600" data-health-limit="">
         {limitLine}
       </p>
-      {asksCoverage ? (
-        <Fact stamp="health.employerPlanCoversRetiredMember">
-          <section className="flex flex-col gap-3 border-t border-stone-300 pt-6">
-            <h3 className="text-body font-medium text-stone-900">{copy.profileHealthCoverageHeading}</h3>
-            <ChoiceGroup<'covered' | 'own'>
-              legend={copy.employerCoverageLegend}
-              description={copy.employerCoverageHelp}
-              name="employer-coverage"
-              vertical
-              items={COVERAGE_ITEMS}
-              value={form.covered === undefined ? null : form.covered ? 'covered' : 'own'}
-              disabled={readOnly}
-              {...(check.fields.covered !== undefined ? { error: check.fields.covered } : {})}
-              onValueChange={(v) => set('covered', { covered: v === 'covered' })}
-            />
-          </section>
-        </Fact>
+        </section>
       ) : null}
     </ProfileDrawer>
   )

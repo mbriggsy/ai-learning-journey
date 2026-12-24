@@ -14,6 +14,7 @@ import {
   type RothConversionLinePlan,
   type SimulationParams,
 } from '@shared/model'
+import { discountRulesInYear } from '@engine/acaRegime'
 import { irmaa } from '@engine/constants/health'
 import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc, slidingScalePtcByStretch } from '@engine/healthOverlay'
 import { bracketTopLineValue, marketplaceLimitLineValue, medicareLineValue } from '@engine/magiLandscape'
@@ -28,8 +29,8 @@ import { buildControlPreviewParams } from './intakeMap'
  * it can convert anything. The engine decides it inside each year (`taxOverlay.ts`'s line search): a bracket top whenever
  * tax is on; a Medicare line where the year's income is billed on the path (`medicareBillsIncomeYear`, the engine's own
  * test); the marketplace limit in a year priced on the marketplace (a finite positive enrolled premium: the built stream
- * already holds only the years someone is under 65) under rules with a limit (`marketplaceLimitLineValue`, null under the
- * enhanced rules). Read here on the built params with every person living (the static household), so a year is counted
+ * already holds only the years someone is under 65) where someone can get the discount (`discountRulesInYear`: another plan's
+ * premium has no limit to stay under) under rules with a limit (`marketplaceLimitLineValue`, null under the enhanced rules). Read here on the built params with every person living (the static household), so a year is counted
  * if it has the line on the path where nobody dies: a death can only take a marketplace member or a Medicare enrollee
  * away, so this never misses a year some path has, and it may count a year a shorter path lacks (there the engine
  * converts $0). `[]` with no params or no overlay (no tax, so no line).
@@ -57,6 +58,8 @@ export function lineYearsInRun(params: SimulationParams | null, line: Conversion
  *    (their onset is their 65th year) and whose months before the birthday B9 still counts as Medicare: their birth month
  *    is blank, or the year is the plan's first. A known month prices those months (the year then has the line), and January
  *    has none;
+ *  - `no-discount`: the marketplace limit, in a year that charges cover before Medicare but where nobody can get the discount
+ *    (COBRA, a former employer's plan, another plan at full price, or someone who could join the plan at work);
  *  - `no-limit-rules`: the marketplace limit, in a year priced on the marketplace under rules with no limit (the bigger
  *    discount's);
  *  - `before-first-bill`: a Medicare line, in a year before `firstIncomeSimYear`, the first year whose income a Medicare
@@ -70,6 +73,7 @@ export type LineAbsence =
   | { readonly kind: 'working'; readonly working: readonly boolean[]; readonly onMedicare: readonly boolean[] }
   | { readonly kind: 'unpriced' }
   | { readonly kind: 'all-medicare'; readonly turning65: readonly number[] }
+  | { readonly kind: 'no-discount' }
   | { readonly kind: 'no-limit-rules' }
   | { readonly kind: 'before-first-bill'; readonly firstIncomeSimYear: number; readonly lookback: number }
   | { readonly kind: 'after-last-bill'; readonly lookback: number }
@@ -117,11 +121,15 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     )
   }
   const enrolled = overlay.enrolledPremium
+  // The months before a 65th birthday are marketplace cover only for someone who had it the year before.
+  const cover = overlay.preMedicareCover
+  const hadMarketplace = (i: number, t: number): boolean => cover === undefined || t === 0 || (cover[i]?.marketplace[t - 1] ?? 0) > 0
   if (overlay.healthcareEnabled !== true || enrolled === undefined) return every(off)
   return Array.from({ length: horizon }, (_, t): LineAbsence | null => {
     const e = enrolled[t]
     const year = overlay.startCalendarYear + t
     if (e !== undefined && Number.isFinite(e) && e > 0) {
+      if (!discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover)) return { kind: 'no-discount' }
       return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year, priceShiftOfRun(params)) !== null
         ? null
         : { kind: 'no-limit-rules' }
@@ -130,7 +138,7 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     if (year0.medicareEnrolledCount >= year0.livingCount) {
       // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work), counted whole.
       const turning65 = params.people.flatMap((p, i) =>
-        65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t && (p.birthMonth === undefined || (t === 0 && monthsBeforeMedicare(p.birthMonth) > 0))
+        65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t && hadMarketplace(i, t) && (p.birthMonth === undefined || (t === 0 && monthsBeforeMedicare(p.birthMonth) > 0))
           ? [i]
           : [],
       )
@@ -204,7 +212,7 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
   const limit = marketplaceLimitLineValue(table, ctx.livingCount, year, priceShift)
   const enrolled = overlay.enrolledPremium?.[t]
   const slcsp = overlay.slcsp?.[t]
-  if (limit === null || enrolled === undefined || slcsp === undefined) return undefined
+  if (limit === null || enrolled === undefined || slcsp === undefined || !discountRulesInYear(enrolled, slcsp, overlay.preMedicareCover)) return undefined
   const fplDollar = fplForHousehold(ctx.livingCount, year, priceShift)
   const stretches = household.partYears?.[t]?.stretches
   const discount =

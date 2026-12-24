@@ -187,8 +187,9 @@ export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: bool
  *  and the pre-65 clause rides a THREE-state axis (O9 closed 2026-07-17; O16 council
  *  2026-07-17, wf_fd7f75cb-916 — the hawk's veto shaped the middle state):
  *
- *    - all-65+ (`householdAll65` — `medicareOnlyPriced(draft)`, draft ages; an unknown age is
- *      FALSE, conservatively keeping a clause): the clause DROPS — no pre-65 years exist.
+ *    - `nothingBefore65`: a conversion can change no health cost before 65, so the clause DROPS. Two ways: all-65+
+ *      (`medicareOnlyPriced(draft)`, draft ages; an unknown age is FALSE, conservatively keeping a clause), or a run that
+ *      charges cover before 65 with nobody on the marketplace discount (`noDiscountInRun`: every premium is a full price).
  *    - ACA-priced run (`acaPriced` — `acaPricedForRun`, the producer's-output read, insight
  *      080/081): the blanket "pre-65 health-plan side effects" clause is FALSE (the engine
  *      prices the conversion→MAGI→discount coupling in both preview arms), so the variant
@@ -205,12 +206,12 @@ export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: bool
  *  build's U5 (its caller renders no note, never an empty "Not counted here:"). */
 export function composeRothOmissionsNote(
   statePriced: boolean,
-  householdAll65: boolean,
+  nothingBefore65: boolean,
   acaPriced: boolean,
   discount: MarketplaceDiscountShown = 'current',
   copayHelp: CopayHelp = 'maybe',
 ): string | null {
-  if (householdAll65) {
+  if (nothingBefore65) {
     return statePriced ? null : copy.rothOmissionsNoteAll65
   }
   if (acaPriced) {

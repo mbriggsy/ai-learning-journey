@@ -147,8 +147,12 @@
  *   · 37 → 38 (lane-roth: a Roth plan of several stretches, `rothConversion.stretches`, in any of the plan's three
  *     homes), LABEL ONLY: it refuses first a plan whose disk label is 3 to 37 and that carries one (a writer bug, named),
  *     then relabels to its LITERAL successor, 38, and reads version 37 forever.
+ *   · 38 → 39 (health cover before 65: each person's cover before Medicare, `health.preMedicareCoverByPerson`, and two
+ *     answers about the one who stopped, `health.couldJoinPlanAtWork` and `health.stoppedInvestmentIncome`), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 3 to 38 and that carries any of them (a writer bug, named), then relabels to
+ *     its LITERAL successor, 39, and reads version 38 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 38 carry, plus the fields versions 5 to 38 added).
+ *     field GENERATION, which versions 4 to 39 carry, plus the fields versions 5 to 39 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -159,6 +163,7 @@
  * it on save?).
  */
 import {
+  PRE_MEDICARE_COVER_KINDS,
   ACCOUNT_KINDS,
   BUDGET_CATEGORIES,
   BUDGET_TIERS,
@@ -1086,6 +1091,22 @@ function checkHealthIntakeV3(v: unknown, path: string): void {
   // Additive-optional within v3 (no version bump): absent ⇒ unanswered, and unanswered is a
   // MISSING FACT for a mixed pre-65 household, never a silent "covered".
   optBoolean(v, 'employerPlanCoversRetiredMember', path)
+  // Schema version 39. Never checked against the people: a change on Family would make the plan impossible to save. A price
+  // still owed is absent, and one on the marketplace is refused: its two prices are the quote's.
+  if (v.preMedicareCoverByPerson !== undefined) {
+    const covers = v.preMedicareCoverByPerson
+    if (!Array.isArray(covers)) throw new Corrupt(`${path}.preMedicareCoverByPerson: expected a list`)
+    covers.forEach((c: unknown, i) => {
+      const at = `${path}.preMedicareCoverByPerson[${i}]`
+      needObject(c, at)
+      needVocab(c, 'kind', PRE_MEDICARE_COVER_KINDS, at)
+      if (c.premiumMonthlyToday === undefined) return
+      if (c.kind === 'marketplace') throw new Corrupt(`${at}.premiumMonthlyToday: marketplace cover is priced by the quote, never by its own price`)
+      needDollar(c, 'premiumMonthlyToday', at)
+    })
+  }
+  optBoolean(v, 'couldJoinPlanAtWork', path)
+  if (v.stoppedInvestmentIncome !== undefined) needDollar(v, 'stoppedInvestmentIncome', path)
 }
 
 /** One {@link IncomeStream} = the common fields + the `type`-keyed tax-treatment union (KTD-6). The
@@ -2609,6 +2630,15 @@ function versionThirtyEightFieldIn(o: Obj): string | undefined {
   return rothPlansIn(o).find(([plan]) => isObj(plan) && plan.stretches !== undefined)?.[1].concat('.stretches')
 }
 
+/** The path of the first field only version 39 writes (health cover before 65) — `undefined` when the plan carries none. Read by
+ *  the 38 → 39 step BEFORE any field is checked, so every access is guarded. */
+function versionThirtyNineFieldIn(o: Obj): string | undefined {
+  const health = o.health
+  if (!isObj(health)) return undefined
+  const field = ['preMedicareCoverByPerson', 'couldJoinPlanAtWork', 'stoppedInvestmentIncome'].find((f) => health[f] !== undefined)
+  return field === undefined ? undefined : `health.${field}`
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3148,6 +3178,21 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 38
     version = 38
+  }
+  // 38 → 39, LABEL ONLY (health cover before 65): version 39 adds three optional answers to `health`, so a version-38 plan is a
+  // version-39 plan whose people are all on the marketplace once cover at work ends, and the step writes nothing into it.
+  // Before the relabel, a plan whose DISK label is 3 to 38 and that carries one is refused: no build writing those labels
+  // writes it. The bump is owed by §7.3's rule (a): a version-38 copy would price a former employer's plan as marketplace
+  // cover, with a discount. The LITERAL successor again. Read forever.
+  if (version === 38) {
+    const newer = versionThirtyNineFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 39
+    version = 39
   }
   return { version, stepDrops }
 }

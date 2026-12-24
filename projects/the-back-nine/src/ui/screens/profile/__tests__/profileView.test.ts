@@ -328,6 +328,31 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(picture.rows[0]!.label).toBe(slots.profileLeftOverIn(d.startCalendarYear))
   })
 
+  // 2026-12-24: who has which cover, at what price, and the two answers behind the discount of the one who stopped.
+  it('the health card names each person’s cover where it isn’t all marketplace cover, and shows the two prices only while someone needs them', () => {
+    const rows = (d: ScenarioDraft) => goalsView(d, false).cards.find((c) => c.id === 'health')!.rows.map((r) => [r.label, r.value])
+    const cobra = DEV_SEEDS.healthcobra
+    const covers = cobra.health.preMedicareCoverByPerson!
+    const alex = ['Alex’s cover', 'COBRA: $950 a month. Then marketplace cover.']
+    const sam = ['Sam’s cover', 'A former employer’s plan: $420 a month']
+    expect(rows(cobra)).toEqual([alex, sam, [copy.profileRowPremium, '$900 a month'], [copy.profileRowBenchmark, '$850 a month']])
+    const nobody: ScenarioDraft = { ...cobra, health: { ...cobra.health, enrolledPremiumMonthlyToday: 0, preMedicareCoverByPerson: [{ kind: 'full-price' }, covers[1]!] } }
+    expect(rows(nobody)).toEqual([['Alex’s cover', `Another plan at full price: ${copy.profileNotAnswered}`], sam])
+    expect(goalsView(nobody, false).cards.find((c) => c.id === 'health')!.note, 'a leftover $0 price nobody uses is not called wrong').toBeUndefined()
+    expect(rows(DEV_SEEDS.datesolo)).toEqual([
+      ['Sam’s cover', copy.healthCoverMarketplace],
+      [copy.profileRowPremium, '$1,100 a month'],
+      [copy.profileRowBenchmark, '$1,000 a month'],
+      [copy.profileRowCoverage, copy.employerCoverageOwn],
+      [copy.profileRowCouldJoin, copy.healthCouldJoinNo],
+      [copy.profileRowStoppedIncome, '$4,000 a year'],
+    ])
+    // They could join that plan: no discount to figure, so their income is not asked. The worker's plan is the one after work.
+    const joins: ScenarioDraft = { ...DEV_SEEDS.datesolo, health: { ...DEV_SEEDS.datesolo.health, couldJoinPlanAtWork: true, preMedicareCoverByPerson: [{ kind: 'former-employer', premiumMonthlyToday: 0 }, { kind: 'marketplace' }] } }
+    expect(rows(joins).map((r) => r[0])).toEqual(['Alex’s cover after work', 'Sam’s cover', copy.profileRowPremium, copy.profileRowBenchmark, copy.profileRowCoverage, copy.profileRowCouldJoin])
+    expect(rows(joins)[0]![1]).toBe('A former employer’s plan: $0 a month')
+  })
+
   // His sit-down's note 26: B9's prices are never shown as his, and an out-of-date list says so on the card that uses it.
   it('the health card says whose prices it shows, and from 2027-12-01 that B9’s list is out of date', () => {
     const typed = DEV_SEEDS.date.health
@@ -358,6 +383,22 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(card(one).note).toBe(`For 2026, you entered $${plan} a month for the plan you’d buy. Its price here is B9’s for 2027, worked out from yours.`)
     expect(card(one, epochDayFromIsoDate('2027-12-01')).note, 'B9’s list past due comes first').toBe(`${slots.marketplacePricesOverdue(2027)} ${card(one).note}`)
     expect(card({ ...DEV_SEEDS.date, startCalendarYear: 2026 }).note, 'a plan not moved says nothing').toBeUndefined()
+  })
+
+  it('and so does a plan off the marketplace: the row holds this year’s price, the note his own', () => {
+    const card = (x: ScenarioDraft) => goalsView(x, false, epochDayFromIsoDate('2027-06-01')).cards.find((c) => c.id === 'health')!
+    const both = DEV_SEEDS.healthcobra // Alex on COBRA at $950, then the marketplace; Sam on a former employer's plan at $420
+    const d = asOfYear(both, 2027)
+    expect(card(d).rows.slice(0, 2).map((r) => r.value)).toEqual([slots.profileCoverCobra('$1,070 a month'), slots.profileCoverPriced(copy.healthCoverFormer, '$473 a month')])
+    const [plan, benchmark] = [d.health.enrolledPremiumMonthlyToday!, d.health.slcspMonthlyToday!].map(formatMoney)
+    const covers = 'For 2026, you entered $950 a month for Alex’s cover and $420 a month for Sam’s cover. Their prices here are B9’s for 2027, worked out from yours.'
+    expect(card(d).note).toBe(`${slots.profilePricesCarried({ from: 2026, to: 2027, plan: plan!, benchmark: benchmark! })} ${covers}`)
+    // Nobody on the marketplace: a price left from before is on no row, so nothing says it.
+    const [alex, sam] = both.people
+    const former = both.health.preMedicareCoverByPerson![1]!
+    const alone = asOfYear({ ...both, people: [{ ...alex, birthYear: 1962, currentAge: 64 }, sam], health: { ...both.health, preMedicareCoverByPerson: [{ kind: 'marketplace' }, former] } }, 2027)
+    expect(card(alone).note).toBe('For 2026, you entered $420 a month for Sam’s cover. Its price here is B9’s for 2027, worked out from yours.')
+    expect(card(both).note, 'a plan not moved says nothing').toBeUndefined()
   })
 
   // His sit-down's note 21: unanswered, the run adds none of the left over to savings, and the figure alone read as if it did.

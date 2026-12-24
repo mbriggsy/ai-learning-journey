@@ -403,7 +403,7 @@ export async function gotoVaultFinal(page: Page, key: string, finalMs: number = 
  * still pass a walk heading (the Caddie walk, re-pointed at RC21) never reach it and fail loud. Lives HERE because more
  * than one spec drives it, and a spec cannot import another spec.
  *
- * The anchor is the gear itself, never `SETTLED_RESULT`: the refusal witness (`datesolo`) never stamps a tier. For a
+ * The anchor is the gear itself, never `SETTLED_RESULT`: the refusal witness (`datehsas`) never stamps a tier. For a
  * buildable seed pass `final: true` so the final-tier recompute commits BEFORE the re-walk starts. Advances are IN-PAGE
  * clicks on Next (no Playwright auto-scroll), and a step that will not advance fails loud (since 2026-12-19 Next never
  * refuses, so that is a fault, never a blank).

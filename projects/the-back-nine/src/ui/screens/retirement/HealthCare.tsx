@@ -326,7 +326,7 @@ function TrayBody({ tray, onTryLever, onOpenFact }: { readonly tray: HealthTrayV
                 {f.rows.map((r, i) => (
                   <p key={`${r.heading ?? ''}${r.label}${i}`} className="text-label text-stone-600 tabular-nums">
                     {r.heading !== undefined ? `${r.heading}: ` : ''}
-                    {`${r.label} ${r.value}`}
+                    {`${r.label}${r.words === true ? ':' : ''} ${r.value}`}
                   </p>
                 ))}
               </div>
@@ -352,7 +352,7 @@ export function HealthCare({ headingRef, view, careOdds, tray, trayOpen, onTrayO
       <PageFrame
         title={copy.shellPageHealthCare}
         headingRef={headingRef}
-        intro={copy.healthIntro}
+        intro={charts && view.intro !== undefined ? view.intro : copy.healthIntro}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
         tabs={{ label: copy.healthTabsLabel, items: people !== undefined ? TABS : [COST_TAB], value: people !== undefined ? tab : 'cost', onValueChange: setTab }}
         {...(charts && tray !== undefined

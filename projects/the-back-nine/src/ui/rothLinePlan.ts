@@ -157,7 +157,8 @@ export function lineEchoWords(plan: RothConversionLinePlan, committed: Committed
  *    premium, the engine's own bill on this path), so a missing year is before the first bill's income year, after the
  *    plan's last bill's (`after-last-bill`) or the steady future's (`outlived-bill`), or, between them, a year this future
  *    bills nobody (`this-future`);
- *  - the marketplace limit: a year priced on the marketplace with no line is the bigger discount's (no limit); otherwise
+ *  - the marketplace limit: a year priced on the marketplace with no line is the bigger discount's (no limit), and a year that
+ *    charges cover before Medicare with nobody on the discount is `no-discount`; otherwise
  *    the run's own reading ({@link CommittedPlanRows.lineAbsences}) with the row's living set: everyone on Medicare (the
  *    year the last of them turns 65 apart, `turning-65`), or someone still working (per person, so a spouse already on
  *    Medicare is never said to be covered through work, and a worker who has died works no more), and `this-future`
@@ -201,6 +202,7 @@ export function lineAbsentRuns(plan: RothConversionLinePlan, committed: Committe
     }
     if (plan.line !== MARKETPLACE_LIMIT_LINE) return { kind: 'this-future' }
     if (row.acaIncome !== undefined) return { kind: 'no-limit-rules' }
+    if (run?.kind === 'no-discount') return { kind: 'no-discount' }
     const alive = row.alive
     if (run?.kind === 'working') {
       // Who works and who is covered how in THIS future's year: a worker who has died works no more (`this-future`).
@@ -273,6 +275,8 @@ export function heldLineWindow(
       case 'all-medicare':
         if (a.turning65.length > 0) return { kind: 'turning-65', who: !couple ? 'one' : a.turning65.length >= 2 ? 'both' : 'one-of-two' }
         return { kind: 'on-medicare', living: couple ? 'both' : 'one' }
+      case 'no-discount':
+        return { kind: 'no-discount' }
       case 'no-limit-rules':
         return { kind: 'no-limit-rules' }
       case 'before-first-bill':

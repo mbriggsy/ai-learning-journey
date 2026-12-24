@@ -15,12 +15,16 @@
  * (`workingCostStep.test.tsx`) and the panel's (`assumptionPanel.test.tsx`).
  */
 import { describe, expect, it } from 'vitest'
-import type { WorkingYearLeftOverKind } from '@shared/model'
+import type { WorkingYearLedger, WorkingYearLeftOverKind } from '@shared/model'
+import { buildCandidateParams } from '@engine/dateSearch'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { LEFT_OVER_WAITING_COPY, copy, slots, workingCostExtras } from '@ui/copy'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { isPlainNote, notePartsText, type NoteParts, type NoteSegment } from '@ui/noteParts'
-import { workingYearCostForRun, workingYearLedgerForRun, workingYearLeftOverShownState, workingYearWindowTopParams } from '../intakeMap'
+import { buildDateInput, workingYearCostForRun, workingYearLedgerForRun, workingYearLeftOverShownState, workingYearWindowTopParams } from '../intakeMap'
+import { formatMoney } from '../moneyFormat'
+import { premiumHelpLines } from '../workingCostFace'
+import { ledgerPicture } from '../workingYearLedgerRows'
 import {
   laterShortOf,
   workingYearFigureBesideQuote,
@@ -894,6 +898,31 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   it('the door’s cost list is what a working year holds past what they spend (one home, `workingCostExtras`)', () => {
     expect(workingCostExtras(true, false)).toEqual(ITEMS(true))
     expect(workingCostExtras(false, false)).toEqual(ITEMS(false))
+  })
+
+  // 2026-12-24: B9 charges that plan in the working years itself, so counting it in this figure would charge it twice.
+  it('the one who stopped has cover of their own: no line, list or picture tells him to count it, and a saved figure is checked', () => {
+    const solo = DEV_SEEDS.datesolo
+    const COUNT_IT = [copy.workingCostPremiumsHelp, copy.workingCostHelpCountPremiums, copy.workingLedgerCostPremiumsInW]
+    expect(premiumHelpLines(solo)).toEqual([copy.workingCostPremiumsHelpOwn, copy.workingCostPremiumsStoppedOwn, copy.workingCostPremiumsOwnCheck])
+    expect(premiumHelpLines(solo, false), 'nothing saved to check').not.toContain(copy.workingCostPremiumsOwnCheck)
+    expect(workingCostExtras(false, false, true)[0]).toBe(copy.workingCostHelpCountPremiumsOwn)
+    const covered: ScenarioDraft = { ...solo, health: { ...solo.health, employerPlanCoversRetiredMember: true } }
+    expect(premiumHelpLines(covered)).toEqual([copy.workingCostPremiumsHelp, copy.workingCostPremiumsStopped, slots.workingCostEnteredPremiumLater('1,100')])
+    // COBRA or a former employer's plan once cover at work ends: more than one price, so no single figure is quoted.
+    const later: ScenarioDraft = { ...covered, health: { ...covered.health, preMedicareCoverByPerson: [{ kind: 'cobra', premiumMonthlyToday: 900 }, { kind: 'marketplace' }] } }
+    expect(premiumHelpLines(later).at(-1)).toBe(copy.workingCostEnteredPricesLater)
+    const picture = ledgerPicture(workingYearLedgerForRun(solo) as WorkingYearLedger, solo, false)
+    const cost = picture.goingOut.rows.find((r) => r.label === copy.workingLedgerCost)!
+    expect(cost.details).toContain(copy.workingLedgerCostPremiumsInWOwn)
+    // The picture's own row: year 0's full price off the run's list, said to be before the discount; the tax line turns on.
+    const full = buildCandidateParams(buildDateInput(solo)!, 1, 1).overlay!.enrolledPremium![0]!
+    expect(picture.savings.rows).toEqual([{ label: copy.workingLedgerOwnCover, value: slots.workingLedgerAmount(formatMoney(Math.round(full))), details: [copy.workingLedgerOwnCoverFull] }])
+    expect(picture.savingsTax).toBe(copy.workingLedgerSavingsTax)
+    for (const line of COUNT_IT) expect([...premiumHelpLines(solo), ...workingCostExtras(false, false, true), ...(cost.details ?? [])]).not.toContain(line)
+    // A household the plan at work covers keeps the picture it had, field for field.
+    const was = workingYearLedgerForRun(DEV_SEEDS.date) as WorkingYearLedger
+    expect(Object.keys(was.year0.alsoFromSavings)).toEqual(['medicarePremiums', 'medicareSurcharge', 'medicareExtras'])
   })
 
   it('null while W is fresh', () => {

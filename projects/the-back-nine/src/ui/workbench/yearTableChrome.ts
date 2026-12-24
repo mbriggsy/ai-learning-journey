@@ -36,7 +36,7 @@ import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { WORKING_YEAR_DRIFT_DOLLARS } from '@intake/workingYearLeftOver'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
-import type { TableMeta, TablePerson } from './tableRun'
+import { coverBeforeMedicareName, type TableMeta, type TablePerson } from './tableRun'
 
 /** One printed figure: the field's own value, and how it prints. */
 export interface TableFigure {
@@ -197,7 +197,7 @@ function columnSpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): ColumnSpe
     group: 'out',
     header: copy.workbenchColHealth,
     lines: [
-      { label: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, sign: '' },
+      { label: coverBeforeMedicareName(meta), read: (r) => r.premiums.acaNet, sign: '' },
       { label: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, sign: '' },
       { label: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras, sign: '' },
     ],

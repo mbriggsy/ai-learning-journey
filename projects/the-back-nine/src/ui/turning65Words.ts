@@ -5,7 +5,7 @@
  * can delay Medicare, and then the year is whole.
  */
 import { monthsBeforeMedicare } from '@engine/turning65'
-import type { LedgerYearRow, PremiumCover } from '@shared/model'
+import { endsOnMedicare, type LedgerYearRow, type PremiumCover } from '@shared/model'
 import { slots } from './copy'
 import type { TableMeta, TablePerson } from './workbench/tableRun'
 
@@ -15,7 +15,7 @@ export function turning65Line(person: Pick<TablePerson, 'mid' | 'currentAge' | '
   const before = monthsBeforeMedicare(person.birthMonth)
   // The plan's first year stays whole: no marketplace price was asked for someone 65 in it.
   if (t === 0 || person.currentAge + t !== 65 || before === 0) return null
-  if (cover === 'marketplace-then-medicare') return slots.healthTurning65Both(year, person.mid, before)
+  if (endsOnMedicare(cover)) return slots.healthTurning65Both(year, person.mid, before, cover === 'other-then-medicare')
   // Cover at work held them until then, or their price is $0: B9 adds the Medicare alone.
   return cover === 'medicare' ? slots.healthTurning65Medicare(year, person.mid, 12 - before) : null
 }

@@ -7924,7 +7924,7 @@ for (const size of RC12_SIZES) {
 //   where Next sits lands on the drawer, never on Next (law 3);
 // - Next never refuses (Briggsy, 2026-12-19): a working household with no W walks to the last step, whose list of what is
 //   missing opens the W drawer over itself;
-// - a re-walk of the refusal witness (`datesolo`) passes every step; on Goals the missing facts stand beside Complete in
+// - a re-walk of the refusal witness (`datehsas`) passes every step; on Goals the missing facts stand beside Complete in
 //   their own frame (the withheld lead, the cannot-price line naming the blocker), the money picture card opens the
 //   drawer's one calm line naming it, and Complete lands on the home;
 // - the picture at its fullest (`dateshort`), in the drawer (the walk's arm, ported);
@@ -8073,12 +8073,12 @@ for (const size of RC12_SIZES) {
       await expect(setupHeading(page), 'closing it comes back to the list').toHaveText(SETUP_TITLE.goals)
     })
 
-    test('?seed=datesolo re-walked: every step passes; beside Complete the missing facts in their own frame; the picture’s one calm line; Complete lands on the home', async ({ page }) => {
+    test('?seed=datehsas re-walked: every step passes; beside Complete the missing facts in their own frame; the picture’s one calm line; Complete lands on the home', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 60_000)
-      await rewalkSeedTo(page, 'datesolo', SETUP_TITLE.goals)
+      await rewalkSeedTo(page, 'datehsas', SETUP_TITLE.goals)
       const missing = page.locator('[data-setup-missing]')
       await expect(missing).toContainText(copy.answerWithheldLead)
-      await expect(missing).toContainText(`${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`)
+      await expect(missing).toContainText(`${copy.answerCannotPrice} ${copy.kindHsaBothSpouses}`)
       await expect(missing, 'an unpriceable fact never wears "Still needed"').not.toContainText(copy.answerStillNeeded)
       await noSidewaysScroll(page, 'Goals with the missing facts')
       await page.locator('[data-profile-card="money-picture"]').click()
@@ -8089,7 +8089,7 @@ for (const size of RC12_SIZES) {
       await expect(picture).not.toContainText(copy.workingLedgerUnknownLead)
       await expect(picture.locator('dl'), 'no list and no zeros').toHaveCount(0)
       expect(
-        await picture.evaluate((el, needle) => el.textContent!.split(needle).length - 1, copy.employerCoverageUnpriced),
+        await picture.evaluate((el, needle) => el.textContent!.split(needle).length - 1, copy.kindHsaBothSpouses),
         'the blocker is named once in the picture',
       ).toBe(1)
       await page.keyboard.press('Escape')

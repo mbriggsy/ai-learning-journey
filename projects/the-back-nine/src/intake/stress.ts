@@ -19,7 +19,8 @@
  *    pay-check figure (W, which holds the same medical cost) rises by them too. Nothing else moves.
  *  - THE ACA SUBSIDY RULES switch: the `aca-subsidy` lever's own writer (`withEnhancedSubsidies`, the one write that
  *    lever's arm in `applyBundle` makes, so the same draft), to current law's smaller discount. Offered only where the
- *    engine prices marketplace cover (`healthcarePriced`: a marketplace quote entered and someone under 65 today) AND
+ *    marketplace discount can reach the plan (`marketplaceDiscountApplies`: a priced plan and someone under 65 today on the
+ *    marketplace, or on COBRA, which ends there) AND
  *    the plan counts on the bigger discount coming back: on a plan already on current law the switch is the hopeful
  *    case, never a stress, and a bar that rose under "stress" (or a Combined bar it lifted) would read as false comfort.
  *    The gate reads today's ages, not the years a plan actually buys cover in: a plan whose years before 65 all sit on
@@ -122,8 +123,8 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { countedPia, cutBenefit } from './benefitCut'
-import { healthcarePriced } from './intakeMap'
-import { marketplaceFigures } from './marketplaceFigures'
+import { marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
+import { marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
@@ -221,6 +222,8 @@ export interface StressBases {
   /** The household's marketplace premium a month at today's ages and prices, before the discount (`marketplaceFigures`:
    *  typed, or B9's own price, which `estimated` marks), where the run charges one. */
   readonly marketplacePremium?: { readonly monthly: number; readonly estimated: boolean }
+  /** COBRA, a former employer's plan and any other plan off the marketplace, together, a month at today's prices. */
+  readonly otherCoverPremiums?: number
   /** The premiums inside a working year's cost, a year, where the run carries that cost and the household entered them
    *  apart. Absent beside `raisesWorkingYear`, the cost is one total whose premiums the stress can't reach. */
   readonly workingPremiums?: number
@@ -291,11 +294,14 @@ const chargesWorkingCost = (params: SimulationParams): boolean => {
 }
 
 /** What health premiums raises, in the household's own figures ({@link StressBases}). */
-function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'workingPremiums'> {
+function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'otherCoverPremiums' | 'workingPremiums'> {
   const { enrolled } = marketplaceFigures(draft)
-  const charged = enrolled !== undefined && params.overlay?.enrolledPremium?.some((p) => p > 0) === true
+  // Prices left over from before nobody was on the marketplace are charged in no year.
+  const charged = enrolled !== undefined && !nobodyOnMarketplace(draft) && params.overlay?.enrolledPremium?.some((p) => p > 0) === true
+  const other = draft.people.reduce((sum, p, i) => sum + ((p.currentAge ?? 65) < 65 ? (otherCoverPrice(draft, i) ?? 0) : 0), 0)
   const w = draft.workingYearCost
   return {
+    ...(other > 0 ? { otherCoverPremiums: other } : {}),
     ...(charged ? { marketplacePremium: { monthly: enrolled, estimated: draft.health.enrolledPremiumMonthlyToday === undefined } } : {}),
     ...((chargesWorkingCost(params) || (params.overlay?.accumulation?.retirementSpending?.premiumsReal ?? 0) > 0) && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
   }
@@ -376,6 +382,8 @@ export type StressRefusal =
   /** The household answered $0: nothing to raise. */
   | { readonly kind: 'out-of-pocket-zero' }
   | { readonly kind: 'no-marketplace-years' }
+  /** Someone is under 65, and their cover is another plan at full price: no discount to change. */
+  | { readonly kind: 'no-marketplace-cover' }
   | { readonly kind: 'already-current-law' }
   /** The run charges no health premium of any kind. */
   | { readonly kind: 'no-health-premiums' }
@@ -477,7 +485,7 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       return figure > 0 ? null : { kind: 'out-of-pocket-zero' }
     }
     case 'subsidy-rules':
-      if (!healthcarePriced(draft)) return { kind: 'no-marketplace-years' }
+      if (!marketplaceDiscountApplies(draft)) return { kind: nobodyOnMarketplace(draft) ? 'no-marketplace-cover' : 'no-marketplace-years' }
       return draft.enhancedSubsidies === true ? null : { kind: 'already-current-law' }
     case 'health-premiums':
       return facts.noHealthPremiums === true ? { kind: 'no-health-premiums' } : null

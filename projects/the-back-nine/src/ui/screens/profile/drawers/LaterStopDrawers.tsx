@@ -4,7 +4,7 @@
  * and the accounts can be used. The pure half is `laterStopFields.ts`.
  */
 import { useId, useState } from 'react'
-import { KIND_TO_BUCKET } from '@intake/intakeMap'
+import { hasOtherCover, KIND_TO_BUCKET } from '@intake/intakeMap'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { firstStopSpendingWords, retirementOpensIn } from '@intake/laterStop'
 import type { SpendingStart } from '@shared/model'
@@ -148,7 +148,7 @@ export function LaterStopDrawer({ model, open, readOnly, leaveAsk, onClose, onCl
               {...(check.fields.covers !== undefined ? { error: check.fields.covers } : {})}
               onValueChange={(v) => set('covers', { covers: v === 'yes' })}
             />
-            {form.covers === false ? <p className="text-label text-stone-600">{slots.laterStopCoversNoNote(first, form.spending === 'first-stop')}</p> : null}
+            {form.covers === false ? <p className="text-label text-stone-600">{slots.laterStopCoversNoNote(first, form.spending === 'first-stop', hasOtherCover(draft))}</p> : null}
             <ChoiceGroup<SpendingStart>
               legend={copy.laterStopSpendLegend}
               name="later-stop-spending"

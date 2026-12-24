@@ -203,15 +203,15 @@ describe('the DATE-ROUTE twin (gate 3): budgetless `date65` + M ≡ its one-line
 })
 
 describe('the staleness exposure — the ledger v11 `spending` family read', () => {
-  it('reads PRICED on exactly ship gate 1’s census of the 24 dev seeds — health, healthnc, healthgap — plus healthss (2026-10-15, `health`’s M $4,000 at r 0.75) and healthline (gap 6’s U7, `health` with a line plan)', () => {
+  it('reads PRICED on exactly ship gate 1’s census of the 24 dev seeds — health, healthnc, healthgap — plus healthss (2026-10-15, `health`’s M $4,000 at r 0.75) healthline (gap 6’s U7, `health` with a line plan) and healthcobra (`health`’s couple on COBRA and a former employer’s plan)', () => {
     const priced = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => survivorMedicalLeanForRun(DEV_SEEDS[k]))
-    expect(priced).toEqual(['health', 'healthnc', 'healthgap', 'healthss', 'healthline', 'birthmonthhealth'])
+    expect(priced).toEqual(['health', 'healthnc', 'healthgap', 'healthss', 'healthline', 'healthcobra', 'birthmonthhealth'])
     for (const k of Object.keys(DEV_SEEDS) as DevSeedKey[]) {
-      // `datesolo` builds no params (a missing fact by design) — its every read is 'unknown', never 'unpriced'.
+      // `datehsas` builds no params (a missing fact by design) — its every read is 'unknown', never 'unpriced'.
       const buildable = missingRequiredFacts(DEV_SEEDS[k]).length === 0
       expect(exposureForDraft(DEV_SEEDS[k]).spending, k).toBe(!buildable ? 'unknown' : priced.includes(k) ? 'priced' : 'unpriced')
     }
-    expect((Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => missingRequiredFacts(DEV_SEEDS[k]).length > 0)).toEqual(['datesolo'])
+    expect((Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => missingRequiredFacts(DEV_SEEDS[k]).length > 0)).toEqual(['datehsas'])
   })
 
   it('UNPRICED wherever the run provably cannot move — and PRICED for a date-route household that enters M', () => {

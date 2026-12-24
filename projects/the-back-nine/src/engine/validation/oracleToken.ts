@@ -32,6 +32,7 @@ import {
   type PricedState,
 } from '@engine/constants'
 import { PART_B_PRICING_MODE } from '../taxOverlay'
+import { acaRegimeReachable } from '@engine/acaRegime'
 import { consumedConstantEntries, type ConsumedConstant } from './consumedConstants'
 import type { OracleReport } from './optimalityOracle'
 import type { RankingStabilityReport } from './rankingStability'
@@ -196,6 +197,8 @@ export function evaluateAcaFreshnessClause(
   // caller defect and must fail loud even for a household this clause would not fire for.
   const ageDays = acaCheckAgeDays(todayEpochDay)
   if (params.overlay?.enrolledPremium === undefined) return null
+  // A plan with nobody on the marketplace (`acaRegimeReachable`): no discount to check.
+  if (params.overlay.preMedicareCover !== undefined && !acaRegimeReachable(params.overlay)) return null
   if (!acaCheckOverdue(todayEpochDay)) return null
   return { kind: 'aca-unverified', ageDays }
 }

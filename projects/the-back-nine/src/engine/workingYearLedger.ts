@@ -421,8 +421,12 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   // the picture's own grain: a cash of −3.6e-12 (float dust on a hand $0.00) reads "Left over $0" and draws
   // nothing the line could speak of.
   const bottomLine0 = workingYearBottomLine(l0.cash)
+  // The own cover of the one who stopped, in the years the other works: the run charges it in year 0 and savings pay it.
+  // Nobody else is charged before Medicare while a job covers them, so year 0's list holds that person's price alone. It is
+  // read here at its full price: what the discount takes off is the year loop's to solve, never this picture's.
+  const coverBeforeMedicare = overlay.enrolledPremium?.[0] ?? 0
   const savingsTaxLine =
-    medicare.cost > 0 || bottomLine0 < 0 || conversionLands || rmdLands || inheritedLands || homeSaleLands || yieldLands
+    medicare.cost > 0 || coverBeforeMedicare > 0 || bottomLine0 < 0 || conversionLands || rmdLands || inheritedLands || homeSaleLands || yieldLands
 
   // ---- The later years. ----
   for (const e of draftEvents) {
@@ -566,6 +570,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       cash: l0.cash,
       ...(l0.cashBeforeOneOffs !== undefined ? { leftOverBeforePurchases: workingYearBottomLine(l0.cashBeforeOneOffs) } : {}),
       alsoFromSavings: {
+        ...(coverBeforeMedicare > 0 ? { coverBeforeMedicare: standalone(coverBeforeMedicare, 'the cover before Medicare') } : {}),
         medicarePremiums: standalone(medicare.cost, 'the Medicare premiums'),
         medicareSurcharge: standalone(medicare.surcharge, 'the Medicare surcharge'),
         medicareExtras: standalone(medicare.extras, 'the Medicare extras'),

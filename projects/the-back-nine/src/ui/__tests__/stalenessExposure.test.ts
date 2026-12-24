@@ -402,6 +402,8 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     'datencguardrails',
     // U11's B12: `datesplit`'s household on Floor and Ceiling, read through the W branch.
     'datefloorceiling',
+    // Health cover before 65: `date`'s household, Sam with marketplace cover of their own, read through the W branch.
+    'datesolo',
   ] as const
   const withoutW = (d: ScenarioDraft): ScenarioDraft => {
     const { workingYearCost: _w, ...rest } = d
@@ -436,10 +438,10 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     expect([...buildableDateSeeds].sort()).toEqual([...MEASURED_MOVED, ...W_KEYED].sort())
   })
 
-  it('the unbuildable date seed (`datesolo`, the employer-coverage refusal) reads `unknown` — never a silent `unpriced`', () => {
-    expect(isDateRoute(DEV_SEEDS.datesolo)).toBe(true)
-    expect(missingRequiredFacts(DEV_SEEDS.datesolo).length).toBeGreaterThan(0)
-    expect(exposureForDraft(DEV_SEEDS.datesolo).workingYearTax).toBe('unknown')
+  it('the unbuildable date seed (`datehsas`, an HSA each) reads `unknown` — never a silent `unpriced`', () => {
+    expect(isDateRoute(DEV_SEEDS.datehsas)).toBe(true)
+    expect(missingRequiredFacts(DEV_SEEDS.datehsas).length).toBeGreaterThan(0)
+    expect(exposureForDraft(DEV_SEEDS.datehsas).workingYearTax).toBe('unknown')
   })
 
   it('a draft the ENGINE refuses inside the walk (a claim age outside 62–70, which no missing-fact names) reads `unknown` — and the seam does not crash the unlock', () => {
@@ -515,11 +517,11 @@ describe('exposureForDraft — the pay check’s W (the working-years clock’s 
     expect(exposureForDraft({ ...retired, workingYearCost: W }).workingYearCost).toBe('unpriced')
   })
 
-  it('the unbuildable date seed (`datesolo`) reads `unknown`, whatever W it carries — never a silent `unpriced`', () => {
-    expect(isDateRoute(DEV_SEEDS.datesolo)).toBe(true)
-    expect(missingRequiredFacts(DEV_SEEDS.datesolo).length).toBeGreaterThan(0)
-    expect(exposureForDraft(DEV_SEEDS.datesolo).workingYearCost).toBe('unknown')
-    expect(exposureForDraft({ ...DEV_SEEDS.datesolo, workingYearCost: W }).workingYearCost).toBe('unknown')
+  it('the unbuildable date seed (`datehsas`) reads `unknown`, whatever W it carries — never a silent `unpriced`', () => {
+    expect(isDateRoute(DEV_SEEDS.datehsas)).toBe(true)
+    expect(missingRequiredFacts(DEV_SEEDS.datehsas).length).toBeGreaterThan(0)
+    expect(exposureForDraft(DEV_SEEDS.datehsas).workingYearCost).toBe('unknown')
+    expect(exposureForDraft({ ...DEV_SEEDS.datehsas, workingYearCost: W }).workingYearCost).toBe('unknown')
   })
 
   it('the seam reads the PRODUCER: every buildable seed’s field equals `workingYearCostForRun`, with and without W', () => {

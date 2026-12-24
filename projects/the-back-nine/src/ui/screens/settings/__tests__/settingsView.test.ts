@@ -286,6 +286,16 @@ describe('the doors: each editable row opens its one home', () => {
     expect(row(allMedicare, 'subsidy-regime').door).toBeUndefined()
   })
 
+  it('the discount rules row: gone where everyone under 65 has another plan, kept where one of them is on COBRA', () => {
+    const cobra = DEV_SEEDS.healthcobra
+    const nobody: ScenarioDraft = { ...cobra, health: { ...cobra.health, preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 700 }, cobra.health.preMedicareCoverByPerson![1]!] } }
+    const seats = (d: ScenarioDraft) => rowsOf(d, false, d).health.map((r) => r.seat)
+    expect(seats(nobody)).toEqual(['medicare-extras'])
+    expect(seats(cobra)).toEqual(['subsidy-regime', 'medicare-extras'])
+    expect(row(cobra, 'subsidy-regime').door).toMatchObject({ kind: 'tray', lever: 'aca-subsidy' })
+    expect(seats(RETIRED), 'a plan with nobody under 65 keeps the row it had').toContain('subsidy-regime')
+  })
+
   // Milestone 3's review, round 2: the tray draws only over a committed reading and reads that reading's draft.
   it('no reading committed: no tray door (order, Roth, subsidy rules) and no line sending the household to try one; drawer doors stay', () => {
     const trayLevers = (d: ScenarioDraft, t: ScenarioDraft | null) =>

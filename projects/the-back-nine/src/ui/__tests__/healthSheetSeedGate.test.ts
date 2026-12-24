@@ -19,7 +19,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSpineParams, buildTableBase, pricedStateForRun } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
 import { simulate } from '@engine/simulate'
-import { acaAnchor, composeHealthSheet, conversionCounterRequest, marketplaceLineFillFor, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
+import { acaAnchor, composeHealthSheet, conversionCounterRequest, marketplaceLineFillFor, medicareAnchor, medicareEraYear, otherCoverFor, quotableYears } from '@ui/healthSheetChrome'
 import { tableRequestsOn } from '@ui/workbench/tableRun'
 import { copy, slots } from '@ui/copy'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
@@ -58,6 +58,26 @@ const tier1CrossingAt = (billYear: number): { each: string; both: string } => {
   const fmt = (v: number) => (Math.round(v / 100) * 100).toLocaleString('en-US')
   return { each: fmt(perPersonYear), both: fmt(perPersonYear * 2) }
 }
+
+describe('`healthcobra` through the real engine: the conversion tile reads the run’s own benchmark', () => {
+  it('a benchmark the run holds at $0 leaves the tax alone on the tile; the run’s own adds the discount the dollar burns', () => {
+    const d = DEV_SEEDS.healthcobra
+    const readout = readoutOfDraft(d, 'healthcobra')
+    const own = otherCoverFor(d)!
+    // The run's list, never the quote for one of the two on everyone's ages: $0 in the COBRA years, then Alex's part, held at
+    // the marketplace premium while Sam's plan is charged beside it.
+    const overlay = buildSpineParams(d)!.overlay!
+    expect(own.slcsp).toEqual(overlay.slcsp)
+    expect(own.slcsp.slice(0, 2)).toEqual([0, 0])
+    expect(own.slcsp[2]!).toBeGreaterThan(0)
+    const centsOf = (slcsp: readonly number[]) => {
+      const fact = factOf(composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'none' }, undefined, { slcsp }), 'conversion')!
+      return Number(/(\d+)¢/.exec(fact.figure!)![1])
+    }
+    expect(centsOf(own.slcsp)).toBeGreaterThan(centsOf(own.slcsp.map(() => 0)))
+    expect(otherCoverFor(DEV_SEEDS.health), 'a plan whose cover is all marketplace cover keeps the quote').toBeUndefined()
+  })
+})
 
 describe('the Medicare premium card on the shipped seeds, through the real engine', () => {
   it('`retired` (66/65): everyone enrolled from the first billed year → the era IS the anchor → the one-figure card framed as the era’s first year, "start at" and dated (here "Around 2026" — both enrolled today, distance 0; since 2026-10-15, b9-toronto3) + the base-rate line + the singular extras carve-out (2,640 → 2,600) (base 4,870 → 4,900; MAGI 90,129 → 90,100; the 2026-MAGI line 230,000 [2 × round1000(85,000 × 1.3224 × 1.0241) — the 2028 bill’s, ONE August past August 2026’s CPI-U, in 2026 dollars]; headroom 139,871 → 139,900; the two-of-you step, priced at the 2028 BILL’s scales: 101.21/mo per person → 1,214 → 1,200 each, 2,429 → 2,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300)', () => {

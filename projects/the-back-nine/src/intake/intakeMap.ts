@@ -74,7 +74,8 @@ import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
 import { countedLoss } from './lossCarryover'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
-import { marketplaceFigures } from './marketplaceFigures'
+import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from './marketplaceFigures'
+import { cobraInYear, composeCover, type ComposedCover, type PersonCoverInput } from '@engine/healthcareStreams'
 import { annualAdditionsCeilingInYear, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
@@ -252,6 +253,24 @@ export const anyRetiredPre65WhileAnotherWorks = (d: ScenarioDraft): boolean =>
   isDateRoute(d) &&
   d.people.some((p) => p.workStatus === 'retired' && p.currentAge !== undefined && p.currentAge < 65)
 
+/** The one who stopped, before 65, with cover of their OWN while the other works (the plan at work does not cover them), or null. */
+export function ownCoverPerson(d: ScenarioDraft): 0 | 1 | null {
+  if (!anyRetiredPre65WhileAnotherWorks(d) || d.health.employerPlanCoversRetiredMember !== false) return null
+  const i = d.people.findIndex((p) => p.workStatus === 'retired' && p.currentAge !== undefined && p.currentAge < 65)
+  return i as 0 | 1
+}
+
+/** {@link ownCoverPerson}, where that cover is or becomes the marketplace's: the ones asked whether they could join the plan at
+ *  work and what they earn from money outside the accounts. ONE test, for the owed facts, the drawer's boxes and the run. */
+export function ownMarketplaceCover(d: ScenarioDraft): 0 | 1 | null {
+  const i = ownCoverPerson(d)
+  return i !== null && needsMarketplacePrice(coverKindOf(d.health, i)) ? i : null
+}
+
+/** Can a working year's income move a marketplace discount: the one who stopped has cover of their own there, and could not join
+ *  the plan at work. */
+export const discountWhileWorking = (d: ScenarioDraft): boolean => ownMarketplaceCover(d) !== null && d.health.couldJoinPlanAtWork === false
+
 /** Every required user-fact still absent for the CURRENT route. Empty ⇒ the
  *  builders produce engine-accepted params (the coupling test pins this). */
 export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
@@ -347,25 +366,29 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // The ACA quote pair: REQUIRED for any household with a pre-65 member, and equally for a
   // not-yet-KNOWN age (the question is asked until the household is proven 65+) — absent
   // coverage prices healthcare at zero, the optimistic cardinal direction.
-  if (anyPre65OrUnknown(d)) {
+  if (d.people.some((p, i) => (p.currentAge === undefined || p.currentAge < 65) && needsMarketplacePrice(coverKindOf(d.health, i)))) {
     const { enrolled, slcsp } = marketplaceFigures(d)
     if (enrolled === undefined) out.push({ labelKey: 'enrolledPremiumLabel' })
     if (slcsp === undefined) out.push({ labelKey: 'slcspLabel' })
   }
 
-  // The employer-coverage premise (the mixed-household pre-65 gap). The window gate prices an
-  // already-retired pre-65 member at $0 premiums AND $0 out-of-pocket for every year the other
-  // one keeps working — honest ONLY under employer family coverage. Two arms, two kinds:
-  //   ABSENT      — not asked yet; entering it clears the block ("still needed" is true).
-  //   FALSE       — answered, and the engine cannot price it: nothing opens the premiums for the one who
-  //                 has stopped while a plan at work still covers the other (`buildHealthcareStreams` opens
-  //                 them for the household, when the last cover ends). The discount itself can read a
-  //                 worker's pay since the separate-stops build's U6. Nothing the reader types
-  //                 clears this, so it must NOT wear the "still needed" frame.
+  // Another plan than the marketplace (schema version 39): its price is owed, 0 included as an answer.
+  d.people.forEach((p, i) => {
+    const cover = d.health.preMedicareCoverByPerson?.[i]
+    if (p.currentAge !== undefined && p.currentAge < 65 && cover !== undefined && cover.kind !== 'marketplace' && cover.premiumMonthlyToday === undefined)
+      out.push({ labelKey: 'healthOtherPriceLabel', personIndex: i as 0 | 1 })
+  })
+
+  // The employer-coverage premise (the mixed-household pre-65 gap). The window gate prices an already-retired pre-65 member
+  // at $0 premiums AND $0 out-of-pocket for every year the other one keeps working — honest ONLY under employer family
+  // coverage, so it is asked. A "no" was refused until 2026-12-24; now their own cover is priced in those years
+  // (`healthcareStreams.composeCover`), and where that is the marketplace the discount turns on two more facts.
   if (anyRetiredPre65WhileAnotherWorks(d)) {
-    const covered = d.health.employerPlanCoversRetiredMember
-    if (covered === undefined) out.push({ labelKey: 'employerCoverageLegend' })
-    else if (!covered) out.push({ labelKey: 'employerCoverageUnpriced', kind: 'unrepresentable' })
+    if (d.health.employerPlanCoversRetiredMember === undefined) out.push({ labelKey: 'employerCoverageLegend' })
+    const own = ownMarketplaceCover(d)
+    if (own !== null && d.health.couldJoinPlanAtWork === undefined) out.push({ labelKey: 'healthCouldJoinLegend' })
+    if (own !== null && d.health.couldJoinPlanAtWork === false && d.health.stoppedInvestmentIncome === undefined)
+      out.push({ labelKey: 'healthStoppedIncomeLabel', personIndex: own })
   }
 
   // The IRMAA seed: the engine fail-louds without it when a member is
@@ -558,6 +581,73 @@ export function escalateQuote(
     out.push(yearTotal * 12 * grown)
   }
   return out
+}
+
+/** The months of cover before Medicare in the year someone under 65 today is `age`: 12, none past it, and the year they turn 65
+ *  the ones before the birthday month (none while it is blank). */
+const coverMonthsAtAge = (age: number, birthMonth: number | undefined): number => (age < 65 ? 12 : age === 65 ? monthsBeforeMedicare(birthMonth) : 0)
+
+/** {@link escalateQuote}, person by person: each one's own part of the quote by year, in the order of `ages`, 0 for anyone the
+ *  quote is not for (`null`) or from their 65th sim year, which holds the months before Medicare where `birthMonths` gives any,
+ *  as `escalateQuote`'s does. The parts add up to its answer to the last bits of a float; it stays
+ *  the producer for a plan whose cover is all one quote. */
+export function marketplaceSharesByYear(
+  monthlyToday: number,
+  ages: readonly (number | null)[],
+  startCalendarYear: number,
+  horizonYears: number,
+  birthMonths?: readonly (number | undefined)[],
+): readonly (readonly number[])[] {
+  const growth = marketplaceGrowthFactors(startCalendarYear, horizonYears)
+  const priced = (a: number | null): a is number => a !== null && a < 65
+  const factorSum = ages.filter(priced).reduce((s, a) => s + ageFactor(a), 0)
+  return ages.map((age, i) =>
+    Array.from({ length: horizonYears }, (_, t) =>
+      priced(age) ? ((monthlyToday * ageFactor(age + t)) / factorSum) * coverMonthsAtAge(age + t, birthMonths?.[i]) * growth[t]! : 0,
+    ),
+  )
+}
+
+/** Each person's cover before Medicare as the engine composes it, or `undefined` where the plain marketplace answer holds
+ *  (everyone under 65 on the marketplace once cover at work ends): the two lists are then the quote's own, bit for bit.
+ *  Another plan's price grows as marketplace premiums do and takes no age curve: that is a marketplace rule. */
+function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCoverInput[] | undefined {
+  const own = ownCoverPerson(d)
+  const under65 = (i: number): boolean => (d.people[i]?.currentAge ?? 65) < 65
+  if (own === null && !d.people.some((_, i) => under65(i) && coverKindOf(d.health, i) !== 'marketplace')) return undefined
+  const { enrolled = 0, slcsp = 0 } = marketplaceFigures(d)
+  const ages = d.people.map((p, i) => (needsMarketplacePrice(coverKindOf(d.health, i)) ? p.currentAge! : null))
+  const birthMonths = d.people.map((p) => p.birthMonth)
+  const premiums = marketplaceSharesByYear(enrolled, ages, d.startCalendarYear, horizonYears, birthMonths)
+  const benchmarks = marketplaceSharesByYear(slcsp, ages, d.startCalendarYear, horizonYears, birthMonths)
+  const growth = marketplaceGrowthFactors(d.startCalendarYear, horizonYears)
+  return d.people.map((p, i) => {
+    const kind = coverKindOf(d.health, i)
+    const monthly = otherCoverPrice(d, i) ?? 0
+    return {
+      marketplacePremium: premiums[i]!,
+      marketplaceBenchmark: benchmarks[i]!,
+      ...(kind !== 'marketplace'
+        ? { other: { kind: kind === 'cobra' ? ('cobra' as const) : ('whole' as const), premium: growth.map((g, t) => monthly * coverMonthsAtAge(p.currentAge! + t, p.birthMonth) * g) } }
+        : {}),
+      ...(under65(i) && monthsBeforeMedicare(p.birthMonth) > 0 ? { monthsAt65: monthsBeforeMedicare(p.birthMonth) } : {}),
+      ...(i === own ? { own: { discount: d.health.couldJoinPlanAtWork === false } } : {}),
+    }
+  })
+}
+
+/** The two price lists `buildOverlay` lands where {@link coverInputs} holds. All retired: the run's own, from the years people
+ *  stopped. Someone working: the pre-sweep base, which no run reads (each tested date is composed anew); it holds every year
+ *  a plan could be charged at any tested date and leaves COBRA out, so "nobody can reach the discount" stays a proof
+ *  ({@link dateBaseAcaPriced}). */
+function coverLists(d: ScenarioDraft, inputs: readonly PersonCoverInput[]): ComposedCover {
+  const people = d.people.map((p) => ({
+    currentAge: p.currentAge!,
+    retireOffset: 0,
+    coverOffset: isDateRoute(d) ? 0 : p.retirementAge! - p.currentAge!,
+  }))
+  if (!isDateRoute(d)) return composeCover(people, inputs, false)
+  return composeCover(people, inputs.map(({ marketplacePremium, marketplaceBenchmark, monthsAt65, other }) => ({ marketplacePremium, marketplaceBenchmark, ...(monthsAt65 !== undefined ? { monthsAt65 } : {}), ...(other?.kind === 'whole' ? { other } : {}) })), true)
 }
 
 /** Today's marketplace quote as the price of every year of a plan, in today's dollars: each person's own age along the
@@ -851,6 +941,8 @@ export const workingYearsContribute = (d: ScenarioDraft): boolean =>
 const opensOverlay = (d: ScenarioDraft, income: ReturnType<typeof compileIncomeStreams>): boolean =>
   d.enteredAccounts.length > 0 ||
   marketplaceFigures(d).enrolled !== undefined ||
+  // Another plan's price, where nobody needs a marketplace one (health cover before 65).
+  healthcarePriced(d) ||
   income !== undefined ||
   (d.oneTimeInflows ?? []).length > 0 ||
   careHomeSaleOf(d) !== undefined
@@ -879,6 +971,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   const oneTimeInflows = (d.oneTimeInflows ?? []).map((item) => oneTimeInflowParams(d, item, priceShift))
   // A home sold when care begins opens it too: the money lands in the taxable account the tax overlay keeps.
   const { enrolled, slcsp } = marketplaceFigures(d)
+  const cover = healthcarePriced(d) ? coverInputs(d, horizonYears) : undefined
   if (!opensOverlay(d, income)) return undefined
 
   // The ledger balances, summed from the ONE grouping the year-by-year table names its sources from.
@@ -897,10 +990,8 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
   const aged = d.people.filter((p) => Number.isFinite(p.currentAge))
   const ages = aged.map((p) => p.currentAge!)
   const birthMonths = aged.map((p) => p.birthMonth)
-  // The authoritative gate is healthcarePriced (single-sourced with the U11 door — insight
-  // 020/027); the two presence conjuncts restate its own first clauses ONLY so TypeScript
-  // narrows `enrolled`/`slcsp` for the spread below — they cannot disagree with it.
-  const healthcareOn = enrolled !== undefined && slcsp !== undefined && healthcarePriced(d)
+  // The authoritative gate is healthcarePriced (single-sourced with the U11 door — insight 020/027).
+  const healthcareOn = healthcarePriced(d)
   // P3·U11 follow-up (the post-65 Medicare pricing unit) — an all-known-ages, all-65+ household
   // reaches no ACA quote pair yet pays base Part B + IRMAA every year. Enable healthcare WITHOUT
   // the ACA streams: the priced pipeline (taxOverlay's `acaTable !== undefined && enrolledCount > 0`
@@ -991,8 +1082,12 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
     ...(healthcareOn
       ? {
           healthcareEnabled: true,
-          enrolledPremium: marketplacePriceByYear(enrolled, ages, d.startCalendarYear, horizonYears, birthMonths),
-          slcsp: marketplacePriceByYear(slcsp, ages, d.startCalendarYear, horizonYears, birthMonths),
+          ...(cover !== undefined
+            ? coverLists(d, cover)
+            : {
+                enrolledPremium: marketplacePriceByYear(enrolled!, ages, d.startCalendarYear, horizonYears, birthMonths),
+                slcsp: marketplacePriceByYear(slcsp!, ages, d.startCalendarYear, horizonYears, birthMonths),
+              }),
           // P3·U11 — the enhanced-subsidy what-if regime, spread-if-present (absence IS the
           // statutory reverted regime — the engine's `?? false` default stays byte-identical).
           ...(d.enhancedSubsidies === true ? { enhancedSubsidies: true } : {}),
@@ -1186,10 +1281,46 @@ export function draftPretaxTotal(d: ScenarioDraft): number {
  *  unpriced note was retired by the Medicare-pricing unit, insight 080), never a hollow door (the
  *  council's categorical-gating condition, 2026-07-03). */
 export function healthcarePriced(d: ScenarioDraft): boolean {
-  const ages = d.people.map((p) => p.currentAge!).filter((a) => Number.isFinite(a))
+  const under65 = d.people.flatMap((p, i) => (Number.isFinite(p.currentAge) && p.currentAge! < 65 ? [i] : []))
+  if (under65.length === 0) return false
   const { enrolled, slcsp } = marketplaceFigures(d)
-  return enrolled !== undefined && slcsp !== undefined && ages.some((a) => a < 65)
+  const quoted = enrolled !== undefined && slcsp !== undefined
+  return under65.every((i) => {
+    const kind = coverKindOf(d.health, i)
+    return (quoted || !needsMarketplacePrice(kind)) && (kind === 'marketplace' || d.health.preMedicareCoverByPerson?.[i]?.premiumMonthlyToday !== undefined)
+  })
 }
+
+/** Can the marketplace discount reach this plan: a premium is priced ({@link healthcarePriced}) and someone under 65 is on the
+ *  marketplace, now or once COBRA runs out. "A premium is charged" and "the discount's rules apply" were one question until
+ *  a former employer's plan could be entered. Every row, line and stress about the discount asks THIS one. */
+export function marketplaceDiscountApplies(d: ScenarioDraft): boolean {
+  if (!healthcarePriced(d) || !d.people.some((p, i) => (p.currentAge ?? 65) < 65 && needsMarketplacePrice(coverKindOf(d.health, i)))) return false
+  // All retired, the years are known: COBRA can last until Medicare, and then no year reaches the marketplace.
+  if (isDateRoute(d) || d.people.some((p) => p.currentAge === undefined || p.retirementAge === undefined)) return true
+  const cover = coverInputs(d, horizonFor(d))
+  return cover === undefined || coverLists(d, cover).slcsp.some((b) => b > 0)
+}
+
+/** The person chose COBRA, but the job it came from ended too long ago for the 18 months to reach the plan's first year, so no
+ *  year charges it (`cobraInYear`). Someone still working may start it at any tested date, so it is never over there, except for
+ *  the one who already has cover of their own. */
+export function cobraIsOver(d: ScenarioDraft, i: 0 | 1): boolean {
+  if (coverKindOf(d.health, i) !== 'cobra') return false
+  const own = ownCoverPerson(d) === i
+  if (isDateRoute(d) && !own) return false
+  const stops = d.people.filter((_, j) => !own || j === i).map((p) => (p.retirementAge ?? Number.NaN) - (p.currentAge ?? Number.NaN))
+  const s = Math.max(...stops)
+  return Number.isFinite(s) && [0, 1].every((t) => cobraInYear(s, t, false) === null)
+}
+
+/** Someone under 65 has a plan that isn't plain marketplace cover: the pages then name the cost "Cover before Medicare". */
+export const hasOtherCover = (d: ScenarioDraft): boolean => d.people.some((p, i) => (p.currentAge ?? 0) < 65 && coverKindOf(d.health, i) !== 'marketplace')
+
+/** Someone is under 65, and nobody who is will ever be on the marketplace: no price is needed and no discount can reach the
+ *  plan. An unknown age could still need one, so it answers no. */
+export const nobodyOnMarketplace = (d: ScenarioDraft): boolean =>
+  hasOtherCover(d) && d.people.every((p, i) => (p.currentAge ?? 0) >= 65 || !needsMarketplacePrice(coverKindOf(d.health, i)))
 
 /** P3·U11 follow-up (the post-65 Medicare pricing unit) — the all-known-ages, all-65+ household:
  *  every member is 65+, so the household reaches no ACA marketplace quote pair, yet it pays base
@@ -1308,11 +1439,13 @@ export function spineAcaPriced(d: ScenarioDraft): boolean {
  *  vector every swept candidate inherits.
  *
  *  BOTH DIRECTIONS, AND WHERE EACH IS VALID:
- *    · FALSE is EXACT everywhere. `buildCandidateParams` derives each candidate's ACA stream
- *      from this one through `buildHealthcareStreams`, which only WINDOW-GATES an entered
- *      stream and never synthesizes one (`healthcareStreams.ts:213-215`), so gating can only
- *      SHRINK positives: no base stream ⇒ no candidate offset can price ACA ⇒ the household is
- *      PROVEN unexposed (`date65`, the all-65+ still-working seed, is the witness). That is the
+ *    · FALSE is EXACT everywhere. Where everyone goes on the marketplace, `buildCandidateParams` derives each
+ *      candidate's two lists from this one through `buildHealthcareStreams`, which only WINDOW-GATES an entered
+ *      stream and never synthesizes one, so gating can only SHRINK positives: no base stream ⇒ no candidate offset can
+ *      price ACA ⇒ the household is PROVEN unexposed (`date65`, the all-65+ still-working seed, is the witness). Where
+ *      somebody has another plan, or cover of their own, each candidate composes its lists anew from `coverByPerson`
+ *      instead; this base is then every year a plan could be charged at any tested date, with COBRA left out
+ *      ({@link coverLists}), so a year with a discount at some date has one here. That is the
  *      arm the staleness silence rides, and it cannot lie.
  *    · TRUE describes THE BASE RUN — correct for a surface that describes the pre-crown state.
  *
@@ -1541,6 +1674,15 @@ export function acaPricedForRun(d: ScenarioDraft, crownedOffsetYears: number | u
   return acaPricedOverlayArm(buildControlPreviewParams(d, crownedOffsetYears)?.overlay)
 }
 
+/** {@link acaPricedForRun}'s other no: the run charges cover before Medicare, and nobody can get the marketplace discount in any
+ *  year of it (other plans at full price, or someone who could join the plan at work). A conversion's income then changes no
+ *  health cost before 65. False on a plan whose cover is all plain marketplace. */
+export function noDiscountInRun(d: ScenarioDraft, crownedOffsetYears: number | undefined): boolean {
+  if (!hasOtherCover(d) && ownCoverPerson(d) === null) return false
+  const o = buildControlPreviewParams(d, crownedOffsetYears)?.overlay
+  return o?.preMedicareCover !== undefined && !acaRegimeReachable(o)
+}
+
 /** Does the plan price this draft's state income tax, so the spending question leaves that tax out? DRAFT-keyed
  *  deliberately: the instruction precedes the run, so it reads the answer being edited, not a producer's output; OUTPUT
  *  surfaces (the verdict/lever/sheet disclosures) stay producer-keyed via {@link pricedStateForRun} (insight 081). */
@@ -1584,8 +1726,8 @@ export function resolveMedicareExtrasMonthly(
 }
 
 /** Whether the run charges Medicare once every fact the plan still owes is in, for a card with no run to read. Someone
- *  working: a date needs savings to test. Someone under 65: the marketplace price is owed until it is in, and it opens the
- *  overlay. Everyone 65 or older: only where something opens it, so a couple with no accounts and no other income reads no. */
+ *  working: a date needs savings to test. Someone under 65: the marketplace price, or their own plan's, is owed until it is in,
+ *  and it opens the overlay. Everyone 65 or older: only where something opens it, so a couple with no accounts and no other income reads no. */
 export function chargesMedicareOnceAnswered(d: ScenarioDraft): boolean {
   const ages = d.people.map((p) => p.currentAge)
   if (isDateRoute(d) || ages.some((a) => a === undefined || a < 65)) return true
@@ -1853,8 +1995,14 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   // the override under the SAME completeness gate, so `override − earnedIncomeReal === investment`
   // holds for every working member (a retired member's slot is 0 in both — they never work a year).
   const laterStop = laterStopFor(d)
+  const cover = healthcarePriced(d) ? coverInputs(d, params.maxHorizonYears) : undefined
+  const own = ownMarketplaceCover(d)
+  // Where they could join the plan at work there is no discount to figure, so their income is not asked (nor read).
+  const stoppedIncome = own !== null && d.health.couldJoinPlanAtWork === false ? d.health.stoppedInvestmentIncome : undefined
   return {
     params,
+    ...(cover !== undefined ? { coverByPerson: cover } : {}),
+    ...(stoppedIncome !== undefined ? { stoppedInvestmentByPerson: d.people.map((_, i) => (i === own ? stoppedIncome : 0)) } : {}),
     ...(laterStop !== undefined ? { laterStop } : {}),
     ...(complete
       ? {

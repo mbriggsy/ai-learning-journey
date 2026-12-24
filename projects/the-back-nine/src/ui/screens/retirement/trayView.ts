@@ -29,7 +29,7 @@ import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChange
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { bothWork, laterStopFor } from '@intake/laterStop'
-import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
+import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -407,7 +407,7 @@ export function rothNotes(
   const rules = committed.find((l) => l.kind === 'aca-subsidy')
   const discount = marketplaceDiscountShown(planBigger, rules?.kind === 'aca-subsidy' ? rules.enhanced : planBigger)
   // `null` where nothing is left out (the state-priced all-65+ household since the surtax build's U5): no note at all.
-  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset), discount, copayHelp)
+  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft) || noDiscountInRun(draft, crownedOffset), acaPricedForRun(draft, crownedOffset), discount, copayHelp)
   // Whether THIS plan's conversions end the discount the note says a conversion "can shrink or end": right after it.
   const ends = discountEndsWords(discountEnds, { statePriced: pricedStateForRun(draft) !== undefined, ...controls })
   return [

@@ -197,7 +197,7 @@ describe('deriveStaleness — the property arm (a fresh save is never stale)', (
   // `datecoststale` here — it reads stale by design; the KTD21 arms below pin it.) `datesaved` is build 2's:
   // a fresh "All of it" at its own figure is no moved fact — the new predicate's non-vacuity case. (Never
   // `datesavedmoved` or `datesavedstale`: moved and W-stale by design.)
-  it.each(['retired', 'date', 'budget', 'borderline', 'datesolo', 'dateshort', 'datesaved'] as const)(
+  it.each(['retired', 'date', 'budget', 'borderline', 'datesolo', 'datehsas', 'healthcobra', 'dateshort', 'datesaved'] as const)(
     'a freshly-stamped %s save fires NO clock (every comparator diffs write-time truth against the same build)',
     (key) => {
       const r = scenarioFromDraft(DEV_SEEDS[key])

@@ -29,6 +29,7 @@ import { freshStableId, idsInUse } from '@shared/stableIds'
 import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
 import { bothWork, firstStopSpendingWords } from '@intake/laterStop'
 import { lineErrorWords } from '@intake/budgetForm'
+import { hasOtherCover } from '@intake/intakeMap'
 import type { LoanChange } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { AddMenu, type AddMenuEntry, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRefresh, TrayRow, TraySection, WholeInput, cn } from '../../kit'
@@ -1343,7 +1344,7 @@ function StopRows({ row, control, set, draft }: { readonly row: TrayRowView; rea
         </>
       ) : null}
       <div className="col-span-full flex flex-col gap-1 text-label text-stone-600 wide:pl-4">
-        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(firstToStop(draft, later), form.spending === 'first-stop')] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
+        {[...(later !== undefined && form.covers === false ? [slots.laterStopCoversNoNote(firstToStop(draft, later), form.spending === 'first-stop', hasOtherCover(draft))] : []), ...(wait === undefined ? row.notes : row.notes.slice(1))].map((n) => (
           <p key={n}>{n}</p>
         ))}
       </div>

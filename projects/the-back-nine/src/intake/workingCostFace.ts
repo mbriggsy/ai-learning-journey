@@ -7,7 +7,7 @@ import { copy, slots } from '@ui/copy'
 import type { WorkingYearStateTaxReading } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
-import { anyPre65OrUnknown } from './intakeMap'
+import { anyPre65OrUnknown, hasOtherCover, ownCoverPerson } from './intakeMap'
 import { planCountsCare } from './longTermCare'
 import { purchasesAhead } from './purchases'
 import { marketplaceFigures } from './marketplaceFigures'
@@ -19,15 +19,35 @@ export const spendAlsoLines = (d: ScenarioDraft): readonly string[] => [copy.wor
 
 /** Under the premium box: what it holds, a worker's Medicare premiums where a worker is near 65, a stopped member's left
  *  out where someone has stopped, and the premium on Goals → Health care before Medicare, which the run charges
- *  only once cover from work ends. That one shows only where its card does (someone under 65). */
-export function premiumHelpLines(d: ScenarioDraft): readonly string[] {
-  const later = anyPre65OrUnknown(d) ? marketplaceFigures(d).enrolled : undefined
+ *  only once cover from work ends. That one shows only where its card does (someone under 65).
+ *
+ *  Where the one who stopped has cover of their own, the run charges it in these very years (`healthcareStreams.composeCover`):
+ *  the lines then leave that plan out, ask him to check a figure he saved before (`saved`), and never tell him to count it. */
+export function premiumHelpLines(d: ScenarioDraft, saved: boolean = d.workingYearCost !== undefined): readonly string[] {
+  if (ownCoverPerson(d) !== null) {
+    return [
+      copy.workingCostPremiumsHelpOwn,
+      ...(workerNearMedicare(d) ? [copy.workingCostPremiumsMedicare] : []),
+      copy.workingCostPremiumsStoppedOwn,
+      ...(saved ? [copy.workingCostPremiumsOwnCheck] : []),
+    ]
+  }
   return [
     copy.workingCostPremiumsHelp,
     ...(workerNearMedicare(d) ? [copy.workingCostPremiumsMedicare] : []),
     ...(d.people.some((p) => p.workStatus !== 'working') ? [copy.workingCostPremiumsStopped] : []),
-    ...(later !== undefined && later > 0 ? [slots.workingCostEnteredPremiumLater(formatMoney(later))] : []),
+    ...laterPriceLines(d),
   ]
+}
+
+/** The price on Goals the run charges only once cover from work ends: one figure where everyone goes on the marketplace, and
+ *  "the prices" where somebody's own plan has a price of its own. */
+function laterPriceLines(d: ScenarioDraft): readonly string[] {
+  if (!anyPre65OrUnknown(d)) return []
+  const later = marketplaceFigures(d).enrolled ?? 0
+  if (!hasOtherCover(d)) return later > 0 ? [slots.workingCostEnteredPremiumLater(formatMoney(later))] : []
+  const others = d.people.some((p, i) => (p.currentAge ?? 0) < 65 && (d.health.preMedicareCoverByPerson?.[i]?.premiumMonthlyToday ?? 0) > 0)
+  return later > 0 || others ? [copy.workingCostEnteredPricesLater] : []
 }
 
 /** Does B9 work this state's tax on pay out itself? Exhaustive over the persisted reading: only an AGI-derived state's is

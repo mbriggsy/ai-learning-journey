@@ -55,7 +55,7 @@ import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
+import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
@@ -229,7 +229,7 @@ function outSpecs(meta: TableMeta): LeafSpec[] {
     // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
     // Summary's rule, `cashFlowsView.ts`).
     { id: 'spending', name: copy.workbenchColSpending, group: 'expenses', read: (r) => r.spending, entered: (r) => meta.track === 'full' || r.workingYear !== undefined },
-    { id: 'aca-net', name: copy.workbenchLineMarketplace, group: 'expenses', read: (r) => r.premiums.acaNet },
+    { id: 'aca-net', name: coverBeforeMedicareName(meta), group: 'expenses', read: (r) => r.premiums.acaNet },
     // Medicare's figure holds its income surcharge (`premiums.medicare`'s docblock): the surcharge is said in words, never
     // a second node (it would count twice).
     { id: 'medicare', name: copy.workbenchLineMedicare, group: 'expenses', read: (r) => r.premiums.medicare },

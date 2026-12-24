@@ -52,8 +52,8 @@ const oopAt = (d: ScenarioDraft, figure: number | undefined): ScenarioDraft => w
 const noOop: ScenarioDraft = oopAt(BUDGET, undefined)
 /** Many facts at once: the line caps at three names and counts the rest. */
 const many: ScenarioDraft = person(person(noSpend, 0, { birthYear: undefined, currentAge: undefined, sex: undefined, pia: undefined }), 1, { birthYear: undefined, currentAge: undefined })
-/** A retired member buying their own coverage while the other works: the one fact no entry can fix. */
-const SOLO = DEV_SEEDS.datesolo
+/** An HSA each: the one fact no entry can fix. */
+const TWO_HSAS = DEV_SEEDS.datehsas
 
 describe('the door line reads as the plain line does', () => {
   it('[non-vacuity] the witnesses owe what they are named for', () => {
@@ -61,7 +61,7 @@ describe('the door line reads as the plain line does', () => {
     expect(missingRequiredFacts(noW).map((m) => m.labelKey)).toEqual(['profileWorkingCostName'])
     expect(missingRequiredFacts(noOop).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
     expect(new Set(missingRequiredFacts(many).map((m) => copy[m.labelKey])).size).toBeGreaterThan(3)
-    expect(missingRequiredFacts(SOLO).map((m) => m.kind)).toEqual(['unrepresentable'])
+    expect(missingRequiredFacts(TWO_HSAS).map((m) => m.kind)).toEqual(['unrepresentable'])
   })
 
   it.each([
@@ -69,7 +69,7 @@ describe('the door line reads as the plain line does', () => {
     ['the working-year cost', noW],
     ['a budget’s out-of-pocket figure', noOop],
     ['more than three names: three, then the count', many],
-    ['a fact to enter beside one the tool cannot carry', { ...SOLO, annualSpendingReal: undefined } as ScenarioDraft],
+    ['a fact to enter beside one the tool cannot carry', { ...TWO_HSAS, annualSpendingReal: undefined } as ScenarioDraft],
   ])('%s: the same words, name for name', (_name, d) => {
     const v = view(d)
     const plain = missingFactLines(missingRequiredFacts(d))
@@ -177,11 +177,11 @@ describe('which names get a door', () => {
   })
 
   it('a fact the tool cannot carry is never a door: its line stays plain, alone or beside a still-needed one', () => {
-    const alone = view(SOLO)
+    const alone = view(TWO_HSAS)
     expect(alone.stillNeeded).toBeNull()
     expect(alone.doors).toBeUndefined()
     expect(alone.cannotPrice).toContain(copy.answerCannotPrice)
-    const mixed = view({ ...SOLO, annualSpendingReal: undefined } as ScenarioDraft)
+    const mixed = view({ ...TWO_HSAS, annualSpendingReal: undefined } as ScenarioDraft)
     render(<MissingFactLines view={mixed} onOpen={() => {}} />)
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([copy.profileKindLiving])
     expect(screen.getByText(mixed.cannotPrice!).querySelector('button')).toBeNull()

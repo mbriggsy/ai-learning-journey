@@ -46,7 +46,7 @@ import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@e
 import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
-import { buildHealthcareStreams, type EnteredHealthSchedules } from '@engine/healthcareStreams'
+import { buildHealthcareStreams, type EnteredHealthSchedules, type PersonCoverInput } from '@engine/healthcareStreams'
 import type { PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
 import { conversionRequested, planAsEntered } from '@shared/model'
@@ -116,6 +116,13 @@ export interface DateSearchInput {
    *  per-person annual figure); `buildCandidateParams` lands it on the candidate's accumulation
    *  construct, where the engine prices it in each clamped working year. Absent ⇒ I = 0. */
   readonly workingYearInvestmentByPerson?: readonly number[]
+  /** The interest and dividends of someone who has stopped while the other works, by person: the marketplace discount's income
+   *  alone (`AccumulationParams.stoppedInvestmentByPerson`). Y-INVARIANT. Absent ⇒ byte-identical. */
+  readonly stoppedInvestmentByPerson?: readonly number[]
+  /** Each person's cover before Medicare, where anyone's is not the plain marketplace answer: every candidate's two price lists
+   *  are composed from it (`healthcareStreams.composeCover`), because COBRA is counted from that candidate's own stop. Absent
+   *  ⇒ the entered lists, window-gated, byte-identical. */
+  readonly coverByPerson?: readonly PersonCoverInput[]
   /** The working-year pay check (2026-10-21, KTD2): W, the household's yearly cost while anyone
    *  works. Y-INVARIANT; `buildCandidateParams` lands it on every candidate's rebuilt construct.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
@@ -272,6 +279,7 @@ export function buildCandidateParams(
     ...(overlay.enrolledPremium ? { enrolledPremium: overlay.enrolledPremium } : {}),
     ...(overlay.slcsp ? { slcsp: overlay.slcsp } : {}),
     ...(overlay.oopMedical ? { oopMedical: overlay.oopMedical } : {}),
+    ...(input.coverByPerson !== undefined ? { coverByPerson: input.coverByPerson } : {}),
     ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
   const streams = buildHealthcareStreams(
@@ -303,6 +311,7 @@ export function buildCandidateParams(
   const {
     enrolledPremium: _e,
     slcsp: _s,
+    preMedicareCover: _c,
     oopMedical: _o,
     medicareOnsetSimYear: _m,
     irmaaMagiOverride: _w,
@@ -328,6 +337,7 @@ export function buildCandidateParams(
     accumulation: {
       contributionsByPerson,
       ...(investment ? { workingYearInvestmentByPerson: investment } : {}),
+      ...(input.stoppedInvestmentByPerson !== undefined ? { stoppedInvestmentByPerson: input.stoppedInvestmentByPerson } : {}),
       ...(workingYearCost !== undefined ? { workingYearCostReal: workingYearCost } : {}),
       ...(employerHsa ? { employerHsaByPerson: employerHsa } : {}),
       ...(savedLeftOver !== undefined ? { workingYearLeftOverSavedReal: savedLeftOver } : {}),
@@ -345,6 +355,7 @@ export function buildCandidateParams(
     medicareOnsetSimYear: streams.medicareOnsetSimYear,
     ...(streams.enrolledPremium ? { enrolledPremium: streams.enrolledPremium } : {}),
     ...(streams.slcsp ? { slcsp: streams.slcsp } : {}),
+    ...(streams.preMedicareCover ? { preMedicareCover: streams.preMedicareCover } : {}),
     ...(streams.oopMedical ? { oopMedical: streams.oopMedical } : {}),
     ...(streams.irmaaMagiOverride ? { irmaaMagiOverride: streams.irmaaMagiOverride } : {}),
   }
@@ -399,7 +410,9 @@ export type WorkingYearTaxReach = 'priced' | 'unpriced'
  *     over-read).
  * Otherwise the year's portfolio income P is 0, the charge is T(0, ss) — today's figure — and nothing
  * moves. There are NO standalone age, pension or I triggers: with P = 0 and SS = 0, B and I change nothing.
- * The ACA premium is not a channel: a candidate window-gates it to t ≥ Y, and a clamped year is t < Y.
+ * The premium before Medicare is a channel this walk does not read. A candidate charges it in a clamped year where a later job
+ * covers nobody (the separate-stops build's U6), or where the one who stopped has cover of their own (`coverByPerson`, 2026-12-24).
+ * No plan of either kind can carry a stamp from before v12, the one row this read serves, so no line goes missing.
  *
  * DIRECTION OF THE RESIDUAL: `'priced'` may over-read (a conversion clamped to an empty pre-tax pool,
  * a premium the HSA pays, a candidate the sweep later rejects) — an over-present "worth a look" line,

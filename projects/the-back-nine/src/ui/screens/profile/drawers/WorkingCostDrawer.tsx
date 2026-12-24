@@ -60,6 +60,7 @@ import { oneOffsInYear } from '@intake/purchases'
 import { ledgerPicture, ledgerUnknownLines, type LedgerGroup } from '@intake/workingYearLedgerRows'
 import {
   carriesWorkingYearCost,
+  ownCoverPerson,
   workingYearCostFigure,
   workingYearLeftOverDepositsLive,
   workingYearLeftOverLive,
@@ -189,6 +190,8 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
     invalidMessage: copy.profileInvalidMoney,
     readOnly,
   })
+  // An answer from before the premiums were asked apart: its line already asks him to take them out of the first box.
+  const premiumsNotAsked = !listed && seed.w !== undefined && seed.spending !== undefined && seed.premiums === undefined
   // The gate's message sits at the box still to answer: the premiums, once the spending is in.
   const premiumOwed = form.spending !== undefined && form.premiums === undefined
   const spendError = errors.spending ?? (premiumOwed || listed ? undefined : errors.answer)
@@ -328,10 +331,10 @@ function WorkingCostFace({ draft, seed, form, rootRef, readOnly, errors, attempt
       </DrawerFields>
       <div id={premiumHelpId} className="flex flex-col gap-2" data-working-cost-premium-help="">
         {/* Keyed to the answer the drawer opened on, so it never leaves under a press; it names the one-figure face's two boxes. */}
-        {!listed && seed.w !== undefined && seed.spending !== undefined && seed.premiums === undefined ? (
-          <p className="text-label text-stone-900">{copy.workingCostPremiumsNotAsked}</p>
+        {premiumsNotAsked ? (
+          <p className="text-label text-stone-900">{ownCoverPerson(draft) === null ? copy.workingCostPremiumsNotAsked : copy.workingCostPremiumsNotAskedOwn}</p>
         ) : null}
-        {premiumHelpLines(draft).map((line) => (
+        {premiumHelpLines(draft, seed.w !== undefined && !premiumsNotAsked).map((line) => (
           <p key={line} className="text-label text-stone-600 tabular-nums">
             {line}
           </p>

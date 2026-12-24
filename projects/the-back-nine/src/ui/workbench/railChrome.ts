@@ -23,7 +23,7 @@ import { ledgerRowEndTotal } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import {
   draftPretaxTotal,
-  healthcarePriced,
+  marketplaceDiscountApplies,
   householdStockWeight,
   isDateRoute,
   isWorkingOwner,
@@ -69,7 +69,7 @@ import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan, isRothStretch
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
-import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
+import { capFirst, coverBeforeMedicareName, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
 import type { WhatIfRunRefusal } from './whatIfRun'
 import { tableDollars } from './yearTableChrome'
 
@@ -319,7 +319,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
     ...(rothDoorOpen(draft) ? { roth: { plan: draft.rothConversion } } : {}),
     ...(draft.enteredAccounts.length > 0 ? { order: { policy: draft.drawdownPolicy, order: draft.drawdownOrder } } : {}),
     claims,
-    ...(healthcarePriced(draft) ? { aca: { planEnhanced: draft.enhancedSubsidies === true } } : {}),
+    ...(marketplaceDiscountApplies(draft) ? { aca: { planEnhanced: draft.enhancedSubsidies === true } } : {}),
     paces: paceOffers(draft),
     falls: fallOffers(draft),
     style: { plan: draft.spendingStyle, rulesOffered: budgetGoverns(draft.budget) || holdFigureAnswered(draft.holdFigureReal) },
@@ -745,7 +745,7 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
     enteredInYear0: (r, m) => !r.ranOut && (m.track === 'full' || r.workingYear !== undefined),
     zeroWhenRanOut: true,
   },
-  marketplace: { header: () => copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet },
+  marketplace: { header: coverBeforeMedicareName, read: (r) => r.premiums.acaNet },
   'put-in-pretax': { header: () => slots.workbenchPairPutIn(copy.workbenchSourcePretax), read: (r) => r.contribution.pretax },
   'put-in-roth': { header: () => slots.workbenchPairPutIn(copy.workbenchSourceRoth), read: (r) => r.contribution.roth },
   'put-in-taxable': { header: () => slots.workbenchPairPutIn(copy.workbenchSourceTaxable), read: (r) => r.contribution.taxable },

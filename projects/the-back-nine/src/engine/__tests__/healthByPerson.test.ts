@@ -53,7 +53,7 @@ const emptySink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], 
 const none: PersonPremiums = { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0, cover: 'none' }
 
 describe('the split of one year', () => {
-  const base = { alive: [true, true], medicareEnrolledIndices: [], marketplacePriced: true, acaNet: 10_000, medicare: 0, irmaaSurcharge: 0, medicareExtrasOf: () => 0 }
+  const base = { alive: [true, true], medicareEnrolledIndices: [], coverPriced: true, acaNet: 10_000, medicare: 0, irmaaSurcharge: 0, medicareExtrasOf: () => 0 }
 
   it('shares the marketplace premium after the discount by the federal age factors, as the price is built', () => {
     const parts = premiumsByPerson({ ...base, ages: [62, 58] })
@@ -82,7 +82,7 @@ describe('the split of one year', () => {
   })
 
   it('Medicare: the bill and its surcharge in equal parts, each person’s own premiums beyond Part B, by who the engine enrolled', () => {
-    const medicare = { ...base, marketplacePriced: false, acaNet: 0, medicare: 9_000, irmaaSurcharge: 2_000, medicareExtrasOf: (i: number) => [1_200, 3_120][i]! }
+    const medicare = { ...base, coverPriced: false, acaNet: 0, medicare: 9_000, irmaaSurcharge: 2_000, medicareExtrasOf: (i: number) => [1_200, 3_120][i]! }
     expect(premiumsByPerson({ ...medicare, ages: [70, 66], medicareEnrolledIndices: [0, 1] })).toEqual([
       { acaNet: 0, medicare: 4_500, irmaaSurcharge: 1_000, medicareExtras: 1_200, cover: 'medicare' },
       { acaNet: 0, medicare: 4_500, irmaaSurcharge: 1_000, medicareExtras: 3_120, cover: 'medicare' },
@@ -95,7 +95,7 @@ describe('the split of one year', () => {
 
   it('refuses a charge nobody can carry, rather than dropping it', () => {
     expect(() => premiumsByPerson({ ...base, ages: [66, 67] })).toThrow(/nobody in the household/)
-    expect(() => premiumsByPerson({ ...base, marketplacePriced: false, acaNet: 0, medicare: 100, ages: [66, 67] })).toThrow(/nobody in the household/)
+    expect(() => premiumsByPerson({ ...base, coverPriced: false, acaNet: 0, medicare: 100, ages: [66, 67] })).toThrow(/nobody in the household/)
   })
 })
 

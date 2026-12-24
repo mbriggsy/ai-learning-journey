@@ -25,10 +25,29 @@
  * crown and name the sampling-noise sentinel instead of the ACA driver. `acaProbeInertness.test.ts`
  * holds a census of both read sets and reds on a new one.
  *
+ * Since 2026-12-24 a year can charge a premium with no table read at all: a run that carries `preMedicareCover` skips both
+ * sites' limit in a year with a $0 benchmark ({@link discountRulesInYear}). The solve still takes the table there, and at a $0
+ * benchmark its answer is the full premium under either table, so the flag reaches nothing in such a year.
+ *
  * PURE (engine-purity lint) — a function of the overlay alone.
  */
 import type { OverlayParams } from '@shared/model'
 
 export function acaRegimeReachable(overlay: OverlayParams | undefined): boolean {
-  return overlay?.healthcareEnabled === true && (overlay.enrolledPremium ?? []).some((e) => Number.isFinite(e) && e > 0)
+  return (
+    overlay?.healthcareEnabled === true &&
+    (overlay.enrolledPremium ?? []).some((e, t) => discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover))
+  )
+}
+
+/**
+ * Do the marketplace discount's rules (its limit, its table) reach a year that charges `enrolled`? THE ONE HOME of the
+ * question: the year loop, the solver's anchors, the line picker and {@link acaRegimeReachable} all ask it here.
+ *  - No `preMedicareCover` on the run: everyone under 65 is on the marketplace, so any charged year, a typed $0 benchmark
+ *    included (such a plan has always kept the limit, and keeps its bytes).
+ *  - With it, a year with a $0 benchmark is one where nobody can get the discount: a former employer's plan, COBRA, or
+ *    someone who could join the plan at work. The premium is still charged, in full; no limit is worth staying under.
+ */
+export function discountRulesInYear(enrolled: number | undefined, slcsp: number | undefined, cover: OverlayParams['preMedicareCover']): boolean {
+  return enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && (cover === undefined || (slcsp ?? 0) > 0)
 }

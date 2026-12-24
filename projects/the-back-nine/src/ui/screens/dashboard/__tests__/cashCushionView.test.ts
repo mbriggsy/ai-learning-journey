@@ -169,6 +169,15 @@ describe('cashCushionView — Dashboard → Cash Cushion', () => {
     expect(v.notes).not.toContain(copy.cushionRetiredNote)
     // The lead names no "before": that is Retirement expenses' own.
     expect(v.covers).toBe(slots.cushionCovers(Math.floor((73_000 / month) * 10 + 1e-9) / 10, false, false))
+    // The one who stopped has cover of their own: B9 adds its premium, so a month's expenses here leave it out, and say so.
+    const own: ScenarioDraft = { ...working, health: { ...working.health, employerPlanCoversRetiredMember: false } }
+    expect(cushion(own).notes).toContain(copy.cushionWorkingOwnCoverOut)
+    expect(cushion(own).notes).not.toContain(copy.cushionWorkingMedicareOut)
+    expect(v.notes).toContain(copy.cushionWorkingMedicareOut)
+    // Retired, with a plan that isn't marketplace cover: the note names no one kind.
+    const cobra = cushion(DEV_SEEDS.healthcobra).notes
+    expect(cobra).toContain(copy.cushionRetiredNoteOtherCover)
+    expect(cobra).not.toContain(copy.cushionRetiredNote)
     // Premiums entered apart are inside the figure.
     const apart: ScenarioDraft = { ...working, workingYearCost: { kind: 'entered', amountReal: 90_000, premiumsReal: 12_000 } as ScenarioDraft['workingYearCost'] }
     expect(cushion(apart).notes).toContain(copy.cushionWorkingPremiumsIn)

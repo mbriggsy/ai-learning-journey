@@ -52,6 +52,13 @@ describe('across the futures', () => {
     expect(across().lines).not.toContain(copy.healthCoverThroughWork)
   })
 
+  it('a plan that isn’t marketplace cover has a bar of its own words, and the page says whose price each bar is', () => {
+    const former = peopleFromReadout([alex, { ...sam, years: [year(0, 5_000, { marketplaceFraction: 0, otherFraction: 1 }), ...sam.years.slice(1)] }], ctx(), false)!
+    expect(former.people[1]!.years[0]!.point).toBe(slots.healthPersonYearPoint('Sam’s age', 60, 2026, 'other', '5,000', false))
+    expect(former.lines).toContain(copy.healthPeopleOtherCover)
+    expect(across().lines).not.toContain(copy.healthPeopleOtherCover)
+  })
+
   it('a year the discount covers whole is a real $0, and keeps its place', () => {
     const free = peopleFromReadout([{ ...alex, years: [year(0, 0)] }, sam], ctx(), false)!
     expect(free.people[0]!.years.map((y) => y.value)).toEqual([0])
@@ -89,7 +96,7 @@ describe('across the futures', () => {
 
   it('a bar read alone says whose it is, what it pays for and that it is the middle future', () => {
     const [a] = across().people
-    expect(a!.years[0]!.point).toBe('Alex’s age 63, in 2026. Marketplace cover, after the discount: about $9,000 in the middle future')
+    expect(a!.years[0]!.point).toBe('Alex’s age 63, in 2026. Marketplace cover, after any discount: about $9,000 in the middle future')
     expect(a!.years[2]!.point).toBe('Alex’s age 65, in 2028. Medicare and the premiums beyond Part B: about $5,000 in the middle future')
     expect(a!.bands[0]!.point).toBe('Alex, before 65: about $19,000 in health premiums in the middle future')
   })

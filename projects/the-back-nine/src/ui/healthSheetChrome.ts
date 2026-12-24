@@ -46,7 +46,7 @@ import { acaCheckOverdue } from '@engine/validation/oracleToken'
 import { acaEnhancedSubsidyStatus, irmaa } from '@engine/constants/health'
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots, type LineAbsentRun } from './copy'
-import { buildSpineParams, marketplacePriceByYear, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
+import { buildSpineParams, hasOtherCover, marketplacePriceByYear, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
 import { lineYearsInRun } from '@intake/conversionLines'
 import { marketplaceFigures, type MarketplaceInputs } from '@intake/marketplaceFigures'
 import type { YieldEstimateFlag } from './yieldEstimateFlag'
@@ -761,6 +761,9 @@ export function composeHealthSheet(
   /** The plan fills to the marketplace limit (gap 6's KTD13, {@link marketplaceLineFillFor}): the tile's own arm, never the
    *  per-dollar figure or the block. Absent for every other plan. */
   marketplaceLine?: MarketplaceLineFill,
+  /** Someone under 65 has a plan that isn't plain marketplace cover ({@link otherCoverFor}): the cost card then speaks of
+   *  "your cover", never "the plan you'd buy", and the tile reads the run's own benchmark. Absent for every other plan. */
+  otherCover?: OtherCover,
 ): HealthSheetView {
   const enhancedApplied = draft.enhancedSubsidies === true
   const checkedOn = verifiedOnFormatted()
@@ -784,10 +787,13 @@ export function composeHealthSheet(
     const b9 = draft.health.enrolledPremiumMonthlyToday === undefined ? marketplaceFigures(draft).b9 : null
     facts.push({
       id: 'coverage',
-      eyebrow: copy.healthFactCoverage,
+      eyebrow: otherCover === undefined ? copy.healthFactCoverage : copy.healthFactCoverageOtherCover,
       figure: slots.healthFigPerYear(formatDollar(anchor.acaNetPremiumP50)),
-      lines: [past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
-        ...(b9 !== null ? [slots.healthPriceBehindCost(marketplacePlaceName(draft.retirementState, b9), b9.county === null)] : []),
+      lines: [
+        otherCover === undefined
+          ? past ? slots.acaCostNetFull(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNet(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor))
+          : past ? slots.acaCostNetFullOtherCover(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)) : slots.acaCostNetOtherCover(formatDollar(anchor.acaNetPremiumP50), readoutCalendarYear(draft.startCalendarYear, anchor)),
+        ...(b9 !== null ? [slots.healthPriceBehindCost(marketplacePlaceName(draft.retirementState, b9), b9.county === null, otherCover !== undefined)] : []),
       ],
     })
 
@@ -834,8 +840,10 @@ export function composeHealthSheet(
     })
     // The benchmark's price in the anchor's own year, from the builder the run's price list comes from (today's quote read
     // low for a later year: no ageing, and since the finish plan's step 8 no premium growth either).
+    // Where someone has another plan the quote is not for everyone, and the run holds the benchmark at the marketplace
+    // premium (`healthcareStreams.composeCover`), so the run's own list is read instead.
     const slcspAnnual =
-      marketplacePriceByYear(
+      otherCover !== undefined ? (otherCover.slcsp[yearsIn] ?? 0) : marketplacePriceByYear(
         marketplaceFigures(draft).slcsp ?? 0,
         draft.people.flatMap((p) => (p.currentAge !== undefined ? [p.currentAge] : [])),
         draft.startCalendarYear,
@@ -1408,6 +1416,16 @@ function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, 
     eyebrow,
     lines: [echo, slots.healthConversionLineDiscount(yearsInWords(priced.map((p) => p.year)), priced.length > 1, low, high), ...others],
   }
+}
+
+/** Cover before Medicare that isn't all plain marketplace cover, as the sheet reads it: the run's own benchmark by sim year. */
+export interface OtherCover {
+  readonly slcsp: readonly number[]
+}
+/** {@link OtherCover} off the plan's own built run, or undefined where everyone under 65 is on the marketplace. */
+export function otherCoverFor(draft: Parameters<typeof buildSpineParams>[0]): OtherCover | undefined {
+  if (!hasOtherCover(draft)) return undefined
+  return { slcsp: buildSpineParams(draft)?.overlay?.slcsp ?? [] }
 }
 
 /** The tile's marketplace-limit input from the plan's own run (KTD13): `undefined` unless the plan fills to the limit.

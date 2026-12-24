@@ -17,7 +17,8 @@
  * page says what each leaves out, from the answer itself (the review's findings 1 to 5):
  *   - Expenses while you work hold the health premiums only where the household entered them apart (`premiumsReal`);
  *     otherwise B9 does not know, and says so. They leave out federal income tax and payroll tax, and the Medicare
- *     premiums of anyone who has stopped. A stale answer carries its own sentence, first.
+ *     premiums of anyone who has stopped, with that person's own health plan where they have one: savings pay it, on top. A
+ *     stale answer carries its own sentence, first.
  *   - Retirement expenses leave out federal income tax and the Medicare and marketplace premiums B9 adds, so the lead
  *     sentence itself says "before" them: a note alone would leave "covers N months" too good. Under a line-by-line
  *     budget the figure is the first year's total, so the card's own first-year notes ride along, and a blank medical
@@ -39,7 +40,7 @@ import { medicalOwed } from '@budget/budgetToSpending'
 import { isBankAccount } from '@intake/accountKinds'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { cashOnHand } from '@intake/householdMix'
-import { isDateRoute, KIND_TO_BUCKET } from '@intake/intakeMap'
+import { hasOtherCover, isDateRoute, KIND_TO_BUCKET, ownCoverPerson } from '@intake/intakeMap'
 import { loanSchedule, type LoanMonth } from '@intake/loanSchedule'
 import { purchasesInYear } from '@intake/purchases'
 import { formatMoney } from '@intake/moneyFormat'
@@ -103,14 +104,14 @@ function expensesNotes(d: ScenarioDraft, working: boolean): readonly string[] {
     const premiumsEntered = w !== undefined && w.kind === 'entered' && w.premiumsReal !== undefined
     return [
       premiumsEntered ? copy.cushionWorkingPremiumsIn : copy.cushionWorkingPremiumsUnknown,
-      ...(d.people.some((p) => p.workStatus !== 'working') ? [copy.cushionWorkingMedicareOut] : []),
+      ...(ownCoverPerson(d) !== null ? [copy.cushionWorkingOwnCoverOut] : d.people.some((p) => p.workStatus !== 'working') ? [copy.cushionWorkingMedicareOut] : []),
       copy.cushionWorkingTaxOut,
     ]
   }
   const governs = budgetGoverns(d.budget)
   const repeat = governs && d.budget !== undefined ? firstYearRepeatNote(d.budget) : null
   return [
-    copy.cushionRetiredNote,
+    hasOtherCover(d) ? copy.cushionRetiredNoteOtherCover : copy.cushionRetiredNote,
     ...(repeat !== null ? [repeat] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
     ...(governs && medicalOwed(d.budget, d.annualSpendingReal, d.health.oopMedicalAnnual) ? [slots.cushionMedicalBlank(copy.profileMedicalName)] : []),

@@ -638,9 +638,9 @@ describe('the money picture — the engine’s own figures (a real seed)', () =>
 
 describe('the money picture — the unknown face (U8)', () => {
   it('names a fact this version cannot price in the missing facts’ own words (the drawer prints these lines, no list and no zeros)', () => {
-    const lines = ledgerUnknownLines(DEV_SEEDS.datesolo)
+    const lines = ledgerUnknownLines(DEV_SEEDS.datehsas)
     // Nothing the household can add draws a picture: no "yet", and the cannot-price block's own closing line.
-    expect(lines).toEqual([copy.workingLedgerUnknownLeadFinal, `${copy.answerCannotPrice} ${copy.employerCoverageUnpriced}`, copy.answerCannotPriceTail])
+    expect(lines).toEqual([copy.workingLedgerUnknownLeadFinal, `${copy.answerCannotPrice} ${copy.kindHsaBothSpouses}`, copy.answerCannotPriceTail])
   })
 
   it('names facts still to enter apart from a refusal', () => {

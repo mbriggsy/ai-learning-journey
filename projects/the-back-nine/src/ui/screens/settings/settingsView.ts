@@ -32,7 +32,7 @@ import { spendsFromFirstStop, laterPremiumsMissing } from '@intake/laterStop'
 import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
-import { KIND_TO_BUCKET, draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { KIND_TO_BUCKET, draftPretaxTotal, isDateRoute, marketplaceDiscountApplies, nobodyOnMarketplace, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { liveMixPath } from '@intake/mixPath'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -390,13 +390,18 @@ export function settingsRows(
   const enhanced = d.enhancedSubsidies === true
   const typicalNote = composeMedicareExtrasTypicalNote(medicareExtrasDisclosureView(d))
   const health: SettingsRow[] = [
-    {
-      seat: 'subsidy-regime',
-      name: copy.assumptionRegimeName,
-      values: [enhanced ? copy.leverHealthRegimeEnhanced : copy.leverHealthRegimeReverted],
-      lines: [enhanced ? copy.leverHealthRegimeEnhancedHelp : copy.leverHealthRegimeRevertedHelp],
-      ...trayDoor(healthcarePriced, { kind: 'tray', lever: 'aca-subsidy', label: copy.settingsAcaDoor } as const),
-    },
+    // No discount rules to show where everyone under 65 has another plan.
+    ...(nobodyOnMarketplace(d)
+      ? []
+      : [
+          {
+            seat: 'subsidy-regime' as const,
+            name: copy.assumptionRegimeName,
+            values: [enhanced ? copy.leverHealthRegimeEnhanced : copy.leverHealthRegimeReverted],
+            lines: [enhanced ? copy.leverHealthRegimeEnhancedHelp : copy.leverHealthRegimeRevertedHelp],
+            ...trayDoor(marketplaceDiscountApplies, { kind: 'tray', lever: 'aca-subsidy', label: copy.settingsAcaDoor } as const),
+          },
+        ]),
     {
       seat: 'medicare-extras',
       name: copy.assumptionMedicareExtrasName,

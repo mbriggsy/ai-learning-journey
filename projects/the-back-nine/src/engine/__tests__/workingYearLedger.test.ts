@@ -1315,6 +1315,35 @@ describe('also paid from savings (R16): the Medicare group is the overlay’s ow
     expectMatchesTheRun(params, ledger)
     expectFiniteAndSigned(ledger)
   })
+
+  it('cover of the one who stopped (2026-12-24): year 0’s full price off the run’s own list, before the discount, never in the sum; absent where none is charged', () => {
+    expect('coverBeforeMedicare' in ledgerOf(params).year0.alsoFromSavings, 'the shape every other picture had').toBe(false)
+    const young = candidateOf({
+      people: [worker({ currentAge: 58, birthYear: 1968, earnedIncomeReal: 120_000 }), retiree({ currentAge: 60, birthYear: 1966 })],
+      W: 70_000,
+      contributionsByPerson: [{ pretax: flat(WINDOW, 20_000) }, {}],
+    })
+    const h = young.maxHorizonYears
+    const until = (n: number, v: number) => Array.from({ length: h }, (_, t) => (t < n ? v : 0))
+    const withCover = (premium: number, slcsp: number): typeof young => ({
+      ...young,
+      overlay: {
+        ...young.overlay!,
+        enrolledPremium: until(5, premium),
+        slcsp: until(5, slcsp),
+        preMedicareCover: [{ marketplace: until(0, 0), other: until(0, 0) }, { marketplace: until(5, premium), other: until(0, 0) }],
+        accumulation: { ...young.overlay!.accumulation!, workingYearInvestmentByPerson: [0, 0] },
+      },
+    })
+    const before = ledgerOf(withCover(0, 0)).year0
+    expect('coverBeforeMedicare' in before.alsoFromSavings).toBe(false)
+    const { year0 } = ledgerOf(withCover(6_808.4, 6_000))
+    expect(year0.alsoFromSavings.coverBeforeMedicare).toEqual({ exact: 6_808.4, dollars: 6_808 })
+    expect([year0.bottomLine, year0.goingOut, year0.comingIn]).toEqual([before.bottomLine, before.goingOut, before.comingIn])
+    expect([before.savingsTaxLine, year0.savingsTaxLine]).toEqual([false, true])
+    // With no discount to get, the run charges exactly the figure the picture prints.
+    expect(recordedYears(withCover(6_808.4, 0)).healthReadout!.byYear[0]!.acaNetPremiumP50).toBe(6_808.4)
+  })
 })
 
 // ===========================================================================

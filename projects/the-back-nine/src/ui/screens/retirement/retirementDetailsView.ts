@@ -331,7 +331,10 @@ function careShortageNote(care: readonly CareShortage[]): string[] {
 /** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
  *  row's `spending` holds them, KTD8; b9-56). */
 function spendNote(rows: readonly LedgerYearRow[], careStops: boolean): string {
-  const note = rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
+  const loans = rows.some((r) => (r.loanPayments ?? 0) > 0)
+  // A shown year with a plan that isn't marketplace cover: the premiums are not "marketplace premiums after the discount".
+  const otherCover = rows.some((r) => r.premiumsByPerson.some((p) => p.cover === 'other' || p.cover === 'other-then-medicare'))
+  const note = otherCover ? slots.rdSpendNoteOtherCover(loans) : loans ? copy.rdSpendNoteLoans : copy.rdSpendNote
   // Build 1: a care year's bar holds the care cost too (the row's `spending` does), so the note says so.
   const withCare = rows.some((r) => (r.careCost ?? 0) > 0) ? `${note} ${copy.rdSpendNoteCare}${careStops ? ` ${copy.careStopsNote}` : ''}` : note
   return rows.some((r) => (r.purchaseCost ?? 0) > 0) ? `${withCare} ${copy.rdSpendNotePurchases}` : withCare

@@ -89,6 +89,7 @@ import {
   type DepletionYear,
   type Distribution,
   HEALTH_AGE_BANDS,
+  endsOnMedicare,
   premiumsByAgeBand,
   type HealthAgeBand,
   type HealthPersonReadout,
@@ -557,7 +558,7 @@ export function overlayHouseholdFor(params: SimulationParams): {
     : []
   const owner = overlayPeople[0]
   const spouse = overlayPeople[1]
-  const partYears = overlay ? partYearsFor(params.people, overlay.medicareOnsetSimYear) : undefined
+  const partYears = overlay ? partYearsFor(params.people, overlay.medicareOnsetSimYear, overlay.preMedicareCover) : undefined
   const config: TaxOverlayConfig =
     overlay && (overlay.taxEnabled || overlay.rmdEnabled) && owner
       ? {
@@ -993,6 +994,13 @@ export function cashTermsForYear(
     // The surtax build's KTD5: B's investment part is the clamped ongoing investment income (pay is never
     // investment income), carried beside B for the floor's readings, each of which prices it (the surtax build's U3, KTD5).
     workingYearOutside = { ordinaryBase: taxablePay + sel.taxable, investmentIncome, ordinaryBaseInvestment: sel.investment }
+    // The interest and dividends of whoever has stopped and is still alive: the marketplace discount's income alone.
+    const stopped = accumulation?.stoppedInvestmentByPerson
+    if (stopped !== undefined) {
+      let stoppedInvestment = 0
+      for (let i = 0; i < offsets.length; i++) if (t < (deathOffsets[i] ?? 0) && t >= (offsets[i]?.retire ?? 0)) stoppedInvestment += stopped[i] ?? 0
+      workingYearOutside = { ...workingYearOutside, stoppedInvestment }
+    }
     if (accumulation !== undefined && workingYearCost !== undefined && wagesByPerson !== undefined) {
       // Gap 4's U12 (R8, KTD8): the year's loan payments, whole (never the survivor share W_t takes), as the check's own
       // line beside W. Carried only in a year a loan is charged, so a loanless run's terms keep their shape.
@@ -1944,6 +1952,15 @@ export function validateParams(params: SimulationParams): string | null {
     // SLCSP or enrolled premium is rejected (insight 008/010 — a NaN sails through the later `enrolled > 0`
     // relational predicate and would silently DROP a real premium → the calm-but-wrong understatement).
     if (o.slcsp !== undefined && !o.slcsp.every(finiteNonNeg)) return 'overlay slcsp invalid'
+    // Who holds which cover: read as proportions of the year's price, so a year that charges one must name its holder.
+    if (o.preMedicareCover !== undefined) {
+      const cover = o.preMedicareCover
+      if (cover.length !== params.people.length) return 'overlay preMedicareCover must align to people'
+      if (!cover.every((c) => [c.marketplace, c.other].every((xs) => xs.length >= params.maxHorizonYears && xs.every(finiteNonNeg))))
+        return 'overlay preMedicareCover invalid (every part finite ≥ 0, covering the horizon)'
+      if ((o.enrolledPremium ?? []).some((e, t) => t < params.maxHorizonYears && e > 0 && !cover.some((c) => c.marketplace[t]! + c.other[t]! > 0)))
+        return 'overlay preMedicareCover must name who holds the cover in every year a premium is charged'
+    }
     if (o.enrolledPremium !== undefined && !o.enrolledPremium.every(finiteNonNeg))
       return 'overlay enrolledPremium invalid'
     // IRMAA pre-sim MAGI seed (M4): finiteness FIRST whenever present (insight 008/010 — a NaN would
@@ -2035,6 +2052,14 @@ export function validateParams(params: SimulationParams): string | null {
           const x = investment[i]
           if (x === undefined || !finiteNonNeg(x))
             return 'overlay accumulation workingYearInvestmentByPerson invalid (each slot finite ≥ 0, no holes)'
+        }
+      }
+      const stoppedInvestment = acc.stoppedInvestmentByPerson
+      if (stoppedInvestment !== undefined) {
+        if (stoppedInvestment.length !== params.people.length) return 'overlay accumulation stoppedInvestmentByPerson must align to people'
+        for (let i = 0; i < stoppedInvestment.length; i++) {
+          const x = stoppedInvestment[i]
+          if (x === undefined || !finiteNonNeg(x)) return 'overlay accumulation stoppedInvestmentByPerson invalid (each slot finite ≥ 0, no holes)'
         }
       }
       // The working-year pay check (2026-10-21, R19 / KTD16): W, the household's yearly cost while
@@ -2238,13 +2263,15 @@ export function validateParams(params: SimulationParams): string | null {
       // UNPRICEABLE, not one-directionally boundable: rejection beats disclosure.
       // PRICED since the separate-stops build's U6 where the run carries BOTH halves of that income: the accumulation
       // construct (a working year's pay, after its own pre-tax deposits, rides the floor's entry) and each person's
-      // investment income, an entered 0 included. A run missing either is still refused, never read as $0.
+      // investment income, an entered 0 included. A run missing either is still refused, never read as $0. So a premium is not
+      // the retired years' alone: a later job with no cover charges one, and so does the one who stopped with cover of their
+      // own while the other works (2026-12-24).
       if (o.accumulation?.workingYearInvestmentByPerson === undefined) {
         const enrolledStream = o.enrolledPremium ?? []
         for (let t = 0; t < enrolledStream.length; t++) {
           const e = enrolledStream[t]
           if (e !== undefined && Number.isFinite(e) && e > 0 && isBridgeYear(t))
-            return `overlay enrolledPremium[${t}] prices an ACA year on a BRIDGE year (working wages are invisible to ACA-MAGI — the year is unpriceable wage-blind; premiums belong in the retired window)`
+            return `overlay enrolledPremium[${t}] prices an ACA year on a BRIDGE year (working wages are invisible to ACA-MAGI — the year is unpriceable wage-blind: the run carries no workingYearInvestmentByPerson)`
         }
       }
       // The date-route ACA coverage rule (C3 §3b / D1): with the accumulation construct present (the
@@ -2549,6 +2576,7 @@ export interface HealthPersonAgg {
   readonly premium: number[][]
   readonly living: number[]
   readonly marketplace: number[]
+  readonly other: number[]
   readonly medicare: number[]
   /** Per band: one sum per future with a paid year in it, and how many of those had any premium priced. */
   readonly bands: Readonly<Record<HealthAgeBand, { readonly sums: number[]; covered: number }>>
@@ -2563,6 +2591,7 @@ export function healthPersonAgg(currentAge: number, years: number): HealthPerson
     premium: Array.from({ length: years }, (): number[] => []),
     living: count(),
     marketplace: count(),
+    other: count(),
     medicare: count(),
     bands: { 'before-65': { sums: [], covered: 0 }, '65-79': { sums: [], covered: 0 }, '80-on': { sums: [], covered: 0 } },
   }
@@ -2581,12 +2610,13 @@ export function foldHealthPerson(agg: HealthPersonAgg, person: number, paid: Non
     lifetime += premium
     agg.premium[t]!.push(premium)
     // The year they turn 65 with their month in counts in both.
-    const both = part.cover === 'marketplace-then-medicare'
-    if (part.cover === 'marketplace' || both) agg.marketplace[t]!++
-    if (part.cover === 'medicare' || both) agg.medicare[t]!++
+    const { cover } = part
+    if (cover === 'marketplace' || cover === 'marketplace-then-medicare') agg.marketplace[t]!++
+    if (cover === 'other' || cover === 'other-then-medicare') agg.other[t]!++
+    if (cover === 'medicare' || endsOnMedicare(cover)) agg.medicare[t]!++
     for (const { id, dollars } of premiumsByAgeBand(agg.currentAge + t, part)) {
       const band = bands.get(id) ?? { sum: 0, covered: false }
-      bands.set(id, { sum: band.sum + dollars, covered: band.covered || part.cover !== 'none' })
+      bands.set(id, { sum: band.sum + dollars, covered: band.covered || cover !== 'none' })
     }
   }
   agg.lifetime.push(lifetime)
@@ -2607,6 +2637,7 @@ function buildHealthPerson(agg: HealthPersonAgg, years: number, paths: number, m
       livingFraction: share(agg.living[t] ?? 0),
       payingFraction: share(agg.premium[t]?.length ?? 0),
       marketplaceFraction: share(agg.marketplace[t] ?? 0),
+      ...((agg.other[t] ?? 0) > 0 ? { otherFraction: share(agg.other[t]!) } : {}),
       medicareFraction: share(agg.medicare[t] ?? 0),
     })),
     bands: HEALTH_AGE_BANDS.filter((id) => agg.bands[id].sums.length > 0).map((id) => ({
@@ -3482,6 +3513,7 @@ export function simulate(
                 enhancedSubsidies: overlay.enhancedSubsidies ?? false,
                 slcsp: overlay.slcsp ?? [],
                 enrolledPremium: overlay.enrolledPremium ?? [],
+                ...(overlay.preMedicareCover ? { preMedicareCover: overlay.preMedicareCover } : {}),
                 // IRMAA pre-sim MAGI seed (M4): only the lagged early years read it; the validateParams
                 // gate has already required it whenever a member is Medicare-ENROLLED (per-person onset,
                 // biological-65 default) in years 0..lookback−1.

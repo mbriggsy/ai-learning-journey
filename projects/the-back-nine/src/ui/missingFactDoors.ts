@@ -99,6 +99,9 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   enrolledPremiumLabel: health,
   slcspLabel: health,
   employerCoverageLegend: health,
+  healthOtherPriceLabel: health,
+  healthCouldJoinLegend: health,
+  healthStoppedIncomeLabel: health,
   qIrmaaSeedHeading: () => ({ kind: 'medicare', section: 'income' }),
 }
 

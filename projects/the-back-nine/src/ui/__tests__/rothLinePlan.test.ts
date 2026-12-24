@@ -8,8 +8,8 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { tableRunFor } from '../workbench/tableRun'
-import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineAbsentRuns, lineEchoWords, lineFillYears, lineYears, lineStretchesOf, rothGapYears, type CommittedPlanRows } from '../rothLinePlan'
-import { lineYearAbsences, lineYearsInRun, type LineAbsence } from '@intake/conversionLines'
+import { CONVERSION_LINE_NAME_KEY, conversionLineName, heldLineWindow, lineAbsentRuns, lineEchoWords, lineFillYears, lineYears, lineStretchesOf, rothGapYears, type CommittedPlanRows } from '../rothLinePlan'
+import { linePlace, lineYearAbsences, lineYearsInRun, type LineAbsence } from '@intake/conversionLines'
 import { buildSpineParams } from '@intake/intakeMap'
 import type { DateSearchOutcome } from '@shared/model'
 
@@ -272,6 +272,22 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     // Tax or health pricing off: the run has no such line in any year, so the plan's own words stand alone.
     const off: CommittedPlanRows = { ...c, rows: [crow(0), crow(1)], lineAbsences: meta('marketplace-limit', [{ kind: 'off' }, { kind: 'off' }]) }
     expect(lineAbsentRuns(plan, off)).toEqual([])
+  })
+
+  it('`healthcobra` filling to the marketplace limit from 2026: the COBRA years have no discount, so no limit, and both readers say why', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 4 }
+    const draft: ScenarioDraft = { ...DEV_SEEDS.healthcobra, rothConversion: plan }
+    const params = buildSpineParams(draft)!
+    expect(lineYearsInRun(params, 'marketplace-limit'), 'Alex alone on the marketplace, 2028 and 2029').toEqual([2, 3])
+    expect(lineYearAbsences(params, 'marketplace-limit').slice(0, 2)).toEqual([{ kind: 'no-discount' }, { kind: 'no-discount' }])
+    // Sam's last years on a former employer's plan, once Alex is on Medicare: the same reason.
+    expect(lineYearAbsences(params, 'marketplace-limit').slice(4, 6)).toEqual([{ kind: 'no-discount' }, { kind: 'no-discount' }])
+    expect(linePlace(params, 'marketplace-limit', 0), 'never a $0 discount for such a year').toBeUndefined()
+    expect(linePlace(params, 'marketplace-limit', 2)!.discount!).toBeGreaterThan(0)
+    const why = [{ years: [2026, 2027], reason: { kind: 'no-discount' } }]
+    expect(lineAbsentRuns(plan, committedOf(draft))).toEqual(why)
+    expect(heldLineWindow(plan, params, 2026)).toEqual({ lineYears: [2028, 2029], absent: why })
+    expect(lineEchoWords(plan, committedOf(draft))).toContain('From 2026 to 2027 neither of you can get the marketplace discount, so there’s no marketplace limit to fill up to.')
   })
 
   it('nothing is named without the run’s own reading for this plan’s line, or from another plan’s rows', () => {

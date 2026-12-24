@@ -825,8 +825,8 @@ describe('the money picture (R16, KTD12)', () => {
     expect(spendBox()).toBeInTheDocument()
   })
 
-  it('an unbuildable household (`datesolo`) reads one calm line naming why: no list, no zeros; and its Save still passes', () => {
-    const { dialog, onClose } = openAll(DEV_SEEDS.datesolo)
+  it('an unbuildable household (`datehsas`) reads one calm line naming why: no list, no zeros; and its Save still passes', () => {
+    const { dialog, onClose } = openAll(DEV_SEEDS.datehsas)
     const picture = dialog.querySelector<HTMLElement>('[data-money-picture]')!
     expect(within(picture).getByText(copy.workingLedgerUnknownLeadFinal)).toBeInTheDocument()
     expect(within(picture).queryByText(copy.workingLedgerUnknownLead)).toBeNull()

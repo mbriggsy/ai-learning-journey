@@ -7,8 +7,9 @@
  *  1. the rule's truth table, the over-approximation (a premium with no pre-65 member) pinned TRUE;
  *  2. the inert side: on a world the rule calls unreachable, the flipped regime's `simulate` output is
  *     bit-identical to the base's — every drawdown policy plus a conversion, on both solve seeds — on
- *     the real Medicare-only `retired` household AND on `healthnc` with its premiums zeroed (healthcare
- *     on, a quote stream present, nothing priced);
+ *     the real Medicare-only `retired` household, on `healthnc` with its premiums zeroed (healthcare
+ *     on, a quote stream present, nothing priced) AND on `healthcobra` with neither on the marketplace (a premium
+ *     charged every year before 65, at a $0 benchmark, `acaRegime.discountRulesInYear`);
  *  3. non-vacuity: on the real priced household the flip DOES move the output;
  *  4. the driver: the inert skip names exactly what the legacy flip names, with zero crown calls;
  *  5. the census: every read of the regime flag and of the ACA table's contents, pinned — a new one
@@ -51,6 +52,17 @@ const spine = (seed: string, paths = 64): SimulationParams => {
 }
 const flip = (p: SimulationParams): SimulationParams => ACA_ENHANCED_PROBE_HEALTHCARE_GUARD.transform(p)
 
+/** `healthcobra` with neither on the marketplace: a former employer's plan and another at full price, each until 65. */
+const wholePlans = (paths = 64): SimulationParams => {
+  const d = resolveDevSeed('healthcobra')!
+  const p = buildSpineParams({
+    ...d,
+    health: { ...d.health, preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 950 }, { kind: 'former-employer', premiumMonthlyToday: 420 }] },
+  })
+  if (p === null) throw new Error('whole plans: no spine params')
+  return { ...p, paths }
+}
+
 const conversion: CandidateStrategy = {
   policy: 'proportional',
   conversion: { annualAmountReal: 30_000, startYearOffset: 0, years: 5 },
@@ -72,6 +84,13 @@ describe('acaRegimeReachable — the truth table', () => {
     // The deliberate over-approximation: no pre-65 member is ever checked here — "reachable" (the probe
     // runs) is the safe side, and the differential below proves nothing is lost on the unreachable side.
     ['healthcare on, a positive premium (ages not consulted)', { ...on, enrolledPremium: [1] }, true],
+    // Health cover before 65 (2026-12-24): with `preMedicareCover` on the run a $0 benchmark says nobody gets the discount
+    // that year. Without it a typed $0 benchmark is a marketplace year like any other, as it always was.
+    ['another plan alone: a premium, a $0 benchmark, `preMedicareCover`', { ...on, enrolledPremium: [5_040], slcsp: [0], preMedicareCover: [{ marketplace: [0], other: [5_040] }] }, false],
+    ['the same two lists with no `preMedicareCover`', { ...on, enrolledPremium: [5_040], slcsp: [0] }, true],
+    ['`preMedicareCover` and no benchmark list at all', { ...on, enrolledPremium: [5_040], preMedicareCover: [{ marketplace: [0], other: [5_040] }] }, false],
+    ['another plan, then one marketplace year', { ...on, enrolledPremium: [5_040, 9_000], slcsp: [0, 8_500], preMedicareCover: [{ marketplace: [0, 9_000], other: [5_040, 0] }] }, true],
+    ['a benchmark in a year with no premium', { ...on, enrolledPremium: [5_040, 0], slcsp: [0, 8_500], preMedicareCover: [{ marketplace: [0, 0], other: [5_040, 0] }] }, false],
   ] as const)('%s → %s', (_label, overlay, expected) => {
     expect(acaRegimeReachable(overlay as SimulationParams['overlay'])).toBe(expected)
   })
@@ -84,6 +103,10 @@ describe('acaRegimeReachable — the truth table', () => {
     expect(ACA_ENHANCED_PROBE.transform(retired)).toBe(retired)
     const healthnc = spine('healthnc')
     expect(ACA_ENHANCED_PROBE.transform(healthnc)).not.toBe(healthnc)
+    // COBRA runs out onto the marketplace, so the seed as shipped is reachable; with neither ever there it is not.
+    expect(acaRegimeReachable(spine('healthcobra').overlay)).toBe(true)
+    const whole = wholePlans()
+    expect(ACA_ENHANCED_PROBE.transform(whole)).toBe(whole)
   })
 })
 
@@ -97,6 +120,7 @@ describe('the inert side — the flipped regime is bit-identical wherever the ru
   const worlds: ReadonlyArray<readonly [string, () => SimulationParams]> = [
     ['retired (Medicare-only, no quote stream)', () => spine('retired')],
     ['healthnc with every premium zeroed (healthcare on, a stream, nothing priced)', zeroedHealthnc],
+    ['healthcobra on two whole plans (a premium charged, a $0 benchmark, nobody on the marketplace)', wholePlans],
   ]
   for (const [label, build] of worlds) {
     it(`${label}: every policy + a conversion, seedA and seedB`, () => {
@@ -113,6 +137,16 @@ describe('the inert side — the flipped regime is bit-identical wherever the ru
       }
     }, 120_000)
   }
+
+  it('[non-vacuity] the two whole plans do charge a premium in every year before 65, with a $0 benchmark; one of them on COBRA then the marketplace, the flip moves the output', () => {
+    const { enrolledPremium, slcsp, preMedicareCover } = wholePlans().overlay!
+    const priced = enrolledPremium!.flatMap((e, t) => (e > 0 ? [t] : []))
+    expect(priced, 'Alex 61 and Sam 59: Sam turns 65 in year 6').toEqual([0, 1, 2, 3, 4, 5])
+    for (const t of priced) expect(slcsp![t], `year ${t}`).toBe(0)
+    expect(preMedicareCover).toHaveLength(2)
+    const shipped = spine('healthcobra')
+    expect(bitEqual(sim.simulate(shipped, SEED_A), sim.simulate(flip(shipped), SEED_A)).ok).toBe(false)
+  }, 60_000)
 
   it('NON-VACUITY: on the real priced household the flip moves the output', () => {
     const base = spine('healthnc')
@@ -165,6 +199,10 @@ describe('the census — every read of the regime and of the ACA table contents,
     expect(lines('taxOverlay.ts'), 'taxOverlay: the type field, the destructure, the table select').toBe(3)
   })
 
+  // Since 2026-12-24 a premium can be charged with nobody on the marketplace: `preMedicareCover` and a $0 benchmark, which the
+  // rule calls unreachable. Re-argued, site by site: the rail reads no table there (`discountRulesThisYear`, the rule's own
+  // `discountRulesInYear`); the two solves do, and a credit is max(0, benchmark − share), $0 at a $0 benchmark under either
+  // table, so the net premium is the full one both ways. The two-whole-plans world above holds it bit for bit.
   it('the ACA table CONTENTS are read at exactly three sites, each behind a positive enrolled premium', () => {
     const src = readFileSync(join(ENGINE, 'taxOverlay.ts'), 'utf-8')
     const reads = src
@@ -184,7 +222,8 @@ describe('the census — every read of the regime and of the ACA table contents,
       '? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))',
     ])
     // …and every gate carries the positive-premium conjunct the rule mirrors.
-    expect(src).toContain('enrolledForRail > 0 &&')
+    expect(src).toMatch(/enrolledForRail > 0 &&\s+discountRulesThisYear &&/)
+    expect(src).toContain('const discountRulesThisYear = discountRulesInYear(enrolledPremium[t], slcsp[t], preMedicareCover)')
     expect(src).toContain('enrolledThisYear > 0 &&')
     expect(src).toMatch(/aca: acaPricedThisYear\s+\? \{ enrolled: enrolledThisYear, table: acaTableFor/)
     expect(src).toContain('Number.isFinite(enrolled) && enrolled > 0 &&')

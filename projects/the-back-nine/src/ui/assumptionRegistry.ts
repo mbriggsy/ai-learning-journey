@@ -140,7 +140,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',
   },
-  health: { kind: 'profile', why: 'The marketplace quote, out-of-pocket medical, working-year investment income and the Medicare look-back income: Profile → Goals, Expenses and Income.' },
+  health: { kind: 'profile', why: 'The marketplace quote, each person’s cover before Medicare, out-of-pocket medical, working-year investment income and the Medicare look-back income: Profile → Goals, Expenses and Income.' },
   annualSpendingReal: { kind: 'profile', why: 'The spending figure: Profile → Expenses → Retirement expenses.' },
   spendEntryPeriod: { kind: 'profile', why: 'The spending figure’s unit, asked with the figure in its drawer.' },
   // The survivor's share is methodology the household may change (council F1/F3), so it has a Settings row; its one

@@ -6,13 +6,13 @@
  */
 import { copy } from '@ui/copy'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { MedicareExtrasEntryV3 } from '@shared/model'
+import type { MedicareExtrasEntryV3, PreMedicareCoverV39 } from '@shared/model'
 import { budgetGoverns, isActiveAt, isRampedBudget } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import { medicareExtrasTypical } from '@engine/constants/health'
 import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, isDateRoute } from './intakeMap'
 import { medicalExceedsTotal } from './budgetChecks'
-import { carriedPrices } from './marketplaceFigures'
+import { carriedCover, carriedPrices } from './marketplaceFigures'
 import { accountField, personField, WORKING_COST_ANSWER_FIELD, WORKING_COST_FIELD, type FieldPath } from './sanity'
 
 /** The notes a governing budget's spending total carries, wherever it is shown (the spend step's governed face, the
@@ -209,18 +209,32 @@ export function writeOopMedical(d: ScenarioDraft, v: number | undefined): Scenar
   return budgetGoverns(d.budget) ? { ...d, health, annualSpendingReal: budgetYearZeroFullTotal(d.budget, v) } : { ...d, health }
 }
 
-/** The marketplace quote: the plan the household is enrolled in (`enrolled`) or the benchmark plan (`slcsp`), monthly. A price
- *  entered is for the plan's own year, so the earlier year the old ones were for goes (`marketplaceQuoteYear`), a price taken
- *  out included. The OTHER price then stays at what the plan read it as, to the cent: left as it was typed, last year's price
- *  would read as this year's, too low. */
-export function writeHealthQuote(d: ScenarioDraft, which: 'enrolled' | 'slcsp', v: number | undefined): ScenarioDraft {
+/** The health answers as a new price finds them. A price entered is for the plan's own year, so the earlier year the old ones
+ *  were for goes (`marketplaceQuoteYear`), a price taken out included. Every OTHER typed price then stays at what the plan read
+ *  it as, to the cent: left as it was typed, last year's price would read as this year's, too low. */
+function healthPricedThisYear(d: ScenarioDraft): ScenarioDraft['health'] {
   const carried = carriedPrices(d)
   const { marketplaceQuoteYear: _earlier, ...typed } = d.health
-  const health = {
+  const covers = typed.preMedicareCoverByPerson
+  return {
     ...typed,
     ...(carried?.enrolled !== undefined ? { enrolledPremiumMonthlyToday: carried.enrolled } : {}),
     ...(carried?.slcsp !== undefined ? { slcspMonthlyToday: carried.slcsp } : {}),
+    ...(covers !== undefined
+      ? {
+          preMedicareCoverByPerson: covers.map((c, i) => {
+            const now = carriedCover(d, i)?.now
+            return now === undefined ? c : { ...c, premiumMonthlyToday: now }
+          }),
+        }
+      : {}),
   }
+}
+
+/** The marketplace quote: the plan the household is enrolled in (`enrolled`) or the benchmark plan (`slcsp`), monthly, at the
+ *  plan's own year ({@link healthPricedThisYear}). */
+export function writeHealthQuote(d: ScenarioDraft, which: 'enrolled' | 'slcsp', v: number | undefined): ScenarioDraft {
+  const health = healthPricedThisYear(d)
   return which === 'enrolled'
     ? { ...d, health: { ...health, enrolledPremiumMonthlyToday: v } }
     : { ...d, health: { ...health, slcspMonthlyToday: v } }
@@ -234,6 +248,33 @@ export function writeMarketplaceArea(d: ScenarioDraft, area: string | undefined)
 /** Who pays a retired member's pre-65 coverage while the other works: the working spouse's employer plan, or their own. */
 export function writeEmployerCoverage(d: ScenarioDraft, covered: boolean): ScenarioDraft {
   return { ...d, health: { ...d.health, employerPlanCoversRetiredMember: covered } }
+}
+
+/** Each person's cover before Medicare (schema version 39), both at once: a price belongs only to a plan that isn't on the
+ *  marketplace, and with everyone on the marketplace there is no answer to keep. The prices given are the plan's own year's
+ *  ({@link healthPricedThisYear}). THE one writer of the field. */
+export function writePreMedicareCover(d: ScenarioDraft, covers: readonly [PreMedicareCoverV39, PreMedicareCoverV39]): ScenarioDraft {
+  const { preMedicareCoverByPerson: _was, ...health } = healthPricedThisYear(d)
+  if (covers.every((c) => c.kind === 'marketplace')) return { ...d, health }
+  const kept = covers.map(({ kind, premiumMonthlyToday }) => ({
+    kind,
+    ...(kind !== 'marketplace' && premiumMonthlyToday !== undefined ? { premiumMonthlyToday } : {}),
+  }))
+  return { ...d, health: { ...health, preMedicareCoverByPerson: kept } }
+}
+
+/** Could the one who stopped join the plan at work, and their own interest and dividends: each written, or dropped where
+ *  undefined. Both are about whoever has stopped, so a change of anyone's work status drops both (`familyFields.ts`). */
+export function writeOwnCoverFacts(d: ScenarioDraft, facts: { readonly couldJoin: boolean | undefined; readonly stoppedIncome: number | undefined }): ScenarioDraft {
+  const { couldJoinPlanAtWork: _j, stoppedInvestmentIncome: _i, ...health } = d.health
+  return {
+    ...d,
+    health: {
+      ...health,
+      ...(facts.couldJoin !== undefined ? { couldJoinPlanAtWork: facts.couldJoin } : {}),
+      ...(facts.stoppedIncome !== undefined ? { stoppedInvestmentIncome: facts.stoppedIncome } : {}),
+    },
+  }
 }
 
 /** The Medicare surcharge look-back's income: two years back (`0`) or one year back (`1`), the other slot kept. A blank second

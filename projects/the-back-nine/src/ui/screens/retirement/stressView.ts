@@ -165,6 +165,8 @@ export function offerWords(refusal: StressRefusal, answersYear = true): string {
       return copy.stressRefusedZeroOop
     case 'no-marketplace-years':
       return copy.stressRefusedNoMarketplace
+    case 'no-marketplace-cover':
+      return copy.stressRefusedNoMarketplaceCover
     case 'already-current-law':
       return copy.stressRefusedCurrentLaw
     case 'no-health-premiums':
@@ -648,12 +650,12 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
       return slots.stressBaseOop(usd(was), usd(now), usd(Math.round(now) - Math.round(was)), bases.raisesWorkingYear, hasCents(now) || hasCents(was))
     }
     case 'health-premiums': {
-      const { marketplacePremium: market, workingPremiums: working } = bases
+      const { marketplacePremium: market, otherCoverPremiums: other, workingPremiums: working } = bases
       const pair = (was: number, about = false) => {
         const now = raisedPremium(was, size)
         return { was: usd(was), now: usd(now), about: about || hasCents(was) || hasCents(now) }
       }
-      return slots.stressBasePremiums(size, market === undefined ? null : pair(market.monthly, market.estimated), working === undefined || working === 0 ? null : pair(working))
+      return slots.stressBasePremiums(size, market === undefined ? null : pair(market.monthly, market.estimated), working === undefined || working === 0 ? null : pair(working), other === undefined ? null : pair(other))
     }
     case 'lower-returns':
       return slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size)))

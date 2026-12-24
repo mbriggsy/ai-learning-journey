@@ -1372,14 +1372,18 @@ export interface PremiumSplitInputs {
   readonly alive: readonly boolean[]
   /** The living people the year's Medicare bill was priced on. */
   readonly medicareEnrolledIndices: readonly number[]
-  /** The year was priced on the marketplace (its premium after the discount can still be $0). */
-  readonly marketplacePriced: boolean
+  /** The year charged a premium before Medicare (after the discount it can still be $0). */
+  readonly coverPriced: boolean
+  /** Who holds which cover that year, each person's part of its full price, and that full price
+   *  (`OverlayParams.preMedicareCover`). Absent: everyone under 65 is on the marketplace. */
+  readonly cover?: readonly { readonly marketplace: number; readonly other: number }[]
+  readonly fullPrice?: number
   readonly acaNet: number
   readonly medicare: number
   readonly irmaaSurcharge: number
   /** Each enrolled person's own premiums beyond Part B that year. */
   readonly medicareExtrasOf: (person: number) => number
-  /** Each person's months of marketplace cover and of Medicare, in a year someone's Medicare starts partway through
+  /** Each person's months of cover before Medicare and of Medicare, in a year someone's Medicare starts partway through
    *  (`turning65.ts`); absent in a whole year. */
   readonly months?: { readonly marketplaceMonths: readonly number[]; readonly medicareMonths: readonly number[] }
 }
@@ -1394,30 +1398,42 @@ export interface PremiumSplitInputs {
  *    charged dollar is lost. (The price is built from ages alone, so it would still hold the one who died. No run reaches
  *    that: the mortality table starts at 65, so nobody is sampled to die before it, `longevity.ts`.)
  *  - In a year someone's Medicare starts partway through, each part follows each person's own months as well, so the discount is
- *    shared as each one's full price for the year stands. Someone with months of both is `marketplace-then-medicare`.
+ *    shared as each one's full price for the year stands. Someone with months of both is `marketplace-then-medicare`, or
+ *    `other-then-medicare` where the months before were on another plan.
+ *  - With `cover`, the year's own parts say who pays what. A plan that is not on the marketplace gets no discount, so its
+ *    part of the full price is that person's, whole; what is left of the charge is shared by the marketplace parts. The
+ *    parts are read as proportions, so a copy that raises both price lists by one percent still adds up.
  * Throws where a charge has nobody to carry it: a defect, or a direct caller's people who are not the household's own.
  */
 export function premiumsByPerson(inputs: PremiumSplitInputs): readonly PersonPremiums[] {
   const { ages, alive, medicareEnrolledIndices: enrolled, months } = inputs
+  const beforeMedicare = (i: number): boolean => inputs.coverPriced && alive[i] === true && (months !== undefined ? months.marketplaceMonths[i]! > 0 : ages[i]! < 65)
+  const parts = inputs.cover
+  const partsSum = parts === undefined ? 0 : parts.reduce((a, p, i) => (beforeMedicare(i) ? a + p.marketplace + p.other : a), 0)
+  const others = ages.map((_, i) => (parts !== undefined && beforeMedicare(i) && partsSum > 0 ? (inputs.fullPrice ?? 0) * ((parts[i]?.other ?? 0) / partsSum) : 0))
+  const marketplaceNet = parts === undefined ? inputs.acaNet : Math.max(0, inputs.acaNet - others.reduce((a, b) => a + b, 0))
   const factors = ages.map((age, i) => {
-    if (!inputs.marketplacePriced || alive[i] !== true) return 0
-    return months !== undefined ? months.marketplaceMonths[i]! * marketplaceAgeFactor(age) : age < 65 ? marketplaceAgeFactor(age) : 0
+    if (!beforeMedicare(i)) return 0
+    // The year's own parts already hold each one's months.
+    if (parts !== undefined) return parts[i]?.marketplace ?? 0
+    return months !== undefined ? months.marketplaceMonths[i]! * marketplaceAgeFactor(age) : marketplaceAgeFactor(age)
   })
   const personMonths = months === undefined ? 0 : enrolled.reduce((sum, i) => sum + months.medicareMonths[i]!, 0)
   const medicareShare = (bill: number, i: number): number => (months === undefined ? bill / enrolled.length : bill * (months.medicareMonths[i]! / personMonths))
   const factorSum = factors.reduce((a, b) => a + b, 0)
-  if ((inputs.acaNet > 0 && !(factorSum > 0)) || (inputs.medicare > 0 && enrolled.length === 0)) {
+  if ((inputs.acaNet > 0 && !(factorSum > 0 || partsSum > 0)) || (inputs.medicare > 0 && enrolled.length === 0)) {
     throw new Error('[healthOverlay] a premium was charged in a year with nobody in the household to carry it — a defect')
   }
   return ages.map((_, i): PersonPremiums => {
     const factor = factors[i]!
     const onMedicare = enrolled.includes(i)
+    const before = others[i]! > 0 ? 'other' : factor > 0 ? 'marketplace' : 'none'
     return {
-      acaNet: factor > 0 ? inputs.acaNet * (factor / factorSum) : 0,
+      acaNet: (factor > 0 ? marketplaceNet * (factor / factorSum) : 0) + others[i]!,
       medicare: onMedicare ? medicareShare(inputs.medicare, i) : 0,
       irmaaSurcharge: onMedicare ? medicareShare(inputs.irmaaSurcharge, i) : 0,
       medicareExtras: onMedicare ? inputs.medicareExtrasOf(i) : 0,
-      cover: onMedicare ? (factor > 0 ? 'marketplace-then-medicare' : 'medicare') : factor > 0 ? 'marketplace' : 'none',
+      cover: !onMedicare ? before : before === 'none' ? 'medicare' : `${before}-then-medicare`,
     }
   })
 }

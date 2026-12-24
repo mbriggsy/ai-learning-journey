@@ -17,7 +17,7 @@
  */
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { testStopsAt } from '@engine/earningsTest'
-import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, hasOtherCover, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -228,7 +228,13 @@ export interface TableMeta {
   /** The calendar year it stops in, in the steady and rough futures (they share their lifespans); absent where it never
    *  does. Never a year before retirement spending starts: that one keeps its working cost. */
   readonly careStopsFrom?: number
+  /** Someone under 65 has a plan that isn't plain marketplace cover ({@link hasOtherCover}), so the year's premium before
+   *  Medicare is not all marketplace cover ({@link coverBeforeMedicareName}). PRESENT only then. */
+  readonly otherCover?: true
 }
+
+/** What a year's premium before Medicare (`premiums.acaNet`) is called on every page that shows the rows. */
+export const coverBeforeMedicareName = (meta: Pick<TableMeta, 'otherCover'>): string => (meta.otherCover === true ? copy.healthCoverHeading : copy.workbenchLineMarketplace)
 
 /** {@link TableMeta.enteredStop}: why the run stops in its year, and the plan's style that puts the answer's date elsewhere. */
 export interface PlanEnteredStop extends EnteredStop {
@@ -697,6 +703,7 @@ export function tableRequestsOn(
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),
       ...(params.careHome?.stopLiving !== undefined ? { careStops: true as const, ...careStopsFromOf(params, ages, draft.startCalendarYear) } : {}),
+      ...(hasOtherCover(draft) ? { otherCover: true as const } : {}),
       ...(absences[0] !== undefined ? { lineAbsences: absences[0] } : {}),
       ...(absences.length > 1 ? { moreLineAbsences: absences.slice(1) } : {}),
     },

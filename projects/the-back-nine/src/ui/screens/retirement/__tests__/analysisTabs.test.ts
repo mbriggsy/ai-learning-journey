@@ -781,6 +781,13 @@ describe('Retirement Details', () => {
       expect(notesOf(chart, withLoan)).toContain(copy.rdSpendNoteLoans)
       expect(notesOf(chart, withLoan)).not.toContain(copy.rdSpendNote)
     }
+    // A shown year with a former employer's plan, COBRA or another at full price: its premium is no marketplace premium.
+    const other = (rows: typeof loaned) => rows.map((r) => (r.t === 0 ? { ...r, premiumsByPerson: r.premiumsByPerson.map((p) => ({ ...p, cover: 'other' as const })) } : r))
+    for (const [rows, loans] of [[RETIRED.rows, false], [loaned, true]] as const) {
+      const notes = notesOf('spending:compared', { compared: side('compared', ready(other([...rows]))), alternative: side('alternative', ready(RETIRED.rows)) })
+      expect(notes).toContain(slots.rdSpendNoteOtherCover(loans))
+      expect(notes.join(' ')).not.toContain('Health premiums are marketplace premiums')
+    }
     expect(copy.rdSpendNoteLoans.startsWith('Spending is what you entered, with your loan payments and any medical costs you pay yourself.')).toBe(true)
   })
 

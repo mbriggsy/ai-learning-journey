@@ -148,9 +148,9 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
  *  - the look-back income, [two years back, last year]: last year's becomes the older one, alone in its list (a blank second
  *    figure would become null, which no save holds), and the new last year is asked. With last year's blank, or with nobody 64 or
  *    older to ask it for (`missingRequiredFacts`), the list goes;
- *  - marketplace prices he typed: they were for the old first year, so that year is written beside them
- *    (`health.marketplaceQuoteYear`) and `marketplaceFigures` works out the new year's from them. A year already there stays:
- *    it is the year he typed them for;
+ *  - health prices he typed, the marketplace's and any other plan's before Medicare: they were for the old first year, so that
+ *    year is written beside them (`health.marketplaceQuoteYear`) and `marketplaceFigures.ts` works out the new year's from them.
+ *    A year already there stays: it is the year he typed them for;
  *  - where both are retired, a budget line's first and last year, in the plan and in a kept what-if's line. One whose years
  *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
  *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
@@ -165,7 +165,10 @@ export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
   const converts = rothConversion === undefined ? undefined : rothPlanOn(rothConversion, gap)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health
-  const typedPrice = health.enrolledPremiumMonthlyToday !== undefined || health.slcspMonthlyToday !== undefined
+  const typedPrice =
+    health.enrolledPremiumMonthlyToday !== undefined ||
+    health.slcspMonthlyToday !== undefined ||
+    health.preMedicareCoverByPerson?.some((c) => c.premiumMonthlyToday !== undefined) === true
   const people = [aged(draft.people[0]), aged(draft.people[1])] as const
   const lookBackAsked = people.some((p) => p.currentAge !== undefined && p.currentAge >= 64)
   const lastYears = gap === 1 && lookBackAsked ? lookBack?.[1] : undefined

@@ -22,7 +22,7 @@ import { loanSchedule } from './loanSchedule'
 import { purchasesInYear } from './purchases'
 import { missingFactLines } from './missingFacts'
 import { laterLines, type LaterLine } from './workingYearLines'
-import { buildDateInput, missingRequiredFacts, workingYearCostFigure } from './intakeMap'
+import { buildDateInput, missingRequiredFacts, ownCoverPerson, workingYearCostFigure } from './intakeMap'
 import { workingYearQuote, workingYearStateTaxReading } from './workingYearQuote'
 
 export interface RowSpec {
@@ -326,7 +326,7 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
               ...(echo === null ? [] : [echo]),
               // The picture has no line for a premium paid through work or by a worker (the run charges none), so
               // the figure's own line says where one belongs, above the left over it would otherwise sit inside.
-              copy.workingLedgerCostPremiumsInW,
+              ownCoverPerson(draft) === null ? copy.workingLedgerCostPremiumsInW : copy.workingLedgerCostPremiumsInWOwn,
               ...(stateTaxInW !== null && !taxLineShows ? [copy[stateTaxInW.onCostLine]] : []),
             ],
           },
@@ -374,6 +374,9 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
   ]
   const surcharge = alsoFromSavings.medicareSurcharge.dollars
   const savingsRows: RowSpec[] = [
+    ...(alsoFromSavings.coverBeforeMedicare !== undefined
+      ? [{ label: copy.workingLedgerOwnCover, value: amount(alsoFromSavings.coverBeforeMedicare.dollars), details: [copy.workingLedgerOwnCoverFull] }]
+      : []),
     ...(alsoFromSavings.medicarePremiums.dollars > 0
       ? [
           {

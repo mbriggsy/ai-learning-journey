@@ -39,7 +39,7 @@ import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } f
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
-import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -445,7 +445,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
             // The part of Spending that is purchases, on the care's terms (blank in a run-out year as paid). A plan with none
             // never draws the column. Year 0's is the household's own amount, exact as the Spending that holds it.
             { id: 'purchases', header: copy.cashFlowsColPurchases, read: (r) => (asPaid(r) ? undefined : r.purchaseCost), entered: enteredYear0, drillOnly: true, wrapHeader: true },
-            { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
+            { id: 'aca-net', header: coverBeforeMedicareName(meta), read: (r) => r.premiums.acaNet, after: priced((y) => y.premiums.acaNet) },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, after: priced((y) => y.premiums.medicare) },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, after: priced((y) => y.premiums.irmaaSurcharge), drillOnly: true, wrapHeader: true },
             { id: 'medicare-extras', header: copy.workbenchLineMedicareExtras, read: (r) => r.premiums.medicareExtras, after: priced((y) => y.premiums.medicareExtras) },
@@ -1024,20 +1024,40 @@ function fileRuleClause(input: CashFlowsInput): string[] {
 const aboutHundred = (v: number): string => grouped.format(Math.round(v / 100) * 100)
 const paysPremiums = (r: LedgerYearRow): boolean => Math.round(premiumsOf(r) / 100) > 0
 
-/** The first working year that pays a premium, with its note (U10's second read, D-W8): one of a couple still works, the
- *  other has stopped and is charged Medicare, and savings pay it. Null where no such year is, or where its year doesn't
- *  read that way: a year priced on the Marketplace, more than one worker or none stopped, a year the money runs out, a
- *  bill pay covered, or a worker charged Medicare too (U6: a later job with no cover), whose bill is in the same figure. */
-function medicareWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): { readonly t: number; readonly note: string } | null {
-  const r = rows.find((row) => row.workingYear !== undefined && paysPremiums(row))
-  if (r === undefined || r.ranOut || r.premiums.acaNet !== 0 || r.acaIncome !== undefined || r.workingYear?.paidFromLeftOver !== undefined) return null
-  const workerCharged = meta.lastStop?.medicareFrom
-  if (workerCharged !== undefined && meta.startCalendarYear + r.t >= workerCharged) return null
+/** The one still working and the one who has stopped in a year with exactly one of each, by person; null in any other year. */
+function whoWorks(meta: TableMeta, r: LedgerYearRow): { readonly worker: number; readonly stopped: number } | null {
   const works = (i: number) => (r.payByPerson[i] ?? 0) > 0
-  const workers = meta.people.filter((_, i) => works(i))
-  const stopped = meta.people.filter((_, i) => r.alive[i] === true && !works(i))
-  if (workers.length !== 1 || stopped.length !== 1) return null
-  return { t: r.t, note: slots.cashFlowsRowMedicareWhileWorking(stopped[0]!.possessive, workers[0]!.mid, workers[0]!.you, aboutHundred(premiumsOf(r))) }
+  const workers = meta.people.flatMap((_, i) => (works(i) ? [i] : []))
+  const stopped = meta.people.flatMap((_, i) => (r.alive[i] === true && !works(i) ? [i] : []))
+  return workers.length === 1 && stopped.length === 1 ? { worker: workers[0]!, stopped: stopped[0]! } : null
+}
+
+/** A year where the one who has stopped pays for their own cover before Medicare, and nothing is charged for the one still
+ *  working: the plan at work covers that one alone. (A later job with no cover charges the worker too.) */
+function ownCoverYear(meta: TableMeta, r: LedgerYearRow): boolean {
+  const who = r.premiums.acaNet > 0 ? whoWorks(meta, r) : null
+  return who !== null && r.premiumsByPerson[who.worker]?.cover === 'none'
+}
+
+/** Who pays for whose premiums while one of a couple still works and the other has stopped, on the first working year of
+ *  each kind (U10's second read, D-W8): the stopped one's own cover before Medicare, then their Medicare. Savings pay both.
+ *  No Medicare note where its first year doesn't read that way: a year priced on the Marketplace for the worker too, more than
+ *  one worker or none stopped, a year the money runs out, a bill pay covered, or a worker charged Medicare too (U6: a later
+ *  job with no cover), whose bill is in the same figure. */
+function premiumsWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): readonly { readonly t: number; readonly note: string }[] {
+  const noteOn = (r: LedgerYearRow, words: typeof slots.cashFlowsRowMedicareWhileWorking) => {
+    const who = whoWorks(meta, r)
+    if (who === null || r.ranOut || r.workingYear?.paidFromLeftOver !== undefined) return []
+    const worker = meta.people[who.worker]!
+    return [{ t: r.t, note: words(meta.people[who.stopped]!.possessive, worker.mid, worker.you, aboutHundred(premiumsOf(r))) }]
+  }
+  const working = rows.filter((r) => r.workingYear !== undefined && paysPremiums(r))
+  const own = working.find((r) => ownCoverYear(meta, r))
+  const medicare = working.find((r) => !ownCoverYear(meta, r))
+  const workerCharged = meta.lastStop?.medicareFrom
+  const medicareAlone =
+    medicare !== undefined && medicare.premiums.acaNet === 0 && medicare.acaIncome === undefined && !(workerCharged !== undefined && meta.startCalendarYear + medicare.t >= workerCharged)
+  return [...(own !== undefined ? noteOn(own, slots.cashFlowsRowCoverWhileWorking) : []), ...(medicareAlone ? noteOn(medicare, slots.cashFlowsRowMedicareWhileWorking) : [])]
 }
 
 export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
@@ -1300,7 +1320,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const laterShown = later.length > 0 && fields.some((f) => f.after !== undefined) ? later : []
   const tableRows = [...singleRows(meta, rows, fields), ...laterRows(meta, laterShown, fields)]
   const inheritedNotes = inheritedYearNotes(meta, rows)
-  const whileWorking = medicareWhileWorking(meta, rows)
+  const whileWorking = premiumsWhileWorking(meta, rows)
   // The first year pay's left over covers a bill the 59½ hold keeps savings from paying (U7).
   const payCovers = rows.find((r) => r.workingYear?.paidFromLeftOver !== undefined)
   const ranOutBlank = paid === undefined ? rows.find((r) => r.ranOut)?.t : undefined
@@ -1313,7 +1333,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(r.steadyFrom !== undefined ? [slots.cashFlowsYearNote(r.year, r.steadyFrom)] : []),
     ...r.notes.map((n) => slots.cashFlowsYearNote(r.year, n)),
     ...(inheritedNotes.get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(r.year, n)),
-    ...(whileWorking?.t === r.t ? [slots.cashFlowsYearNote(r.year, whileWorking.note)] : []),
+    ...whileWorking.filter((w) => w.t === r.t).map((w) => slots.cashFlowsYearNote(r.year, w.note)),
     ...(tab === 'summary' ? rows.filter((row) => row.t === r.t).flatMap((row) => [...claimYearNotes(meta, row), ...turning65Notes(meta, row)]).map((n) => slots.cashFlowsYearNote(r.year, n)) : []),
     ...(payCovers?.t === r.t ? [slots.cashFlowsYearNote(r.year, slots.cashFlowsRowPayCovers(aboutHundred(payCovers.workingYear!.paidFromLeftOver!)))] : []),
     ...(tab === 'summary' && !validDrill && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, `${copy.cashFlowsRunOutTotalsBlank} ${copy.cashFlowsRunOutAsked}`)] : []),

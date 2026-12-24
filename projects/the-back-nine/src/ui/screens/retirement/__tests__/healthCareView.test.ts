@@ -10,7 +10,9 @@ import type { DateReadings, HealthReadout, HealthReadoutYear, LedgerYearRow, Tax
 import type { ScenarioDraft } from '@store/memoryModel'
 import { acaEnhancedSubsidyStatus } from '@engine/constants/health'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
-import { pricedStateForRun } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, pricedStateForRun } from '@intake/intakeMap'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { simulate } from '@engine/simulate'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { copy, slots } from '../../../copy'
 import { composeHealthSheet } from '../../../healthSheetChrome'
@@ -339,6 +341,74 @@ describe('the lifetime figure', () => {
     const v = charts(retired({ taxAware: differ }))
     expect(v.hero).toBe(slots.healthFigure('70,000'))
     expect(v.metricLines).toEqual([slots.healthLifetimeAca('50,000'), slots.healthLifetimeMedicare('10,000'), copy.healthLifetimeEachOwn])
+  })
+})
+
+// ── Cover before Medicare that isn't all marketplace cover (2026-12-24) ────────────────────────────────────────────
+
+describe('a plan with cover that isn’t marketplace cover', () => {
+  const cobra = DEV_SEEDS.healthcobra
+  const cobraCovers = cobra.health.preMedicareCoverByPerson!
+  /** Nobody on the marketplace: Alex on another plan at full price, Sam still on a former employer's. */
+  const nobody: ScenarioDraft = {
+    ...cobra,
+    health: { ...cobra.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: undefined, preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 700 }, cobraCovers[1]!] },
+  }
+  const runOf = (d: ScenarioDraft) => {
+    const out = simulate({ ...buildSpineParams(d)!, paths: 60 }, 7, { healthReadout: true })
+    if (out.indeterminate || out.infeasible) throw new Error('[test setup] the run resolves')
+    return out.distribution
+  }
+  const pageOf = (d: ScenarioDraft) => {
+    const dist = runOf(d)
+    return charts(healthCareView({ ...retiredInput(), answer: { kind: 'headline', draft: d, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears } }))
+  }
+
+  it('`healthcobra`: the first part, the intro and the lifetime line say "Cover before Medicare", and the cost card never says "the plan you’d buy"', () => {
+    const v = pageOf(cobra)
+    expect(v.parts[0]!.title).toBe(copy.healthCoverHeading)
+    expect(v.intro).toBe(copy.healthIntroOtherCover)
+    expect(v.metricLines[0]).toContain(copy.healthCoverHeading)
+    const aca = v.notes.find((g) => g.id === 'aca')!
+    expect(aca.title).toBe(copy.healthCoverHeading)
+    // Alex's COBRA years (2026 and 2027) have no discount to speak of, so the card reads the first marketplace year.
+    const cost = aca.facts.find((f) => f.id === 'coverage')!
+    expect(cost.lines[0]).toMatch(/^In 2028, your cover before Medicare could cost about \$[\d,]+, after any marketplace discount\.$/)
+    expect(JSON.stringify(v)).not.toContain('the plan you’d buy')
+    // The discount can still reach Alex, so its rules line stays; nobody works, so no cover comes through work.
+    expect(aca.lines.some((l) => l.startsWith('These figures use current law.'))).toBe(true)
+    expect(v.footnotes).toContain(copy.controlHealthSurvivorNote)
+    expect(v.footnotes).not.toContain(copy.healthCoverThroughWork)
+    // The two marketplace seeds keep every name they had.
+    expect(charts(retired()).intro).toBeUndefined()
+    expect(charts(retired()).parts[0]!.title).toBe('Marketplace cover, after any discount')
+  })
+
+  it('nobody on the marketplace: no discount rules line, no discount fact, and footnotes that speak of no discount but keep copays', () => {
+    const v = pageOf(nobody)
+    expect(v.parts[0]!.bars[0]!.value, '[non-vacuity] the premium is still charged').toBeGreaterThan(10_000)
+    expect(v.notes.find((g) => g.id === 'aca'), 'no fact and no line under it').toBeUndefined()
+    expect(v.footnotes).toContain(copy.healthSurvivorNoteMedicare)
+    expect(v.footnotes).toContain(copy.healthOmissionsNoteOtherCover)
+    expect(copy.healthOmissionsNoteOtherCover).toContain('Copays and deductibles differ from plan to plan')
+    expect(v.footnotes.join(' ')).not.toMatch(/discount|help with premiums/)
+  })
+
+  it('`datesolo`: the one still working is covered through work and says so, though the other one’s premium draws from the first year', () => {
+    const input = buildDateInput(DEV_SEEDS.datesolo)!
+    const pageAt = (d: ScenarioDraft, offsetYears: number) => {
+      const out = simulate(buildCandidateParams(buildDateInput(d)!, offsetYears, 60), 7, { healthReadout: true })
+      if (out.indeterminate || out.infeasible) throw new Error('[test setup] the run resolves')
+      const dist = out.distribution
+      const atDate = { offsetYears, health: { readout: dist.healthReadout!, ...dist.taxAware! }, depletionYears: dist.depletionYears } as unknown as DateReadings
+      return charts(healthCareView({ ...retiredInput(), answer: { kind: 'date', draft: d, atDate, provisional: false } }))
+    }
+    expect(input.coverByPerson, '[test setup] Sam has cover of their own').toBeDefined()
+    const v = pageAt(DEV_SEEDS.datesolo, 4)
+    expect(v.parts[0]!.bars[0]!.value).toBeGreaterThan(1_000)
+    expect(v.footnotes).toContain(copy.healthCoverThroughWork)
+    // Stopping now, both have a premium from the first year: nothing comes through work.
+    expect(pageAt(DEV_SEEDS.datesolo, 0).footnotes).not.toContain(copy.healthCoverThroughWork)
   })
 })
 

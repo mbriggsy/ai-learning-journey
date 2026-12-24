@@ -9,7 +9,7 @@ import { DrawerFor } from '../../screens/profile/drawerHost'
 import { expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddItem, type CardsPageView, type DrawerTarget } from '../../screens/profile/profileView'
 import { profileStore } from '../../screens/profile/__tests__/profileStore'
 import { ACCOUNT_FACTS, DRAFT_FACTS, elsewhereFacts, INFLOW_FACTS, INHERITED_FACTS, LOAN_FACTS, PURCHASE_FACTS, shownFacts, YIELD_FORM_FACTS, type FactDrawerId } from '../factRegistry'
-import { FULL, GOVERNED } from './factDrafts'
+import { FULL, GOVERNED, OWN_COVER } from './factDrafts'
 
 /**
  * THE FIELD WALK (R14, R15; Act 5, U8's walk, re-pointed to the Profile drawers by Act 6 · RC13b): every field of the
@@ -84,13 +84,13 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
   })
 
   it('the made-up households open every kind of drawer, so none goes unread (non-vacuity)', () => {
-    const kinds = new Set([FULL, GOVERNED, BOTH_WORK].flatMap((d) => drawerTargets(d).map((t) => t.kind)))
+    const kinds = new Set([FULL, GOVERNED, BOTH_WORK, OWN_COVER].flatMap((d) => drawerTargets(d).map((t) => t.kind)))
     expect([...kinds].sort()).toEqual([...ALL_DRAWERS].sort())
   })
 
   it('every shown field is stamped in a drawer the registry names for it; no unknown stamp', () => {
     const seen = new Map<string, Set<FactDrawerId>>()
-    for (const draft of [FULL, GOVERNED, BOTH_WORK]) {
+    for (const draft of [FULL, GOVERNED, BOTH_WORK, OWN_COVER]) {
       for (const [stamp, drawers] of stampsOf(draft)) {
         const all = seen.get(stamp) ?? new Set<FactDrawerId>()
         for (const d of drawers) all.add(d)
@@ -149,14 +149,14 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)
     expect(GOVERNED.budget?.every((l) => l.id !== undefined), '[non-vacuity] every line carries an id').toBe(true)
-    for (const draft of [FULL, GOVERNED, BOTH_WORK]) {
+    for (const draft of [FULL, GOVERNED, BOTH_WORK, OWN_COVER]) {
       const seen = stampsOf(draft)
       for (const key of nonFacts) expect(seen.has(key), key).toBe(false)
     }
   })
 
   it('a fact reads exactly on its card: no value on a Profile card wears "~" or "about" (R11), the tool’s own extras figure included', () => {
-    const values = [FULL, GOVERNED, BOTH_WORK].flatMap((d) =>
+    const values = [FULL, GOVERNED, BOTH_WORK, OWN_COVER].flatMap((d) =>
       [familyView(d), incomeView(d, false), savingsView(d, false), expensesView(d), goalsView(d, false)].flatMap((p) => p.cards.flatMap((c) => c.rows.map((r) => r.value))),
     )
     expect(values.length).toBeGreaterThan(30)

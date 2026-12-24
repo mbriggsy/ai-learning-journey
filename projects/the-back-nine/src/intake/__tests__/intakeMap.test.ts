@@ -6,8 +6,11 @@ import {
   buildSpineParams,
   escalateQuote,
   firstStepDownYear,
+  healthcarePriced,
   householdStockWeight,
+  marketplaceDiscountApplies,
   marketplacePriceByYear,
+  marketplaceSharesByYear,
   medicareExtrasDisclosureView,
   medicareExtrasView,
   medicareOnlyPriced,
@@ -30,7 +33,7 @@ import { confirmedWorkingYearCost, isWorkingYearCostStale, writeConfirmedWorking
 import { validateParams } from '@engine/simulate'
 import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, workingYearTaxReach } from '@engine/dateSearch'
 import { workingYearLedger } from '@engine/workingYearLedger'
-import type { IncomeStream, WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
+import type { IncomeStream, PreMedicareCoverV39, WorkingYearCostV3, WorkingYearLeftOverV5 } from '@shared/model'
 import { acaAgeRatingCurve, medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { annualAdditions415c2026, employerPlan2026, employerPlan2027, hsa2026 } from '@engine/constants/contributions'
 import type { ScenarioDraft, PersonDraft } from '@store/memoryModel'
@@ -131,7 +134,7 @@ const completeDateDraft = (): ScenarioDraft =>
       workingYearInvestmentByPerson: [30_000, 0],
       // 60-yo S retired at 58 while 58-yo W keeps working — the mixed pre-65 household the
       // window gate prices at $0 healthcare, so "complete" now REQUIRES this answer. It was
-      // never complete before; the fact simply had no name. The `false` arm is pinned below.
+      // never complete before; the fact simply had no name. The `false` arm's own facts are pinned below.
       employerPlanCoversRetiredMember: true,
     },
   }))
@@ -323,18 +326,103 @@ describe('missingRequiredFacts — the placeholder naming source', () => {
     expect(buildDateInput(unasked), 'no date may be built on an unasked premise').toBeNull()
   })
 
-  it('answering NO refuses the date as UNREPRESENTABLE — never as a fact still to enter', () => {
-    // `false` is a complete answer. The engine cannot price it (ACA-MAGI has no wage term, so
-    // simulate.ts refuses a premium on a bridge year outright), so the refusal must NOT invite a
-    // retry that cannot succeed.
+  /** `completeDateDraft` with the plan at work covering W alone, so S (60, stopped) has cover of their own. */
+  const ownCover = (health: Partial<ScenarioDraft['health']> = {}): ScenarioDraft => {
     const d = completeDateDraft()
-    const own = { ...d, health: { ...d.health, employerPlanCoversRetiredMember: false } }
-    const fact = missingRequiredFacts(own).find((m) => m.labelKey === 'employerCoverageUnpriced')
-    expect(fact, 'a household buying its own pre-65 coverage must be refused').toBeDefined()
-    expect(fact?.kind).toBe('unrepresentable')
-    expect(buildDateInput(own)).toBeNull()
-    // And it must NOT also be named as something still to enter — one honest home, one frame.
-    expect(missingRequiredFacts(own).map((m) => m.labelKey)).not.toContain('employerCoverageLegend')
+    return { ...d, health: { ...d.health, employerPlanCoversRetiredMember: false, ...health } }
+  }
+
+  it('cover of their own on the marketplace owes whether they could join the plan at work, then (on a No) their own interest and dividends, one at a time; then the date builds', () => {
+    expect(missingRequiredFacts(ownCover())).toEqual([{ labelKey: 'healthCouldJoinLegend' }])
+    expect(buildDateInput(ownCover()), 'no date on an unasked answer').toBeNull()
+    // Yes: no discount to figure, so nothing more is owed.
+    expect(missingRequiredFacts(ownCover({ couldJoinPlanAtWork: true }))).toEqual([])
+    const no = ownCover({ couldJoinPlanAtWork: false })
+    expect(missingRequiredFacts(no)).toEqual([{ labelKey: 'healthStoppedIncomeLabel', personIndex: 1 }])
+    expect(buildDateInput(no)).toBeNull()
+    for (const income of [0, 4_000]) {
+      const d = ownCover({ couldJoinPlanAtWork: false, stoppedInvestmentIncome: income })
+      expect(missingRequiredFacts(d), `$${income} is an answer`).toEqual([])
+      const input = buildDateInput(d)!
+      expect(input.stoppedInvestmentByPerson).toEqual([0, income])
+      for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) expect(validateParams(buildCandidateParams(input, y, 10)), `Y=${y}`).toBeNull()
+    }
+    // With a Yes the income is never read, an old answer in the plan included.
+    expect(buildDateInput(ownCover({ couldJoinPlanAtWork: true, stoppedInvestmentIncome: 4_000 }))).not.toHaveProperty('stoppedInvestmentByPerson')
+    // COBRA ends on the marketplace, so it is asked too.
+    expect(missingRequiredFacts(ownCover({ preMedicareCoverByPerson: [{ kind: 'marketplace' }, { kind: 'cobra', premiumMonthlyToday: 900 }] }))).toEqual([{ labelKey: 'healthCouldJoinLegend' }])
+  })
+
+  it('a former employer’s plan, or another at full price, owes only its own price: $0 is an answer, and neither question about the discount is asked', () => {
+    for (const kind of ['former-employer', 'full-price'] as const) {
+      const at = (premiumMonthlyToday?: number) => ownCover({ preMedicareCoverByPerson: [{ kind: 'marketplace' }, { kind, ...(premiumMonthlyToday !== undefined ? { premiumMonthlyToday } : {}) }] })
+      expect(missingRequiredFacts(at()), kind).toEqual([{ labelKey: 'healthOtherPriceLabel', personIndex: 1 }])
+      expect(buildDateInput(at()), kind).toBeNull()
+      for (const price of [0, 420]) {
+        expect(missingRequiredFacts(at(price)), `${kind} at $${price}`).toEqual([])
+        expect(buildDateInput(at(price))!.coverByPerson![1], `${kind} at $${price}`).toMatchObject({ other: { kind: 'whole' }, own: { discount: false } })
+      }
+    }
+  })
+
+  it('the marketplace quote is owed only while someone under 65, or of an age not known, will be on it', () => {
+    const quoteOwed = (covers: readonly PreMedicareCoverV39[], people?: ScenarioDraft['people']) => {
+      const d = completeDateDraft()
+      const { enrolledPremiumMonthlyToday: _e, slcspMonthlyToday: _s, ...health } = d.health
+      return missingRequiredFacts({ ...d, people: people ?? d.people, health: { ...health, preMedicareCoverByPerson: covers } })
+        .map((m) => m.labelKey)
+        .filter((k) => k === 'enrolledPremiumLabel' || k === 'slcspLabel')
+    }
+    const both = ['enrolledPremiumLabel', 'slcspLabel']
+    const former = { kind: 'former-employer', premiumMonthlyToday: 420 } as const
+    const full = { kind: 'full-price', premiumMonthlyToday: 600 } as const
+    expect(quoteOwed([former, full]), 'nobody needs it').toEqual([])
+    expect(quoteOwed([former, { kind: 'marketplace' }]), 'one on the marketplace').toEqual(both)
+    expect(quoteOwed([former, { kind: 'cobra', premiumMonthlyToday: 900 }]), 'COBRA runs out').toEqual(both)
+    expect(quoteOwed([former]), 'a missing entry is the marketplace').toEqual(both)
+    const [w, s] = completeDateDraft().people
+    expect(quoteOwed([former, { kind: 'marketplace' }], [w, { ...s, birthYear: 1961, currentAge: 65 }]), 'the marketplace one is 65').toEqual([])
+    expect(quoteOwed([former, { kind: 'marketplace' }], [w, { ...s, currentAge: undefined }]), 'an age not known').toEqual(both)
+  })
+
+  it('someone 65 or older is never asked: not their plan’s price, not the plan at work, not their income', () => {
+    const d = ownCover({ preMedicareCoverByPerson: [{ kind: 'marketplace' }, { kind: 'cobra' }] })
+    expect(missingRequiredFacts(d).map((m) => m.labelKey), '[non-vacuity] at 60 both are owed').toEqual(['healthOtherPriceLabel', 'healthCouldJoinLegend'])
+    const at65 = { ...d, people: [d.people[0]!, { ...d.people[1]!, birthYear: 1961, currentAge: 65 }] as ScenarioDraft['people'] }
+    const asked = missingRequiredFacts(at65).map((m) => m.labelKey)
+    for (const key of ['healthOtherPriceLabel', 'healthCouldJoinLegend', 'healthStoppedIncomeLabel', 'employerCoverageLegend']) expect(asked, key).not.toContain(key)
+  })
+
+  it('healthcarePriced (a premium is charged) and marketplaceDiscountApplies (the discount’s rules reach it), cover by cover', () => {
+    const market = { kind: 'marketplace' } as const
+    const cobra = { kind: 'cobra', premiumMonthlyToday: 900 } as const
+    const former = { kind: 'former-employer', premiumMonthlyToday: 0 } as const
+    const full = { kind: 'full-price', premiumMonthlyToday: 600 } as const
+    const QUOTE = { enrolledPremiumMonthlyToday: 950, slcspMonthlyToday: 900 }
+    // [what, ages, covers, quote, priced, discount]
+    const rows: ReadonlyArray<readonly [string, readonly [number, number], readonly PreMedicareCoverV39[] | undefined, object, boolean, boolean]> = [
+      ['no answer, both prices', [62, 60], undefined, QUOTE, true, true],
+      ['no answer, no prices', [62, 60], undefined, {}, false, false],
+      ['no answer, one price of the two', [62, 60], undefined, { enrolledPremiumMonthlyToday: 950 }, false, false],
+      ['one on COBRA, both prices', [62, 60], [cobra, former], QUOTE, true, true],
+      ['one on COBRA, no prices', [62, 60], [cobra, former], {}, false, false],
+      ['COBRA’s own price blank', [62, 60], [{ kind: 'cobra' }, former], QUOTE, false, false],
+      ['nobody on the marketplace, no prices', [62, 60], [former, full], {}, true, false],
+      ['nobody on the marketplace, old prices left in', [62, 60], [former, full], QUOTE, true, false],
+      ['nobody on the marketplace, a price blank', [62, 60], [former, { kind: 'full-price' }], {}, false, false],
+      ['the marketplace one is 65', [62, 65], [former, market], {}, true, false],
+      ['the other-plan one is 65', [65, 60], [{ kind: 'former-employer' }, market], QUOTE, true, true],
+      ['both 65 or older', [65, 70], [cobra, market], QUOTE, false, false],
+    ]
+    for (const [what, ages, covers, quote, priced, discount] of rows) {
+      const d = base({
+        // Stopped by now, this year at the latest: a 62-year-old's COBRA then ends before 65, and marketplace cover follows.
+        people: ages.map((currentAge) => retiredPerson({ currentAge, birthYear: 2026 - currentAge, retirementAge: Math.min(63, currentAge) })) as unknown as ScenarioDraft['people'],
+        health: { ...quote, ...(covers !== undefined ? { preMedicareCoverByPerson: covers } : {}) },
+      })
+      expect(healthcarePriced(d), `${what}: charged`).toBe(priced)
+      expect(marketplaceDiscountApplies(d), `${what}: the discount`).toBe(discount)
+    }
   })
 
   it('the question is NOT asked where the gate cannot bite (no pre-65 retiree, or nobody working)', () => {
@@ -413,6 +501,29 @@ describe('the ACA quote escalator (§3b — the staggered Medicare exit)', () =>
     const plan = marketplacePriceByYear(1_000, [60], 2026, 2)
     expect(plan[0]).toBeCloseTo(12_000, 9)
     expect(plan[1]).toBeCloseTo((12_000 * f(61)) / f(60) * (703 / 624 / 1.0241), 6)
+  })
+})
+
+describe('marketplaceSharesByYear — whose part of the quote is whose', () => {
+  it('every year the parts add up to the whole price, and nobody at 65 or off the quote holds any', () => {
+    for (const ages of [[62, 58], [64, 64], [60, 66], [55, 63]] as const) {
+      const shares = marketplaceSharesByYear(1_500, ages, 2026, 14)
+      const whole = marketplacePriceByYear(1_500, ages, 2026, 14)
+      whole.forEach((w, t) => {
+        expect(shares.reduce((a, s) => a + s[t]!, 0), `${ages.join()} year ${t}`).toBeCloseTo(w, 6)
+        ages.forEach((age, i) => expect(shares[i]![t]! > 0, `${age} in year ${t}`).toBe(age + t < 65))
+      })
+    }
+    // One of the two on another plan: the quote is for the other alone, whole.
+    const [none, all] = marketplaceSharesByYear(1_500, [null, 58], 2026, 14)
+    expect(none!.every((x) => x === 0)).toBe(true)
+    marketplacePriceByYear(1_500, [58], 2026, 14).forEach((w, t) => expect(all![t], `year ${t}`).toBeCloseTo(w, 6))
+  })
+
+  it('the split is the age curve’s: at 62 and 58, year 0 is by the two published factors', () => {
+    const [older, younger] = marketplaceSharesByYear(1_000, [62, 58], 2026, 1)
+    expect(older![0]).toBeCloseTo((12_000 * f(62)) / (f(62) + f(58)), 6)
+    expect(younger![0]).toBeCloseTo((12_000 * f(58)) / (f(62) + f(58)), 6)
   })
 })
 
@@ -1580,7 +1691,7 @@ describe('workingYearCostForRun — does THIS run carry W? (U9, U13)', () => {
     const noSpend = { ...withMintedW(DEV_SEEDS.date), annualSpendingReal: undefined } as unknown as ScenarioDraft
     expect(missingRequiredFacts(noSpend).length).toBeGreaterThan(0)
     expect(workingYearCostForRun(noSpend)).toBe('unknown')
-    const solo = withMintedW(DEV_SEEDS.datesolo)
+    const solo = withMintedW(DEV_SEEDS.datehsas)
     expect(missingRequiredFacts(solo).length).toBeGreaterThan(0)
     expect(workingYearCostForRun(solo)).toBe('unknown')
   })
@@ -1752,8 +1863,8 @@ describe('the money picture’s draft events (U6b; KTD12 as built A7)', () => {
 describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KTD12)', () => {
   it('no W, or no run to build, reads unknown', () => {
     expect(workingYearLedgerForRun(withoutW(DEV_SEEDS.date)), 'W absent (owed: no run)').toBe('unknown')
-    const solo = withMintedW(DEV_SEEDS.datesolo)
-    expect(missingRequiredFacts(solo).length, 'datesolo is unbuildable').toBeGreaterThan(0)
+    const solo = withMintedW(DEV_SEEDS.datehsas)
+    expect(missingRequiredFacts(solo).length, 'datehsas is unbuildable').toBeGreaterThan(0)
     expect(workingYearLedgerForRun(solo)).toBe('unknown')
     expect(workingYearLedgerForRun(withMintedW(completeSpineDraft())), 'the all-retired route has no picture').toBe('unknown')
   })
@@ -1844,7 +1955,7 @@ describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KT
     expect(copyOf).not.toBe(first)
   })
 
-  it('every date seed given its own confirmed W shows a picture exactly when it is buildable — only datesolo is not', () => {
+  it('every date seed given its own confirmed W shows a picture exactly when it is buildable — only datehsas is not', () => {
     const unknown: string[] = []
     let shown = 0
     for (const [key, seed] of Object.entries(DEV_SEEDS)) {
@@ -1854,7 +1965,7 @@ describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KT
       if (read === 'unknown') unknown.push(key)
       else shown++
     }
-    expect(unknown).toEqual(['datesolo'])
+    expect(unknown).toEqual(['datehsas'])
     expect(shown, 'at least the eight buildable date seeds').toBeGreaterThanOrEqual(8)
   })
 })

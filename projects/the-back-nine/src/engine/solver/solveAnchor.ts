@@ -56,6 +56,7 @@
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
 import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, personOffsetsFor, priceShiftOfRun } from '@engine/simulate'
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
+import { discountRulesInYear } from '@engine/acaRegime'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
@@ -251,7 +252,7 @@ export function deriveConversionAnchor(base: SimulationParams, window: Conversio
     windowYears.forEach((f, i) => {
       const enrolled = overlay.enrolledPremium?.[window.startYearOffset + i]
       const year = { livingCount, count65: f.count65, medicareEnrolledIndices: people.map((_, p) => p) }
-      if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && someoneOnMarketplace(year, partYears?.[window.startYearOffset + i])) {
+      if (discountRulesInYear(enrolled, overlay.slcsp?.[window.startYearOffset + i], overlay.preMedicareCover) && someoneOnMarketplace(year, partYears?.[window.startYearOffset + i])) {
         const cliff = cliffMagiFor(acaTableFor(f.calendarYear), fplForHousehold(livingCount, f.calendarYear, f.priceShift))
         if (cliff !== null) {
           acaPricedYears.push(f.calendarYear)
@@ -346,7 +347,7 @@ export function workingWindowsFor(base: SimulationParams, firstStop: number): re
   const bothAre65 = Math.max(firstStop, ...base.people.map((p) => 65 - ageNow(p)))
   // A known birth month can leave that year marketplace months, and then its discount still has an income limit: wait for the
   // first year with none.
-  const stillPriced = partYearsFor(base.people, overlay.medicareOnsetSimYear)?.[bothAre65] !== undefined && (overlay.enrolledPremium?.[bothAre65] ?? 0) > 0
+  const stillPriced = partYearsFor(base.people, overlay.medicareOnsetSimYear)?.[bothAre65] !== undefined && discountRulesInYear(overlay.enrolledPremium?.[bothAre65], overlay.slcsp?.[bothAre65], overlay.preMedicareCover)
   const onMedicare = stillPriced ? bothAre65 + 1 : bothAre65
   const starts = onMedicare === firstStop ? [firstStop] : [firstStop, onMedicare]
   return starts.filter((s) => s < end).map((s) => ({ startYearOffset: s, years: end - s }))

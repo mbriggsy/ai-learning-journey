@@ -282,6 +282,19 @@ describe('a later year owes every balance before the plan moves', () => {
     for (const none of [{ year: 2027 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
   })
 
+  it('health prices he entered: named as the marketplace’s, or as his health plans’ where one is off the marketplace; never once nobody it is for is under 65', () => {
+    const couple = savedOn(DEV_SEEDS.healthcobra, SAVED) // Alex 61 on COBRA, Sam 59 on a former employer's plan
+    const said = (d: ScenarioDraft) => moveChecks(d, 2027).filter((s) => s.startsWith('You entered your'))
+    expect(said(savedOn(DEV_SEEDS.health, SAVED))).toEqual([slots.balancesMoveCheckPrices(2026, 2027)])
+    expect(said(couple)).toEqual([slots.balancesMoveCheckPrices(2026, 2027, true)])
+    const [alex, sam] = couple.people
+    const { preMedicareCoverByPerson: [cobra, former] = [] } = couple.health
+    // Alex turns 65 in 2027 on marketplace cover. Sam's own price is still named, and at $0 there is none to name.
+    const older = { ...alex, birthYear: 1962, currentAge: 64 }
+    expect(said({ ...couple, people: [older, sam], health: { ...couple.health, preMedicareCoverByPerson: [{ kind: 'marketplace' }, former!] } })).toEqual([slots.balancesMoveCheckPrices(2026, 2027, true)])
+    expect(said({ ...couple, people: [older, sam], health: { ...couple.health, preMedicareCoverByPerson: [cobra!, { ...former!, premiumMonthlyToday: 0 }] } })).toEqual([])
+  })
+
   it('a deposit the new age puts over its limit never blocks the balance, on its own account or another, and the drawer names it first', () => {
     // 63 in 2026, depositing that age's limit; at 64 the limit is lower.
     const at63 = contributionCeilingFor('401k', 63, 2026)!

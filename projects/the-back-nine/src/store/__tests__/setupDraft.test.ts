@@ -437,6 +437,13 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(asOfYear(prices, half.startCalendarYear)).toBe(prices)
     const { enrolledPremiumMonthlyToday: _p, slcspMonthlyToday: _b, ...untyped } = half.health
     expect('marketplaceQuoteYear' in asOfYear({ ...half, health: { ...untyped, marketplaceArea: '37119' } }, 2027).health).toBe(false)
+    // The price of a plan off the marketplace is dated the same way, on its own too; one still owed is not a price.
+    const covers = (premiumMonthlyToday?: number): ScenarioDraft => ({
+      ...half,
+      health: { ...untyped, preMedicareCoverByPerson: [{ kind: 'former-employer', ...(premiumMonthlyToday !== undefined ? { premiumMonthlyToday } : {}) }, { kind: 'marketplace' }] },
+    })
+    expect(asOfYear(covers(420), 2027).health).toEqual({ ...covers(420).health, marketplaceQuoteYear: half.startCalendarYear })
+    expect(asOfYear(covers(), 2027).health).toEqual(covers().health)
   })
 
   // The yearly update: a kept setup's balances sit at version 23 to 28 with no day on them, some not entered yet. They must come
@@ -537,5 +544,25 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
     expect(read(own, several)).toStrictEqual({ kind: 'kept', kept: { draft: several, step: 'income', completed: false } })
     for (const label of before) expect(read(label, several).kind, String(label)).toBe('unreadable')
+  })
+
+  // Health cover before 65: "a plan they buy themselves" was an answer at every older label (B9 just couldn't price it), so
+  // it crosses as typed. The three new answers open only under 39, a picked plan whose price is still blank among them.
+  it('a half-typed setup kept at any version from 23 opens as typed at 39, cover of their own included; each person’s cover, half filled or whole, opens only under version 39', () => {
+    const before = Array.from({ length: 39 - 23 }, (_, i) => 23 + i)
+    const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'goals', completed: false, draft })
+    const kept = (draft: unknown) => ({ kind: 'kept', kept: { draft, step: 'goals', completed: false } })
+    const own: ScenarioDraft = { ...half, health: { enrolledPremiumMonthlyToday: 1_500, employerPlanCoversRetiredMember: false } }
+    for (const label of [...before, 39]) for (const draft of [half, own]) expect(read(label, draft), String(label)).toStrictEqual(kept(draft))
+    for (const added of [
+      { preMedicareCoverByPerson: [{ kind: 'cobra' }, { kind: 'marketplace' }] },
+      { preMedicareCoverByPerson: [{ kind: 'cobra', premiumMonthlyToday: 950 }, { kind: 'former-employer', premiumMonthlyToday: 0 }] },
+      { couldJoinPlanAtWork: false },
+      { stoppedInvestmentIncome: 0 },
+    ]) {
+      const draft = { ...own, health: { ...own.health, ...added } }
+      expect(read(39, draft), JSON.stringify(added)).toStrictEqual(kept(draft))
+      for (const label of before) expect(read(label, draft).kind, `${label} ${JSON.stringify(added)}`).toBe('unreadable')
+    }
   })
 })

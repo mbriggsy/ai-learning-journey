@@ -17,6 +17,7 @@
  * who is living, who is enrolled) stays whole either way: only prices are charged by the month. PURE.
  */
 import { marketplaceAgeFactor, type CoverStretch } from '@engine/healthOverlay'
+import type { PersonCoverParts } from '@shared/model'
 
 const MONTHS = 12
 const MEDICARE_AGE = 65
@@ -27,22 +28,26 @@ export const monthsBeforeMedicare = (birthMonth: number | undefined): number => 
 
 /** One sim year in which someone goes to Medicare partway through. Months are per person, in the run's people order. */
 export interface PartYear {
-  /** Months each could hold a marketplace policy: 12 under 65, the months before the birthday in the 65th year, else 0. */
+  /** Months each could hold cover before Medicare, a marketplace policy or another plan: 12 under 65, the months before the
+   *  birthday in the 65th year, else 0. */
   readonly marketplaceMonths: readonly number[]
   /** Months each is on Medicare: 12 once it has started, the rest of the year in the 65th. */
   readonly medicareMonths: readonly number[]
-  /** The year's marketplace months by who holds cover in them, in order. */
+  /** The year's marketplace months by who holds a marketplace policy in them, in order; empty where nobody does. */
   readonly stretches: readonly CoverStretch[]
 }
 
 /**
  * Every part year of a run, by sim year (`undefined` in a whole one), or undefined where the run has none. Worked out once
  * per run (`simulate.overlayHouseholdFor`), so a year reads it by array index. `onset`: when each one's Medicare starts, as
- * a sim year (`OverlayParams.medicareOnsetSimYear`); absent, at 65.
+ * a sim year (`OverlayParams.medicareOnsetSimYear`); absent, at 65. `cover`: who holds which cover
+ * (`OverlayParams.preMedicareCover`); absent, everyone under 65 is on the marketplace. The discount is for whoever is on it
+ * alone, so a former employer's plan or COBRA makes no stretch.
  */
 export function partYearsFor(
   people: readonly { readonly currentAge: number; readonly birthMonth?: number }[],
   onset: readonly number[] | undefined,
+  cover?: readonly PersonCoverParts[],
 ): readonly (PartYear | undefined)[] | undefined {
   const starts = people.map((p, i) => onset?.[i] ?? MEDICARE_AGE - p.currentAge)
   const before = people.map((p, i) => (starts[i] === MEDICARE_AGE - p.currentAge && starts[i]! > 0 ? monthsBeforeMedicare(p.birthMonth) : 0))
@@ -55,13 +60,22 @@ export function partYearsFor(
     return {
       marketplaceMonths,
       medicareMonths: people.map((_p, i) => (turning[i] ? MONTHS - before[i]! : t >= starts[i]! ? MONTHS : 0)),
-      stretches: stretchesOf(
-        marketplaceMonths,
-        people.map((p) => marketplaceAgeFactor(p.currentAge + t)),
-      ),
+      stretches:
+        cover === undefined
+          ? stretchesOf(
+              marketplaceMonths,
+              people.map((p) => marketplaceAgeFactor(p.currentAge + t)),
+            )
+          : stretchesOf(
+              marketplaceMonths.map((m, i) => (partOf(cover, i, t) > 0 ? m : 0)),
+              marketplaceMonths.map((m, i) => (m > 0 ? partOf(cover, i, t) / m : 0)),
+            ),
     }
   })
 }
+
+/** A person's part of the year's marketplace price, which already holds their own months of it. */
+const partOf = (cover: readonly PersonCoverParts[], person: number, t: number): number => cover[person]?.marketplace[t] ?? 0
 
 /** The year's stretches: from January to the first one to leave, from there to the next. `prices`: each person's price for a
  *  month as the age curve has it, the proportion the household's price was built in. Shares add to 1. */
@@ -76,8 +90,8 @@ function stretchesOf(months: readonly number[], prices: readonly number[]): read
 }
 
 /**
- * Does anyone living hold a marketplace policy in the year: someone under 65 at its end, or someone with months left before
- * their Medicare? The ONE test (beside a price above $0) of whether a year is priced on the marketplace: the year loop, the
+ * Does anyone living hold cover before Medicare in the year: someone under 65 at its end, or someone with months left before
+ * their Medicare? The ONE test (beside a price above $0) of whether a year charges it: the year loop, the
  * years after a run-out, the withdrawal order's limit and the solver's anchors all read it, so none can price a year another
  * leaves out.
  */

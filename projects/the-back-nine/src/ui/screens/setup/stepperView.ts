@@ -314,6 +314,9 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   enrolledPremiumLabel: ['goals'],
   slcspLabel: ['goals'],
   employerCoverageLegend: ['goals'],
+  healthOtherPriceLabel: ['goals'],
+  healthCouldJoinLegend: ['goals'],
+  healthStoppedIncomeLabel: ['goals'],
   qIrmaaSeedHeading: ['goals'],
 }
 

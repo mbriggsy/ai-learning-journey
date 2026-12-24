@@ -1463,6 +1463,25 @@ describe('cashFlowsView — a working year’s Medicare (U10’s second read, D-
     expect(cashFlowsView(input({ plan: unpriced })).footnotes).toContain(copy.workbenchPayCheckStateInW)
   })
 
+  it('the one who stopped with cover of their own: a note in its first year, and the Medicare note still in its own; the column takes the neutral name', () => {
+    const working = (t: number, over: Partial<LedgerYearRow> = {}): LedgerYearRow => ({ ...distinctRow(t), payByPerson: [100_000, 0], alive: [true, true], premiums: premiums(0), ...over })
+    const parts = (cover: 'marketplace' | 'other') => [{ ...premiums(0), cover: 'none' as const }, { ...premiums(0, 0, 6_800), cover }]
+    const own = (t: number, cover: 'marketplace' | 'other' = 'marketplace') => working(t, { premiums: premiums(0, 0, 6_800), premiumsByPerson: parts(cover), acaIncome: 180_000 })
+    const rows = [own(0), own(1), working(2, { premiums: premiums(5_000, 717) })]
+    const notes = cashFlowsView(input({ plan: ready(rows) })).yearNotes.filter((n) => n.includes('your savings pay'))
+    expect(notes).toEqual([
+      slots.cashFlowsYearNote(2026, 'From this year, your savings pay for Alex’s own health cover while Sam still works: about $6,800 this year.'),
+      slots.cashFlowsYearNote(2028, 'From this year, your savings pay Alex’s Medicare premiums while Sam still works: about $5,700 this year.'),
+    ])
+    const headers = (over: Partial<TableMeta>) => {
+      const v = cashFlowsView(input({ plan: ready(rows, { ...META, ...over }) }))
+      return JSON.stringify(v.body)
+    }
+    expect(headers({ otherCover: true })).toContain(copy.healthCoverHeading)
+    expect(headers({ otherCover: true })).not.toContain(copy.workbenchLineMarketplace)
+    expect(headers({})).toContain(copy.workbenchLineMarketplace)
+  })
+
   it('the first working year whose premiums are paid notes whose Medicare savings pay while the other still works; never with two at work, a Marketplace premium, or a year the money runs out', () => {
     const working = (t: number, over: Partial<LedgerYearRow> = {}): LedgerYearRow => ({ ...distinctRow(t), premiums: premiums(0), ...over })
     const sam = { payByPerson: [100_000, 0], alive: [true, true] }

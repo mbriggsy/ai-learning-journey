@@ -224,6 +224,11 @@ describe('the subsidy-rules stress: the aca-subsidy lever to current law, where 
     expect(stressOffer({ ...DEV_SEEDS.retired, enhancedSubsidies: true }, 'subsidy-rules', spineFacts(DEV_SEEDS.retired))).toEqual({ kind: 'no-marketplace-years' })
     expect(stressOffer({ ...DEV_SEEDS.date65, enhancedSubsidies: true }, 'subsidy-rules', workingFacts(5))).toEqual({ kind: 'no-marketplace-years' })
     expect(stressOffer(health, 'subsidy-rules', spineFacts(health))).toEqual({ kind: 'already-current-law' })
+    // Someone is under 65, but on another plan at full price: a refusal of its own, never "nobody in your plan is under 65".
+    const cobra: ScenarioDraft = { ...DEV_SEEDS.healthcobra, enhancedSubsidies: true }
+    const nobody: ScenarioDraft = { ...cobra, health: { ...cobra.health, preMedicareCoverByPerson: [{ kind: 'full-price', premiumMonthlyToday: 700 }, cobra.health.preMedicareCoverByPerson![1]!] } }
+    expect(stressOffer(nobody, 'subsidy-rules', spineFacts(nobody))).toEqual({ kind: 'no-marketplace-cover' })
+    expect(stressOffer(cobra, 'subsidy-rules', spineFacts(cobra)), 'COBRA ends on the marketplace').toBeNull()
     expect(stressOffer(enhanced, 'subsidy-rules', spineFacts(enhanced))).toBeNull()
   })
 })

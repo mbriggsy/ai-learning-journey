@@ -608,6 +608,10 @@ export interface AccumulationParams {
    *  prices at the costliest of three readings (excluded / ordinary / preferential). ABSENT ⇒ I = 0
    *  in every clamped year (presence-keyed; the three readings then coincide bit for bit). */
   readonly workingYearInvestmentByPerson?: readonly number[]
+  /** The interest and dividends of someone who has STOPPED, while the other works (annual real $, by person, finite ≥ 0). It
+   *  counts in the marketplace discount's income alone (`taxOverlay.marketplaceOutsideIncome`), never in the working year's tax,
+   *  and only while that person lives. Asked where the one who stopped buys their own cover. ABSENT ⇒ byte-identical. */
+  readonly stoppedInvestmentByPerson?: readonly number[]
   /** The working-year pay check (2026-10-21, `docs/plans/features/working-year-pay-check-build-spec.md`):
    *  W, the household's answer to what a year costs while anyone still works (annual real $, finite,
    *  0 ≤ W ≤ `ENGINE_MAX_DOLLAR` — validated, R19). Its PRESENCE keys every new working-year term (the
@@ -867,9 +871,15 @@ export interface OverlayParams {
   /** Per-year Second-Lowest-Cost Silver Plan premium (real $), the §36B benchmark the Premium Tax Credit
    *  is computed against (`PTC = max(0, slcsp − applicable% × MAGI)`), indexed by ABSOLUTE year. */
   readonly slcsp?: readonly number[]
-  /** Per-year enrolled-plan premium the household actually pays BEFORE any PTC (real $), indexed by
-   *  ABSOLUTE year — the structural upper bound on the net premium (`net = max(0, enrolled − PTC)`). A
-   *  finite positive value in a pre-65 year triggers the ACA fixed point (M3 Slice 4). */
+  /** Who holds which cover before Medicare, by person and ABSOLUTE year: each person's part of the year's full price
+   *  (`healthcareStreams.composeCover`). Read as PROPORTIONS only (the split by person), so a copy that raises both price lists by
+   *  one percent needs no edit here. Its presence also says a benchmark of $0 means "nobody gets the discount this year"
+   *  (`acaRegime.discountRulesInYear`). ABSENT for a plan where everyone under 65 is on the marketplace once cover at work ends. */
+  readonly preMedicareCover?: readonly PersonCoverParts[]
+  /** Per-year premium the household pays before Medicare, BEFORE any PTC (real $), indexed by ABSOLUTE year — the
+   *  structural upper bound on the net premium (`net = max(0, enrolled − PTC)`). With `preMedicareCover` it holds every
+   *  person's plan, on the marketplace or not. A finite positive value in a pre-65 year, a working one included, triggers
+   *  the ACA fixed point (M3 Slice 4). */
   readonly enrolledPremium?: readonly number[]
   /** The 2 PRE-SIM IRMAA-MAGI values `[MAGI[−2], MAGI[−1]]` (real $), seeding the post-65 IRMAA
    *  2-year-lagged feed-forward (M4). Year t's surcharge keys off IRMAA-MAGI[t−2]; for t < 2 that
@@ -1382,8 +1392,8 @@ export interface LedgerLoopRow {
   /** The part of {@link incomeLeft} the run saved: it landed in taxable at year end. PRESENT only where `incomeLeft` is and
    *  the run carries `OverlayParams.retiredIncomeSaved` (0 in the year the money runs out). */
   readonly incomeSaved?: number
-  /** The health premiums the year priced (0 where none): the ACA premium after its credit, the Medicare
-   *  bill (base Part B plus the IRMAA surcharge, `irmaaSurcharge` of it the surcharge) and the entered
+  /** The health premiums the year priced (0 where none): the premium before Medicare after any credit (`acaNet`: marketplace
+   *  cover, and any other plan at its full price), the Medicare bill (base Part B plus the IRMAA surcharge, `irmaaSurcharge` of it the surcharge) and the entered
    *  Part D / Medigap / Medicare Advantage premiums. */
   readonly premiums: {
     readonly acaNet: number
@@ -2894,7 +2904,8 @@ export interface HealthReadoutYear {
    *  cliff (PTC = 0). 0 when no path priced — read it only where `acaPricedFraction > 0`. */
   readonly overCliffFraction: number
   /** Fraction of ALL paths where ACA actually priced this year (the denominator disclosure
-   *  for `overCliffFraction` — same all-paths denominator family as `cohortFraction`). */
+   *  for `overCliffFraction` — same all-paths denominator family as `cohortFraction`). A year that charges only plans with no
+   *  discount to get (`acaRegime.discountRulesInYear`) is 0 here, though {@link acaNetPremiumP50} is not. */
   readonly acaPricedFraction: number
   /** Fraction of ALL paths whose household still exists at this year (the {@link BandFanYear}
    *  semantics — the thin-cohort honesty gate reads this). */
@@ -2930,10 +2941,20 @@ export interface HealthReadout {
 }
 
 /** How a person's premiums were priced in a year, as the engine decided it (never read off an age: cover at work can delay
- *  Medicare). `none`: B9 priced no premium for them that year (cover through work, or they have died).
- *  `marketplace-then-medicare`: the year they turn 65, with their birth month in: `acaNet` is the months before it, the rest
+ *  Medicare). `other`: a former employer's plan, COBRA or another plan at full price. `none`: B9 priced no premium for them
+ *  that year (cover through work, or they have died).
+ *  The two `…-then-medicare`: the year they turn 65, with their birth month in: `acaNet` is the months before it, the rest
  *  the months from it. */
-export type PremiumCover = 'marketplace' | 'medicare' | 'marketplace-then-medicare' | 'none'
+export type PremiumCover = 'marketplace' | 'other' | 'medicare' | 'marketplace-then-medicare' | 'other-then-medicare' | 'none'
+/** The year they turn 65 on both kinds: their own cover, then Medicare. */
+export const endsOnMedicare = (cover: PremiumCover): cover is 'marketplace-then-medicare' | 'other-then-medicare' =>
+  cover === 'marketplace-then-medicare' || cover === 'other-then-medicare'
+
+/** One person's part of each year's full price before Medicare: on the marketplace, and on any other plan. */
+export interface PersonCoverParts {
+  readonly marketplace: readonly number[]
+  readonly other: readonly number[]
+}
 
 /** One person's part of a year's health premiums (`healthOverlay.premiumsByPerson` makes the split). The four figures mean
  *  what the household's do: `medicare` already holds `irmaaSurcharge`. */
@@ -2954,9 +2975,9 @@ export type HealthAgeBand = (typeof HEALTH_AGE_BANDS)[number]
 export const healthAgeBand = (age: number): HealthAgeBand => (age < 65 ? 'before-65' : age < 80 ? '65-79' : '80-on')
 
 /** A person's premiums for the year they reach `age` in, by the age band they pay them in. One band, but for the year they
- *  turn 65 on both kinds of cover: the marketplace months are before 65, the Medicare months from 65. */
+ *  turn 65 on both kinds of cover: the months before Medicare are before 65, the Medicare months from 65. */
 export const premiumsByAgeBand = (age: number, p: PersonPremiums): readonly { readonly id: HealthAgeBand; readonly dollars: number }[] =>
-  p.cover === 'marketplace-then-medicare'
+  endsOnMedicare(p.cover)
     ? [{ id: 'before-65', dollars: p.acaNet }, { id: healthAgeBand(age), dollars: p.medicare + p.medicareExtras }]
     : [{ id: healthAgeBand(age), dollars: personPremiumTotal(p) }]
 
@@ -2983,6 +3004,8 @@ export interface HealthPersonYear {
   /** The shares of ALL futures where B9 priced their marketplace cover, or their Medicare, in a funded year. Both hold only in
    *  the year they turn 65 with their birth month in: Medicare's start is the run's, the same in every future. */
   readonly marketplaceFraction: number
+  /** The share with a former employer's plan, COBRA or another plan at full price. Present only above 0. */
+  readonly otherFraction?: number
   readonly medicareFraction: number
 }
 
@@ -3757,8 +3780,13 @@ export interface WorkingYearLedgerYear0 {
    *  most a later year credits ({@link leftOverCapOf}). A one-off car says nothing about what the years after it leave.
    *  PRESENT only when year 0 charges one. */
   readonly leftOverBeforePurchases?: number
-  /** Also paid from savings — Medicare only, never netted into the sum. Each its own nearest dollar. */
+  /** Also paid from savings — Medicare, and the own cover of the one who stopped; never netted into the sum. Each its own
+   *  nearest dollar. */
   readonly alsoFromSavings: {
+    /** Year 0's full price of the one who stopped's own cover before Medicare, BEFORE any marketplace discount: the run's own
+     *  list (`OverlayParams.enrolledPremium`). The discount turns on the year's whole income, which this picture never
+     *  solves. PRESENT only where the year charges one. */
+    readonly coverBeforeMedicare?: WorkingYearLedgerAmount
     /** Part B and the income surcharge, as billed. */
     readonly medicarePremiums: WorkingYearLedgerAmount
     /** The income-surcharge slice of `medicarePremiums`. */
@@ -3767,7 +3795,7 @@ export interface WorkingYearLedgerYear0 {
     readonly medicareExtras: WorkingYearLedgerAmount
   }
   /** Show the worded line "plus any income tax on what savings pays out or earns, which the answer counts": year 0
-   *  funds Medicare, extras or a shortfall from savings, or a Roth conversion, a required withdrawal or an
+   *  funds Medicare, extras, cover before Medicare or a shortfall from savings, or a Roth conversion, a required withdrawal or an
    *  inherited IRA's withdrawal lands, a home sale's taxed part lands, or (the yearly yield build's KTD18) year 0's
    *  taxable money pays a yield. */
   readonly savingsTaxLine: boolean
@@ -4215,10 +4243,9 @@ export type TickerClassification =
  *  intakeMap owns the ×12. `oopMedicalAnnual` neither age-escalates nor stops at
  *  65 (B1 cap-only semantics). */
 export interface HealthIntakeV3 {
-  /** The plan-you'd-pick marketplace premium, today's quote ($/mo). REQUIRED for
-   *  any date-route household with a pre-65 retired window (absent coverage is
-   *  the optimistic direction — the cardinal sin); the sourcing-stall affordances
-   *  (pre-flight note + continue-past) own the UX of its absence. */
+  /** The plan-you'd-pick marketplace premium, today's quote ($/mo), for everyone under 65 who will be on the marketplace
+   *  (`preMedicareCoverByPerson`). REQUIRED while anyone will be (absent coverage is the optimistic direction — the
+   *  cardinal sin). */
   readonly enrolledPremiumMonthlyToday?: number
   /** The SLCSP benchmark, today's quote ($/mo). Same requiredness as enrolled. */
   readonly slcspMonthlyToday?: number
@@ -4230,7 +4257,8 @@ export interface HealthIntakeV3 {
   /** The calendar year the typed prices above are for (schema version 29). Written in one place, where a plan holding a
    *  typed price moves to a later year (`asOfYear`, `src/store/setupDraft.ts`), and ABSENT everywhere else: a typed price
    *  is for the plan's own first year. Before that year, `marketplaceFigures` works out the plan's year from it at every
-   *  read, so the price he typed is never written over. A new price drops it (`writeHealthQuote`). */
+   *  read, so the price he typed is never written over. A new price drops it (`writeHealthQuote`). Since schema version 39 it
+   *  dates every typed health price, a plan's off the marketplace too ({@link PreMedicareCoverV39}, `otherCoverPrice`). */
   readonly marketplaceQuoteYear?: number
   /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake once there is spending
    *  (`medicalOwed`, `missingRequiredFacts`): under a budget since 2026-12-10, because the compile adds it on top of the
@@ -4265,32 +4293,32 @@ export interface HealthIntakeV3 {
    *  above the steady salary is a DISCLOSED simplification — the override uses the steady figure;
    *  conservative-or-disclose, R40.) */
   readonly workingYearInvestmentByPerson?: readonly number[]
-  /** Does the still-working member's EMPLOYER health plan also cover an already-retired
-   *  pre-65 member, for as long as that work continues?
-   *
-   *  WHY IT IS ASKED AT ALL. `buildHealthcareStreams` window-gates the entered ACA/OOP
-   *  schedules to zero across `[0, windowStart)` where `windowStart` is the HOUSEHOLD max
-   *  retire offset — so a mixed household's already-retired pre-65 member is priced at $0
-   *  healthcare (premiums AND out-of-pocket) for every year the other one keeps working.
-   *  That is only honest under one premise — employer family coverage — and until this
-   *  field existed the premise was never asked and never disclosed, while the understated
-   *  cost pushed the fuck-off date EARLIER (the optimistic cardinal direction) on the
-   *  flagship route.
-   *
-   *  ADDITIVE-OPTIONAL within schemaVersion 3 (the `budget`/`rothConversion` tolerant-reader
-   *  precedent): a pre-existing v3 vault simply lacks the field and decodes unchanged. No
-   *  version bump, no migration ladder.
-   *
-   *  ABSENCE IS NOT "no". Absent ⇒ not yet answered ⇒ a genuinely missing required fact for
-   *  the households {@link anyRetiredPre65WhileAnotherWorks} selects, and NOTHING may default
-   *  it (burned/062 — an in-range default that coincides with a real answer is how a silent
-   *  wrong price ships). `false` is a real answer, and it is the one the tool cannot price:
-   *  a member buying their own pre-65 coverage during someone else's working years has a
-   *  subsidy that depends on household wages, and ACA-MAGI carries NO wage term
-   *  (`healthOverlay.ts` `acaMagi`) — so `simulate.ts` refuses a priced premium on a bridge
-   *  year outright ("rejection beats disclosure"), naming this exact household as the
-   *  canonical instance. Hence ask-and-refuse, never ask-and-guess. */
+  /** Does the plan at work of the one still working also cover the one who has stopped and is under 65, for as long as that
+   *  work goes on? Asked of the households {@link anyRetiredPre65WhileAnotherWorks} selects, and never defaulted: absent is a
+   *  missing fact there. Yes: B9 adds no premium for them until the last cover at work ends. No: they have cover of their
+   *  own, and B9 charges their own part of the price in the working years too (`healthcareStreams.composeCover`). Until
+   *  2026-12-24 a No was refused. An optional field since schema version 3, with no step of its own. */
   readonly employerPlanCoversRetiredMember?: boolean
+  /** Schema version 39: the cover each person has before Medicare once cover at work ends, by person. Absent, or a missing
+   *  entry: the marketplace. Written only while somebody is on another kind (`steps.writePreMedicareCover`). */
+  readonly preMedicareCoverByPerson?: readonly PreMedicareCoverV39[]
+  /** Schema version 39: could the one who stopped join the plan at work of the one still working? Yes: no marketplace discount
+   *  for them while that work goes on (26 U.S.C. §36B(c)(2), 26 CFR §1.36B-2(c)(3)). Absent: owed where it is asked. */
+  readonly couldJoinPlanAtWork?: boolean
+  /** Schema version 39: the interest and dividends of the one who stopped, a year, from money outside the entered accounts. It
+   *  counts in the discount's income while the other works. Absent: owed where it is asked; 0 is an answer. */
+  readonly stoppedInvestmentIncome?: number
+}
+
+/** The kinds of cover before Medicare (schema version 39). `cobra` is the old job's plan for 18 months, then the marketplace.
+ *  `former-employer` and `full-price` are priced the same way: at the price typed, with no discount and no age curve. */
+export const PRE_MEDICARE_COVER_KINDS = ['marketplace', 'former-employer', 'cobra', 'full-price'] as const
+export type PreMedicareCoverKind = (typeof PRE_MEDICARE_COVER_KINDS)[number]
+export interface PreMedicareCoverV39 {
+  readonly kind: PreMedicareCoverKind
+  /** That person's own plan's price, $ a month, for the plan's own first year or for `marketplaceQuoteYear` where that is
+   *  there: read it through `otherCoverPrice`. 0 is an answer. Never on `marketplace`; absent on another kind: owed. */
+  readonly premiumMonthlyToday?: number
 }
 
 /** The display unit the household spend figure was ANSWERED in. An explicit
@@ -4623,7 +4651,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37 and 37 → 38), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38 and 38 → 39), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4634,7 +4662,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 38
+export const CURRENT_SCHEMA_VERSION = 39
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4661,7 +4689,7 @@ export interface LossCarryover {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 37 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 38 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4681,7 +4709,8 @@ export interface LossCarryover {
  *  32; where a retired year's left over income goes at 33;
  *  the long-term care card's boxes at 34; the new-purchase lever kind at 35;
  *  each person's birth month at 36; a capital loss carried over from past years at 37;
- *  a Roth plan of several stretches at 38 — and relabel at decode).
+ *  a Roth plan of several stretches at 38;
+ *  each person's cover before Medicare, and the two answers about the cover of the one who stopped, at 39 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

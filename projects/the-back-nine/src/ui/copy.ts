@@ -27,7 +27,7 @@ import { TAX_YEAR } from '@engine/constants/tax'
 import { WORKING_YEARS_YEAR } from '@engine/constants/workingYears'
 import { entryCopy } from './entryCopy'
 import type { EnteredStopKind } from '@intake/stopYears'
-import type { OneYearCost, OutcomeState } from '@shared/model'
+import type { OneYearCost, OutcomeState, PremiumCover } from '@shared/model'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
 import type { MarketView } from './workbench/markets'
 
@@ -315,6 +315,8 @@ export const copy = {
   slcspLabel: 'Benchmark plan, full monthly price',
   healthQuoteLead: 'B9 uses these prices until each of you turns 65.',
   healthQuoteLeadWorking: 'When cover at work ends, B9 uses these prices until each of you turns 65.',
+  // Where the prices are for one of the two, wait for COBRA to end, or are charged while the other still works.
+  healthQuoteLeadOtherCover: 'B9 uses these prices for marketplace cover, until Medicare starts at 65.',
   healthQuoteWho: 'Get one quote for everyone under 65, at your ages today.',
   // His sit-down's note 26 (26a): a discounted price typed here would be discounted twice, so the help says so.
   healthQuoteFullPrice:
@@ -356,7 +358,7 @@ export const copy = {
   // buying your own) is the whole distinction the engine turns on.
   employerCoverageLegend: 'What health plan does the one who has stopped working have?',
   employerCoverageCovered: 'The other one’s plan at work',
-  employerCoverageOwn: 'A plan they buy themselves',
+  employerCoverageOwn: 'Their own: one they buy, or from an old job',
   // Re-worded with the pay check (insight 086, Phase B): the old "counts no health costs for the one
   // who has already stopped" became false once W can carry that spouse's share of the plan at work.
   // The tool prices no premium of its own for her BEFORE her Medicare starts; from then the run bills
@@ -364,7 +366,39 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'If a plan at work covers you both, B9 adds no health costs for the one who stopped. That ends when the other one stops working, or when their own Medicare starts. From then on, B9 adds their health premiums to your plan. Enter what the plan at work costs under “Expenses while you work”. If they buy their own plan, B9 can’t give an answer yet.',
+    'If a plan at work covers you both, B9 adds no health premiums for the one who stopped. That ends when the other one stops working, or when their own Medicare starts. From then on, B9 adds their health premiums to your plan. Enter what the plan at work costs under “Expenses while you work”. If they have their own cover, B9 adds its premium from now on.',
+  // Their own cover is charged by B9 while the other works (2026-12-24), so a premium already inside the working year's cost
+  // would count twice. B9 never subtracts it: whether the figure holds it is not known.
+  healthOwnCheckWorkingCost: 'B9 adds their premium itself. Check that “Expenses while you work” doesn’t count it too.',
+  // --- which cover before Medicare (schema version 39) ---
+  healthCoverHeading: 'Cover before Medicare',
+  healthQuoteHeading: 'Marketplace prices',
+  healthCoverLegend: 'Which health plan, until Medicare starts?',
+  healthCoverAfterWork: 'This is the plan that follows cover at work. Until that cover ends, nothing changes.',
+  healthCoverMarketplace: 'Marketplace cover',
+  healthCoverFormer: 'A former employer’s plan',
+  healthCoverCobra: 'COBRA, then marketplace cover',
+  healthCoverFull: 'Another plan at full price',
+  healthCoverFormerHelp: 'B9 starts from this price and raises it each year until Medicare starts at 65. This plan gets no marketplace discount.',
+  // 29 U.S.C. §1162(2)(A)(i): 18 months. Whole years: a year that is part COBRA is charged at the dearer price
+  // (`healthcareStreams.cobraInYear`). Under 20 workers the federal rule doesn't apply (§1161(b)) and a state's can be shorter.
+  healthCoverCobraHelp:
+    'COBRA is the old job’s plan, kept for up to 18 months after the job ends. B9 counts whole years. In a year that can be part COBRA, B9 charges COBRA or marketplace cover, whichever costs more. COBRA itself gets no discount. If the employer has fewer than 20 workers, COBRA can end sooner.',
+  // `cobraIsOver`: the stop is too far back for the 18 months to reach this plan's first year.
+  healthCoverCobraOver: 'From the age entered on Family, that job ended too long ago for COBRA. So B9 charges marketplace cover instead.',
+  healthCoverFullHelp: 'This is any plan that isn’t on healthcare.gov. B9 starts from this price and raises it each year until Medicare starts at 65. This plan gets no marketplace discount.',
+  healthOtherPriceLabel: 'Full monthly price of the plan outside the marketplace',
+  healthOtherPriceHelp: 'Enter what you would pay for one person. Enter 0 if you would pay nothing.',
+  // 26 U.S.C. §36B(c)(2)(B) and (C); 26 CFR §1.36B-2(c)(3)(iii)(A): being able to join counts, taken up or not. What the plan
+  // at work costs is not asked, and the law gives the discount back where it is dear: hence "may be too low".
+  healthCouldJoinLegend: 'Could they join the plan at work?',
+  healthCouldJoinHelp:
+    'Choose Yes even if they turned that plan down. The law then gives them no marketplace discount, unless that plan costs too much of your income. B9 doesn’t test that cost, so your discount may be too low.',
+  healthCouldJoinYes: 'Yes',
+  healthCouldJoinNo: 'No',
+  healthStoppedIncomeLabel: 'Interest and dividends of the one who stopped, a year',
+  healthStoppedIncomeHelp:
+    'Count only money you haven’t entered as an account, such as a CD. Enter 0 if there is none. If you own that money together, count it once, with the other one’s. B9 uses this for the discount only while the other one works.',
   // MEDICAL COSTS THEY PAY THEMSELVES, asked inside Retirement expenses (his sit-down's note 18: on a card of its own it read as a
   // third cost). Beside one figure it is a PART of that figure, and the run adds only its rise over prices; beside a budget
   // the compile adds it on top of the lines (`compileBudget`), so a line for it would count twice. It also sizes the HSA's
@@ -642,6 +676,17 @@ export const copy = {
   // A worker past 65: the run charges a worker no Medicare until their cover from work ends (`medicareOnsetForPerson`).
   workingCostPremiumsMedicare: 'Count Medicare premiums for anyone still working. B9 adds them only after their cover from work ends.',
   workingCostPremiumsStopped: 'Leave out Medicare premiums for anyone who has stopped working. B9 adds those itself.',
+  // The same card where the one who has stopped has cover of their own: B9 charges it in these years itself, so nothing here
+  // may ask him to count it.
+  workingCostPremiumsHelpOwn: 'Health premiums: count those of the one still working, whether they come from pay or you pay them yourself.',
+  workingCostPremiumsStoppedOwn: 'Leave out the health plan of the one who has stopped. B9 adds that premium itself.',
+  workingCostPremiumsOwnCheck: 'You saved a figure before. If it counts that plan, take it out.',
+  workingCostPremiumsNotAskedOwn:
+    'You entered this before B9 asked for premiums apart. If the first box holds any health premiums, take them out of it. Then enter those of the one still working in the second box.',
+  // {@link slots.workingCostEnteredPremiumLater} where somebody's plan after work is COBRA, a former employer's or another at
+  // full price: Goals then holds more than one price.
+  workingCostEnteredPricesLater:
+    'B9 charges the prices on “Health care before Medicare” only after cover from work ends. If you pay any of them today, count them here too.',
   // A figure saved before the two were asked apart: whether it holds a premium is not known, so it is never guessed.
   workingCostPremiumsNotAsked:
     'You entered this before B9 asked for premiums apart. If the first box holds your premiums, take them out of it. Then enter them in the second box.',
@@ -680,6 +725,8 @@ export const copy = {
   // The Result door's cost list past what they spend (`workingCostExtras`); the last two are the card's own list too.
   workingCostHelpCountPremiums:
     'health premiums you pay today for anyone not on Medicare yet, taken from pay or paid yourself',
+  workingCostHelpCountPremiumsOwn:
+    'health premiums of the one still working, taken from pay or paid yourself (B9 adds the other one’s own plan itself)',
   workingCostHelpCountMedicare:
     'Medicare premiums for anyone still working (the tool starts charging them only once that person’s cover from work ends)',
   workingCostHelpCountLocalTax: 'any city or county tax on pay, and any state disability or family-leave deduction',
@@ -729,6 +776,7 @@ export const copy = {
   // it" at $84,000 read 7 years, and 8 to 9 years once $600 to $1,200 a month of premium was in the figure. The state
   // line's form (`workingLedgerCostStatePayInW`): where the cost belongs, and that the tool does not add it.
   workingLedgerCostPremiumsInW: 'Count health premiums here for anyone still working or on a plan at work. B9 adds none for them while that cover lasts.',
+  workingLedgerCostPremiumsInWOwn: 'Count health premiums here for the one still working. Leave out the other one’s own plan. B9 adds that itself.',
   // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
   // Its detail names the loans (`slots.workingLedgerLoanOn`).
   workingLedgerLoanPayments: 'Loan payments',
@@ -821,6 +869,10 @@ export const copy = {
   // b9-3 review: the one sentence above read on every held-back row, false for both reasons below).
   workingLedgerHeldBackNotePastFra: 'Money held back after full retirement age never raises the benefit.',
   workingLedgerHeldBackNoteRest: 'The rest raises the benefit after full retirement age.',
+  // The own plan of the one who has stopped (`alsoFromSavings.coverBeforeMedicare`): B9 works the discount out with the answer,
+  // so the picture gives the full price and says so.
+  workingLedgerOwnCover: 'Health cover before Medicare',
+  workingLedgerOwnCoverFull: 'This is the plan of the one who has stopped, at its full price, before any marketplace discount.',
   workingLedgerMedicare: 'Medicare Part B',
   workingLedgerMedicareExtras: 'Part D, Medigap or Medicare Advantage',
   // "or earns" (the yearly yield build's U5): a brokerage account's reinvested yield is taxed every year, earned, never
@@ -879,8 +931,7 @@ export const copy = {
   answerWithheldLead: 'B9 can’t give an honest answer for this plan yet, so it gives none.',
   answerCannotPrice: 'B9 can’t count this yet:',
   answerCannotPriceTail: 'This is a limit of B9. You have nothing to add here.',
-  // The two unrepresentable fact names. Each has to read as the object of `answerCannotPrice`.
-  employerCoverageUnpriced: 'Health cover one of you buys while the other still works',
+  // The one unrepresentable fact name of its own here. It has to read as the object of `answerCannotPrice`.
   kindHsaBothSpouses: 'Two HSAs, one for each of you',
   // An inherited IRA's facts, as the missing-fact lists name them (the Act 5 plan's U13; `inheritedFactsProblems` in
   // `src/intake/inheritedIra.ts`). The first eight follow "Still needed:" (the household can give them); the last four
@@ -1565,6 +1616,8 @@ export const copy = {
   // honed sentence, the stepped readout the U11 ratification named). Sentence-case calm labels
   // (the survivor-eyebrow precedent — uppercase reads as alarm).
   healthFactCoverage: 'Cover before Medicare',
+  // Under the group's own name "Cover before Medicare" (a plan with cover that isn't marketplace cover), so it says no name twice.
+  healthFactCoverageOtherCover: 'What it could cost',
   healthFactDiscount: 'The marketplace discount',
   healthFactConversion: 'Roth conversions in those years',
   /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
@@ -4594,10 +4647,12 @@ export const copy = {
   // the household's together, so the words say "the two of you together"; each person's are on Each of you, below. ---
   healthIntro:
     'Your health premiums each year, on top of your spending. That’s marketplace cover before Medicare, then Medicare and the premiums beyond Part B.',
+  healthIntroOtherCover:
+    'Your health premiums each year, on top of your spending. That’s your cover before Medicare, then Medicare and the premiums beyond Part B.',
   healthTabsLabel: 'Health Care views',
   healthTabCost: 'Cost Analysis',
   healthChartTitle: 'Health premiums each year, for the two of you together',
-  healthPartAca: 'Marketplace cover, after the discount',
+  healthPartAca: 'Marketplace cover, after any discount',
   healthPartMedicare: 'Medicare Part B, before any surcharge',
   healthPartIrmaa: 'Medicare income surcharge',
   healthPartExtras: 'Premiums beyond Part B',
@@ -4635,10 +4690,17 @@ export const copy = {
     'If one of you is on your own later, the same income can bring a smaller marketplace discount. Medicare’s income surcharge also starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
   healthSurvivorNoteMedicare:
     'If one of you is on your own later, Medicare’s income surcharge starts at a lower income. That shows about two years later, because Medicare uses your income from two years before.',
+  /** The omissions note where someone is under 65 and nobody is on the marketplace: `controlHealthOmissionsNoteStatePriced`
+   *  without the states' own help, which lowers a marketplace premium. */
+  healthOmissionsNoteOtherCover:
+    'B9 also leaves out some things that could change what you pay. Copays and deductibles differ from plan to plan, and B9 uses only the medical costs you entered. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   healthOmissionsNoteMedicare:
     'B9 also leaves out something that could change what you pay. After one of you stops working or passes, you can ask Medicare to set the surcharge from newer income.',
   healthCliffKey:
     'Each count under the marketplace chart is of 10 futures that buy marketplace cover that year. It shows about how many go over the income limit and lose that year’s whole discount.',
+  /** The same key under the chart's other name ("Cover before Medicare"). */
+  healthCliffKeyOtherCover:
+    'Each count under the first chart is of 10 futures that buy marketplace cover that year. It shows about how many go over the income limit and lose that year’s whole discount.',
   healthIrmaaStopgap:
     'A middle cost of $0 means fewer than half the futures pay a surcharge that year. This page doesn’t show how many do yet.',
   /** Someone still works and the page reads the steady market: where the spread across the futures would show (no date, a
@@ -4673,6 +4735,7 @@ export const copy = {
   healthPeopleHalf: 'A bar shows only where at least half of the futures have that person living, with money left.',
   healthPeopleSteadyAdds: 'This is one future, so the two of you add up to the total for both.',
   healthPeopleMarketplaceSplit: 'When you both have marketplace cover, B9 splits the premium after the discount. Each part follows that person’s age, because the price rises with age.',
+  healthPeopleOtherCover: 'B9 charges each of you the price of your own plan. The marketplace discount lowers only marketplace cover.',
   healthPeopleMarketplaceStates: 'B9 uses the federal age curve for that. In a few states prices don’t follow it, so there the split is an estimate.',
   healthPeopleMedicareSplit: 'For the months you both have Medicare, Part B and the income surcharge are the same for each of you. The premiums beyond Part B are each person’s own.',
   healthPeopleOwnMedical: 'Medical costs you pay yourself are not in these bars. B9 holds one figure for the two of you.',
@@ -4730,6 +4793,7 @@ export const copy = {
    *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
   stressNotRunNoOop: 'B9 couldn’t test medical costs. It doesn’t know how much of your spending figure they are.',
   stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan is under 65, so nobody buys marketplace cover.',
+  stressRefusedNoMarketplaceCover: 'Marketplace discount: nobody in your plan has marketplace cover, so there is no discount to change.',
   stressRefusedCurrentLaw:
     'Marketplace discount: your plan is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
   stressTraySs: 'Social Security pays less than your statements say, from the start',
@@ -4918,8 +4982,10 @@ export const copy = {
   cushionWorkingPremiumsIn: 'Expenses while you work include the health premiums you entered.',
   cushionWorkingPremiumsUnknown: 'B9 does not know if your Expenses while you work include health premiums.',
   cushionWorkingMedicareOut: 'They leave out Medicare premiums for anyone who has stopped working.',
+  cushionWorkingOwnCoverOut: 'They leave out the health plan of the one who has stopped working. Your savings pay for that on top.',
   cushionWorkingTaxOut: 'They leave out federal income tax and payroll tax.',
   cushionRetiredNote: 'Retirement expenses leave out federal income tax, and the Medicare and marketplace premiums B9 adds. Your costs in a real month are higher.',
+  cushionRetiredNoteOtherCover: 'Retirement expenses leave out federal income tax and the health premiums B9 adds. Your costs in a real month are higher.',
   cushionPlanNoAside: 'This page is a check only. Your plan sets no cash aside.',
   cushionPlanGrows: 'B9 grows cash the way it grows bonds.',
   // --- Profile → Family, Income, Savings and Net Worth (Act 6 · RC13a; `profileView.ts`, the drawers in
@@ -5264,6 +5330,10 @@ export const copy = {
   profileRowBenchmark: 'Benchmark plan',
   profileRowPricesFrom: 'Prices from',
   profileRowCoverage: 'While the other works',
+  // The two answers behind the discount of the one who stopped, as the health drawer asks them (`healthCouldJoinLegend`,
+  // `healthStoppedIncomeLabel`).
+  profileRowCouldJoin: 'Could join the plan at work',
+  profileRowStoppedIncome: 'Their interest and dividends',
   // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
   laterStopName: 'If one of you works longer',
   /** Who stops first, where no name was given (`firstToStop`, `profileView.ts`): it takes the same verb a name does. */
@@ -5766,9 +5836,9 @@ export const workingCostTaxItems = (stateTax: boolean): readonly string[] => [
 ]
 /** The Result door's cost list: what a working year's figure holds past what they spend, the card's own tax items last, so
  *  the two can never name different costs. A worker's Medicare premium is an item only where a worker is near or past 65
- *  (`workerNearMedicare`). */
-export const workingCostExtras = (stateTax: boolean, nearMedicare: boolean): readonly string[] => [
-  copy.workingCostHelpCountPremiums,
+ *  (`workerNearMedicare`). `ownCover`: the one who has stopped has cover of their own, which the run charges itself. */
+export const workingCostExtras = (stateTax: boolean, nearMedicare: boolean, ownCover = false): readonly string[] => [
+  ownCover ? copy.workingCostHelpCountPremiumsOwn : copy.workingCostHelpCountPremiums,
   ...(nearMedicare ? [copy.workingCostHelpCountMedicare] : []),
   ...workingCostTaxItems(stateTax),
 ]
@@ -6467,6 +6537,9 @@ export interface TypedBelowSpanFrame {
   readonly quoteNamed: boolean
   readonly typedNamed: boolean
   readonly savingsNamed: boolean
+  /** The household can get the marketplace discount in a working year (`intakeMap.discountWhileWorking`), so the rider names it
+   *  too. Never on the survivor part: the one with that cover has passed there, or nobody works. PRESENT only then. */
+  readonly discountToo?: true
 }
 /** Where today's quote comes from (`WorkingYearQuote['source']`, restated here because the catalog imports no feature
  *  layer; the composer passes its own reading, so a third source fails to compile until it is worded here). */
@@ -6879,6 +6952,7 @@ export type LineAbsentReason =
   | { readonly kind: 'before-first-bill'; readonly billYear: number; readonly incomeYear: number }
   | { readonly kind: 'after-last-bill'; readonly billYear: number; readonly incomeYear: number }
   | { readonly kind: 'ran-out'; readonly year: number }
+  | { readonly kind: 'no-discount' }
   | { readonly kind: 'ended'; readonly lastYear: number }
   | { readonly kind: 'outlived'; readonly lastYear: number; readonly couple: boolean; readonly unbilled?: readonly number[] }
   | { readonly kind: 'outlived-bill'; readonly lastYear: number; readonly couple: boolean }
@@ -6919,6 +6993,8 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
         : reason.living === 'one'
           ? `${lead} you’re on Medicare, so ${noLimit}.`
           : `${lead}, in the steady market, one of you is on your own and on Medicare. So ${noLimit}.`
+    case 'no-discount':
+      return `${lead} neither of you can get the marketplace discount, so ${noLimit}.`
     case 'no-limit-rules':
       return `${lead} your plan uses the bigger discount. It has no income limit, so there’s nothing to fill up to.`
     case 'before-first-bill':
@@ -6977,6 +7053,9 @@ const spanShortfalls = (f: TypedBelowSpanFrame): string => (f.oneYear ? 'that sh
  *  NEGATIVE). One home, so the same costs are said one way on every host; no word test imports it: every pin types it by
  *  hand. */
 const COMPARISON_RIDER = ' Income tax and Medicare’s income surcharge can still differ between the two answers.'
+/** The rider where a working year can hold the marketplace discount (2026-12-24, `TypedBelowSpanFrame.discountToo`): the two
+ *  answers draw differently, so their incomes, and with them the discount, can differ too. */
+const COMPARISON_RIDER_DISCOUNT = ' Income tax, the marketplace discount and Medicare’s income surcharge can still differ between the two answers.'
 /** The gloss on a line's FIRST rider only, a sentence after it (the walk-8 form council's KD3; no figure — "high" is the
  *  stopgap of the register entry *The rider's gloss names the Medicare surcharge line in dollars*, D7): what the surcharge
  *  is and when it is charged. `lookbackYears` is the engine's own look-back (`irmaa.value.magiLookbackYears`, passed by the
@@ -6986,8 +7065,8 @@ const riderGloss = (lookbackYears: number): string =>
 /** A comparison's clause as its own sentence, then {@link COMPARISON_RIDER}: the one helper every rider-bearing slot ends
  *  through, the gloss after it where `glossYears` is given (the line's first rider; `null` on every later one). Three
  *  sentences since the finish plan's rewrite pass (2026-12-18): as one, the line ran 45 words. */
-const withRider = (clause: string, glossYears: number | null): string =>
-  `${clause}.${COMPARISON_RIDER}${glossYears === null ? '' : riderGloss(glossYears)}`
+const withRider = (clause: string, glossYears: number | null, discountToo = false): string =>
+  `${clause}.${discountToo ? COMPARISON_RIDER_DISCOUNT : COMPARISON_RIDER}${glossYears === null ? '' : riderGloss(glossYears)}`
 
 /** How the typed-below line's survivor part is said (the survivor-path build's KTD5–KTD7, council `wf_dfb7949b-4a7`; its
  *  form the walk-8 council's KD7): `typed` and `quote` — the typed-below pair exactly as the runs print it; `source` —
@@ -7019,8 +7098,8 @@ export type TypedBelowSurvivorCharges = readonly [atTyped: string, atQuote: stri
  *  heard as good news (the red team's attack 1; the Hawk's veto), then the rider ({@link withRider}). `atMost` rides
  *  exactly where the kind's figure is a bound (the short kinds and the survivor part); `less` is pre-worded, its "less in
  *  your savings" inside it (the amount rule says it after each figure). */
-const lessClose = (source: TypedBelowQuoteSource, less: string, atMost: boolean, glossYears: number | null): string =>
-  withRider(`${CLOSE_AT[source]}, that’s ${atMost ? 'at most ' : ''}${less}`, glossYears)
+const lessClose = (source: TypedBelowQuoteSource, less: string, atMost: boolean, glossYears: number | null, discountToo = false): string =>
+  withRider(`${CLOSE_AT[source]}, that’s ${atMost ? 'at most ' : ''}${less}`, glossYears, discountToo)
 
 /** The moved seat lines' second sentence opens on today's left over — and, where a fresh TYPED figure sits below today's
  *  spending, on the figure it rests on, in the gate's moved-line words (U11 walk 7's R2; since the whole-window rebuild
@@ -8005,7 +8084,7 @@ export const slots = {
   /** The close on every kind but `same`: the difference from the spending side, "at most" where the kind's figure is a
    *  bound (`atMost`: the short kinds), then the rider, glossed where `glossYears` is given (the line's first rider). */
   workingCostTypedBelowSpanLess: (f: TypedBelowSpanFrame, difference: TypedBelowAmount, atMost: boolean, glossYears: number | null): string =>
-    lessClose(f.source, amountWords(difference, !f.oneYear, LESS_NOUN, atMost), atMost, glossYears),
+    lessClose(f.source, amountWords(difference, !f.oneYear, LESS_NOUN, atMost), atMost, glossYears, f.discountToo),
   /** T's twin's close (the walk-9 form council's call (2), W9-R5 (d)): a one-run line whose cap sentence already said the
    *  spending side's figure draws no first beat, so the both-alive scope moves onto the close's own claim ("in each working
    *  year you’re both living"); with the survivor gate off, "a year". The cap sentence keeps its wider "in any working year"
@@ -8016,11 +8095,12 @@ export const slots = {
       f.bothAlive ? `${amountWords(difference, false, LESS_NOUN, false)} in each working year you’re both living` : amountWords(difference, !f.oneYear, LESS_NOUN, false),
       false,
       glossYears,
+      f.discountToo,
     ),
   /** `same`'s close: both answers add and draw alike there, so no difference (the two answers' income tax can still differ:
    *  round 3 measured $48.52 beside `whole`'s "adds the same"), then the rider. */
   workingCostTypedBelowSpanSame: (f: TypedBelowSpanFrame, glossYears: number | null): string =>
-    withRider(`${CLOSE_AT[f.source]}, that’s the same in your savings`, glossYears),
+    withRider(`${CLOSE_AT[f.source]}, that’s the same in your savings`, glossYears, f.discountToo),
   // THE CAP SENTENCE (the walk-8 form council's KD5; the walk-8 card's W8-R3 (c), "why $11,000 when the gap is $21,000?"):
   // the answer at the spending has its own cap, the smaller of the stored figure and its first working year's left over
   // (the rebuild's KTD4). Said in the opening, after the lean (and the moved clause before it) and before the lead, on
@@ -8368,6 +8448,20 @@ export const slots = {
     p.plan !== null && p.benchmark !== null
       ? `For ${p.from}, you entered $${p.plan} and $${p.benchmark} a month. The prices here are B9’s for ${p.to}, worked out from yours.`
       : `For ${p.from}, you entered $${p.plan ?? p.benchmark} a month for the ${p.plan !== null ? 'plan you’d buy' : 'benchmark plan'}. Its price here is B9’s for ${p.to}, worked out from yours.`,
+  /** The same for the price of one person's plan off the marketplace (`carriedCover`), under its own box. */
+  healthCoverPriceCarried: (p: { readonly from: number; readonly to: number; readonly price: string; readonly readOnly: boolean }): string =>
+    `For ${p.from}, you entered $${p.price} a month. B9 works out ${p.to}’s price from that. The box shows it.${p.readOnly ? '' : ' Enter a new price to replace it.'}`,
+  /** And on the Goals card, each person named as their row names them. */
+  profileCoverCarried: (p: { readonly from: number; readonly to: number; readonly covers: readonly { readonly possessive: string; readonly price: string }[] }): string =>
+    `For ${p.from}, you entered ${andList(p.covers.map((c) => `$${c.price} a month for ${c.possessive} cover`))}. ${p.covers.length > 1 ? 'Their prices here are' : 'Its price here is'} B9’s for ${p.to}, worked out from yours.`,
+  healthQuoteWhoOnly: (name: string): string => `Get a quote for ${name} only, at that age today.`,
+  healthCoverHeadingOf: (name: string): string => `${copy.healthCoverHeading}: ${name}`,
+  /** The Goals card's cover rows: whose, and which plan at what price ("Not answered yet" where the price is owed).
+   *  `afterWork`: a plan at work covers them until the last cover at work ends. */
+  profileCoverOf: (possessive: string, afterWork: boolean): string => `${upperFirst(possessive)} cover${afterWork ? ' after work' : ''}`,
+  profileCoverPriced: (plan: string, price: string): string => `${plan}: ${price}`,
+  profileCoverCobraOver: (price: string): string => `COBRA: ${price}. It is over by now, so B9 charges marketplace cover.`,
+  profileCoverCobra: (price: string): string => `COBRA: ${price}. Then marketplace cover.`,
   healthPricesCounty: (name: string): string => `${name} County`,
   /** The Goals card's row: whose list, and which figure is the household's own where one was typed over. */
   profilePricesFromB9: (p: { readonly place: string; readonly average: boolean; readonly year: number; readonly typed: 'plan' | 'benchmark' | null }): string =>
@@ -9032,9 +9126,13 @@ export const slots = {
    *  moves every year with age and premium growth, and can fall where the plan costs less than the benchmark. One hedge, "could … ~" (Briggsy
    *  2026-12-09: "around ~" hedged twice; the five `subsidyRegimeCost*` forms went the same way at b9-33). */
   /** After either line below, where the plan's price is B9's own (his sit-down's note 26: wherever it shows, it says so). */
-  healthPriceBehindCost: (place: string, average: boolean): string => `That cost starts from B9’s ${average ? 'average ' : ''}price for ${place}.`,
+  healthPriceBehindCost: (place: string, average: boolean, otherCover = false): string =>
+    `${otherCover ? 'The marketplace part' : 'That cost'} starts from B9’s ${average ? 'average ' : ''}price for ${place}.`,
   acaCostNet: (amountFormatted: string, year: number): string =>
     `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted} after the discount.`,
+  /** The same card where someone under 65 has a plan that isn't marketplace cover: the figure is both people's plans. */
+  acaCostNetOtherCover: (amountFormatted: string, year: number): string =>
+    `In ${year}, your cover before Medicare could cost about $${amountFormatted}, after any marketplace discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17), in the year it names and no other: a later year's income can fall back under the line. There the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
@@ -9043,6 +9141,9 @@ export const slots = {
    *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string, year: number): string =>
     `In ${year}, before Medicare, the plan you’d buy could cost you about $${amountFormatted}. In the middle future, that year’s income is over the limit for the discount, so that’s the full price. Each person’s price rises every year until Medicare. Premiums go up with age, and faster than other prices.`,
+  /** {@link slots.acaCostNetFull} for {@link slots.acaCostNetOtherCover}'s household: another plan's price has no age curve. */
+  acaCostNetFullOtherCover: (amountFormatted: string, year: number): string =>
+    `In ${year}, your cover before Medicare could cost about $${amountFormatted}. In the middle future, that year’s income is over the limit for the marketplace discount, so that’s the full price.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -10023,6 +10124,10 @@ export const slots = {
    *  one charged is the one who has stopped (where the worker is charged too, no note shows), and the bill is drawn from savings (`fundingNet`), never from the pay's left over. */
   cashFlowsRowMedicareWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
     `From this year, your savings pay ${possessive} Medicare premiums while ${workerMid} still ${workerYou ? 'work' : 'works'}: about $${amount} this year.`,
+  /** {@link slots.cashFlowsRowMedicareWhileWorking}, for the cover before Medicare of the one who has stopped, where the plan
+   *  at work doesn't cover them. */
+  cashFlowsRowCoverWhileWorking: (possessive: string, workerMid: string, workerYou: boolean, amount: string): string =>
+    `From this year, your savings pay for ${possessive} own health cover while ${workerMid} still ${workerYou ? 'work' : 'works'}: about $${amount} this year.`,
   /** The first working year whose bill pay covers, since the 59½ hold keeps shut what would have (U7). */
   cashFlowsRowPayCovers: (amount: string): string =>
     `B9 doesn’t draw from some of your accounts until 59½. From this year, your other accounts can’t pay all your premiums and taxes. Money left over from pay covers about $${amount} this year.`,
@@ -10445,10 +10550,11 @@ export const slots = {
   balancesMoveSave: (year: number): string => `Save and move to ${year}`,
   balancesMoveIntro: (planYear: number, year: number): string =>
     `Your plan starts in ${planYear}. Enter every balance. Save then moves your plan to ${year}. Your ages go up with it, and the years you entered stay the same.`,
-  /** Marketplace prices he entered himself, on a plan with someone under 65 (`moveChecks`): B9 works the new year's out from
-   *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. */
-  balancesMoveCheckPrices: (from: number, year: number): string =>
-    `You entered your marketplace prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
+  /** Health prices he entered himself, on a plan with someone under 65 (`moveChecks`): B9 works the new year's out from
+   *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. `otherCover`: one of
+   *  them is a plan's off the marketplace. */
+  balancesMoveCheckPrices: (from: number, year: number, otherCover = false): string =>
+    `You entered your ${otherCover ? 'health plan' : 'marketplace'} prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. And
    *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. */
   balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
@@ -12402,10 +12508,13 @@ export const slots = {
   healthInSteady: (title: string): string => `${title}, in the steady market`,
   healthAxisNote: (axis: string): string => `${axis} along the bottom of each chart`,
   healthFigure: (fig: string): string => `~$${fig}`,
+  /** {@link copy.rdSpendNote} and its loan form where a shown year holds a plan that isn't marketplace cover. */
+  rdSpendNoteOtherCover: (loans: boolean): string =>
+    `Spending is what you entered, with ${loans ? 'your loan payments and ' : ''}any medical costs you pay yourself. Any medical costs you entered rise each year, faster than other prices. Health premiums are your cover before Medicare, after any marketplace discount. They also hold Medicare with its income surcharge, and any premiums beyond Part B. Income tax is the tax on all of a year’s income, any Roth conversion included.`,
   /** One bar's hover and spoken sentence, read without its legend: so it carries the legend's qualifier itself. */
   healthYearPoint: (axis: string, age: number, year: number, part: string, fig: string, steady: boolean): string =>
     `${axis} ${age}, in ${year}. ${part}: ${steady ? `~$${fig} in the steady market` : `a middle cost of ~$${fig}`}`,
-  healthLifetimeAca: (fig: string): string => `Marketplace cover: ~$${fig}`,
+  healthLifetimeAca: (fig: string, otherCover = false): string => `${otherCover ? copy.healthCoverHeading : 'Marketplace cover'}: ~$${fig}`,
   healthLifetimeMedicare: (fig: string): string => `Part B, any surcharge and premiums beyond Part B: ~$${fig}`,
   /** One cliff stretch's bare count in the marketplace chart's caption (the caption carries the "about"), the adverse
    *  ceiling at 10. */
@@ -12427,20 +12536,26 @@ export const slots = {
   healthPersonYears: (ageTitle: string | undefined): string => (ageTitle === undefined ? 'Each year' : `Each year, by ${ageTitle}`),
   healthPersonBandPoint: (name: string, band: string, fig: string, steady: boolean): string =>
     `${name}, ${band === copy.healthBandBefore65 ? band.toLowerCase() : band}: about $${fig} in health premiums in ${steady ? 'the steady market' : 'the middle future'}`,
-  /** `cover` `marketplace-then-medicare`: the year they turn 65 with their birth month in, one bar holding both. */
-  healthPersonYearPoint: (axis: string, age: number, year: number, cover: 'marketplace' | 'medicare' | 'marketplace-then-medicare', fig: string, steady: boolean): string =>
-    `${axis} ${age}, in ${year}. ${
+  /** The two `…-then-medicare`: the year they turn 65 with their birth month in, one bar holding both. */
+  healthPersonYearPoint: (axis: string, age: number, year: number, cover: PremiumCover, fig: string, steady: boolean): string => {
+    const medicare = 'Medicare and the premiums beyond Part B'
+    const kind =
       cover === 'medicare'
-        ? 'Medicare and the premiums beyond Part B'
-        : cover === 'marketplace'
-          ? 'Marketplace cover, after the discount'
-          : 'Marketplace cover after the discount, then Medicare and the premiums beyond Part B'
-    }: about $${fig} in ${steady ? 'the steady market' : 'the middle future'}`,
+        ? medicare
+        : cover === 'other'
+          ? 'Cover before Medicare, with no discount'
+          : cover === 'other-then-medicare'
+            ? `Cover before Medicare with no discount, then ${medicare}`
+            : cover === 'marketplace-then-medicare'
+              ? `Marketplace cover after any discount, then ${medicare}`
+              : 'Marketplace cover, after any discount'
+    return `${axis} ${age}, in ${year}. ${kind}: about $${fig} in ${steady ? 'the steady market' : 'the middle future'}`
+  },
   /** The year someone turns 65, with their birth month in: how its months divide (`turning65Words.ts`). `year` null: the line
-   *  already sits under its year. */
-  healthTurning65Both: (year: number | null, mid: string, before: number): string =>
-    `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(before)} of marketplace cover for ${mid}, then ${monthsCount(12 - before)} of Medicare.`,
-  /** The same year where B9 adds no marketplace cover before it: cover at work held them until then. */
+   *  already sits under its year. `other`: those months are on another plan than the marketplace's. */
+  healthTurning65Both: (year: number | null, mid: string, before: number, other = false): string =>
+    `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(before)} of ${other ? 'cover before Medicare' : 'marketplace cover'} for ${mid}, then ${monthsCount(12 - before)} of Medicare.`,
+  /** The same year where B9 adds no cover before it: cover at work held them until then. */
   healthTurning65Medicare: (year: number | null, mid: string, after: number): string =>
     `${year === null ? '' : `In ${year}, `}B9 counts ${monthsCount(after)} of Medicare for ${mid}.`,
   /** The same year while their birth month is blank, where bought cover would have filled its first months: B9 counts it whole,
@@ -12565,9 +12680,10 @@ export const slots = {
    *  benchmark plan rises with the marketplace premium, so the discount can grow too: said, or a big rise beside a bar that
    *  hardly moves reads as "premiums don't matter". CAN, never "grows": under current law the bigger withdrawal can push a
    *  year over the discount's income limit, and that year loses all of it (`health` at 50%). */
-  stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null): string =>
+  stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null, other: PremiumRise | null = null): string =>
     [
       ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan, which sets the discount, costs more too. So the discount can also grow.`] : []),
+      ...(other !== null ? [`Your cover outside the marketplace goes from ${other.about ? 'about ' : ''}$${other.was} a month to ${other.about ? 'about ' : ''}$${other.now}. It gets no discount.`] : []),
       ...(working !== null ? [`The premiums in “Expenses while you work” go from ${working.about ? 'about ' : ''}$${working.was} a year to ${working.about ? 'about ' : ''}$${working.now}.`] : []),
       `Part B, any premiums beyond it and Medicare’s income surcharge cost ${pct}% more than B9 counts, every year.`,
     ].join(' '),
@@ -13245,8 +13361,9 @@ export const slots = {
   // The separate-stops build's U6; the last two sentences are the double count the run carries: the working-year figure holds
   // the premiums paid today, and the marketplace premium is charged on top of it.
   // `spendsFirst`: from the first stop on, no year holds the premiums in “Expenses while you work”, so nothing counts twice.
-  laterStopCoversNoNote: (first: string, spendsFirst = false): string =>
-    `From the year ${first} stops, B9 adds marketplace cover for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both.${spendsFirst ? '' : ' B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.'}`,
+  // `otherCover`: someone under 65 chose a plan that isn't plain marketplace cover.
+  laterStopCoversNoNote: (first: string, spendsFirst = false, otherCover = false): string =>
+    `From the year ${first} stops, B9 adds ${otherCover ? 'the cover before Medicare you chose' : 'marketplace cover'} for whoever is under 65, even the one still working. Anyone 65 or older starts Medicare that year. While one of you still works, your savings pay for both.${spendsFirst ? '' : ' B9 also keeps the health premiums in “Expenses while you work”. So your answer can look worse than it is.'}`,
   /** The look-back income, by the tax return's own year. */
   irmaaSeedLabel: (year: number): string => `Income in ${year}`,
   /** Under the later of the two boxes: until he files, last year's return doesn't exist. */

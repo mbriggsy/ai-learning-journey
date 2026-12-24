@@ -6,8 +6,9 @@
  * age have one home, `familyFields.ts`).
  */
 import { showsAsZero, type FieldPath } from '@intake/sanity'
-import { carriedPrices, marketplaceAreaOf } from '@intake/marketplaceFigures'
-import { intakeStepIds, writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick } from '@intake/steps'
+import { carriedCover, carriedPrices, coverKindOf, marketplaceAreaOf, needsMarketplacePrice } from '@intake/marketplaceFigures'
+import type { PreMedicareCoverKind } from '@shared/model'
+import { intakeStepIds, writeEmployerCoverage, writeHealthQuote, writeIrmaaSeed, writeMarketplaceArea, writeMedicareExtrasAmount, writeMedicareExtrasPick, writeOwnCoverFacts, writePreMedicareCover } from '@intake/steps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import type { FieldErrors } from './drawerSave'
@@ -27,12 +28,64 @@ export interface HealthForm {
   readonly enrolled: number | undefined
   readonly slcsp: number | undefined
   readonly covered: boolean | undefined
+  /** Each person's cover before Medicare; a plan with no answer is on the marketplace. A price stays with its box while
+   *  another kind is tried, and only a plan that has one is saved with it. One typed for an earlier year opens as the two
+   *  above do (`carriedCover`). */
+  readonly covers: readonly [HealthCover, HealthCover]
+  /** Could the one who stopped join the plan at work; their own interest and dividends. */
+  readonly couldJoin: boolean | undefined
+  readonly stoppedIncome: number | undefined
 }
-export type HealthField = 'area' | 'enrolled' | 'slcsp' | 'covered'
+export interface HealthCover {
+  readonly kind: PreMedicareCoverKind
+  readonly price: number | undefined
+}
+export type HealthField = 'area' | 'enrolled' | 'slcsp' | 'covered' | 'covers' | 'couldJoin' | 'stoppedIncome'
+
+const coverFrom = (d: ScenarioDraft, i: number): HealthCover => ({
+  kind: coverKindOf(d.health, i),
+  price: carriedCover(d, i)?.now ?? d.health.preMedicareCoverByPerson?.[i]?.premiumMonthlyToday,
+})
+
+/** The plan with the form's answers in it, for every question the drawer asks of what is on screen (whose price is needed,
+ *  who has cover of their own, B9's own prices), so the drawer and the saved plan can never judge them two ways. The boxes
+ *  hold this year's prices, so the earlier year the saved ones were for goes: with it, B9 would raise them twice. */
+export const withHealthForm = (d: ScenarioDraft, form: HealthForm): ScenarioDraft => {
+  const { marketplaceQuoteYear: _earlier, ...health } = d.health
+  return writeOwnCoverFacts(
+    writePreMedicareCover(
+      {
+        ...d,
+        health: {
+          ...health,
+          marketplaceArea: form.area,
+          enrolledPremiumMonthlyToday: form.enrolled,
+          slcspMonthlyToday: form.slcsp,
+          employerPlanCoversRetiredMember: form.covered,
+        },
+      },
+      [saved(form.covers[0]), saved(form.covers[1])],
+    ),
+    form,
+  )
+}
+const saved = ({ kind, price }: HealthCover) => ({ kind, ...(price !== undefined ? { premiumMonthlyToday: price } : {}) })
+
+/** Whom the two marketplace prices are for: they are one quote, so a change here empties a typed one. */
+export const quotedPeople = (d: ScenarioDraft, form: Pick<HealthForm, 'covers'>): string =>
+  d.people.flatMap((p, i) => ((p.currentAge === undefined || p.currentAge < 65) && needsMarketplacePrice(form.covers[i]!.kind) ? [i] : [])).join()
 
 export const healthFormFrom = (d: ScenarioDraft): HealthForm => {
   const { enrolled, slcsp } = carriedPrices(d) ?? { enrolled: d.health.enrolledPremiumMonthlyToday, slcsp: d.health.slcspMonthlyToday }
-  return { area: marketplaceAreaOf(d), enrolled, slcsp, covered: d.health.employerPlanCoversRetiredMember }
+  return {
+    area: marketplaceAreaOf(d),
+    enrolled,
+    slcsp,
+    covered: d.health.employerPlanCoversRetiredMember,
+    covers: [coverFrom(d, 0), coverFrom(d, 1)],
+    couldJoin: d.health.couldJoinPlanAtWork,
+    stoppedIncome: d.health.stoppedInvestmentIncome,
+  }
 }
 
 /** His own price under half the benchmark: likely one with the discount already off, so the drawer asks him to check it. A
@@ -50,6 +103,8 @@ export function buildHealth(d: ScenarioDraft, seed: HealthForm, form: HealthForm
   if (form.slcsp !== seed.slcsp) next = writeHealthQuote(next, 'slcsp', form.slcsp)
   // A coverage answer is a pick, never cleared (the step offers no "not sure" arm).
   if (form.covered !== undefined && form.covered !== seed.covered) next = writeEmployerCoverage(next, form.covered)
+  if (form.covers.some((c, i) => c.kind !== seed.covers[i]!.kind || c.price !== seed.covers[i]!.price)) next = writePreMedicareCover(next, [saved(form.covers[0]), saved(form.covers[1])])
+  if (form.couldJoin !== seed.couldJoin || form.stoppedIncome !== seed.stoppedIncome) next = writeOwnCoverFacts(next, form)
   return { ok: true, draft: next }
 }
 

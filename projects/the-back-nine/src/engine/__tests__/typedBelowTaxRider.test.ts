@@ -31,7 +31,8 @@ import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch
 import type { WorkingYearProbe } from '@engine/taxOverlay'
 import { toCents } from '@engine/moneyGrain'
 import { buildDateInput } from '@intake/intakeMap'
-import { workingYearTypedBelowWindow, type TypedBelowSpan, type WorkingYearTypedBelowWindow } from '@intake/workingYearLeftOver'
+import { notePartsText } from '@ui/noteParts'
+import { workingYearCostTypedBelowLine, workingYearTypedBelowWindow, type TypedBelowSpan, type WorkingYearTypedBelowWindow } from '@intake/workingYearLeftOver'
 import { writeConfirmedWorkingYearCost } from '@intake/workingYearQuote'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { DrawdownPolicy, SimulationParams } from '@shared/model'
@@ -48,6 +49,18 @@ const dist = (o: SimOutput) => {
 const ORDERS = ['taxable-first', 'pre-tax-first', 'bracket-fill'] as const satisfies readonly DrawdownPolicy[]
 
 const W = TYPED_BELOW_WITNESSES
+/** TM's household with the plan at work covering Alex alone, on pay small enough that the working years sit under the
+ *  discount's income limit; Sam could not join that plan. */
+const TM_OWN_COVER: ScenarioDraft = {
+  ...W.tm,
+  drawdownPolicy: 'pre-tax-first',
+  people: [{ ...W.tm.people[0], earnedIncomeReal: 62_000 }, W.tm.people[1]],
+  enteredAccounts: W.tm.enteredAccounts.map((a) => ({ ...a, annualContribution: 0 })),
+  annualSpendingReal: 52_000,
+  workingYearCost: { ...W.tm.workingYearCost!, kind: 'entered', amountReal: 44_000 } as ScenarioDraft['workingYearCost'],
+  workingYearLeftOver: { ...W.tm.workingYearLeftOver!, kind: 'saved' } as ScenarioDraft['workingYearLeftOver'],
+  health: { ...W.tm.health, workingYearInvestmentByPerson: [0, 0], employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 0 },
+}
 /** Every household the plan's U1 names, each with the order its params must carry. */
 const HOUSEHOLDS: Readonly<Record<string, { readonly draft: ScenarioDraft; readonly order: DrawdownPolicy }>> = {
   TM: { draft: W.tm, order: 'proportional' },
@@ -68,8 +81,11 @@ const HOUSEHOLDS: Readonly<Record<string, { readonly draft: ScenarioDraft; reado
   ),
   'the near-line household': { draft: TM_NEAR_IRMAA_LINE, order: 'pre-tax-first' },
   'the near-line household with an HSA': { draft: TM_NEAR_IRMAA_LINE_HSA, order: 'pre-tax-first' },
+  // 2026-12-24: the one who stopped has marketplace cover of their own, with the discount, in the working years.
+  'TM with a marketplace discount while one works': { draft: TM_OWN_COVER, order: 'pre-tax-first' },
 }
 type Household = keyof typeof HOUSEHOLDS
+const OWN_COVER: Household = 'TM with a marketplace discount while one works'
 
 /** How many all-alive seeds each household runs (KTD3: the first three). */
 const KEPT_SEEDS = 3
@@ -254,9 +270,13 @@ describe('the typed-below line’s rider on the whole engine: the gap beyond the
               const hT = typed.health[t]
               const hQ = quote.health[t]
               if (hT === undefined || hQ === undefined) throw new Error(`[test] ${where} ${year}: no health readout`)
-              // The premise of the tax read: a clamped working year prices no ACA premium.
-              expect(hT.aca, `${where} ${year}: no ACA premium at the typed figure`).toBe(0)
-              expect(hQ.aca, `${where} ${year}: no ACA premium at the quote`).toBe(0)
+              // The premise of the tax read: a clamped working year prices no ACA premium, but for the one household whose
+              // stopped member buys their own. The gross draw funds that premium beside the income tax (`fundingNet` holds
+              // neither), so there the premium after the discount is the rest of the gap, and its rider says so.
+              if (key !== OWN_COVER) {
+                expect(hT.aca, `${where} ${year}: no ACA premium at the typed figure`).toBe(0)
+                expect(hQ.aca, `${where} ${year}: no ACA premium at the quote`).toBe(0)
+              }
               // The rider's noun (council `wf_33aa98fe-a26`): only the surcharge can differ, the base and the extras never.
               expect(toCents(hQ.base), `${where} ${year}: the Medicare base is the same at both answers`).toBe(toCents(hT.base))
               expect(toCents(hQ.extras), `${where} ${year}: the Medicare extras are the same at both answers`).toBe(toCents(hT.extras))
@@ -299,6 +319,18 @@ describe('the typed-below line’s rider on the whole engine: the gap beyond the
       })
       expect(differing.length, `seed ${seed}: a year whose Medicare differs by the surcharge alone`).toBeGreaterThan(0)
     }
+  })
+
+  it('the marketplace discount (2026-12-24): where the one who stopped has it in the working years, a year’s premium after it differs between the two answers, so that rider names it', { timeout: 60_000 }, () => {
+    const { startYear, seeds } = measure(OWN_COVER)
+    for (const { seed, typed, quote } of seeds) {
+      const differing = typed.health.flatMap((h, t) => (t < DATE_OFFSET_WINDOW_TOP && Math.abs(h!.aca - quote.health[t]!.aca) >= 1 ? [startYear + t] : []))
+      expect(differing.length, `seed ${seed}: a year whose premium after the discount differs`).toBeGreaterThan(0)
+    }
+    const words = (d: ScenarioDraft) => notePartsText(workingYearCostTypedBelowLine(d, { kind: 'result', carriesMoved: false })!)
+    expect(words(TM_OWN_COVER)).toContain('Income tax, the marketplace discount and Medicare’s income surcharge can still differ between the two answers.')
+    expect(words(W.tm)).toContain('Income tax and Medicare’s income surcharge can still differ between the two answers.')
+    expect(words(W.tm)).not.toContain('marketplace discount')
   })
 
   it('U1b (the council’s HSA run): the near-line household’s HSA pays the quote’s surcharge, so fundingNet alone misses what savings pays and the HSA’s spend closes it', { timeout: 60_000 }, () => {

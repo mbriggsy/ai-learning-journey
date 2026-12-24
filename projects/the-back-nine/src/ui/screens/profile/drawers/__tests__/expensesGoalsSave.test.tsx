@@ -4,7 +4,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { applyBundle } from '@intake/whatIf'
-import { isDateRoute } from '@intake/intakeMap'
+import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
 import { carriedPrices } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
@@ -17,6 +17,7 @@ import { FULL, GOVERNED } from '../../../../workbench/__tests__/factDrafts'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { saveEdit } from '../drawerSave'
+import { buildPerson, ownPersonField, personFormFrom } from '../familyFields'
 import { buildLiving, livingFormFrom, ownLivingField } from '../expensesFields'
 import { buildWorkingCost, ownWorkingCostField, withBoxes, workingCostFormFrom, workingCostTouches, type WorkingCostForm } from '../workingCostFields'
 
@@ -427,7 +428,9 @@ describe('the W drawer’s left-over seat under one hold with the W face (ported
 // His sit-down's note 26, the words-and-a-button part (26a): no plan picked yet, the benchmark stands in for it, and the
 // drawer says where the discount stops, from the engine's own table.
 describe('Health care before Medicare: Use the benchmark price, and the marketplace limit (note 26a)', () => {
-  const two: ScenarioDraft = { ...DEV_SEEDS.retired, startCalendarYear: 2026, health: { ...DEV_SEEDS.retired.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: 1_900 } }
+  // Both under 65: the two prices are asked only while someone will be on the marketplace.
+  const { rothConversion: _roth, ...couple } = DEV_SEEDS.health
+  const two: ScenarioDraft = { ...couple, startCalendarYear: 2026, health: { ...couple.health, enrolledPremiumMonthlyToday: undefined, slcspMonthlyToday: 1_900 } }
 
   it('the button copies the benchmark into the plan you’d buy; with the benchmark blank it says to enter that first', () => {
     const store = profileStore(two)
@@ -760,5 +763,182 @@ describe('Medicare’s two years of income: the later one alone is refused', () 
     alone.type(alone.older, '80,000')
     alone.save()
     expect(alone.model.getSnapshot().draft.health.irmaaMagiSeed).toEqual([80_000])
+  })
+})
+
+// Schema version 39: which cover each of them has until Medicare, and the two questions about the one who stopped.
+describe('Health care before Medicare: whose cover is what (health cover before 65)', () => {
+  const { rothConversion: _roth, ...COUPLE } = DEV_SEEDS.health // Alex 61 and Sam 59, both stopped
+  const open = (d: ScenarioDraft) => {
+    cleanup()
+    const { model, recompute } = profileStore(d)
+    render(<DrawerFor target={{ kind: 'health' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const dialog = screen.getByRole('dialog', { name: copy.profileHealthName })
+    const cover = (i: 0 | 1) => dialog.querySelector<HTMLElement>(`[data-health-cover="${i}"]`)
+    const radio = (group: string, name: string, within_: HTMLElement = dialog) =>
+      within(within(within_).getByRole('group', { name: group })).getByRole('radio', { name })
+    return {
+      dialog,
+      cover,
+      recompute,
+      draft: () => model.getSnapshot().draft,
+      kind: (i: 0 | 1, name: string) => radio(copy.healthCoverLegend, name, cover(i)!),
+      pick: (i: 0 | 1, name: string) => act(() => fireEvent.click(radio(copy.healthCoverLegend, name, cover(i)!))),
+      answer: (group: string, name: string) => act(() => fireEvent.click(radio(group, name))),
+      price: (i: 0 | 1) => within(cover(i)!).queryByLabelText(copy.healthOtherPriceLabel),
+      quote: () => [copy.enrolledPremiumLabel, copy.slcspLabel].map((l) => within(dialog).queryByLabelText<HTMLInputElement>(l)?.value ?? null),
+      joins: () => within(dialog).queryByRole('group', { name: copy.healthCouldJoinLegend }) !== null,
+      income: () => within(dialog).queryByLabelText<HTMLInputElement>(copy.healthStoppedIncomeLabel),
+      type: (box: HTMLElement, text: string) => {
+        act(() => box.focus())
+        fireEvent.change(box, { target: { value: text } })
+        act(() => box.blur())
+      },
+      save: () => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))),
+    }
+  }
+
+  it('a former employer’s plan and its price save, and the drawer opens on them again; the price left blank saves as a pick whose price is owed', () => {
+    const d = open(COUPLE)
+    expect(d.kind(1, copy.healthCoverMarketplace), 'a blank is the marketplace').toBeChecked()
+    expect(d.price(1)).toBeNull()
+    d.pick(1, copy.healthCoverFormer)
+    d.type(d.price(1)!, '420')
+    d.save()
+    const saved = d.draft()
+    expect(saved.health.preMedicareCoverByPerson).toEqual([{ kind: 'marketplace' }, { kind: 'former-employer', premiumMonthlyToday: 420 }])
+    const again = open(saved)
+    expect(again.kind(0, copy.healthCoverMarketplace)).toBeChecked()
+    expect(again.kind(1, copy.healthCoverFormer)).toBeChecked()
+    expect(again.price(0)).toBeNull()
+    expect(again.price(1)).toHaveValue('420')
+    again.save()
+    expect(again.draft(), 'saved untouched, nothing moves').toBe(saved)
+    const blank = open(COUPLE)
+    blank.pick(1, copy.healthCoverFull)
+    blank.save()
+    expect(blank.draft().health.preMedicareCoverByPerson).toEqual([{ kind: 'marketplace' }, { kind: 'full-price' }])
+    expect(missingRequiredFacts(blank.draft())).toContainEqual({ labelKey: 'healthOtherPriceLabel', personIndex: 1 })
+  })
+
+  it('COBRA ends on the marketplace, so the two typed prices stay; a former employer’s plan takes that person out of the quote, so they empty, and back gives them back', () => {
+    const d = open({ ...COUPLE, health: { ...COUPLE.health, enrolledPremiumMonthlyToday: 1_800, slcspMonthlyToday: 1_900 } })
+    expect(d.quote(), '[test setup]').toEqual(['1,800', '1,900'])
+    d.pick(0, copy.healthCoverCobra)
+    expect(d.quote(), 'the same two people').toEqual(['1,800', '1,900'])
+    d.pick(0, copy.healthCoverFormer)
+    expect(d.quote(), 'Sam alone now').toEqual(['', ''])
+    expect(d.dialog).toHaveTextContent(slots.healthQuoteWhoOnly('Sam'))
+    expect(d.dialog).not.toHaveTextContent(copy.healthQuoteWho)
+    d.type(within(d.dialog).getByLabelText(copy.slcspLabel), '700')
+    d.pick(0, copy.healthCoverMarketplace)
+    expect(d.quote()).toEqual(['1,800', '1,900'])
+    d.pick(0, copy.healthCoverFormer)
+    expect(d.quote(), 'Sam’s own quote came back too').toEqual(['', '700'])
+    // Nobody left who needs a quote: the prices leave the screen and the saved plan.
+    d.pick(1, copy.healthCoverFull)
+    expect(d.quote()).toEqual([null, null])
+    d.save()
+    expect(d.draft().health.enrolledPremiumMonthlyToday).toBeUndefined()
+    expect(d.draft().health.slcspMonthlyToday).toBeUndefined()
+  })
+
+  // The yearly update: the couple's plan moved to 2027 with its three kinds of price typed for 2026.
+  describe('moved to a later year', () => {
+    const start = DEV_SEEDS.healthcobra
+    const moved = asOfYear(start, 2027)
+    const lines = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-health-cover-price-carried]')].map((p) => p.textContent)
+
+    it('each plan’s box holds 2027’s price and says what he entered; a Save that changes nothing keeps every price and its year', () => {
+      const d = open(moved)
+      expect(d.price(0)).toHaveValue('1,070')
+      expect(d.price(1)).toHaveValue('473')
+      const words = (price: string) => `For 2026, you entered $${price} a month. B9 works out 2027’s price from that. The box shows it. Enter a new price to replace it.`
+      expect(lines(d.dialog)).toEqual([words('950'), words('420')])
+      expect(d.price(1)).toHaveAccessibleDescription(expect.stringContaining(words('420')))
+      expect(d.quote(), 'Alex’s alone, his own year on the curve').toEqual([formatMoney(carriedPrices(moved)!.enrolled!), formatMoney(carriedPrices(moved)!.slcsp!)])
+      d.save()
+      expect(d.draft(), 'saved untouched, nothing moves').toBe(moved)
+      expect(lines(open(start).dialog), 'a plan that never moved shows no line').toEqual([])
+    })
+
+    it('one new price is 2027’s, and the others stay at the 2027 prices their boxes showed', () => {
+      const d = open(moved)
+      d.type(d.price(1)!, '500')
+      expect(lines(d.dialog), 'Sam’s line goes').toHaveLength(1)
+      d.save()
+      const { health } = d.draft()
+      expect('marketplaceQuoteYear' in health).toBe(false)
+      expect(health.preMedicareCoverByPerson).toEqual([{ kind: 'cobra', premiumMonthlyToday: 1_070.27 }, { kind: 'former-employer', premiumMonthlyToday: 500 }])
+      expect(health).toMatchObject({ enrolledPremiumMonthlyToday: carriedPrices(moved)!.enrolled, slcspMonthlyToday: carriedPrices(moved)!.slcsp })
+    })
+
+    it('other people in the quote empty it: no price and no year is left of 2026’s, and going back before the Save keeps both', () => {
+      const d = open(moved)
+      const was = d.quote()
+      d.pick(1, copy.healthCoverMarketplace)
+      expect(d.quote()).toEqual(['', ''])
+      expect(d.dialog.querySelector('[data-health-prices-carried]')).toBeNull()
+      d.pick(1, copy.healthCoverFormer)
+      expect(d.quote()).toEqual(was)
+      d.save()
+      expect(d.draft()).toBe(moved)
+      d.pick(1, copy.healthCoverMarketplace)
+      d.save()
+      const { health } = d.draft()
+      expect([health.enrolledPremiumMonthlyToday, health.slcspMonthlyToday, 'marketplaceQuoteYear' in health]).toEqual([undefined, undefined, false])
+      expect(health.preMedicareCoverByPerson).toEqual([{ kind: 'cobra', premiumMonthlyToday: 1_070.27 }, { kind: 'marketplace' }])
+    })
+  })
+
+  it('back to the marketplace drops the price, and with both there the field leaves the plan', () => {
+    const start = DEV_SEEDS.healthcobra
+    const d = open(start)
+    d.pick(0, copy.healthCoverMarketplace)
+    d.save()
+    expect(d.draft().health.preMedicareCoverByPerson).toEqual([{ kind: 'marketplace' }, { kind: 'former-employer', premiumMonthlyToday: 420 }])
+    d.pick(1, copy.healthCoverMarketplace)
+    d.save()
+    expect('preMedicareCoverByPerson' in d.draft().health).toBe(false)
+  })
+
+  it('"Could they join" and their interest are asked only of the one who stopped, with marketplace cover of their own while the other works', () => {
+    expect(open(COUPLE).joins(), 'nobody works').toBe(false)
+    const d = open(DEV_SEEDS.date)
+    expect([d.joins(), d.income()], 'the plan at work covers both').toEqual([false, null])
+    d.answer(copy.employerCoverageLegend, copy.employerCoverageOwn)
+    expect([d.joins(), d.income()], 'asked, not answered').toEqual([true, null])
+    expect(within(d.cover(1)!).queryByRole('group', { name: copy.healthCouldJoinLegend }), 'under Sam, who stopped').not.toBeNull()
+    d.answer(copy.healthCouldJoinLegend, copy.healthCouldJoinYes)
+    expect(d.income(), 'no discount to figure').toBeNull()
+    d.answer(copy.healthCouldJoinLegend, copy.healthCouldJoinNo)
+    d.type(d.income()!, '4,000')
+    d.pick(1, copy.healthCoverFormer)
+    expect([d.joins(), d.income()], 'no discount on a former employer’s plan').toEqual([false, null])
+    d.pick(1, copy.healthCoverCobra)
+    expect([d.joins(), d.income()?.value], 'COBRA ends on the marketplace').toEqual([true, '4,000'])
+    d.pick(1, copy.healthCoverMarketplace)
+    d.save()
+    expect(d.draft().health).toEqual({ ...DEV_SEEDS.date.health, employerPlanCoversRetiredMember: false, couldJoinPlanAtWork: false, stoppedInvestmentIncome: 4_000 })
+    const solo = open(DEV_SEEDS.datesolo)
+    expect([solo.joins(), solo.income()?.value]).toEqual([true, '4,000'])
+    // At 65 there is no cover of their own left to ask about.
+    const [alex, sam] = DEV_SEEDS.datesolo.people
+    const at65 = open({ ...DEV_SEEDS.datesolo, people: [alex, { ...sam, birthYear: 1961, currentAge: 65 }] })
+    expect([at65.joins(), at65.income(), at65.cover(1)]).toEqual([false, null, null])
+  })
+
+  it('a work status changed in Family drops both answers, whoever it is; another edit there keeps them', () => {
+    for (const [i, change] of [[0, { workStatus: 'retired', retirementAge: 58 }], [1, { workStatus: 'working' }]] as const) {
+      const { model } = profileStore(DEV_SEEDS.datesolo)
+      const seed = personFormFrom(DEV_SEEDS.datesolo, i)
+      expect(saveEdit(model, (d) => buildPerson(d, i, seed, { ...seed, name: 'Lee' }), ownPersonField(i)).saved).toBe(true)
+      expect(model.getSnapshot().draft.health, 'a name').toMatchObject({ couldJoinPlanAtWork: false, stoppedInvestmentIncome: 4_000 })
+      const named = personFormFrom(model.getSnapshot().draft, i)
+      expect(saveEdit(model, (d) => buildPerson(d, i, named, { ...named, ...change }), ownPersonField(i)).saved).toBe(true)
+      const { health } = model.getSnapshot().draft
+      expect(['couldJoinPlanAtWork', 'stoppedInvestmentIncome'].filter((k) => k in health), `person ${i}`).toEqual([])
+      expect(health.employerPlanCoversRetiredMember, 'the first question stays as it was').toBe(false)
+    }
   })
 })

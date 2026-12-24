@@ -204,7 +204,7 @@ export const FULL: ScenarioDraft = {
   purchases: [{ id: 'purchase-1', name: 'New car', year: 2030, amount: 40_000, everyYears: 8, throughYear: 2046, growthRate: 0.03 }],
   // The household's own Social Security cut (schema version 31): one box in each person's drawer.
   socialSecurityCutPct: 15,
-  // A loss carried over from past years (schema version 36), for the plan's own first year, so the box holds it.
+  // A loss carried over from past years (schema version 37), for the plan's own first year, so the box holds it.
   lossCarryover: { amount: 24_000, year: Y },
   retirementState: 'NC',
   drawdownPolicy: 'custom',
@@ -227,6 +227,19 @@ export const FULL: ScenarioDraft = {
       ],
     },
   ],
+}
+
+/** The same household with the plan at work covering Alex alone (schema version 39): Sam has cover of their own, on COBRA and
+ *  then the marketplace, so the health drawer asks the two questions about the one who stopped, and each one's plan shows. */
+export const OWN_COVER: ScenarioDraft = {
+  ...FULL,
+  health: {
+    ...FULL.health,
+    employerPlanCoversRetiredMember: false,
+    preMedicareCoverByPerson: [{ kind: 'former-employer', premiumMonthlyToday: 420 }, { kind: 'cobra', premiumMonthlyToday: 950 }],
+    couldJoinPlanAtWork: false,
+    stoppedInvestmentIncome: 4_000,
+  },
 }
 
 // Each line carries its stable id (schema version 6), which the page never prints.

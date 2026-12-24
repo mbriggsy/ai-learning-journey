@@ -13,7 +13,7 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
+import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, PreMedicareCoverKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { startedWords } from '@intake/workingCostStarted'
@@ -27,11 +27,16 @@ import { accountMix, isSingleStock } from '@intake/householdMix'
 import {
   anyPre65OrUnknown,
   anyRetiredPre65WhileAnotherWorks,
+  cobraIsOver,
   blendOf,
   carriesWorkingYearCost,
   chargesMedicareOnceAnswered,
+  hasOtherCover,
   isDateRoute,
   medicareExtrasView,
+  nobodyOnMarketplace,
+  ownCoverPerson,
+  ownMarketplaceCover,
   resolveMedicareExtrasMonthly,
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
@@ -39,7 +44,7 @@ import {
 import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, countsHomeSale, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
-import { carriedPrices, marketplaceFigures, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
+import { carriedCover, carriedPrices, coverKindOf, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -169,7 +174,8 @@ export interface CardView {
   readonly kind: string
   readonly icon: CardIcon | null
   readonly name: string
-  readonly rows: readonly { readonly label: string; readonly value: string }[]
+  /** `words`: the value is words of its own (or answers a question), so a page that prints the row on one line sets a colon between. */
+  readonly rows: readonly { readonly label: string; readonly value: string; readonly words?: true }[]
   readonly note?: string
   readonly target: DrawerTarget
 }
@@ -770,6 +776,58 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
 
 const perMonth = (v: number | undefined): string => (v === undefined ? copy.profileNotAnswered : slots.workbenchFactPerMonth(formatMoney(Math.round(v))))
 
+/** A cover's name on the card, its price beside it where the plan has a price of its own. */
+const COVER_NAME: Readonly<Record<Exclude<PreMedicareCoverKind, 'marketplace' | 'cobra'>, string>> = {
+  'former-employer': copy.healthCoverFormer,
+  'full-price': copy.healthCoverFull,
+}
+function coverWords(d: ScenarioDraft, i: 0 | 1): string {
+  const kind = coverKindOf(d.health, i)
+  if (kind === 'marketplace') return copy.healthCoverMarketplace
+  const price = perMonth(otherCoverPrice(d, i))
+  return kind === 'cobra' ? (cobraIsOver(d, i) ? slots.profileCoverCobraOver(price) : slots.profileCoverCobra(price)) : slots.profileCoverPriced(COVER_NAME[kind], price)
+}
+
+/** The health card's rows (Health Care's tray prints the same ones). A plan whose cover is all plain marketplace shows the two
+ *  prices and, in a household where one works on, who covers the other. Where somebody has another plan, or the one who
+ *  stopped has cover of their own, it also says who has what; the two prices show only while someone needs them. */
+function healthRows(d: ScenarioDraft): CardView['rows'] {
+  const { enrolled, slcsp, b9 } = marketplaceFigures(d)
+  const covered = d.health.employerPlanCoversRetiredMember
+  const own = ownCoverPerson(d)
+  const asked = ownMarketplaceCover(d)
+  const { couldJoinPlanAtWork: couldJoin, stoppedInvestmentIncome: income } = d.health
+  const quote: CardView['rows'] = nobodyOnMarketplace(d)
+    ? []
+    : [
+        { label: copy.profileRowPremium, value: perMonth(enrolled) },
+        { label: copy.profileRowBenchmark, value: perMonth(slcsp) },
+        // Whose prices they are (his sit-down's note 26): B9's never read as his.
+        ...(b9 !== null
+          ? [
+              {
+                label: copy.profileRowPricesFrom,
+                value: slots.profilePricesFromB9({
+                  place: marketplacePlaceName(d.retirementState, b9),
+                  average: b9.county === null,
+                  year: b9.coverageYear,
+                  typed: d.health.enrolledPremiumMonthlyToday !== undefined ? 'plan' : d.health.slcspMonthlyToday !== undefined ? 'benchmark' : null,
+                }),
+              },
+            ]
+          : []),
+      ]
+  return [
+    ...BOTH.filter((i) => (d.people[i].currentAge ?? 0) < 65 && (hasOtherCover(d) || i === own)).map((i) => ({ label: slots.profileCoverOf(person(d, i).possessive, isDateRoute(d) && i !== own), value: coverWords(d, i), words: true as const })),
+    ...quote,
+    ...(anyRetiredPre65WhileAnotherWorks(d)
+      ? [{ label: copy.profileRowCoverage, value: covered === undefined ? copy.profileNotAnswered : covered ? copy.employerCoverageCovered : copy.employerCoverageOwn, ...(own !== null ? { words: true as const } : {}) }]
+      : []),
+    ...(asked !== null ? [{ label: copy.profileRowCouldJoin, value: couldJoin === undefined ? copy.profileNotAnswered : couldJoin ? copy.healthCouldJoinYes : copy.healthCouldJoinNo, words: true as const }] : []),
+    ...(asked !== null && couldJoin === false ? [{ label: copy.profileRowStoppedIncome, value: income === undefined ? copy.profileNotAnswered : slots.workbenchFactPerYear(formatMoney(Math.round(income))), words: true as const }] : []),
+  ]
+}
+
 /** Who stops first when `later` works on, for a line that counts from that stop: their name, else words that take the same
  *  verb ("the first of you stops", never "You stops"). */
 export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
@@ -931,10 +989,12 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
   if (d.enteredAccounts.length > 0 || d.mixPath !== undefined) cards.push(mixPathCard(d))
   // Health care before Medicare: asked while anyone is under 65 (the walk's own gate, `intakeStepIds`).
   if (anyPre65OrUnknown(d)) {
-    const v = d.health.employerPlanCoversRetiredMember
-    const { enrolled, slcsp, b9 } = marketplaceFigures(d)
     const overdue = overdueMarketplaceYear(d, todayEpochDay)
-    const carried = carriedPrices(d)
+    const carried = nobodyOnMarketplace(d) ? null : carriedPrices(d)
+    const covers = BOTH.flatMap((i) => {
+      const c = (d.people[i].currentAge ?? 0) < 65 ? carriedCover(d, i) : null
+      return c === null ? [] : [{ from: c.from, possessive: person(d, i).possessive, price: formatMoney(c.typed) }]
+    })
     const notes = [
       ...(overdue !== null ? [slots.marketplacePricesOverdue(overdue)] : []),
       // The rows hold what B9 works out from prices he typed for an earlier year: say so, with his own, or they read as his.
@@ -948,35 +1008,16 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
             }),
           ]
         : []),
+      ...(covers.length > 0 ? [slots.profileCoverCarried({ from: covers[0]!.from, to: d.startCalendarYear, covers })] : []),
     ]
     cards.push({
       id: 'health',
       kind: copy.profileKindHealth,
       icon: 'health',
       name: copy.profileHealthName,
-      rows: [
-        { label: copy.profileRowPremium, value: perMonth(enrolled) },
-        { label: copy.profileRowBenchmark, value: perMonth(slcsp) },
-        // Whose prices they are (his sit-down's note 26): B9's never read as his.
-        ...(b9 !== null
-          ? [
-              {
-                label: copy.profileRowPricesFrom,
-                value: slots.profilePricesFromB9({
-                  place: marketplacePlaceName(d.retirementState, b9),
-                  average: b9.county === null,
-                  year: b9.coverageYear,
-                  typed: d.health.enrolledPremiumMonthlyToday !== undefined ? 'plan' : d.health.slcspMonthlyToday !== undefined ? 'benchmark' : null,
-                }),
-              },
-            ]
-          : []),
-        ...(anyRetiredPre65WhileAnotherWorks(d)
-          ? [{ label: copy.profileRowCoverage, value: v === undefined ? copy.profileNotAnswered : v ? copy.employerCoverageCovered : copy.employerCoverageOwn }]
-          : []),
-      ],
+      rows: healthRows(d),
       // A $0 price saved before the drawer refused one still runs as free cover, so the card says it can't be right (note 39).
-      ...(d.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(d.health.enrolledPremiumMonthlyToday)
+      ...(d.health.enrolledPremiumMonthlyToday !== undefined && showsAsZero(d.health.enrolledPremiumMonthlyToday) && !nobodyOnMarketplace(d)
         ? { note: copy.errHealthPriceZero }
         : notes.length > 0
           ? { note: notes.join(' ') }

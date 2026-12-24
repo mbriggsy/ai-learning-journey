@@ -82,7 +82,7 @@
  */
 import { oneYearCostsIn } from '@intake/oneYearCosts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
+import { acaPricedForRun, marketplaceDiscountApplies, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
@@ -2179,10 +2179,10 @@ export default function Shell({
   // Blueprint too, drawn only while its tab prints the answer's own sentence (its Goals timeline's date: the review's E3;
   // `ProfilePages`'s `answerBanner`).
   // The what-if rules line reads the COMMITTED answer's draft, the run the page's figures come from (insight 088), and
-  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door opens current
+  // only where the subsidy rules can touch the plan (`marketplaceDiscountApplies`, the tray row's own gate). Its door opens current
   // law beside the plan on Probability, where the tab can write (`tryCurrentLaw`, below).
   const rulesWhatIf =
-    committedAnswer !== null && committedAnswer.draft.enhancedSubsidies === true && healthcarePriced(committedAnswer.draft)
+    committedAnswer !== null && committedAnswer.draft.enhancedSubsidies === true && marketplaceDiscountApplies(committedAnswer.draft)
   /** The what-if rules line's door (the register's *The rules line's pre-walk found five things…* (a)): Probability's
    *  comparison with current law already on the left, a fresh what-if of its own, and your plan on the right, its run
    *  asked at once, so the comparison the line names lands with no pick and no Refresh (it used to land on the tray's

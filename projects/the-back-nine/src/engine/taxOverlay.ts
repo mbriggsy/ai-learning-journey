@@ -186,7 +186,9 @@ import {
   type TaxableYieldRates,
   type TaxableYieldShift,
   type TaxableYieldYear,
+  PersonCoverParts,
 } from '@shared/model'
+import { discountRulesInYear } from '@engine/acaRegime'
 
 // Filing status is shared model vocabulary (the persisted scenario speaks it too). Re-exported
 // here so existing `@engine/taxOverlay` importers keep their path.
@@ -376,6 +378,9 @@ export interface TaxYearInputs {
   /** Per-year enrolled-plan premium the household pays BEFORE any PTC (real $), indexed by ABSOLUTE
    *  year. A finite positive entry in a pre-65 year triggers the outer ACA fixed point. */
   readonly enrolledPremium?: readonly number[]
+  /** Who holds which cover before Medicare ({@link OverlayParams.preMedicareCover}): the split by person, and whether a $0
+   *  benchmark means nobody gets the discount that year (`acaRegime.discountRulesInYear`). Absent ⇒ byte-identical. */
+  readonly preMedicareCover?: readonly PersonCoverParts[]
   /** The 2 PRE-SIM IRMAA-MAGI values `[MAGI[−2], MAGI[−1]]` (real $), seeding the post-65 IRMAA
    *  feed-forward for sim years 0..lookback−1 (M4). Year t's surcharge keys off IRMAA-MAGI[t−2]; for
    *  t < lookback the lagged MAGI predates the sim, so it comes from here. REQUIRED (fail-loud) iff a
@@ -1680,7 +1685,11 @@ function bracketLineIncome(
  *  after its own pre-tax deposits and the ongoing taxable income (B), plus the entered investment income (I). Both count in
  *  full: I has no tax character on the wire, and every kind of it sits in this income. 0 in a year nobody works. */
 const marketplaceOutsideIncome = (outside: WorkingYearOutsideIncome | undefined): number =>
-  outside === undefined ? 0 : outside.ordinaryBase + outside.investmentIncome
+  outside === undefined
+    ? 0
+    : outside.stoppedInvestment === undefined
+      ? outside.ordinaryBase + outside.investmentIncome
+      : outside.ordinaryBase + outside.investmentIncome + outside.stoppedInvestment
 
 /** One settled trial of a line year (gap 6's KTD4, KTD5): the conversion tried, the settled year, the line's yes/no
  *  answer ("at or under the line's aim") and the line's settled income the secant steers on. */
@@ -1893,6 +1902,10 @@ export interface WorkingYearOutsideIncome {
    *  B. Each reading's investment-income base starts from it. Required, so no builder of an entry can leave it out
    *  and read calm. Priced since the surtax build's U3 (the 3.8% surtax, `taxCore.netInvestmentIncomeTax`). */
   readonly ordinaryBaseInvestment: number
+  /** The interest and dividends of someone alive who has STOPPED, while another works. In the marketplace discount's income
+   *  alone ({@link marketplaceOutsideIncome}): it is in no reading of the year's tax and never on the surtax's base (the open
+   *  register entry on investment income holds the rest). Absent when nobody was asked. */
+  readonly stoppedInvestment?: number
 }
 
 /** The tax a reading's base adds may not fall below this when portfolio income is added on top —
@@ -3247,6 +3260,7 @@ export function runTaxAwareDecumulation(
     enhancedSubsidies = false,
     slcsp = [],
     enrolledPremium = [],
+    preMedicareCover,
     irmaaMagiSeed = [],
     medicareOnsetSimYear,
     irmaaMagiOverride = [],
@@ -3410,7 +3424,8 @@ export function runTaxAwareDecumulation(
     !workingYearOutsideIncome.every(
       (e) =>
         e === undefined ||
-        (Number.isFinite(e.ordinaryBase) &&
+        ((e.stoppedInvestment === undefined || (Number.isFinite(e.stoppedInvestment) && e.stoppedInvestment >= 0)) &&
+          Number.isFinite(e.ordinaryBase) &&
           e.ordinaryBase >= 0 &&
           Number.isFinite(e.investmentIncome) &&
           e.investmentIncome >= 0 &&
@@ -4094,6 +4109,9 @@ export function runTaxAwareDecumulation(
     let agiThisYear = 0
     let taxFreeInterestThisYear = 0
     let acaCliffStateThisYear = -1
+    // A premium before Medicare was charged, whether or not the discount's rules reach the year ({@link discountRulesInYear}).
+    let coverChargedThisYear = false
+    const discountRulesThisYear = discountRulesInYear(enrolledPremium[t], slcsp[t], preMedicareCover)
     let acaCopayHelpThisYear = -1
     // Gap 6's KTD3: the tax-on year's fixed part, set once below and read by every settled trial.
     let beforeSettle: YearBeforeSettle | undefined
@@ -4496,6 +4514,7 @@ export function runTaxAwareDecumulation(
         enrolledForRail !== undefined &&
         Number.isFinite(enrolledForRail) &&
         enrolledForRail > 0 &&
+        discountRulesThisYear &&
         someoneOnMarketplace(yearRegime, household.partYears?.[t])
           ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))
           : null
@@ -4660,7 +4679,7 @@ export function runTaxAwareDecumulation(
           ),
           irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
           acaIncome: marketplaceIncome(solved.components, before.aca?.outsideIncome ?? 0),
-          ...(solved.aca !== undefined ? { acaOverLimit: solved.aca.overCliff } : {}),
+          ...(solved.aca !== undefined && discountRulesThisYear ? { acaOverLimit: solved.aca.overCliff } : {}),
         })
       }
       return settled
@@ -4683,7 +4702,7 @@ export function runTaxAwareDecumulation(
         priceShift: yearRegime.priceShift,
         filing: yearRegime.filing,
         irmaaSchedule: irmaaScheduleAsCompared(irmaaSchedule, yearRegime.calendarYear, yearRegime.priceShift),
-        acaTable: before.aca?.table,
+        acaTable: discountRulesThisYear ? before.aca?.table : undefined,
         livingCount: yearRegime.livingCount,
       }
       // KTD6: does the line exist this year? A bracket top always (tax is on); a Medicare line only where the year's
@@ -4703,7 +4722,7 @@ export function runTaxAwareDecumulation(
             })
             ? lineAim(line, frame)
             : null
-          : before.aca !== undefined
+          : before.aca !== undefined && discountRulesThisYear
             ? lineAim(line, frame)
             : null
       if (aim === null) {
@@ -4766,10 +4785,12 @@ export function runTaxAwareDecumulation(
       }
       if (solved.aca !== undefined) {
         acaNetPremiumThisYear = solved.aca.netPremium
+        coverChargedThisYear = true
         // P3·U11 — the readout's cliff state: observed off the solver's OWN disclosure flag
         // (never re-derived from a second compare that could drift from the CEIL-quantized
         // branch — single producer, insight 012).
-        acaCliffStateThisYear = solved.aca.overCliff ? 1 : 0
+        // A year the discount can't reach (`discountRulesInYear`) has no limit to be over: it stays −1.
+        if (discountRulesThisYear) acaCliffStateThisYear = solved.aca.overCliff ? 1 : 0
       }
       // P3·U11 — the readout's empirical MAGI anchors, read off the SAME converged floored
       // components both calculators contract on (never a raw-gain ledger — the sign-inversion).
@@ -4792,12 +4813,12 @@ export function runTaxAwareDecumulation(
         taxFreeInterestThisYear = magiComponentsThisYear.taxFreeInterest
         // The reach to help with copays and deductibles, in a year priced on the marketplace (the ledger's `acaIncome`
         // gate below), through the one predicate the tray's gate reads, in the year's own frame.
-        if (before.aca !== undefined) {
+        if (before.aca !== undefined && discountRulesThisYear) {
           acaCopayHelpThisYear = withinCopayHelp(acaMagiThisYear, before.regime.livingCount, before.regime.calendarYear, before.regime.priceShift) ? 1 : 0
         }
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
-      if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = marketplaceIncome(magiComponentsThisYear, before.aca.outsideIncome)
+      if (ledgerOut && before.aca !== undefined && discountRulesThisYear) ledgerAcaIncome = marketplaceIncome(magiComponentsThisYear, before.aca.outsideIncome)
       // Gap 6's U6 (R11): the sink's bracket income, the figure a bracket-top line search compares, read through the
       // search's own producer on the kept year's components with the same outside income and frame (KTD5).
       if (ledgerOut) ledgerBracketIncome = bracketLineIncome(magiComponentsThisYear, before.workingYear?.outside, before.regime)
@@ -4908,7 +4929,10 @@ export function runTaxAwareDecumulation(
               ages: people.map((p) => ageInSimYear(p, startYear, t)),
               alive: aliveNow,
               medicareEnrolledIndices: regime?.medicareEnrolledIndices ?? [],
-              marketplacePriced: acaCliffStateThisYear >= 0,
+              coverPriced: coverChargedThisYear,
+              ...(preMedicareCover !== undefined
+                ? { cover: preMedicareCover.map((c) => ({ marketplace: c.marketplace[t] ?? 0, other: c.other[t] ?? 0 })), fullPrice: enrolledPremium[t] ?? 0 }
+                : {}),
               acaNet: acaNetPremiumThisYear,
               medicare: medicareCostThisYear,
               irmaaSurcharge: irmaaSurchargeThisYear,

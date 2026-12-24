@@ -55,6 +55,8 @@ import { formatMoney, formatMoneyPair } from './moneyFormat'
 import {
   buildDateInput,
   carriedWorkingYearLeftOver,
+  discountWhileWorking,
+  ownCoverPerson,
   workingYearCostFigure,
   workingYearCostForRun,
   workingYearLedgerForRun,
@@ -724,7 +726,7 @@ export function workingYearCostStaleDoor(d: ScenarioDraft): WorkingYearCostStale
     result: {
       label: gate.heading,
       lead: [slots[a.resultDoorLead](doorLabel), copy.workingCostStaleDoorEnter],
-      items: workingCostExtras(stateTaxBelongsInW(d), workerNearMedicare(d)),
+      items: workingCostExtras(stateTaxBelongsInW(d), workerNearMedicare(d), ownCoverPerson(d) !== null),
       tail: [copy.workingCostStaleDoorCounted, ...(workingYearCostKeepable(d) ? [slots.workingCostStaleDoorKeep(workingYearCostKeepLabel(w))] : [])],
     },
   }
@@ -1295,7 +1297,7 @@ export function workingYearCostTypedBelowStructure(d: ScenarioDraft, host: Typed
       carriedMoved,
     }
   }
-  return typedBelowStructure(counts, clause, read, t, host.kind, carriedMoved)
+  return typedBelowStructure(counts, clause, read, t, host.kind, carriedMoved, discountWhileWorking(d))
 }
 
 /** The line from its structure: at most one run folds into the opening as plain sentences, the survivor part's after
@@ -1403,6 +1405,7 @@ function typedBelowStructure(
   t: FreshTypedBelow,
   host: TypedBelowLineHost,
   carriedMoved: boolean,
+  discountToo: boolean,
 ): TypedBelowLineStructure {
   const lean = typedBelowLean(t, host)
   const head = [...(counts === null ? [] : [counts]), ...clause, lean]
@@ -1436,6 +1439,7 @@ function typedBelowStructure(
         quoteNamed,
         typedNamed,
         savingsNamed,
+        ...(discountToo ? { discountToo: true as const } : {}),
       },
       amount: (name) => {
         const a = amounts.get(name)
@@ -1624,7 +1628,7 @@ export function workingYearLeftOverAtQuoteStructure(d: ScenarioDraft): TypedBelo
   if (t === null) return null
   const read = workingYearTypedBelowWindow(d)
   if (read === null || read.kind === 'unknown' || read.spans.length === 0) return null
-  return typedBelowStructure(null, [], read, t, 'sheet', false)
+  return typedBelowStructure(null, [], read, t, 'sheet', false, discountWhileWorking(d))
 }
 
 /** The typed-below line's door on the gate: the update act's (`gateDoor`), naming the typed figure — or `null` exactly

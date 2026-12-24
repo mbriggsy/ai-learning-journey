@@ -25,6 +25,7 @@ import { personOffsetsFor, steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
 import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTermCare'
+import { lifePayoutItem } from '@engine/lifeInsurance'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
@@ -256,11 +257,14 @@ export interface TableLineAbsences {
   readonly years: readonly (LineAbsence | null)[]
 }
 
+/** What a run's one-time money can be: the household's own items, or a life insurance payout, which no saved item is. */
+export type TableOneTimeKind = OneTimeInflowKind | 'lifeInsurance'
+
 export interface OneTimeItemMeta {
   readonly name: string
-  readonly kind: OneTimeInflowKind
-  /** The home sold when care begins (always last), where its year never comes in the steady and rough futures: nothing says
-   *  it was missed. */
+  readonly kind: TableOneTimeKind
+  /** The home sold when care begins (always last) or a life insurance payout (right before it), where its year never comes in
+   *  the steady and rough futures: nothing says it was missed. */
   readonly neverDue?: true
 }
 
@@ -288,11 +292,28 @@ export function oneTimeMixOf(kinds: Iterable<OneTimeInflowKind>): OneTimeMix | n
   return gift && sale ? 'both' : gift ? 'gift' : sale ? 'sale' : null
 }
 
+/** A run's own mix: a life insurance payout alone, one beside gifts or home sales, or else the saved kinds' mix. */
+export type RunOneTimeMix = OneTimeMix | 'life' | 'lifeBeside'
+export function runOneTimeMixOf(kinds: readonly TableOneTimeKind[]): RunOneTimeMix | null {
+  const saved = kinds.filter((k) => k !== 'lifeInsurance')
+  const mix = oneTimeMixOf(saved)
+  return saved.length === kinds.length ? mix : mix === null ? 'life' : 'lifeBeside'
+}
+
+interface OneTimeWords {
+  readonly col: string
+  readonly kept: string
+  readonly taxable: string
+  readonly note: string
+  readonly pairedNote: string
+  readonly mapsKept: string
+}
+
 /** The words that name a plan's one-time money together, by the kinds it holds: an inheritance or gift's, a home sale's
  *  kept money, or both. One home for every screen that names them (Cash Flows' columns and note, the paired view's note,
  *  Maps' saving leaf and note, Settings' row name). */
 export const ONE_TIME_WORDS: Readonly<
-  Record<OneTimeMix, { readonly col: string; readonly kept: string; readonly taxable: string; readonly note: string; readonly pairedNote: string; readonly mapsKept: string; readonly settingsName: string }>
+  Record<RunOneTimeMix, OneTimeWords> & Record<OneTimeMix, { readonly settingsName: string }>
 > = {
   gift: {
     col: copy.cashFlowsColOneTime,
@@ -321,18 +342,35 @@ export const ONE_TIME_WORDS: Readonly<
     mapsKept: copy.mapsOneTimeKeptBoth,
     settingsName: copy.assumptionOneTimeNameBoth,
   },
+  life: {
+    col: copy.cashFlowsColOneTimeLife,
+    kept: copy.cashFlowsColOneTimeKeptLife,
+    taxable: copy.cashFlowsColOneTimeTaxableLife,
+    note: copy.cashFlowsOneTimeNoteLife,
+    pairedNote: copy.cashFlowsOneTimeNotePairedLife,
+    mapsKept: copy.mapsOneTimeKeptLife,
+  },
+  lifeBeside: {
+    col: copy.cashFlowsColOneTimeLifeBeside,
+    kept: copy.cashFlowsColOneTimeKeptLifeBeside,
+    taxable: copy.cashFlowsColOneTimeTaxableLifeBeside,
+    note: copy.cashFlowsOneTimeNoteLifeBeside,
+    pairedNote: copy.cashFlowsOneTimeNotePairedLifeBeside,
+    mapsKept: copy.mapsOneTimeKeptLifeBeside,
+  },
 }
 
 /** The words naming a run's one-time money together, by the kinds its meta carries (the gift's on a run with none: their
  *  columns don't show then). Read by Cash Flows' single-run columns and note and by the paired Other inflows column
  *  (`railChrome.ts`), which reads the plan's run (the one-time what-if plan's KTD7). */
-export const oneTimeWords = (meta: Pick<TableMeta, 'oneTime'>): (typeof ONE_TIME_WORDS)[OneTimeMix] =>
-  ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift']
+export const oneTimeWords = (meta: Pick<TableMeta, 'oneTime'>): OneTimeWords =>
+  ONE_TIME_WORDS[runOneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift']
 
 /** One item's own name where it shows alone (its drill column, its map leaf): a sale's names its money as kept from it.
  *  Exhaustive over the kind (insight 147). */
-const ONE_TIME_ITEM_NAME: Readonly<Record<OneTimeInflowKind, (name: string) => string>> = {
+const ONE_TIME_ITEM_NAME: Readonly<Record<TableOneTimeKind, (name: string) => string>> = {
   gift: (name) => name,
+  lifeInsurance: (name) => name,
   homeSale: (name) => slots.cashFlowsOneTimeSaleItem(name),
 }
 export const oneTimeItemName = (item: OneTimeItemMeta): string => ONE_TIME_ITEM_NAME[item.kind](item.name)
@@ -508,6 +546,19 @@ export function careSaleTOf(draft: ScenarioDraft, meta: Pick<TableMeta, 'people'
   return careHomeStart(care, (draft.longTermCareByPerson ?? []).map(inCareHome), meta.people.map((p) => p.lastAge - p.currentAge + 1)) ?? null
 }
 
+/** The life insurance payout on the futures' lifespans (`ages`, each person's last); undefined where none comes. */
+function lifePayoutIn(params: SimulationParams, ages: readonly number[]): ReturnType<typeof lifePayoutItem> {
+  const start = params.overlay?.startCalendarYear
+  if (start === undefined || params.lifeInsurance === undefined) return undefined
+  return lifePayoutItem(params.lifeInsurance, params.people, params.people.map((p, i) => (ages[i] ?? p.currentAge) - p.currentAge + 1), start)
+}
+
+/** Whose policy pays in the futures' lifespans: the first of them to die. */
+function payoutName(draft: ScenarioDraft, ages: readonly number[]): string {
+  const lastYear = (i: number): number => (ages[i] ?? 0) - (draft.people[i]?.currentAge ?? 0)
+  return slots.lifeInsuranceOf(tablePerson(draft, lastYear(0) <= lastYear(1) ? 0 : 1, 0, 0).possessive)
+}
+
 /** {@link TableMeta.careStopsFrom}: the engine's own year on the futures' lifespans (`ages`, each person's last), or the
  *  first year after it that charges retirement spending: nobody works, or they start at the first of two stops. */
 function careStopsFromOf(params: SimulationParams, ages: readonly number[], startCalendarYear: number): Pick<TableMeta, 'careStopsFrom'> {
@@ -531,6 +582,8 @@ function oneTimeYearsOf(params: SimulationParams, ages: readonly number[]): read
   // The home sold when care begins, in the futures' own year.
   const care = careSaleIn(params, ages)
   if (care !== undefined && care.cashReal > 0) years.push(care.year)
+  const payout = lifePayoutIn(params, ages)
+  if (payout !== undefined) years.push(payout.year)
   return [...new Set(years)].sort((a, b) => a - b)
 }
 
@@ -676,7 +729,9 @@ export function tableRequestsOn(
   const roth = draft.rothConversion
   // A home sold when care begins comes last, as each future's list has it.
   const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item): OneTimeItemMeta => ({ name: item.name, kind: item.kind })) : undefined
-  const oneTime = params.careHome?.homeSale !== undefined ? [...(listed ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : listed
+  // A life insurance payout holds its place before it, in every future.
+  const planned = params.lifeInsurance === undefined ? listed : [...(listed ?? []), { name: payoutName(draft, ages), kind: 'lifeInsurance' as const, ...(lifePayoutIn(params, ages) === undefined ? { neverDue: true as const } : {}) }]
+  const oneTime = params.careHome?.homeSale !== undefined ? [...(planned ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : planned
   const absences = (roth === undefined ? [] : [...new Set(rothStretches(roth).filter(isRothLinePlan).map((s) => s.line))]).map((line) => ({ line, years: lineYearAbsences(params, line) }))
   return {
     meta: {

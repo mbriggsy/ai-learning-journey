@@ -12,7 +12,7 @@ import type { SourceAccount } from '@intake/intakeMap'
 import { copy, slots } from '../../../copy'
 import { keptIncome } from '../analysisRuns'
 import { lifespansLine } from '../../../workbench/yearTableChrome'
-import { tableRequestsOn, type TableMeta, type TablePerson } from '../../../workbench/tableRun'
+import { oneTimeWords, tablePerson, tableRequestsOn, type TableMeta, type TablePerson } from '../../../workbench/tableRun'
 import {
   cashFlowsCsv,
   cashFlowsView,
@@ -1512,6 +1512,50 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     expect(whatIf[t]!.purchaseCost).toBe(25_000)
     expect(whatIf[t]!.spending! - plan[t]!.spending!).toBeCloseTo(25_000, 6)
     expect(whatIf.slice(0, t)).toEqual(plan.slice(0, t))
+  })
+
+  it('a life insurance payout is named by whose policy pays, in the first year alone, beside a home sale and a gift', () => {
+    const metaOf = (d: ScenarioDraft) => {
+      const base = buildTableBase(d, undefined, 'entered')
+      if (base.kind === 'withheld') throw new Error(base.reason)
+      return tableRequestsOn(d, base, d).meta
+    }
+    const plain = metaOf(DEV_SEEDS.retired)
+    const spans = plain.people.map((p) => p.lastAge - p.currentAge)
+    const first = spans[0]! <= spans[1]! ? 0 : 1
+    const on = (i: number): ScenarioDraft['lifeInsuranceByPerson'] => [0, 1].map((j) => (j === i ? { amount: 500_000, ends: 'never' as const, paysOther: true } : null))
+    const insured: ScenarioDraft = { ...DEV_SEEDS.retired, lifeInsuranceByPerson: on(first) }
+    const meta = metaOf(insured)
+    const rows = rowsOf(insured)
+    const alone = Math.min(...spans) + 1
+    expect(rows.filter((r) => (r.oneTimeIn ?? 0) > 0).map((r) => r.t)).toEqual([alone])
+    expect(meta.oneTime).toHaveLength(1)
+    const v = cashFlowsView(input({ plan: ready(rows, meta), drill: 'other' }))
+    const heads = leavesOf(tableOf(v).columns).map((l) => l.header)
+    expect(heads).toContain(copy.cashFlowsColOneTimeLife)
+    expect(heads).toContain(slots.lifeInsuranceOf(tablePerson(insured, first, 0, 0).possessive))
+    const notesOf = (d: ScenarioDraft) => cashFlowsView(input({ plan: ready(rowsOf(d), metaOf(d)) })).footnotes
+    expect(notesOf(insured)).not.toContain(copy.cashFlowsLifeNotHere)
+    // On the one who lives longer, no table year holds it: the item says so and the note does.
+    const second: ScenarioDraft = { ...insured, lifeInsuranceByPerson: on(1 - first) }
+    expect(metaOf(second).oneTime![0]!.neverDue).toBe(true)
+    expect(notesOf(second)).toContain(copy.cashFlowsLifeNotHere)
+    // Beside a home sale: the payout's place comes first, the sale's stays last, and the words name neither one alone.
+    const both: ScenarioDraft = {
+      ...insured,
+      longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 60_000, years: 2 }, { kind: 'nursing-home', yearlyCost: 60_000, years: 2 }],
+      careHomeChanges: { homeSale: { soldForReal: 600_000, amountReal: 450_000, paidDollars: 150_000, mainHome: true } },
+    }
+    expect(metaOf(both).oneTime!.map((i) => i.kind)).toEqual(['lifeInsurance', 'homeSale'])
+    expect(oneTimeWords(metaOf(both)).col).toBe(copy.cashFlowsColOneTimeLifeBeside)
+    expect(rowsOf(both).find((r) => (r.oneTimeInByItem?.[1] ?? 0) > 0)!.oneTimeInByItem).toEqual([0, 450_000])
+    // A run-out before it: its own late line, never the gift's.
+    const last = rows.at(-1)!
+    const broke: LedgerYearRow[] = rows.slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r))
+    const after = { years: [{ kind: 'run-out', t: 4 }, { kind: 'after', t: 5, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0 }] } as unknown as LedgerAfterRunOut
+    expect(laterYearsNotes(meta, broke, after)).toContain(copy.afterRunOutLifeNote)
+    expect(laterYearsNotes(meta, broke, after)).not.toContain(copy.afterRunOutOneTimeNote)
+    expect(laterYearsNotes(metaOf(second), broke, after)).not.toContain(copy.afterRunOutLifeNote)
   })
 
   it('a plan with no long-term care cost never draws the column or its note', () => {

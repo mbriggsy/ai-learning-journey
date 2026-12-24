@@ -201,6 +201,8 @@ export const FULL: ScenarioDraft = {
   // It is a care home's, so the card's box (schema version 34) is drawn too.
   longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 120_000, years: 3 }, { kind: 'none' }],
   careHomeChanges: { stopsLiving: true },
+  // One policy with every optional field (schema version 41), so the field walk sees each of the drawer's boxes.
+  lifeInsuranceByPerson: [{ amount: 500_000, ends: 'age', endsAtAge: 80, paysOther: true }, null],
   // A purchase holding every optional field (schema version 30), so the field walk sees each of its drawer's boxes.
   purchases: [{ id: 'purchase-1', name: 'New car', year: 2030, amount: 40_000, everyYears: 8, throughYear: 2046, growthRate: 0.03 }],
   // The household's own Social Security cut (schema version 31): one box in each person's drawer.

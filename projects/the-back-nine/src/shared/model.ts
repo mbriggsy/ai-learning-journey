@@ -2355,6 +2355,23 @@ export interface CareHomeSaleParams {
   readonly deflatorByYear: readonly number[]
 }
 
+/** The life insurance policies a run counts ({@link SimulationParams.lifeInsurance}). */
+export interface LifeInsuranceParams {
+  /** One entry per person, in `people` order: the policy ON that person, paid to the other one, or null for none. One whose
+   *  money goes to someone else is never here. At least one is a policy. */
+  readonly policies: readonly (LifePolicyParams | null)[]
+  /** One per sim year of the horizon: the printed amount divided by the payout year's is what it buys in today's dollars. */
+  readonly deflatorByYear: readonly number[]
+}
+
+export interface LifePolicyParams {
+  /** What the policy pays, in the dollars printed on it. Above $0. */
+  readonly amountDollars: number
+  /** When it ends: never; at a whole age of theirs; or `'work'`, when they stop working in this very run (read off
+   *  {@link PersonInputs}, so every tested stop has its own end). */
+  readonly ends: 'never' | 'work' | { readonly age: number }
+}
+
 /** The pure input to the Monte Carlo engine. Deterministic in (`params`, `seed`):
  *  the same params + the same 32-bit seed reproduce a byte-identical distribution
  *  on one JS engine. The seed is INJECTED by the caller (P2 orchestration); the
@@ -2544,6 +2561,14 @@ export interface SimulationParams {
    *  PRESENCE-KEYED: ABSENT ⇒ no box code runs (byte-identical to every earlier run). Intake writes it only with a box on;
    *  one with no box, or without {@link longTermCare}, is refused (one OFF shape, `validateParams`). */
   readonly careHome?: CareHomeParams
+  /** Life insurance on either of a couple, paid to the other one: in a future where the insured one dies first with the
+   *  policy still running, the money joins the taxable account at the end of the first year the other is on their own, as
+   *  one-time money does ({@link OneTimeInflowParams}; `lifePayoutItem`, `src/engine/lifeInsurance.ts`). Not income
+   *  (26 U.S.C. §101(a)(1)). It needs the tax overlay, which keeps that account.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no policy code runs (byte-identical to every earlier run). Intake writes it only for a policy
+   *  that pays the other one; one with no policy is refused (one OFF shape, `validateParams`). */
+  readonly lifeInsurance?: LifeInsuranceParams
   /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
    *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
    *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.
@@ -4664,7 +4689,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39 and 39 → 40), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40 and 40 → 41), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4675,7 +4700,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 40
+export const CURRENT_SCHEMA_VERSION = 41
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -4702,7 +4727,7 @@ export interface LossCarryover {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 39 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 40 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4724,7 +4749,8 @@ export interface LossCarryover {
  *  each person's birth month at 36; a capital loss carried over from past years at 37;
  *  a Roth plan of several stretches at 38;
  *  each person's cover before Medicare, and the two answers about the cover of the one who stopped, at 39;
- *  what a home he keeps and a dated sale's next home are worth at 40 — and relabel at decode).
+ *  what a home he keeps and a dated sale's next home are worth at 40;
+ *  life insurance at 41 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -5001,6 +5027,10 @@ export interface CurrentScenario {
    *  codec refuses it with no box on, or where nobody has care in a care home: the drawer's Save drops it then. A USER
    *  FACT carried through `...draft` at Save; intake turns it into {@link SimulationParams.careHome}. */
   readonly careHomeChanges?: CareHomeChanges
+  /** Each person's life insurance policy (schema version 41; {@link LifePolicy}): one entry per person, the policy ON that
+   *  person, or null for none. OPTIONAL, and ABSENT means neither has one (two nulls are never written). A USER FACT carried
+   *  through `...draft` at Save; intake turns it into {@link SimulationParams.lifeInsurance}. */
+  readonly lifeInsuranceByPerson?: readonly (LifePolicy | null)[]
   /** The household's own rule that no retirement account pays for anything before its owner turns 60, "nothing before
    *  59½" (schema version 16; the separate-stops build's D6 and D7). `true` or ABSENT, never `false`: a plan with no rule
    *  writes no key (D8). A USER FACT carried through `...draft` at Save. */
@@ -5314,6 +5344,26 @@ export interface CareHomeSale {
   /** What was paid, in its own dollars. */
   readonly paidDollars: number
   readonly mainHome: boolean
+}
+
+/** When a life insurance policy ends (schema version 41): never; at an age of theirs; or when they stop working (cover from a
+ *  job). */
+export const LIFE_POLICY_ENDS = ['never', 'age', 'work'] as const
+export type LifePolicyEnds = (typeof LIFE_POLICY_ENDS)[number]
+/** The last age a policy can end at, the life tables' own last (`SURVIVAL_MAX_AGE`): a calendar year entered as an age would
+ *  otherwise pay in every future. */
+export const LIFE_POLICY_AGE_MAX = 119
+
+/** One person's life insurance policy, as saved (schema version 41). A policy that has already ended is legal: a birthday or a
+ *  stop on another card ends one, and the run then counts nothing for it. */
+export interface LifePolicy {
+  /** What it pays, in the dollars printed on it, above $0. */
+  readonly amount: number
+  readonly ends: LifePolicyEnds
+  /** The whole age it ends at, 1 to {@link LIFE_POLICY_AGE_MAX}. Present exactly where `ends` is `'age'`. */
+  readonly endsAtAge?: number
+  /** Whether the other one of them gets the money. A policy that pays someone else is kept as his answer and never run. */
+  readonly paysOther: boolean
 }
 
 /** The three user-forkable arms of the Medicare-extras payment fork plus the honest
@@ -5885,6 +5935,7 @@ export const SCENARIO_V3_FIELDS = [
   'longTermCareByPerson',
   'purchases',
   'careHomeChanges',
+  'lifeInsuranceByPerson',
   'retirementAccountsHeld',
   'mixPath',
   'socialSecurityCutPct',

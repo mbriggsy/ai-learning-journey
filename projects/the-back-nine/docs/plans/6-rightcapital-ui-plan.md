@@ -2298,7 +2298,8 @@ it:
 - **A future-dollars view** (check `src/engine/priceIndex.ts` first). Until then: "Today's dollars", no toggle.
 - **Allocation Path** (a mix that changes over time; M, map §7). Built 2026-12-23 (`docs/plans/features/shifting-mix.md`).
 
-**Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance,
+**Left out on purpose, so nobody re-adds them** (the map's §8, Briggsy 2026-11-09, plus critique 13): Insurance
+(but for a life insurance payout, built 2026-12-24 as a card on Goals),
 Education, Estate, Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
 Calculator, Notes), the document Vault, Tax Analyzer, Investment's Risk and Sector and Style, reports
 and print, the Iris assistant, the chat button, the advisor portal and client switcher, account linking, Snapshot's

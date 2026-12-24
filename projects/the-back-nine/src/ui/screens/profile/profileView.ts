@@ -71,6 +71,7 @@ import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './dra
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
+import { lifePolicyNotes } from './drawers/lifeInsuranceFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
@@ -143,6 +144,8 @@ export type DrawerTarget =
   | { readonly kind: 'retired-income' }
   /** Build 1: each person's long-term care cost (Goals). */
   | { readonly kind: 'long-term-care' }
+  /** A life insurance policy on either of them (Goals). */
+  | { readonly kind: 'life-insurance' }
   /** The shifting mix build: the mix the savings move to (Goals; Investment → Allocation Path opens it too). */
   | { readonly kind: 'mix-path' }
   /** Lane tax-b5: what lowers the household's federal tax (Income). Today, a loss carried over from past years. */
@@ -170,6 +173,7 @@ export type CardIcon =
   | 'loan'
   | 'mix-path'
   | 'tax-deductions'
+  | 'life-insurance'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -947,6 +951,26 @@ function careCard(d: ScenarioDraft): CardView {
   }
 }
 
+/** Goals' Life insurance card: each person's policy, and under them why one of them counts nothing. Blank is no policy. */
+function lifeCard(d: ScenarioDraft): CardView {
+  const policies = d.lifeInsuranceByPerson
+  const notes = policies === undefined ? [copy.lifeCardBlankNote] : BOTH.flatMap((i) => (policies[i] == null ? [] : lifePolicyNotes(d, i, policies[i], person(d, i).possessive)))
+  return {
+    id: 'life-insurance',
+    kind: copy.lifeKind,
+    icon: 'life-insurance',
+    name: copy.lifeName,
+    rows: BOTH.map((i) => {
+      const p = policies?.[i]
+      const { possessive, mid, you } = person(d, i)
+      const end = p == null || p.ends === 'never' ? ({ kind: 'never' } as const) : p.ends === 'age' ? ({ kind: 'age', age: p.endsAtAge! } as const) : ({ kind: 'work', mid, you } as const)
+      return { label: slots.lifeRowOf(possessive), value: p == null ? copy.lifePolicyNone : slots.lifeRowValue(formatMoney(Math.round(p.amount)), end) }
+    }),
+    ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
+    target: { kind: 'life-insurance' },
+  }
+}
+
 /** Goals' card for the mix that shifts (the shifting mix build). */
 function mixPathCard(d: ScenarioDraft): CardView {
   const p = d.mixPath
@@ -1053,6 +1077,7 @@ export function goalsView(d: ScenarioDraft, readOnly: boolean, todayEpochDay: nu
     target: { kind: 'medicare' },
   })
   cards.push(careCard(d))
+  cards.push(lifeCard(d))
   for (const p of d.purchases ?? []) {
     const never = purchaseNotCharged(d, p)
     cards.push({
@@ -1236,6 +1261,7 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'retirement-hold':
     case 'retired-income':
     case 'long-term-care':
+    case 'life-insurance':
     case 'mix-path':
     case 'tax-deductions':
     case 'home-kept':

@@ -55,7 +55,7 @@ import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
+import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
@@ -456,7 +456,7 @@ export function mapsView(input: MapsInput): MapsView {
     ...(tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null ? [copy.mapsRmdOff] : []),
     ...((r.inherited ?? []).some((e) => tableFigure(e.movedToTaxable, { sign: '', entered: false, t: r.t }) !== null) ? [copy.mapsInheritedMoved] : []),
     // Named by the kinds whose money came in this year (gap 5's U11): a sale's kept money is never called a gift.
-    ...(shows('one-time-kept') ? [ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).flatMap((i, k) => ((r.oneTimeInByItem?.[k] ?? 0) > 0 ? [i.kind] : []))) ?? 'gift'].mapsKept] : []),
+    ...(shows('one-time-kept') ? [ONE_TIME_WORDS[runOneTimeMixOf((meta.oneTime ?? []).flatMap((i, k) => ((r.oneTimeInByItem?.[k] ?? 0) > 0 ? [i.kind] : []))) ?? 'gift'].mapsKept] : []),
     // A home sale's taxed slice is income with no money moved (KTD9): only its tax is on the map, said so.
     ...(r.homeSaleTaxedGain !== undefined && tableFigure(r.homeSaleTaxedGain, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsHomeSaleTaxed(formatTableDollars(r.homeSaleTaxedGain)), ...pastLossesOffGains(r)] : []),
     ...(r.inherited ?? []).flatMap((e, k) => {

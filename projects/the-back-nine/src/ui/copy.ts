@@ -3965,6 +3965,23 @@ export const copy = {
     'B9 counts money kept from a home sale as you entered it, at the end of its year. None of it pays that year’s bills, not even the tax on the sale. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
   cashFlowsOneTimeNotePairedBoth:
     'B9 counts inheritances, gifts and money kept from home sales as you entered them. Each comes at its year’s end. None of it pays that year’s bills. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  // The same words on a plan with a life insurance policy: alone, and beside gifts or home sales (`runOneTimeMixOf`).
+  cashFlowsColOneTimeLife: 'Life insurance payout',
+  cashFlowsColOneTimeKeptLife: 'Life insurance payout, kept in Taxable',
+  cashFlowsColOneTimeTaxableLife: 'Taxable, from life insurance',
+  cashFlowsOneTimeNoteLife:
+    'B9 counts a life insurance payout at the end of the first year one of you is on your own. None of it pays that year’s bills. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. The policy pays a fixed amount, shown here in today’s dollars. If the money runs out first, B9 counts none of it.',
+  cashFlowsColOneTimeLifeBeside: 'One-time money',
+  cashFlowsColOneTimeKeptLifeBeside: 'One-time money, kept in Taxable',
+  cashFlowsColOneTimeTaxableLifeBeside: 'Taxable, from one-time money',
+  cashFlowsOneTimeNoteLifeBeside:
+    'B9 counts one-time money at the end of its year. If a life insurance policy pays, the money comes in the first year one of you is on your own. A policy pays a fixed amount, shown here in today’s dollars. None of this money pays that year’s bills, or the tax on a home sale. It goes into your brokerage and bank accounts, so the Summary also shows it under Deposits. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedLife:
+    'B9 counts a life insurance payout at the end of the first year one of you is on your own. None of it pays that year’s bills. It goes into your brokerage and bank accounts. The policy pays a fixed amount, shown here in today’s dollars. If the money runs out first, B9 counts none of it.',
+  cashFlowsOneTimeNotePairedLifeBeside:
+    'B9 counts one-time money at the end of its year. If a life insurance policy pays, the money comes in the first year one of you is on your own. A policy pays a fixed amount, shown here in today’s dollars. None of this money pays that year’s bills, or the tax on a home sale. It goes into your brokerage and bank accounts. If the money runs out first, B9 counts none of it.',
+  // Where the tables' two futures bring no payout, though the plan holds a policy that pays in others.
+  cashFlowsLifeNotHere: 'No life insurance policy pays either of you in the lifespans these tables use. The odds count a policy only in the futures where it pays.',
   // A home sale's taxed slice in the Income drill (KTD9): income with no money moved, its tax inside Income tax.
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
@@ -4070,6 +4087,7 @@ export const copy = {
   cashFlowsCareAfterRunOutNote: 'From the year your money runs out, a long-term care cost sits inside Spending and Shortage.',
   afterRunOutUnpaidNote: 'B9 does not add unpaid bills or loan payments to the next year, so a later year can need more.',
   afterRunOutOneTimeNote: 'From the year your money runs out, B9 leaves out an inheritance, a gift or home sale money.',
+  afterRunOutLifeNote: 'From the year your money runs out, B9 leaves out a life insurance payout.',
   afterRunOutClaimNote: 'Social Security starts at the ages you entered. It does not start sooner because your money ran out.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
@@ -4112,6 +4130,10 @@ export const copy = {
     'B9 counts the money you keep from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
   mapsOneTimeKeptBoth:
     'B9 counts an inheritance, a gift or money kept from a home sale at the end of its year. The money pays none of that year’s bills, or the sale’s tax. The map shows it coming in, then going into your savings.',
+  mapsOneTimeKeptLife:
+    'B9 counts a life insurance payout at the end of its year. The money pays none of that year’s bills. The map shows it coming in, then going into your savings.',
+  mapsOneTimeKeptLifeBeside:
+    'B9 counts one-time money at the end of its year. The money pays none of that year’s bills, or the tax on a home sale. The map shows it coming in, then going into your savings.',
   mapsPayCheckNoteFederal:
     'The pay check’s income tax is the federal tax on your pay, Social Security and other income. It counts any investment income you entered too.',
   mapsPayCheckNoteFederalState:
@@ -5358,9 +5380,9 @@ export const copy = {
   profileExpensesIntro: 'What the two of you spend. Choose the card to change it.',
   profileExpensesIntroWorking: 'B9 needs two figures: what you spend while either of you works, and what you spend after. Choose a card to change it.',
   profileExpensesIntroFirst: 'B9 needs two figures: what you spend while you both work, and what you spend after. Choose a card to change it.',
-  profileGoalsIntro: 'Your retirement, your health care, long-term care and purchases. Choose a card to change it.',
+  profileGoalsIntro: 'Your retirement, your health care, long-term care, life insurance and purchases. Choose a card to change it.',
   /** The same where the mix that shifts has its card (a plan with accounts). */
-  profileGoalsIntroMix: 'Your retirement, your mix over time, your health care, long-term care and purchases. Choose a card to change it.',
+  profileGoalsIntroMix: 'Your retirement, your mix over time, your health care, long-term care, life insurance and purchases. Choose a card to change it.',
   profileKindLiving: 'Retirement expenses',
   // His sit-down's notes 18 and 23 ("if LE are supposed to be retirement expenses, why don't we call them that?"): each
   // spending card says when it applies, and the figure after work is "Retirement expenses" on every page that points at it.
@@ -5526,6 +5548,32 @@ export const copy = {
   careRowSells: 'Your home sells',
   careRowBoth: 'Retirement expenses stop, and your home sells',
   careCardBlankNote: 'B9 counts no long-term care cost in your plan.',
+  // Life insurance: Goals' card and drawer (`docs/plans/features/life-insurance.md`). A blank card counts nothing and says so.
+  lifeKind: 'Insurance',
+  lifeName: 'Life insurance',
+  lifeIntro: 'When the first of you passes, a policy can pay the other one. B9 adds the money to your savings in the futures where that policy is still running.',
+  lifePolicyLabel: 'Policy',
+  lifePolicyNone: 'No policy',
+  lifePolicyNever: 'Never ends',
+  lifePolicyAge: 'Ends at an age',
+  lifeAmountLabel: 'What it pays',
+  lifeAmountHelp: 'Enter the dollars printed on the policy, less any loan you took from it. Prices rise and this amount does not, so B9 counts it as worth less each year.',
+  /** Cover from a job, in place of the first sentence above: nobody passes before 65 in B9, and many such plans pay less by then. */
+  lifeAmountHelpWork: 'Enter the dollars it would pay from age 65 on. Many job plans pay less from then. Prices rise and this amount does not, so B9 counts it as worth less each year.',
+  lifeAmountNeeded: 'Enter what it pays, or choose “No policy”.',
+  lifePaysNeeded: 'Choose Yes or No.',
+  lifePaysNo: 'No, it pays someone else',
+  lifePaysSomeoneElse: 'B9 does not count this policy, because the money goes to someone else.',
+  lifePremium: 'B9 adds no premium. Keep the premium in your expenses until the policy ends.',
+  lifeLands: 'The money joins your savings at the end of the first year one of you is on your own. It can’t pay that year’s costs. If your money runs out by then, B9 does not add it.',
+  lifeTax: 'B9 counts no tax on the money. Later, you pay tax only on what it earns.',
+  lifePrices: 'If prices rise faster than B9 expects, the money buys less than B9 shows.',
+  lifeOnePolicy: 'B9 holds one policy for each of you. If one of you has two, enter the one that lasts longer. Your answer can then look worse than it is.',
+  lifeNotCountedLead: 'B9 does not count:',
+  lifeNotCountedSecond: 'A payout when the second of you passes, or when you both pass in the same year.',
+  lifeNotCountedCash: 'A policy’s cash value.',
+  lifeNotCountedInterest: 'Interest the insurer adds. You would pay tax on it.',
+  lifeCardBlankNote: 'B9 counts no life insurance in your plan.',
   careNotCountedLead: 'B9 does not count these, so your answer can look worse than it is:',
   // Only on a plan that holds an HSA: the run pays care from the other accounts.
   careNotCountedHsa: 'Paying for care from your HSA',
@@ -13195,6 +13243,28 @@ export const slots = {
    *  to" stays true with it (`docs/architecture.md`). */
   careSaleMain: (joint: string, single: string): string =>
     `B9 leaves up to $${joint} of the gain out of tax. That drops to $${single} after the first year one of you is on your own.`,
+  /** Goals' Life insurance card and drawer. `whose`: "Sam’s policy" on the card, null under the policy's own boxes. */
+  lifeRowOf: (possessive: string): string => upperFirst(`${possessive} policy`),
+  /** The payout's own column in the drill and its leaf on Maps, by whose policy pays. */
+  lifeInsuranceOf: (possessive: string): string => upperFirst(`${possessive} life insurance`),
+  lifeWorkEnd: (mid: string, you: boolean): string => `Ends when ${mid} ${you ? 'stop' : 'stops'} working`,
+  lifeRowValue: (amount: string, end: { readonly kind: 'never' } | { readonly kind: 'age'; readonly age: number } | { readonly kind: 'work'; readonly mid: string; readonly you: boolean }): string =>
+    `$${amount}, ${end.kind === 'never' ? 'never ends' : end.kind === 'age' ? `ends at age ${end.age}` : `ends when ${end.mid} ${end.you ? 'stop' : 'stops'} working`}`,
+  lifeAgeLabel: (possessive: string): string => upperFirst(`${possessive} age when it ends`),
+  lifeAgeRange: (min: number, max: number): string => `Enter an age from ${min} to ${max}.`,
+  lifePaysLegend: (otherMid: string): string => `Does it pay ${otherMid}?`,
+  lifePaysSomeoneElseOf: (possessive: string): string => `B9 does not count ${possessive} policy, because the money goes to someone else.`,
+  lifeNeverPays: (why: 'ended' | 'before-65' | 'stopped', whose: string | null, mid: string, you: boolean): string => {
+    const policy = whose === null ? 'this policy' : `${whose} policy`
+    if (why === 'before-65') return `In B9, neither of you passes before 65, so ${policy} never pays in your plan.`
+    if (why === 'ended') return `${upperFirst(policy)} has already ended, so B9 does not count it.`
+    return `${upperFirst(mid)} ${you ? 'have' : 'has'} stopped working, so ${policy} has ended. B9 does not count it.`
+  },
+  /** Cover from a job, on someone under 65 who works: the date B9 finds decides whether it can ever pay. */
+  lifeWorkBefore65: (whose: string | null, mid: string, you: boolean, mainJob: boolean): string =>
+    `In B9, neither of you passes before 65. If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose === null ? 'this policy' : `${whose} policy`} never pays in your plan.`,
+  /** Cover from a job, where a smaller job follows the main one. */
+  lifeWorkMainJob: (whose: string | null): string => `B9 ends ${whose === null ? 'this policy' : `${whose} policy`} with the main job, not with the smaller job after it.`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),
   /** The survey's prices are brought to the plan's first year (`typicalCareCostFor`); a plan no later than the survey keeps them. */
   careSurveyHelp: (surveyYear: number, planYear: number): string =>

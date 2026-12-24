@@ -303,7 +303,7 @@ describe('Expenses and Goals (RC13b)', () => {
     const d = DEV_SEEDS.retired
     expect(ids(expensesView(d).cards)).toEqual(['living'])
     const goals = goalsView(d, false)
-    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'mix-path', 'medicare', 'long-term-care'])
+    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'mix-path', 'medicare', 'long-term-care', 'life-insurance'])
     // Build 1: a blank Long-term care card says no cost is counted; one person's cost is named, the other's row says none.
     const care = (x: typeof d) => goalsView(x, false).cards.find((c) => c.id === 'long-term-care')!
     expect([care(d).rows.map((r) => r.value), care(d).note]).toEqual([[copy.careRowNone, copy.careRowNone], copy.careCardBlankNote])
@@ -334,7 +334,7 @@ describe('Expenses and Goals (RC13b)', () => {
     const d = DEV_SEEDS.date
     expect(ids(expensesView(d).cards)).toEqual(['working-cost', 'living'])
     const goals = goalsView(d, false)
-    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'mix-path', 'health', 'medicare', 'long-term-care', 'money-picture'])
+    expect(ids(goals.cards)).toEqual(['retirement-0', 'retirement-1', 'retirement-hold', 'mix-path', 'health', 'medicare', 'long-term-care', 'life-insurance', 'money-picture'])
     expect(goals.cards[0]!.rows[0]!.value).toBe(copy.profileFindsDate)
     expect(goals.cards.find((c) => c.id === 'health')!.rows.map((r) => r.label)).toEqual([copy.profileRowPremium, copy.profileRowBenchmark, copy.profileRowCoverage])
     const picture = goals.cards.find((c) => c.id === 'money-picture')!

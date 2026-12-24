@@ -128,6 +128,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   longTermCareByPerson: { kind: 'profile', why: 'What a long-term care need would cost each of them, and for how many years: Profile → Goals.' },
   retiredIncomeLeft: { kind: 'profile', why: 'Where a year no one works sends its left over income: Profile → Income.' },
   careHomeChanges: { kind: 'profile', why: 'What stops at home once everyone still living is in a care home: Profile → Goals.' },
+  lifeInsuranceByPerson: { kind: 'profile', why: 'What a life insurance policy on either of them pays the other one, and when it ends: Profile → Goals.' },
   mixPath: { kind: 'profile', why: 'The mix the savings move to, and by which year: Profile → Goals.' },
   purchases: { kind: 'profile', why: 'Cars, trips and other purchases, each in its own calendar year: Profile → Goals.' },
   // The household's own cut to both benefits. B9 pays full benefits without one, which nobody can promise, so Settings always

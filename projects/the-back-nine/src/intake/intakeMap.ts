@@ -73,6 +73,7 @@ import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
 import { countedLoss } from './lossCarryover'
+import { countsLifeInsurance, lifeInsuranceParams } from './lifeInsurance'
 import { purchasesAhead, comesEveryYear, purchasesParams, purchaseYears } from './purchases'
 import { coverKindOf, marketplaceFigures, needsMarketplacePrice, otherCoverPrice } from './marketplaceFigures'
 import { cobraInYear, composeCover, type ComposedCover, type PersonCoverInput } from '@engine/healthcareStreams'
@@ -945,7 +946,9 @@ const opensOverlay = (d: ScenarioDraft, income: ReturnType<typeof compileIncomeS
   healthcarePriced(d) ||
   income !== undefined ||
   (d.oneTimeInflows ?? []).length > 0 ||
-  careHomeSaleOf(d) !== undefined
+  careHomeSaleOf(d) !== undefined ||
+  // A life insurance payout lands in the taxable account the tax overlay keeps, as a home sale's money does.
+  countsLifeInsurance(d)
 
 function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceShift): OverlayParams | undefined {
   const accounts = d.enteredAccounts
@@ -1206,6 +1209,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
     ...careHomeParams(d, d.health.oopMedicalAnnual, horizonYears, priceShift),
+    // Life insurance, PRESENCE-KEYED: no key unless a policy pays the other one.
+    ...lifeInsuranceParams(d, horizonYears, priceShift),
     // The purchases (the spending-by-year build), PRESENCE-KEYED: no key unless one is charged inside the run.
     ...purchasesParams(d.purchases, d.startCalendarYear, horizonYears, priceShift),
     // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
@@ -1609,7 +1614,7 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
  *     entered taxable money's rates by the table's figures, or the built overlay carries a
  *     source that can build taxable money, which always takes the estimate (R7): required withdrawals on with pre-tax
  *     money (entered, or deposited by a deferral or a match), a taxable deposit stream, a saved left over (the construct's,
- *     or the date route's input), a retired year's saved income, one-time money, or an inherited IRA. Over-including only over-discloses (an RMD excess
+ *     or the date route's input), a retired year's saved income, one-time money, a life insurance payout, or an inherited IRA. Over-including only over-discloses (an RMD excess
  *     that never comes, a deposit the run forfeits). */
 export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   const params = builtRunParams(d)
@@ -1627,7 +1632,7 @@ export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
   if (overlay.accumulation?.workingYearLeftOverSavedReal !== undefined) return 'priced'
   if (buildDateInput(d)?.workingYearLeftOverSavedReal !== undefined) return 'priced'
   if (overlay.retiredIncomeSaved === true) return 'priced'
-  if (overlay.oneTimeInflows !== undefined || params.careHome?.homeSale !== undefined || overlay.inheritedIras !== undefined) return 'priced'
+  if (overlay.oneTimeInflows !== undefined || params.careHome?.homeSale !== undefined || params.lifeInsurance !== undefined || overlay.inheritedIras !== undefined) return 'priced'
   return 'unpriced'
 }
 

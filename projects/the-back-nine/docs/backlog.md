@@ -5270,7 +5270,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **D7.** USE what is held: the sale's year and kept money and the loan's payoff year are both on the plan; nothing to ask.
 - **Prescription.** Net a sale-paid loan against that year's sale money before the draw: a loan whose early payoff year is a home sale's year has its lump taken from that sale's money first, the rest drawn as today. Presence-keyed (a plan with no such pair runs byte-identically), judged under the engine contracts (`docs/architecture.md`), with `pnpm engine:identity`. The stopgap until then: the kept help says the payoff is paid that year, from that year's income first and then savings, before the sale's money arrives at the year's end (reworded 2026-12-09 by the W withhold's review: "out of your savings" was false wherever pay or other income covers the lump).
 
-### Life insurance paid at the first death is never asked about — every widowhood future runs without it
+### ✅ CLOSED 2026-12-24 — Life insurance paid at the first death is never asked about — every widowhood future runs without it
+
+**✅ CLOSED 2026-12-24 (the life insurance build): Goals' card asks each person's policy, what it pays, when it ends and whether the other one gets it, and every future with that first death counts it.** The record is `docs/plans/features/life-insurance.md`. Measured on `retired` with $500,000 on each (4,000 futures): 84.7 in 100 held without, 94.2 with. Landing at the first year alone's end costs 35 of those 4,000 futures.
 
 `M` · **pilot** (build) · **briggsy** (the question's words) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the inputs sweep)
 
@@ -8360,10 +8362,10 @@ re-clear it from this list.
   - (c) A home only one spouse lived in: the law gives that spouse's $250,000; the couple's question asks about both of them, and a "no" leaves nothing out.
   - (d) Shares given by someone living, which keep the giver's cost (§1015): the gift's amount question keeps them out (R3).
   - (e) An inherited IRA: gap 3's own kind; one not yet inherited is Tier 1 *An IRA, 401(k) or annuity the household expects to inherit…*.
-  - (f) Life insurance on a household member: no kind takes it.
+  - (f) Life insurance on a household member: built 2026-12-24, on its own card (`docs/plans/features/life-insurance.md`).
   - (g) A property record on Net Worth. **Built in part 2026-12-24** (net worth over time): one figure for a home with no sale in the plan, and a dated sale's next home, read by net worth alone (`src/intake/netWorth.ts`). Still kept out: a growth rate of its own (a sale already says a home keeps pace with prices), property tax (a budget line), cars, land and a business.
   - (h) A cap on how many items a plan holds: no harm traced; two sales meet only through the two-year rule, which the excludable flag carries (KTD6).
-- **Direction.** Either. Gloomy for (b) and (c) (a gain taxed that the law leaves out) and for (d) and (f) (money left out, with nowhere else to enter it). (a): a refused sale leaves out both its kept money and its tax, and the kept figure is "before any income tax on the sale", so where the kept money is less than the tax (the proceeds going into the next home) leaving it out reads rosy. (e) has its own entry. None for (g) and (h). Unmeasured; the tier holds on the ladder's step 1 (his scope call).
+- **Direction.** Either. Gloomy for (b) and (c) (a gain taxed that the law leaves out) and for (d) (money left out, with nowhere else to enter it). (a): a refused sale leaves out both its kept money and its tax, and the kept figure is "before any income tax on the sale", so where the kept money is less than the tax (the proceeds going into the next home) leaving it out reads rosy. (e) has its own entry. None for (g) and (h). Unmeasured; the tier holds on the ladder's step 1 (his scope call).
 - **Evidence that would change the call.** One of them in Briggsy's plan.
 - ⚑ NEGATIVE: never accept a rented, depreciated or once-second home's sale at the main-home figures (rosy by the gain the law taxes).
 

@@ -154,8 +154,10 @@
  *   · 39 → 40 (net worth over time: `homeKept`, and `nextHomeReal` on a dated home sale), LABEL ONLY: it refuses
  *     first a plan whose disk label is 3 to 39 and that carries either (a writer bug, named), then relabels to its LITERAL
  *     successor, 40, and reads version 39 forever.
+ *   · 40 → 41 (life insurance: `lifeInsuranceByPerson`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 40 and
+ *     that carries it (a writer bug, named), then relabels to its LITERAL successor, 41, and reads version 40 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 40 carry, plus the fields versions 5 to 40 added).
+ *     field GENERATION, which versions 4 to 41 carry, plus the fields versions 5 to 41 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -179,6 +181,8 @@ import {
   CARE_HOME_KINDS,
   CARE_YEARS_MAX,
   CARE_YEARS_MIN,
+  LIFE_POLICY_AGE_MAX,
+  LIFE_POLICY_ENDS,
   LONG_TERM_CARE_ENTRY_KINDS,
   MEDICARE_EXTRAS_KINDS,
   RECOMMENDATION_GOALS,
@@ -1375,6 +1379,27 @@ function checkCareHomeChanges(v: unknown, care: unknown, oneTime: unknown, p: st
   if (!inCareHome) throw new Corrupt(`${p}: nobody has care in a care home`)
 }
 
+/** Life insurance (schema version 41): one entry per person, at least one a policy, each whole. An age already reached is
+ *  legal, and so is cover from a job on someone who has stopped: the policy has ended, and the run counts nothing for it. */
+function checkLifeInsurance(v: unknown, peopleCount: number, path: string): void {
+  needArray(v, path)
+  if (v.length !== peopleCount) throw new Corrupt(`${path}: expected exactly ${peopleCount} entries (one per person)`)
+  if (v.every((e) => e === null)) throw new Corrupt(`${path}: no policy (a plan with none carries no field)`)
+  v.forEach((e, i) => {
+    if (e === null) return
+    const p = `${path}[${i}]`
+    needObject(e, p)
+    needDollar(e, 'amount', p)
+    if (!((e.amount as number) > 0)) throw new Corrupt(`${p}.amount: expected an amount above $0`)
+    needVocab(e, 'ends', LIFE_POLICY_ENDS, p)
+    if (e.ends === 'age') {
+      needInteger(e, 'endsAtAge', p)
+      if ((e.endsAtAge as number) < 1 || (e.endsAtAge as number) > LIFE_POLICY_AGE_MAX) throw new Corrupt(`${p}.endsAtAge: expected a whole age in [1, ${LIFE_POLICY_AGE_MAX}]`)
+    } else refuseFields(e, ['endsAtAge'], p, 'only a policy that ends at an age carries one')
+    needBoolean(e, 'paysOther', p)
+  })
+}
+
 /** One spending op's arm: checks the op's own fields, refuses the others', returns the lever's target. */
 function spendingLineTarget(v: Obj, path: string): string {
   refuseFields(v, ['lineId', 'annualSpendingReal'], path, 'a line lever carries its whole line, whose id is the target')
@@ -2174,6 +2199,8 @@ function checkV3Fields(o: Obj): string[] {
   }
   // The boxes beside it (schema version 34), optional.
   if (o.careHomeChanges !== undefined) checkCareHomeChanges(o.careHomeChanges, o.longTermCareByPerson, o.oneTimeInflows, 'scenario.careHomeChanges')
+  // Life insurance (schema version 41), optional.
+  if (o.lifeInsuranceByPerson !== undefined) checkLifeInsurance(o.lifeInsuranceByPerson, peopleCount, 'scenario.lifeInsuranceByPerson')
   // A mix that shifts (schema version 26), optional.
   if (o.mixPath !== undefined) checkMixPath(o.mixPath, 'scenario.mixPath')
   // The purchases (schema version 30), optional, ABSENT meaning none, on the loans' terms: no two share an id, and an EMPTY
@@ -2657,6 +2684,9 @@ function versionFortyFieldIn(o: Obj): string | undefined {
   const at = Array.isArray(o.oneTimeInflows) ? o.oneTimeInflows.findIndex((i) => isObj(i) && i.nextHomeReal !== undefined) : -1
   return at === -1 ? undefined : `scenario.oneTimeInflows[${at}].nextHomeReal`
 }
+
+/** The path of the field only version 41 writes (life insurance) — `undefined` when the plan doesn't carry it. */
+const versionFortyOneFieldIn = (o: Obj): string | undefined => (o.lifeInsuranceByPerson !== undefined ? 'scenario.lifeInsuranceByPerson' : undefined)
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
@@ -3226,6 +3256,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 40
     version = 40
+  }
+  // 40 → 41, LABEL ONLY (life insurance): version 41 adds one optional field, so a version-40 plan is a version-41 plan with
+  // no policy, and the step writes nothing into it. Before the relabel, a plan whose DISK label is 3 to 40 and that carries
+  // the field is refused. The bump is owed by §7.3's rule (a): a version-40 copy would leave the payout out of every answer.
+  // The LITERAL successor again. Read forever.
+  if (version === 40) {
+    const newer = versionFortyOneFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 41
+    version = 41
   }
   return { version, stepDrops }
 }

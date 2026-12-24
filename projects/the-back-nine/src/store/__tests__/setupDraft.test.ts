@@ -410,9 +410,16 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     for (const label of [25, 26, 27, 28, 29, 30, 31, 32, 33]) expect(read(label).kind, String(label)).toBe('unreadable')
   })
 
-  it('a half-typed setup kept at version 23 to 39 opens as typed, an owed balance still owed and never $0', () => {
+  it('a half-typed setup with a life insurance policy opens only under version 41', () => {
+    const insured = { ...half, lifeInsuranceByPerson: [{ amount: 500_000, ends: 'never', paysOther: true }, null] }
+    const read = (schemaVersion: number) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft: insured })
+    expect(read(41)).toStrictEqual({ kind: 'kept', kept: { draft: insured, step: 'income', completed: false } })
+    for (const label of [25, 35, 37, 40]) expect(read(label).kind, String(label)).toBe('unreadable')
+  })
+
+  it('a half-typed setup kept at version 23 to 40 opens as typed, an owed balance still owed and never $0', () => {
     const owed = { ...half, enteredAccounts: [{ id: 'acct-1', ownerIndex: 0, kind: 'roth-ira', annualContribution: 1_000 }] }
-    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) for (const draft of [half, owed]) {
+    for (const label of [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]) for (const draft of [half, owed]) {
       expect(decodeSetupRecord({ schemaVersion: label, token: 't', step: 'savings', completed: false, draft }), String(label)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'savings', completed: false } })
     }
   })

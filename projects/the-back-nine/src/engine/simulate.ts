@@ -82,6 +82,8 @@ import {
   type CompiledBudget,
   type InheritedLedgerParams,
   type HomeSaleGainInput,
+  LIFE_POLICY_AGE_MAX,
+  type LifePolicyParams,
   type OneTimeInflowParams,
   type OverlayParams,
   type BandFan,
@@ -115,6 +117,7 @@ import {
   type SurvivorSpendingBasis,
 } from '@shared/model'
 import { careCostForYear, careHomeSaleItem, careHomeStart } from './longTermCare'
+import { lifePayoutItem, noPayoutItem } from './lifeInsurance'
 
 // The benefit-year pieces and the dollar caps live in two leaves (build 2 KTD13), so `earningsTest.ts` reads them
 // without importing this module; every name is re-exported here, so no other importer changes.
@@ -1574,6 +1577,32 @@ function careHomeRefusal(params: SimulationParams, finiteNonNeg: (x: number) => 
   return null
 }
 
+/** Life insurance (`SimulationParams.lifeInsurance`), one OFF shape: the key is absent unless a policy pays. null when it is
+ *  well formed or absent. */
+function lifeInsuranceRefusal(params: SimulationParams, finiteNonNeg: (x: number) => boolean): string | null {
+  const life = params.lifeInsurance
+  if (life === undefined) return null
+  if (typeof life !== 'object' || life === null) return 'lifeInsurance invalid (absent, or the policies)'
+  if (params.people.length !== 2) return 'lifeInsurance is for a couple only (it pays the other one)'
+  if (params.overlay?.taxEnabled !== true) return 'lifeInsurance needs taxEnabled (the money lands in the taxable account the tax overlay keeps)'
+  const policies: unknown = life.policies
+  if (!Array.isArray(policies) || policies.length !== params.people.length) return 'lifeInsurance.policies invalid (one policy or null per person)'
+  if (policies.every((p) => p === null)) return 'lifeInsurance.policies invalid (no policy: the key must be absent)'
+  for (let i = 0; i < policies.length; i++) {
+    const policy: unknown = policies[i]
+    if (policy === null) continue
+    if (typeof policy !== 'object' || policy === undefined) return `lifeInsurance.policies[${i}] shape invalid`
+    const { amountDollars, ends } = policy as LifePolicyParams
+    if (!finiteNonNeg(amountDollars) || amountDollars === 0) return `lifeInsurance.policies[${i}].amountDollars invalid (a finite dollar above 0)`
+    if (ends !== 'never' && ends !== 'work' && !(typeof ends === 'object' && ends !== null && Number.isInteger(ends.age) && ends.age > 0 && ends.age <= LIFE_POLICY_AGE_MAX))
+      return `lifeInsurance.policies[${i}].ends invalid (never, work, or a whole age)`
+  }
+  const d: unknown = life.deflatorByYear
+  if (!Array.isArray(d) || d.length !== params.maxHorizonYears || !d.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0))
+    return 'lifeInsurance.deflatorByYear invalid (one figure above 0 per sim year)'
+  return null
+}
+
 /**
  * Gap 5's U2 (KTD1, KTD2, KTD12): the R19 arm for one-time money in, the twin of every throw in the overlay's
  * `checkOneTimeInflows`, so a bad item returns the calm indeterminate, never a mid-path throw. A year must fall from the
@@ -2443,6 +2472,8 @@ export function validateParams(params: SimulationParams): string | null {
   }
   const careHomeRefused = careHomeRefusal(params, finiteNonNeg)
   if (careHomeRefused !== null) return careHomeRefused
+  const lifeRefused = lifeInsuranceRefusal(params, finiteNonNeg)
+  if (lifeRefused !== null) return lifeRefused
   const laterYearsPlant: unknown = params._ledgerAfterRunOutPlant
   if (laterYearsPlant !== undefined && laterYearsPlant !== 'throw' && laterYearsPlant !== 'other-year') {
     return '_ledgerAfterRunOutPlant invalid (test-only: throw or other-year)'
@@ -3439,7 +3470,12 @@ export function simulate(
         params.careHome?.homeSale !== undefined && params.longTermCare !== undefined
           ? careHomeSaleItem(params.longTermCare, params.careHome, deathOffsets, overlay.startCalendarYear)
           : undefined
-      const oneTimeInflows = careSale === undefined ? overlay.oneTimeInflows : [...(overlay.oneTimeInflows ?? []), careSale]
+      // A life insurance payout holds its place in every future, $0 where none comes, so the sale above never takes its name.
+      const planned =
+        params.lifeInsurance === undefined
+          ? overlay.oneTimeInflows
+          : [...(overlay.oneTimeInflows ?? []), lifePayoutItem(params.lifeInsurance, params.people, deathOffsets, overlay.startCalendarYear) ?? noPayoutItem(overlay.startCalendarYear)]
+      const oneTimeInflows = careSale === undefined ? planned : [...(planned ?? []), careSale]
       const taxInputs = {
           ssBenefits,
           conversions: overlay.conversions ?? [],

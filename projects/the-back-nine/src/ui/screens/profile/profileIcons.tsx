@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   ShoppingBasket,
   Sunrise,
+  Umbrella,
   UserRound,
   WalletCards,
 } from 'lucide-react'
@@ -65,6 +66,8 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' |
       return <ShoppingBasket {...props} />
     case 'working-cost':
       return <BriefcaseBusiness {...props} />
+    case 'life-insurance':
+      return <Umbrella {...props} />
     case 'mix-path':
       return <ChartPie {...props} />
     case 'tax-deductions':

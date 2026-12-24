@@ -191,7 +191,7 @@ function premadeAccounts(d: ScenarioDraft): readonly CardView[] {
     })
 }
 
-/** The cards on Goals the walk asked for (the header). Never the mix that shifts (Profile's own, never a first-run question),
+/** The cards on Goals the walk asked for (the header). Never the mix that shifts or life insurance (Profile's own, never a first-run question),
  *  and never the two retirement cards: each opens a question he answered on
  *  Income or Family (his sit-down's note 38). Profile keeps them. */
 function goalsCards(d: ScenarioDraft, cards: readonly CardView[]): readonly CardView[] {
@@ -203,7 +203,7 @@ function goalsCards(d: ScenarioDraft, cards: readonly CardView[]): readonly Card
         ? ids.includes('irmaa-seed') || ids.includes('medicare-extras')
         : card === 'money-picture'
           ? ids.includes('working-ledger')
-          : (card !== 'mix-path' && !card.startsWith('retirement-')) || card === 'retirement-hold'
+          : (card !== 'mix-path' && card !== 'life-insurance' && !card.startsWith('retirement-')) || card === 'retirement-hold'
   return cards.filter((c) => asked(c.id))
 }
 

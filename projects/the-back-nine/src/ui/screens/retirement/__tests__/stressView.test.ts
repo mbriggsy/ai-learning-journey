@@ -445,30 +445,30 @@ describe('stressView — the bars', () => {
   it('health premiums above your plan carries its own sentence, both ways it can happen', () => {
     const v = barsOf(view(headline(7), [['health-premiums', ready(headline(8))], ['lower-returns', ready(headline(6))]]))
     expect(v.notes).toContain(
-      'Health premiums shows better odds than your plan. When the benchmark plan costs more, the marketplace discount can grow by more than your premium does. Smaller savings can also mean less income, which can lower Medicare’s income surcharge.',
+      'Health premiums shows better odds than your plan. If your marketplace cover costs less than the benchmark plan, its discount can grow more than its premium. Then that cover costs you less. Smaller savings can also mean less income, which can keep the discount or lower Medicare’s income surcharge.',
     )
   })
 
   it('health premiums: its tray lines in the plan’s own figures, and what it leaves alone under its own row', () => {
     const base = basesFor(DEV_SEEDS.health)
-    const MEDICARE = 'Medicare’s premiums and its income surcharge rise by 20% in every year you pay them.'
+    const MEDICARE = 'Part B, any premiums beyond it and Medicare’s income surcharge cost 20% more than B9 counts, every year.'
     // $1,000 a month and $7,350 a year at 20% more, by hand: $1,200 and $8,820.
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: { monthly: 1_000, estimated: false } })).toBe(
-      `At today’s prices, your marketplace cover goes from $1,000 a month to $1,200, before any discount. The benchmark plan costs more too, so the discount can also grow. ${MEDICARE}`,
+      `At today’s prices, your marketplace cover goes from $1,000 a month to $1,200, before any discount. The benchmark plan, which sets the discount, costs more too. So the discount can also grow. ${MEDICARE}`,
     )
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: { monthly: 1_000, estimated: true } })).toContain('from about $1,000 a month to about $1,200')
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, workingPremiums: 7_350 })).toBe(`The premiums in “Expenses while you work” go from $7,350 a year to $8,820. ${MEDICARE}`)
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, workingPremiums: 0 })).toBe(MEDICARE)
     // `health` buys marketplace cover, so its own line names that premium.
     expect(base.marketplacePremium?.monthly).toBe(DEV_SEEDS.health.health.enrolledPremiumMonthlyToday)
-    const OTHERS = 'Long-term care, the medical costs you pay yourself and any premiums inside your spending stay the same.'
+    const OTHERS = 'Long-term care, the medical costs you pay yourself and any premiums in “Retirement expenses” stay the same.'
     const under = (bases: StressBases) => {
       const row = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health), undefined, bases).rows.find((r) => r.id === 'health-premiums')!
       return 'limits' in row ? row.limits : undefined
     }
     expect(under(base)).toEqual([OTHERS])
     // A working cost held as one total: B9 can't raise premiums it doesn't have apart. Entered apart, no such line.
-    expect(under({ ...base, raisesWorkingYear: true })).toEqual([OTHERS, 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums inside it.'])
+    expect(under({ ...base, raisesWorkingYear: true })).toEqual([OTHERS, 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums in it. To raise them too, enter your premiums on their own there, under Profile → Expenses.'])
     expect(under({ ...base, raisesWorkingYear: true, workingPremiums: 7_350 })).toEqual([OTHERS])
     expect(offerWords({ kind: 'no-health-premiums' })).toBe('Health premiums: B9 charges no health premiums in your plan, so there is nothing to raise.')
   })

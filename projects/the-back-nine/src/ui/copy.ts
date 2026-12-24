@@ -4666,10 +4666,10 @@ export const copy = {
   stressTrayOop: 'The medical costs you pay yourself are higher than you entered',
   stressTrayAca: 'The bigger marketplace discount doesn’t come back',
   stressTrayAcaOn: 'Current law',
-  stressTrayPremiums: 'Your health premiums cost more than B9 assumes',
+  stressTrayPremiums: 'Your health premiums cost more than B9 counts',
   /** Health premiums' limits, under its row: the costs beside premiums that stay, and a working year held as one total. */
-  stressPremiumsOthersStay: 'Long-term care, the medical costs you pay yourself and any premiums inside your spending stay the same.',
-  stressPremiumsWorkingTotal: 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums inside it.',
+  stressPremiumsOthersStay: 'Long-term care, the medical costs you pay yourself and any premiums in “Retirement expenses” stay the same.',
+  stressPremiumsWorkingTotal: 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums in it. To raise them too, enter your premiums on their own there, under Profile → Expenses.',
   stressTrayReturns: 'Stocks and bonds earn less each year, on average, than B9 assumes',
   stressTrayDropNow: 'Stocks fall at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
@@ -12196,9 +12196,9 @@ export const slots = {
    *  year over the discount's income limit, and that year loses all of it (`health` at 50%). */
   stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null): string =>
     [
-      ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan costs more too, so the discount can also grow.`] : []),
+      ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan, which sets the discount, costs more too. So the discount can also grow.`] : []),
       ...(working !== null ? [`The premiums in “Expenses while you work” go from ${working.about ? 'about ' : ''}$${working.was} a year to ${working.about ? 'about ' : ''}$${working.now}.`] : []),
-      `Medicare’s premiums and its income surcharge rise by ${pct}% in every year you pay them.`,
+      `Part B, any premiums beyond it and Medicare’s income surcharge cost ${pct}% more than B9 counts, every year.`,
     ].join(' '),
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
@@ -12224,7 +12224,7 @@ export const slots = {
   /** R9's line for health premiums (`src/intake/stress.ts`' docblock): the two ways the bar can stand above Baseline. A
    *  fixed sentence, never a reason read off this plan; `names` is only ever Health premiums. */
   stressAbovePremiums: (names: readonly string[], plan: BaselinePlan = null): string =>
-    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. When the benchmark plan costs more, the marketplace discount can grow by more than your premium does. Smaller savings can also mean less income, which can lower Medicare’s income surcharge.`,
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. If your marketplace cover costs less than the benchmark plan, its discount can grow more than its premium. Then that cover costs you less. Smaller savings can also mean less income, which can keep the discount or lower Medicare’s income surcharge.`,
   /** A run that charges no health premium of any kind. */
   stressRefusedNoPremiums: (whatIf = false): string => `Health premiums: B9 charges no health premiums in ${whatIf ? 'this what-if' : 'your plan'}, so there is nothing to raise.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the

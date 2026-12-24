@@ -23,7 +23,10 @@ import { simulate, steadyFuture } from '@engine/simulate'
 import { buildHealthcareStreams } from '@engine/healthcareStreams'
 import { deriveConversionAnchor, workingWindowsFor } from '@engine/solver/solveAnchor'
 import { validationMarket } from '@engine/reference/methodology'
-import { marketplacePriceByYear } from '@intake/intakeMap'
+import { buildCandidateParams } from '@engine/dateSearch'
+import { buildDateInput, marketplacePriceByYear } from '@intake/intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS } from '@ui/devSeeds'
 import { personPremiumTotal, type OverlayParams, type PersonInputs, type SimulationParams } from '@shared/model'
 
 interface Someone {
@@ -48,6 +51,8 @@ function year2027(
     /** Every premium this many times its price, handed in as the Stress Test hands it (`stress.withDearerPremiums`): the two
      *  marketplace lists and the premiums beyond Part B multiplied, Medicare's own by the engine's factor. */
     readonly dearer?: number
+    /** A capital loss carried into 2026 from past years. */
+    readonly loss?: number
   },
 ): HealthYearSink {
   const [owner, spouse] = people.map((p) => ({ birthYear: 2026 - p.currentAge }))
@@ -72,6 +77,7 @@ function year2027(
     ...(over.extrasMonthly !== undefined ? { medicareExtrasMonthly: over.extrasMonthly.map((m) => m * times) } : {}),
     ...(over.dearer !== undefined ? { medicarePremiumFactor: over.dearer } : {}),
     ...(over.onset !== undefined ? { medicareOnsetSimYear: over.onset } : {}),
+    ...(over.loss !== undefined ? { capitalLossCarryover: over.loss } : {}),
     healthOut: seen,
   })
   return seen
@@ -221,6 +227,19 @@ describe('with the discount, month by month', () => {
     expect(seen.people![1]!.premiums.map((p) => p.cover)).toEqual(['marketplace-then-medicare', 'marketplace'])
   })
 
+  it('a loss from past years comes off the year’s income first, and brings the split year back under the limit', () => {
+    // $86,000 is over the limit ($86,560 of 2027 is $84,523 in 2026 dollars). A $24,000 loss gives $3,000 in 2026 and $3,000 in 2027,
+    // $2,929.40 in 2026 dollars: $83,070.60, 393% of the line, so 10.22% is $8,489.82, $707.48 a month. Benchmarks $750 and $702.50.
+    // For two: 1,452.50 - 707.48 = $745.02, six months $4,470.09. For the second alone: 702.50 is under 707.48, so nothing.
+    // Plans at $1,500 and $1,405: 6 x 1,500 + 12 x 1,405 = $25,860, less $4,470.09 = $21,389.91. Without the loss, all $25,860.
+    const couple64And60 = [{ currentAge: 64, birthMonth: 7 }, { currentAge: 60 }]
+    const over = { income: 86_000, price: { enrolled: 25_860, benchmark: 12_930 } }
+    const seen = year2027(couple64And60, { ...over, loss: 24_000 })
+    expect(seen.acaMagi[1]).toBeCloseTo(83_070.6, 2)
+    expect(seen.acaNetPremium[1]).toBeCloseTo(21_389.91, 2)
+    expect(year2027(couple64And60, over).acaNetPremium[1]).toBeCloseTo(25_860, 6)
+  })
+
   it('both turning 65 in the year, in April and October', () => {
     // $64,000 again: $545.07 a month. $500 a month each, plan and benchmark. For two, three months: 1,000 - 545.07 = $454.93, so
     // $1,364.80. For the second alone, six months: 500 is under 545.07, nothing. 3 x 500 + 9 x 500 = 6,000, less 1,364.80 = $4,635.20.
@@ -245,6 +264,53 @@ describe('on the plan at work', () => {
     expect(seen.acaNetPremium[1]).toBe(0)
     expect(seen.medicareBase[1]).toBeCloseTo(613.42, 2)
     expect(seen.people![1]!.premiums.map((p) => p.cover)).toEqual(['medicare', 'none'])
+  })
+})
+
+describe('on the marketplace while the other one works', () => {
+  // Sam is 64, born in June; Alex is 60. The main jobs end with 2026, and Alex goes on at $70,000 with no cover for them both. All
+  // savings are Roth money, so 2027's income is that pay alone: 331% of the line, 10.22% is $7,154, $596.17 a month.
+  const in2027 = (birthMonth?: number) => {
+    const seed = DEV_SEEDS.datetwostops
+    const { rothConversion: _none, ...rest } = seed
+    const draft: ScenarioDraft = {
+      ...rest,
+      people: [
+        { ...seed.people[0], birthYear: 1966, currentAge: 60, socialSecurityClaimAge: 70 },
+        { ...seed.people[1], birthYear: 1962, currentAge: 64, socialSecurityClaimAge: 70, ...(birthMonth !== undefined ? { birthMonth } : {}) },
+      ],
+      // Nothing goes into the 401(k) in 2026 either, or 2027 would draw some of it, and that is income.
+      enteredAccounts: seed.enteredAccounts.map((a) => (a.kind === '401k' ? { ...a, valueToday: 0, annualContribution: 0, employerMatchAnnual: 0 } : { ...a, valueToday: 1_100_000 })),
+      health: { ...seed.health, enrolledPremiumMonthlyToday: 2_100, slcspMonthlyToday: 1_050, workingYearInvestmentByPerson: [0, 0], irmaaMagiSeed: [90_000, 90_000] },
+      laterStop: { personIndex: 0, years: 4, payReal: 70_000, coversBoth: false },
+    }
+    const row = resolved(buildCandidateParams(buildDateInput(draft)!, 1, 1), true).ledgerRows![1]!
+    expect(cents(row.draw.roth), 'savings pay the year’s shortfall and every premium').toBe(
+      cents(row.workingYear!.shortfall + row.premiums.acaNet + row.premiums.medicare + row.premiums.medicareExtras + row.taxPaid),
+    )
+    return row
+  }
+  const cents = (x: number): number => Math.round(x * 100)
+
+  it('June: five months for two, then Alex alone, each judged on the whole year of pay; seven months of Medicare for Sam', () => {
+    // $2,100 a month today, at 3.000 to 2.714 of 5.714, grown 1.1000904: Sam's plan is $1,212.91 a month and Alex's (at 61, 2.810)
+    // $1,136.09. The benchmark is half of each. For two: 1,174.50 - 596.17 = $578.33, five months $2,891.67. For Alex alone 568.05
+    // is under 596.17: nothing. 5 x 1,212.91 + 12 x 1,136.09 = $19,697.66, less $2,891.67 = $16,805.99.
+    // Medicare: 7 x 209.40 = $1,465.80, or $1,431.31 in 2026 dollars.
+    const row = in2027(6)
+    expect(row.workingYear!.pay).toBeCloseTo(70_000, 6)
+    expect(row.acaIncome).toBeCloseTo(70_000, 6)
+    expect(row.premiums.acaNet).toBeCloseTo(16_805.99, 1)
+    expect(row.premiums.medicare).toBeCloseTo(1_431.31, 2)
+    expect(row.premiumsByPerson.map((p) => p.cover)).toEqual(['marketplace', 'marketplace-then-medicare'])
+  })
+
+  it('a blank month: Sam on Medicare all year, and Alex’s own twelve months at full price', () => {
+    // 12 x 1,136.09 = $13,633.11, and 12 x 209.40 = $2,512.80, or $2,453.67 in 2026 dollars.
+    const row = in2027()
+    expect(row.premiums.acaNet).toBeCloseTo(13_633.11, 1)
+    expect(row.premiums.medicare).toBeCloseTo(2_453.67, 2)
+    expect(row.premiumsByPerson.map((p) => p.cover)).toEqual(['marketplace', 'medicare'])
   })
 })
 

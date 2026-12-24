@@ -31,6 +31,7 @@ import type { SolveAnswer } from '@store/memoryModel'
 import { deriveSavedRecommendationStatus, type SavedRecommendationStatus } from '@store/savedRecommendation'
 import { exposureForDraft } from '../stalenessExposure'
 import { DEV_SEEDS } from '../devSeeds'
+import { savedRecordCopyFor } from '../savedRecordCopy'
 import { currentEpochDay, scenarioFromDraft, type SaveReady } from '../scenarioFromDraft'
 import type { PersistState } from '../resultSave'
 import {
@@ -547,6 +548,14 @@ describe('savedRecordCardView — the minimal card', () => {
     const serialized = JSON.stringify(card)
     for (const leak of ['just-do-it', WINNER_ID, 'taxable-first', 'leave-more', String(FINGERPRINT)]) {
       expect(serialized, `${leak} must not ride the card`).not.toContain(leak)
+    }
+  })
+
+  it('the two lines about their numbers name the year work stops too, with someone still working', () => {
+    const [retired, working] = [savedRecordCopyFor(DEV_SEEDS.retired).causes, savedRecordCopyFor(DEV_SEEDS.dip).causes]
+    for (const cause of ['inputs-changed', 'inputs-unknown'] as const) {
+      expect(working[cause]).toContain('or the year you stop working,')
+      expect(retired[cause]).not.toContain('stop working')
     }
   })
 })

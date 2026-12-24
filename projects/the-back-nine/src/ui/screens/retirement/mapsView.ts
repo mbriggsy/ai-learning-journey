@@ -48,6 +48,7 @@
  * Read-only: Maps has no action to withhold (`readOnly` is taken, as every composer takes it, and changes nothing).
  */
 import { claimYearNotes } from '../../birthMonthWords'
+import { turning65Notes } from '../../turning65Words'
 import { ledgerRowLeftOverKept } from '@engine/sequencing'
 import { repeatsHistory, type MarketView } from '../../workbench/markets'
 import { stillHeld } from './analysisRuns'
@@ -376,7 +377,7 @@ export function mapsView(input: MapsInput): MapsView {
     ...(repeatsHistory(input.future) && input.historyEndYear !== undefined && r.t === ROUGH_WINDOW_YEARS ? [slots.cashFlowsYearNote(chosen.year, slots.workbenchRoughSteadyFrom(input.historyEndYear))] : []),
     ...rowNotesAt(meta, rows, index).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
     ...(inheritedYearNotes(meta, [r]).get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
-    ...claimYearNotes(meta, r).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
+    ...[...claimYearNotes(meta, r), ...turning65Notes(meta, r)].map((n) => slots.cashFlowsYearNote(chosen.year, n)),
   ]
   const words = (tone: 'status' | 'alert', text: string): MapsView => ({ ...base, body: { kind: 'words', tone, words: text }, notes: [], yearNotes })
   // Calm words (a status, never an alert): the run's own lines already say when the money runs out.

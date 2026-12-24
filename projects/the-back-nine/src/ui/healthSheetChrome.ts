@@ -74,19 +74,20 @@ export function quotableYears(readout: HealthReadout): readonly HealthReadoutYea
   return readout.byYear.filter((y) => y.cohortFraction >= COHORT_FADE.full)
 }
 
-/** The ACA anchor: the first quotable year where the overlay actually priced a marketplace
+/** The ACA anchor: the first quotable WHOLE year where the overlay actually priced a marketplace
  *  year for most futures. Null when the household has no priced window (post-65, or the
- *  series is absent — the date route). */
+ *  series is absent — the date route). A year someone's Medicare starts partway through (`partYear`) is never quoted as a
+ *  year's price, here or in the two Medicare anchors below. */
 export function acaAnchor(readout: HealthReadout): HealthReadoutYear | null {
-  return quotableYears(readout).find((y) => y.acaPricedFraction >= 0.5) ?? null
+  return quotableYears(readout).find((y) => y.acaPricedFraction >= 0.5 && y.partYear !== true) ?? null
 }
 
-/** The Medicare anchor: the first quotable year where a base Part B bill actually landed. Shared by
+/** The Medicare anchor: the first quotable WHOLE year where a base Part B bill actually landed. Shared by
  *  the premium card's on-ramp figure (or its one figure, when the era IS the anchor) AND the step card, which prints the
  *  income this year's bill looks back to (the anchor's year less the look-back, never before the plan's first year; council
  *  wf_5bb94d33-81d, 2026-12-07) and reads its two-of-you fork at that bill's row — it never moves. */
 export function medicareAnchor(readout: HealthReadout): HealthReadoutYear | null {
-  return quotableYears(readout).find((y) => y.medicareBaseP50 > 0) ?? null
+  return quotableYears(readout).find((y) => y.medicareBaseP50 > 0 && y.partYear !== true) ?? null
 }
 
 /** The Medicare ERA anchor (council 2026-09-13): the first quotable year in which EVERYONE the
@@ -97,9 +98,14 @@ export function medicareAnchor(readout: HealthReadout): HealthReadoutYear | null
  *  all-65+ household); null when the plan never reaches such a year inside the quotable window. */
 export function medicareEraYear(readout: HealthReadout, peopleCount: number): HealthReadoutYear | null {
   return (
-    quotableYears(readout).find((y) => y.medicareBaseP50 > 0 && y.medicareEnrolledP50 >= peopleCount) ?? null
+    quotableYears(readout).find((y) => y.medicareBaseP50 > 0 && y.medicareEnrolledP50 >= peopleCount && y.partYear !== true) ?? null
   )
 }
+
+/** The first quotable year at least `count` people are on Medicare, a part year included: WHEN it starts, where the anchors
+ *  above say what a year of it costs. The same year as theirs but for a birth month that splits it. */
+const medicareFrom = (readout: HealthReadout, count: number, priced: HealthReadoutYear): HealthReadoutYear =>
+  quotableYears(readout).find((y) => y.medicareBaseP50 > 0 && y.medicareEnrolledP50 >= count) ?? priced
 
 /** One FACT of the stepped readout (cold-read 2026-07-03: the content is the first-class
  *  citizen — each empirical fact renders as a calm eyebrow + a tabular-nums dollar anchor +
@@ -471,6 +477,7 @@ interface MixedYear {
  * the line that year's income meets first. Read off the wire, never the draft's ages or `medicareEnrolledP50 === 1`
  * (insight 132: the engine decided who is priced where). Quotable already means a cohort of at least half (COHORT_FADE).
  * An applied enhanced regime has no limit, so it has no mixed year. `healthnc`: 2030 and 2031; `healthgap`: 2030 to 2050.
+ * A year someone goes from the one to the other partway through (`partYear`) is not one: the card's words are of a whole year.
  */
 export function mixedYears(
   readout: HealthReadout,
@@ -478,7 +485,7 @@ export function mixedYears(
   startCalendarYear: number,
 ): readonly MixedYear[] {
   return quotableYears(readout).flatMap((y) => {
-    if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5)) return []
+    if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5) || y.partYear === true) return []
     const calendarYear = readoutCalendarYear(startCalendarYear, y)
     const cliff = sheetCliff(enhancedSubsidies, calendarYear, startCalendarYear).cliff
     return cliff === null ? [] : [{ y, calendarYear, cliff }]
@@ -965,6 +972,9 @@ export function composeHealthSheet(
     // Part B + Part D IRMAA — so the noun is "Part B premiums and any income surcharge" and the
     // carve-out names the drug and supplement PLANS themselves (what the figure leaves out).
     const era = medicareEraYear(readout, draft.people.length)
+    // When each starts: the year the engine first bills it, which a birth month can make a part year.
+    const startsIn = medicareFrom(readout, 1, medicare).yearsFromNow - 1
+    const bothFrom = medicareFrom(readout, draft.people.length, era ?? medicare).yearsFromNow - 1
     // The anchor year already pays an income surcharge on the middle path (the one-figure arms' split line).
     const surcharged = roundDollar(medicare.irmaaSurchargeP50) > 0
     // His trend clause on the ONE-figure cards (2026-10-16): a lone "start at" read as WHEN, not as a rise.
@@ -1000,7 +1010,7 @@ export function composeHealthSheet(
           figure: slots.healthFigPerYear(nowF),
           lines: [
             copy.irmaaStepStory,
-            slots.irmaaStepEraStart(nowF, medicare.yearsFromNow - 1 - sincePlanBuilt, draft.startCalendarYear + medicare.yearsFromNow - 1),
+            slots.irmaaStepEraStart(nowF, bothFrom - sincePlanBuilt, draft.startCalendarYear + bothFrom),
             surcharged ? slots.irmaaStepSurchargeOf(nowF, formatDollar(medicare.irmaaSurchargeP50)) : copy.irmaaStepOnRampBase,
             ...oneFigureTrend,
             extrasLine,
@@ -1064,13 +1074,8 @@ export function composeHealthSheet(
           // Each distance pairs with the CALENDAR year under the C4 single-producer clock (row k = the END of
           // sim-year k−1 ⇒ calendar start + k − 1 — the same `yearsIn` the step card dates its anchor by) and
           // counts from TODAY via the plan clock (Briggsy's 2026-09-24 eye: "seven years out — from what?").
-          slots.irmaaStepEraStart(eraF, era.yearsFromNow - 1 - sincePlanBuilt, draft.startCalendarYear + era.yearsFromNow - 1),
-          slots.irmaaStepOnRampSpan(
-            era.yearsFromNow - medicare.yearsFromNow,
-            nowF,
-            medicare.yearsFromNow - 1 - sincePlanBuilt,
-            draft.startCalendarYear + medicare.yearsFromNow - 1,
-          ),
+          slots.irmaaStepEraStart(eraF, bothFrom - sincePlanBuilt, draft.startCalendarYear + bothFrom),
+          slots.irmaaStepOnRampSpan(bothFrom - startsIn, nowF, startsIn - sincePlanBuilt, draft.startCalendarYear + startsIn),
           // The ONE basis clause (his 2026-09-24 ruling): why this pair scales by the trend while the extras
           // pair below doubles — after the on-ramp line so both figures are in view; the no-era arm has one
           // figure and no ratio to explain.
@@ -1145,7 +1150,9 @@ export function composeHealthSheet(
       // it"). Name the first such bill, the income year it looks back to, and how many later years pay one too. Kept after
       // the ANCHOR, not the printed year's bill (the council's Hawk veto): a 2027 bill judged on income entered for 2025 is
       // named on no other line of the sheet.
-      const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow > medicare.yearsFromNow && roundDollar(y.irmaaSurchargeP50) > 0)
+      // Where a part year comes before the anchor, its bill is one of them too, and so is the anchor's.
+      const surchargedFrom = startsIn < medicare.yearsFromNow - 1 ? startsIn + 1 : medicare.yearsFromNow + 1
+      const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow >= surchargedFrom && roundDollar(y.irmaaSurchargeP50) > 0)
       const firstLater = laterSurcharged[0]
       const laterBillYear = firstLater === undefined ? 0 : readoutCalendarYear(draft.startCalendarYear, firstLater)
       const laterIncomeYear = laterBillYear - lookback
@@ -1333,10 +1340,10 @@ export interface MarketplaceLineFill {
    *  figure the engine discounts, the same in every future), so a year's whole discount is this less the middle future's
    *  net premium. */
   readonly fullPremium: readonly number[]
-  /** The calendar years in which a person on marketplace cover turns 65. The engine prices that whole year on Medicare
-   *  for them (`intakeMap`'s premium stream drops their share in their 65th sim year), though their cover runs until
-   *  their birthday month, so that year's discount reads low (the register's *Ages are whole years from the birth year
-   *  alone…*): never priced here. */
+  /** The calendar years in which a person on marketplace cover turns 65 and their birth month is blank. The engine prices
+   *  that whole year on Medicare for them (`intakeMap`'s premium stream drops their share in their 65th sim year), though
+   *  their cover runs until their birthday month, so that year's discount reads low (the register's *Ages are whole years
+   *  from the birth year alone…*): never priced here. With the month in, their months before it are in the price. */
   readonly turning65Years: readonly number[]
 }
 
@@ -1390,6 +1397,8 @@ export function marketplaceLineFillFor(draft: Parameters<typeof buildSpineParams
   const params = buildSpineParams(draft)
   const fromRows = lineYears(plan, committed)
   const years = fromRows?.fills ?? (lineYearsInRun(params, MARKETPLACE_LIMIT_LINE).length > 0 ? null : [])
-  const turning65Years = draft.people.flatMap((p) => (p.currentAge !== undefined && p.currentAge < 65 ? [draft.startCalendarYear + 65 - p.currentAge] : []))
+  const turning65Years = draft.people.flatMap((p) =>
+    p.currentAge !== undefined && p.currentAge < 65 && p.birthMonth === undefined ? [draft.startCalendarYear + 65 - p.currentAge] : [],
+  )
   return { years, none: fromRows?.none ?? [], absent: lineAbsentRuns(plan, committed), fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
 }

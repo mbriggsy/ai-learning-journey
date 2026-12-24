@@ -74,8 +74,9 @@ import { answerOnEssentials, draftStopTimes, stopTimesOf, tablePerson, type Rule
 import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
+import { turning65Line } from '../../turning65Words'
 import type { RunRows } from './cashFlowsView'
-import { peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
+import { coverOf, peopleFromReadout, peopleFromRows, type HealthPeopleView } from './healthPeopleView'
 import { lastIndexOf } from './socialSecurityView'
 
 // ── The parts ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -466,6 +467,10 @@ type FuturesHealth = {
   readonly depletionYears: readonly DepletionYear[]
 } & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly provisional: boolean })
 
+/** The years a birth month splits: each one's months, then that their bars hold part of a year. Nothing without one. */
+const turning65Block = (lines: readonly string[]): string[] =>
+  lines.length === 0 ? [] : [...lines, lines.length === 1 ? copy.healthTurning65Bars : copy.healthTurning65BarsMany]
+
 /** The page off the many futures, on both routes that have them. */
 function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: readonly HealthFact[], acaLines: readonly string[]): HealthCareView {
   const draft = input.answer.draft
@@ -506,13 +511,20 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   const oneLeft = medicareOneLeftYear(charted)
   const oneLeftLine =
     oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
+  const persons = draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0))
+  const turning65 = turning65Block(
+    years.flatMap((y) => persons.flatMap((p, i) => {
+      const cover = readout.byPerson?.[i]?.years[y.t]
+      return cover === undefined ? [] : (turning65Line(p, y.t, coverOf(cover), draft.startCalendarYear + y.t) ?? [])
+    })),
+  )
   const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
   const groups: readonly HealthNoteGroup[] = [
     { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
     // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
     // points at "the lines below").
     // The one-left line after them, so the card's "the lines below" still lands on the extras.
-    { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...oneLeftLine] },
+    { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...turning65, ...oneLeftLine] },
     { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
   ]
   const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)
@@ -525,7 +537,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
   const people = peopleFromReadout(
     readout.byPerson,
     {
-      people: draft.people.map((p, i) => tablePerson(draft, i, p.currentAge ?? 0, p.currentAge ?? 0)),
+      people: persons,
       startCalendarYear: draft.startCalendarYear,
       calendarAxis: input.timeAxis === 'years',
       ...(futures.route === 'date' ? { workEnds: workEndsIn(futures.stop), spendsFromFirst: spendsFromFirstStop(draft) } : {}),
@@ -615,9 +627,12 @@ function workingView(
   // less income, a bigger discount and a smaller surcharge, so these premiums read lower than the full budget's. Said
   // in the hero and in a note (Snapshot's `snapshotStatFloorTrack`, Cash Flows' `workbenchFloorTrack`, for these rows).
   const floor = meta.track === 'floor'
+  const turning65 = turning65Block(
+    rows.slice(0, last + 1).flatMap((r) => meta.people.flatMap((p, i) => turning65Line(p, r.t, r.premiumsByPerson[i]?.cover ?? 'none', meta.startCalendarYear + r.t) ?? [])),
+  )
   const notes: HealthNoteGroup[] = [
     { id: 'aca' as const, title: PART_TITLE.aca, facts: [], lines: [...acaLines] },
-    { id: 'medicare' as const, title: PART_TITLE.medicare, facts: [], lines: extrasBlock(draft) },
+    { id: 'medicare' as const, title: PART_TITLE.medicare, facts: [], lines: [...extrasBlock(draft), ...turning65] },
   ].filter((g) => g.lines.length > 0)
   return {
     kind: 'charts',

@@ -1,9 +1,11 @@
-# Past losses, itemizing and giving from an IRA: build spec (lane tax-b5, 2026-12-24)
+# Past losses, itemizing and giving from an IRA (lane tax-b5, 2026-12-24)
+
+Build A is built: its half of this page is its record. Build B is the plan its branch builds from.
 
 Two builds, each landing alone. A plan that leaves the new boxes blank gets today's answer to the byte. The law below was read in opened
 primary documents unless marked; the quotes and links are in each constant's citation.
 
-# Build A: a loss carried over from past years
+# Build A: a loss carried over from past years (built, saved shape 36)
 
 ## What he gets
 One card on Profile → Income, "Tax deductions", with one box: the loss carried into the plan's first year. The label names that year, because the last

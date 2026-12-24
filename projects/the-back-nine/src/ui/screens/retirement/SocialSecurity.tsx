@@ -3,13 +3,15 @@
  * docs/plans/6-rightcapital-ui-plan.md, RC9; ref 2.14). Draws `socialSecurityView.ts`'s views and decides nothing.
  *
  * LAYOUT, as RightCapital draws it: the title and intro; the folder tabs Comparison and Summary; on Comparison the chart
- * title (a menu of the two charts) with the two pickers and "vs" at the right, B9's stopgap line under them, the chart on
+ * title (a menu of the two charts) with the two pickers and "vs" at the right and the search's door at the left, the chart on
  * the left with the key metric (a big figure over its sentence) on the right; on Summary the title over one bar per
- * strategy with the key metric beside. One frame at his window per tab. The charts ride
+ * strategy with the key metric beside. A third tab, Every age, is B9's own (RightCapital has two): the search over every
+ * starting age needs its press, its progress and its table somewhere, and neither of the two has a line to spare in its
+ * frame. It is absent where there is no age to search. One frame at his window per tab. The charts ride
  * Highcharts' lazy chunk.
  */
-import { lazy, Suspense, type ReactNode, type Ref } from 'react'
-import { ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, cn, useWide } from '../../kit'
+import { lazy, Suspense, useEffect, useRef, type ReactNode, type Ref } from 'react'
+import { Button, ChartTitle, LoadingVeil, PageFrame, PickerPair, Select, Tray, cn, useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import { formatDeltaDollar } from '../../money'
@@ -19,6 +21,7 @@ import type { PageWords } from '../../missingFactDoors'
 import type { DrawerTarget } from '../profile/profileView'
 import { chartWords } from '../dashboard/snapshotView'
 import { compactDollars } from '../tax/summaryView'
+import type { AgesTable, AgesView } from './agesView'
 import {
   CLAIMS_CHARTS,
   type ClaimsChart,
@@ -32,15 +35,14 @@ import {
 const ClaimPair = lazy(() => import('@viz/charts/ClaimCharts').then((m) => ({ default: m.ClaimPair })))
 const ClaimSummaryBars = lazy(() => import('@viz/charts/ClaimCharts').then((m) => ({ default: m.ClaimSummaryBars })))
 
-export type ClaimsTab = 'comparison' | 'summary'
+export type ClaimsTab = 'comparison' | 'summary' | 'ages'
 
 /** The charts' heights in CSS px (the one frame at his window, measured on `retired` and `date`). */
 export const CLAIMS_PAIR_HEIGHT = 212
 export const CLAIMS_SUMMARY_HEIGHT = 240
 /** THE TIGHT PAGE, at his window: a plan opened in a later year than its first has the re-entry banner above the page, and one
  *  still working beside one whose Social Security has started has the longest notes. There the notes run on as one paragraph,
- *  Comparison's stopgap line sits beside the chart's title in place of under the pickers, and Summary's chart is this much
- *  shorter (measured on `?vault=yearrec`, 33.8 px past the frame before, and `datestale`).
+ *  and Summary's chart is this much shorter (measured on `?vault=yearrec`, 33.8 px past the frame before, and `datestale`).
  *  Where someone has STARTED, that line and the one on which ages are the same open the paragraph: beside the chart they take
  *  three or four narrow lines each and stand taller than it. With no one started the column has the room, and moving the ages'
  *  line cost `datestale` its frame (737 of 731). */
@@ -55,13 +57,14 @@ const TABS = [
   { id: 'comparison', label: copy.claimsTabComparison },
   { id: 'summary', label: copy.claimsTabSummary },
 ] as const
+const AGES_TAB = { id: 'ages', label: copy.claimsTabAges } as const
 
 export type SocialSecurityPage =
   /** No figure yet (the answer working, withheld or failed), or no one has a benefit. */
   | ({ readonly kind: 'words' } & PageWords)
   /** Everyone with a benefit already claims it. */
   | { readonly kind: 'settled'; readonly view: ClaimsSettledView }
-  | { readonly kind: 'choices'; readonly comparison: ClaimsComparisonView; readonly summary: ClaimsSummaryView; readonly steps: ClaimsSteps; /** The page's words need the tight form ({@link CLAIMS_TIGHT_SUMMARY_TRIM}). */ readonly tight: boolean; /** Someone's Social Security has started. */ readonly started: boolean }
+  | { readonly kind: 'choices'; readonly comparison: ClaimsComparisonView; readonly summary: ClaimsSummaryView; readonly steps: ClaimsSteps; /** The search over every age. */ readonly ages: AgesView; /** The page's words need the tight form ({@link CLAIMS_TIGHT_SUMMARY_TRIM}). */ readonly tight: boolean; /** Someone's Social Security has started. */ readonly started: boolean }
 
 export interface SocialSecurityProps {
   /** "Today's dollars" beside the folder tabs opens the Display drawer (RC18); absent, the plain words. */
@@ -77,6 +80,12 @@ export interface SocialSecurityProps {
   readonly onChart: (chart: ClaimsChart) => void
   readonly onPickA: (id: StrategyId) => void
   readonly onPickB: (id: StrategyId) => void
+  /** The search's door on Comparison: opens the tab, and starts the search where none has run. */
+  readonly onSearchDoor: () => void
+  readonly onSearch: () => void
+  readonly onSearchCancel: () => void
+  /** Open the ages found as a what-if in the Action items tray; absent where the page can't. */
+  readonly onTryAges?: () => void
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
   /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
@@ -129,20 +138,25 @@ function Metric({ hero, line, more, tight }: { readonly tight: boolean; readonly
   )
 }
 
-function ComparisonBody({ view, tight, started, chart, onChart, onPickA, onPickB }: { readonly view: ClaimsComparisonView; readonly tight: boolean; readonly started: boolean; readonly chart: ClaimsChart; readonly onChart: (c: ClaimsChart) => void; readonly onPickA: (id: StrategyId) => void; readonly onPickB: (id: StrategyId) => void }) {
+/** The search's door, in the words of where it stands. */
+function SearchDoor({ ages, onPress }: { readonly ages: AgesView; readonly onPress: () => void }) {
+  if (ages.kind === 'none') return <span aria-hidden="true" className="hidden laptop:block" />
+  return (
+    <div className="flex justify-center laptop:justify-start">
+      <Button variant="secondary" size="sm" onClick={onPress} data-claims-search-door={ages.kind}>
+        {ages.kind === 'running' ? ages.short : ages.kind === 'result' ? copy.claimsSearchSee : copy.claimsSearchPress}
+      </Button>
+    </div>
+  )
+}
+
+function ComparisonBody({ view, tight, started, ages, onSearchDoor, chart, onChart, onPickA, onPickB }: { readonly view: ClaimsComparisonView; readonly tight: boolean; readonly started: boolean; readonly ages: AgesView; readonly onSearchDoor: () => void; readonly chart: ClaimsChart; readonly onChart: (c: ClaimsChart) => void; readonly onPickA: (id: StrategyId) => void; readonly onPickB: (id: StrategyId) => void }) {
   const wide = useWide()
-  const beside = wide && tight
-  const fixedBelow = beside && started
+  const fixedBelow = wide && tight && started
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-claims-comparison={view.kind} data-claims-chart={chart}>
       <div className="flex flex-col items-center gap-3 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
-        {beside ? (
-          <p className="text-label text-stone-600" data-claims-stopgap="">
-            {copy.claimsStopgap}
-          </p>
-        ) : (
-          <span aria-hidden="true" className="hidden laptop:block" />
-        )}
+        <SearchDoor ages={ages} onPress={onSearchDoor} />
         <div className="flex justify-center">
           <ChartTitle items={CLAIMS_CHARTS} value={chart} onValueChange={onChart} />
         </div>
@@ -154,12 +168,6 @@ function ComparisonBody({ view, tight, started, chart, onChart, onPickA, onPickB
           />
         </div>
       </div>
-      {/* The stopgap (map gap 7), one line under the pickers. */}
-      {beside ? null : (
-        <p className="text-center text-label text-stone-600 laptop:text-right" data-claims-stopgap="">
-          {copy.claimsStopgap}
-        </p>
-      )}
       {view.kind === 'words' ? (
         <div className="flex flex-col gap-2 py-8 text-center" data-claims-words="">
           <p className="text-body text-stone-900">{view.words}</p>
@@ -252,6 +260,130 @@ function SummaryBody({ view, tight }: { readonly view: ClaimsSummaryView; readon
   )
 }
 
+/** The pairs side by side at his window; on the phone one block a pair, since three columns of figures don't fit it. */
+function AgesFigures({ table }: { readonly table: AgesTable }) {
+  const wide = useWide()
+  if (!wide) {
+    return (
+      <div className="flex flex-col gap-5 text-body text-stone-900 tabular-nums" data-claims-ages-table="">
+        {table.heads.map((h, i) => (
+          <section key={h.name}>
+            <h3 className="font-semibold">{h.name}</h3>
+            <p className="text-label text-stone-600">{h.ages}</p>
+            <dl className="mt-1">
+              {table.rows.map((r) => (
+                <div key={r.label} className="flex justify-between gap-4 border-b border-stone-300 py-2">
+                  <dt>{r.label}</dt>
+                  <dd className="text-right whitespace-nowrap">{r.cells[i]}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    )
+  }
+  const cell = 'border-b border-stone-300 px-2 py-2 text-right align-top first:text-left'
+  return (
+    <table className="w-full border-collapse text-body text-stone-900 tabular-nums" data-claims-ages-table="">
+      <thead>
+        <tr>
+          <td className={cell} />
+          {table.heads.map((h) => (
+            <th key={h.name} scope="col" className={cn(cell, 'font-semibold')}>
+              {h.name}
+              <span className="block text-label font-regular text-stone-600">{h.ages}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((r) => (
+          <tr key={r.label}>
+            <th scope="row" className={cn(cell, 'font-regular')}>
+              {r.label}
+            </th>
+            {r.cells.map((c, i) => (
+              <td key={table.heads[i]!.name} className={cell}>
+                {c}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** Holds the tab's focus: each of its buttons goes as the search moves on, so a keyboard reader who pressed one is left at the
+ *  tab's own top, never at the page's. */
+function AgesBody(props: Parameters<typeof AgesState>[0]) {
+  const top = useRef<HTMLDivElement>(null)
+  const { kind } = props.view
+  useEffect(() => {
+    if (document.activeElement === null || document.activeElement === document.body) top.current?.focus({ preventScroll: true })
+  }, [kind])
+  return (
+    <div ref={top} tabIndex={-1} className="outline-none">
+      <AgesState {...props} />
+    </div>
+  )
+}
+
+function AgesState({ view, onSearch, onCancel, onTry }: { readonly view: AgesView; readonly onSearch: () => void; readonly onCancel: () => void; readonly onTry: (() => void) | undefined }) {
+  const wide = useWide()
+  if (view.kind === 'none') return null
+  if (view.kind === 'result') {
+    return (
+      <div className="flex flex-col gap-4 compact:gap-3" data-claims-ages="result">
+        <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[3fr_7fr] laptop:items-center laptop:gap-10">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="text-[1.75rem] font-semibold text-balance text-stone-900 tabular-nums compact:text-[1.5rem]" data-claims-ages-hero="">
+              {view.hero}
+            </p>
+            <Lines lines={view.lines} hook="ages-line" className="text-body text-stone-600" />
+            {view.found !== null && onTry !== undefined ? (
+              <Button className="mt-1" onClick={onTry} data-claims-ages-try="">
+                {copy.claimsSearchTry}
+              </Button>
+            ) : null}
+          </div>
+          <AgesFigures table={view.table} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Lines lines={wide ? [view.notes.join(' '), view.planNotes.join(' ')] : [...view.notes, ...view.planNotes]} hook="note" />
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col items-center gap-4 py-12 text-center" data-claims-ages={view.kind}>
+      {view.kind === 'running' ? (
+        <>
+          <p className="text-body text-stone-900 tabular-nums" data-claims-ages-progress="">
+            {view.line}
+          </p>
+          <div role="progressbar" aria-label={copy.claimsSearchPress} aria-valuemin={0} aria-valuemax={view.of} aria-valuenow={view.done} className="h-2 w-full max-w-90 overflow-hidden rounded-full bg-stone-200">
+            <div className="h-full origin-left bg-blue-ink transition-transform duration-200 ease-settle motion-reduce:transition-none" style={{ transform: `scaleX(${view.done / view.of})` }} />
+          </div>
+          <Button variant="neutral" onClick={onCancel} data-claims-ages-cancel="">
+            {copy.claimsSearchCancel}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Lines lines={view.lines} hook="ages-line" className="max-w-prose text-body text-stone-900" />
+          {view.kind === 'offer' ? (
+            <Button onClick={onSearch} data-claims-ages-start="">
+              {copy.claimsSearchPress}
+            </Button>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}
+
 function Steps({ steps }: { readonly steps: ClaimsSteps }) {
   return (
     <div className="flex flex-col gap-4 laptop:col-span-2" data-claims-steps="">
@@ -273,8 +405,11 @@ function Steps({ steps }: { readonly steps: ClaimsSteps }) {
   )
 }
 
-export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, onChart, onPickA, onPickB, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
+export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, onChart, onPickA, onPickB, onSearchDoor, onSearch, onSearchCancel, onTryAges, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
   const choices = page.kind === 'choices'
+  const searchable = page.kind === 'choices' && page.ages.kind !== 'none'
+  // A plan edited until no age is left to search drops the tab he was on.
+  const shownTab = tab === 'ages' && !searchable ? 'comparison' : tab
   const body =
     page.kind === 'words' ? (
       page.missing !== undefined ? (
@@ -295,13 +430,15 @@ export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, o
           <Lines lines={page.view.notes} hook="note" />
         </div>
       </div>
-    ) : tab === 'comparison' ? (
-      <ComparisonBody view={page.comparison} tight={page.tight} started={page.started} chart={chart} onChart={onChart} onPickA={onPickA} onPickB={onPickB} />
+    ) : shownTab === 'comparison' ? (
+      <ComparisonBody view={page.comparison} tight={page.tight} started={page.started} ages={page.ages} onSearchDoor={onSearchDoor} chart={chart} onChart={onChart} onPickA={onPickA} onPickB={onPickB} />
+    ) : shownTab === 'ages' ? (
+      <AgesBody view={page.ages} onSearch={onSearch} onCancel={onSearchCancel} onTry={onTryAges} />
     ) : (
       <SummaryBody view={page.summary} tight={page.tight} />
     )
   return (
-    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="social-security" data-claims-tab={choices ? tab : undefined}>
+    <div className="flex w-full flex-1 flex-col bg-bg" data-screen="social-security" data-claims-tab={choices ? shownTab : undefined}>
       <PageFrame
         title={copy.shellPageSocialSecurity}
         headingRef={headingRef}
@@ -316,7 +453,7 @@ export function SocialSecurity({ headingRef, page, cutLine, tab, onTab, chart, o
             </span>
           )
         }
-        {...(choices ? { tabs: { label: copy.claimsTabsLabel, items: TABS, value: tab, onValueChange: onTab } } : {})}
+        {...(choices ? { tabs: { label: copy.claimsTabsLabel, items: searchable ? [...TABS, AGES_TAB] : TABS, value: shownTab, onValueChange: onTab } } : {})}
         {...(choices
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },

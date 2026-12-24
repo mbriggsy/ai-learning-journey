@@ -20,3 +20,10 @@ type CutDraft = Pick<ScenarioDraft, 'socialSecurityCutPct'>
 
 /** One person's figure as the plan counts it: `pia` itself with no cut, else cut. */
 export const countedPia = (d: CutDraft, pia: number): number => (d.socialSecurityCutPct === undefined ? pia : cutBenefit(pia, d.socialSecurityCutPct))
+
+/** Does person `i` have a Social Security benefit to start: their own as the plan counts it, or, in a couple, a spouse's
+ *  through the other person's? The one test of the Social Security page and the Action items tray. */
+export function hasBenefitToStart(d: Pick<ScenarioDraft, 'socialSecurityCutPct' | 'people'>, i: number): boolean {
+  const counted = (k: number): number => countedPia(d, d.people[k]?.pia ?? 0)
+  return counted(i) > 0 || (d.people.length === 2 && counted(1 - i) > 0)
+}

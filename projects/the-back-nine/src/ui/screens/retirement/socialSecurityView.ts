@@ -11,8 +11,8 @@
  * where its age differs from the plan's, so a strategy that IS the plan is the empty bundle (the plan's own rows and
  * reading, no run). Strategies with the same ages for everyone coincide: the first in order is kept (your plan's own
  * ages first) and a line names which coincide. A person already claiming is fixed, said in words, and never in a bundle.
- * B9 does not search for the claim ages that do the most yet (map gap 7): no strategy is called that, and one stopgap line
- * says so.
+ * The pair the search over every age found (`agesSearch.ts`) is one more choice, first in the order, once it is found: it
+ * takes the place of a fixed choice that means the same ages, and it is never the plan's own.
  *
  * ONE FUTURE, NAMED. Every yearly figure is the steady market's (the ledger's `socialSecurity` per year), so every chart
  * title and key-metric sentence names it, and a one-path figure is never read as the odds (plan 4.0). The odds under
@@ -33,7 +33,7 @@ import { claimStart, firstCheckYear } from '@engine/birthMonth'
 import { birthMonthsOf } from '../../birthMonthWords'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
-import { countedPia } from '@intake/benefitCut'
+import { countedPia, hasBenefitToStart } from '@intake/benefitCut'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
@@ -50,12 +50,13 @@ import type { RunRows } from './cashFlowsView'
 
 // ── The strategies ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export type StrategyId = 'plan' | 'earliest' | 'fra' | 'seventy'
+export type StrategyId = 'searched' | 'plan' | 'earliest' | 'fra' | 'seventy'
 
 /** RightCapital's order (its "Current strategy" first once "optimal" is set aside). */
 export const STRATEGY_ORDER: readonly StrategyId[] = ['plan', 'earliest', 'fra', 'seventy']
 
 const LABEL: Readonly<Record<StrategyId, string>> = {
+  searched: copy.claimsStrategySearched,
   plan: copy.claimsStrategyPlan,
   earliest: copy.claimsStrategyEarliest,
   fra: copy.claimsStrategyFra,
@@ -63,6 +64,7 @@ const LABEL: Readonly<Record<StrategyId, string>> = {
 }
 
 const PHRASE: Readonly<Record<StrategyId, string>> = {
+  searched: copy.claimsPhraseSearched,
   plan: copy.claimsPhrasePlan,
   earliest: copy.claimsPhraseEarliest,
   fra: copy.claimsPhraseFra,
@@ -148,7 +150,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
     // With the month in, a first check that comes next January has not started this year.
     const claimed = f !== null && f.age >= f.claim && firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth)) <= 0
     const other = facts[1 - i] ?? null
-    const hasBenefit = f !== null && (f.pia > 0 || (people.length === 2 && other !== null && other.pia > 0))
+    const hasBenefit = f !== null && hasBenefitToStart(draft, i)
     const b = benefits[i]
     // The spousal part starts at the later of the two claims (`bothAliveYearBenefit`'s `spousalStart`): only the part the
     // engine already pays this year is "already received".
@@ -170,7 +172,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
 }
 
 /** Each strategy's age for one person who chooses. */
-function ageFor(id: StrategyId, p: ClaimPerson): number {
+function ageFor(id: Exclude<StrategyId, 'searched'>, p: ClaimPerson): number {
   if (id === 'plan') return p.planAge
   if (id === 'earliest') return Math.max(SS_CLAIM_MIN, p.currentAge)
   if (id === 'fra') return Math.max(fraWholeYears(p.birthYear), p.currentAge)
@@ -180,8 +182,8 @@ function ageFor(id: StrategyId, p: ClaimPerson): number {
 /** A list in words: "a", "a and b", "a, b and c". */
 const listWords = (items: readonly string[]): string => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)!}`)
 
-/** The strategies for a committed draft (plan RC9). */
-export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
+/** The strategies for a committed draft (plan RC9). `found`: the ages the search named, by person, once it has. */
+export function claimStrategies(draft: ScenarioDraft, found: readonly number[] | null = null): ClaimChoices {
   const people = claimPeople(draft)
   const choosers = people.filter((p) => p.chooser)
   if (choosers.length === 0) {
@@ -190,9 +192,10 @@ export function claimStrategies(draft: ScenarioDraft): ClaimChoices {
   // Past full retirement age, starting "at" it can only mean starting now: with every chooser past it the choice goes, and
   // with one past it no coincide line says that today's age is full retirement age for them.
   const pastFra = (p: ClaimPerson): boolean => p.currentAge > fraWholeYears(p.birthYear)
-  const order = choosers.every(pastFra) ? STRATEGY_ORDER.filter((id) => id !== 'fra') : STRATEGY_ORDER
+  const fixedOrder = choosers.every(pastFra) ? STRATEGY_ORDER.filter((id) => id !== 'fra') : STRATEGY_ORDER
+  const order: readonly StrategyId[] = found !== null ? ['searched', ...fixedOrder] : fixedOrder
   const all = order.map((id): ClaimStrategy => {
-    const ages = people.map((p) => (p.chooser ? ageFor(id, p) : null))
+    const ages = people.map((p) => (p.chooser ? (id === 'searched' ? found![p.index]! : ageFor(id, p)) : null))
     const bundle: WhatIfLeverV6[] = []
     people.forEach((p, i) => {
       const age = ages[i]
@@ -289,7 +292,7 @@ export function breakEvenIndex(a: readonly number[], b: readonly number[]): numb
 }
 
 /** A ran-out run's last row index (the money ran out before the steady market's last year), else null. */
-const ranOutBefore = (meta: TableMeta, rows: readonly LedgerYearRow[]): number | null => {
+export const ranOutBefore = (meta: TableMeta, rows: readonly LedgerYearRow[]): number | null => {
   const end = rows[rows.length - 1]
   return end !== undefined && end.ranOut && rows.length - 1 < horizonOf(meta, rows) ? rows.length - 1 : null
 }
@@ -347,7 +350,7 @@ export function blankMonthLine(people: readonly ClaimPerson[]): string[] {
   return blank.length === 0 ? [] : [slots.birthMonthBlank(birthMonthsOf(blank))]
 }
 
-function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[]): string[] {
+export function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[]): string[] {
   const out = [lifespansLine(meta.people, false), ...blankMonthLine(people)]
   const at = stopTimesOf(meta)
   if (meta.route !== 'spine' && at !== undefined) {
@@ -602,7 +605,10 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
-  const notes = [...ranOut, ...runNotes(meta, input.notes.planClockYears, choices.people), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
+  // With the found pair among them the choices' own words are longer: who is fixed and which coincide run under the chart, at the
+  // page's whole width, so Summary keeps its one frame.
+  const under = strategies.some((s) => s.id === 'searched')
+  const notes = [...ranOut, ...(under && fixedNotes.length > 0 ? [fixedNotes.join(' ')] : []), ...runNotes(meta, input.notes.planClockYears, choices.people), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
   const shownReadings = strategies.map((s) => input.readings[s.id] as Extract<ReadingState, { kind: 'ready' }>)
   // On the essentials-only pass the odds under the bars are that pass's, said beside them as the ring says it.
   const floorPass = shownReadings.some((r) => r.reading.kind === 'offset' && r.reading.track === 'floor')
@@ -628,7 +634,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
           : '',
     description: copy.claimsBarsDescription,
     side: [rule === null ? copy.claimsOddsNote : slots.claimsOddsNoteWithout(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
-    fixed: fixedNotes,
+    fixed: under ? [] : fixedNotes,
     notes,
     updating: ready.some((r) => r.updating) || shownReadings.some((r) => r.updating),
   }

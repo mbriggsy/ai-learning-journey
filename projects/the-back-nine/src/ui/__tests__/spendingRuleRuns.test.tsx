@@ -474,6 +474,7 @@ const ROWS: readonly Row[] = [
         "'claims-0'": 'false',
         "'claims-1'": 'false',
         "'claims-2'": 'false',
+        "'claims-3'": 'false',
       })
       const builds = [...SHELL.matchAll(/whatIfRunFor\(([^()\n]*)\)/g)].map((m) => m[1]!.split(',').at(-1)!.trim())
       expect(builds, 'the rows-only, copay and plan-meta builds').toEqual(['false', 'false', 'false'])

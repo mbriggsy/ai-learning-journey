@@ -422,6 +422,13 @@ describe('railOffers — only the choices KTD15 calls open', () => {
     expect(offers.claims.map((c) => c.personIndex)).toEqual([0])
   })
 
+  it('a spouse with no benefit of their own is offered a claim age, for the spousal benefit; a couple with none is not', () => {
+    const [a, b] = DEV_SEEDS.retired.people
+    const claimsWith = (one: number, two: number) => railOffers({ ...DEV_SEEDS.retired, people: [{ ...a, pia: one }, { ...b!, pia: two }] }, undefined).claims.map((c) => c.personIndex)
+    expect(claimsWith(30_000, 0)).toEqual([0, 1])
+    expect(claimsWith(0, 0)).toEqual([])
+  })
+
   it('the Roth plan needs pre-tax money; the subsidy regime needs a priced marketplace', () => {
     const noPretax: ScenarioDraft = { ...DEV_SEEDS.retired, enteredAccounts: DEV_SEEDS.retired.enteredAccounts.filter((a) => a.kind === 'roth-ira' || a.kind === 'brokerage') }
     expect(railOffers(noPretax, undefined).roth).toBeUndefined()

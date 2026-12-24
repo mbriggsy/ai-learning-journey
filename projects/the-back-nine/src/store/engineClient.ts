@@ -75,6 +75,7 @@
 import * as Comlink from 'comlink'
 import type { EngineApi, PoolApi } from '@engine/engineProtocol'
 import { withFitEngineCache } from './fitEngineCache'
+import { createRunPool, type RunPool } from './runPool'
 
 /** A Comlink Remote's promise-flavored view of an api object. */
 type Promisified<T> = {
@@ -429,3 +430,11 @@ function construct(): EngineClient {
  *  `engineClient.engine` — a bare `engine` re-export used to sit here "for existing consumers" and
  *  had none (removed 2026-09-03). */
 export const engineClient: EngineClient = construct()
+
+/** Workers for one search over many runs (`runPool.ts`), beside the spine and never on it: half the solve's own pool, so a
+ *  recommendation being worked out keeps its cores, and one where the machine has too few for a pool. Null on the main-thread
+ *  fallback, where such a search would hold the page still. Throws where a worker cannot be made. */
+export function newRunPool(): RunPool | null {
+  if (!engineClient.runningInWorker) return null
+  return createRunPool(spawnWorker, Math.ceil(poolSizeFor(navigator.hardwareConcurrency) / 2))
+}

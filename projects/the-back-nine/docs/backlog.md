@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **365 open items** (541 entries, 176 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **365 open items** (542 entries, 177 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1939,6 +1939,15 @@ later years." The Trustees Report was not read, so no sentence says why a cut co
 - **D7.** ASK the current status: "Is either of you getting, or applying for, Social Security disability?" A future disability is a "nobody can know this" line.
 - **Prescription.** Source the disability and disabled-widow(er) rules at the primaries first (42 U.S.C. §423, §402(e)(1)(B)(ii), RS 00615.301). Then build the question, the benefit and the disabled widow(er) branch, measured, with a DND-012 fixture.
 - ⚑ NEGATIVE: never infer disability from an age or a stop date; never a plausible default for an unanswered status (burned/062).
+
+### A spousal add-on is counted at the wrong age, and beside delayed credits the law takes off it: two faults on one line of the engine
+
+`S` · **pilot** · filed 2026-12-24 (lane-ages, from its two sets of readers; checked against the code and the statute)
+
+- **The gap (read).** `householdBenefits` (`src/engine/socialSecurityBenefit.ts`) works out the lower earner's spousal excess. It reaches a plan only where one full benefit is under half the other. Statute read at govinfo.gov, 2023 edition, 2026-12-24.
+  - *(1) The wrong age: too low.* It cuts the excess by the lower earner's own claim age, though the seam pays it from the later of the two claims (`bothAliveYearBenefit`'s `spousalStart`, `src/engine/benefitYear.ts`). The law cuts it by the age the spousal benefit itself starts, and not at all from full retirement age on: 42 U.S.C. §402(q)(1) and (q)(3)(B)(ii). It bites where the lower earner starts first, before full retirement age. Both born 1964, the higher earner $3,000 a month at 70, the lower with $800 at 62: $455 a month against $700.
+  - *(2) Delayed credits kept twice: too high.* Past full retirement age the lower earner's own benefit grows by delayed credits, and the engine still pays the whole excess on top. §402(k)(3)(A) takes the own benefit off the spousal one, and §402(w)(1) puts the credits inside the own benefit, so each credit dollar comes off the excess. Full benefits of $36,000 and $14,400 a year, the lower earner at 70: $21,456 a year against $18,000. **Rosy, on any plan of that shape and on the page's fixed "Age 70" choice.**
+- **Prescription.** Cut the excess at `max(own claim age, own age when the higher earner files)`, then take off `max(0, ownAnnual − piaAnnual)`, never below 0. `src/engine/__tests__/earningsTest.test.ts` pins the old age ("reduced at HER claim age 62") and needs the law's figure by hand; the months pay holds back on the excess count from the same start. It moves answers: a ledger row, a solver number and an `engine identity` line. `docs/decisions/ss-computation.md` §4 says the excess is "flat at and past FRA": correct it there. Then delete the `spousal-counted-low` and `spousal-counted-high` arms of `leftOutReason` (`src/ui/screens/retirement/agesSearch.ts`) and their words. The `spousal-only` arm stays.
 
 ### A typed Social Security amount with odd cents is never rounded to the dime — every own and spousal benefit reads the raw figure, an own benefit up to a dime a month high
 
@@ -7630,12 +7639,13 @@ re-clear it from this list.
 - **The run-out share says "every future" when every path ran out** (`confidenceView.ts`, `runOutShare`): the adverse twin of the zero bound. Kept for now because the ring’s low end is unclamped by design ("0 of 10" prints); decide both ends together.
 - **In a read-only tab the interim Tax Strategies goal picker writes `chosenGoal` to the draft** (`Result.tsx`); nothing reaches the vault. RC8 replaces the tab, and its read-only rule covers it.
 
-### The Action Items tray offers no claim-age row to a spouse whose own benefit is $0 but who has a spousal benefit — their claim age still sets that benefit
+### ✅ CLOSED 2026-12-23 — The Action Items tray offers no claim-age row to a spouse whose own benefit is $0 but who has a spousal benefit — their claim age still sets that benefit
 
 `XS` · **pilot** · filed 2026-11-25 (b9-9) from RC9's builder's report (the orchestrator read the gate)
 
 - **The gap (read).** `railOffers` (`src/ui/workbench/railChrome.ts`, its claim gate) skips a person whose `pia` is 0 or absent, so the tray's Social Security row never offers a spousal-only filer's claim age. The spousal benefit depends on that age (reduced before full retirement age), and the run prices it (`householdBenefits`). RC9's Social Security page already counts such a person as choosing a claim age (its builder's call), so the two screens disagree on who has a choice.
 - **Prescription.** Gate the claim offer on "has a benefit" the way `claimPeople` (`src/ui/screens/retirement/socialSecurityView.ts`) does: own PIA above 0, or a two-person household whose other member's PIA is above 0. A tray test on a draft with one spouse at PIA 0.
+- **✅ CLOSED 2026-12-23 (lane-ages).** Both read one test, `hasBenefitToStart` (`src/intake/benefitCut.ts`); `railChrome.test.ts` holds the spouse at $0.
 
 ### ✅ CLOSED 2026-11-27 — At the 1088 px laptop seam the top bar's household names break inside a word, and Analysis's display line covers the Probability tab
 

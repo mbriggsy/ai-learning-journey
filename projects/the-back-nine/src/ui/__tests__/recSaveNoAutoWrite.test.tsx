@@ -64,6 +64,7 @@ vi.mock('@store/engineClient', () => ({
       runSolve: async () => wires.solve,
     },
   },
+  newRunPool: () => null,
 }))
 
 // The REAL mint, wrapped. Spying the module IntakeApp imports is what makes the silence below a

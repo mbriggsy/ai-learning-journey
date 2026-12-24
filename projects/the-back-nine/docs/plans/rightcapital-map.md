@@ -122,7 +122,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 
 | RightCapital | B9 today | Status |
 |---|---|---|
-| Compare claim ages (62, full retirement age, 70, the best one), lifetime totals, a break-even chart | Claim age is an input. No comparison, no search (product.md lists the search as chapter two) | Gap: the comparison M (rides the what-if runner); the search for the best age L |
+| Compare claim ages (62, full retirement age, 70, the best one), lifetime totals, a break-even chart | The comparison (RC9) and, since 2026-12-23, a search over every pair of starting ages on a press ([features/best-claim-ages.md](features/best-claim-ages.md)) | Built |
 
 ### 6. Stress tests
 
@@ -154,8 +154,8 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 5. **One-time money in** (inheritance, home sale). *Built 2026-11-28 as its own plan, [one-time-money-in-build-spec.md](features/one-time-money-in-build-spec.md): an inheritance or gift, U1 to U6 (`4b59f034` to `1aa38f28`; reviewed in three rounds and distilled); a home sale, U7 to U12 (`878bb291` to `d4faa717`, on Briggsy's answer to the plan's Open Question), its whole-file review run 2026-11-29 (`23a97c8b`) and the gap's `/distill` after it. The Action Items switch to try an item with and without (his yes, 2026-11-28) is built as its own plan, [one-time-what-if-build-spec.md](features/one-time-what-if-build-spec.md) (U1 to U7, 2026-11-29: its Caddie pre-walk `d89363fd`, its whole-file review `bd3586c0`).*
 6. **Fill-to-a-line conversions and the yearly income-against-the-lines view** (U19, U22). Built 2026-12-03 to 2026-12-07 as its own plan, [fill-to-a-line-build-spec.md](features/fill-to-a-line-build-spec.md): the line plan in the engine, the solver, the saved plan (schema 13), the tray, Settings, the Winner card and Health Care's tile (U1 to U7, U12, and U5's published-line Medicare aim), and Tax Strategies → Calibration (U8). Its Caddie pre-walk (U9) holds on one Tier 0 entry whose council is owed (the register's *A fill to the marketplace limit is sized to the dollar…*); its whole-file review and `/distill` are next. Left for later: the register's Tier 3 entries on the solver proposing a line plan, several conversion windows and the headroom picture.
 7. **Social Security claim comparison**, on the what-if runner. *Built 2026-11-25 as Act 6's RC9 (`7072fecd`): Retirement →
-   Social Security's Comparison and Summary tabs over the runner's claim-age bundles. The search for the best claim age is not
-   this item: `docs/product.md` §5 keeps it in chapter two, and RC9's stopgap line under the pickers says so (confirmed b9-43).*
+   Social Security's Comparison and Summary tabs over the runner's claim-age bundles. The search over every
+   starting age was built apart, 2026-12-23 ([features/best-claim-ages.md](features/best-claim-ages.md)).*
 8. **Stress tests.** *Built. Half on 2026-11-25 as Act 6's RC11 (`912caf66`): the stresses that are edits to the plan's
    inputs (Social Security pays less, out-of-pocket medical costs run higher, the ACA subsidy rules switch), Baseline and
    Combined. The rest 2026-12-08 to 2026-12-09 as its own plan, [engine-stresses-build-spec.md](features/engine-stresses-build-spec.md)

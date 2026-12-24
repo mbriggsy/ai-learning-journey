@@ -105,6 +105,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { lastStopperOf } from '../ringReading'
 import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
+import type { RunPool } from '@store/runPool'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
@@ -136,6 +137,8 @@ import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
 import { comparisonView, detailsView, strategyAnswerOf, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
+import { agesView } from '../screens/retirement/agesView'
+import { useAgesSearch } from '../screens/retirement/useAgesSearch'
 import { SocialSecurity, type ClaimsTab, type SocialSecurityPage } from '../screens/retirement/SocialSecurity'
 import {
   claimsComparisonView,
@@ -295,6 +298,8 @@ export interface ShellProps {
   readonly onBalancesOpened?: () => void
   /** The right side's lanes (tests only; made once with its slot otherwise). */
   readonly compareLanes?: WhatIfSlotLanes
+  /** The workers Social Security's search over every age runs on: a test's mount injects them. */
+  readonly agesPool?: () => RunPool | null
 }
 
 /** What Health Care's stop line says beside the style's lane: the style's name, and its price in the full voice where S1
@@ -612,6 +617,7 @@ export default function Shell({
   wallCalendarYear = epochDayToCalendarYear(currentEpochDay()),
   recommendation,
   whatIfLanes,
+  agesPool,
   recSave,
   recordCard,
   recordWaiting = false,
@@ -1902,12 +1908,23 @@ export default function Shell({
   const [claimsB, setClaimsB] = useState<StrategyId | undefined>(undefined)
   const [claimsTray, setClaimsTray] = useState(false)
   const claimsAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
-  const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft) : null), [onClaims, claimsAnswer])
-  const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan') : []
+  // The search over every starting age: made here once, so it goes on while he reads another page. Its pair, once found, is one
+  // more choice, on a slot of its own.
+  const agesSearch = useAgesSearch({ answer: claimsAnswer, snapshot, balancesYear: balancesAsOf, planClockYears: answerAnchor.yearsSincePlanBuilt, ...(agesPool !== undefined ? { newPool: agesPool } : {}) })
+  // Its end is spoken wherever he is by then.
+  const agesEnd = agesSearch.state.kind === 'done' ? copy.claimsSearchDoneSpoken : agesSearch.state.kind === 'failed' ? copy.claimsSearchFailed : null
+  useEffect(() => {
+    if (agesEnd !== null) announce(agesEnd)
+  }, [agesEnd, announce])
+  const claimsFound = agesSearch.state.kind === 'done' ? (agesSearch.state.result.found?.ages ?? null) : null
+  const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft, claimsFound) : null), [onClaims, claimsAnswer, claimsFound])
+  const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan' && st.id !== 'searched') : []
+  const claimSearched = claimChoices?.kind === 'choices' ? claimChoices.strategies.find((st) => st.id === 'searched') : undefined
   // The rule stripped on every claim strategy: ranking claim ages under a rule rewards the one that forces more cuts (R23).
   const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf, keepRule: false })
   const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf, keepRule: false })
   const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf, keepRule: false })
+  const claimRun3 = useSlotRun({ snapshot, shown: claimSearched?.bundle ?? NO_LEVERS, tag: 'claims-3', balancesYear: balancesAsOf, keepRule: false })
   const claimsPage = useMemo((): SocialSecurityPage | null => {
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
@@ -1920,15 +1937,14 @@ export default function Shell({
     // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
     const ruleClause = planRuleScope(claimsAnswer)
     if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined) }
-    const views = [claimRun0.view, claimRun1.view, claimRun2.view]
+    const slotsOf = [...claimOthers.map((st, i) => ({ st, v: [claimRun0.view, claimRun1.view, claimRun2.view][i] ?? null })), ...(claimSearched !== undefined ? [{ st: claimSearched, v: claimRun3.view }] : [])]
     const rows: Partial<Record<StrategyId, ReturnType<typeof planRows>>> = { plan: planSteady }
     const plan = planReadingFor(snapshot.answer)
     // A reading from before the latest change (an older answer's run, or the answer being worked out again) is marked.
     const readings: Partial<Record<StrategyId, ReadingState>> = {
       plan: plan === null ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'ready', reading: plan, updating: snapshot.refiguring },
     }
-    claimOthers.forEach((st, i) => {
-      const v = views[i] ?? null
+    slotsOf.forEach(({ st, v }) => {
       rows[st.id] = slotRows(v, 'steady', start, snapshot.refiguring)
       if (v === null) readings[st.id] = { kind: 'loading' }
       else if (v.kind === 'refused') readings[st.id] = { kind: 'withheld', words: refusalWords(v.refusal, start) }
@@ -1946,12 +1962,13 @@ export default function Shell({
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock),
+      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause }) : { kind: 'none' },
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
       tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
       started,
     }
-    // `claimOthers` is derived from `claimChoices`; the slot views are the runs' own.
-  }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimsChart, claimsA, claimsB, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
+    // `claimOthers` and `claimSearched` are derived from `claimChoices`; the slot views are the runs' own.
+  }, [onClaims, claimsAnswer, claimChoices, run, results.steady, snapshot.refiguring, snapshot.answer, taxStateClause, claimRun0.view, claimRun1.view, claimRun2.view, claimRun3.view, agesSearch.state, claimsChart, claimsA, claimsB, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
 
   // ── Retirement → Health Care (RC10): the committed answer's readout (retired), its date's own futures (a date on the full
   // budget, the finish plan's step 6) or the steady market's rows (working, `healthCareView.ts` picks): the
@@ -2189,6 +2206,28 @@ export default function Shell({
     }
     if (whatIf.held || trayAwaiting.size > 0 || keepBoxHeld) {
       setPageAsk({ lines: [copy.staleRulesWhatIfDoorAsk], goLabel: copy.staleRulesWhatIfDoorGo, onGo: go, onStay: () => setPageAsk(null) })
+      return
+    }
+    go()
+  }
+  /** Social Security's "Try these ages": the ages the search found, as a new what-if in the Action items tray, its claim rows
+   *  shown. He applies it there; the page never writes. Over unkept work it asks first, as {@link tryCurrentLaw} does. */
+  const tryAges = (bundle: readonly WhatIfLeverV6[]) => {
+    const go = () => {
+      setPageAsk(null)
+      whatIf.openNew(bundle)
+      setRightPick('plan')
+      if (trayAwaiting.size > 0) setTrayAwaiting(new Map())
+      tryLever('claim-age')
+    }
+    const token = canonicalIdentityToken(bundle)
+    if (whatIf.source.kind === 'new' && canonicalIdentityToken(whatIf.own) === token && canonicalIdentityToken(whatIf.pending) === token) {
+      setRightPick('plan')
+      tryLever('claim-age')
+      return
+    }
+    if (whatIf.held || trayAwaiting.size > 0 || keepBoxHeld) {
+      setPageAsk({ lines: [copy.claimsSearchTryAsk], goLabel: copy.claimsSearchTry, onGo: go, onStay: () => setPageAsk(null) })
       return
     }
     go()
@@ -2528,6 +2567,13 @@ export default function Shell({
               onChart={setClaimsChart}
               onPickA={setClaimsA}
               onPickB={setClaimsB}
+              onSearchDoor={() => {
+                setClaimsTab('ages')
+                if (claimsPage.kind === 'choices' && claimsPage.ages.kind === 'offer' && agesSearch.state.kind === 'idle') agesSearch.start()
+              }}
+              onSearch={agesSearch.start}
+              onSearchCancel={agesSearch.cancel}
+              {...(claimSearched !== undefined && !answerBeforeMove(snapshot) ? { onTryAges: () => tryAges(claimSearched.bundle) } : {})}
               trayOpen={claimsTray}
               onTrayOpen={setClaimsTray}
               onDisplay={openDisplay}

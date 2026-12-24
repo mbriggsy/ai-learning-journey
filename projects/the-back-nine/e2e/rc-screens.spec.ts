@@ -4591,7 +4591,7 @@ test.describe(`RC7 · the honesty floor — 68rem exactly (${FLOOR.width}×${FLO
 // ── RC9 · Retirement → Social Security (plan 6, RC9's Verification) ──────────────────────────────────────────────────
 // On `retired` (the spine) and `date` (the date route, its runs at the plan's own stop year): Comparison's yearly pairs
 // and running totals and Summary's bars each hold ONE frame at his window, from the top bar to the ACTION ITEMS handle
-// with the tray closed, the R13 caveat inside it; B9's stopgap line sits under the pickers; the crossing's age label and
+// with the tray closed, the R13 caveat inside it; the search's door sits beside the title; the crossing's age label and
 // the odds printed under each Summary bar pass the text audit and sit over no mark or other label, at REAL and PHONE; the
 // drawn picture is pinned against its printed figures (insight 169: the bars' heights in the ratio of their figures; the
 // lines' last points in the ratio of their end labels); the handle opens one filing step per person. `healthss` (both
@@ -4793,23 +4793,61 @@ async function auditClaimsCumulative(page: Page, who: string): Promise<void> {
   await assertLinesClearOfLabels(page, chart, who)
 }
 
+/** Every starting age tried, from the press to the pair in the tray. `retired`: 30 pairs, 67 and 67 today, and waiting lasts in
+ *  clearly more futures, so a pair is found. The one arm that runs the whole search. */
+async function searchEveryAge(page: Page): Promise<void> {
+  await page.locator('[data-claims-search-door]').click()
+  await expect(page.locator('[data-claims-ages="running"]')).toBeVisible()
+  await expect(page.locator('[data-claims-ages="result"]'), 'the search never finished').toBeVisible({ timeout: FINAL_TIER_MS })
+  await settleLayout(page)
+}
+
+for (const [who, use] of [['his window', { viewport: REAL, deviceScaleFactor: REAL_DPR }], ['the phone', { viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true }]] as const) {
+  test.describe(`Social Security, every starting age, at ${who}`, () => {
+    test.use({ ...use, reducedMotion: 'reduce' })
+    test('?seed=retired: one press finds a pair; it joins the bars first; “Try these ages” fills the tray', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 600_000)
+      const phone = who === 'the phone'
+      await enterClaims(page, 'retired', phone)
+      await claimsChartDrawn(page, 'claims-annual')
+      await searchEveryAge(page)
+      const hero = await page.locator('[data-claims-ages-hero]').innerText()
+      const [alex, sam] = /^Alex at (\d+), Sam at (\d+)$/.exec(hero)!.slice(1)
+      expect(await page.locator('main.result').innerText()).not.toMatch(/optimal|\bbest\b/i)
+      if (phone) await noSidewaysScroll(page, 'Every age on the phone')
+      else await assertClaimsFrame(page, 'retired Every age')
+      await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
+      await claimsChartDrawn(page, 'claims-summary')
+      await assertAxisWordsClear(page, '[data-chart="claims-summary"]', '[data-claims-bars]', `${who}: the bars with the pair found`)
+      // A narrow label carries invisible breaks between its words.
+      const bars = ((await page.locator('[data-chart="claims-summary"]').textContent()) ?? '').replace(/\u200b/g, ' ').replace(/\s+/g, ' ')
+      expect(bars).toContain(copy.claimsStrategySearched)
+      if (!phone) await assertClaimsFrame(page, 'retired Summary with the pair found')
+      await page.getByRole('tab', { name: copy.claimsTabAges }).click()
+      await page.locator('[data-claims-ages-try]').click()
+      await expect(page.locator('main.result[data-shell-screen="probability"]')).toBeAttached()
+      for (const [whose, age] of [['Alex’s', alex!], ['Sam’s', sam!]] as const) {
+        await expect(page.getByRole('textbox', { name: slots.workbenchRailClaimLabel(whose) })).toHaveValue(age)
+      }
+    })
+  })
+}
+
 test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const seed of CLAIMS_SEEDS) {
-    test(`?seed=${seed}: each tab one frame to the handle; the stopgap under the pickers; the crossing and the odds audited; the picture pinned to its figures; one filing step per person`, async ({ page }) => {
+    test(`?seed=${seed}: each tab one frame to the handle; the search’s door beside the title; the crossing and the odds audited; the picture pinned to its figures; one filing step per person`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 600_000)
       await enterClaims(page, seed)
       await expect(page.getByRole('heading', { level: 1, name: copy.shellPageSocialSecurity })).toBeVisible()
       await claimsChartDrawn(page, 'claims-annual')
-      // B9's stopgap (map gap 7): one line under the pickers, above the chart; no "optimal" or "best" anywhere.
-      const order = await page.evaluate(() => ({
-        pickers: document.querySelector('[data-claims-pickers]')!.getBoundingClientRect().bottom,
-        stopgap: document.querySelector('[data-claims-stopgap]')!.getBoundingClientRect(),
-        chart: document.querySelector('[data-claims-pair]')!.getBoundingClientRect().top,
-      }))
-      expect(order.stopgap.top, 'the stopgap under the pickers').toBeGreaterThanOrEqual(order.pickers - 0.5)
-      expect(order.stopgap.bottom, 'the stopgap above the chart').toBeLessThanOrEqual(order.chart + 0.5)
-      await expect(page.locator('[data-claims-stopgap]')).toHaveText(copy.claimsStopgap)
+      // The search's door stands beside the chart's title, so it takes no line of its own; no "optimal" or "best" anywhere.
+      const order = await page.evaluate(() => {
+        const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
+        return { door: box('[data-claims-search-door]').bottom, pickers: box('[data-claims-pickers]').bottom, chart: box('[data-claims-pair]').top }
+      })
+      expect(order.door, 'the search’s door on the pickers’ row').toBeLessThanOrEqual(order.pickers + 0.5)
+      expect(order.door, 'the door above the chart').toBeLessThanOrEqual(order.chart + 0.5)
       expect(await page.locator('main.result').innerText(), 'no strategy is called optimal or best').not.toMatch(/optimal|\bbest\b/i)
       await expect(page.locator('[data-claims-hero]')).toContainText(/~\$[\d,]+ (more|less)|About the same/)
       await assertClaimsFrame(page, `${seed} Comparison, each year`)

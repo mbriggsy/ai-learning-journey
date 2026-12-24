@@ -53,7 +53,7 @@ The simplicity he likes comes from three mechanics, and the workbench is those t
 - The advisor back office: many clients, a client portal, compliance, billing.
 - Student loans, 529s, business planning, insurance needs, estate flowcharts.
 - Bank linkage and price feeds. R36 stands: every number is typed, or read from a file he drops in.
-- Searching Social Security claim ages for him. Claim age is a lever on the rail; the search stays on [product.md](../product.md)'s chapter-two list.
+- Searching Social Security claim ages for him. Claim age is a lever on the rail. (The search was built 2026-12-23: [features/best-claim-ages.md](features/best-claim-ages.md).)
 - Different investments in different accounts (asset location) and more asset classes. Chapter two, under [architecture.md](../architecture.md) §3's one-shared-draw rule.
 - A library of stress tests. One rough-market view of the table is in (design call 1); a library is not.
 - Tracking past spending.

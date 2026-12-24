@@ -502,6 +502,12 @@ test.describe('CSP — real browser enforcement', () => {
     await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
     await expect(page.locator('[data-claims-steps]'), 'the filing steps never opened').toBeVisible()
     await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+    // The search over every starting age runs on workers of its own: the first pairs come back, then Cancel ends them.
+    await page.getByRole('tab', { name: copy.claimsTabAges }).click()
+    await page.locator('[data-claims-ages-start]').click()
+    await expect(page.locator('[data-claims-ages-progress]'), 'the search’s workers never answered').toHaveText(/tried [1-9]\d* of|closest/, { timeout: 120_000 })
+    await page.locator('[data-claims-ages-cancel]').click()
+    await expect(page.locator('[data-claims-ages="offer"]')).toBeVisible()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Social Security injected a <style> element').toBe(0)
 
     // Retirement → Health Care (RC10): its four small charts (each its own Highcharts chart, the cliff's bracket a line

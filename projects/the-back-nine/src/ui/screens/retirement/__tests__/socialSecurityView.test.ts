@@ -39,7 +39,7 @@ const BALANCES_YEAR = 2026
  * and nothing else; a claimed person never in one; an age never refused as past), the coinciding line, the break-even
  * from hand-built series and from the engine's own rows with real benefits and a death in the steady market (insight
  * 045), the lifetime totals as the rows' sums on the printed grain (insight 146), the filing steps naming each person
- * once, and no strategy called "optimal" or "best" (map gap 7 is not built).
+ * once, and no strategy called "optimal" or "best" (the search over every age, `agesView.test.ts`, names what it counted).
  */
 
 const RETIRED = DEV_SEEDS.retired

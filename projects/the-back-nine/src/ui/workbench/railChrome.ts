@@ -44,7 +44,7 @@ import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
 import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
-import { countedPia } from '@intake/benefitCut'
+import { hasBenefitToStart } from '@intake/benefitCut'
 import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
 import type { LoanChangeProblem } from '@intake/loanSchedule'
@@ -308,7 +308,7 @@ export function railOffers(draft: ScenarioDraft, planStop: PlanStop | undefined)
     const age = p.currentAge
     const claim = p.socialSecurityClaimAge
     // KTD15: a claim already in effect is a fact (the engine's own test: claimed at t = 0 once the age is reached).
-    if (age === undefined || claim === undefined || age >= claim || countedPia(draft, p.pia ?? 0) <= 0) return
+    if (age === undefined || claim === undefined || age >= claim || !hasBenefitToStart(draft, i)) return
     claims.push({ personIndex: i, possessive: tablePerson(draft, i, age, age).possessive, currentAge: age, planAge: claim })
   })
   return {

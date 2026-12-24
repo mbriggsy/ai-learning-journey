@@ -236,6 +236,9 @@ export interface ClaimSummaryInput extends Shared {
 export function claimSummaryOptions(input: ClaimSummaryInput): Options {
   const { bars } = input
   const spoken = chartWordsOptions(input.words)
+  // Five bars on the phone (the search's pair beside all four fixed choices) need the dollar axis's width for their words, and
+  // every bar prints its own figure there. The credit sits under the last bar's words from four bars on.
+  const fiveNarrow = input.narrow && bars.length > 4
   // Wide, the figure prints above its bar; a strategy with no total draws no bar, so its slot says why in the label
   // (never an empty slot on a $0 axis, which reads as "nothing paid").
   const labelOf = new Map(bars.map((b, i) => [i, input.narrow || b.total === null ? `${b.name}<br>${b.figure}<br>${b.odds}` : `${b.name}<br>${b.odds}`]))
@@ -261,7 +264,7 @@ export function claimSummaryOptions(input: ClaimSummaryInput): Options {
     },
   })
   return {
-    chart: { type: 'column', height: input.height, spacingTop: 28, spacingBottom: 12 },
+    chart: { type: 'column', height: input.height, spacingTop: 28, spacingBottom: bars.length > 3 ? 28 : 12 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },
@@ -276,7 +279,7 @@ export function claimSummaryOptions(input: ClaimSummaryInput): Options {
       // Each bar's name and its odds, under it; never rotated or cut (a cut label hides content).
       labels: { autoRotationLimit: 0, style: { textOverflow: 'clip', whiteSpace: 'normal' } as const, formatter: (ctx) => labelOf.get(Number(ctx.pos)) ?? '' },
     },
-    yAxis: yAxis(input),
+    yAxis: fiveNarrow ? { ...yAxis(input), labels: { enabled: false } } : yAxis(input),
     plotOptions: { column: { grouping: false, borderRadius: 4, pointPadding: 0.12, groupPadding: 0.2, maxPointWidth: 96 } },
     series: [sideSeries('alternative', 'claims-bars-other'), sideSeries('compared', 'claims-bars-plan')],
   }

@@ -537,8 +537,8 @@ Screens: `rc-analysis/FRAME_social-security-cumulative-break-even.png`,
 - **Summary**: five bars of lifetime benefits, one per strategy. Key metric: the optimal strategy's total.
 - **Action Items here are instructions**: a numbered list ("1. [person] applies at 70 …").
 - **B9:** runs per claim-age choice on the what-if runner (the `claim-age` lever); benefits from ledger `socialSecurity`.
-  B9 marks the crossing on the chart with a ring marker and its age label, and draws B as dashed. The "optimal" search
-  is L (map gap 7); until it lands the picker offers 62, full retirement age, 70 and "your plan".
+  B9 marks the crossing on the chart with a ring marker and its age label, and draws B as dashed. The search over
+  every starting age is built (2026-12-23): its pair joins the pickers and the bars, first, as "Ages B9 found".
 
 ### 2.15 Retirement → Health Care
 
@@ -1059,7 +1059,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 17 | Investment → Asset Allocation, Tax Allocation | current vs target mix, bucket donut | entered mixes and balances; `mix` lever | Have, Allocation Path and Holdings since 2026-12-23 | |
 | 18 | Settings + Display drawer | assumptions with live sentences | `assumptionRegistry.ts` | Have | a future-dollars view (check `priceIndex.ts`) |
 | 19 | Profile → Blueprint | household picture | the draft | Have | |
-| 20 | Retirement → Social Security | claim strategies, break-even | `claim-age` lever on the runner; ledger `socialSecurity` | Compose | the "optimal" claim search, L (map gap 7) |
+| 20 | Retirement → Social Security | claim strategies, break-even | `claim-age` lever on the runner; ledger `socialSecurity` | Compose | none: the search over every starting age is built (2026-12-23), as a third tab, Every age |
 | 21 | Retirement → Stress Test | odds per shock, combined | none in the app (`historical.ts` is validation only) | Missing | fixed shocks on the shared draw (map gap 8) |
 | 22 | Cash Flows → Maps | Sankey for one year, year pin | one ledger row | Compose | build after row 7 |
 | 23 | Tax → Tax Estimate | effective rate stack, 1040 | the row's `taxParts` (`taxEstimateView.ts`, `form1040View.ts`) | Have (built 2026-12-23) | the 1040's schedules (map gap 10) |

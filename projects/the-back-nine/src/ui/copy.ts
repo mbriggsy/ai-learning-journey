@@ -4491,8 +4491,8 @@ export const copy = {
   taxStratMedicareNone: 'There are no Medicare years to show.',
   // --- Retirement → Social Security (Act 6 · RC9; `socialSecurityView.ts`): a few fixed claiming ages compared, each a
   // claim-age what-if on the plan. Every yearly figure is the steady market's, so each chart and sentence names it; the
-  // odds under each Summary bar are that strategy's many-futures reading. B9 does not search every claiming age yet (map
-  // gap 7), so nothing here is called the one that does the most, and the stopgap line says so. ---
+  // odds under each Summary bar are that strategy's many-futures reading. The search over every age (`agesView.ts`) is the
+  // `claimsSearch*` keys: it names what was counted, never a "best" or "optimal" age. ---
   shellPageSocialSecurity: 'Social Security',
   claimsIntro: 'The age you start Social Security changes what it pays. It can also change your plan’s odds.',
   claimsTabsLabel: 'Social Security views',
@@ -4510,8 +4510,35 @@ export const copy = {
   claimsPhraseEarliest: 'starting as early as possible',
   claimsPhraseFra: 'starting at full retirement age',
   claimsPhraseSeventy: 'starting at 70',
-  claimsStopgap:
-    'B9 compares only a few starting ages. It doesn’t yet search every age for the ones that help your plan most.',
+  claimsTabAges: 'Every age',
+  claimsStrategySearched: 'Ages B9 found',
+  claimsPhraseSearched: 'the ages B9 found',
+  claimsSearchPress: 'Try every starting age',
+  claimsSearchSee: 'See what B9 found',
+  claimsSearchTime: 'It can take a few minutes. You can read the rest of B9 while it works. If you change or save your plan, it stops.',
+  claimsSearchCancel: 'Cancel',
+  claimsSearchDoneSpoken: 'B9 has tried every starting age. What it found is on Social Security, under Every age.',
+  claimsSearchFailed: 'B9 couldn’t finish trying the ages. Your plan hasn’t changed.',
+  claimsSearchUnavailable: 'B9 can’t try every age in this browser.',
+  claimsSearchWaiting: 'B9 is working out your answer. Then it can try every starting age.',
+  claimsSearchHeroStands: 'Your plan’s ages',
+  /** The first count named a pair, and the plan's own futures did not bear it out (at the full count, or at the size its bar
+   *  would print). */
+  claimsSearchAheadOnce: 'Other ages were clearly ahead on one count, but not on every count B9 made. So B9 names no other ages.',
+  claimsSearchPaysMost: 'No other ages B9 tried pay more lifetime Social Security.',
+  claimsSearchMostPaid: 'Most Social Security',
+  claimsSearchRowFutures: 'Futures your money lasts in',
+  claimsSearchRowLifetime: 'Lifetime Social Security',
+  claimsSearchNoTotalNote: '“No lifetime total” means your money ran out in the steady market with those ages.',
+  claimsSearchAloneNote: '“On their own” is after you have both started Social Security. B9 assumes the one left is past full retirement age.',
+  claimsSearchRestStays: 'The rest of your plan stays the same, with its withdrawal order and Roth conversions.',
+  /** All retired: the page's bars run at the plan's own 2,000 futures, the search's counts at 16,000. */
+  claimsSearchFewerBars: 'The odds on Summary use fewer futures, so they can differ a little from this table.',
+  /** A plan dated on its essentials alone: the search ranks on full spending (D1), the page's odds are the essentials'. */
+  claimsSearchFullSpending: 'This table counts futures with your full spending. The odds on Summary use the essentials alone.',
+  claimsSearchTry: 'Try these ages',
+  /** The door over a what-if not yet kept ({@link copy.staleRulesWhatIfDoorAsk}'s case). */
+  claimsSearchTryAsk: 'These ages replace the what-if you were trying on Analysis. It has changes you haven’t kept, so you lose them. Your plan stays as it is.',
   claimsSummaryTitle: 'Lifetime Social Security by starting age',
   claimsBarsOther: 'The other choices',
   claimsOddsNote: 'Under each bar: how many of 10 futures your money lasts in, with those ages.',
@@ -6691,6 +6718,18 @@ const ruleNothingYears = (years: readonly number[]): string => {
  *  care has stopped are in no yearly figure. A sentence of its own, with its space. */
 const careNotStopped = (care: boolean): string => (care ? ' B9 leaves out the futures where care has stopped your spending.' : '')
 const capped = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
+/** Why Social Security's search leaves a pair of ages out (`agesSearch.ts`' `LeftOutReason`): the spousal benefit counted too
+ *  low or too high, or a spouse with no benefit of their own starting first. */
+type AgesLeftOut = 'spousal-counted-low' | 'spousal-counted-high' | 'spousal-only'
+const leftOutWhen = (why: AgesLeftOut, otherMid: string, otherYou: boolean): string =>
+  why === 'spousal-counted-high'
+    ? 'after full retirement age'
+    : `before ${otherMid} ${otherYou ? 'do' : 'does'}${why === 'spousal-counted-low' ? ', and before full retirement age' : ''}`
+const leftOutWhy = (why: AgesLeftOut, mid: string, you: boolean): string =>
+  why === 'spousal-only'
+    ? `${upperFirst(mid)} ${you ? 'have' : 'has'} only a spousal benefit, and that can’t start first.`
+    : `B9 counts too ${why === 'spousal-counted-low' ? 'small' : 'large'} a spousal benefit for ${mid} then.`
+
 /** A share of futures that last, in every 100 (`lastingPer100`): its two ends are bounds, never 100 or 0. */
 const lastsIn = (per100: number): string => (per100 >= 100 ? 'more than 99' : per100 <= 0 ? 'fewer than 1' : `about ${per100}`)
 /** The years a plan has nothing for ({@link RulePlanNothing}), its sentence with its leading space; '' for none. */
@@ -12202,7 +12241,7 @@ export const slots = {
   claimsLevelByLine: (year: number, possessive: string, age: number, a: string, b: string): string =>
     `The totals from ${a} and from ${b} are about the same by ${year}. That is the last year in the steady market, when ${possessive} age would be ${age}.`,
   claimsRanOut: (label: string, year: number): string =>
-    `With ${label.toLowerCase()}, your money ran out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
+    `With ${label[0]!.toLowerCase()}${label.slice(1)}, your money ran out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
   /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
   claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
@@ -12221,6 +12260,30 @@ export const slots = {
   claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null): string =>
     openedWithout(rule, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
   claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null): string => openedWithout(rule, `Your plan’s odds with its own ages: ${planOdds}.`),
+  // --- The search over every starting age (`agesView.ts`). `pairs`: both people still have an age to choose. ---
+  claimsSearchOffer: (n: number, pairs: boolean): string =>
+    `B9 can try ${n} ${pairs ? 'pairs of starting ages' : 'starting ages'}. For each, it counts the futures your money lasts in.`,
+  claimsSearchLooking: (done: number, of: number, pairs: boolean): string => `B9 has tried ${done} of ${of} ${pairs ? 'pairs of ages' : 'ages'}.`,
+  claimsSearchCounting: (done: number, of: number, pairs: boolean): string => `B9 is counting the closest ${pairs ? 'pairs' : 'ages'} again, on more futures: ${done} of ${of}.`,
+  claimsSearchShort: (done: number, of: number): string => `Trying ages: ${done} of ${of}`,
+  /** The plan's own ages are a pair B9 leaves out (`agesSearch.ts`' `leftOutReason`; `why` is its reason). */
+  claimsSearchBlocked: (mid: string, you: boolean, otherMid: string, otherYou: boolean, why: AgesLeftOut): string =>
+    `B9 can’t try every age for the two of you yet. In your plan, ${mid} ${you ? 'start' : 'starts'} Social Security ${leftOutWhen(why, otherMid, otherYou)}. ${leftOutWhy(why, mid, you)}`,
+  claimsSearchLeftOut: (n: number, mid: string, you: boolean, otherMid: string, otherYou: boolean, why: AgesLeftOut): string =>
+    `B9 left out ${n === 1 ? 'the pair' : `${n} pairs`} where ${mid} ${you ? 'start' : 'starts'} ${leftOutWhen(why, otherMid, otherYou)}. ${leftOutWhy(why, mid, you)}`,
+  claimsSearchFound: (n: number, pairs: boolean): string => `Of the ${n} ${pairs ? 'pairs' : 'ages'} B9 tried, your money lasts in the most futures with ${pairs ? 'this one' : 'this'}.`,
+  /** Someone still working: the pair named pays the most of those within the give of the top, which is another pair. */
+  claimsSearchFoundTraded: (top: string): string =>
+    `Your money lasts in the most futures with ${top}. These ages come within 1 of 400 futures of that, and they pay more Social Security.`,
+  claimsSearchGain: (per1000: number): string => `Beside your plan’s ages, your money lasts in about ${per1000} more of 1,000 futures.`,
+  claimsSearchStands: (n: number, pairs: boolean): string =>
+    `B9 tried ${n} ${pairs ? 'pairs' : 'ages'}. None beats your plan’s ages by more than 1 of 400 futures.`,
+  claimsSearchOf100: (per100: number): string => `${lastsIn(per100)} of 100`,
+  claimsSearchRowAlone: (mid: string, you: boolean): string => `For ${mid} on ${you ? 'your' : 'their'} own, each year`,
+  claimsSearchRange: (mid: string, from: number): string => `${mid} from ${from} to 70`,
+  claimsSearchTried: (n: number, ranges: readonly string[], pairs: boolean): string => `B9 tried ${n} ${pairs ? 'pairs' : 'ages'}: ${ranges.join(', and ')}.`,
+  claimsSearchTwoSets: (futures: string): string =>
+    `B9 chose on one set of ${futures} futures, then counted again on your plan’s own. The table shows the second count, so close ages can change places.`,
   claimsStepsHeading: (label: string): string => `Steps: ${label}`,
   claimsStepFiles: (mid: string, you: boolean, age: number, year: number): string =>
     `${mid} ${you ? 'apply' : 'applies'} for Social Security at ${age}, in ${year}.`,

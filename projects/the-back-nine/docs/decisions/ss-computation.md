@@ -31,7 +31,7 @@ A user can hand the engine a flat, already-claim-adjusted annual benefit. A **de
 
 The sub-engine is **not a new engine**. It is a pure function that populates the existing per-person benefit slot; the cash seam, the §86 provisional-income overlay, and the fuck-off-date sweep are all downstream and structurally unchanged.
 
-The survivor **computation** is in scope; the survivor **claim optimizer** is not — SS-claiming-age is a chapter-two lever ([product.md §5](../product.md#5-the-lever-set); Scope boundaries), and Act 4 closed 2026-07-27 without it. We compute the right survivor number and leave the *timing* optimization to that chapter-two claim-age optimizer.
+The survivor **computation** is in scope; the survivor **claim optimizer** is not — the starting-age search built 2026-12-23 moves each person's own starting age, never a widow(er)'s switch, which stays a chapter-two lever ([product.md §5](../product.md#5-the-lever-set); Scope boundaries), and Act 4 closed 2026-07-27 without it. We compute the right survivor number and leave the *timing* optimization to that chapter-two claim-age optimizer.
 
 ---
 
@@ -106,6 +106,8 @@ The decisions this section owns:
 - **The spousal base is the higher earner's UNREDUCED PIA** — never their claim-age-adjusted benefit, never DRC-inflated — and **no delayed credits ever accrue to the excess**: it is flat at and past FRA.
 - **The excess is floored at 0.** Once the lower earner's own PIA reaches half the higher PIA, the household degrades to own-only.
 - **One spousal direction per household.** The higher earner is `argmax(pia)`, a tie resolving to the first (immaterial — an equal-PIA spouse's excess floors to 0 either way). A 3+-person array **throws** rather than crediting multiple simultaneous excesses on one record.
+
+- ⚑ **Two points above are known wrong, found 2026-12-24; the code still follows them.** The excess is cut by the age the lower earner started their OWN benefit, where the law uses the age the excess itself starts (42 U.S.C. §402(q)(1), (q)(3)). And it is not "flat past FRA" beside a delayed own benefit: the law takes the delayed credits off it (§402(k)(3)(A), (w)(1)). The register's *A spousal add-on is counted at the wrong age…* has the sizes and the fix.
 
 ### §5 — Deemed filing: one claim-age decision per person
 

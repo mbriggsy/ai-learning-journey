@@ -10,6 +10,7 @@ import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { movedToYear } from '../../../../planMove'
 import { oldBalancesOf } from '../../../../resultSave'
+import { unsavedWorkPending } from '../../../../resultSave'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
 import { profileStore } from '../../__tests__/profileStore'
 import { accountFormFromDraft } from '../accountFields'
@@ -277,6 +278,27 @@ describe('a later year owes every balance before the plan moves', () => {
     const res = saveEdit(model, (draft) => buildBalancesEdit(draft, everyBox(draft, 1_000), NEXT_YEAR), () => null)
     expect(res.saved, JSON.stringify(res)).toBe(true)
     expect(model.getSnapshot().draft.startCalendarYear).toBe(2027)
+  })
+})
+
+describe('balances entered and not saved yet are unsaved work: leaving the page asks', () => {
+  const encoded = (d: ScenarioDraft) => {
+    const ready = scenarioFromDraft(d)
+    if (!ready.ready) throw new Error(`[test setup] ${ready.detail}`)
+    return ready
+  }
+  it.each([
+    ['a plan just moved to the new year', NEXT_YEAR, 2027],
+    ['the same figures entered again in the plan’s own year, where only their dates move', SAVED + 5, 2026],
+  ] as const)('%s', (_why, today, first) => {
+    for (const plan of [working, retired]) {
+      const disk = { kind: 'saved', scenario: encoded(plan).scenario } as const
+      expect(unsavedWorkPending(disk, encoded(plan), false), '[non-vacuity] the plan as saved').toBe(false)
+      const built = buildBalancesEdit(plan, everyBox(plan, 0), today)
+      if (!built.ok) throw new Error(JSON.stringify(built.fields))
+      expect(built.draft.startCalendarYear).toBe(first)
+      expect(unsavedWorkPending(disk, scenarioFromDraft(built.draft), false)).toBe(true)
+    }
   })
 })
 

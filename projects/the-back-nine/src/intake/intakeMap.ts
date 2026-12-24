@@ -59,7 +59,8 @@ import {
   workingYearTaxReachOfRun,
   type DateSearchInput,
 } from '@engine/dateSearch'
-import { survivorMedicalLeanMoves } from '@engine/simulate'
+import { carriedCheckCanMeetAFullYear } from '@engine/earningsTest'
+import { personOffsetsFor, survivorMedicalLeanMoves } from '@engine/simulate'
 import { benefitPersonOf } from '@engine/benefitYear'
 import { spousalPartTurnsOnStartOrCredits } from '@engine/socialSecurityBenefit'
 import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYearLedger'
@@ -1577,6 +1578,20 @@ export const spousalPartForRun = (d: ScenarioDraft): boolean =>
 
 /** Does THIS run hold cash in some year? Its own key (`cashInRun`), so a fund's own cash counts here as it does in the run. */
 export const cashInRunFor = (d: ScenarioDraft): boolean => builtRunParams(d)?.cash !== undefined
+
+/** "Can THIS run reach a first year alone where a check held back in December meets a year pay holds whole?" — the ledger's
+ *  row-level `reach: 'carried-check'`, the earnings test's own read. On the date route the built run holds whoever works at a
+ *  stop still ahead, so the read says they work, whatever date the search finds. `'unknown'` where no run can be built or the
+ *  benefit rules refuse the draft (a claim age outside 62 to 70): the unlock must never crash on it. */
+export function carriedCheckForRun(d: ScenarioDraft): ExposureRead {
+  const people = builtRunParams(d)?.people
+  if (people === undefined) return 'unknown'
+  try {
+    return carriedCheckCanMeetAFullYear(people, personOffsetsFor(people).offsets) ? 'priced' : 'unpriced'
+  } catch {
+    return 'unknown'
+  }
+}
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay

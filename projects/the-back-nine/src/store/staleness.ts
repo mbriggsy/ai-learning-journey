@@ -370,6 +370,9 @@ export interface StalenessExposure {
   /** Does THIS run hold cash in some year (`cashInRunFor`: the built run's own `cash` key)? `'unpriced'` is a PROOF: a run
    *  with no cash share grows as it always has, to the byte. */
   readonly cash: ExposureRead
+  /** Can THIS run reach a first year alone where a check held back in December meets a year pay holds whole
+   *  (`carriedCheckForRun`, the earnings test's own read)? The ledger's `reach: 'carried-check'` read; `'unpriced'` is a PROOF. */
+  readonly carriedCheck: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -418,6 +421,7 @@ const PRICING_REACH_READS: Readonly<Record<PricingReach, (e: StalenessExposure) 
   'spousal-part': (e) => e.spousalPart,
   'state-deductions': (e) => e.stateDeductions,
   'first-year-65': (e) => e.firstYear65,
+  'carried-check': (e) => e.carriedCheck,
 }
 
 /** The narrower of two exposure reads on ONE row: `'unpriced'` beats `'unknown'` beats `'priced'`. A

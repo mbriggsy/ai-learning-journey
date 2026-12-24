@@ -118,7 +118,8 @@ import { irmaaMagiAtFill, irmaaTierStepLine, medicareTierAim, nextIrmaaStep, aca
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, PRICED_STATES } from '@engine/constants'
 import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssumptions, type PersonInputs, type SimulationParams, type TaxableYieldYear } from '@shared/model'
 import { cashRealReturn } from '@engine/reference/methodology'
-import { cashTermsForYear, steadyGrowthFactor, withCash } from '@engine/simulate'
+import { earningsTestSchedule } from '@engine/earningsTest'
+import { cashTermsForYear, personOffsetsFor, steadyGrowthFactor, withCash } from '@engine/simulate'
 import { prepareWorkingYearFloor, taxableYieldReads, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
 import { framePriceStep } from '@engine/priceIndex'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
@@ -1083,9 +1084,22 @@ interface SocialSecurityGrid {
   readonly lowerPias: readonly number[]
   readonly claimAges: readonly number[]
   readonly lower: ReadonlyArray<Pick<BenefitPerson, 'birthYear' | 'birthMonth'>>
+  /** The pay of the one left alone, whose month is blank: the first year alone after a December held back (ledger v36). */
+  readonly payAlone: readonly number[]
 }
+/** What each year pays a couple where he (his month in) dies at the end of the first year and she (hers blank) works on. */
+const firstYearAloneProbes = (payAlone: readonly number[]): Probed =>
+  payAlone.flatMap((payReal) => {
+    const him: PersonInputs = { sex: 'male', birthYear: 1958, currentAge: 68, retirementAge: 68, earnedIncomeReal: 0, pia: 36_000, socialSecurityClaimAge: 67, birthMonth: 6 }
+    const her: PersonInputs = { sex: 'female', birthYear: 1962, currentAge: 64, retirementAge: 70, earnedIncomeReal: 300_000, pia: 0, socialSecurityClaimAge: 62, laterPay: { fromAge: 65, payReal } }
+    const people = [him, her]
+    const { offsets, higherClaimOffset } = personOffsetsFor(people)
+    const s = earningsTestSchedule({ people, offsets, deathOffsets: [1, 30], higherClaimOffset, horizonYears: 4, priceShift: 0, startCalendarYear: undefined })
+    if (!s.tested) throw new Error('the witness couple is tested')
+    return Array.from(s.paid, (paid, t): readonly [string, number] => [`paid in year ${t}, alone from year 1 on pay of ${payReal}`, paid])
+  })
 const SOCIAL_SECURITY: FamilyProbe<SocialSecurityGrid> = {
-  grid: { lowerPias: [0, 9_600, 14_400, 24_000], claimAges: [62, 65, 67, 70], lower: [{ birthYear: 1964 }, { birthYear: 1968 }, { birthYear: 1964, birthMonth: 9 }] },
+  grid: { lowerPias: [0, 9_600, 14_400, 24_000], claimAges: [62, 65, 67, 70], lower: [{ birthYear: 1964 }, { birthYear: 1968 }, { birthYear: 1964, birthMonth: 9 }], payAlone: [0, 41_454, 300_000] },
   run: (g) => {
     const out: Array<readonly [string, number]> = []
     for (const piaAnnual of g.lowerPias)
@@ -1096,7 +1110,7 @@ const SOCIAL_SECURITY: FamilyProbe<SocialSecurityGrid> = {
             const at = `${piaAnnual} at ${claimAge}, born ${born.birthYear}/${born.birthMonth ?? 'blank'}, beside 36,000 at ${higherAge}`
             out.push([`own ${at}`, paid[0]!.ownAnnual], [`spousal ${at}`, paid[0]!.spousalExcessAnnual], [`the other's own ${at}`, paid[1]!.ownAnnual])
           }
-    return out
+    return [...out, ...firstYearAloneProbes(g.payAlone)]
   },
   perturb: (g) => ({ ...g, lowerPias: g.lowerPias.map((p) => (p === 9_600 ? 9_900 : p)) }),
 }
@@ -1302,8 +1316,9 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   contributions: { atVersion: 30, digest: 2_612_961_831 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 26, digest: 616_035_958 },
-  // NEW at ledger v32 (the spousal part's start and the credits off it): the family's first pin.
-  socialSecurity: { atVersion: 32, digest: 623_467_876 },
+  // NEW at ledger v32 (the spousal part's start and the credits off it): the family's first pin, 623_467_876. v36 (the first
+  // year alone never reads below zero, 2026-12-24): the grid GREW by the couple left alone; every v32 probe is unmoved.
+  socialSecurity: { atVersion: 36, digest: 2_780_800_436 },
   // NEW at ledger v33 (cash earns a cash return): the family's first pin.
   cash: { atVersion: 33, digest: 1_922_080_658 },
 }

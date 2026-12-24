@@ -58,6 +58,7 @@
 import type { ScenarioDraft } from '@store/memoryModel'
 import {
   blendTableReadForRun,
+  carriedCheckForRun,
   contributionsPricedForRun,
   dateBaseAcaPriced,
   dateMedicarePriced,
@@ -185,6 +186,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
       socialSecurity: 'unknown',
       spousalPart: 'unknown',
       cash: 'unknown',
+      carriedCheck: 'unknown',
       pricedState: undefined,
     }
   }
@@ -206,6 +208,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
     socialSecurity: read(socialSecurityForRun(d)),
     spousalPart: read(spousalPartForRun(d)),
     cash: read(cashInRunFor(d)),
+    carriedCheck: carriedCheckForRun(d),
     pricedState: pricedStateForRun(d),
   }
 

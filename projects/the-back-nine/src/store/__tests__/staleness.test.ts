@@ -96,6 +96,7 @@ const ACA_PRICED: StalenessExposure = {
   socialSecurity: 'priced',
   spousalPart: 'priced',
   cash: 'priced',
+  carriedCheck: 'priced',
   pricedState: undefined,
 }
 /** The all-65+ Medicare-only household: `healthcareEnabled` with NO quote pair, so the engine's
@@ -118,6 +119,7 @@ const MEDICARE_ONLY: StalenessExposure = {
   socialSecurity: 'priced',
   spousalPart: 'unpriced',
   cash: 'unpriced',
+  carriedCheck: 'unpriced',
   pricedState: undefined,
 }
 /** The DEGENERATE household — `buildOverlay`'s early return (no accounts, no premium, no ongoing
@@ -139,6 +141,7 @@ const NO_OVERLAY: StalenessExposure = {
   socialSecurity: 'priced',
   spousalPart: 'unpriced',
   cash: 'unpriced',
+  carriedCheck: 'unpriced',
   pricedState: undefined,
 }
 /** DELIBERATELY HYPOTHETICAL — a run with a tax overlay but no healthcare. Today's intake gate
@@ -164,6 +167,7 @@ const OVERLAY_NO_HEALTH: StalenessExposure = {
   socialSecurity: 'priced',
   spousalPart: 'unpriced',
   cash: 'unpriced',
+  carriedCheck: 'unpriced',
   pricedState: undefined,
 }
 /** Undecidable on every axis — the unbuildable draft (a cross-build vault missing a fact a newer
@@ -184,6 +188,7 @@ const UNDECIDABLE: StalenessExposure = {
   socialSecurity: 'unknown',
   spousalPart: 'unknown',
   cash: 'unknown',
+  carriedCheck: 'unknown',
   pricedState: undefined,
 }
 const pricing = (e: StalenessExposure, s: PricedState | undefined): StalenessExposure => ({
@@ -1202,12 +1207,12 @@ describe('deriveStaleness — the engine-pricing ledger', () => {
    *  household's state, below). ACA_PRICED is a date-route household its sweep reaches (`workingYearTax:
    *  'priced'`); the other three are not. */
   type PricedSet = ReadonlySet<PricingFamily | PricingReach>
-  const ACA_PRICED_FAMILIES: PricedSet = new Set(['tax', 'contributions', 'aca', 'socialSecurity', 'spending', 'cash', 'medicare', 'working-years', 'spousal-part'])
+  const ACA_PRICED_FAMILIES: PricedSet = new Set(['tax', 'contributions', 'aca', 'socialSecurity', 'spending', 'cash', 'medicare', 'working-years', 'spousal-part', 'first-year-65', 'carried-check'])
   const MEDICARE_ONLY_FAMILIES: PricedSet = new Set(['tax', 'socialSecurity', 'medicare'])
   const OVERLAY_NO_HEALTH_FAMILIES: PricedSet = new Set(['tax', 'socialSecurity'])
   /** ACA_PRICED with the working-year reach PROVEN unpriced — the same household, one axis flipped. */
   const ACA_UNREACHED = withRead(ACA_PRICED, { workingYearTax: 'unpriced' })
-  const ACA_UNREACHED_FAMILIES: PricedSet = new Set(['tax', 'contributions', 'aca', 'socialSecurity', 'spending', 'cash', 'medicare', 'spousal-part'])
+  const ACA_UNREACHED_FAMILIES: PricedSet = new Set(['tax', 'contributions', 'aca', 'socialSecurity', 'spending', 'cash', 'medicare', 'spousal-part', 'first-year-65', 'carried-check'])
 
   const crosses = (savedAt: number | undefined, r: PricingLedgerRow): boolean => savedAt === undefined || savedAt < r.sinceEpochDay
   /** Does row `r` reach family `f` for a household pricing `priced` in `state`? A row-level `reach`

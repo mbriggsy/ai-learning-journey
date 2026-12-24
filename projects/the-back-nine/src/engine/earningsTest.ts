@@ -70,6 +70,9 @@
  *  - Cash is one check later. What is held for January to November leaves this year's checks and December's leaves next
  *    January's. Where someone works today and already collects, the year before the plan is charged the same way for its
  *    December alone, or typing a month would pay a January check the law held. It credits nothing (invisible, as above).
+ *  - Someone left alone with their own month blank has each year counted as twelve whole months, so a spousal check held back
+ *    last December comes off the first year alone after that year's own charge, and never more than the charge leaves: with
+ *    December and k more months held, 11 - k checks come, never fewer than none.
  *  - While both live, a credit is owed from the FRA month and paid from the check after it, but not in a month that is itself
  *    held back. In a survivor year each recompute still starts the next January: gloomy, by under a year.
  *
@@ -280,6 +283,18 @@ export const testStopsAt = (p: PersonInputs): number => {
   const frame = frameFor(p)
   return MONTHS * (frame.fraYearAge - p.currentAge) + frame.fraYearMonthsAtMost
 }
+
+/** Whether a spousal check held back in December can meet a first year alone whose own pay holds every month: someone whose
+ *  birth month is blank and who still works, with a spousal part whose check comes after the month it is owed for (the other's
+ *  month is in, and theirs is the later claim), owed by the December before a year wholly under their full-retirement-age
+ *  year. The pricing ledger's `'carried-check'` reach (`pricingVersion.ts`): every other household's schedule is unmoved. */
+export const carriedCheckCanMeetAFullYear = (people: readonly PersonInputs[], offsets: readonly PersonOffsets[]): boolean =>
+  people.some((p, i) => {
+    const { retire, spousalExcessAnnual, spousalStart } = offsets[i]!
+    if (p.birthMonth !== undefined || spousalStart === undefined || spousalStart.check === spousalStart.owed) return false
+    const lastYearUnderFra = frameFor(p).fraYearAge - 1 - p.currentAge
+    return retire > 0 && spousalExcessAnnual > 0 && lastYearUnderFra >= 1 && spousalStart.owed < MONTHS * lastYearUnderFra
+  })
 
 const testKind = (frame: PersonFrame, age: number): TestKind =>
   age < frame.fraYearAge ? 'before' : age === frame.fraYearAge && frame.fraYearMonthsAtMost > 0 ? 'fraYear' : 'none'
@@ -640,6 +655,9 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     let withheldCents = 0
     let raiseCents = 0
     let reasons = 0
+    // The check held back last December, where the one left alone has their month blank: taken after this year's own charge.
+    let carriedCents = 0
+    let carriedReason = 0
     const testedYear = t <= lastWorkYear && isTestedYear(t)
     if (testedYear || anyMonth) fillMonths()
     if (anyMonth) {
@@ -666,7 +684,13 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           // An own benefit first owed this January is not in its check: that one is December's, the widow(er) benefit whole.
           const widowWhole = carry === carryAux && auxIsWidow && offsets[i]!.ownStart?.owed === MONTHS * t
           const check = widowWhole ? monthlyCents(widowPayable, `person ${i}'s widow(er) benefit in December`) : full[i]![0]!
-          withheldCents += c.whole ? check : Math.min(c.cents, check)
+          const held = c.whole ? check : Math.min(c.cents, check)
+          if (auxIsWidow && !ownLags[i]!) {
+            carriedCents = held
+            carriedReason = c.reason
+            continue
+          }
+          withheldCents += held
           reasons |= c.reason
         }
         carryOwn[i] = noCarry
@@ -773,6 +797,13 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           widowCreditsBefore62[i] = widowCreditsBefore62[i]! + auxMonthsBefore62
         } else spousalCredits[i] = spousalCredits[i]! + auxMonths
       }
+    }
+    if (carriedCents > 0) {
+      // Only the widow(er) benefit's part is carried, and only one of the two is alive to be paid it.
+      const left = remAux[t < deathOffsets[0]! ? 0 : 1]!.reduce((sum, cents) => sum + cents, 0)
+      const taken = Math.min(carriedCents, left)
+      withheldCents += taken
+      if (taken > 0) reasons |= carriedReason
     }
     if (t < 0) continue
     // A credit is owed from the FRA month and paid a check later: this year's checks for the months from it to November.

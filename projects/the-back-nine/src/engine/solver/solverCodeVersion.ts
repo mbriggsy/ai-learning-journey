@@ -382,5 +382,9 @@
  * VERSION 40 (2026-12-24): a plan's first year is split at a 65th birthday where B9 holds what the months before it cost
  * (`OverlayParams.medicareMidFirstYear`). A SCORED pricing change: on such a plan every candidate pays another premium that year, and
  * the marketplace limit applies to a first-year conversion. It appends `ENGINE_PRICING_LEDGER` row v35 recording this version.
+ *
+ * VERSION 41 (2026-12-24): a spousal check held back in December never takes the first year alone below zero
+ * (`earningsTest.earningsTestSchedule`). A SCORED pricing change on a couple of that shape: a future that reaches such a year
+ * draws less in it. It appends `ENGINE_PRICING_LEDGER` row v36 recording this version.
  */
-export const SOLVER_CODE_VERSION = 40
+export const SOLVER_CODE_VERSION = 41

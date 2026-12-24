@@ -101,8 +101,11 @@ export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contribut
  *  (North Carolina) that holds a counted past loss, giving straight from an IRA, or costs that could pass the state's
  *  standard deduction (the engine's own `stateDeductionsReach`, read through `intakeMap.stateDeductionsForRun`).
  *  `'first-year-65'` (row 35, 2026-12-24): only a plan that splits its first year at a 65th birthday
- *  (`intakeMap.firstYearSplitForRun`). */
-export type PricingReach = 'working-years' | 'spousal-part' | 'state-deductions' | 'first-year-65'
+ *  (`intakeMap.firstYearSplitForRun`).
+ *  `'carried-check'` (row 36, 2026-12-24): the change reaches only a couple where the one whose birth month is blank still
+ *  works and is paid a spousal part a check late (the earnings test's own `carriedCheckCanMeetAFullYear`, read through
+ *  `intakeMap.carriedCheckForRun`). */
+export type PricingReach = 'working-years' | 'spousal-part' | 'state-deductions' | 'first-year-65' | 'carried-check'
 
 export interface PricingLedgerRow {
   /** 1, 2, 3 … — strictly increasing, no gaps (shape-tested). */
@@ -473,6 +476,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 40,
     commits: ['(a plan’s first year keeps the months before Medicare, lane-move-65)'],
     what: 'A plan’s first year is now split at a 65th birthday, as every later year already was (the register’s *Ages are whole years from the birth year alone…*): the months before the birthday month are charged at the cost of cover before Medicare, then Medicare starts. Before, that whole year was on Medicare. Only where the birth month is in and B9 holds what those months cost (`marketplaceFigures.pricedAt65`, `intakeMap.firstYearCoverOf`): a price typed for an earlier year, B9’s own price, the person’s own plan with its price, or the plan at work, $0. It reaches a plan moved into the year someone turns 65, and one begun in it on B9’s prices. Harsher at full price; at work, rosier by the months of Medicare no longer charged. The year’s draw, and so its tax, moves with it. No pricer moved.',
+  }),
+  row({
+    version: 36,
+    kind: 'reprice',
+    families: ['socialSecurity'],
+    reach: 'carried-check',
+    shippedOn: '2026-12-24',
+    solverCodeVersion: 41,
+    commits: ['(the check held back in December never takes the first year alone below zero, lane-survivor-check)'],
+    what: 'In the first year alone, Social Security could read below zero, by up to one monthly check: a spousal check that pay held back in December came off a year whose twelve checks that year’s own pay had already held (`earningsTest.ts`). Now it comes off last, and never more than is left, so the least the year reads is $0 (20 CFR 404.434, 62 FR 6114: a month held back sends no check, and a year holds twelve). It moves only a future where one of a couple dies, the other’s birth month is blank, their spousal part started by the one who died, whose month is in, pay held back that December, and pay holds more than eleven months of the next year. Rosier only, by at most one check of the widow(er) benefit, once. Every other year, future and couple reads as it did to the bit. SCORED: SOLVER_CODE_VERSION 40 → 41.',
   }),
 ])
 

@@ -427,6 +427,9 @@ All from the entry drawer's `spendStyle*` keys.
   marketplace cover, the one left’s spending, Medicare.
 - **57. What his months cost (`ready/lane-pastspend-b27-1`):** the page is "Past Spending". A row is a "line", never a "category", and a month he has closed is "finished". The other side is "Retirement expenses", never "budget", and where a line is out it is "the part of
   Retirement expenses B9 compares". What he spent leaves out what B9 adds, so never "everything you spent" or "what a month really costs". Two totals stand side by side: say which one.
+- **58. The page he prints (`wt-lane-paper-2`):** "Your plan on paper", never "Summary" (a tab on four pages). A door opens it ("Open your plan on paper"); only the button that prints says "Print or save as PDF". No sentence on it tells him to go somewhere or to enter something, and a count says what it counts.
+- **59. Set withdrawals (`wt-lane-setdraw-b27-2`):** "a set withdrawal", from "Alex’s pre-tax accounts", "your Roth accounts" or "your brokerage and bank accounts". Beside any withdrawal order, say that B9 draws it first. Its years are never a stretch. Money it moved to Taxable is never "required".
+- **60. His own rates (`wt-lane-rates`):** "your own rates" for the three together, "your own figure for inflation" for one. Say before or after inflation beside each. "Prices rise in your plan", never "B9 expects prices to rise". Health and long-term care costs grow "faster than prices"; how much faster is B9’s.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

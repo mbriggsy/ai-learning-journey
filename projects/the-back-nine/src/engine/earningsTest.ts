@@ -53,7 +53,8 @@
  *    the birth-month ask closes. A benefit that began in an earlier year is tested. So is a spousal excess
  *    the other spouse's filing starts this year for a payee who claimed their own early: it is priced
  *    uncut, as begun at FRA, but that filing may come months before the payee's birthday, so the year holds
- *    the most it can (gloomy). A survivor's chargeable amount there is what she was entitled to before
+ *    the most it can. The hold is gloomy; the uncut price leans a little rosy, for good (the birth month
+ *    closes both). A survivor's chargeable amount there is what she was entitled to before
  *    FRA: the larger of her own and her widow(er) benefit, of those that qualify.
  *  - Credits count only from years CERTAINLY before FRA (before the earliest calendar year the FRA
  *    can fall in — the same year for every 1960+ cohort), so a credit can never exceed the benefit's
@@ -408,7 +409,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
   // Per person, the two pieces cash is paid in: the OWN piece (on their own record) and one AUX piece —
   // the spousal excess on the other spouse's record while both live, or the widow(er) benefit's part
   // above the survivor's own. Beside them, what the FRA-year rule needs: each benefit's start year and
-  // whether it is priced as an early claim — and, in a survivor year, the widow(er) benefit itself.
+  // whether it can start before the payee's FRA month — and, in a survivor year, the widow(er) benefit itself.
   const ownA = [0, 0]
   const auxA = [0, 0]
   const ownStart = [0, 0]
@@ -511,7 +512,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     return testKind(frames[i]!, people[i]!.currentAge + t)
   }
   /** A benefit its payee's own excess can reach: any payable one in a year before the FRA year; in the
-   *  FRA year, one that began in an earlier year or is priced as an early claim. */
+   *  FRA year, one that began in an earlier year or can start before their FRA month. */
   const qualifies = (amount: number, start: number, early: boolean, kind: TestKind, t: number): boolean =>
     amount > 0 && (kind === 'before' || (kind === 'fraYear' && (start < t || early)))
   /** Person i's chargeable benefits this year, in real $ a year: what their own excess can reach. Both

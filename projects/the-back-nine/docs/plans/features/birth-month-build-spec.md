@@ -27,7 +27,7 @@ The rules as built live in `docs/architecture.md` §7.7 (*Birth months*) and in 
   year's: gloomy, kept, because a raise after year 0 never lifts that cap for anyone.
 - **Social Security's notes run on as one paragraph at his window on every plan**, and on a plan opened in a later year Summary's small lines join them: the new line would not fit the frame otherwise.
 - **Hand figures** come from the CFR, written before the engine printed them: `src/engine/__tests__/birthMonth.test.ts`. Seeds `birthmonth` and `birthmonthhealth`; no older seed holds a month.
-- **Left as it is, its own build: the spousal part is reduced from the lower earner's own claim age even when it starts years later** (the register's *Ages are whole years…*). Gloomy, and it moves plans with no month too.
+- **Left here, fixed in its own build (2026-12-24): the spousal part was reduced from the lower earner's own claim age even when it started years later** (`docs/decisions/ss-computation.md` §4).
 - **Three blind readers** read the plan (34 faults). The ones that mattered: a widow(er)'s credits could pass her reduction months and throw; part-year totals fed to a loop that wants monthly rates; a December claim never tested; the plan's first January check paid though last December was held.
 - **One fresh reader** read the build and confirmed six faults, all fixed: a held-back widow(er) was paid one January check (after the death, and when their own benefit starts that month); a start named on screen while pay held all of it; a start date for someone with no
   record of their own; a run-out note lost; two pages at odds in a December claim year.

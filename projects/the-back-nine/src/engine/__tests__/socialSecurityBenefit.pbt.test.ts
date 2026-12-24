@@ -42,14 +42,14 @@ describe('SS benefit sub-engine — properties (fast-check)', () => {
     )
   })
 
-  it('the lower earner with own PIA < 50% of the higher PIA always receives a positive spousal excess (the floor the model exists to credit)', () => {
+  it('a lower earner whose own benefit, credits included, stays under 50% of the higher PIA always receives a positive spousal excess (the floor the model exists to credit)', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 40_000 }), fc.integer({ min: 100_000, max: 200_000 }), claimArb, (lowPia, highPia, claim) => {
         const [low] = householdBenefits([
           { piaAnnual: lowPia, claimAge: claim, birthYear: BY },
           { piaAnnual: highPia, claimAge: 67, birthYear: BY },
         ])
-        // lowPia < 0.5×highPia by construction (≤40k vs ≥100k), so an excess is owed.
+        // lowPia < 0.5×highPia by construction (≤40k vs ≥100k), and under it with 24% of credits too (≤49.6k), so an excess is owed.
         return low!.spousalExcessAnnual > 0
       }),
     )

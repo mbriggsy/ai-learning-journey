@@ -127,7 +127,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const menu: Menu = { charts, chart }
   const gate = gateSides(input)
   if (gate.kind === 'words') return { ...menu, kind: 'words', words: gate.words, metrics: [], notes: [] }
-  const steady = input.future === 'steady'
+  const market = input.future
   const [kind, sideId] = chart.split(':') as [SavingsKind, SideId]
   const side = gate.sides.find((s) => s.id === sideId) ?? gate.sides.at(-1)!
   const title = charts.find((c) => c.id === chart)!.label
@@ -137,7 +137,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const captioned: Menu = { ...menu, caption: futureCaption(input, [side]) }
   // A run whose money runs out in its first year deposits nothing (that row forfeits its deposits) and has no working
   // year to show: every chart says why, never a calm "nothing goes in".
-  if (side.rows[0]?.ranOut === true) return { ...captioned, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: wordsTail }
+  if (side.rows[0]?.ranOut === true) return { ...captioned, kind: 'words', words: ranOutNote([side], market, null)!, metrics: [], notes: wordsTail }
 
   if (kind === 'this-year') {
     const row = side.rows[0]
@@ -178,11 +178,11 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const rows = workingPaidRows(side)
   const first = rows[0]
   const last = rows.at(-1)
-  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: wordsTail }
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(market), metrics: [], notes: wordsTail }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
   const axis = comparisonAxis(side.meta, input.timeAxis)
-  const out = ranOutNote([side], steady, null)
+  const out = ranOutNote([side], market, null)
   const outNotes = out !== undefined && endBeforeRetiring(side) ? [out] : []
   const base = { ...captioned, ...axis, kind: 'years' as const, title, updating: gate.updating }
 
@@ -197,14 +197,14 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const tops = rows.map(depositsOf)
     const all = tops.reduce((a, b) => a + b, 0)
     // Nothing goes in, in any working year: the words, never an all-$0 chart (X5).
-    if (formatDeltaDollar(all) === '0') return { ...captioned, kind: 'words', words: slots.savNoDepositsYears(from, through, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
+    if (formatDeltaDollar(all) === '0') return { ...captioned, kind: 'words', words: slots.savNoDepositsYears(from, through, market), metrics: [], notes: [...outNotes, ...wordsTail] }
     const lattice = niceLattice(Math.max(1_000, ...tops))
     return {
       ...base,
       sources,
       ticks: buildYTicks(lattice, mmAxisFormatterFor(lattice.ceiling)).map((t) => ({ value: t.dollars, label: t.label })),
       percent: false,
-      metrics: [slots.savPerYear(formatDeltaDollar(all), from, through, steady)],
+      metrics: [slots.savPerYear(formatDeltaDollar(all), from, through, market)],
       notes: [copy.savMatchNote, ...outNotes, ...tail],
     }
   }
@@ -226,11 +226,11 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     // The chart draws no money coming out, so the words always say it.
     const moneyLines =
       taken === '0' ? (added === '0' ? [] : [slots.savMoneyAdded(added, oneYear)]) : [added === '0' ? slots.savMoneyOut(taken, oneYear) : slots.savMoneyInAndOut(added, taken)]
-    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, steady), metrics: [], notes: [...moneyLines, ...outNotes, ...wordsTail] }
+    if (added === '0' && gained === '0' && lost === '0') return { ...captioned, kind: 'words', words: slots.savNoGrowthYears(from, through, market), metrics: [], notes: [...moneyLines, ...outNotes, ...wordsTail] }
     // Each year's growth is a signed change to the same money, so their sum is what the market did: said first, since the
     // first line is also the chart's spoken description. (The left over and the short years below are never netted, for a
     // reason of their own: the engine credits only a year with money left.)
-    const netLine = netFig === '0' ? slots.savMarketEven(from, through, steady) : net > 0 ? slots.savMarketUp(netFig, from, through, steady) : slots.savMarketDown(netFig, from, through, steady)
+    const netLine = netFig === '0' ? slots.savMarketEven(from, through, market) : net > 0 ? slots.savMarketUp(netFig, from, through, market) : slots.savMarketDown(netFig, from, through, market)
     const holds = (f: (r: LedgerYearRow) => number): boolean => sum(f) > 0
     const addedNote = slots.savAddedNote({ deposits: holds(ledgerRowDeposits), leftOver: holds(ledgerRowLeftOverKept), oneTime: holds((r) => r.oneTimeIn ?? 0) })
     return {
@@ -259,7 +259,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const paid = rows.filter((r): r is PaidRow => r.workingYear !== undefined)
   const paidFirst = paid[0]
   const paidLast = paid.at(-1)
-  if (paidFirst === undefined || paidLast === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: wordsTail }
+  if (paidFirst === undefined || paidLast === undefined) return { ...captioned, kind: 'words', words: slots.savNoWorkingYears(market), metrics: [], notes: wordsTail }
   const paidFrom = yearOf(side.meta, paidFirst)
   const paidThrough = yearOf(side.meta, paidLast)
 
@@ -270,13 +270,13 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     const own = paid.reduce((s, r) => s + r.workingYear.ownDeposits, 0)
     const pay = paid.reduce((s, r) => s + r.workingYear.pay, 0)
     // None of the pay goes in as the household's own deposits: the words, never "about 0.0% of your pay" (X5).
-    if (formatDeltaDollar(own) === '0') return { ...captioned, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...wordsTail] }
+    if (formatDeltaDollar(own) === '0') return { ...captioned, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, market), metrics: [], notes: [...outNotes, ...wordsTail] }
     return {
       ...base,
       sources: [{ id: 'share', name: copy.savShareName, colorIndex: 0, pattern: 'solid', points: pts }],
       ticks: buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label })),
       percent: true,
-      metrics: [slots.savShare(pctWords(pay > 0 ? own / pay : 0), paidFrom, paidThrough, steady)],
+      metrics: [slots.savShare(pctWords(pay > 0 ? own / pay : 0), paidFrom, paidThrough, market)],
       notes: [...outNotes, ...tail],
     }
   }
@@ -306,9 +306,9 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
       : formatDeltaDollar(leftSum - kept) === '0' || (formatDeltaDollar(kept) === leftFig && leftSum - kept < 1_000)
         ? slots.savLeftOverAllKept(side.mid)
         : slots.savLeftOverKept(side.mid, formatDeltaDollar(kept))
-  const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, paidFrom, paidThrough, steady), keptLine]
-  const shortLines = shortFig === '0' ? [] : [slots.savShortDrawn(shortFig, paidFrom, paidThrough, steady)]
-  const lines = leftLines.length + shortLines.length === 0 ? [slots.savEven(paidFrom, paidThrough, steady)] : [...leftLines, ...shortLines]
+  const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, paidFrom, paidThrough, market), keptLine]
+  const shortLines = shortFig === '0' ? [] : [slots.savShortDrawn(shortFig, paidFrom, paidThrough, market)]
+  const lines = leftLines.length + shortLines.length === 0 ? [slots.savEven(paidFrom, paidThrough, market)] : [...leftLines, ...shortLines]
   return {
     ...base,
     sources: [

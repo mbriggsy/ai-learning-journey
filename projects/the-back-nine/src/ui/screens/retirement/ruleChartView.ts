@@ -1018,7 +1018,7 @@ function ranOutOf(
   const year = yearOf(input.rows.meta, last)
   // Where the rule's run ends before the plan's last year, that year named, the plain charts' own clause (U11's H2).
   const runsTo = planRunsTo(input.rows.meta, year)
-  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], steady, null, true, false, runsTo, [], { rule }) + stillHeld(last) }
+  if (drawn.length === 0 || last.t < firstRetiredT(input.rows.meta)) return { line: slots.analysisRanOut([{ name: input.self, year }], input.future, null, true, false, runsTo, [], { rule }) + stillHeld(last) }
   const ages = agesIn(input.rows.meta, last)
   // Each rule chart's own run-out slot names the rule (b9-106's follow-up): the plain charts keep `rdShortRanOut`.
   return {

@@ -31,6 +31,7 @@ import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
 import type { StyleOnlyPair } from './probabilityView'
 import type { SideRule } from './ruleChartView'
+import type { MarketView } from '../../workbench/markets'
 import type { EnteredWhy } from '../../workbench/whatIfRun'
 
 export type AnalysisFuture = 'steady' | 'rough'
@@ -424,7 +425,7 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
  *  spending style (Retirement Details alone, whose rule chart can end the other way; `slots.rdShortNone`). */
 export function ranOutNote(
   sides: readonly ReadySide[],
-  steady: boolean,
+  market: MarketView,
   through: number | null,
   years = true,
   paid = false,
@@ -441,7 +442,7 @@ export function ranOutNote(
   // plain words).
   const before = through !== null && through === Math.min(...out.map((r) => r.year)) - 1
   const runsTo = sides.length === 1 ? planRunsTo(sides[0]!.meta, out[0]!.year) : null
-  const said = slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, scoped && sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? { tracks: out.map((r) => r.track) } : null)
+  const said = slots.analysisRanOut(out, market, sides.length > 1 ? through : null, years && out.length === sides.length, paid && before, runsTo, runsOn, scoped && sides.some((s) => s.holds !== undefined && endOf(s).ranOut) ? { tracks: out.map((r) => r.track) } : null)
   return `${said}${sides.map((s) => stillHeld(endOf(s).row, sides.length > 1 ? s.title : null)).join('')}`
 }
 

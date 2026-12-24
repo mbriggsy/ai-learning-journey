@@ -55,6 +55,7 @@ import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { deltaDollarUnder, formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
+import type { MarketView } from '../../workbench/markets'
 import { stopTimesOf, type RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, guardrailsChart, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
@@ -267,17 +268,17 @@ function notWithdrawalShare(rows: readonly LedgerYearRow[]): number | null {
  *  that holds a spending style the metric carries its own scope in both outcomes, how these rows spend by the side's own
  *  track ("with spending as entered"; "on the essentials alone" where the plan's only date is the essentials' one): the
  *  rule's own chart on this tab can end the other way (the cold reads of 2026-12-16). */
-function shortYears(side: ReadySide, steady: boolean): { readonly band?: { readonly year: number; readonly label: string }; readonly line: string; readonly runsTo?: true } {
+function shortYears(side: ReadySide, market: MarketView): { readonly band?: { readonly year: number; readonly label: string }; readonly line: string; readonly runsTo?: true } {
   const e = endOf(side)
   const spends = side.holds !== undefined ? side.meta.track : null
-  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(steady, spends, side.plan === true || side.id === 'compared' ? null : side.mid) }
+  if (!e.ranOut || e.row === undefined) return { line: slots.rdShortNone(market, spends, side.plan === true || side.id === 'compared' ? null : side.mid) }
   // The band (and the words saying it is drawn) only where the year falls in the retired rows a chart draws; a run whose
   // money runs out before then says so plainly.
   // Either line names the plan's last year where the money runs out before it (U10's small read, R-H1); `runsTo` says so.
   const runsTo = planRunsTo(side.meta, e.year)
   const named = runsTo !== null ? { runsTo: true as const } : {}
-  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.rdRanOutNoneShown({ name: side.mid, year: e.year }, steady, runsTo, spends) + stillHeld(e.row), ...named }
-  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady, runsTo, spends) + stillHeld(e.row), ...named }
+  if (e.row.t < firstRetiredT(side.meta) || retiredPaidRows(side).length === 0) return { line: slots.rdRanOutNoneShown({ name: side.mid, year: e.year }, market, runsTo, spends) + stillHeld(e.row), ...named }
+  return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), market, runsTo, spends) + stillHeld(e.row), ...named }
 }
 
 /** What the income chart draws from the run-out year on, `parts` in {@link INCOME_PARTS}' order: that year's income and
@@ -384,7 +385,7 @@ function ruleView(
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.
-  if (view === null) return { ...menu, kind: 'words', words: ruleRanOutBeforeDrawn(ruleInput) ?? slots.rdShareNone(input.future === 'steady') }
+  if (view === null) return { ...menu, kind: 'words', words: ruleRanOutBeforeDrawn(ruleInput) ?? slots.rdShareNone(input.future) }
   return { ...menu, ...view, title, caption: futureCaption(input, [ran]) }
 }
 
@@ -401,7 +402,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   const gate = gateSides(input)
   if (gate.kind === 'words') return { ...menu, kind: 'words', words: gate.words }
   const sides = gate.sides
-  const steady = input.future === 'steady'
+  const market = input.future
   const title = charts.find((c) => c.id === chart)!.label
   const tail = [...(input.cutLine != null ? [input.cutLine] : []), ...futureNotes(input, sides)]
   const captioned: Menu = { ...menu, caption: futureCaption(input, sides) }
@@ -415,13 +416,13 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     if (window === null) {
       // Words alone: the note never says the years shown stop.
       // Each side may have retired years, but none in common (O3): said so, with the ran-out note where one ran out.
-      const out = ranOutNote(sides, steady, null, false, false, [], true)
-      return { ...captioned, kind: 'words', words: [slots.rdShareNoneShared(steady), ...(out !== undefined ? [out] : [])].join(' ') }
+      const out = ranOutNote(sides, market, null, false, false, [], true)
+      return { ...captioned, kind: 'words', words: [slots.rdShareNoneShared(market), ...(out !== undefined ? [out] : [])].join(' ') }
     }
     const inWindow = (s: ReadySide) => retiredPaidRows(s).filter((r) => yearOf(s.meta, r) >= window.from && yearOf(s.meta, r) <= window.through)
     const windowNote = slots.rdWindowNote(window.from, window.through)
     // A side's money runs out: said, so "spends less" never reads as a saving (A1).
-    const out = ranOutNote(sides, steady, window.through, true, true, [], true)
+    const out = ranOutNote(sides, market, window.through, true, true, [], true)
     const outNotes = out !== undefined ? [out] : []
     if (chart === 'income-comparison') {
       // Each side's kept income split over Social Security and other income in proportion (the part past spending that
@@ -465,7 +466,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
         // A style-only pair whose two shares print alike (KTD16): one run drawn twice, so the line that says so.
         metric:
           styleOnlyLine(input, alt, cmp, pctWords(sums[0]!.share ?? 0) === pctWords(sums[1]!.share ?? 0)) ??
-          slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, steady),
+          slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, market),
         // What "Taxable" holds, where the key names it: a source neither side drew from has no row there.
         notes: [
           windowNote,
@@ -507,7 +508,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       })),
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
+      metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, market),
       notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow), sides.some((s) => s.meta.careStops === true)), ...beforeNotes, ...tail],
       ...scopeLeadOf(input, sides),
       updating: gate.updating,
@@ -518,7 +519,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   if (kind !== 'income' && kind !== 'rate' && kind !== 'spending') return { ...captioned, kind: 'words', words: copy.analysisRunsWaiting }
   const side = sides.find((s) => s.id === sideId) ?? sides.at(-1)!
   const rows = retiredPaidRows(side)
-  const short = shortYears(side, steady)
+  const short = shortYears(side, market)
   const axis = comparisonAxis(side.meta, input.timeAxis)
   const first = rows[0]
   const last = rows.at(-1)
@@ -565,14 +566,14 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       percent: false,
       metrics: [
         // The paid years' share: with none of them there is nothing to share, and the run-out line leads.
-        ...(first === undefined || last === undefined || share === null ? [] : [slots.rdShare(pctWords(share), yearOf(side.meta, first), yearOf(side.meta, last), steady)]),
-        largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, steady, spends) : slots.rdShortDrawn(out.year, ages, steady, { fig: largest, year: most.year }, spends),
+        ...(first === undefined || last === undefined || share === null ? [] : [slots.rdShare(pctWords(share), yearOf(side.meta, first), yearOf(side.meta, last), market)]),
+        largest === '0' ? slots.rdNoneShortDrawn(out.year, ages, market, spends) : slots.rdShortDrawn(out.year, ages, market, { fig: largest, year: most.year }, spends),
       ],
       notes: [...careShortageNote(drawn.care), ...laterYearsNotes(side.meta, side.rows, side.after), ...(share !== null ? leftOutOf(rows, slots.rdNotKeptShortNote(pctWords(share)), slots.rdLeftOverShortNote(pctWords(share))) : []), ...(parts.some((p) => p.id === 'taxable') ? [copy.investBucketTaxableHolds] : []), ...tail],
     }
   }
   // No retired year to draw: where the money ran out first, its note alone says why; else the plain words.
-  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(steady) }
+  if (first === undefined || last === undefined) return { ...captioned, kind: 'words', words: endOf(side).ranOut ? short.line : slots.rdShareNone(market) }
   const from = yearOf(side.meta, first)
   const through = yearOf(side.meta, last)
 
@@ -592,7 +593,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       sources: [{ id: 'rate', name: copy.rdRateName, colorIndex: 2, pattern: 'solid', points: pts }],
       ticks,
       percent: true,
-      metrics: [slots.rdRate(pctWords((pts[0]?.value ?? 0) / 100), pts[0]?.year ?? from, pctWords(high.value / 100), high.year, steady), short.line],
+      metrics: [slots.rdRate(pctWords((pts[0]?.value ?? 0) / 100), pts[0]?.year ?? from, pctWords(high.value / 100), high.year, market), short.line],
       notes: [copy.rdRateNote, ...tail],
     }
   }
@@ -617,7 +618,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       sources,
       ticks: dollarTicks(Math.max(0, ...tops)),
       percent: false,
-      metrics: [share === null ? slots.rdShareNone(steady) : slots.rdShare(pctWords(share), from, through, steady), short.line],
+      metrics: [share === null ? slots.rdShareNone(market) : slots.rdShare(pctWords(share), from, through, market), short.line],
       // The columns draw every dollar paid; the share leaves out income past spending, said only where a year has some, with the
       // metric's own figure. The legend always names "From taxable" here (no `whenDrawn`), so what "Taxable" holds is always said.
       notes: [...(share !== null ? leftOutOf(rows, slots.rdNotKeptNote(pctWords(share)), slots.rdLeftOverNote(pctWords(share))) : []), copy.investBucketTaxableHolds, ...tail],
@@ -629,7 +630,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     sources,
     ticks: dollarTicks(Math.max(0, ...tops)),
     percent: false,
-    metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, steady), short.line],
+    metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, market), short.line],
     notes: [spendNote(rows, side.meta.careStops === true), ...tail],
   }
 }

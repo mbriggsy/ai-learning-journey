@@ -29,6 +29,7 @@ import { entryCopy } from './entryCopy'
 import type { EnteredStopKind } from '@intake/stopYears'
 import type { OutcomeState } from '@shared/model'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
+import type { MarketView } from './workbench/markets'
 
 /** Re-exported so every importer of the R13 honest-limits strings keeps one import path; the strings live in
  *  `entryCopy.ts` because the entry chunk's trailing caveat (App.tsx, the kit's Caveat) renders them. */
@@ -6240,6 +6241,15 @@ const yearSpan = (firstYear: number, lastYear: number): string => (firstYear ===
 /** A figure's window opening a sentence: "From 2031 through 2058", or "In 2035" where it is one year (milestone 4's
  *  review, round 2: "From 2035 through 2035"). Every from/through slot on Analysis's tabs opens with it. */
 const fromThrough = (from: number, through: number): string => (from === through ? `In ${from}` : `From ${from} through ${through}`)
+/** The market a page draws its one future in, the whole phrase that follows "in" ("in the steady market"). */
+const MARKET_NAMES: Readonly<Record<MarketView, string>> = {
+  steady: 'the steady market',
+  rough: 'the rough market',
+  strong: 'the strong market',
+  flat: 'the flat market',
+  crash: 'the first-year crash',
+}
+export const marketName = (market: MarketView): string => MARKET_NAMES[market]
 
 /** The years a one-time item may move to, as the tray's range words say them (the one-time what-if plan's U4): "Enter a
  *  year from 2027 to 2088."; from the first year on while an age is unknown (the plan has no last year yet); and, where
@@ -9832,8 +9842,8 @@ export const slots = {
     `${year}, age ${ages}${kind === 'working' ? ': a working year' : kind === 'retired' ? ': no one working' : ''}`,
   /** The year's one-path sentence: the future named (plan 4.0), each total taken as the map marks it ("~$118,402") and said
    *  as a sentence says it ("about $118,402"). */
-  mapsKey: (year: number, inText: string, outText: string, steady: boolean): string =>
-    `In ${year}, in the ${steady ? 'steady' : 'rough'} market, ${aboutMarked(inText)} comes in and ${aboutMarked(outText)} goes out.`,
+  mapsKey: (year: number, inText: string, outText: string, market: MarketView): string =>
+    `In ${year}, in ${marketName(market)}, ${aboutMarked(inText)} comes in and ${aboutMarked(outText)} goes out.`,
   /** The row holds what the year asked for, so no map balances on it; the Summary prints that year as paid. */
   mapsRanOut: (year: number): string =>
     `In this future, the money ran out in ${year}. That year has no map. The Summary shows its figures.`,
@@ -12980,7 +12990,7 @@ export const slots = {
    *  else beside each run's name, each run in a sentence of its own; null says nothing. */
   analysisRanOut: (
     runs: readonly { readonly name: string; readonly year: number }[],
-    steady: boolean,
+    market: MarketView,
     through: number | null,
     years = true,
     paid = false,
@@ -12991,12 +13001,12 @@ export const slots = {
     const alike = scope === null ? null : 'rule' in scope ? `with ${scope.rule}` : new Set(scope.tracks).size === 1 ? spendingOn(scope.tracks[0]!) : null
     const apart = scope !== null && 'tracks' in scope && alike === null ? scope.tracks : null
     const sorted = runs.map((r, i) => (apart === null ? r : { ...r, name: `${r.name} (${spendingOn(apart[i]!)})` })).sort((a, b) => a.year - b.year)
-    const market = `In the ${steady ? 'steady' : 'rough'} market${alike === null ? '' : `, ${alike},`}`
+    const opening = `In ${marketName(market)}${alike === null ? '' : `, ${alike},`}`
     const stop = years ? `. The years shown stop there${runsTo !== null && sorted.length === 1 && through === null ? `. ${upperFirst(planRunsToClause(runsTo))}` : ''}` : ''
     const head =
       apart === null && sorted.length === 2 && sorted[0]!.year === sorted[1]!.year
-        ? `${market} the money ran out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
-        : `${market} the money ran out ${sorted.map((r, i) => `${apart !== null && i > 0 && r.year === sorted[i - 1]!.year ? 'the same year' : `in ${r.year}`} on ${r.name}`).join(apart === null ? ' and ' : '. It ran out ')}${stop}`
+        ? `${opening} the money ran out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
+        : `${opening} the money ran out ${sorted.map((r, i) => `${apart !== null && i > 0 && r.year === sorted[i - 1]!.year ? 'the same year' : `in ${r.year}`} on ${r.name}`).join(apart === null ? ' and ' : '. It ran out ')}${stop}`
     const on = runsOn.map((r) => ` ${r.title}’s line runs on to ${r.year}.`).join('')
     // `paid` (U10's second read, C-W11): a figure that counts only paid years (Retirement Details' comparisons) stops the
     // year before the first run-out, where a balance (Comparisons' assets) counts the run-out year's $0: "which both
@@ -13011,12 +13021,12 @@ export const slots = {
    *  the other (the register's *The rules line's door lands on the comparison…* (e)). */
   cmpWhen: (year: number, onChart: { readonly kind: 'end' } | { readonly kind: 'axis'; readonly age: string } | null): string =>
     onChart === null ? `${year}` : onChart.kind === 'end' ? `${year}, the chart’s last year` : `${year}, ${onChart.age} on the chart`,
-  cmpMoreAt: (a: string, fig: string, dir: 'more' | 'less' | 'same', ages: string, when: string, b: string, steady: boolean): string =>
+  cmpMoreAt: (a: string, fig: string, dir: 'more' | 'less' | 'same', ages: string, when: string, b: string, market: MarketView): string =>
     dir === 'same'
-      ? `${a} and ${b} hold about the same savings at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
+      ? `${a} and ${b} hold about the same savings at ${ages} (${when}), in ${marketName(market)}.`
       : when.includes(',')
-        ? `${a} has about $${fig} ${dir} than ${b}, in the ${steady ? 'steady' : 'rough'} market. That is at ${ages} (${when}).`
-        : `${a} has about $${fig} ${dir} at ${ages} (${when}) than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
+        ? `${a} has about $${fig} ${dir} than ${b}, in ${marketName(market)}. That is at ${ages} (${when}).`
+        : `${a} has about $${fig} ${dir} at ${ages} (${when}) than ${b}, in ${marketName(market)}.`,
   /** The assets chart's bold sentence with how its lines spend said first, on a plan that holds a spending style: a figure
    *  read before its basis is taken for the plan with the style. `sentence` opens on the side's name as it reads inside a
    *  sentence. `stopYear`: the year every side's run stops work, where the plan's style puts the answer's date elsewhere
@@ -13027,20 +13037,20 @@ export const slots = {
     stop === null
       ? `${upperFirst(spendingOn(track))}, ${sentence}`
       : `These figures are ${spendingOn(track)}${track === 'floor' ? ', with' : ' and'} ${stoppingIn(stop)}${andLastStop(stop)}. ${upperFirst(sentence)}`,
-  cmpOneAt: (a: string, fig: string, ages: string, when: string, steady: boolean): string =>
+  cmpOneAt: (a: string, fig: string, ages: string, when: string, market: MarketView): string =>
     when.includes(',')
-      ? `${a} holds about $${fig}, in the ${steady ? 'steady' : 'rough'} market. That is at ${ages} (${when}).`
-      : `${a} holds about $${fig} at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
+      ? `${a} holds about $${fig}, in ${marketName(market)}. That is at ${ages} (${when}).`
+      : `${a} holds about $${fig} at ${ages} (${when}), in ${marketName(market)}.`,
+  cmpBothRanOut: (a: string, b: string, ages: string, when: string, market: MarketView): string =>
     when.includes(',')
-      ? `${a} and ${b} both ran out of money, in the ${steady ? 'steady' : 'rough'} market. That is at ${ages} (${when}).`
-      : `${a} and ${b} both ran out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `${a} and ${b} both ran out of money, in ${marketName(market)}. That is at ${ages} (${when}).`
+      : `${a} and ${b} both ran out of money at ${ages} (${when}), in ${marketName(market)}.`,
   /** `runsTo` (U10's small read, R-H1): the run's money runs out before the plan's last year, so the sentence says the
    *  chart stops there and names the plan's last year (`when` then carries the bare year; else "the chart’s last year"). */
-  cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean, runsTo: PlanRunsTo | null = null): string =>
+  cmpOneRanOut: (a: string, ages: string, when: string, market: MarketView, runsTo: PlanRunsTo | null = null): string =>
     runsTo === null
-      ? `${a} ran out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
-      : `${a} ran out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market. The chart stops there. ${upperFirst(planRunsToClause(runsTo))}.`,
+      ? `${a} ran out of money at ${ages} (${when}), in ${marketName(market)}.`
+      : `${a} ran out of money at ${ages} (${when}), in ${marketName(market)}. The chart stops there. ${upperFirst(planRunsToClause(runsTo))}.`,
   /** KTD16 on the tabs that compare the two sides from table lanes (Comparisons, Retirement Details; gap 9's U7): the two
    *  differ only in their spending style (`StyleOnlyPair`, Probability's own pair test). No table lane carries a spending
    *  rule, so the two sides are one run drawn twice, and "hold about the same", "pay about the same", "spend about the
@@ -13070,18 +13080,18 @@ export const slots = {
     why:
       | { readonly kind: 'charts'; readonly track: SpendTrack }
       | { readonly kind: 'today'; readonly fig: string }
-      | { readonly kind: 'begin'; readonly fig: string; readonly steady: boolean }
-      | { readonly kind: 'gone'; readonly year: number; readonly steady: boolean } = { kind: 'charts', track: 'full' },
+      | { readonly kind: 'begin'; readonly fig: string; readonly market: MarketView }
+      | { readonly kind: 'gone'; readonly year: number; readonly market: MarketView } = { kind: 'charts', track: 'full' },
   ): string => {
-    const market = (steady: boolean): string => `in the ${steady ? 'steady' : 'rough'} market`
+    const inMarket = (market: MarketView): string => `in ${marketName(market)}`
     const reason =
       why.kind === 'charts'
         ? `These charts show both ${spendingOn(why.track)}, so they look the same.`
         : why.kind === 'today'
           ? `That changes nothing today: both start with $${why.fig}.`
           : why.kind === 'begin'
-            ? `A spending style changes nothing in a working year. Both have about $${why.fig} when you stop working, ${market(why.steady)}.`
-            : `A spending style changes nothing in a working year. Both ran out of money in one, ${why.year}, ${market(why.steady)}.`
+            ? `A spending style changes nothing in a working year. Both have about $${why.fig} when you stop working, ${inMarket(why.market)}.`
+            : `A spending style changes nothing in a working year. Both ran out of money in one, ${why.year}, ${inMarket(why.market)}.`
     // "How spending reacts to the markets", never "their spending style": the pair test reads the style's settings too
     // (`effectiveStyleToken`), so one style on two settings is such a pair.
     const head = `${a} and ${b} differ only in how spending reacts to the markets. ${reason}`
@@ -13215,27 +13225,27 @@ export const slots = {
   /** The income tax totals count the years both sides' tax compares, one unbroken window named here (a retired year
    *  beside a retired year, or a working year beside a working year, `comparisonsView`'s `taxYears`); `a` and `b` are the
    *  sides' in-sentence names. */
-  cmpTaxMore: (a: string, fig: string, dir: 'more' | 'less' | 'same', from: number, through: number, b: string, steady: boolean): string =>
+  cmpTaxMore: (a: string, fig: string, dir: 'more' | 'less' | 'same', from: number, through: number, b: string, market: MarketView): string =>
     dir === 'same'
-      ? `${fromThrough(from, through)}, ${a} and ${b} pay about the same income tax, in the ${steady ? 'steady' : 'rough'} market.`
-      : `${fromThrough(from, through)}, ${a} pays about $${fig} ${dir} income tax than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpTaxOne: (a: string, fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, ${a} pays about $${fig} in income tax, in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `${fromThrough(from, through)}, ${a} and ${b} pay about the same income tax, in ${marketName(market)}.`
+      : `${fromThrough(from, through)}, ${a} pays about $${fig} ${dir} income tax than ${b}, in ${marketName(market)}.`,
+  cmpTaxOne: (a: string, fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, ${a} pays about $${fig} in income tax, in ${marketName(market)}.`,
   /** No window to total. `leftOut` (as `cmpTaxLeftOut` prints it) names the years that can't be compared; `from`, where
    *  years before them do compare, is the first year from which the two never compare again (round 2, R2F4: "no year
    *  compares" was false there). */
-  cmpTaxNoShared: (steady: boolean, leftOut?: string, from?: number): string =>
+  cmpTaxNoShared: (market: MarketView, leftOut?: string, from?: number): string =>
     leftOut === undefined
-      ? `In the ${steady ? 'steady' : 'rough'} market, the two sides share no year to compare, so B9 shows no income tax total.`
+      ? `In ${marketName(market)}, the two sides share no year to compare, so B9 shows no income tax total.`
       : from === undefined
-        ? `In the ${steady ? 'steady' : 'rough'} market, B9 can’t compare the two sides on income tax, so it shows no total. They share only ${leftOut}.`
-        : `In the ${steady ? 'steady' : 'rough'} market, B9 can’t compare the two sides on income tax from ${from} on. Those years are ${leftOut}. So B9 shows no total.`,
+        ? `In ${marketName(market)}, B9 can’t compare the two sides on income tax, so it shows no total. They share only ${leftOut}.`
+        : `In ${marketName(market)}, B9 can’t compare the two sides on income tax from ${from} on. Those years are ${leftOut}. So B9 shows no total.`,
   /** Why the window starts where it does: the years before it that can't be compared, with their reasons. "After" them, never
    *  "it leaves out" them: comparable years before them are out too. `from` isn't printed: the metric opens on it. */
   cmpTaxStartsAfter: (from: number, leftOut: string): string => `The total starts after ${leftOut}.`,
   /** A Roth conversion before the window: a total over the window alone would leave its tax out, so none is printed. */
-  cmpTaxConversionBefore: (from: number, leftOut: string, steady: boolean): string =>
-    `B9 can’t compare ${leftOut}. In the ${steady ? 'steady' : 'rough'} market, a total from ${from} on would leave out the tax on an earlier Roth conversion. So B9 shows no income tax total.`,
+  cmpTaxConversionBefore: (from: number, leftOut: string, market: MarketView): string =>
+    `B9 can’t compare ${leftOut}. In ${marketName(market)}, a total from ${from} on would leave out the tax on an earlier Roth conversion. So B9 shows no income tax total.`,
   /** Working years counted beside each other: what their lines hold (round 2, R2F1): a year's figure is the pay check's
    *  income tax (`workingYear.taxOnOutsideIncome`) plus what savings add (`taxPaid`). Every date answer's run carries W
    *  (council wf_4e81f0de-84e retired the arm for a run without it, `taxPaid` alone on the same pay check, and the words for
@@ -13257,17 +13267,17 @@ export const slots = {
     }`,
   /** Your plan alone: the income tax its savings add in its working years, which its total (the years after work) leaves
    *  out. */
-  cmpTaxOneWorkingSavings: (a: string, fig: string, years: string, steady: boolean): string =>
-    `${upperFirst(a)} also pays about $${fig} in income tax on savings while you work. That’s in ${years}, in the ${steady ? 'steady' : 'rough'} market. This total leaves it out. Cash Flows shows it under “${copy.workbenchColIncomeTax}”.`,
-  cmpAtRetirement: (a: string, fig: string, dir: 'more' | 'less', b: string, steady: boolean): string =>
-    `When you stop working, ${a} has about $${fig} ${dir} than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
+  cmpTaxOneWorkingSavings: (a: string, fig: string, years: string, market: MarketView): string =>
+    `${upperFirst(a)} also pays about $${fig} in income tax on savings while you work. That’s in ${years}, in ${marketName(market)}. This total leaves it out. Cash Flows shows it under “${copy.workbenchColIncomeTax}”.`,
+  cmpAtRetirement: (a: string, fig: string, dir: 'more' | 'less', b: string, market: MarketView): string =>
+    `When you stop working, ${a} has about $${fig} ${dir} than ${b}, in ${marketName(market)}.`,
   /** Both bars the same (insight 174: bars that all read equal look broken, so the line says nothing moved). */
-  cmpAtRetirementSame: (fig: string, steady: boolean): string =>
-    `Both have about $${fig} when you stop working, in the ${steady ? 'steady' : 'rough'} market. Nothing that differs between them changes that.`,
-  cmpAtRetirementOne: (a: string, fig: string, steady: boolean): string =>
-    `${a} has about $${fig} when you stop working, in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpAtRetirementGone: (a: string, year: number, steady: boolean): string =>
-    `${a} ran out of money in ${year}, a working year, in the ${steady ? 'steady' : 'rough'} market.`,
+  cmpAtRetirementSame: (fig: string, market: MarketView): string =>
+    `Both have about $${fig} when you stop working, in ${marketName(market)}. Nothing that differs between them changes that.`,
+  cmpAtRetirementOne: (a: string, fig: string, market: MarketView): string =>
+    `${a} has about $${fig} when you stop working, in ${marketName(market)}.`,
+  cmpAtRetirementGone: (a: string, year: number, market: MarketView): string =>
+    `${a} ran out of money in ${year}, a working year, in ${marketName(market)}.`,
   /** The all-retired route (milestone 4's review, X4): row one's opening is the balance the household entered, a fact in
    *  every market, so it carries no "~" and names no market. `fig` arrives as `formatEnteredDollar` prints it. */
   cmpTodayOne: (a: string, fig: string): string => `${a} starts with $${fig} today.`,
@@ -13281,9 +13291,9 @@ export const slots = {
   rdIncomeSourcesOf: (title: string): string => `Income sources of ${title}`,
   rdRateOf: (title: string): string => `Withdrawal rate of ${title}`,
   rdSpendingOf: (title: string): string => `Yearly spending of ${title}`,
-  rdShare: (share: string, from: number, through: number, steady: boolean): string =>
-    `With no one working, Social Security and other income are about ${share}% of what you live on. That’s ${lowerFirst(fromThrough(from, through))}, in the ${steady ? 'steady' : 'rough'} market.`,
-  rdShareNone: (steady: boolean): string => `In the ${steady ? 'steady' : 'rough'} market, there is no year to show with no one working.`,
+  rdShare: (share: string, from: number, through: number, market: MarketView): string =>
+    `With no one working, Social Security and other income are about ${share}% of what you live on. That’s ${lowerFirst(fromThrough(from, through))}, in ${marketName(market)}.`,
+  rdShareNone: (market: MarketView): string => `In ${marketName(market)}, there is no year to show with no one working.`,
   /** The income chart's line where a shown year has income left after its spending, premiums and tax: B9 keeps none of it, so the metric's share
    *  leaves it out and the columns still draw every dollar paid (never a scaled Social Security figure nobody was paid).
    *  `share` is the metric's own figure ({@link rdShare}): "the share" named nothing on the page. */
@@ -13294,7 +13304,7 @@ export const slots = {
   rdLeftOverNote: (share: string): string => `${slots.rdLeftOverShortNote(share)} The columns show every dollar paid.`,
   rdLeftOverShortNote: (share: string): string => `The ${share}% leaves out income that B9 adds to your savings.`,
   /** Each side has retired years, but none in common (mirrors `cmpTaxNoShared`). */
-  rdShareNoneShared: (steady: boolean): string => `In the ${steady ? 'steady' : 'rough'} market, the two sides share no year with no one working, so B9 shows no totals.`,
+  rdShareNoneShared: (market: MarketView): string => `In ${marketName(market)}, the two sides share no year with no one working, so B9 shows no totals.`,
   /** Beside the spending comparison, wherever either side has a paid year before the shared retired window: both sides'
    *  earlier years are left out, said of both alike (round 2, R2F2: naming one side's working-year tax left the other's
    *  unnamed). `paired`: Cash Flows' "Your plan beside the what-if" shows exactly these two runs, so the line points there
@@ -13307,19 +13317,19 @@ export const slots = {
    *  market" as the whole plan's, three lines above the note that the chart leaves Guardrails out, where Guardrails' own
    *  chart on this tab runs out in 2043 (2026-12-16). A side with no style reads as it did. `whatIf`: the side is a what-if,
    *  by its in-sentence name: a bare "your money lasts" there is false of the plan where only the plan runs out. */
-  rdShortNone: (steady: boolean, spends: SpendTrack | null = null, whatIf: string | null = null): string =>
-    `${upperFirst(`${whatIf === null ? '' : `on ${whatIf}, `}${spends === null ? '' : `${spendingOn(spends)}, `}your money lasts`)} in the ${steady ? 'steady' : 'rough'} market.`,
+  rdShortNone: (market: MarketView, spends: SpendTrack | null = null, whatIf: string | null = null): string =>
+    `${upperFirst(`${whatIf === null ? '' : `on ${whatIf}, `}${spends === null ? '' : `${spendingOn(spends)}, `}your money lasts`)} in ${marketName(market)}.`,
   /** `runsTo` (U10's small read, R-H1): where the money runs out before the plan's last year, that year named, so the
    *  chart's end never reads as the plan's. */
-  rdShortRanOut: (year: number, ages: string, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
-    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. That year is hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+  rdShortRanOut: (year: number, ages: string, market: MarketView, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
+    `In ${marketName(market)}${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. That year is hatched, with no figure, and the chart ends there.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** Words in place of a chart on a side whose money runs out before any retired year is paid: why no year shows. */
-  rdRanOutNoneShown: (run: { readonly name: string; readonly year: number }, steady: boolean, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
-    `${slots.analysisRanOut([run], steady, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart shows the years with no one working, until the money runs out. Here there are none.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
+  rdRanOutNoneShown: (run: { readonly name: string; readonly year: number }, market: MarketView, runsTo: PlanRunsTo | null = null, spends: SpendTrack | null = null): string =>
+    `${slots.analysisRanOut([run], market, null, false, false, null, [], spends === null ? null : { tracks: [spends] })} This chart shows the years with no one working, until the money runs out. Here there are none.${runsTo === null ? '' : ` ${upperFirst(planRunsToClause(runsTo))}.`}`,
   /** The income chart's run-out line where the chart draws the years after it. `most`: the largest yearly shortage drawn, and
    *  its year. */
-  rdShortDrawn: (year: number, ages: string, steady: boolean, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
-    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. At its largest it is about $${most.fig}, in ${most.year}.`,
+  rdShortDrawn: (year: number, ages: string, market: MarketView, most: { readonly fig: string; readonly year: number }, spends: SpendTrack | null = null): string =>
+    `In ${marketName(market)}${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. From then on, the crossed part at the top is the shortage: what the year needed and could not pay. At its largest it is about $${most.fig}, in ${most.year}.`,
   /** Under the income chart, where long-term care brings part of a drawn year's shortage: which years, and the most
    *  it adds in one. */
   rdCareShortage: (years: readonly number[], most: { readonly fig: string; readonly year: number }): string =>
@@ -13327,20 +13337,20 @@ export const slots = {
   /** The same in one year's hover, under the year's Shortage. */
   rdCareShortagePart: (fig: string): string => `Added by long-term care: ${fig}`,
   /** The same where no year drawn has a shortage: income covers what each later one needs. */
-  rdNoneShortDrawn: (year: number, ages: string, steady: boolean, spends: SpendTrack | null = null): string =>
-    `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. No year has a shortage. Income covers what each later year needs.`,
-  rdRate: (first: string, from: number, high: string, highYear: number, steady: boolean): string =>
+  rdNoneShortDrawn: (year: number, ages: string, market: MarketView, spends: SpendTrack | null = null): string =>
+    `In ${marketName(market)}${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. No year has a shortage. Income covers what each later year needs.`,
+  rdRate: (first: string, from: number, high: string, highYear: number, market: MarketView): string =>
     highYear === from
-      ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in the ${steady ? 'steady' : 'rough'} market.`
-      : `In the ${steady ? 'steady' : 'rough'} market, the withdrawal rate is about ${first}% in ${from}. Its highest is about ${high}%, in ${highYear}.`,
-  rdSpending: (fig: string, from: number, through: number, steady: boolean): string =>
-    `With no one working, your spending, tax and premiums total about $${fig}. That’s ${lowerFirst(fromThrough(from, through))}, in the ${steady ? 'steady' : 'rough'} market.`,
-  rdIncomeComparison: (a: string, aShare: string, b: string, bShare: string, from: number, through: number, steady: boolean): string =>
-    `On ${a}, about ${aShare}% of what you live on isn’t a withdrawal. On ${b}, it’s about ${bShare}%. That’s ${lowerFirst(fromThrough(from, through))}, in the ${steady ? 'steady' : 'rough'} market.`,
-  rdSpendingComparison: (a: string, fig: string, dir: 'more' | 'less' | 'same', b: string, from: number, through: number, steady: boolean): string =>
+      ? `In ${from}, its highest year, the withdrawal rate is about ${first}%, in ${marketName(market)}.`
+      : `In ${marketName(market)}, the withdrawal rate is about ${first}% in ${from}. Its highest is about ${high}%, in ${highYear}.`,
+  rdSpending: (fig: string, from: number, through: number, market: MarketView): string =>
+    `With no one working, your spending, tax and premiums total about $${fig}. That’s ${lowerFirst(fromThrough(from, through))}, in ${marketName(market)}.`,
+  rdIncomeComparison: (a: string, aShare: string, b: string, bShare: string, from: number, through: number, market: MarketView): string =>
+    `On ${a}, about ${aShare}% of what you live on isn’t a withdrawal. On ${b}, it’s about ${bShare}%. That’s ${lowerFirst(fromThrough(from, through))}, in ${marketName(market)}.`,
+  rdSpendingComparison: (a: string, fig: string, dir: 'more' | 'less' | 'same', b: string, from: number, through: number, market: MarketView): string =>
     dir === 'same'
-      ? `${fromThrough(from, through)}, in the ${steady ? 'steady' : 'rough'} market, ${a} and ${b} spend about the same in all. That includes income tax and health premiums.`
-      : `${fromThrough(from, through)}, in the ${steady ? 'steady' : 'rough'} market, ${a} spends about $${fig} ${dir} in all than ${b}. That includes income tax and health premiums.`,
+      ? `${fromThrough(from, through)}, in ${marketName(market)}, ${a} and ${b} spend about the same in all. That includes income tax and health premiums.`
+      : `${fromThrough(from, through)}, in ${marketName(market)}, ${a} spends about $${fig} ${dir} in all than ${b}. That includes income tax and health premiums.`,
   rdWindowNote: (from: number, through: number): string =>
     `Both sides count the same ${from === through ? `year with no one working, ${from}` : `years with no one working, ${from} through ${through}`}.`,
   rdSlicePoint: (name: string, pct: string): string => `${name}: about ${pct}%`,
@@ -14031,24 +14041,24 @@ export const slots = {
   savThisYear: (fig: string, year: number): string => `Deposits in ${year} come to about $${fig}.`,
   /** `pay` arrives printed as Cash Flows prints it (`tableFigure`: year 0's entered pay exact, `$110,000`). */
   savOwnShare: (own: string, share: string, pay: string): string => `Your own deposits are about $${own}, or ${share}% of your pay of ${pay}.`,
-  savPerYear: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, deposits add up to about $${fig}, in the ${steady ? 'steady' : 'rough'} market.`,
-  savShare: (share: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, your own deposits come to about ${share}% of your pay, in the ${steady ? 'steady' : 'rough'} market.`,
+  savPerYear: (fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, deposits add up to about $${fig}, in ${marketName(market)}.`,
+  savShare: (share: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, your own deposits come to about ${share}% of your pay, in ${marketName(market)}.`,
   /** The left over and the short years stated apart, never netted (the engine credits only a year with money left,
    *  `workingYearCredit`): the years with some left, then what the plan keeps of it, then what the short years draw. */
-  savLeftOver: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, you have about $${fig} left over in all, in the ${steady ? 'steady' : 'rough'} market.`,
-  savShortDrawn: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, years that come up short draw about $${fig} of savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savLeftOver: (fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, you have about $${fig} left over in all, in ${marketName(market)}.`,
+  savShortDrawn: (fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, years that come up short draw about $${fig} of savings in all, in ${marketName(market)}.`,
   /** Growth's lines: what the market did over all the years first (one signed sum, never the good years alone), then its
    *  good and losing years where it had both. */
-  savMarketUp: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, growth adds about $${fig} to your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
-  savMarketDown: (fig: string, from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, the market takes about $${fig} from your savings in all, in the ${steady ? 'steady' : 'rough'} market.`,
-  savMarketEven: (from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, growth comes to about $0 in all, in the ${steady ? 'steady' : 'rough'} market.`,
+  savMarketUp: (fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, growth adds about $${fig} to your savings in all, in ${marketName(market)}.`,
+  savMarketDown: (fig: string, from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, the market takes about $${fig} from your savings in all, in ${marketName(market)}.`,
+  savMarketEven: (from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, growth comes to about $0 in all, in ${marketName(market)}.`,
   savMarketGoodAndLosing: (good: string, losing: string): string => `Gains add about $${good} and losses take about $${losing}.`,
   savMoneyAdded: (fig: string, oneYear: boolean): string => `Money added comes to about $${fig} ${oneYear ? 'in the same year' : 'over the same years'}.`,
   /** Under the line that names the years, so it names none itself. */
@@ -14063,10 +14073,10 @@ export const slots = {
     ]
     return `Money added is ${parts.length > 2 ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : parts.join(' and ')}.`
   },
-  savNoGrowthYears: (from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, no money is added to your savings and the market adds none, in the ${steady ? 'steady' : 'rough'} market.`,
-  savEven: (from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, your working years come out about even, in the ${steady ? 'steady' : 'rough'} market.`,
+  savNoGrowthYears: (from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, no money is added to your savings and the market adds none, in ${marketName(market)}.`,
+  savEven: (from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, your working years come out about even, in ${marketName(market)}.`,
   /** `name` is the side's in-sentence name (milestone 4's review, X3: each chart credits its own side). */
   savLeftOverKept: (name: string, fig: string): string => `On ${name}, B9 adds about $${fig} of it to your brokerage and bank accounts, and none of the rest.`,
   /** Where nothing is kept; `name` is the side's in-sentence name, so the side whose chart this is names itself (build 2's
@@ -14075,9 +14085,9 @@ export const slots = {
   /** Where the rest prints as $0 (O5); `name` as above. */
   savLeftOverAllKept: (name: string): string => `On ${name}, B9 adds all of it to your brokerage and bank accounts.`,
   /** Nothing deposited in any working year (X5): words, never an all-$0 chart. */
-  savNoDepositsYears: (from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, there are no deposits, in the ${steady ? 'steady' : 'rough'} market.`,
-  savNoOwnDeposits: (from: number, through: number, steady: boolean): string =>
-    `${fromThrough(from, through)}, you make no deposits from your pay, in the ${steady ? 'steady' : 'rough'} market.`,
-  savNoWorkingYears: (steady: boolean): string => `There are no working years to show here in the ${steady ? 'steady' : 'rough'} market.`,
+  savNoDepositsYears: (from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, there are no deposits, in ${marketName(market)}.`,
+  savNoOwnDeposits: (from: number, through: number, market: MarketView): string =>
+    `${fromThrough(from, through)}, you make no deposits from your pay, in ${marketName(market)}.`,
+  savNoWorkingYears: (market: MarketView): string => `There are no working years to show here in ${marketName(market)}.`,
 } as const

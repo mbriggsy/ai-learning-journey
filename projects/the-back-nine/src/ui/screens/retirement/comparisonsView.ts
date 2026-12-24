@@ -184,7 +184,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   if (gate.kind === 'words') return { ...menu, kind: 'words', words: gate.words }
   const sides = gate.sides
   const captioned: Menu = { ...menu, caption: futureCaption(input, sides) }
-  const steady = input.future === 'steady'
+  const market = input.future
   const [first, second] = sides
   const alt = second === undefined ? undefined : first
   const cmp = second ?? first!
@@ -230,7 +230,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         // A style-only pair, both gone in one year: KTD16's line. A spending rule does nothing before work stops (R5a), so
         // both run out then with the rule too, and the line says that, never that these charts leave the rule out.
         const bothGone = shown.every((x) => x.o.row === undefined && endOf(x.s).year === endOf(gone.s).year)
-        return styleOnlyLine(input, alt, cmp, bothGone, { kind: 'gone', year: endOf(gone.s).year, steady }) ?? slots.cmpAtRetirementGone(gone.s.title, endOf(gone.s).year, steady)
+        return styleOnlyLine(input, alt, cmp, bothGone, { kind: 'gone', year: endOf(gone.s).year, market }) ?? slots.cmpAtRetirementGone(gone.s.title, endOf(gone.s).year, market)
       }
       if (spine) {
         if (single) return slots.cmpTodayOne(cmp.title, formatEnteredDollar(shown[0]!.o.value))
@@ -239,20 +239,20 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           ? (styleOnlyLine(input, alt, cmp, true, { kind: 'today', fig: formatEnteredDollar(shown[1]!.o.value) }) ?? slots.cmpTodaySame(formatEnteredDollar(shown[1]!.o.value)))
           : slots.cmpTodayMore(alt!.title, d.fig, d.dir, cmp.mid)
       }
-      if (single) return slots.cmpAtRetirementOne(cmp.title, formatDeltaDollar(shown[0]!.o.value), steady)
+      if (single) return slots.cmpAtRetirementOne(cmp.title, formatDeltaDollar(shown[0]!.o.value), market)
       const a = shown[0]!.o.value
       const b = shown[1]!.o.value
       const d = direction(a, b, formatDeltaDollar)
       return d.dir === 'same'
         ? // The bars are each side's opening as retirement begins, which a spending rule cannot have moved: the line's
           // reason here is that, with the figure, never "these charts show both with spending as entered" (false here).
-          (styleOnlyLine(input, alt, cmp, true, { kind: 'begin', fig: formatDeltaDollar(b), steady }) ?? slots.cmpAtRetirementSame(formatDeltaDollar(b), steady))
+          (styleOnlyLine(input, alt, cmp, true, { kind: 'begin', fig: formatDeltaDollar(b), market }) ?? slots.cmpAtRetirementSame(formatDeltaDollar(b), market))
         : // Recommended keeps its capital: "recommended has" reads as a verb.
-          slots.cmpAtRetirement(alt!.holds?.recommended === true ? alt!.title : alt!.mid, d.fig, d.dir, cmp.mid, steady)
+          slots.cmpAtRetirement(alt!.holds?.recommended === true ? alt!.title : alt!.mid, d.fig, d.dir, cmp.mid, market)
     })()
     // A side whose money runs out says so (O2): its bar is real money, so the bar stays, and the note says the rest. The
     // bars draw one day, not years, so the note stops at the run-out (never "the years shown stop there").
-    const out = ranOutNote(sides, steady, null, false)
+    const out = ranOutNote(sides, market, null, false)
     return {
       ...captioned,
       kind: 'bars',
@@ -279,7 +279,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     })
     const top = Math.max(0, ...series.flatMap((p) => p.points.map((x) => x.value)))
     // Nothing invested in any year shown (a run whose money runs out in its first year): the words, never a $0 picture.
-    if (top <= 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, steady, null) ?? copy.analysisRunsError }
+    if (top <= 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, market, null) ?? copy.analysisRunsError }
     const lattice = niceLattice(Math.max(1_000, top))
     // The last year both rows reach; a ran-out run's close there is zero, its money gone (said in the note).
     const year = lastSharedYear(sides)
@@ -327,8 +327,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     const metric = single
       ? based(
           aloneRanOut
-            ? slots.cmpOneRanOut(opened(cmp), ages, when, steady, runsTo)
-            : slots.cmpOneAt(opened(cmp), formatDeltaDollar(at(cmp)), ages, when, steady),
+            ? slots.cmpOneRanOut(opened(cmp), ages, when, market, runsTo)
+            : slots.cmpOneAt(opened(cmp), formatDeltaDollar(at(cmp)), ages, when, market),
         )
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same savings".
@@ -338,17 +338,17 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           // the ran-out note below names both), but why nothing differs here and where the rule is read.
           const styled = styleOnlyLine(input, alt, cmp, bothOut || d.dir === 'same')
           if (styled !== null) return styled
-          return based(bothOut ? slots.cmpBothRanOut(opened(alt!), cmp.mid, ages, when, steady) : slots.cmpMoreAt(opened(alt!), d.fig, d.dir, ages, when, cmp.mid, steady))
+          return based(bothOut ? slots.cmpBothRanOut(opened(alt!), cmp.mid, ages, when, market) : slots.cmpMoreAt(opened(alt!), d.fig, d.dir, ages, when, cmp.mid, market))
         })()
     // A line whose end label prints a later year than the one the comparing sentence counts to (C-W3's `endAt`) is said to
     // run on, with that year (U10's small read, O-W4), in the run-out note that names the year counted to.
     const runsOn = series.flatMap((p, i) => (p.endAt === undefined ? [] : [{ title: sides[i]!.title, year: endOf(sides[i]!).year }]))
-    const out = aloneRanOut ? undefined : ranOutNote(sides, steady, year, true, false, runsOn)
+    const out = aloneRanOut ? undefined : ranOutNote(sides, market, year, true, false, runsOn)
     // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure. Its
     // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
     // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).
     // Its run-out share is your plan's, without your plan's own style, named where the sentence opens on its basis.
-    const middle = steady ? steadyBesideMiddle(input.planFan, sides, basis ? (input.planRule ?? null) : null) : undefined
+    const middle = market === 'steady' ? steadyBesideMiddle(input.planFan, sides, basis ? (input.planRule ?? null) : null) : undefined
     // The steady caption with the middle line inside it: the caption the notes print, so the picker's description too.
     const beside = middle?.dir === 'more' ? slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor) : undefined
     return {
@@ -378,7 +378,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     // Your plan alone: its years after work stops (a working year's `taxPaid` is only what its savings add on top of pay).
     const rows = retiredPaidRows(cmp)
     // No retired year paid (its money ran out before or in its first retired year): the words, never an empty picture.
-    if (rows.length === 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, steady, null) ?? slots.rdShareNone(steady) }
+    if (rows.length === 0) return { ...captioned, kind: 'words', words: ranOutNote(sides, market, null) ?? slots.rdShareNone(market) }
     const series = [pairOf(cmp, points(cmp, rows, (r) => r.taxPaid))]
     const lattice = niceLattice(Math.max(1_000, ...series[0]!.points.map((x) => x.value)))
     const from = yearOf(cmp.meta, rows[0]!)
@@ -393,10 +393,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         ? [
             cmp.meta.lastStop === undefined ? copy.cmpTaxWorkingNote : copy.cmpTaxWorkingNoteLast,
             pointer,
-            ...(savingsFig !== '0' && savingsYears.length > 0 ? [slots.cmpTaxOneWorkingSavings(cmp.mid, savingsFig, slots.analysisYears(savingsYears), steady)] : []),
+            ...(savingsFig !== '0' && savingsYears.length > 0 ? [slots.cmpTaxOneWorkingSavings(cmp.mid, savingsFig, slots.analysisYears(savingsYears), market)] : []),
           ]
         : []
-    const out = ranOutNote(sides, steady, null)
+    const out = ranOutNote(sides, market, null)
     return {
       ...captioned,
       ...axis,
@@ -406,7 +406,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       figure: cmpFigure,
-      metric: slots.cmpTaxOne(cmp.mid, formatDeltaDollar(sum(rows)), from, through, steady),
+      metric: slots.cmpTaxOne(cmp.mid, formatDeltaDollar(sum(rows)), from, through, market),
       notes: [...lead, ...(out !== undefined ? [out] : []), ...workingNotes, ...tail],
       ...planStyleSplit(sides),
       // The run-out note in its notes: the same wider column (the chair's R3b ruling).
@@ -437,11 +437,11 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   if (counted.length === 0) {
     // No window: words, never a total (and the ran-out note, where a side's money ran out). Where years before the last
     // left-out one do compare, the words say from when the two never compare again, never that no year compares (R2F4).
-    const out = ranOutNote(sides, steady, null)
+    const out = ranOutNote(sides, market, null)
     const lastComparable = years.findLastIndex((y) => y.left === undefined)
     const after = years.slice(lastComparable + 1)
     const words =
-      years.length === 0 ? slots.cmpTaxNoShared(steady) : lastComparable < 0 ? slots.cmpTaxNoShared(steady, leftOut) : slots.cmpTaxNoShared(steady, leftOutOf(after), after[0]!.year)
+      years.length === 0 ? slots.cmpTaxNoShared(market) : lastComparable < 0 ? slots.cmpTaxNoShared(market, leftOut) : slots.cmpTaxNoShared(market, leftOutOf(after), after[0]!.year)
     return { ...captioned, kind: 'words', words: [words, ...(out !== undefined ? [out] : [])].join(' ') }
   }
   const from = counted[0]!.year
@@ -452,7 +452,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   // conversion on the same pay check pays the same tax on both, so leaving it out hides no difference).
   const converts = (y: TaxYear) => y.a.conversion > 0.5 || y.b.conversion > 0.5
   if (before.some((y) => converts(y) && (y.left !== undefined || Math.abs(y.fa - y.fb) > 0.5))) {
-    return { ...captioned, kind: 'words', words: slots.cmpTaxConversionBefore(from, leftOut, steady) }
+    return { ...captioned, kind: 'words', words: slots.cmpTaxConversionBefore(from, leftOut, market) }
   }
   // The lines draw exactly the per-year figure the total counts.
   const series = [pairOf(alt!, counted.map((y) => ({ year: y.year, value: y.fa })), undefined, true), pairOf(cmp, counted.map((y) => ({ year: y.year, value: y.fb })), undefined, true)]
@@ -469,7 +469,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
   // Where a side's Retirement expenses start at the first of two stops, a year with pay from then on holds the priced tax.
   const fromFirst = stateOnPay !== 'counted' && sides.some((x) => x.meta.spendingFrom !== undefined)
   // The ran-out note names the window's last year.
-  const out = ranOutNote(sides, steady, through)
+  const out = ranOutNote(sides, market, through)
   return {
     ...captioned,
     ...axis,
@@ -479,7 +479,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     figure: cmpFigure,
-    metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.cmpTaxMore(alt!.mid, d.fig, d.dir, from, through, cmp.mid, steady),
+    metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.cmpTaxMore(alt!.mid, d.fig, d.dir, from, through, cmp.mid, market),
     notes: [
       ...(out !== undefined ? [out] : []),
       ...(left.length > 0 ? [slots.cmpTaxStartsAfter(from, leftOut)] : []),

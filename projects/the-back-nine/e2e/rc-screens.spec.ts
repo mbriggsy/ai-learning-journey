@@ -868,7 +868,7 @@ async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<t
   const sides = [copy.probabilityPickNew, copy.probabilityPlanTitle.toLowerCase()] as const
   const line = slots.analysisStyleOnly(...sides, where)
   // The same pointer after the starting chart's own reason: the line's words past any reason (the figure is the page's).
-  const begins = slots.analysisStyleOnly(...sides, where, route === 'retired' ? { kind: 'today', fig: '0' } : { kind: 'begin', fig: '0', steady: true })
+  const begins = slots.analysisStyleOnly(...sides, where, route === 'retired' ? { kind: 'today', fig: '0' } : { kind: 'begin', fig: '0', market: 'steady' })
   const [opens, closes] = begins.split('$0') as [string, string]
   if ((await tray(page).count()) > 0) {
     await trayHandle(page).click()
@@ -8764,8 +8764,8 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
         const form = (s: string) => esc(s).replaceAll('\u0001', '.+').replace(/9999|8888/g, '\\d{4}')
         const ranOutForms = new RegExp(
           `^(${[
-            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, { kind: 'end' }), true),
-            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, null), true, { ages: '\u0001', year: 8888 }),
+            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, { kind: 'end' }), 'steady'),
+            slots.cmpOneRanOut(copy.probabilityPlanTitle, '\u0001', slots.cmpWhen(9999, null), 'steady', { ages: '\u0001', year: 8888 }),
           ]
             .map(form)
             .join('|')})$`,

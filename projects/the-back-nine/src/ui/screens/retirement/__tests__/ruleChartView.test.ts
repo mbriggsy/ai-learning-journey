@@ -327,7 +327,7 @@ describe('the Guardrails view: every drawn figure is a row field', () => {
   it('the odds pointer closes the metrics where no line gives it (a fired future); the rule’s own run is named where it lasts', () => {
     expect(v.metrics.at(-1)).toBe(slots.rdRuleOddsPointer(copy.probabilityRuleSelfPlan))
     expect(v.metrics).toContain(slots.rdRuleShortNone(copy.spendStyleGuardrails, true))
-    expect(v.metrics.join(' ')).not.toContain(slots.rdShortNone(true))
+    expect(v.metrics.join(' ')).not.toContain(slots.rdShortNone('steady'))
   })
 
   it('the check’s ticks are whole percents from 0 and the 100 tick reads "100%" and nothing else', () => {
@@ -1878,7 +1878,7 @@ describe('a lost future’s key figure goes on past the rule’s run-out, and th
     const fc = floorCeilingChart(inputOf(FC, { ...fixtureRows(fcRows), ...laneAfter(1, null) }, 'steady'))!
     expect(fc.metrics.some((m) => m.startsWith(`In the steady market, with Floor and Ceiling, the money ran out in ${year(1)}, at `) && m.includes(' That year is hatched. From then on the chart shows what each year still spends. The two limits end there. '))).toBe(true)
     // The plain charts' slot, byte for byte as before.
-    expect(slots.rdShortRanOut(2047, 'Sam’s age 86', true, { ages: 'Sam’s age 91', year: 2052 })).toBe(
+    expect(slots.rdShortRanOut(2047, 'Sam’s age 86', 'steady', { ages: 'Sam’s age 91', year: 2052 })).toBe(
       'In the steady market the money ran out in 2047, at Sam’s age 86. That year is hatched, with no figure, and the chart ends there. The plan runs to Sam’s age 91, in 2052.',
     )
   })

@@ -476,7 +476,7 @@ export function mapsView(input: MapsInput): MapsView {
       totalOut,
       totalInWords: slots.mapsTotalWords(copy.mapsTotalIn, totalIn),
       totalOutWords: slots.mapsTotalWords(copy.mapsTotalOut, totalOut),
-      key: slots.mapsKey(chosen.year, totalIn, totalOut, input.future === 'steady'),
+      key: slots.mapsKey(chosen.year, totalIn, totalOut, input.future),
       title: slots.mapsChartTitle(chosen.year, input.runName),
       gap,
     },

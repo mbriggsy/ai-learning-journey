@@ -626,6 +626,63 @@ describe('a birth month and a loss in one claim year', () => {
   })
 })
 
+describe('a loss and Roth conversions in several stretches', () => {
+  // Both 60 and retired: a $90,000 pension, $50,000 of spending, savings in Roth money, a $5,000 loss from past years.
+  // One stretch converts $30,000 in 2026, the next $60,000 in 2027 and in 2028. A conversion is no gain, so each year's
+  // loss covers $3,000 of income at most: $3,000 in 2026, and the last $2,000 in 2027.
+  const plan = (loss?: number): SimulationParams => {
+    const base = DEV_SEEDS.retired
+    const person = { birthYear: 1966, currentAge: 60, retirementAge: 60 }
+    const built = buildSpineParams({
+      ...base,
+      people: [{ ...base.people[0], ...person }, { ...base.people[1], ...person }],
+      health: { ...base.health, enrolledPremiumMonthlyToday: 1_100, slcspMonthlyToday: 1_000 },
+      enteredAccounts: [...base.enteredAccounts, { ...base.enteredAccounts[0]!, id: 'roth', kind: 'roth-ira', valueToday: 600_000 }],
+      incomeStreams: [{ ownerIndex: 0, annualRealToday: 90_000, startAge: 60, colaMode: 'real-flat', survivorPct: 1, type: 'pension' }],
+      annualSpendingReal: 50_000,
+      drawdownPolicy: 'custom',
+      drawdownOrder: ['taxable', 'roth', 'pretax'],
+      rothConversion: { stretches: [{ annualAmountReal: 30_000, startYearOffset: 0, years: 1 }, { annualAmountReal: 60_000, startYearOffset: 1, years: 2 }] },
+      ...(loss !== undefined ? { lossCarryover: { amount: loss, year: base.startCalendarYear } } : {}),
+    })!
+    // Healthcare off: its premiums would be a second bill for savings to pay.
+    const { healthcareEnabled: _on, enrolledPremium: _e, slcsp: _s, irmaaMagiSeed: _m, medicareExtrasMonthly: _x, ...overlay } = built.overlay!
+    return { ...built, overlay }
+  }
+
+  it('by hand: each stretch’s own year takes its part of the loss, the pension pays its own tax, and savings pay what the conversion adds', () => {
+    const rows = steadyRows(plan(5_000))
+    expect(rows.slice(0, 4).map((r) => r.conversion)).toEqual([30_000, 60_000, 60_000, 0])
+    const [first, second, third] = rows as readonly [LedgerYearRow, LedgerYearRow, LedgerYearRow]
+
+    // 2026: $90,000 + $30,000 - $3,000 - $32,200 = $84,800 taxed: $2,480 + 12% of $60,000 = $9,680. With no conversion,
+    // $54,800: $6,080. So the pension leaves $40,000 - $6,080, and savings pay 12% of $30,000.
+    expect(first.taxParts!.capitalLoss).toEqual({ gains: 0, other: 3_000, kept: 0, left: 2_000 })
+    expect(first.taxParts!.agi).toBeCloseTo(117_000, 6)
+    expect(first.taxPaid).toBeCloseTo(9_680, 6)
+    expect(first.incomeLeft).toBeCloseTo(33_920, 6)
+    expect(first.draw).toMatchObject({ taxable: 0, pretax: 0, roth: expect.closeTo(3_600, 6) })
+
+    // 2027, on 2027's own printed return, prices 2.41% higher: $92,169 of pension, $61,446 converted, $2,000 of loss and
+    // $33,200 of deduction leave $118,415: $11,974 to the top of the 12% bracket + 22% of $14,365 = $15,134.30. With no
+    // conversion, $56,969: $2,560 + 12% of $31,369 = $6,324.28. Savings pay the $8,810.02 between them.
+    const today = (in2027: number) => expect.closeTo(in2027 / 1.0241, 6) as number
+    expect(second.taxParts!.capitalLoss).toEqual({ gains: 0, other: today(2_000), kept: 0, left: 0 })
+    expect([second.taxPaid, second.incomeLeft, second.draw.roth]).toEqual([today(15_134.3), expect.closeTo(40_000 - 6_324.28 / 1.0241, 6), today(8_810.02)])
+
+    // The second stretch's last year has no loss left.
+    expect(third.taxParts!.capitalLoss).toBeUndefined()
+  })
+
+  it('the loss changes the tax and never the conversions: it saves $360 in 2026 and 22% of its last $2,000 in 2027', () => {
+    const [plain, rows] = [steadyRows(plan()), steadyRows(plan(5_000))]
+    expect(plain.map((r) => r.conversion)).toEqual(rows.map((r) => r.conversion))
+    expect(plain[0]!.taxPaid - rows[0]!.taxPaid).toBeCloseTo(360, 6)
+    expect(plain[1]!.taxPaid - rows[1]!.taxPaid).toBeCloseTo((0.22 * 2_000) / 1.0241, 6)
+    expect(plain[2]!.taxPaid - rows[2]!.taxPaid).toBeCloseTo(0, 6)
+  })
+})
+
 describe('the solver and the money picture', () => {
   it('the solver sizes its conversions with the $3,000 in, and every plan it makes runs', { timeout: 60_000 }, () => {
     const amounts = (p: SimulationParams) =>

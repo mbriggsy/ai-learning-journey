@@ -33,6 +33,20 @@ export const FIRST_ITEMIZED_YEAR = saltCap.value.firstYear
 /** The first year of the state and local cap's low figure, after its last rising one. */
 export const SALT_CAP_DROP_YEAR = saltCap.value.lastRisingYear + 1
 
+/** How far the law has raised its state and local figures by a year: 1% a year through the last rising one. */
+function saltRise(calendarYear: number): number {
+  let rise = 1
+  for (let y = saltCap.value.firstYear; y < calendarYear; y++) rise *= 1 + saltCap.value.yearlyRise
+  return rise
+}
+
+/** The state and local cap for a plan that starts in `startYear`, before a high income lowers it, in that year's own dollars;
+ *  for a start after the last rising year, that year's. Only the drawer's sentence reads it. */
+export function saltCapPrinted(startYear: number): { readonly year: number; readonly cap: number } {
+  const year = Math.min(Math.max(startYear, saltCap.value.firstYear), saltCap.value.lastRisingYear)
+  return { year, cap: Math.round(saltCap.value.cap * saltRise(year)) }
+}
+
 /** The most state and local tax a return may deduct in `calendarYear` at an income of `agi`, real dollars. */
 export function saltCapReal(agi: number, calendarYear: number, priceShift: PriceShift): number {
   const law = saltCap.value
@@ -41,8 +55,7 @@ export function saltCapReal(agi: number, calendarYear: number, priceShift: Price
   }
   const index = cumulativePriceIndex(calendarYear, priceShift)
   if (calendarYear > law.lastRisingYear) return law.capAfter / index
-  let rise = 1
-  for (let y = law.firstYear; y < calendarYear; y++) rise *= 1 + law.yearlyRise
+  const rise = saltRise(calendarYear)
   const overLine = Math.max(0, agi - (law.incomeLine * rise) / index)
   return Math.max(law.floor / index, (law.cap * rise) / index - law.incomeRate * overLine)
 }

@@ -766,6 +766,9 @@ export function cashTermsForYear(
    *  for, the pay check's own line (`workingYearCheck.purchaseCost`) in a clamped working year with W. 0 when none is
    *  charged, or the year is a clamped working year with no W. Pure observation, read by the table's `purchaseCost`. */
   readonly purchaseReal: number
+  /** The care card's box stopped the year's expenses (`SimulationParams.careHome`). Pure observation, read by what the
+   *  household could itemize: a cost that is no longer spent is not deducted. */
+  readonly stoppedByCare: boolean
   /** The working-year tax floor (2026-10-20): the year's OUTSIDE income when the §7 clamp fires —
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
    *  this year, read BEFORE the employer match merges in) + the clamped ongoing taxable (KTD2/KTD4),
@@ -1118,6 +1121,7 @@ export function cashTermsForYear(
     loanReal,
     careReal,
     purchaseReal,
+    stoppedByCare,
     workingYearOutside,
     workingYearCheck,
     // The rule's year terms (KTD3). `netUnclamped` is the expression `net` holds at 0, written again here so the
@@ -3407,7 +3411,16 @@ export function simulate(
     const householdYears: HouseholdYear[] = []
     const contributionYears: YearContribution[] = []
     const bridgeMask: boolean[] = []
-    const itemizedPath = overlay?.itemized === undefined ? undefined : { entered: overlay.itemized, giving: [] as number[], care: [] as number[], nobodyWorks: [] as boolean[] }
+    const itemizedPath =
+      overlay?.itemized === undefined
+        ? undefined
+        : { entered: overlay.itemized, propertyTax: [] as number[], homeInterest: [] as number[], giving: [] as number[], care: [] as number[], nobodyWorks: [] as boolean[] }
+    // The year the care card's box sells the main home on this path: property tax and the home's loans count through it, as
+    // through a dated sale's year (`src/intake/taxDeductions.ts`).
+    const homeSoldAt =
+      itemizedPath !== undefined && params.careHome?.homeSale?.excludable === true
+        ? careHomeStart(params.longTermCare ?? [], params.careHome.inCareHome, deathOffsets)
+        : undefined
     // R40 — the two KTD-9 taxable feeds, assembled per-path beside `ssBenefits` (the income SELECT
     // is per-OWNER-death-gated, and deaths are per-path). `ongoingTaxableGrossUp` enters
     // `nonSSordinary` (seam 2 — grossed up + nets); `ongoingTaxableIrmaaOnly` feeds IRMAA-MAGI ONLY
@@ -3498,9 +3511,14 @@ export function simulate(
           const accumulating = overlay.accumulation !== undefined
           bridgeMask.push(someoneWorksAt(t, offsets, deathOffsets, accumulating))
         }
-        // What the household could itemize, the parts this path's deaths and jobs move.
+        // What the household could itemize, the parts this path's deaths, jobs and care move. Once care stops the expenses, the
+        // property tax and the giving they held are not spent, so neither counts.
         if (itemizedPath !== undefined) {
-          itemizedPath.giving.push(living.length === overlayPeople.length ? overlay.itemized!.givingReal : overlay.itemized!.givingReal * params.survivorSpendingRatio)
+          const sold = homeSoldAt !== undefined && t > homeSoldAt
+          itemizedPath.propertyTax.push(sold || cash.stoppedByCare ? 0 : overlay.itemized!.propertyTaxReal[t]!)
+          itemizedPath.homeInterest.push(sold ? 0 : overlay.itemized!.homeInterestReal[t]!)
+          const given = living.length === overlayPeople.length ? overlay.itemized!.givingReal : overlay.itemized!.givingReal * params.survivorSpendingRatio
+          itemizedPath.giving.push(cash.stoppedByCare ? 0 : given)
           itemizedPath.care.push(overlay.itemized!.careCounts === true ? cash.careReal : 0)
           itemizedPath.nobodyWorks.push(!someoneWorksAt(t, offsets, deathOffsets, overlay.accumulation !== undefined))
         }

@@ -7,8 +7,10 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { capitalLossLimit, homeLoanInterestLimit, medicalDeductionFloor, saltCap } from '@engine/constants'
 import { isPricedState } from '@engine/constants/stateTax'
+import { saltCapPrinted } from '@engine/itemized'
 import { useGestureHold } from '@intake/gestureHold'
 import { formatMoney } from '@intake/moneyFormat'
+import { careHomeSaleOf, careStopsLiving } from '@intake/longTermCare'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions } from '@intake/taxDeductions'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -45,11 +47,14 @@ function costFacts(d: ScenarioDraft, form: TaxDeductionsForm, asks: TaxDeduction
   const taxedBy = state !== undefined && state !== 'FL' && isPricedState(state) ? state : null
   const fromIra = asks.fromIra && form.fromIra && asks.hasIra
   const { homeUntil } = countedDeductions(d)
+  const saltNow = saltCapPrinted(d.startCalendarYear)
   return [
     ...(taxedBy !== null ? [copy.taxDeductionsFactStateTax] : []),
-    slots.taxDeductionsFactSaltCap(formatMoney(salt.cap), salt.firstYear, formatMoney(salt.capAfter), salt.lastRisingYear + 1),
+    slots.taxDeductionsFactSaltCap(formatMoney(saltNow.cap), saltNow.year, formatMoney(salt.capAfter), salt.lastRisingYear + 1),
     ...(form.homeLoanIds.length > 0 ? [slots.taxDeductionsFactLoans(formatMoney(homeLoanInterestLimit.value))] : []),
     ...(homeUntil !== undefined ? [slots.taxDeductionsFactHomeSold(homeUntil)] : []),
+    ...(careHomeSaleOf(d)?.mainHome === true ? [copy.taxDeductionsFactCareSale] : []),
+    ...(careStopsLiving(d) ? [copy.taxDeductionsFactCareStops] : []),
     ...(form.medical ? [slots.taxDeductionsFactMedical(String(medicalDeductionFloor.value * 100)), copy.taxDeductionsFactMedicalOut] : []),
     ...(fromIra ? [copy.taxDeductionsFactFromIra, copy.taxDeductionsFactFromIraNone, copy.taxDeductionsFactWorkplace] : []),
     ...(taxedBy !== null ? [slots.taxDeductionsFactState(stateLabel(taxedBy))] : []),

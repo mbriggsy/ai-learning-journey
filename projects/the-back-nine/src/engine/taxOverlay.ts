@@ -1617,7 +1617,11 @@ interface GrossUpContext {
  *  the parts a death or a job moves, one entry a year. */
 export interface ItemizedPath {
   readonly entered: ItemizedParams
-  /** Giving as the pass spends it: the survivor's share after a death, $0 every year on the essentials pass. */
+  /** The year's property tax and home-loan interest: the entered lists, less what the care card's boxes end on this path. */
+  readonly propertyTax: readonly number[]
+  readonly homeInterest: readonly number[]
+  /** Giving as the pass spends it: the survivor's share after a death, $0 once care stops the expenses that hold it, and $0
+   *  every year on the essentials pass. */
   readonly giving: readonly number[]
   /** The year's long-term care cost where it counts, else $0. */
   readonly care: readonly number[]
@@ -3566,8 +3570,8 @@ export function runTaxAwareDecumulation(
       taxOn: true,
     })
     if (refused !== null) throw new Error(`[taxOverlay] ${refused}`)
-    if ([itemized.giving, itemized.care, itemized.nobodyWorks].some((list) => list.length < netWithdrawals.length)) {
-      throw new Error('[taxOverlay] itemized giving, care and nobodyWorks need one entry a year (insight 010)')
+    if ([itemized.propertyTax, itemized.homeInterest, itemized.giving, itemized.care, itemized.nobodyWorks].some((list) => list.length < netWithdrawals.length)) {
+      throw new Error('[taxOverlay] each itemized list of a path needs one entry a year (insight 010)')
     }
   }
   // The working-year tax floor (2026-10-20, R8) — the overlay's own backstop, finiteness FIRST
@@ -4383,9 +4387,9 @@ export function runTaxAwareDecumulation(
           }
         }
         itemsThisYear = {
-          propertyTax: entered.propertyTaxReal[t]!,
+          propertyTax: itemized.propertyTax[t]!,
           stateTax: 0,
-          homeInterest: entered.homeInterestReal[t]!,
+          homeInterest: itemized.homeInterest[t]!,
           giving: iraGiftThisYear === undefined ? giving : giving - iraGiftThisYear.total,
           medical:
             entered.medical === true && idle

@@ -22,7 +22,7 @@ import { workingYearLedger } from '@engine/workingYearLedger'
 import { homeLoanInterestLimit, medicareCostTrend, stateRateForYear } from '@engine/constants'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import type { DrawdownPolicy, ItemizedParams, ItemizedYear, LedgerLoopRow, LedgerYearRow, RunOutTailEntry, SimulationParams, SpendingRule } from '@shared/model'
+import type { CareHomeParams, DrawdownPolicy, ItemizedParams, ItemizedYear, LedgerLoopRow, LedgerYearRow, RunOutTailEntry, SimulationParams, SpendingRule } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 const TREND = medicareCostTrend.value
@@ -56,6 +56,8 @@ const itemize = (years: number, e: Entry): { itemized: ItemizedPath } => {
         ...(e.medical === true ? { medical: true as const } : {}),
         ...(e.shares !== undefined ? { iraGiftShareByPerson: e.shares } : {}),
       },
+      propertyTax: flat(e.property ?? 0),
+      homeInterest: flat(e.interest ?? 0),
       giving,
       care: flat(e.care ?? 0),
       nobodyWorks: Array.from({ length: years }, () => e.idle ?? true),
@@ -690,6 +692,33 @@ describe('dev seeds with every box filled', () => {
     expect(no.taxParts!.itemized?.medical ?? 0).toBeLessThan(20_000)
   })
 
+  it('the care card’s boxes: a cost the stopped expenses held is not deducted, and a home sold when care begins ends its property tax and interest after that year', () => {
+    const boxed = (boxes: Omit<CareHomeParams, 'inCareHome'>): readonly LedgerYearRow[] => {
+      const base = spine('retired')
+      const years = (x: number): number[] => Array.from({ length: base.maxHorizonYears }, () => x)
+      const p = withItems(base, { propertyTaxReal: years(3_000), homeInterestReal: years(45_000), givingReal: 20_000, medical: undefined, careCounts: undefined })
+      const rows = tableOf({ ...p, longTermCare: base.people.map(() => ({ years: 3, costByYearReal: years(60_000) })), careHome: { inCareHome: [true, true], ...boxes } })
+      addsUp(rows)
+      // The last three years of the one who lives longer: everyone still living is in a care home.
+      const late = rows.slice(-3)
+      expect(late.map((r) => [r.filing, r.ranOut, r.careCost]), '[premise]').toEqual(late.map(() => ['single', false, 60_000]))
+      return rows.slice(-4)
+    }
+    const read = (r: LedgerYearRow) => ({
+      home: r.taxParts!.itemized === undefined ? null : [r.taxParts!.itemized.stateAndLocal - r.taxParts!.stateTax, r.taxParts!.itemized.homeInterest].map((x) => Math.round(x)),
+      gives: r.iraGift !== undefined,
+    })
+    const goesOn = { home: [3_000, 45_000], gives: true }
+    const sale = { soldForReal: 500_000, cashReal: 500_000, paidDollars: 200_000, deflatorByYear: Array.from({ length: spine('retired').maxHorizonYears }, () => 1) }
+    // The loan's payments go on, so its interest still counts; the property tax and the giving are no longer spent.
+    const stopped = { home: [0, 45_000], gives: false }
+    expect(boxed({ stopLiving: { heldMedicalReal: 5_000 } }).map(read)).toEqual([goesOn, stopped, stopped, stopped])
+    // Sold in the first of the three. The expenses go on, so the giving does.
+    const sold = { home: null, gives: true }
+    expect(boxed({ homeSale: { ...sale, excludable: true } }).map(read)).toEqual([goesOn, goesOn, sold, sold])
+    expect(boxed({ homeSale: { ...sale, excludable: false } }).map(read), 'not the main home').toEqual([goesOn, goesOn, goesOn, goesOn])
+  })
+
   it.each<[Track]>([['full'], ['floor']])('a run-out on the %s table: the year adds up as paid, and the later years are priced', (ledgerTrack) => {
     // `budget` at four times its spending, so a year with gifts from an IRA is the one that runs out.
     const base = withItems(spine('budget'))
@@ -733,6 +762,12 @@ describe('the solver’s frames and the refusals', () => {
       expect(frame, `${spending}`).toBeLessThanOrEqual(row.rmd)
     }
     expect(committedIncomeForYear(elder(78_000), 0).rmd).toBeLessThan(tableOf(elder(78_000))[0]!.rmd - 15_000)
+    // Saved in place of spent, the income left over is no reason to give more: the need is still $0.
+    const p = elder(30_000)
+    const saves = tableOf({ ...p, overlay: { ...p.overlay!, retiredIncomeSaved: true } })
+    addsUp(saves)
+    expect(saves[0]!.incomeSaved).toBeGreaterThan(1_000)
+    expect(saves[0]!.iraGift).toBeUndefined()
   })
 
   it('refuses what is malformed, and an entry with nothing in it', () => {

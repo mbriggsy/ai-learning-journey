@@ -173,6 +173,15 @@ describe('the drawer: costs their tax return may deduct', () => {
     const always = ['State and local tax counts up to $40,400 in 2026, and less at a high income. The limit is $10,000 from 2030.']
     const { retirementState: _state, ...nowhere } = plan
     expect(facts(nowhere)).toEqual(always)
+    // A plan that starts later names its own year: $40,400 × 1.01, then × 1.01³ in 2029, the last year it rises.
+    expect(facts({ ...nowhere, startCalendarYear: 2027 })[0]).toContain('up to $40,804 in 2027,')
+    expect(facts({ ...nowhere, startCalendarYear: 2032 })[0]).toContain('up to $41,624 in 2029,')
+    // The long-term care card's boxes end what they end.
+    const care = { ...nowhere, longTermCareByPerson: [{ kind: 'nursing-home', yearlyCost: 120_000, years: 2 }, { kind: 'none' }] } as const
+    expect(facts({ ...care, careHomeChanges: { stopsLiving: true } })).toEqual([...always, copy.taxDeductionsFactCareStops])
+    const homeSale = { soldForReal: 500_000, amountReal: 400_000, paidDollars: 200_000, mainHome: true }
+    expect(facts({ ...care, careHomeChanges: { homeSale } })).toEqual([...always, copy.taxDeductionsFactCareSale])
+    expect(facts({ ...care, careHomeChanges: { homeSale: { ...homeSale, mainHome: false } } })).toEqual(always)
     const full: ScenarioDraft = {
       ...DEV_SEEDS.mortgage,
       retirementState: 'NC',

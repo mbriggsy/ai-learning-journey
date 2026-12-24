@@ -1212,9 +1212,10 @@ export interface LedgerTaxParts {
    *  {@link qualifiedDividends} too. What {@link capitalLoss} took off the gains is already off it. */
   readonly gain: number
   /** A loss carried over from past years, in a year that opens with any left: what came off the year's gains, what came off
-   *  its other income (already off {@link agi}, and off no other part here), and what goes on to later years, in this
-   *  year's dollars. ABSENT in every other year. */
-  readonly capitalLoss?: { readonly gains: number; readonly other: number; readonly left: number }
+   *  its other income (already off {@link agi}, and off no other part here), the part of that the deductions had already
+   *  covered, which the law lets the household keep (`kept`, inside `left`), and what goes on to later years, in this year's
+   *  dollars. ABSENT in every other year. */
+  readonly capitalLoss?: { readonly gains: number; readonly other: number; readonly kept: number; readonly left: number }
   /** The investment income entered for a working year. */
   readonly enteredInvestment: number
   /** The part of Social Security the federal return taxes. */

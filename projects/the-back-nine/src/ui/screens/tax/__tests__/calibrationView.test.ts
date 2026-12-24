@@ -872,7 +872,7 @@ describe('tax by year: what makes up the income, and the income against the gain
   it('past losses over the rest of a year’s income: the total goes under $0, no deduction is used, and nothing is taxable', () => {
     const plan = rowsOf(seed('healthnc'))
     const r = plan.rows[0]!
-    const bare = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, capitalLoss: { gains: 0, other: 2_900, left: 21_000 } } }
+    const bare = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, capitalLoss: { gains: 0, other: 2_900, kept: 0, left: 21_000 } } }
     const v = pieces({ ...plan, rows: [bare, ...plan.rows.slice(1)] })
     expect([v.total, v.deduction, v.taxable]).toEqual(['($2,500)', '$0', '$0'])
   })

@@ -73,7 +73,7 @@ export function pastLossesWords(r: SplitRow, year: number): string[] {
   const loss = r.taxParts.capitalLoss
   if (loss === undefined || (dollars(loss.gains) === 0 && dollars(loss.other) === 0)) return []
   const fig = (n: number): string | null => (dollars(n) > 0 ? printed(n) : null)
-  return [slots.taxYearPastLosses(year, fig(loss.gains), fig(loss.other), fig(loss.left))]
+  return [slots.taxYearPastLosses(year, fig(loss.gains), fig(loss.other), fig(loss.kept), fig(loss.left))]
 }
 
 /** A year's income before deductions as it prints: the sum of its rounded pieces, so Tax Estimate, the 1040 and
@@ -111,9 +111,16 @@ export function topRate(r: SplitRow, year: number, priceShift: PriceShift): numb
   return bracketsFor(r.filing, year, priceShift).find((b) => b.upTo === null || dollars(income) <= dollars(b.upTo))!.rate
 }
 
+/** Past losses are left after the year, so they would cover its next dollar of gain. */
+const lossCoversNextGain = (r: SplitRow): boolean => dollars(r.taxParts.capitalLoss?.left ?? 0) > 0
+
 /** The rate the year's NEXT dollar of long-term gain would pay, on top of its taxable income: the chart and its sentence,
- *  true in a year with gains and in one with none. Income exactly at a rate's top pays the next rate up. */
+ *  true in a year with gains and in one with none. Income exactly at a rate's top pays the next rate up. While past losses are
+ *  left, they cover that dollar: 0%. In the year they run out, the dollar uses up a loss that was coming off the rest of the
+ *  income, so it costs that income's own rate. */
 export function nextGainRate(r: SplitRow, year: number, priceShift: PriceShift): number {
+  if (lossCoversNextGain(r)) return 0
+  if (pastLossesOf(r) > 0) return topRate(r, year, priceShift)
   const top = r.taxParts.ordinaryTaxable + r.taxParts.gainTaxable
   return capitalGainsBandsFor(r.filing, year, priceShift).find((b) => b.upTo === null || dollars(top) < dollars(b.upTo))!.rate
 }
@@ -333,7 +340,7 @@ export function taxEstimateView(input: TaxEstimateInput): TaxEstimateView {
     shareNote: income > 0 && parts.reduce((s, p) => s + tenths(p.value / income), 0) !== tenths(total / income) ? copy.taxEstimateSharesRounded : null,
     bracketWords: top === 0 ? slots.taxEstimateNoBracket(year) : slots.taxEstimateTopBracket(year, percentWord(top)),
     gainWords: [
-      dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
+      lossCoversNextGain(row) ? copy.taxEstimateGainCovered : dollars(gainTaxable) > 0 ? slots.taxEstimateGainTop(gNext) : slots.taxEstimateGainNone(gNext),
       ...(dollars(row.taxParts.surtax) > 0 ? [copy.taxEstimateGainSurtax] : []),
     ].join(' '),
     brackets: bandRows(bracketsFor(row.filing, year, priceShift), 0, ordinaryTaxable, top),

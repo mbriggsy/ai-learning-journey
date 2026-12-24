@@ -150,18 +150,18 @@ describe('form1040View', () => {
     const plan = rowsOf(DEV_SEEDS.healthnc)
     const r = plan.rows[0]!
     // Made up: $9,000 of qualified dividends (never offset) and $6,000 of gains left after losses, then a year where they took it all.
-    const at = (gain: number, capitalLoss: { gains: number; other: number; left: number } | undefined, rest: Partial<NonNullable<LedgerYearRow['taxParts']>> = {}) =>
+    const at = (gain: number, capitalLoss: { gains: number; other: number; kept: number; left: number } | undefined, rest: Partial<NonNullable<LedgerYearRow['taxParts']>> = {}) =>
       linesOf({ ...plan, rows: [{ ...r, payTaxableByPerson: [0, 0], otherIncomeByPerson: [], conversion: 0, taxParts: { ...r.taxParts!, qualifiedDividends: 9_000, interest: 1_000, pretaxTaxed: 50_000, inheritedTaxed: 0, enteredInvestment: 0, socialSecurityTaxed: 0, gain, ...rest, ...(capitalLoss !== undefined ? { capitalLoss } : {}) } }] })
     const none = at(15_000, undefined)
     expect([none.of('7a').amount, none.of('7a').why, none.of('9').amount]).toEqual(['$6,000', undefined, '$66,000'])
-    const gainsOnly = at(15_000, { gains: 8_000, other: 0, left: 0 })
+    const gainsOnly = at(15_000, { gains: 8_000, other: 0, kept: 0, left: 0 })
     expect([gainsOnly.of('7a').amount, gainsOnly.of('7a').why, gainsOnly.of('9').amount]).toEqual(['$6,000', `In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains.`, '$66,000'])
-    const both = at(9_000, { gains: 8_000, other: 3_000, left: 13_000 })
+    const both = at(9_000, { gains: 8_000, other: 3_000, kept: 0, left: 13_000 })
     expect([both.of('7a').amount, both.of('9').amount, both.of('11a').amount]).toEqual(['($3,000)', '$57,000', '$57,000'])
-    expect(both.of('7a').why).toBe(`In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains and $3,000 off your other income. That leaves $13,000 unused.`)
+    expect(both.of('7a').why).toBe(`In ${plan.meta.startCalendarYear}, past losses took $8,000 off your gains and $3,000 off the rest of your income. That leaves $13,000 for later years.`)
     expect(both.of('3a').amount, 'qualified dividends keep their line').toBe('$9,000')
     // A year that lives on Roth money: the losses take the whole year under $0, and line 15 stops at $0 as the form says.
-    const under = at(0, { gains: 0, other: 2_900, left: 21_000 }, { qualifiedDividends: 0, interest: 400, pretaxTaxed: 0, agi: -2_500 })
+    const under = at(0, { gains: 0, other: 2_900, kept: 0, left: 21_000 }, { qualifiedDividends: 0, interest: 400, pretaxTaxed: 0, agi: -2_500 })
     expect(['7a', '9', '11a', '15'].map((no) => under.of(no).amount)).toEqual(['($2,900)', '($2,500)', '($2,500)', '$0'])
   })
 

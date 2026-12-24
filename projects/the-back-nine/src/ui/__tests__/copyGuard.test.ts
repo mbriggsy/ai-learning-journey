@@ -2920,7 +2920,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxDeductionsLossOther: slots.taxDeductionsLossOther('3,000'),
     taxDeductionsLossOldCard: slots.taxDeductionsLossOldCard(2026, 2027),
     taxDeductionsLossOldDrawer: slots.taxDeductionsLossOldDrawer('24,000', 2026, 2027),
-    taxYearPastLosses: [slots.taxYearPastLosses(2027, '$8,000', '$3,000', '$13,000'), slots.taxYearPastLosses(2027, '$8,000', null, null), slots.taxYearPastLosses(2027, null, '$3,000', '$21,000')].join(' '),
+    taxYearPastLosses: [slots.taxYearPastLosses(2027, '$8,000', '$3,000', null, '$13,000'), slots.taxYearPastLosses(2027, '$8,000', null, null, null), slots.taxYearPastLosses(2027, null, '$3,000', '$2,500', '$9,500')].join(' '),
     mapsHomeSalePastLosses: slots.mapsHomeSalePastLosses('40,000'),
     calibrationPiecesPastLossesChart: slots.calibrationPiecesPastLossesChart('3,000'),
     mixPathValue: slots.mixPathValue(40, 50, 10, 2040),

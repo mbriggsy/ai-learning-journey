@@ -63,11 +63,26 @@ describe('taxEstimateView', () => {
     expect(said).toBeGreaterThan(1)
     // Made up: a year that lives on Roth money, with $400 of interest and $2,900 of past losses against it.
     const r = plan.rows[0]!
-    const bare: LedgerYearRow = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, surtax: 0, stateTax: 0, capitalLoss: { gains: 0, other: 2_900, left: 21_000 } } }
+    const bare: LedgerYearRow = { ...r, conversion: 0, otherIncomeByPerson: [], taxParts: { ...r.taxParts!, pretaxTaxed: 0, interest: 400, qualifiedDividends: 0, gain: 0, socialSecurityTaxed: 0, agi: -2_500, ordinaryTaxable: 0, gainTaxable: 0, ordinaryTax: 0, gainsTax: 0, surtax: 0, stateTax: 0, capitalLoss: { gains: 0, other: 2_900, kept: 0, left: 21_000 } } }
     const v = viewOf({ ...plan, rows: [bare, ...plan.rows.slice(1)] })
     expect(v.income).toContain('($2,500)')
     expect([v.total.share, v.blanks[0]?.year]).toEqual([null, plan.meta.startCalendarYear])
-    expect(v.yearNotes).toContain(`In ${plan.meta.startCalendarYear}, past losses took $2,900 off your other income. That leaves $21,000 unused.`)
+    expect(v.yearNotes).toContain(`In ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. That leaves $21,000 for later years.`)
+    // The deductions had covered $2,900 already, so all of it stays: the sentence says why the figure did not fall.
+    const kept = { ...bare, taxParts: { ...bare.taxParts!, capitalLoss: { gains: 0, other: 2_900, kept: 2_900, left: 23_900 } } }
+    expect(viewOf({ ...plan, rows: [kept, ...plan.rows.slice(1)] }).yearNotes).toContain(
+      `In ${plan.meta.startCalendarYear}, past losses took $2,900 off the rest of your income. Your deductions already covered $2,900 of that, so B9 keeps it. That leaves $23,900 for later years.`,
+    )
+  })
+
+  it('past losses that are left cover the next dollar of gain, and in the year they run out it costs the income’s own rate', () => {
+    const plan = rowsOf(DEV_SEEDS.retired)
+    const r = plan.rows[0]!
+    const at = (left: number): LedgerYearRow => ({ ...r, taxParts: { ...r.taxParts!, ordinaryTaxable: 90_000, gainTaxable: 400_000, capitalLoss: { gains: 5_000, other: 2_000, kept: 0, left } } })
+    const view = (left: number) => viewOf({ ...plan, rows: [at(left), ...plan.rows.slice(1)] })
+    expect(view(9_000).gainWords).toContain('Past losses would cover your next dollar of long-term gains.')
+    // $90,000 of ordinary taxable income sits in the joint 12% bracket (to $100,800 in 2026).
+    expect(view(0).gainWords).toContain('Your next dollar of long-term gains falls in the federal 12% rate.')
   })
 
   it('every year: the income in each bracket, taxed at its printed rate, is the tax the engine charged', () => {

@@ -102,7 +102,7 @@ describe('the drawer', () => {
     expect(dialog).toHaveTextContent(`Capital Loss Carryover Worksheet from ${Y - 1} to ${Y}`)
     expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       copy.taxDeductionsLossGains,
-      'Then B9 takes up to $3,000 a year off your other income, in working years too.',
+      'Then B9 takes up to $3,000 a year off the rest of your income, in working years too.',
       copy.taxDeductionsLossPasses,
       copy.taxDeductionsLossStates,
       copy.taxDeductionsLossOwnSales,

@@ -4198,6 +4198,7 @@ export const copy = {
   taxEstimateTitleRate: 'Your taxes as a share of your income',
   taxEstimateTitleBracket: 'The highest tax bracket your income reaches',
   taxEstimateTitleGains: 'The federal long-term gains rate for your next dollar of gains',
+  taxEstimateGainCovered: 'Past losses would cover your next dollar of long-term gains.',
   taxEstimateNoChart: 'Your money runs out in the first year, so there is no year to chart.',
   taxEstimateNoRate: 'You have no income for tax in any year, so there is no tax rate to chart.',
   // Every federal tax but payroll tax, so never the table's "Federal income tax", which is one of them.
@@ -11801,9 +11802,10 @@ export const slots = {
   taxEstimateYear: (year: number): string => `Your taxes in ${year}`,
   taxEstimateIncome: (year: number, fig: string): string => `Income in ${year}: ${fig}.`,
   /** What a loss from past years did in the shown year, on every page that prints the year's income (lane tax-b5): what came
-   *  off the gains, what came off other income, and what is left, each null for none. */
-  taxYearPastLosses: (year: number, gains: string | null, other: string | null, left: string | null): string =>
-    `In ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off your other income`] : [])])}.${left !== null ? ` That leaves ${left} unused.` : ''}`,
+   *  off the gains, what came off other income, the part of that the deductions had already covered, and what is left, each null
+   *  for none. */
+  taxYearPastLosses: (year: number, gains: string | null, other: string | null, kept: string | null, left: string | null): string =>
+    `In ${year}, past losses took ${andList([...(gains !== null ? [`${gains} off your gains`] : []), ...(other !== null ? [`${other} off the rest of your income`] : [])])}.${kept !== null ? ` Your deductions already covered ${kept} of that, so B9 keeps it.` : ''}${left !== null ? ` That leaves ${left} for later years.` : ''}`,
   taxEstimateTopBracket: (year: number, pct: string): string => `In ${year} your income reaches the ${pct} bracket.`,
   taxEstimateNoBracket: (year: number): string => `In ${year} your deductions cover all your ordinary income, so it reaches no bracket.`,
   taxEstimateGainTop: (pct: string): string => `Your next dollar of long-term gains falls in the federal ${pct} rate.`,
@@ -12548,7 +12550,7 @@ export const slots = {
   /** The IRS's own words for the worksheet's two years ("your capital loss carryovers from 2025 to 2026"), and tax software's. */
   taxDeductionsLossHelp: (year: number): string =>
     `Look for the Capital Loss Carryover Worksheet from ${year - 1} to ${year}. Add its short-term and long-term losses together.`,
-  taxDeductionsLossOther: (limit: string): string => `Then B9 takes up to $${limit} a year off your other income, in working years too.`,
+  taxDeductionsLossOther: (limit: string): string => `Then B9 takes up to $${limit} a year off the rest of your income, in working years too.`,
   /** The card's note, then the drawer's line, for a figure typed for another year than the plan's first. */
   taxDeductionsLossOldCard: (typedFor: number, start: number): string => `This figure is for ${typedFor}. Your plan starts in ${start}, so B9 does not count it.`,
   taxDeductionsLossOldDrawer: (amount: string, typedFor: number, start: number): string =>

@@ -383,7 +383,7 @@ describe('a working year with investment income of no known kind', () => {
     expect(withLoss.workingYear!.taxOnOutsideIncome).toBeCloseTo(12_480, 6)
     expect(withLoss.taxPaid).toBeCloseTo(270, 4)
     expect(withLoss.taxParts!.unknownKindTax).toBeCloseTo(50, 4)
-    expect(withLoss.taxParts!.capitalLoss).toEqual({ gains: 10_000, other: 2_000, left: 0 })
+    expect(withLoss.taxParts!.capitalLoss).toEqual({ gains: 10_000, other: 2_000, kept: 0, left: 0 })
     // Without it: $107,800 is $13,140, and the $10,000 above it is taxed at 15%.
     const none = run()
     expect(none.workingYear!.taxOnOutsideIncome).toBeCloseTo(13_140, 6)

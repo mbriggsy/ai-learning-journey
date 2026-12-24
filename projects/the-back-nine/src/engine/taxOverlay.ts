@@ -3016,7 +3016,7 @@ function ledgerTaxPartsFor(
     qualifiedDividends,
     taxFreeInterest: c.taxFreeInterest,
     gain: c.realizedGain,
-    ...(c.capitalLoss !== undefined && lossLeft !== undefined ? { capitalLoss: { gains: c.capitalLoss.gain, other: c.capitalLoss.other, left: lossLeft } } : {}),
+    ...(c.capitalLoss !== undefined && lossLeft !== undefined ? { capitalLoss: { gains: c.capitalLoss.gain, other: c.capitalLoss.other, kept: Math.max(0, lossLeft - (ctx.capitalLoss!.balance - c.capitalLoss.gain - c.capitalLoss.other)), left: lossLeft } } : {}),
     enteredInvestment,
     socialSecurityTaxed: c.ssBenefitTaxable,
     agi: federal.agi,

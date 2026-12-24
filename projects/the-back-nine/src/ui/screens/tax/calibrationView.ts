@@ -816,7 +816,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
-    ...(shown.some((x) => isSplit(x) && pastLossesWords(x, start + x.t).length > 0) ? [copy.calibrationPastLossesNote] : []),
+    ...(shown.some((x) => isSplit(x) && (chart === 'brackets' ? pastLossesOf(x) > 0 : pastLossesWords(x, start + x.t).length > 0)) ? [copy.calibrationPastLossesNote] : []),
     ...aloneNote,
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]

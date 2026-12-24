@@ -65,7 +65,7 @@ describe('the worksheet, year by year', () => {
   it('qualified dividends are not gains: the loss takes none of them, only the $3,000 of other income', () => {
     const { rows } = rent(50_000, 1, 20_000, yields({ qualified: 0.02 }), single, 500_000)
     expect(rows[0]!.taxParts!.gain).toBeCloseTo(10_000, 6)
-    expect(lossOf(rows[0]!)).toEqual({ gains: 0, other: 3_000, left: 17_000 })
+    expect(lossOf(rows[0]!)).toEqual({ gains: 0, other: 3_000, kept: 0, left: 17_000 })
   })
 
   it('gain distributions are gains: the loss takes all $10,000 of them, then the $3,000', () => {
@@ -80,9 +80,11 @@ describe('the worksheet, year by year', () => {
     // Line 1: $14,600 − $3,000 − $16,100 = ($4,500). Line 3: ($4,500) + $3,000, so 0. Nothing is used up.
     const under = rent(14_600, 1, 10_000).rows[0]!
     expect(lossOf(under).left).toBeCloseTo(10_000, 6)
+    expect(lossOf(under).kept).toBeCloseTo(3_000, 6)
     expect(under.taxParts!.agi).toBeCloseTo(11_600, 6)
     // Line 1: $17,100 − $3,000 − $16,100 = ($2,000). Line 3: $1,000. $9,000 goes on.
-    expect(lossOf(rent(17_100, 1, 10_000).rows[0]!).left).toBeCloseTo(9_000, 6)
+    const near = lossOf(rent(17_100, 1, 10_000).rows[0]!)
+    expect([near.kept, near.left]).toEqual([expect.closeTo(2_000, 6), expect.closeTo(9_000, 6)])
   })
 
   it('a sale’s gain comes off the loss first: $10,000 drawn from $100,000 that cost $60,000 owes nothing', () => {

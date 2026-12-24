@@ -630,7 +630,7 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   const income = incomeView(d, readOnly, balances).cards.filter((c) => answered[c.id] ?? true)
   // The household's own income (a both-people inheritance or gift): a "Both of you" row under the two cells, the Expenses
   // lane's shape (gap 5's U4). Absent while there is none.
-  const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, iseLegend('income')))
+  const sharedIncome = income.filter((c) => ownerOf(d, c.target) === null).map((c) => tileOf(c, c.id === 'tax-deductions' ? { ...iseLegend('income'), label: copy.taxDeductionsKind } : iseLegend('income')))
   const savings = savingsView(d, readOnly).cards
   const expenses = expensesView(d).cards
   return {

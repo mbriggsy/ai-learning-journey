@@ -1,0 +1,17 @@
+# The first January alone: the carried check comes off last
+
+**What he gets.** In a future where one of a couple dies and the other still works, Social Security in the first year alone can read below zero, by up to one monthly check. After this the least it reads is $0.
+
+**The cause (run on the engine, 2026-12-24).** In `src/engine/earningsTest.ts` a spousal part whose start is placed by a birth month pays its checks a month late, so a December held back is carried to the next January (`carryAux`). A person whose own month is blank has every year alone counted as twelve whole months. The carry comes off that year at once, and then that year's own pay can hold all twelve: thirteen checks off twelve. A made-up couple (68, born in June, $3,000 a month at 67; 64, month blank, no benefit of their own, claimed at 62, pay $300,000; death at the end of the first year) reads −$2,829.20, one check of the widow(er) benefit.
+It needs the check to come later than the month it is owed for, so the later of the two claims must be the one whose month is in. A blank one who claims last has no late check and no carry.
+
+**The law, by the month.** January's check is for December, which pay held back, so it does not come. Then come the checks for January to November, less the months this year's pay holds. With k months held from January on, 11 − k checks come, never fewer than none. Today's sum, 12 − k − 1, is the same up to k = 11 and wrong only past it.
+
+**The build.**
+1. `earningsTest.ts`: for a person whose month is blank, in a year alone, the carried check is worked out as today but set aside. After the year's own charge, take the smaller of it and what is left of the widow(er) part over the year (`remAux`, in cents). Its reason bit joins the year's only when something is taken. Nothing else moves: not the credits, not `chargedExcess`, not anyone with their month in, not a year both live, not the second year alone. No clamp on the year's total.
+2. Tests in `birthMonth.test.ts`, from the months and never from the engine: the brief's cases A to D; the same couple with January typed as the witness for B and C; a small benefit of their own; the full-retirement-age year; both blank and both in; the second year alone. A random run that draws this shape on purpose, seen red before step 1.
+3. The ledger row (33) and the solver number (38), family `socialSecurity`, with its own `reach`, `'carried-check'`: read off the built run's people by a test exported from `earningsTest.ts`. True where someone's month is blank, they still work, their spousal part is above $0 and its check comes after the month it is owed for, and it is owed by the December before a year wholly under their full retirement age. `staleness.ts`, `stalenessExposure.ts` and one reader in `intakeMap.ts` carry it. On the date route the built run holds a working person at a placeholder stop, so "still works" is the run's own `retirementAge > currentAge`.
+4. `pricingWitness.test.ts`: the `socialSecurity` grid gains this household through the schedule itself, and the pin moves to row 33. `node scripts/record-dev-solve.mjs`, alone, for the solver number.
+5. Measure on one made-up couple, 16,000 futures: how many reach such a year, the odds and the date before and after. Time the schedule against its parent.
+
+**Prediction.** `engine identity: predicts none`: the made-up plans with birth months have both in. No saved shape, no screen, no sentence.

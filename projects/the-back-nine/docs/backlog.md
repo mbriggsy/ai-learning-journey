@@ -8053,6 +8053,11 @@ re-clear it from this list.
     `recoveryUnlock` stops at a `damaged` store before it tries the word (`src/store/session.ts`).
   - A restore keeps the stored plan even where the file's is newer (a second browser's later work). The file still holds the
     newer one, and the kept step says to use it in another browser.
+  - A new passphrase refused because another first Save's plan was stored meanwhile (`recoverPlanChanged`) offers only Reload,
+    though that tab may hold the last copy of its plan. It needs the store to go bad between the recovery word and the new
+    passphrase. The Save's own refusal offers the backup first.
+  - ⚑ The panel for a stored plan this build cannot read (`restoreStoredUnopenable`) never goes Back to the file step: that step
+    calls the plan damaged, and a file from another first Save chosen there would replace a plan just shown whole.
 - **🟠 Neither recovery NOR restore ever confirms it worked.** Both land byte-identically on
   *"Are these still your numbers?"* with no acknowledgement that the household is back in, and none
   that **the new passphrase is now the live one**. `App.tsx:282` passes `notice: null` on recovery and

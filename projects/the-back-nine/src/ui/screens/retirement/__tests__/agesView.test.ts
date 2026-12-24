@@ -59,7 +59,7 @@ describe('the Every age tab', () => {
 
   it('someone still working: a pair named for its dollars names the one with the most futures', () => {
     const v = resultOf({ working: true, topAges: [70, 68] })
-    expect(v.lines[0]).toBe('Your money lasts in the most futures with Alex at 70, Sam at 68. These ages come within 1 of 400 futures of that, and they pay more Social Security.')
+    expect(v.lines[0]).toBe('Your money lasts in the most futures with Alex at 70, Sam at 68. These ages come within 1 of 400 futures of that, and they pay more lifetime Social Security.')
     expect(v.notes).not.toContain(copy.claimsSearchFewerBars)
   })
 

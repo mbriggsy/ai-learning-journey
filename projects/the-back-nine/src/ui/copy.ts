@@ -9465,8 +9465,8 @@ export const slots = {
   /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */
   cashFlowsPairedRunOutSpending: (year: number, name: string, paid: boolean): string =>
     `${name}: in ${year}, Spending is what the year ${paid ? 'paid' : 'needed, not what it paid'}.`,
-  /** A year from the run-out on whose Shortage a care cost brings (`ledgerCareShortage`): `fig`, or null where it brings all of it. */
-  cashFlowsCareShortage: (fig: string | null): string => `${fig === null ? 'All' : `About $${fig}`} of this year’s Shortage comes from long-term care.`,
+  /** What a year's Shortage would lose with no care cost that year (`ledgerCareShortage`): `fig`, or null where all of it would go. */
+  cashFlowsCareShortage: (fig: string | null): string => `Without this year’s long-term care cost, ${fig === null ? 'there would be no Shortage' : `the Shortage would be about $${fig} smaller`}.`,
   afterRunOutHsaNote: (fig: string): string => `Your HSA still holds about $${fig} when your money runs out. B9 stops counting it from there.`,
   /** A later year's surcharge set by income from the run-out year or before it. */
   afterRunOutSurcharge: (incomeYear: number): string => `Your income in ${incomeYear} sets Medicare’s income surcharge this year.`,
@@ -12920,7 +12920,7 @@ export const slots = {
   rdCareShortage: (years: readonly number[], most: { readonly fig: string; readonly year: number }): string =>
     `Long-term care adds to the shortage in ${eachYearWords(years)}. ${years.length === 1 ? `It adds about $${most.fig}.` : `The most it adds is about $${most.fig}, in ${most.year}.`}`,
   /** The same in one year's hover, under the year's Shortage. */
-  rdCareShortagePart: (fig: string): string => `Long-term care, part of ${copy.shortageName}: ${fig}`,
+  rdCareShortagePart: (fig: string): string => `Added by long-term care: ${fig}`,
   /** The same where no year drawn has a shortage: income covers what each later one needs. */
   rdNoneShortDrawn: (year: number, ages: string, steady: boolean, spends: SpendTrack | null = null): string =>
     `In the ${steady ? 'steady' : 'rough'} market${spends === null ? '' : `, ${spendingOn(spends)},`} the money ran out in ${year}, at ${ages}. No year has a shortage. Income covers what each later year needs.`,

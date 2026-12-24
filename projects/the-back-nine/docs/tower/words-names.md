@@ -1,11 +1,11 @@
-# One name for each thing on the results pages (words lead b9-sitdown-29 since about 1:00 PM on 12-24; b9-sitdown-28, b9-sitdown-25, b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
+# One name for each thing on the results pages (words lead b9-sitdown-31 since 2:00 PM on 12-24; b9-sitdown-29, b9-sitdown-28, b9-sitdown-25, b9-sitdown-24, b9-sitdown-23, b9-sitdown-20, b9-sitdown-19, b9-sitdown-16, b9-sitdown-15 and b9-sitdown-7 before it, 2026-12-23)
 
 For b9-156 (lane 1), b9-157 (lane 2), b9-158 (lane 3), b9-159 (lane 4). This file adds to `docs/app-words.md`; that list still holds.
 Where a name here comes from the finished entry screens, the entry key is named: **entry's keys are off limits, so the results pages
 move to them.** Counts are non-comment lines of `src/ui/copy.ts` at `1cbd6b22c` that hold the word, mine, by grep: a size, not a census.
 
 **How to use it.** "Use" is the one name. "Not" never ships in a sentence you touch. A name that is missing, or one that makes a
-sentence false or clumsy: message me (`b9-sitdown-29`) in one line with your pick, and keep going. I answer and add the row here.
+sentence false or clumsy: message me (`b9-sitdown-31`) in one line with your pick, and keep going. I answer and add the row here.
 Read this file again before you send "ready": it grows during the day.
 
 ## 1. Who does what
@@ -59,7 +59,7 @@ retirement account, full retirement age.
 | withdrawal (noun), in the fixed names: withdrawal order, required withdrawal, withdrawal rate | the noun for the same thing | a draw, drawdown, distribution, RMD |
 | show (a chart shows, a bar shows) | what a chart does | draw, drawn (27: "no bars to draw", "the bars are drawn with…"), plot, render. "Draw" is money only |
 | Taxable / Pre-tax / Roth / HSA as the short group labels; in a sentence "your brokerage and bank accounts", "your pre-tax accounts", "your Roth accounts" | the account groups. **Changed with lane 2, who read the code:** the taxable group holds brokerage accounts AND bank accounts (`KIND_TO_BUCKET`, `src/intake/intakeMap.ts:103`; `isBankAccount`, `src/intake/accountKinds.ts:24-26`), so "Brokerage" as its label is false for a bank account. A page that shows the label "Taxable" says once what it holds | Brokerage (as the group's label: lane 3's `leverOrderBucketTaxable` and `leverPolicyTaxableFirst*`, lane 4's `reentryBucketTaxable`), taxable savings, taxable account, tax-deferred, tax-free |
-| in today's dollars (48) | figures with inflation taken out | real, inflation-adjusted, constant dollars |
+| in today's dollars (48); in future dollars (item 61) | figures with inflation taken out; figures in the dollars of the year shown | real, inflation-adjusted, constant dollars; nominal |
 | about $N in a sentence; ~$N only where the figure stands as a mark (a chart label, a table cell, an axis, the Tax hero's "~$N more left to your heirs") | a rounded or uncertain figure. **One hedge a figure: never "about ~$N" (48 lines)** | roughly, around, approximately, or so |
 | left to your heirs, after taxes | what remains at the end, for the goal and its figures | estate, legacy, bequest, beneficiaries, leave behind (in a sentence; the goal's own name stays) |
 
@@ -430,6 +430,8 @@ All from the entry drawer's `spendStyle*` keys.
 - **58. The page he prints (`wt-lane-paper-2`):** "Your plan on paper", never "Summary" (a tab on four pages). A door opens it ("Open your plan on paper"); only the button that prints says "Print or save as PDF". No sentence on it tells him to go somewhere or to enter something, and a count says what it counts.
 - **59. Set withdrawals (`wt-lane-setdraw-b27-2`):** "a set withdrawal", from "Alex’s pre-tax accounts", "your Roth accounts" or "your brokerage and bank accounts". Beside any withdrawal order, say that B9 draws it first. Its years are never a stretch. Money it moved to Taxable is never "required".
 - **60. His own rates (`wt-lane-rates`):** "your own rates" for the three together, "your own figure for inflation" for one. Say before or after inflation beside each. "Prices rise in your plan", never "B9 expects prices to rise". Health and long-term care costs grow "faster than prices"; how much faster is B9’s.
+- **61. Future dollars (`wt-lane-future`):** "in future dollars", the dollars of the year shown. Never "these figures rise with prices": a loan’s payment doesn’t. "Future dollars count prices rising about 2.4% a year." A page that keeps today’s dollars says so while the
+  switch is on. A sentence beside a chart in future dollars says which dollars its own figures are in. What he typed stays as he typed it.
 
 ## Cloud branches: my lists, handed to the owning lane when the tower says "landed <branch>"
 

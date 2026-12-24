@@ -372,6 +372,6 @@
  *
  * VERSION 38 (2026-12-24): a spousal check held back in December never takes the first year alone below zero
  * (`earningsTest.earningsTestSchedule`). A SCORED pricing change on a couple of that shape: a future that reaches such a year
- * draws less in it. It appends `ENGINE_PRICING_LEDGER` row v33 recording this version.
+ * draws less in it, where pay falls short of what the year costs. It appends `ENGINE_PRICING_LEDGER` row v33 recording this version.
  */
 export const SOLVER_CODE_VERSION = 38

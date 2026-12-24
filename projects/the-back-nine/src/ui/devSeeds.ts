@@ -3377,7 +3377,10 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   //    what a balance entered now would count twice if the plan did not move.
   //  · `yearlines`: a retired couple with a brokerage account held by lines and a bank account (the drawer's box per line
   //    and its cash boxes).
+  //  · `yearworkstyled`: `yearwork`'s shape on the working couple with Guardrails: a spending style's lines under both
+  //    later-year banners, Social Security's tallest page.
   yearwork: { base: 'date', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
+  yearworkstyled: { base: 'dateguardrails', doctor: doctorYearlyReturn, viewDay: RETURN_DAY },
   yearlines: { base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY },
 }
 

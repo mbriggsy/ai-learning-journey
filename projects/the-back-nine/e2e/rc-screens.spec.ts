@@ -4919,9 +4919,10 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
 
   // A plan opened in a later year than its first carries the re-entry banner above the page and one more note under the
   // chart; from January 1 every plan built the year before is one.
-  // `datestale` is a couple still working, whose notes run longest.
-  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle, the ages B9 found included`, async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + AGES_SEARCH_MS + 600_000)
+  // `datestale` is a couple still working, whose notes run longest. Its search is `yearworkstyled`'s, below: the same couple
+  // with a spending style, one long search and not two.
+  for (const plant of ['yearrec', 'datestale'] as const) test(`?vault=${plant} (a plan opened in a later year): each tab one frame to the handle${plant === 'yearrec' ? ', the ages B9 found included' : ''}`, async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + (plant === 'yearrec' ? AGES_SEARCH_MS : 0) + 600_000)
     await gotoVaultFinal(page, plant, plant === 'datestale' ? COLD_DATE_FINAL_MS : undefined)
     await showPage(page, CLAIMS_PAGE)
     await claimsChartDrawn(page, 'claims-annual')
@@ -4934,8 +4935,36 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
     await claimsChartDrawn(page, 'claims-summary')
     await assertClaimsFrame(page, `${plant} Summary`)
+    if (plant === 'datestale') return
     await searchEveryAge(page)
     await assertAgesFrame(page, plant)
+  })
+
+  // The tallest answer: a couple still working, a spending style's lines, and both later-year banners. The banners may push
+  // the handle under the frame (the fit law), so what must hold is the answer: every line in sight, with the closed row last.
+  // Measured 2026-12-24 at 730.2 of 731, the same on January 15 as a whole year after the save; the handle at 772.8.
+  test('?vault=yearworkstyled (a spending style, both later-year banners): the ages B9 found whole in his window, the handle reached by scrolling', async ({ page }) => {
+    test.setTimeout(COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 300_000)
+    await gotoVaultFinal(page, 'yearworkstyled', COLD_DATE_FINAL_MS)
+    await showPage(page, CLAIMS_PAGE)
+    await claimsChartDrawn(page, 'claims-annual')
+    const searched = Date.now()
+    await searchEveryAge(page)
+    console.log(`[rc9-search] yearworkstyled: ${Math.round((Date.now() - searched) / 1000)} s`)
+    const banner = page.locator('[data-stale-banner]')
+    await expect(banner.getByText(copy.stalenessHeroNote), 'the rules banner').toBeInViewport({ ratio: 1 })
+    await expect(banner.getByText(slots.staleAgedBalances(2026)), 'the balances banner').toBeInViewport({ ratio: 1 })
+    const how = page.locator('details[data-claims-ages-how]')
+    await expect(how, 'the row that says how B9 counted, closed').toHaveCount(1)
+    await expect(page.locator('details[data-claims-ages-how][open]')).toHaveCount(0)
+    const at = await how.evaluate((e) => ({ scrollY: window.scrollY, bottom: e.getBoundingClientRect().bottom }))
+    console.log(`[rc9-frame] yearworkstyled Every age: the closed row's bottom at ${at.bottom.toFixed(1)} of ${REAL.height}`)
+    expect(at.scrollY).toBe(0)
+    expect(at.bottom, 'the closed row inside the first frame').toBeLessThanOrEqual(REAL.height)
+    for (const part of ['[data-claims-ages-table]', '[data-claims-ages-try]']) await expect(page.locator(part)).toBeInViewport({ ratio: 1 })
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect(page.getByRole('button', { name: copy.trayHandle, exact: true }), 'the handle, reached by scrolling').toBeInViewport({ ratio: 1 })
+    await noSidewaysScroll(page, 'yearworkstyled Every age')
   })
 
   // A later year's banner and note, and a spending style's lines, on one page.

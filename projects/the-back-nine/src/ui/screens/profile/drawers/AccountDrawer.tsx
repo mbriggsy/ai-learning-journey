@@ -273,7 +273,7 @@ export function AccountDrawer({
             ...(onSavings ? { deleteNote: copy.accountDeleteAlsoNetWorth } : {}),
             onDelete: () => {
               const before = model.getSnapshot().draft
-              commitEdit(model, before, deleteAccount(before, index))
+              commitEdit(model, before, deleteAccount(before, index, today))
               onClose(null, { deleted: true })
             },
           })}

@@ -263,7 +263,8 @@ Screens: `rc-shell/balsheet-01.png`, `balsheet-02.png`, `balsheet-03.png`.
 
 - Folder tabs Current · Details · Historical. Current: a centred sentence ("Your net worth is **$X** as of [date]") and
   three wide flat bars (Assets green, Liabilities coral, Net worth blue); DETAILS pull tab. Details: accounts by
-  category and owner. Historical: net worth over time (needs history B9 does not keep; leave the tab out).
+  category and owner. Historical: net worth over time. Built 2026-12-23 as History: what his accounts
+  held, never net worth, since B9 keeps no home value and no past loan balance.
 - **B9 cue:** the bars carry their names on the axis and their values printed on the bar; liabilities sit as a separate
   bar with the value in parentheses, never told apart by colour alone (green vs coral merges under deuteranopia, 3.4).
 
@@ -720,7 +721,7 @@ Screens: `rc-cashflow-tax/mobile-overview.png`, `mobile-investment-later.png`, `
 
 Insurance (Life, Disability, LTC, Property and Casualty), Education, Estate (Flow, Details, Trust, Checklist,
 Beneficiaries), Dashboard's Budget and Tasks, the More menu (Debt, Student Loan, Stock Plans, Business,
-Calculator, Notes), the document Vault, Tax Analyzer (built on uploaded returns), Iris, the chat button, the advisor
+Calculator, Notes: B9 has its own notes page since 2026-12-23, Profile → Notes), the document Vault, Tax Analyzer (built on uploaded returns), Iris, the chat button, the advisor
 portal and client switcher, account linking: all out by the map's §8 (Briggsy, 2026-11-09). The lane reports describe
 them in case a ruling changes (`reports/rc-cashflow-tax.md` §5–6, `reports/rc-shell.md` §2.3–2.4, §6).
 

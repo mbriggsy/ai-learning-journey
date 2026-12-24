@@ -2929,6 +2929,23 @@ export const copy = {
   balanceSheetTabCurrent: 'Current',
   balanceSheetTabDetails: 'Details',
   balanceSheetHandle: 'Details',
+  // The History tab (lane-i, 2026-12-23): the accounts he entered, never net worth.
+  balanceSheetTabHistory: 'History',
+  balanceHistoryNone: 'Your history starts with the next balance you enter.',
+  balanceHistoryTitle: 'What your accounts held',
+  balanceHistoryDescription: 'One line, with a point for each month in which you entered a balance or deleted an account.',
+  balanceHistoryTableTitle: 'What your accounts held, by date',
+  balanceHistoryColDay: 'Date',
+  balanceHistoryColTotal: 'Total',
+  balanceHistoryColChange: 'Change',
+  balanceHistoryFirst: 'First total',
+  balanceHistoryNoChange: 'No change',
+  balanceHistoryKeeps: 'An account you didn’t update keeps its last balance.',
+  balanceHistoryChange: 'A change includes your deposits and withdrawals.',
+  balanceHistoryDollars: 'Each total is in the dollars of its own day, with no inflation taken out.',
+  balanceHistoryLeavesOut: 'History leaves out your loans and your home.',
+  balanceHistoryDeletedTitle: 'Accounts you deleted',
+  balanceHistoryDeletedHelp: 'Each one still counts in the totals before the day you deleted it.',
   balanceSheetChartTitle: 'Your invested accounts by kind',
   balanceSheetDescription:
     'One bar for each kind of account. Each bar shows the balances you entered for that kind, added up.',
@@ -5213,6 +5230,12 @@ export const copy = {
   // open the same drawer as their Profile card. Every figure is one the household entered (a fact, so no "~"), except
   // the work-optional date, which is the answer's own sentence (`heroLead`). ---
   shellPageBlueprint: 'Blueprint',
+  // Profile → Notes (lane-i, 2026-12-23; `Notes.tsx`): his own words, saved with the plan and read by no run.
+  shellPageNotes: 'Notes',
+  planNotesIntro: 'Write down why a number in your plan is what it is.',
+  planNotesLabel: 'Your notes',
+  planNotesHelp: 'Your notes are part of your plan. Save your plan after you change them.',
+  planNotesNone: 'You have no notes yet.',
   blueprintIntro: 'Your plan on one page: what you hold, when things happen, and the money coming in and going out. Pick a tile to change it.',
   blueprintTabsLabel: 'Blueprint views',
   blueprintTabIse: 'Income, Savings, Expenses',
@@ -9992,6 +10015,19 @@ export const slots = {
   netWorthBalanceEntered: (date: string): string => `Entered ${date}`,
   /** Balance Sheet's headline (RC16): the entered balances' total, a fact (no "~"); the premise line rides beside it. */
   balanceSheetTotal: (total: string): string => `Your invested accounts total ${total}`,
+  // Balance Sheet → History (lane-i).
+  balanceHistoryPoint: (day: string, total: string): string => `${day}: ${total}`,
+  balanceHistoryOnly: (day: string, total: string): string =>
+    `Your accounts held ${total} on ${day}. The next point comes in a later month, when you enter a balance or delete an account.`,
+  balanceHistoryJoined: (account: string, balance: string): string => `First balance for ${account}: ${balance}`,
+  balanceHistoryLeft: (account: string, balance: string): string => `Deleted ${account}, which held ${balance}`,
+  balanceHistoryUndated: (accounts: readonly string[]): string =>
+    `B9 has no date for the balance of ${andList(accounts)}, so ${accounts.length > 1 ? 'they aren’t' : 'it isn’t'} counted here.`,
+  balanceHistoryDeletedMeta: (group: string, day: string, balance: string): string => `${group}. Deleted ${day}. It last held ${balance}.`,
+  balanceHistoryForget: (account: string): string => `Delete ${account} from your history`,
+  balanceHistoryForgetAsk: (account: string): string => `Delete ${account} from your history? Every total from before you deleted the account goes down by what it held.`,
+  /** The Notes box at its limit (`PLAN_NOTES_MAX`): a long paste is cut there, so the box says so. */
+  planNotesFull: (max: number): string => `This box is full. It holds ${max.toLocaleString('en-US')} characters, and B9 cuts off the rest.`,
   /** A projected figure on a card or in a chart's tooltip: the `~` hedge on a pre-formatted figure. */
   snapshotApprox: (figure: string): string => `~${figure}`,
   /** The withdrawal rate, one decimal, hedged. */

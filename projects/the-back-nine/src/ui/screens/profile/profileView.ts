@@ -8,7 +8,7 @@
  * `intakeStepIds`): a person's birth year and work before their pay, pay before Social Security, Social Security before
  * the other income. Retired vs working: Salary and the investment-income-while-working card show only for a person still
  * working (`workStatus`, the date route's own predicate per person); a retired person's card shows the age they stopped.
- * Every figure is one the household entered (a fact, so no "~"). No Notes link anywhere.
+ * Every figure is one the household entered (a fact, so no "~"). No card has a Notes link: his notes are one page (`Notes.tsx`).
  *
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
@@ -74,6 +74,7 @@ export type ProfileScreenId =
   | 'profile-expenses'
   | 'profile-family'
   | 'profile-blueprint'
+  | 'profile-notes'
 
 /** What a card or an Add menu item opens. */
 export type DrawerTarget =
@@ -1053,6 +1054,7 @@ const PAGE_TITLE: Readonly<Record<ProfileScreenId, CopyKey>> = {
   'profile-expenses': 'shellPageExpenses',
   'profile-family': 'shellPageFamily',
   'profile-blueprint': 'shellPageBlueprint',
+  'profile-notes': 'shellPageNotes',
 }
 export const profilePageTitle = (screen: ProfileScreenId): string => copy[PAGE_TITLE[screen]]
 

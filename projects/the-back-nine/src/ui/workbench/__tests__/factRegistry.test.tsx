@@ -107,7 +107,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     }
   })
 
-  it('the facts with no drawer are exactly the tray’s five levers and Tax Strategies’ two choices, each saying why', () => {
+  it('the facts with no drawer are exactly the tray’s five levers, Tax Strategies’ two choices and the Notes page’s text, each saying why', () => {
     const elsewhere = elsewhereFacts()
     expect(Object.fromEntries(elsewhere)).toEqual({
       drawdownPolicy: 'tray',
@@ -117,6 +117,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
       'inherited.pace': 'tray',
       chosenGoal: 'tax-strategies',
       heirBracket: 'tax-strategies',
+      planNotes: 'notes',
     })
     for (const key of elsewhere.keys()) {
       const d = key.startsWith('inherited.') ? INHERITED_FACTS[key.slice('inherited.'.length) as keyof typeof INHERITED_FACTS] : DRAFT_FACTS[key as keyof typeof DRAFT_FACTS]
@@ -141,7 +142,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
     // on every account and line and a kept what-if, so a drawer had each to show.
     const nonFacts = [
       'seed', 'savedAt', 'filing', 'startCalendarYear', 'savedRecommendation', 'taxVintage', 'appDefaultVersion',
-      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'account.balanceAsOf', 'account.pastBalances', 'health.marketplaceQuoteYear', 'inherited.askedYear',
+      'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'deletedAccounts', 'account.id', 'account.balanceAsOf', 'account.pastBalances', 'health.marketplaceQuoteYear', 'inherited.askedYear',
       'inflow.id', 'inflow.kind', 'loan.id', 'loan.balanceYear', 'loan.balanceMonth',
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)

@@ -278,6 +278,27 @@
   .b9-runout .highcharts-halo {
     fill-opacity: 0.12;
   }
+
+  /* ── Balance Sheet → History (`historyOptions.ts`): one ink line, a dot on every day he entered a balance. ── */
+  .b9-history .highcharts-graph {
+    stroke: var(--color-stone-900);
+    stroke-width: 2;
+  }
+  .b9-history .highcharts-point,
+  .b9-history.highcharts-markers .highcharts-point {
+    fill: var(--color-stone-900);
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+  .b9-history .highcharts-halo {
+    fill: var(--color-stone-900);
+    fill-opacity: 0.12;
+  }
+  .b9-history.highcharts-data-labels text {
+    fill: var(--color-stone-900);
+    font-size: var(--text-label);
+    font-weight: 600;
+  }
   .highcharts-crosshair {
     stroke: var(--color-stone-300);
   }

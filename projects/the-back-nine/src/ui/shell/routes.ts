@@ -54,6 +54,7 @@ export type ScreenId =
   | 'profile-expenses'
   | 'profile-family'
   | 'profile-blueprint'
+  | 'profile-notes'
   | 'settings'
 
 export interface RouteRow {
@@ -86,7 +87,7 @@ export const MODULE_LABELS: Readonly<Partial<Record<ModuleId, string>>> = {
 /** Every screen that exists, each module's pages in RightCapital's order (ref 1.2). */
 export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'dashboard', page: 'snapshot', pageLabel: copy.shellPageSnapshot, screen: 'snapshot', title: copy.shellPageSnapshot },
-  // RC16: Balance Sheet beside Snapshot (its Current and Details folder tabs are the page's own state, not routes).
+  // RC16: Balance Sheet beside Snapshot (its Current, Details and History folder tabs are the page's own state, not routes).
   { module: 'dashboard', page: 'balance-sheet', pageLabel: copy.shellPageBalanceSheet, screen: 'balance-sheet', title: copy.shellPageBalanceSheet },
   // Cash Cushion, where RightCapital's Liquidity tab sits: after Balance Sheet.
   { module: 'dashboard', page: 'cash-cushion', pageLabel: copy.shellPageCashCushion, screen: 'cash-cushion', title: copy.shellPageCashCushion },
@@ -143,8 +144,10 @@ export const ROUTE_ROWS: readonly RouteRow[] = [
   { module: 'profile', page: 'savings', pageLabel: copy.shellPageSavings, screen: 'profile-savings', title: copy.shellPageSavings },
   { module: 'profile', page: 'expenses', pageLabel: copy.shellPageExpenses, screen: 'profile-expenses', title: copy.shellPageExpenses },
   { module: 'profile', page: 'family', pageLabel: copy.shellPageFamily, screen: 'profile-family', title: copy.shellPageFamily },
-  // RC15: Blueprint, Profile's last page (RightCapital's order). Its three folder tabs are the page's own state, not routes.
+  // RC15: Blueprint, the last of RightCapital's pages in Profile. Its three folder tabs are the page's own state, not routes.
   { module: 'profile', page: 'blueprint', pageLabel: copy.shellPageBlueprint, screen: 'profile-blueprint', title: copy.shellPageBlueprint },
+  // Notes (lane-i): B9's own page, his words about the plan.
+  { module: 'profile', page: 'notes', pageLabel: copy.shellPageNotes, screen: 'profile-notes', title: copy.shellPageNotes },
   // RC18: the gear's page. Its folder tabs are the page's own state, not routes (as Cash Flows' and Tax Strategies' are).
   { module: 'settings', page: 'plan', pageLabel: copy.settingsTitle, screen: 'settings', title: copy.settingsTitle },
 ]

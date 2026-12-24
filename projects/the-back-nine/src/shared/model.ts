@@ -3792,8 +3792,8 @@ export interface EnteredAccount {
    *  of the account (`buildAccount`), and never read by a params builder. */
   readonly balanceAsOf?: number
   /** Each balance a newer one replaced (schema version 29), oldest first: at least one when present (codec-enforced),
-   *  ABSENT when none has been replaced. Nothing reads it yet; it is kept for a later history of net worth, since a balance
-   *  that was written over can't be asked for again. Carried through every edit, and never read by a params builder. */
+   *  ABSENT when none has been replaced. Balance Sheet's History reads it (`balanceHistory`, `src/store/balanceDates.ts`): a
+   *  balance that was written over can't be asked for again. Carried through every edit, and never read by a params builder. */
   readonly pastBalances?: readonly PastBalance[]
   /** Cost basis (real $) — taxable kinds only; summed per person → `taxableBasis` (the account's own figure, never a
    *  line's: {@link HoldingV17}). */
@@ -3834,6 +3834,19 @@ export interface PastBalance {
   readonly asOf: number
   /** The balance as it was entered on that day, in that day's dollars. */
   readonly valueToday: number
+}
+
+/** An account he deleted, kept for Balance Sheet's History (schema version 31, {@link CurrentScenario.deletedAccounts}): without
+ *  it, deleting an old account would lower every total before the day it left. */
+export interface DeletedAccount {
+  /** The name the screens showed at the delete, his own or the composed one ("your Roth IRA"): an unnamed account's name is
+   *  worked out from the live list, which this account has left. Never blank (codec-enforced). */
+  readonly name: string
+  readonly kind: AccountKind
+  /** The local day it was deleted, an epoch day as {@link EnteredAccount.balanceAsOf} is. From that day it counts $0. */
+  readonly deletedOn: number
+  /** Every balance it held that has a day, the last one included, at least one (codec-enforced). */
+  readonly balances: readonly PastBalance[]
 }
 
 /** An account's balance as a total counts it: one still owed (note 27) or not a finite number counts $0. Only for totals
@@ -4359,7 +4372,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29 and 29 → 30), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30 and 30 → 31), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -4370,7 +4383,7 @@ export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 30
+export const CURRENT_SCHEMA_VERSION = 31
 
 /** A mix that shifts (schema version 26; {@link CurrentScenario.mixPath}): three whole-savings percentages, each 0 or more
  *  and adding up to 100, reached in `byYear`. The years are CALENDAR years, so a January never moves them and two people
@@ -4385,7 +4398,7 @@ export interface MixPath {
 }
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 29 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 30 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -4399,7 +4412,8 @@ export interface MixPath {
  *  cost at 25; a mix that moves to a new one by a year at 26; the loan and new-loan lever kinds at 27; a loan that starts
  *  later at 28;
  *  the day each account's balance was entered, the balances it replaced, and the year his typed
- *  marketplace prices are for, at 29; a Social Security cut at 30 — and relabel at decode).
+ *  marketplace prices are for, at 29; a Social Security cut at 30; the accounts he deleted,
+ *  with their dated balances, and his notes on the plan, at 31 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -4679,6 +4693,14 @@ export interface CurrentScenario {
    *  benefits; a typed 0 is written as absence. B9 never fills it in. `pia` stays as entered: intake reads the counted figure
    *  only through `src/intake/benefitCut.ts`. A USER FACT carried through `...draft` at Save. */
   readonly socialSecurityCutPct?: number
+  /** The accounts he deleted that had held a balance in an earlier month (schema version 31; the net worth history), in the
+   *  order he deleted them. OPTIONAL, and ABSENT means none; never held as an empty list. Bookkeeping carried through
+   *  `...draft` at Save, never read by a params builder. */
+  readonly deletedAccounts?: readonly DeletedAccount[]
+  /** His notes on the plan, in his own words (schema version 31): plain text, at most `PLAN_NOTES_MAX` characters
+   *  (`src/shared/nameBounds.ts`). OPTIONAL, and ABSENT when there are none; never blank. A USER FACT carried through
+   *  `...draft` at Save, never read by a params builder. */
+  readonly planNotes?: string
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -5499,6 +5521,8 @@ export const SCENARIO_V3_FIELDS = [
   'retirementAccountsHeld',
   'mixPath',
   'socialSecurityCutPct',
+  'deletedAccounts',
+  'planNotes',
   'savedRecommendation',
 ] as const
 

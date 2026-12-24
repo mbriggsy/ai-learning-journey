@@ -1624,6 +1624,15 @@ export function validateParams(params: SimulationParams): string | null {
     if (f > ENGINE_MAX_TAX_RATE_FACTOR) return 'taxRateFactor is above the factor the gross-up is proven to converge at'
     if (params.overlay?.taxEnabled !== true) return 'taxRateFactor needs the tax overlay on (a tax-blind run charges no tax to raise)'
   }
+  // Higher premiums: finite first (insight 010), above 1 (1 would be a second OFF shape). No upper bound: Medicare's cost is
+  // a constant the year's draw is solved for, never part of a fixed point, so no size breaks a solve. Its only reader is
+  // the health overlay's Medicare bill, so a factor on a run without it is a desynced caller.
+  if (params.medicarePremiumFactor !== undefined) {
+    const f = params.medicarePremiumFactor
+    if (!Number.isFinite(f)) return 'medicarePremiumFactor must be finite'
+    if (f <= 1) return 'medicarePremiumFactor must be above 1 (absent when no premium stress is chosen: one OFF shape)'
+    if (params.overlay?.healthcareEnabled !== true) return 'medicarePremiumFactor needs the health overlay on (a run without it charges no Medicare premium to raise)'
+  }
   // The engine-stresses plan's KTD6 (R16): finite first (insight 010), above 0 (0 would be a second OFF shape), and no
   // higher than the shift Combined's convergence is proven at (insight 203). Every reader of the shift is a tax or health
   // price on the tax overlay (and the taxable basis, tax on only), so on a tax-blind run it is a desynced caller.
@@ -3314,6 +3323,7 @@ export function simulate(
           ...(stockWeightByYear !== undefined ? { stockWeightByYear } : {}),
           ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
           ...(inflationShift !== undefined ? { inflationShift } : {}),
+          ...(params.medicarePremiumFactor !== undefined ? { medicarePremiumFactor: params.medicarePremiumFactor } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),

@@ -25,6 +25,14 @@
  *    The gate reads today's ages, not the years a plan actually buys cover in: a plan whose years before 65 all sit on
  *    an employer plan still draws this bar, where it moves nothing.
  *
+ *  - HEALTH PREMIUMS cost X% more, every year (2026-12-24, `docs/plans/features/stress-premiums-and-markets-build-spec.md`):
+ *    every premium the run charges, at its own home. The marketplace premium AND the benchmark plan's, since the law sizes
+ *    the discount from the second (raising one alone would charge the whole rise to the household, or none of it); each
+ *    person's premiums beyond Part B; Medicare's Part B premium and income surcharge, which the engine prices itself
+ *    (`medicarePremiumFactor`): one PARAMS EDIT. And the premiums inside a working year's cost, a DRAFT edit: the part and
+ *    the total rise together (`raisedPremiums`). A working cost held as one total has no premium part to raise, and the
+ *    tray says so. Long-term care and the medical costs they pay themselves are not premiums, and stay.
+ *
  *  - LOWER RETURNS (the engine-stresses plan's U2, R3, KTD2): stocks and bonds each earn X percentage points less on
  *    average every year. RightCapital's words are "reduces variable investment returns by the percentage indicated across
  *    the board"; B9 reads "percentage" as points, as its inflation row's own example does ("higher by 1%"). The draft
@@ -68,7 +76,7 @@
  *    always has frozen tax lines to act on.
  *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
- * 65 with a marketplace quote, a plan already on current law, or, for a drop, no stocks to drop. "At retirement" is refused
+ * 65 with a marketplace quote, a plan already on current law, or, for a drop, no stocks to drop, or a run that charges no health premium. "At retirement" is refused
  * too where it has no year of its own: nobody still works (the plan has no stop year), or the stop year is the plan's first
  * year, where it would be Market drop now again (both carry a year apart, so the engine never sees one year named twice).
  *
@@ -89,7 +97,7 @@
  * compose lower returns first (it subtracts its points), then higher inflation's form on the result, whatever the page
  * shows first.
  *
- * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops, higher taxes, a longer life and higher inflation. A smaller benefit is
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops, higher taxes, a longer life, higher inflation and health premiums. A smaller benefit is
  * less income, and less income can drop a year under a line where a cost tied to income jumps (current law's marketplace
  * discount ends whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost.
  * Every smooth effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns and
@@ -103,7 +111,9 @@
  * can cost the savings less than the same years alone. One person's longer life only adds years to fund at the end,
  * after every year it already had, so it can only lower the count. Higher inflation shrinks every cost fixed in dollars (a
  * payment that stays the same amount costs less in today's dollars each year), and its smaller savings and a pension
- * losing value faster can drop a year's income under one of those lines too.
+ * losing value faster can drop a year's income under one of those lines too. Dearer health premiums raise the benchmark by the
+ * same share, so for a household whose own plan costs less than the benchmark the discount grows by more than its premium;
+ * and they shrink the savings, the way above.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
@@ -112,16 +122,17 @@ import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { countedPia, cutBenefit } from './benefitCut'
 import { healthcarePriced } from './intakeMap'
+import { marketplaceFigures } from './marketplaceFigures'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
-export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
+export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'out-of-pocket', 'subsidy-rules', 'health-premiums', 'lower-returns'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
 /** The order Combined writes its stresses in (KTD9; the module header): every id once. Higher inflation's market edit right
  *  after lower returns' (KTD9: lower returns subtracts its points, then inflation's form runs on the result). The drops
  *  last: each appends its own entry to the run's one list of drops, after the market edits. */
-export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'higher-inflation', 'higher-taxes', 'longer-life', 'drop-now', 'drop-at-retirement']
+export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'health-premiums', 'subsidy-rules', 'lower-returns', 'higher-inflation', 'higher-taxes', 'longer-life', 'drop-now', 'drop-at-retirement']
 
 /** The market drops: a stress whose offer needs the plan's stocks. */
 export type DropStressId = 'drop-now' | 'drop-at-retirement'
@@ -145,6 +156,9 @@ export interface StressPlanFacts {
   readonly pricedState: PricedState | undefined
   /** Present only where the run counts a long-term care cost for anyone. */
   readonly careCost?: true
+  /** Present only where the run prices no health cover at all (`overlay.healthcareEnabled`, which every premium it charges
+   *  needs: Medicare's, the marketplace's and a working year's cost): health premiums has nothing to raise. */
+  readonly noHealthPremiums?: true
 }
 
 /** Does the run hold stocks in any year (a mix that shifts can add some to a plan that holds none today)? */
@@ -162,7 +176,7 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
   const state = params.overlay?.retirementState
   const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
   const stocksLater = !(params.stockWeight > 0) && holdsStocksEver(params)
-  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendsFromFirst: true as const } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}) }
+  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendsFromFirst: true as const } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}), ...(params.overlay?.healthcareEnabled !== true ? { noHealthPremiums: true as const } : {}) }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
@@ -203,6 +217,12 @@ export interface StressBases {
   /** The medical rise also lands on a working year's figure: the RUN carries W (the built params', never the draft's: an
    *  all-retired draft can hold a stored W its run never reads, insight 132). */
   readonly raisesWorkingYear: boolean
+  /** The household's marketplace premium a month at today's ages and prices, before the discount (`marketplaceFigures`:
+   *  typed, or B9's own price, which `estimated` marks), where the run charges one. */
+  readonly marketplacePremium?: { readonly monthly: number; readonly estimated: boolean }
+  /** The premiums inside a working year's cost, a year, where the run carries that cost and the household entered them
+   *  apart. Absent beside `raisesWorkingYear`, the cost is one total whose premiums the stress can't reach. */
+  readonly workingPremiums?: number
   /** The plan's savings at the opening of its stop year in the middle future, in today's dollars (the answer's own fan,
    *  `stressPlan`), where the plan has a stop year after its first and its answer drew a fan at it: what "at retirement"
    *  drops a share of. Absent, that line says nobody can know the figure and sizes the drop on today's stocks. */
@@ -262,6 +282,18 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached, ...(facts.careCost === true ? { steadyOnly: true as const } : {}) }
 }
 
+/** What health premiums raises, in the household's own figures ({@link StressBases}). */
+function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'workingPremiums'> {
+  const { enrolled } = marketplaceFigures(draft)
+  const charged = enrolled !== undefined && params.overlay?.enrolledPremium?.some((p) => p > 0) === true
+  const w = draft.workingYearCost
+  const carried = params.overlay?.accumulation?.workingYearCostReal !== undefined
+  return {
+    ...(charged ? { marketplacePremium: { monthly: enrolled, estimated: draft.health.enrolledPremiumMonthlyToday === undefined } } : {}),
+    ...(carried && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
+  }
+}
+
 export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number, stopOffsetYears?: number): StressBases => ({
   savings: params.initialPortfolio,
   stockWeight: params.stockWeight,
@@ -274,6 +306,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   ...(draft.socialSecurityCutPct !== undefined ? { planCutPct: draft.socialSecurityCutPct } : {}),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
   raisesWorkingYear: params.overlay?.accumulation?.workingYearCostReal !== undefined,
+  ...premiumBases(draft, params),
   ...(stopYearSavings !== undefined ? { stopYearSavings } : {}),
 })
 
@@ -306,6 +339,9 @@ export const STRESS_RANGES = {
   'drop-at-retirement': { min: 5, max: 50, step: 5, start: 20 },
   'social-security': { min: 5, max: 50, step: 5, start: 20 },
   'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
+  // Percent of every premium (2026-12-24): starts where the drops, higher taxes and Social Security do, so the bars compare;
+  // the top is every premium doubled. A slider's size, never a forecast of what premiums will do.
+  'health-premiums': { min: 10, max: 100, step: 10, start: 20 },
   'lower-returns': { min: 1, max: 3, step: 1, start: 1 },
   'longer-life': { min: 1, max: 10, step: 1, start: 5 },
   'higher-taxes': { min: 5, max: 20, step: 5, start: 20 },
@@ -320,7 +356,7 @@ export const isSizedStress = (id: StressId): id is SizedStressId => id in STRESS
 
 /** One chosen stress and its size (the stocks held fall `size`% at the opening of its year; every tax charged is `size`%
  *  higher; Social Security pays `size`% less, from the start; everyone lives `size` years longer; prices rise `size`
- *  points faster every year; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
+ *  points faster every year; every health premium costs `size`% more; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
  *  every year, on average), or a switch (the ACA subsidy rules to current law). */
 export type StressChoice = { readonly id: SizedStressId; readonly size: number } | { readonly id: SwitchStressId }
 
@@ -334,6 +370,8 @@ export type StressRefusal =
   | { readonly kind: 'out-of-pocket-zero' }
   | { readonly kind: 'no-marketplace-years' }
   | { readonly kind: 'already-current-law' }
+  /** The run charges no health premium of any kind. */
+  | { readonly kind: 'no-health-premiums' }
   /** A drop on a run holding no stocks (its id, so each drop's line names its own bar). */
   | { readonly kind: 'no-stocks'; readonly id: DropStressId }
   /** A drop now on a plan holding no stocks yet, whose mix adds some later. */
@@ -374,6 +412,8 @@ const cents = (x: number): number => Math.round(x * 100) / 100
  *  (`stressView.ts`' `sizeBase`), so the words can never name a figure the run did not use. */
 /** An out-of-pocket figure running `size`% higher. */
 export const raisedOutOfPocket = (was: number, size: number): number => cents(was * (1 + size / 100))
+/** A health premium costing `size`% more. */
+export const raisedPremium = (was: number, size: number): number => cents(was * (1 + size / 100))
 /** An average return after inflation with `points` percentage points taken off it. */
 export const loweredMean = (mean: number, points: number): number => mean - points / 100
 /** An average return after inflation once prices rise `points` faster and the return in dollars stays put (KTD6.6). */
@@ -432,6 +472,8 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
     case 'subsidy-rules':
       if (!healthcarePriced(draft)) return { kind: 'no-marketplace-years' }
       return draft.enhancedSubsidies === true ? null : { kind: 'already-current-law' }
+    case 'health-premiums':
+      return facts.noHealthPremiums === true ? { kind: 'no-health-premiums' } : null
     case 'longer-life':
       // Every run intake builds samples lifespans (`buildParams`' `longevityMode: 'sampled'`), so there is always a life to
       // lengthen; the engine refuses a fixed-horizon run carrying one (KTD4), which intake never builds.
@@ -457,6 +499,31 @@ function raisedW(w: WorkingYearCostV3, dollars: number): WorkingYearCostV3 {
   if (w.kind === 'confirmed') return { ...w, quotedReal: cents(w.quotedReal + dollars) }
   const raised = { ...w, amountReal: cents(w.amountReal + dollars) }
   return w.itemized === undefined ? raised : { ...raised, itemized: { ...w.itemized, medicalReal: cents(w.itemized.medicalReal + dollars) } }
+}
+
+/** W with the premiums inside it `size`% higher: the part and the total rise by the same dollars, so an itemized cost still
+ *  adds up (the codec refuses it otherwise). A cost held as one total has no premium part: handed back as it was. */
+function raisedPremiums(w: WorkingYearCostV3, size: number): WorkingYearCostV3 {
+  if (w.kind !== 'entered' || w.premiumsReal === undefined) return w
+  const now = raisedPremium(w.premiumsReal, size)
+  return { ...w, premiumsReal: now, amountReal: cents(w.amountReal + now - w.premiumsReal) }
+}
+
+/** The run with every premium it is handed, and the ones the engine prices, `factor` times what they were. */
+function withDearerPremiums(params: SimulationParams, factor: number): SimulationParams {
+  const o = params.overlay
+  if (o === undefined) return params
+  const dearer = (xs: readonly number[]): number[] => xs.map((x) => x * factor)
+  return {
+    ...params,
+    medicarePremiumFactor: factor,
+    overlay: {
+      ...o,
+      ...(o.enrolledPremium !== undefined ? { enrolledPremium: dearer(o.enrolledPremium) } : {}),
+      ...(o.slcsp !== undefined ? { slcsp: dearer(o.slcsp) } : {}),
+      ...(o.medicareExtrasMonthly !== undefined ? { medicareExtrasMonthly: dearer(o.medicareExtrasMonthly) } : {}),
+    },
+  }
 }
 
 /** The params with one more stock drop: `shock` (its `drop` a fraction, at the opening of sim year `year`), after any the
@@ -514,6 +581,15 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       // The lever's shared writer, called directly: `applyBundle` would hand back exactly this draft (its arm never
       // refuses), and it takes the balances' year, a clock this switch never reads.
       return { ok: true, draft: withEnhancedSubsidies(draft, false) }
+    case 'health-premiums': {
+      const size = choice.size
+      const w = draft.workingYearCost
+      return {
+        ok: true,
+        draft: w === undefined ? draft : { ...draft, workingYearCost: raisedPremiums(w, size) },
+        editParams: (params) => withDearerPremiums(params, 1 + size / 100),
+      }
+    }
     case 'longer-life': {
       const years = choice.size
       return { ok: true, draft, editParams: (params) => ({ ...params, lifespanShiftYears: years }) }

@@ -905,8 +905,15 @@ export function buildPartBPricingSchedule(
  *  V.E2 / V.E4 trend, the 2026 Part B anchor, the IRMAA table's Part D anchor add-ons. The bill site
  *  (`taxOverlay`) and every readout of a later bill ({@link irmaaBillScalesFor}) read it, so a readout
  *  can never price a crossing on a binding the engine does not bill with. */
-export function boundPartBPricingSchedule(startCalendarYear: number, horizon: number, priceShift: PriceShift): readonly PartBYearPricing[] {
-  return buildPartBPricingSchedule(
+export function boundPartBPricingSchedule(
+  startCalendarYear: number,
+  horizon: number,
+  priceShift: PriceShift,
+  /** Higher premiums (`SimulationParams.medicarePremiumFactor`): the multiple of the year's base premium and of every
+   *  surcharge scale. REQUIRED, `undefined` on a run with none, so no caller can bill a stress copy at the plan's prices. */
+  premiumFactor: number | undefined,
+): readonly PartBYearPricing[] {
+  const schedule = buildPartBPricingSchedule(
     medicareCostTrend.value,
     partB2026.value.standardPremiumMonthly,
     irmaa.value.tiers.map((t) => t.partDSurchargeMonthly),
@@ -914,17 +921,26 @@ export function boundPartBPricingSchedule(startCalendarYear: number, horizon: nu
     horizon,
     priceShift,
   )
+  return premiumFactor === undefined ? schedule : schedule.map((year) => dearerPartB(year, premiumFactor))
 }
+
+/** One year's Part B pricing at `factor` times its prices: the base premium, the Part B surcharge and each tier's Part D
+ *  surcharge. The income lines the surcharge starts at are the schedule's own and never move. */
+const dearerPartB = ({ baseMonthlyReal, scales }: PartBYearPricing, factor: number): PartBYearPricing => ({
+  baseMonthlyReal: baseMonthlyReal * factor,
+  scales: { partB: scales.partB * factor, partDByTier: scales.partDByTier.map((s) => s * factor) },
+})
 
 /** The IRMAA surcharge scales of the bill a compared schedule's MAGI meets — calendar year
  *  `comparedAtMagiYear + magiLookbackYears`, the year the engine bills that MAGI in (its
  *  `partBPricingByT[t]`). Keyed on the compared schedule itself, so a crossing's LINE and its PRICE
  *  can never sit in two frames. Every value the schedule's walk derives is keyed on the calendar year
  *  and the run's frame alone, so a one-year slice starting at the bill year IS the engine's slot for it (test-pinned).
- *  The frame is the one the schedule was compared in. */
+ *  The frame is the one the schedule was compared in. It prices readouts of a plan's own run, which never carries higher
+ *  premiums (a stress copy's run is read for its odds alone). */
 export function irmaaBillScalesFor(schedule: ComparedIrmaaSchedule): IrmaaSurchargeScales {
   assertComparedIrmaaSchedule(schedule, 'irmaaBillScalesFor')
-  return boundPartBPricingSchedule(schedule.comparedAtMagiYear + schedule.magiLookbackYears, 1, schedule.comparedInFrame)[0]!.scales
+  return boundPartBPricingSchedule(schedule.comparedAtMagiYear + schedule.magiLookbackYears, 1, schedule.comparedInFrame, undefined)[0]!.scales
 }
 
 // =========================================================================

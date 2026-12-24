@@ -150,9 +150,9 @@ function EditDrawer({ open, onOpenChange, tray, pending, onSave }: { readonly op
   )
 }
 
-/** A sized row's slider is described by the line under it, and higher taxes' by its limit lines too. */
-function describedBy(row: Extract<StressTrayView['rows'][number], { slider: unknown }>, tray: StressTrayView): { readonly describedBy?: string } {
-  const ids = [...(row.base !== undefined ? [`${TRAY_ID}-base-${row.id}`] : []), ...(row.id === 'higher-taxes' ? tray.limits.map((_, i) => `${TRAY_ID}-limit-${i}`) : [])]
+/** A sized row's slider is described by the line under it and by its limit lines. */
+function describedBy(row: Extract<StressTrayView['rows'][number], { slider: unknown }>): { readonly describedBy?: string } {
+  const ids = [...(row.base !== undefined ? [`${TRAY_ID}-base-${row.id}`] : []), ...(row.limits ?? []).map((_, i) => `${TRAY_ID}-limit-${row.id}-${i}`)]
   return ids.length > 0 ? { describedBy: ids.join(' ') } : {}
 }
 
@@ -190,11 +190,11 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
               {row.base}
             </span>
           ) : null}
-          {/* What higher taxes can't reach on this plan, straight under its own row's line (the 2026-12-10 Caddie walk: at
+          {/* What the stress can't reach on this plan, straight under its own row's line (the 2026-12-10 Caddie walk: at
               the tray's foot it stood a screen below "Every tax you pay rises"). */}
-          {row.id === 'higher-taxes'
-            ? tray.limits.map((l, i) => (
-                <span key={l} id={`${TRAY_ID}-limit-${i}`} className="col-span-full min-w-0 break-words text-label text-stone-600 wide:order-last" data-stress-limit="">
+          {'limits' in row && row.limits !== undefined
+            ? row.limits.map((l, i) => (
+                <span key={l} id={`${TRAY_ID}-limit-${row.id}-${i}`} className="col-span-full min-w-0 break-words text-label text-stone-600 wide:order-last" data-stress-limit="">
                   {l}
                 </span>
               ))
@@ -207,7 +207,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
               max={row.slider.max}
               step={row.slider.step}
               valueText={row.words}
-              {...describedBy(row, tray)}
+              {...describedBy(row)}
               onValueChange={(v) => setSize(row.id, v)}
               className="w-full"
             />

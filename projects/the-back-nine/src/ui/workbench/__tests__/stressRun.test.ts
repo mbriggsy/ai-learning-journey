@@ -247,6 +247,16 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     for (const ask of [{ kind: 'one', choice: SS }, { kind: 'one', choice: LR }, { kind: 'combined', choices: [SS, LR] }] as const) expect(stressKey(ask, a), `${ask.kind}: no draft in the key`).toBe(stressKey(ask, b))
   })
 
+  it('health premiums’ key carries the draft: one working total with different premiums inside is one plan and two copies', () => {
+    const cost = (premiumsReal: number) => ({ kind: 'entered', amountReal: 95_000, entryPeriod: 'year', premiumsReal, stateTaxReading: DEV_SEEDS.dip.workingYearCost!.stateTaxReading }) as const
+    const [a, b] = [9_000, 20_000].map((p) => dated({ ...DEV_SEEDS.dip, workingYearCost: cost(p) }, 5)) as [ReturnType<typeof dated>, ReturnType<typeof dated>]
+    expect(planParams(a), 'the two drafts build the same plan inputs').toEqual(planParams(b))
+    const ask = { kind: 'one', choice: { id: 'health-premiums', size: 50 } } as const
+    const w = (x: typeof a) => runOf(stressRunFor(x, SEED, ask)).many.params.overlay!.accumulation!.workingYearCostReal
+    expect([w(a), w(b)]).toEqual([99_500, 105_000])
+    expect(stressKey(ask, a)).not.toBe(stressKey(ask, b))
+  })
+
   it('the hook’s facts are the runner’s: the same table base, no facts where the answer builds no run', () => {
     const answer = dated(DEV_SEEDS.dip, 3)
     expect(factsOf(answer)).toEqual({ stockWeight: planParams(answer).stockWeight, stopOffsetYears: 3 })

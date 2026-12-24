@@ -258,6 +258,18 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'sand', b: 'salmon', where: 'the stress test higher inflation beside out-of-pocket medical', verdict: { kind: 'floor' } },
   { a: 'sky', b: 'deepIndigo', where: 'the stress test marketplace discount beside lower returns', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'purple', where: 'the stress test lower returns beside Combined', verdict: { kind: 'floor' } },
+  // Health premiums, teal (2026-12-24), between the marketplace discount and lower returns. Most plans refuse the discount's
+  // bar, so it stands beside out-of-pocket medical (salmon merges with teal under protanopia: the name and count carry it)
+  // or, with that refused too, beside higher inflation.
+  { a: 'sky', b: 'teal', where: 'the stress test marketplace discount beside health premiums', verdict: { kind: 'floor' } },
+  { a: 'teal', b: 'deepIndigo', where: 'the stress test health premiums beside lower returns', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'teal', where: 'the stress test higher inflation beside health premiums (medical costs and the marketplace discount refused)', verdict: { kind: 'floor' } },
+  {
+    a: 'salmon',
+    b: 'teal',
+    where: 'the stress test out-of-pocket medical beside health premiums (the marketplace discount refused)',
+    verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top' },
+  },
   // Neighbours a REFUSAL or a stress not yet built makes (the engine-stresses plan's U3, U5): every retired plan refuses market
   // drop at retirement, so market drop now sits beside higher taxes for good. U9's reserved teal measured 0.063 against red
   // under deuteranopia, so U5 took blue, the one spare slot that clears red, orange and light green (0.202, 0.325, 0.247;

@@ -10,6 +10,8 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { buildSpineParams, buildTableBase } from '../intakeMap'
 import { applyStress, applyStresses, planFacts, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
+import { acaApplicablePercentage } from '@engine/constants'
+import { slidingScalePtc } from '@engine/healthOverlay'
 import { isWorkingYearCostStale, itemizedWorkingYearCost } from '../workingYearQuote'
 import { itemizedWorkingCostReal } from '@shared/workingCostParts'
 
@@ -139,6 +141,75 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
   it('refuses an answered $0 under its own name: the household’s answer, never a missing figure', () => {
     const zero: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 0 } }
     expect(applyStress(zero, { id: 'out-of-pocket', size: 50 }, spineFacts(zero))).toEqual({ ok: false, refusal: { kind: 'out-of-pocket-zero' } })
+  })
+})
+
+describe('the health premiums stress: every premium the run charges, and nothing else', () => {
+  it('raises the marketplace premium, the benchmark, the premiums beyond Part B and the engine’s own Medicare factor by one share', () => {
+    const draft = health
+    const params = buildSpineParams(draft)!
+    const run = applyStress(frozen(structuredClone(draft)), { id: 'health-premiums', size: 20 }, spineFacts(draft))
+    if (!run.ok) throw new Error('[test setup] refused')
+    expect(diffPaths(draft, run.draft), 'a retired plan’s draft is as it was').toEqual([])
+    const before = JSON.stringify(params)
+    const ran = run.editParams!(params)
+    expect(JSON.stringify(params), 'the params handed in are never written').toBe(before)
+    expect([...new Set(diffPaths(params, ran).map((p) => p.replace(/\.\d+$/, '')))].sort()).toEqual(['medicarePremiumFactor', 'overlay.enrolledPremium', 'overlay.medicareExtrasMonthly', 'overlay.slcsp'])
+    expect(ran.medicarePremiumFactor).toBe(1.2)
+    for (const k of ['enrolledPremium', 'slcsp', 'medicareExtrasMonthly'] as const) {
+      expect(params.overlay![k]!.some((p) => p > 0), `[non-vacuity] ${k}`).toBe(true)
+      ran.overlay![k]!.forEach((p, i) => expect(p, `${k} ${i}`).toBeCloseTo(params.overlay![k]![i]! * 1.2, 9))
+    }
+    expect(validateParams(ran)).toBeNull()
+  })
+
+  it('one marketplace year by hand (section 36B, 2026): at the benchmark the net holds; a plan $2,000 under it costs $400 LESS', () => {
+    // One person at 300% of the 2025 poverty line, $15,650: income $46,950, and Rev. Proc. 2025-25 has them pay 9.96% of it
+    // toward the benchmark plan, $4,676.22. The discount is the benchmark less that. Benchmark $12,000: the discount is
+    // $7,323.78. At 20% more it is $14,400 − $4,676.22 = $9,723.78.
+    const net = (premium: number, benchmark: number) => premium - Math.min(premium, slidingScalePtc(46_950, benchmark, 15_650, acaApplicablePercentage.value))
+    expect(net(12_000, 12_000)).toBeCloseTo(4_676.22, 6)
+    expect(net(10_000, 12_000)).toBeCloseTo(2_676.22, 6)
+    const run = applyStress(health, { id: 'health-premiums', size: 20 }, spineFacts(health))
+    if (!run.ok) throw new Error('[test setup] refused')
+    const params = buildSpineParams(health)!
+    const ran = run.editParams!({ ...params, overlay: { ...params.overlay!, enrolledPremium: [12_000, 10_000], slcsp: [12_000, 12_000] } }).overlay!
+    expect(net(ran.enrolledPremium![0]!, ran.slcsp![0]!)).toBeCloseTo(4_676.22, 6)
+    expect(net(ran.enrolledPremium![1]!, ran.slcsp![1]!)).toBeCloseTo(2_276.22, 6)
+  })
+
+  it('a working year: the premium part and the total rise together, line by line or not, and the plan still saves', () => {
+    const itemized = itemizedWorkingYearCost(datesplit, { lines: [{ category: 'food', label: '', annualAmountReal: 80_000 }], medicalReal: 6_000 }, 9_000, 'year')
+    const { itemized: _lines, ...oneFigure } = itemized as Extract<typeof itemized, { kind: 'entered' }>
+    for (const cost of [itemized, oneFigure]) {
+      const listed: ScenarioDraft = { ...datesplit, workingYearCost: cost }
+      const w = copyOf(listed, { id: 'health-premiums', size: 50 }, workingFacts(5)).workingYearCost
+      if (w?.kind !== 'entered') throw new Error('[test setup] an entered answer')
+      // $9,000 at 50% more is $13,500, so $95,000 becomes $99,500.
+      expect([w.premiumsReal, w.amountReal]).toEqual([13_500, 99_500])
+      if (w.itemized !== undefined) {
+        expect(itemizedWorkingCostReal(w.itemized, w.premiumsReal!)).toBeCloseTo(w.amountReal, 6)
+        expect(w.itemized.medicalReal, 'medical costs are not premiums').toBe(6_000)
+      }
+    }
+    // Both health stresses at once: each moves its own part.
+    const both = applyStresses({ ...datesplit, workingYearCost: itemized }, [{ id: 'health-premiums', size: 50 }, { id: 'out-of-pocket', size: 50 }], workingFacts(5))
+    if (!both.ok || both.draft.workingYearCost?.kind !== 'entered') throw new Error('[test setup] an entered answer')
+    expect(itemizedWorkingCostReal(both.draft.workingYearCost.itemized!, both.draft.workingYearCost.premiumsReal!)).toBeCloseTo(both.draft.workingYearCost.amountReal, 6)
+  })
+
+  it('a working cost held as one total does not move', () => {
+    expect(datesplit.workingYearCost?.kind, '[test setup]').toBe('confirmed')
+    expect(diffPaths(datesplit, copyOf(datesplit, { id: 'health-premiums', size: 50 }, workingFacts(5)))).toEqual([])
+  })
+
+  it('is refused by name where the run charges no health premium, and off its range', () => {
+    // Every plan with savings and its health answers in prices some cover, so the run without it is made by hand.
+    const params = buildSpineParams(health)!
+    const none = planFacts({ ...params, overlay: { ...params.overlay!, healthcareEnabled: false } }, undefined)
+    expect(stressOffer(health, 'health-premiums', none)).toEqual({ kind: 'no-health-premiums' })
+    expect(stressOffer(health, 'health-premiums', spineFacts(health))).toBeNull()
+    for (const size of [0, 5, 110]) expect(applyStress(health, { id: 'health-premiums', size }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'health-premiums', size } })
   })
 })
 

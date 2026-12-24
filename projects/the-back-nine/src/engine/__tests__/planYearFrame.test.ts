@@ -112,8 +112,8 @@ describe("the plan's own dollars: in its first year a 2027 plan reads each froze
   it('the Medicare premium of 2027 is the table’s own 2027 figure, not that figure in 2026 dollars', () => {
     const printed2027 = medicareCostTrend.value.premiums[0]!
     expect(printed2027.calendarYear).toBe(2027)
-    close(boundPartBPricingSchedule(2027, 1, BUILT_2027)[0]!.baseMonthlyReal, printed2027.nominalMonthly)
-    close(boundPartBPricingSchedule(2027, 1, 0)[0]!.baseMonthlyReal, printed2027.nominalMonthly / K)
+    close(boundPartBPricingSchedule(2027, 1, BUILT_2027, undefined)[0]!.baseMonthlyReal, printed2027.nominalMonthly)
+    close(boundPartBPricingSchedule(2027, 1, 0, undefined)[0]!.baseMonthlyReal, printed2027.nominalMonthly / K)
   })
 })
 
@@ -197,13 +197,13 @@ describe("the plan's own dollars: the same law in two units (every line k times,
         close(in2027.publishedLines[i]!.mfjMagiThreshold, in2026.publishedLines[i]!.mfjMagiThreshold * K)
       })
       close(in2027.oneNominalDollarReal, in2026.oneNominalDollarReal * K)
-      const [price2026] = boundPartBPricingSchedule(year, 1, 0)
-      const [price2027] = boundPartBPricingSchedule(year, 1, BUILT_2027)
+      const [price2026] = boundPartBPricingSchedule(year, 1, 0, undefined)
+      const [price2027] = boundPartBPricingSchedule(year, 1, BUILT_2027, undefined)
       close(price2027!.baseMonthlyReal, price2026!.baseMonthlyReal * K)
       close(price2027!.scales.partB, price2026!.scales.partB * K)
       price2026!.scales.partDByTier.forEach((scale, i) => close(price2027!.scales.partDByTier[i]!, scale * K))
       // A step card prices a later bill in the frame its schedule was compared in.
-      expect(irmaaBillScalesFor(in2027)).toEqual(boundPartBPricingSchedule(year + irmaa.value.magiLookbackYears, 1, BUILT_2027)[0]!.scales)
+      expect(irmaaBillScalesFor(in2027)).toEqual(boundPartBPricingSchedule(year + irmaa.value.magiLookbackYears, 1, BUILT_2027, undefined)[0]!.scales)
     }
   })
 })

@@ -415,7 +415,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
 
   it('is the ENGINE’s own bill: equal to the bound schedule’s slot for that calendar year from any sim start (the scales key on the calendar year alone)', () => {
     for (const start of [2024, 2026, 2029]) {
-      const sched = boundPartBPricingSchedule(start, 20, 0)
+      const sched = boundPartBPricingSchedule(start, 20, 0, undefined)
       for (const magiYear of [2024, 2026, 2030, 2036]) {
         const t = magiYear + lookback - start
         if (t < 0 || t >= sched.length) continue
@@ -425,7 +425,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
   })
 
   it('the bound schedule IS buildPartBPricingSchedule over the canonical constants (one binding — the engine’s bill site and the card read the same)', () => {
-    expect(boundPartBPricingSchedule(2026, 12, 0)).toEqual(buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12, 0))
+    expect(boundPartBPricingSchedule(2026, 12, 0, undefined)).toEqual(buildPartBPricingSchedule(trend, anchor, partDAnchor, 2026, 12, 0))
   })
 
   it('a pre-anchor MAGI year (an aged vault’s 2024) bills in the anchor year — the identity scales, by the clamp', () => {

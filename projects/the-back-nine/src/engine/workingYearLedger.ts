@@ -376,6 +376,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     irmaaMagiSeed: overlay.irmaaMagiSeed ?? [],
     irmaaMagiOverride: overlay.irmaaMagiOverride ?? [],
     bridgeYearMask: [],
+    premiumFactor: params.medicarePremiumFactor,
     ...(overlay.medicareExtrasMonthly !== undefined ? { medicareExtrasMonthly: overlay.medicareExtrasMonthly } : {}),
   })
   // A required withdrawal lands in year 0 when a living holder at or past their start age holds pre-tax

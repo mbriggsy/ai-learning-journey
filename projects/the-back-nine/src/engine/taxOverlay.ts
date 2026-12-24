@@ -554,6 +554,10 @@ export interface TaxYearInputs {
    *  federal and state tax, a clamped year's floor and charge, and its pay check's payroll tax. ABSENT ⇒ no factor reaches
    *  any producer: byte-identical. */
   readonly taxRateFactor?: number
+  /** Higher premiums (`SimulationParams.medicarePremiumFactor`, passed through presence-keyed by `simulate`): the multiple
+   *  of every year's Part B premium and income surcharge, bound once into the run's Part B pricing. ABSENT ⇒ the
+   *  schedule is the one it always was: byte-identical. */
+  readonly medicarePremiumFactor?: number
   /** The engine-stresses plan's KTD6 (`SimulationParams.inflationShift`, passed through presence-keyed by `simulate`): the
    *  points a stress copy's prices rise faster every year, read by every frozen figure the year loop deflates (through the
    *  year's context, {@link OverlayYearContext.priceShift}) and by the taxable basis' yearly price step. ABSENT ⇒ every
@@ -1158,6 +1162,9 @@ export interface MedicareChargeInputs {
    *  of its walk is keyed on the calendar year alone, so a one-year slice IS the run schedule's slot
    *  (the identity `irmaaBillScalesFor` reads; test-pinned). */
   readonly partBPricing?: readonly PartBYearPricing[]
+  /** Higher premiums ({@link TaxYearInputs.medicarePremiumFactor}), for the year bound here: a `partBPricing` handed in
+   *  already carries it. REQUIRED, `undefined` on a run with none. */
+  readonly premiumFactor: number | undefined
 }
 
 /** One person's own premiums beyond Part B for a year, at the year's growth ({@link medicareExtrasGrowth}). */
@@ -1219,7 +1226,7 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
   const partBYear =
     inputs.partBPricing !== undefined
       ? inputs.partBPricing[t]
-      : boundPartBPricingSchedule(household.startCalendarYear + t, 1, inputs.priceShift)[0]
+      : boundPartBPricingSchedule(household.startCalendarYear + t, 1, inputs.priceShift, inputs.premiumFactor)[0]
   if (partBYear === undefined) {
     throw new Error(`[taxOverlay] the Part B pricing schedule does not cover sim year ${t} — it is built for the run's whole horizon`)
   }
@@ -2658,6 +2665,7 @@ interface RunOutTailInputs {
   readonly enrolledPremium: readonly number[]
   readonly workingYearOutsideIncome: readonly (WorkingYearOutsideIncome | undefined)[]
   readonly partBPricingByT: readonly PartBYearPricing[] | undefined
+  readonly medicarePremiumFactor: number | undefined
   /** The loop's healthcare gate: present exactly when healthcare is on. */
   readonly acaTableFor: ((coverageYear: number) => AcaApplicablePercentageTable) | undefined
   readonly irmaaMagiHistory: readonly number[]
@@ -2757,6 +2765,7 @@ function priceRunOutTail(inputs: RunOutTailInputs): RunOutTailEntry[] {
         irmaaMagiOverride: inputs.irmaaMagiOverride,
         bridgeYearMask: inputs.bridgeYearMask,
         partBPricing: inputs.partBPricingByT,
+        premiumFactor: inputs.medicarePremiumFactor,
         medicareExtrasMonthly: inputs.medicareExtrasMonthly,
       })
       // The marketplace (U10): the loop's own gate and its own call. With nothing to draw, every probe of the solve reads
@@ -3410,7 +3419,7 @@ export function runTaxAwareDecumulation(
   // through the same one (`irmaaBillScalesFor`), so the readout and this bill never disagree.
   const partBPricingByT =
     healthcareEnabled && config.taxEnabled
-      ? boundPartBPricingSchedule(config.household.startCalendarYear, netWithdrawals.length, priceShift)
+      ? boundPartBPricingSchedule(config.household.startCalendarYear, netWithdrawals.length, priceShift, taxInputs.medicarePremiumFactor)
       : undefined
   const irmaaMagiHistory: number[] = []
   let totalMedicareCostReal = 0
@@ -3964,6 +3973,7 @@ export function runTaxAwareDecumulation(
           // Non-null by construction: this block runs under the healthcare gate, and healthcare-on
           // without tax-on threw at entry — exactly the arm the schedule was bound for.
           partBPricing: partBPricingByT!,
+          premiumFactor: taxInputs.medicarePremiumFactor,
           medicareExtrasMonthly,
         })
         medicareCostThisYear = charge.cost
@@ -5167,6 +5177,7 @@ export function runTaxAwareDecumulation(
         enrolledPremium,
         workingYearOutsideIncome,
         partBPricingByT,
+        medicarePremiumFactor: taxInputs.medicarePremiumFactor,
         acaTableFor,
         irmaaMagiHistory,
       }),

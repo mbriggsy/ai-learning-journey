@@ -214,7 +214,7 @@ const stateAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Probed 
   )
 const medicareAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Probed =>
   aimFills(g, targetFor).flatMap(({ at, c, compared, target, fill }) => {
-    const bill = boundPartBPricingSchedule(c.calendarYear + compared.magiLookbackYears, 1, 0)[0]!
+    const bill = boundPartBPricingSchedule(c.calendarYear + compared.magiLookbackYears, 1, 0, undefined)[0]!
     const magi = irmaaMagiAtFill(c, fill)
     return [
       [`aim target ${at}`, target],
@@ -707,7 +707,7 @@ interface MedicareGrid {
 const medicareYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
   const out: Array<readonly [string, number]> = []
   const compared = irmaaScheduleAsCompared(irmaa.value, 2026, 0)
-  const bill = boundPartBPricingSchedule(2026 + compared.magiLookbackYears, 1, 0)[0]!
+  const bill = boundPartBPricingSchedule(2026 + compared.magiLookbackYears, 1, 0, undefined)[0]!
   for (const y of g.yields) {
     const r = taxableYieldReads(yieldFor(y))
     for (const [o, gain] of g.other) {
@@ -760,7 +760,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     }
     // (3) The bound Part B schedule: base (annual) and every surcharge scale (per $100k), 40 years.
     for (const start of g.scheduleStarts) {
-      boundPartBPricingSchedule(start, g.horizon, 0).forEach((p, t) => {
+      boundPartBPricingSchedule(start, g.horizon, 0, undefined).forEach((p, t) => {
         out.push([`Part B base annual ${start}+${t}`, 12 * p.baseMonthlyReal])
         out.push([`Part B scale ×100k ${start}+${t}`, 100_000 * p.scales.partB])
         p.scales.partDByTier.forEach((s, k) => out.push([`Part D tier${k + 1} scale ×100k ${start}+${t}`, 100_000 * s]))
@@ -769,7 +769,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     // (4) The full annual Medicare cost at the bill year's base + scales, one and two enrolled.
     for (const y of g.costYears) {
       const compared = irmaaScheduleAsCompared(schedule, y, 0)
-      const bill = boundPartBPricingSchedule(y + compared.magiLookbackYears, 1, 0)[0]!
+      const bill = boundPartBPricingSchedule(y + compared.magiLookbackYears, 1, 0, undefined)[0]!
       for (const filing of FILING_STATUSES) {
         for (const m of g.costMagis) {
           for (const n of [1, 2]) {

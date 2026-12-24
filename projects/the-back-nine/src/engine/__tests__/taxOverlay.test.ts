@@ -5826,7 +5826,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
     // Both born 1959: 67 in 2026, so both are enrolled every year (no onset signal ⇒ biological 65).
     const POST65 = mkHousehold(2026, 1959, 1959)
     const T = irmaa.value.tiers
-    const PRICING = boundPartBPricingSchedule(2026, 8, 0)
+    const PRICING = boundPartBPricingSchedule(2026, 8, 0, undefined)
     /** A MAGI in the middle of tier k for the filing's column — clear of every line's price-frame drift. */
     const midTier = (k: number, col: 'mfjMagiThreshold' | 'singleMagiThreshold') => (T[k]![col] + T[k + 1]![col]) / 2
     const LOW = 60_000 // below every line
@@ -5844,6 +5844,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
         irmaaMagiOverride: [],
         bridgeYearMask: [],
         partBPricing: PRICING,
+        premiumFactor: undefined,
         ...over,
       }
     }
@@ -5854,7 +5855,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       let compared = 0
       for (let start = 2024; start <= 2031; start++) {
         const household = mkHousehold(start, 1959, 1959)
-        const run = boundPartBPricingSchedule(start, HZ, 0)
+        const run = boundPartBPricingSchedule(start, HZ, 0, undefined)
         for (let t = 0; t < HZ; t++) {
           const base = { household, irmaaMagiSeed: [midTier(2, 'mfjMagiThreshold'), midTier(1, 'mfjMagiThreshold')], irmaaMagiHistory: history }
           const bound = medicareChargeForYear(inputs(t, { ...base, partBPricing: run }))
@@ -5952,7 +5953,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       for (let t = 0; t < H5; t++) {
         // With no override and no clamped ongoing income, the recorded history IS the readout's IRMAA-MAGI.
         const charge = medicareChargeForYear(
-          inputs(t, { irmaaMagiSeed: seed, irmaaMagiHistory: sink.irmaaMagi, medicareExtrasMonthly: extras, partBPricing: boundPartBPricingSchedule(2026, H5, 0) }),
+          inputs(t, { irmaaMagiSeed: seed, irmaaMagiHistory: sink.irmaaMagi, medicareExtrasMonthly: extras, partBPricing: boundPartBPricingSchedule(2026, H5, 0, undefined) }),
         )
         expect(Object.is(charge.surcharge, sink.irmaaSurcharge[t]), `surcharge, year ${t}`).toBe(true)
         expect(Object.is(charge.cost - charge.surcharge, sink.medicareBase[t]), `base, year ${t}`).toBe(true)

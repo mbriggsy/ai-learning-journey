@@ -2325,6 +2325,14 @@ export interface SimulationParams {
    *  `ENGINE_MAX_TAX_RATE_FACTOR` (the gross-up's pass cap is proven there; 1 is a second OFF shape, refused); only with
    *  the tax overlay on (a tax-blind run charges no tax to raise). A stress copy sets it, never the plan. */
   readonly taxRateFactor?: number
+  /** Higher premiums (Stress Test's health premiums bar, 2026-12-24): every year's Medicare Part B premium and its income
+   *  surcharge (Part B's and Part D's) are this many times B9's own figure for that year. The surcharge's income lines stay.
+   *  The other premiums a run charges are inputs of the run, so the same stress raises them there: the marketplace premium
+   *  and its benchmark, the premiums beyond Part B and the premiums inside a working year's cost (`src/intake/stress.ts`).
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no factor code runs (byte-identical to every earlier run). Above 1 (1 is a second OFF shape,
+   *  refused); only with the health overlay on. A stress copy sets it, never the plan. */
+  readonly medicarePremiumFactor?: number
   /** Higher inflation (the engine-stresses plan's KTD6, U6; Stress Test's higher-inflation bar): prices rise this much
    *  faster every year (a fraction: 0.01 is one percentage point), added to the price index's rate in every calendar
    *  year after the later of the plan's build year and the index's anchor year (`priceIndex.ts`' `priceShiftFor`; each

@@ -81,6 +81,12 @@ const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending fig
 
 /** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
  *  what the bars are compared with (`baselineName`). */
+/** One premium before and after a stress, formatted, `about` where either figure is an estimate or was rounded. */
+export interface PremiumRise {
+  readonly was: string
+  readonly now: string
+  readonly about: boolean
+}
 const STRESS_INTRO_HEAD =
   'See how your odds change when one thing goes worse than planned. Every bar uses the same futures, so you can compare each one with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
@@ -4618,6 +4624,7 @@ export const copy = {
   stressSubsidyRules: 'Marketplace discount',
   stressSubsidySub: 'current law',
   stressLowerReturns: 'Lower returns',
+  stressHealthPremiums: 'Health premiums',
   stressDropNow: 'Market drop now',
   stressDropAtRetirement: 'Market drop when you stop',
   stressLongerLife: 'Longer life',
@@ -4659,6 +4666,10 @@ export const copy = {
   stressTrayOop: 'The medical costs you pay yourself are higher than you entered',
   stressTrayAca: 'The bigger marketplace discount doesn’t come back',
   stressTrayAcaOn: 'Current law',
+  stressTrayPremiums: 'Your health premiums cost more, in every year of your plan',
+  /** Health premiums' limits, under its row: the costs beside premiums that stay, and a working year held as one total. */
+  stressPremiumsOthersStay: 'Long-term care and the medical costs you pay yourself stay the same.',
+  stressPremiumsWorkingTotal: 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums inside it.',
   stressTrayReturns: 'Stocks and bonds earn less each year, on average, than B9 assumes',
   stressTrayDropNow: 'Stocks fall at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
@@ -12178,6 +12189,16 @@ export const slots = {
     const about = approx ? 'about ' : ''
     return `Your medical costs go from $${was} a year to ${about}$${now}. That adds ${about}$${rise} a year to your spending at first${working ? ', and to “Expenses while you work”' : ''}.`
   },
+  /** Health premiums: the marketplace premium a month and the premiums inside a working year, each before and after
+   *  (`about` where a figure is B9's own estimate or carries cents), then Medicare's, which B9 prices year by year. The
+   *  benchmark plan rises with the marketplace premium, so any discount grows too: said, or a big rise beside a bar that
+   *  hardly moves reads as "premiums don't matter". */
+  stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null): string =>
+    [
+      ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan costs more too, so any discount also grows.`] : []),
+      ...(working !== null ? [`The premiums in “Expenses while you work” go from ${working.about ? 'about ' : ''}$${working.was} a year to ${working.about ? 'about ' : ''}$${working.now}.`] : []),
+      `Medicare’s premiums and its income surcharge rise by ${pct}% in every year you pay them.`,
+    ].join(' '),
   /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
   stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
     `Here stocks average ${stockNow} a year after inflation, down from ${stockWas}. Bonds average ${bondNow}, down from ${bondWas}.`,
@@ -12199,6 +12220,12 @@ export const slots = {
    *  plan; `names` is only ever Higher inflation. */
   stressAboveFixedDollars: (names: readonly string[], plan: BaselinePlan = null): string =>
     `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. A cost fixed in dollars, like a loan payment, costs less in today’s dollars when prices rise faster. Less income can also keep the marketplace discount or lower Medicare’s income surcharge.`,
+  /** R9's line for health premiums (`src/intake/stress.ts`' docblock): the two ways the bar can stand above Baseline. A
+   *  fixed sentence, never a reason read off this plan; `names` is only ever Health premiums. */
+  stressAbovePremiums: (names: readonly string[], plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. When the benchmark plan costs more, the marketplace discount can grow by more than your premium does. Smaller savings can also mean less income, which can lower Medicare’s income surcharge.`,
+  /** A run that charges no health premium of any kind. */
+  stressRefusedNoPremiums: (whatIf = false): string => `Health premiums: B9 charges no health premiums in ${whatIf ? 'this what-if' : 'your plan'}, so there is nothing to raise.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
   stressRefusedNoStocks: (name: string, whatIf = false): string => `${name}: ${whatIf ? 'this what-if' : 'your plan'} holds no stocks, so there is nothing to drop.`,

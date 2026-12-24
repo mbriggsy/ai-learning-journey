@@ -5448,7 +5448,10 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       const facts = await stressFactsOnPage(page, seed)
       await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed, facts))
       // Higher taxes' line where it can't reach part of the state's tax (the engine-stresses plan's U5 step 5).
-      await expect(tray.locator('[data-stress-limit]')).toHaveText([...stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts), facts).limits])
+      const taxes = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts), facts).rows.find((r) => r.id === 'higher-taxes')!
+      await expect(tray.locator('[data-tray-row="higher-taxes"] [data-stress-limit]')).toHaveText([...(('limits' in taxes && taxes.limits) || [])])
+      // Health premiums' own lines: what stays, and a working year held as one total (every working seed's is).
+      await expect(tray.locator('[data-tray-row="health-premiums"] [data-stress-limit]')).toHaveText([copy.stressPremiumsOthersStay, ...(isDateRoute(DEV_SEEDS[seed]) ? [copy.stressPremiumsWorkingTotal] : [])])
       const slider = tray.locator('[data-tray-row="social-security"] input[type="range"]')
       // Under each sized row's sentence, what its size is a share of in the plan's own figures (the 2026-12-09 Caddie
       // leftovers, (b)): every sized row but a longer life carries one, and none runs past its row.

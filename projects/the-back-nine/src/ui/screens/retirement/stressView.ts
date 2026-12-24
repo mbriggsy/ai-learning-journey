@@ -45,6 +45,7 @@ import {
   isSizedStress,
   loweredMean,
   raisedOutOfPocket,
+  raisedPremium,
   raisedTax,
   SIZED_STRESS_IDS,
   stockDropDollars,
@@ -74,7 +75,7 @@ import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '..
  *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red) and market
  *  drop at retirement 2 (orange), entered by U3; higher taxes 0 (blue, entered by U5: U9's reserved teal measured 0.063
  *  against red under deuteranopia, and every retired plan sets the two side by side), longer lives 7 (orchid, entered by
- *  U4), higher inflation 10 (sand, RightCapital's own, entered by U6), lower returns 9 (deep indigo, entered by U2). Every neighbour pair
+ *  U4), health premiums 11 (teal, 2026-12-24: the free slot that clears sky, deep indigo and sand), higher inflation 10 (sand, RightCapital's own, entered by U6), lower returns 9 (deep indigo, entered by U2). Every neighbour pair
  *  the page can draw is a row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each
  *  bar and its printed count (the neighbours a refusal or a stress still to come makes: the plan's U3 and U5). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
@@ -87,6 +88,7 @@ export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = 
   'higher-inflation': 10,
   'out-of-pocket': 12,
   'subsidy-rules': 4,
+  'health-premiums': 11,
   'lower-returns': 9,
   combined: 8,
 }
@@ -116,6 +118,7 @@ export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ?
   'higher-inflation': { name: copy.stressHigherInflation, tray: copy.stressTrayInflation, size: slots.stressPointsHigher, above: slots.stressAboveFixedDollars },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
   'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
+  'health-premiums': { name: copy.stressHealthPremiums, tray: copy.stressTrayPremiums, size: slots.stressPctHigher, above: slots.stressAbovePremiums },
   'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: slots.stressAboveSmallerSavings },
 }
 
@@ -134,6 +137,8 @@ function whatIfOfferWords(refusal: StressRefusal, oneWorksOn: boolean): string |
   switch (refusal.kind) {
     case 'already-current-law':
       return copy.stressRefusedCurrentLawWhatIf
+    case 'no-health-premiums':
+      return slots.stressRefusedNoPremiums(true)
     case 'no-stocks':
       return slots.stressRefusedNoStocks(barName(refusal.id), true)
     case 'no-stocks-yet':
@@ -162,6 +167,8 @@ export function offerWords(refusal: StressRefusal, answersYear = true): string {
       return copy.stressRefusedNoMarketplace
     case 'already-current-law':
       return copy.stressRefusedCurrentLaw
+    case 'no-health-premiums':
+      return slots.stressRefusedNoPremiums()
     case 'no-stocks':
       return slots.stressRefusedNoStocks(barName(refusal.id))
     case 'no-stocks-yet':
@@ -499,6 +506,8 @@ export type StressTrayRow =
       /** What the size is a share of and its dollars, in the plan's own figures at the size the tray holds (`sizeBase`);
        *  absent where the size has no figure of the plan's to name (a longer life). */
       readonly base?: string
+      /** What this stress can't reach on this plan, or leaves as it is (higher taxes, health premiums), under its line. */
+      readonly limits?: readonly string[]
     }
   | { readonly id: SwitchStressId; readonly label: string; readonly value: string }
 
@@ -507,8 +516,6 @@ export interface StressTrayView {
   readonly rows: readonly StressTrayRow[]
   /** Why each stress the plan does not offer draws no bar. */
   readonly refusals: readonly string[]
-  /** What an offered, chosen stress can't reach on this plan (higher taxes' state line, the plan's U5 step 5). */
-  readonly limits: readonly string[]
   readonly note: string
   /** The tray holds an edit the bars have not run (its words say Refresh shows it). */
   readonly pendingDiffers: boolean
@@ -528,6 +535,15 @@ function taxLimitWords(facts: StressPlanFacts): readonly string[] {
     case null:
       return []
   }
+}
+
+/** What a stress can't reach or leaves alone, printed under its own row. Higher taxes: the part of a state's income tax it
+ *  can't raise, then the taxes inside the household's spending (U10's second read, D-H6). Health premiums: the costs that
+ *  are not premiums, then a working year's cost held as one total. */
+function limitWords(id: SizedStressId, facts: StressPlanFacts | undefined, bases: StressBases | undefined): readonly string[] {
+  if (id === 'higher-taxes') return [...(facts !== undefined ? taxLimitWords(facts) : []), copy.stressTaxesInsideSpending]
+  if (id === 'health-premiums') return [copy.stressPremiumsOthersStay, ...(bases?.raisesWorkingYear === true && bases.workingPremiums === undefined ? [copy.stressPremiumsWorkingTotal] : [])]
+  return []
 }
 
 const usd = (v: number): string => formatMoney(Math.round(v))
@@ -631,6 +647,14 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
       // The rise as the two printed figures' difference, so the line always adds up.
       return slots.stressBaseOop(usd(was), usd(now), usd(Math.round(now) - Math.round(was)), bases.raisesWorkingYear, hasCents(now) || hasCents(was))
     }
+    case 'health-premiums': {
+      const { marketplacePremium: market, workingPremiums: working } = bases
+      const pair = (was: number, about = false) => {
+        const now = raisedPremium(was, size)
+        return { was: usd(was), now: usd(now), about: about || hasCents(was) || hasCents(now) }
+      }
+      return slots.stressBasePremiums(size, market === undefined ? null : pair(market.monthly, market.estimated), working === undefined || working === 0 ? null : pair(working))
+    }
     case 'lower-returns':
       return slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size)))
   }
@@ -681,6 +705,7 @@ export function stressTrayView(
       const r = STRESS_RANGES[id]
       const value = pending.size[id]
       const base = bases === undefined ? null : sizeBase(id, value, bases, whatIf)
+      const limits = limitWords(id, facts, bases)
       rows.push({
         id,
         label: id === 'drop-at-retirement' && facts?.lastStopOffsetYears !== undefined ? copy.stressTrayDropAtFirstStop : id === 'social-security' && bases?.planCutPct !== undefined ? copy.stressTraySsOnCut : STRESS_WORDS[id].tray,
@@ -688,12 +713,9 @@ export function stressTrayView(
         value: STRESS_WORDS[id].size(value),
         words: STRESS_WORDS[id].size,
         ...(base !== null ? { base } : {}),
+        ...(limits.length > 0 ? { limits } : {}),
       })
     } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
-  // Higher taxes' lines under its row: what part of a state's income tax it can't reach, then the taxes inside the
-  // household's spending, which it never raises (U10's second read, D-H6).
-  const taxesShown = offers['higher-taxes'] === null && pending.on['higher-taxes']
-  const limits = taxesShown ? [...(facts !== undefined ? taxLimitWords(facts) : []), copy.stressTaxesInsideSpending] : []
-  return { rows, refusals, limits, note: whatIf ? copy.stressTrayNoteWhatIf : copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
+  return { rows, refusals, note: whatIf ? copy.stressTrayNoteWhatIf : copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
 }

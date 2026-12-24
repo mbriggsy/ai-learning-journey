@@ -55,8 +55,10 @@ export type StressSlot = CopySlot<StressAsk, StressRunRefusal>
  *  the whole draft at a shifted price frame (`buildTableBase`'s `inflationShift`), and two drafts can build the same plan
  *  inputs at no shift yet different copies under it (a pension that rises with prices against one with a fixed raise equal
  *  to the market's inflation: (1 + r)/(1 + i) = 1), so the store settles the second under the first's answer key (its
- *  same-input settle, `src/store/memoryModel.ts`; insight 096's class, `whatIfRun.ts`' `READS_BEYOND_ANSWER_KEY`). */
-const readsBeyondAnswerKey = (ask: StressAsk): boolean => choicesOf(ask).some((c) => c.id === 'higher-inflation')
+ *  same-input settle, `src/store/memoryModel.ts`; insight 096's class, `whatIfRun.ts`' `READS_BEYOND_ANSWER_KEY`). Health
+ *  premiums reads the premiums inside a working year's cost, and the run carries that cost's total alone: two drafts with one
+ *  total and different premiums build one plan and two copies. */
+const readsBeyondAnswerKey = (ask: StressAsk): boolean => choicesOf(ask).some((c) => c.id === 'higher-inflation' || c.id === 'health-premiums')
 
 /** The draft's identity token, once per committed draft object (the page reads it every render). */
 const draftTokens = new WeakMap<object, string>()
@@ -69,7 +71,7 @@ const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['
 }
 
 /** The ask's own token: the slot's bundle key (a stress never shares a key with a what-if's bundle), plus the committed
- *  draft's identity where the ask's build reads beyond the answer key (higher inflation, alone or in Combined), so a
+ *  draft's identity where the ask's build reads beyond the answer key (higher inflation or health premiums, alone or in Combined), so a
  *  same-input settle moves those bars' keys and every other bar's stays byte for byte. The page then asks every bar again,
  *  as a Refresh does (`useStress`' one token; a label edit costs a run per bar, never a wrong count) (the whole-file review: a pension's
  *  raise switched to a fixed 3% kept Combined at the old draft's 8 of 10 with no veil; the truth was 7). The one key of a

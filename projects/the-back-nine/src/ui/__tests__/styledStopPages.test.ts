@@ -129,7 +129,7 @@ function stress(answer: ModelAnswer, meta: TableMeta): Extract<StressPageView, {
     startCalendarYear: 2026,
     plan: planReadingFor(answer),
     planClockYears: 0,
-    offers: { 'drop-now': null, 'drop-at-retirement': null, 'higher-taxes': null, 'social-security': null, 'longer-life': null, 'higher-inflation': null, 'out-of-pocket': null, 'subsidy-rules': null, 'lower-returns': null },
+    offers: { 'drop-now': null, 'drop-at-retirement': null, 'higher-taxes': null, 'social-security': null, 'longer-life': null, 'higher-inflation': null, 'out-of-pocket': null, 'subsidy-rules': null, 'health-premiums': null, 'lower-returns': null },
     committed: START_SETTINGS,
     bars: new Map(),
     stateClause: null,

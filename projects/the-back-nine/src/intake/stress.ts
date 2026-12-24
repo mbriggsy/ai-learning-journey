@@ -282,15 +282,18 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached, ...(facts.careCost === true ? { steadyOnly: true as const } : {}) }
 }
 
+/** Does the run charge a working year's cost in any year: it carries W, and someone works in its first year (a run stopping
+ *  in its first year carries W and has no working year). */
+const chargesWorkingCost = (params: SimulationParams): boolean => params.overlay?.accumulation?.workingYearCostReal !== undefined && params.people.some((p) => p.retirementAge > p.currentAge)
+
 /** What health premiums raises, in the household's own figures ({@link StressBases}). */
 function premiumBases(draft: ScenarioDraft, params: SimulationParams): Pick<StressBases, 'marketplacePremium' | 'workingPremiums'> {
   const { enrolled } = marketplaceFigures(draft)
   const charged = enrolled !== undefined && params.overlay?.enrolledPremium?.some((p) => p > 0) === true
   const w = draft.workingYearCost
-  const carried = params.overlay?.accumulation?.workingYearCostReal !== undefined
   return {
     ...(charged ? { marketplacePremium: { monthly: enrolled, estimated: draft.health.enrolledPremiumMonthlyToday === undefined } } : {}),
-    ...(carried && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
+    ...(chargesWorkingCost(params) && w?.kind === 'entered' && w.premiumsReal !== undefined ? { workingPremiums: w.premiumsReal } : {}),
   }
 }
 
@@ -305,7 +308,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   statementFigures: draft.people.map((p) => countedPia(draft, p.pia ?? 0)).filter((pia) => pia > 0),
   ...(draft.socialSecurityCutPct !== undefined ? { planCutPct: draft.socialSecurityCutPct } : {}),
   outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
-  raisesWorkingYear: params.overlay?.accumulation?.workingYearCostReal !== undefined,
+  raisesWorkingYear: chargesWorkingCost(params),
   ...premiumBases(draft, params),
   ...(stopYearSavings !== undefined ? { stopYearSavings } : {}),
 })

@@ -452,16 +452,16 @@ describe('stressView — the bars', () => {
   it('health premiums: its tray lines in the plan’s own figures, and what it leaves alone under its own row', () => {
     const base = basesFor(DEV_SEEDS.health)
     const MEDICARE = 'Medicare’s premiums and its income surcharge rise by 20% in every year you pay them.'
-    // $1,000 and $612.50 a month at 20% more, by hand: $1,200 and $735.
+    // $1,000 a month and $7,350 a year at 20% more, by hand: $1,200 and $8,820.
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: { monthly: 1_000, estimated: false } })).toBe(
-      `At today’s prices, your marketplace cover goes from $1,000 a month to $1,200, before any discount. The benchmark plan costs more too, so any discount also grows. ${MEDICARE}`,
+      `At today’s prices, your marketplace cover goes from $1,000 a month to $1,200, before any discount. The benchmark plan costs more too, so the discount can also grow. ${MEDICARE}`,
     )
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: { monthly: 1_000, estimated: true } })).toContain('from about $1,000 a month to about $1,200')
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, workingPremiums: 7_350 })).toBe(`The premiums in “Expenses while you work” go from $7,350 a year to $8,820. ${MEDICARE}`)
     expect(sizeBase('health-premiums', 20, { ...base, marketplacePremium: undefined, workingPremiums: 0 })).toBe(MEDICARE)
     // `health` buys marketplace cover, so its own line names that premium.
     expect(base.marketplacePremium?.monthly).toBe(DEV_SEEDS.health.health.enrolledPremiumMonthlyToday)
-    const OTHERS = 'Long-term care and the medical costs you pay yourself stay the same.'
+    const OTHERS = 'Long-term care, the medical costs you pay yourself and any premiums inside your spending stay the same.'
     const under = (bases: StressBases) => {
       const row = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health), undefined, bases).rows.find((r) => r.id === 'health-premiums')!
       return 'limits' in row ? row.limits : undefined
@@ -827,7 +827,7 @@ describe('STRESS_COLOR — every neighbour pair a refusal can make is an RC_PAIR
     // A stress the plan refuses draws no bar, so its two neighbours meet. The four that are never refused (higher taxes,
     // longer life, higher inflation, lower returns) keep Combined on every page; a plan with no stocks refuses both drops.
     // A pair only the Edit drawer makes adjacent stands on the names and counts (palette.ts' note) and is left out here.
-    const refusable = new Set<StressId>(['drop-now', 'drop-at-retirement', 'social-security', 'out-of-pocket', 'subsidy-rules'])
+    const refusable = new Set<StressId>(['drop-now', 'drop-at-retirement', 'social-security', 'out-of-pocket', 'subsidy-rules', 'health-premiums'])
     const ids = STRESS_IDS.filter((id) => refusable.has(id))
     const hue = (slot: number) => Object.entries(RC_HUES).find(([, hex]) => hex === RC_SERIES[slot])![0]
     const listed = new Set(RC_PAIRS.flatMap((p) => [`${p.a}|${p.b}`, `${p.b}|${p.a}`]))

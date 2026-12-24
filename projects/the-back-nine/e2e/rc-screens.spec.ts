@@ -5260,7 +5260,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
         // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, so the line names them in the
         // chart's own order and claims no other. `stressView.test.ts` holds the "roughly worst first" form.
-        expect(same, 'health: the same-count line names the three, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, Longer life and Medical costs\. Each can still lower your odds\./)
+        expect(same, 'health: the same-count line names the four, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, Longer life, Medical costs and Health premiums\. Each can still lower your odds\./)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.

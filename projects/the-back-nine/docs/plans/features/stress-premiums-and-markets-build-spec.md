@@ -44,7 +44,7 @@ too and can show fewer futures than before.
 **Proof.** By hand from outside: one Medicare year (2026 Part B $202.90 a month and the first surcharge tier, CMS's fact sheet) at 20% more; one
 marketplace year (the section 36B arithmetic) with a plan at the benchmark and one below it, where the net falls; the working cost through the
 codec; the key; the offer; absent is byte for byte. Fit arms: Stress Test at both sizes, and all twelve bars
-measured with a planted plan (no seed draws them all). Every seed against main through `engine:identity`.
+measured once on a planted plan, since no seed draws them all (2026-12-24: the handle at 685 of 731). Every seed against main through `engine:identity`.
 
 ## Item 2: three more market stories
 

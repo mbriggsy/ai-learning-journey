@@ -79,14 +79,14 @@ const oopHintLead = (amountFormatted: string, averageFormatted: string): string 
  *  still has any medical to pay out of it: Probability's fact 3 and Retirement Details' rule charts, one sentence. */
 const MEDICAL_STILL_TO_PAY = 'Any medical costs you counted in your spending figure have to come out of that too.'
 
-/** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
- *  what the bars are compared with (`baselineName`). */
 /** One premium before and after a stress, formatted, `about` where either figure is an estimate or was rounded. */
 export interface PremiumRise {
   readonly was: string
   readonly now: string
   readonly about: boolean
 }
+/** Stress Test's intro and its chart's spoken description, around the one thing that differs on a plan with a spending style:
+ *  what the bars are compared with (`baselineName`). */
 const STRESS_INTRO_HEAD =
   'See how your odds change when one thing goes worse than planned. Every bar uses the same futures, so you can compare each one with '
 const STRESS_DESCRIPTION_HEAD = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. '
@@ -4666,9 +4666,9 @@ export const copy = {
   stressTrayOop: 'The medical costs you pay yourself are higher than you entered',
   stressTrayAca: 'The bigger marketplace discount doesn’t come back',
   stressTrayAcaOn: 'Current law',
-  stressTrayPremiums: 'Your health premiums cost more, in every year of your plan',
+  stressTrayPremiums: 'Your health premiums cost more than B9 assumes',
   /** Health premiums' limits, under its row: the costs beside premiums that stay, and a working year held as one total. */
-  stressPremiumsOthersStay: 'Long-term care and the medical costs you pay yourself stay the same.',
+  stressPremiumsOthersStay: 'Long-term care, the medical costs you pay yourself and any premiums inside your spending stay the same.',
   stressPremiumsWorkingTotal: 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums inside it.',
   stressTrayReturns: 'Stocks and bonds earn less each year, on average, than B9 assumes',
   stressTrayDropNow: 'Stocks fall at the start of your plan',
@@ -12191,11 +12191,12 @@ export const slots = {
   },
   /** Health premiums: the marketplace premium a month and the premiums inside a working year, each before and after
    *  (`about` where a figure is B9's own estimate or carries cents), then Medicare's, which B9 prices year by year. The
-   *  benchmark plan rises with the marketplace premium, so any discount grows too: said, or a big rise beside a bar that
-   *  hardly moves reads as "premiums don't matter". */
+   *  benchmark plan rises with the marketplace premium, so the discount can grow too: said, or a big rise beside a bar that
+   *  hardly moves reads as "premiums don't matter". CAN, never "grows": under current law the bigger withdrawal can push a
+   *  year over the discount's income limit, and that year loses all of it (`health` at 50%). */
   stressBasePremiums: (pct: number, market: PremiumRise | null, working: PremiumRise | null): string =>
     [
-      ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan costs more too, so any discount also grows.`] : []),
+      ...(market !== null ? [`At today’s prices, your marketplace cover goes from ${market.about ? 'about ' : ''}$${market.was} a month to ${market.about ? 'about ' : ''}$${market.now}, before any discount. The benchmark plan costs more too, so the discount can also grow.`] : []),
       ...(working !== null ? [`The premiums in “Expenses while you work” go from ${working.about ? 'about ' : ''}$${working.was} a year to ${working.about ? 'about ' : ''}$${working.now}.`] : []),
       `Medicare’s premiums and its income surcharge rise by ${pct}% in every year you pay them.`,
     ].join(' '),

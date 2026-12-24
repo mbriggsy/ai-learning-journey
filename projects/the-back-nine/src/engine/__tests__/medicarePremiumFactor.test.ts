@@ -44,8 +44,8 @@ describe('one Medicare year by hand, 2026, a couple both enrolled', () => {
       const dear = bill(240_000, F, bound)
       expect(dear.cost).toBeCloseTo(8_599.68, 6)
       expect(dear.surcharge).toBeCloseTo(2_756.16, 6)
-      // The income lines never move: a dollar under the first line still pays no surcharge.
-      expect(bill(210_000, F, bound).surcharge).toBe(0)
+      // The income lines never move: income at the first line ($218,000 for a couple) still pays no surcharge.
+      expect(bill(218_000, F, bound).surcharge).toBe(0)
     })
   }
 })
@@ -53,7 +53,7 @@ describe('one Medicare year by hand, 2026, a couple both enrolled', () => {
 describe('simulate and validateParams', () => {
   const plan = buildSpineParams(DEV_SEEDS.retired)!
 
-  it('every billed year of a run, and its years after the money ran out, carry the factor; its spending does not', () => {
+  it('every billed year of a run, and every year after its money ran out, carries the factor', () => {
     const rows = (p: SimulationParams) => {
       const o = simulate({ ...p, paths: 1 }, 1, { namedFuture: steadyFuture(p), ledgerRows: true })
       if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
@@ -68,6 +68,17 @@ describe('simulate and validateParams', () => {
       if (d.ranOut || d.premiums.irmaaSurcharge > 0) continue
       expect(d.premiums.medicare, `t ${r.t}`).toBeCloseTo(r.premiums.medicare * F, 6)
     }
+    // A plan spending four times as much runs out: the years after it, priced on their own path, bill the same way.
+    const poor = { ...plan, annualSpendingReal: plan.annualSpendingReal * 4, budget: undefined } as SimulationParams
+    const after = (p: SimulationParams) => {
+      const read = rows(p).ledgerAfterRunOut
+      if (read === undefined || 'unread' in read) throw new Error('[test setup] no years after the run-out')
+      return new Map(read.years.flatMap((y) => (y.kind === 'retired' ? [[y.t, y.premiums] as const] : [])))
+    }
+    const [was, now] = [after(poor), after({ ...poor, medicarePremiumFactor: F })]
+    const both = [...was].filter(([t, y]) => y.medicare > 0 && y.irmaaSurcharge === 0 && now.has(t))
+    expect(both.length, '[non-vacuity] years after the run-out').toBeGreaterThan(5)
+    for (const [t, y] of both) expect(now.get(t)!.medicare, `after, t ${t}`).toBeCloseTo(y.medicare * F, 6)
   })
 
   it('refuses each malformed factor by name', () => {

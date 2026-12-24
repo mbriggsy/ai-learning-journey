@@ -274,6 +274,8 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['tax.rmdStartAge', 'src/engine/rmd.ts', 'rmdStartAge'],
   // Gap 5's U8: the home-sale exclusion, read by its one producer (the year loop calls it from U9).
   ['tax.homeSaleExclusion', 'src/engine/homeSale.ts', 'homeSaleExclusion'],
+  // Lane tax-b5: the yearly limit on a loss against other income, read by its one deflating reader.
+  ['tax.capitalLossLimit', 'src/engine/capitalLoss.ts', 'capitalLossLimit'],
   // The surtax build's U3: the 3.8% surtax's rate and two lines, read by its one pricer (and the line helper beside it).
   ['tax.niit', 'src/engine/taxCore.ts', 'niit'],
   ['state.* (the whole priced-profile family)', 'src/engine/stateTax.ts', 'STATE_TAX_PROFILES'],

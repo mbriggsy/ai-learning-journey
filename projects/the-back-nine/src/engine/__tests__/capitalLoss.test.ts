@@ -7,11 +7,11 @@
  * $105,700; standard deduction $16,100. No figure here comes from the engine's formula.
  */
 import { describe, expect, it } from 'vitest'
-import { runTaxAwareDecumulation, type Household, type HouseholdYear, type OverlayPerson, type RunOutTailEntry, type TaxOverlayConfig, type TaxYearInputs, type WorkingYearCashLines, type WorkingYearCheckTerms } from '@engine/taxOverlay'
+import { runTaxAwareDecumulation, type Household, type HouseholdYear, type OverlayPerson, type TaxOverlayConfig, type TaxYearInputs, type WorkingYearCashLines, type WorkingYearCheckTerms } from '@engine/taxOverlay'
 import { medicareCostTrend } from '@engine/constants'
 import { capitalLossLimitReal, capitalLossUsed, splitCapitalLoss } from '@engine/capitalLoss'
 import type { AccountBuckets } from '@engine/sequencing'
-import type { LedgerLoopRow, TaxableYieldRates } from '@shared/model'
+import type { LedgerLoopRow, RunOutTailEntry, TaxableYieldRates } from '@shared/model'
 
 const TREND = medicareCostTrend.value
 /** The price level of a year from 2026 to 2035 (the printed years' one average rate). */

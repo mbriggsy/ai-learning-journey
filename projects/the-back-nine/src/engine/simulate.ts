@@ -3305,8 +3305,8 @@ export function simulate(
         // the working-year floor's wiring cross-check), so supplying it can never perturb a value
         // (byte-identity by construction). Built whenever the construct is present too, not only
         // under healthcare (the working-year tax floor, 2026-10-20, KTD5): under the construct the
-        // mask IS the §7 clamp, the cross-check's second witness.
-        if (overlay.healthcareEnabled || overlay.accumulation) {
+        // mask IS the §7 clamp, the cross-check's second witness. A carried-over loss reads it too: a job with no pay on record uses the whole limit.
+        if (overlay.healthcareEnabled || overlay.accumulation || overlay.capitalLossCarryover !== undefined) {
           const accumulating = overlay.accumulation !== undefined
           bridgeMask.push(
             offsets.some(
@@ -3434,7 +3434,7 @@ export function simulate(
           // A capital loss from past years, spread ONLY when carried, inside `taxInputs` so every pass uses up the SAME loss.
           ...(overlay.capitalLossCarryover !== undefined ? { capitalLossCarryover: overlay.capitalLossCarryover } : {}),
           ...(options?._workingYearProbe !== undefined ? { _workingYearProbe: options._workingYearProbe } : {}),
-          ...(overlay.healthcareEnabled || overlay.accumulation ? { bridgeYearMask: bridgeMask } : {}),
+          ...(overlay.healthcareEnabled || overlay.accumulation || overlay.capitalLossCarryover !== undefined ? { bridgeYearMask: bridgeMask } : {}),
           // U3 · M3 Slice 4 healthcare streams: spread ONLY when the overlay is enabled, so a
           // healthcare-off run passes the byte-identical pre-Slice-4 taxInputs (reduce-to-spine).
           // validateParams has already rejected healthcareEnabled with tax off (indeterminate).

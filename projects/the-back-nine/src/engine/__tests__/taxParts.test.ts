@@ -30,7 +30,9 @@ const incomeTax = (r: LedgerYearRow): number => {
 }
 const charged = (r: LedgerYearRow): number => r.taxPaid + (r.workingYear?.taxOnOutsideIncome ?? 0)
 
-/** Every row's parts add up to what the run charged, and its income lines add up to its AGI and its taxable income. */
+/** Every row's parts add up to what the run charged, and its income lines add up to its AGI and its taxable income. A loss
+ *  carried over takes its part off the income and off no line of it, so it is the one signed term; the AGI it leaves is the
+ *  one part that can be under $0. */
 const addsUp = (all: readonly LedgerYearRow[]): void => {
   expect(all.length).toBeGreaterThan(0)
   for (const r of all) {
@@ -39,12 +41,13 @@ const addsUp = (all: readonly LedgerYearRow[]): void => {
     expect(Math.abs(incomeTax(r) - charged(r)), `tax to the cent t=${r.t}`).toBeLessThan(0.0101)
     const pay = r.payTaxableByPerson.reduce((a, b) => a + b, 0)
     const other = r.otherIncomeByPerson.reduce((a, b) => a + b.taxable, 0)
-    expect(pay + other + p.enteredInvestment + p.pretaxTaxed + r.conversion + p.inheritedTaxed + p.interest + p.gain + p.socialSecurityTaxed, `AGI t=${r.t}`).toBeCloseTo(p.agi, 2)
+    expect(pay + other + p.enteredInvestment + p.pretaxTaxed + r.conversion + p.inheritedTaxed + p.interest + p.gain + p.socialSecurityTaxed - (p.capitalLoss?.other ?? 0), `AGI t=${r.t}`).toBeCloseTo(p.agi, 2)
     expect(Math.max(0, p.agi - p.deduction), `taxable t=${r.t}`).toBeCloseTo(p.ordinaryTaxable + p.gainTaxable, 2)
     // Two readers of one figure, held together: `federalTaxParts` and `ordinaryTaxableIncome`. The hand-worked cases below
     // are what prove the figure.
     expect(p.ordinaryTaxable, `bracket income t=${r.t}`).toBeCloseTo(r.bracketIncome, 2)
-    for (const [k, v] of Object.entries(p)) expect(v, `${k} t=${r.t}`).toBeGreaterThanOrEqual(0)
+    const { capitalLoss, agi, ...parts } = p
+    for (const [k, v] of Object.entries({ ...parts, ...capitalLoss, ...(capitalLoss === undefined ? { agi } : {}) })) expect(v, `${k} t=${r.t}`).toBeGreaterThanOrEqual(0)
   }
 }
 
@@ -79,6 +82,19 @@ describe('the parts add up to the tax charged', () => {
     expect(first.taxParts!.additionalMedicare).toBeCloseTo(1_800, 6)
     expect(first.workingYear!.payrollTax).toBeGreaterThan(first.taxParts!.additionalMedicare)
     expect(rows(spine('retired'))[0]!.taxParts!.additionalMedicare).toBe(0)
+  })
+
+  it('a loss carried over, used up over the years: off the gains, then $3,000 of other income, and the parts still add up', () => {
+    const p = spine('healthnc')
+    const all = rows({ ...p, overlay: { ...p.overlay!, capitalLossCarryover: 40_000 } })
+    addsUp(all)
+    const used = all.filter((r) => r.taxParts!.capitalLoss !== undefined)
+    expect(used.length, 'more than one year holds some of it').toBeGreaterThan(1)
+    expect(used.some((r) => r.taxParts!.capitalLoss!.gains > 0), 'some of it comes off gains').toBe(true)
+    expect(used[0]!.taxParts!.capitalLoss!.other, 'the first year, before prices move the limit').toBeCloseTo(3_000, 6)
+    // The last dollars run out, and every later year carries no such part.
+    expect(used.at(-1)!.taxParts!.capitalLoss!.left).toBeCloseTo(0, 6)
+    expect(all.at(-1)!.taxParts).not.toHaveProperty('capitalLoss')
   })
 
   it('early withdrawals in Pennsylvania: the state taxes a pre-tax draw before 59½, and the parts still add up', () => {

@@ -95,7 +95,11 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // Re-pinned 2026-12-23 WITH its stamp (TAX_YEAR 2026 → 2027): the 2027 brackets, standard deduction, age-65 additions
       // and gains lines (Rev. Proc. 2026-35) joined the table as rows of their own; no 2026 figure moved. The digest was
       // worked outside the module: the old content plus the seven new entries typed by hand from the Rev. Proc.
-      contentDigest: 566_936_852,
+      // Re-pinned 2026-12-24 (lane tax-b5's Build A): `capitalLossLimit` joined the table (§1211(b)(1)'s $3,000, never
+      // indexed). NO vintage bump: it prices only a loss carried over from past years, which no saved plan can hold before
+      // schema version 36 (the same lane), so a bump would fire every saved vault's note on an identical answer. A
+      // conscious re-pin.
+      contentDigest: 3_892_209_653,
     })
   })
 })

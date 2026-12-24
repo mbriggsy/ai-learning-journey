@@ -219,6 +219,10 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(single[6]?.upTo, 'top bracket never capped (no Infinity/NaN)').toBeNull()
     // 35% single edge is $640,600 — NOT ½ of MFJ's $768,700 (the documented landmine).
     expect(single[5]?.upTo).toBe(640_600)
+    // The most a loss takes off other income in a year (§1211(b)(1)): $3,000 joint or single, never the $1,500 of a married
+    // person's separate return, which the engine never files.
+    expect(taxConstants.capitalLossLimit.value).toBe(3_000)
+    expect(taxConstants.capitalLossLimit.directionalUntilPinned).toBe(false)
     // single age-65 addition is $2,050 — not the MFJ $1,650, not the $6k senior bonus.
     expect(taxConstants.age65AdditionSingle.value).toBe(2_050)
 

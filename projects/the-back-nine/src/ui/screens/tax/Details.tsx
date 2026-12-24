@@ -9,6 +9,7 @@ import { useId } from 'react'
 import { DataTable, LoadingVeil, Select, type DataTableColumn } from '../../kit'
 import { copy } from '../../copy'
 import { FutureSelect } from './Comparison'
+import { TWO_MARKET_ITEMS } from '../../workbench/marketWords'
 import { DETAILS_PICKS, DETAILS_TABLES, type DetailsPick, type DetailsRow, type DetailsTable, type DetailsView, type TaxFuture } from './taxRunsView'
 import type { DrawerTarget } from '../profile/profileView'
 import { YieldEstimateLines } from '../YieldEstimateLines'
@@ -54,7 +55,7 @@ export function DetailsPanel({
         <div className="flex flex-wrap items-end gap-3">
           <Select label={copy.taxStratTableLabel} items={DETAILS_TABLES} value={table} onValueChange={onTable} />
           <Select label={copy.taxStratPlanLabel} items={DETAILS_PICKS} value={pick} onValueChange={onPick} />
-          <FutureSelect value={future} onValueChange={onFuture} />
+          <FutureSelect items={TWO_MARKET_ITEMS} value={future} onValueChange={onFuture} />
         </div>
       </div>
       {view.kind !== 'table' ? (

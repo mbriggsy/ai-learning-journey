@@ -26,6 +26,7 @@
  * lines, each line one field, named in the column's header (a person's pay and other income; an account's put in,
  * taken out and left). A column or a line with nothing in any year of this future is left out.
  */
+import { repeatsHistory, type MarketView } from './markets'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { ledgerRowWatchedDollars } from '@engine/sequencing'
@@ -35,7 +36,7 @@ import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { WORKING_YEAR_DRIFT_DOLLARS } from '@intake/workingYearLeftOver'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
-import type { TableMeta, TablePerson, TableView } from './tableRun'
+import type { TableMeta, TablePerson } from './tableRun'
 
 /** One printed figure: the field's own value, and how it prints. */
 export interface TableFigure {
@@ -522,9 +523,9 @@ const MAP_PAY_CHECK_NOTE: Partial<Record<CopyKey, CopyKey>> = {
 export function composeYearTable(input: {
   readonly rows: readonly LedgerYearRow[]
   readonly meta: TableMeta
-  readonly view: TableView
-  /** The rough view's last historical year (the rough window's end): row t = 30 opens the steady years. */
-  readonly roughEndYear?: number
+  readonly view: MarketView
+  /** The last history year the market repeats (`historyEndYear`), on the rough and the strong market alone: row t = 30 opens the steady years. */
+  readonly historyEndYear?: number
 }): ComposedTable {
   const { rows, meta, view } = input
   const kept = columnSpecs(meta, rows)
@@ -559,8 +560,8 @@ export function composeYearTable(input: {
     ages: meta.people.map((p, i) => (r.alive[i] === true ? p.currentAge + r.t : null)),
     cells: kept.map(({ lines }) => lines.map((l) => figureOf(l, r))),
     notes: notes[k]!,
-    ...(view === 'rough' && r.t === ROUGH_WINDOW_YEARS && input.roughEndYear !== undefined
-      ? { steadyFrom: slots.workbenchRoughSteadyFrom(input.roughEndYear) }
+    ...(repeatsHistory(view) && input.historyEndYear !== undefined && r.t === ROUGH_WINDOW_YEARS
+      ? { steadyFrom: slots.workbenchRoughSteadyFrom(input.historyEndYear) }
       : {}),
   }))
   const has = (id: string) => columns.some((c) => c.id === id)

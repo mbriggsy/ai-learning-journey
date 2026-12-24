@@ -448,10 +448,10 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
 
   it('the rough view marks its first steady year (row 30) and only there; the steady view never does', () => {
     const rows = Array.from({ length: 32 }, (_, t) => distinctRow(t))
-    const rough = composeYearTable({ rows, meta: META, view: 'rough', roughEndYear: 1995 })
+    const rough = composeYearTable({ rows, meta: META, view: 'rough', historyEndYear: 1995 })
     expect(rough.rows.filter((r) => r.steadyFrom !== undefined).map((r) => r.t)).toEqual([30])
     expect(rough.rows[30]!.steadyFrom).toBe(slots.workbenchRoughSteadyFrom(1995))
-    const steady = composeYearTable({ rows, meta: META, view: 'steady', roughEndYear: 1995 })
+    const steady = composeYearTable({ rows, meta: META, view: 'steady', historyEndYear: 1995 })
     expect(steady.rows.some((r) => r.steadyFrom !== undefined)).toBe(false)
   })
 })
@@ -527,7 +527,7 @@ describe('the table on a real run (the engine’s own rows through the composer)
         expect(out.indeterminate).toBe(false)
         const rows = out.indeterminate || out.infeasible ? [] : (out.distribution.ledgerRows ?? [])
         expect(rows.length).toBeGreaterThan(10)
-        const table = composeYearTable({ rows, meta: run.meta, view, roughEndYear: 1995 })
+        const table = composeYearTable({ rows, meta: run.meta, view, historyEndYear: 1995 })
         table.rows.forEach((tr, k) => {
           const carried = leaves(rows[k])
           for (const f of tr.cells.flat()) if (f !== null) expect(carried.has(f.value)).toBe(true)

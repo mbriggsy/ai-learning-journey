@@ -242,7 +242,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         { id: 'added', name: copy.savAddedName, colorIndex: 0, pattern: 'solid', points: rows.map((r) => at(r, ledgerRowMoneyIn(r))) },
         { id: 'market-up', name: copy.savMarketUpName, colorIndex: 3, pattern: 'vlines', points: rows.map((r) => at(r, gain(r))) },
         { id: 'market-down', name: copy.savMarketDownName, colorIndex: 5, pattern: 'cross', points: rows.map((r) => at(r, -loss(r))) },
-      ].filter((s) => s.points.some((p) => p.value !== 0)) as YearSource[],
+      ].filter((s) => s.points.some((p) => Math.abs(p.value) >= 0.005)) as YearSource[],
       ticks: signedTicks(Math.max(...rows.map((r) => ledgerRowMoneyIn(r) + gain(r))), Math.max(...rows.map(loss))),
       percent: false,
       metrics: [
@@ -314,7 +314,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     sources: [
       { id: 'left', name: copy.savLeftOverName, colorIndex: 0, pattern: 'solid', points: left },
       { id: 'short', name: copy.savShortName, colorIndex: 5, pattern: 'cross', points: short },
-    ].filter((s) => s.points.some((p) => p.value !== 0)) as YearSource[],
+    ].filter((s) => s.points.some((p) => Math.abs(p.value) >= 0.005)) as YearSource[],
     ticks,
     percent: false,
     metrics: lines,

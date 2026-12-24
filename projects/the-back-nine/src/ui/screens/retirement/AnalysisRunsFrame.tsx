@@ -4,7 +4,7 @@
  * `rc-analysis/comparisons-tab-retirement-analysis__…10-46-33.png`, `FRAME_comparisons-return-scenario-dropdown-bad-decade.png`).
  *
  * LAYOUT, as RightCapital draws it: the chart's own title centred, a menu of the tab's charts (`ChartTitle`); the future
- * select at the top right (Steady or Rough market, Tax Strategies' own `FutureSelect`); then the chart on the left at
+ * select at the top right (every market, or the two a spending rule's chart is drawn in; Tax Strategies' own `FutureSelect`); then the chart on the left at
  * about 60% and the key-metric column beside it (the figures in words, then the notes; `split` gives the column the
  * wider share where the notes outrun the chart), stacked under it below the laptop seam. Analysis's frame adds the
  * ACTION ITEMS handle under the panel. A run in flight fades the chart under "Loading…" with its picture kept
@@ -23,6 +23,7 @@ import { useId, type ReactNode } from 'react'
 import { ChartTitle, LoadingVeil } from '../../kit'
 import { copy } from '../../copy'
 import { FutureSelect } from '../tax/Comparison'
+import { MARKET_ITEMS, TWO_MARKET_ITEMS } from '../../workbench/marketWords'
 import type { AnalysisFuture } from './analysisRuns'
 
 /** The chart's height in CSS px at his window (one frame down to the handle, plan RC17's fit decision: at 250 the date
@@ -92,7 +93,7 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
           <ChartTitle items={charts} value={chart} onValueChange={onChart} />
         </div>
         <div className="flex justify-center laptop:justify-end">
-          <FutureSelect value={future} onValueChange={onFuture} {...(described ? { describedBy: captionId } : {})} />
+          <FutureSelect items={chart.startsWith('rule:') ? TWO_MARKET_ITEMS : MARKET_ITEMS} value={future} onValueChange={onFuture} {...(described ? { describedBy: captionId } : {})} />
         </div>
       </div>
       {body === null ? (

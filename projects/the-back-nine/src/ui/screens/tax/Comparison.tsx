@@ -5,6 +5,7 @@
  * chart with the key-metric column beside it; the withdrawals are two stacks side by side on one scale. A scrolling
  * page. The charts ride Highcharts' lazy chunk.
  */
+import { TWO_MARKET_ITEMS } from '../../workbench/marketWords'
 import { lazy, Suspense, useId } from 'react'
 import { ChartTitle, LoadingVeil, Select } from '../../kit'
 import { copy } from '../../copy'
@@ -18,15 +19,10 @@ const StackedAreas = lazy(() => import('@viz/charts/YearAreas').then((m) => ({ d
 export const COMPARISON_HEIGHT = 320
 export const STACK_HEIGHT = 280
 
-export const FUTURE_ITEMS: readonly { readonly value: TaxFuture; readonly label: string }[] = [
-  { value: 'steady', label: copy.workbenchViewSteady },
-  { value: 'rough', label: copy.workbenchViewRough },
-]
-
 /** The market picker. `describedBy`: the id of the caption that says which future is drawn, where the page prints one
  *  (the council of 2026-12-14's item 3); the words swap with the pick, with no live region. */
-export function FutureSelect({ value, onValueChange, describedBy }: { readonly value: TaxFuture; readonly onValueChange: (f: TaxFuture) => void; readonly describedBy?: string }) {
-  return <Select label={copy.taxStratMarketLabel} items={FUTURE_ITEMS} value={value} onValueChange={onValueChange} {...(describedBy !== undefined ? { describedByIds: [describedBy] } : {})} />
+export function FutureSelect<M extends string>({ items, value, onValueChange, describedBy }: { readonly items: readonly { readonly value: M; readonly label: string }[]; readonly value: M; readonly onValueChange: (f: M) => void; readonly describedBy?: string }) {
+  return <Select label={copy.taxStratMarketLabel} items={items} value={value} onValueChange={onValueChange} {...(describedBy !== undefined ? { describedByIds: [describedBy] } : {})} />
 }
 
 export function ComparisonPanel({
@@ -55,7 +51,7 @@ export function ComparisonPanel({
           <ChartTitle items={COMPARISON_CHARTS} value={chart} onValueChange={onChart} />
         </div>
         <div className="flex justify-center laptop:justify-end">
-          <FutureSelect value={future} onValueChange={onFuture} {...(caption !== undefined ? { describedBy: captionId } : {})} />
+          <FutureSelect items={TWO_MARKET_ITEMS} value={future} onValueChange={onFuture} {...(caption !== undefined ? { describedBy: captionId } : {})} />
         </div>
       </div>
       {title !== undefined ? (

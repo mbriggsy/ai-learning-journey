@@ -141,6 +141,8 @@ export function useSlotRun({
 }
 
 export interface WhatIf {
+  /** The left half's slot: its run as built, for rows in a market the slot doesn't run (`marketRows.ts`). */
+  readonly slot: WhatIfSlot
   /** The COMMITTED bundle (the left half's run). */
   readonly own: readonly WhatIfLeverV6[]
   /** The tray's edits, waiting for Refresh. */
@@ -339,6 +341,7 @@ export function useWhatIf({
   const changedFromKept = from !== undefined && canonicalIdentityToken(own) !== canonicalIdentityToken(base)
   const held = canonicalIdentityToken(own) !== canonicalIdentityToken(base) || canonicalIdentityToken(pending) !== canonicalIdentityToken(own)
   return {
+    slot,
     own,
     pending,
     setLever,

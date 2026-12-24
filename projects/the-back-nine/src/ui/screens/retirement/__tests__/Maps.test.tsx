@@ -54,7 +54,7 @@ const composedTiles = (tiles: readonly MapTile[]) =>
 describe('Maps: the Breakdown draws each side’s own tiles', () => {
   it('money in under Total inflows and money out under Total outflows, every tile and part the composer’s, in order', () => {
     const { meta, rows } = dipSteady()
-    const view = mapsView({ rows, meta, future: 'steady', t: 1, choice: 'flow', runName: copy.workbenchRailPlanLabel, roughEndYear: 1995, readOnly: false })
+    const view = mapsView({ rows, meta, future: 'steady', t: 1, choice: 'flow', runName: copy.workbenchRailPlanLabel, historyEndYear: 1995, readOnly: false })
     if (view.body.kind !== 'map') throw new Error(`[test setup] dip t=1 draws no map: ${JSON.stringify(view.body)}`)
     const body = view.body
     // [test setup] both sides hold tiles, and they differ, so a swap would show.
@@ -77,7 +77,7 @@ describe('Maps: a run of one year draws no slider (milestone 4’s review, M3)',
     const { meta, rows } = dipSteady()
     // A plan already running out in its first year (every `failing*` seed): one row, run out.
     const one = [{ ...rows[0]!, ranOut: true }]
-    const view = mapsView({ rows: one, meta, future: 'steady', t: null, choice: 'flow', runName: copy.workbenchRailPlanLabel, roughEndYear: 1995, readOnly: false })
+    const view = mapsView({ rows: one, meta, future: 'steady', t: null, choice: 'flow', runName: copy.workbenchRailPlanLabel, historyEndYear: 1995, readOnly: false })
     const { container } = render(<Maps view={view} onYear={() => {}} />)
     expect(screen.queryByRole('slider')).toBeNull()
     const ends = container.querySelectorAll('[data-maps-end]')

@@ -21,6 +21,7 @@
  * WINDOWS (insight 175): two runs can end in different years (a run whose money runs out stops there). Each figure picks
  * its years here and its sentence names them; nothing sums each run to its own end.
  */
+import { marketCaption } from '../../workbench/marketWords'
 import { ledgerLaterYears, ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
 import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
@@ -34,7 +35,7 @@ import type { SideRule } from './ruleChartView'
 import type { MarketView } from '../../workbench/markets'
 import type { EnteredWhy } from '../../workbench/whatIfRun'
 
-export type AnalysisFuture = 'steady' | 'rough'
+export type AnalysisFuture = MarketView
 export type SideId = 'alternative' | 'compared'
 
 /** One side as the shell hands it over: its names and its rows in the future shown. */
@@ -521,14 +522,10 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean, plac
 
 /** Which future the chart is drawn in, as {@link futureNotes} opens: the steady caption (or `steadyCaption`), or the
  *  rough caption over the sides shown (`roughCaption`). The Market picker is described by it (the council's item 3). */
-export const futureCaption = (input: Pick<AnalysisInput, 'future' | 'roughYears'>, sides: readonly ReadySide[], steadyCaption?: string): string =>
-  input.future === 'steady'
-    ? (steadyCaption ?? copy.analysisSteadyWhat)
-    : roughCaption(
-        sides.map((s) => ({ name: s.title, meta: s.meta })),
-        input.roughYears,
-        'tab',
-      )
+export function futureCaption(input: Pick<AnalysisInput, 'future' | 'roughYears'>, sides: readonly ReadySide[], steadyCaption?: string): string {
+  const runs = sides.map((s) => ({ name: s.title, meta: s.meta }))
+  return marketCaption(input.future, runs, { steady: () => steadyCaption ?? copy.analysisSteadyWhat, rough: () => roughCaption(runs, input.roughYears, 'tab') })
+}
 
 /** The notes every tab's chart carries: which future, the essentials-only level where a run reads it (inside the style line
  *  where that line speaks of your plan alone), whose stop year

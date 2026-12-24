@@ -51,7 +51,7 @@ function seedRuns(names?: readonly string[], track: 'lifestyle' | 'floor' = 'lif
 }
 
 const at = (run: Pick<Run, 'meta' | 'view' | 'rows'>, t: number | null, over: Partial<MapsInput> = {}): MapsView =>
-  mapsView({ rows: run.rows, meta: run.meta, future: run.view, t, choice: 'flow', runName: copy.workbenchRailPlanLabel, roughEndYear: 1995, readOnly: false, ...over })
+  mapsView({ rows: run.rows, meta: run.meta, future: run.view, t, choice: 'flow', runName: copy.workbenchRailPlanLabel, historyEndYear: 1995, readOnly: false, ...over })
 
 const mapOf = (v: MapsView) => {
   if (v.body.kind !== 'map') throw new Error(`no map: ${JSON.stringify(v.body)}`)

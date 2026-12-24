@@ -3679,6 +3679,11 @@ export const copy = {
   workbenchViewLegend: 'This future’s market',
   workbenchViewSteady: 'Steady market',
   workbenchViewRough: 'Rough market',
+  workbenchViewStrong: 'Strong market',
+  workbenchViewFlat: 'Flat market',
+  workbenchViewCrash: 'First-year crash',
+  /** The flat market's caption (`flatFuture`). Cash earns the bonds' return in every run today, so it earns nothing here. */
+  workbenchFlatWhat: 'One future, in a flat market, with middle lifespans. Stocks, bonds and cash earn nothing after inflation, every year. Markets can do worse. It is never a forecast.',
   workbenchSteadyWhat: `${STEADY_MARKET_ONE} It is one of many futures, never a forecast. Your answer, at the top, counts them all.`,
   /** The same sentence closing Cash Flows' CSV (U10's walk, D-H3), without the pointer at the answer pinned over the page,
    *  which a file has no place for. */
@@ -6247,7 +6252,7 @@ const MARKET_NAMES: Readonly<Record<MarketView, string>> = {
   rough: 'the rough market',
   strong: 'the strong market',
   flat: 'the flat market',
-  crash: 'the first-year crash',
+  crash: 'the market with a first-year crash',
 }
 export const marketName = (market: MarketView): string => MARKET_NAMES[market]
 
@@ -9532,6 +9537,28 @@ export const slots = {
    *  lifespans"), said so a step at a first death reads as one (U10's B-W1). */
   workbenchRoughWhat: (startYear: number, endYear: number, years: number): string =>
     `One future, in a rough market, with middle lifespans. The market repeats history’s ${startYear} to ${endYear}, scaled to your plan’s returns. Those were the worst ${years} years to live on savings held half in stocks. Markets can do worse. After those ${years} years the market is steady.`,
+  /** The strong market's caption (`strongFuture`): the best start by the ORDER of its years, so it says what those years
+   *  allowed and never that returns are higher (they average no more than the plan's own). On a plan still working its years
+   *  start with working ones, so the best-start claim is left out and each stop's history year is said instead, as the rough
+   *  market's caption does. */
+  workbenchStrongWhat: (w: { readonly start: number; readonly end: number; readonly years: number; readonly landsOn: number; readonly stops: readonly { readonly year: number; readonly meets: number | null }[] }): string =>
+    [
+      'One future, in a strong market, with middle lifespans.',
+      `From ${w.landsOn}, the market repeats history’s ${w.start} to ${w.end}, scaled to your plan’s returns.`,
+      ...(w.stops.length === 0
+        ? [`Those were the best ${w.years} years to live on savings held half in stocks.`]
+        : w.stops.map((s) => (s.meets === null ? `A stop in ${s.year} comes after those years.` : `A stop in ${s.year} meets history’s ${s.meets}.`))),
+      `From ${w.landsOn + w.years}, the market is steady. It is never a forecast.`,
+    ].join(' '),
+  /** The first-year crash's caption (`crashFuture`). `pct`: what stocks lose that year in the plan's market, off the engine's
+   *  own transform. `working`: a run shown still works that year; `alone` names those runs where the others don't. */
+  workbenchCrashWhat: (w: { readonly year: number; readonly history: number; readonly pct: number; readonly working: boolean; readonly alone: readonly string[] }): string =>
+    [
+      'One future, with a crash in the first year and middle lifespans.',
+      `Stocks lose about ${w.pct}% after inflation in ${w.year}, as in ${w.history}, their worst year in B9’s history.`,
+      ...(!w.working ? [] : w.alone.length === 0 ? ['That year is a working year.'] : [`That year is a working year in ${andList(w.alone)}.`]),
+      `Bonds earn their middle return. From ${w.year + 1}, the market is steady. Markets can do worse.`,
+    ].join(' '),
   /** The rough view's market where history's first year lands while a run shown still works (section R of U10's fix
    *  round 2; the council of 2026-12-14, `wf_fda96909-e52`, its option (b): the words change, never the engine). The run
    *  reads history from its own first year (`roughMarketScores` fills index t from the window's year t, and `simulate`
@@ -9556,7 +9583,7 @@ export const slots = {
   // U10's second read (D-W13): "In both markets" read wrong on a page that shows one market at a time; the two are named.
   //  On a page that shows the steady future alone (Social Security, Health Care: `bothMarkets` false) no market is named.
   workbenchLivesOne: (mid: string, you: boolean, possessive: string, age: number, bothMarkets = true): string =>
-    upperFirst(`${bothMarkets ? 'In the steady and rough markets, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}. About half of people of ${possessive} age and sex reach ${age}.`),
+    upperFirst(`${bothMarkets ? 'In every market here, ' : ''}${mid} ${you ? 'live' : 'lives'} to ${age}. About half of people of ${possessive} age and sex reach ${age}.`),
   workbenchLivesTwo: (
     firstMid: string,
     firstYou: boolean,
@@ -9567,7 +9594,7 @@ export const slots = {
     bothMarkets = true,
   ): string =>
     upperFirst(
-      `${bothMarkets ? 'In the steady and rough markets, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. About half of people of ${firstPossessive} age and sex reach ${firstAge}. In about half of couples like you, one is still alive when ${survivorMid} would be ${survivorAge}.`,
+      `${bothMarkets ? 'In every market here, ' : ''}${firstMid} ${firstYou ? 'live' : 'lives'} to ${firstAge} and ${survivorMid} to ${survivorAge}. About half of people of ${firstPossessive} age and sex reach ${firstAge}. In about half of couples like you, one is still alive when ${survivorMid} would be ${survivorAge}.`,
     ),
   workbenchStopsIn: (at: StopTimes): string => `In this table, ${stopsIn(at)}, your date.${thenLastStop(at)}`,
   // Only once work stops: a working year's Spending is the household's figure for a working year, on either track

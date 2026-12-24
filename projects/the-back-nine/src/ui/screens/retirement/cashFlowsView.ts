@@ -28,6 +28,8 @@
  *  - Accounts are named from the run's own grouping (`meta.sources`, through `composeYearTable`'s source key).
  *  - A one-future table never stands alone as the odds: the lines above it say which future it is (plan 4.0).
  */
+import { historyEndYear, MARKET_ITEMS, marketCaption } from '../../workbench/marketWords'
+import type { MarketView } from '../../workbench/markets'
 import { ledgerCareShortage, ledgerRowCashIn, ledgerRowCashOut, ledgerRowDeposits, ledgerRowEmployerDeposits, ledgerIncomeLeft, ledgerLaterIncomeLeft, ledgerLaterCashIn, ledgerLaterCashOut, ledgerRowEndTotal, ledgerRowLeftOverKept, ledgerRowLeftTheRun, ledgerRowMarketGrowth, ledgerRowsAsPaid, ledgerRowStartTotal, ledgerRowWatchedDollars, ledgerRunOutYearOf } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { loanBalancesReal, type LoanBalances } from '@intake/loanBalances'
@@ -35,7 +37,7 @@ import type { LedgerAfterRunOut, LedgerRunOutYear, LedgerYearRow, LoanRecord } f
 import { copy, slots } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
-import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -137,7 +139,7 @@ export interface CashFlowsView {
   readonly accountsSelect: CfSelect<AccountsTable> | null
   /** Maps' title is its view select: the flow or the tiles (ref 2.16's "Waterfall" and "Breakdown"). */
   readonly mapsSelect: CfSelect<MapsChoice> | null
-  readonly futureSelect: CfSelect<TableView>
+  readonly futureSelect: CfSelect<MarketView>
   readonly planSelect: CfSelect<CashFlowsPick>
   readonly body: CfBody
   /** "Updating: these rows are from before your latest change." while busy. */
@@ -180,7 +182,7 @@ export interface CashFlowsInput {
   readonly loans?: readonly LoanRecord[]
   /** Your plan's own loans, where `loans` are a picked what-if's: a payment above one of these is that what-if's own. */
   readonly planLoans?: readonly LoanRecord[]
-  readonly future: TableView
+  readonly future: MarketView
   readonly pick: CashFlowsPick
   /** What the plan select can offer. */
   readonly offers: {
@@ -859,7 +861,7 @@ interface RoughRun {
  *  answer reads your plan, not this table's run. */
 function aboutLines(
   meta: TableMeta,
-  future: TableView,
+  future: MarketView,
   input: CashFlowsInput,
   stops: readonly string[],
   plansOwn: boolean,
@@ -868,7 +870,7 @@ function aboutLines(
   maps = false,
 ): string[] {
   return [
-    future === 'steady' ? (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther) : roughCaption(runs, input.roughYears, 'page'),
+    marketCaption(future, runs, { steady: () => (plansOwn ? copy.workbenchSteadyWhat : copy.cashFlowsSteadyWhatOther), rough: () => roughCaption(runs, input.roughYears, 'page') }),
     lifespansLine(meta.people),
     input.cutLine ?? '',
     ...stops,
@@ -998,7 +1000,7 @@ interface PageLines {
  */
 function csvClosing(input: CashFlowsInput, runs: readonly RoughRun[], page: PageLines): string[] {
   return [
-    page.what ?? (input.future === 'steady' ? copy.workbenchSteadyWhatFile : roughCaption(runs, input.roughYears, 'page')),
+    page.what ?? marketCaption(input.future, runs, { steady: () => copy.workbenchSteadyWhatFile, rough: () => roughCaption(runs, input.roughYears, 'page') }),
     ...page.about,
     copy.displayTodaysDollarsLine,
     ...page.tableNotes,
@@ -1060,10 +1062,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     mapsSelect: tab === 'maps' ? mapsViewSelect(input.maps.choice) : null,
     futureSelect: {
       label: copy.workbenchViewLegend,
-      items: [
-        { value: 'steady' as const, label: copy.workbenchViewSteady },
-        { value: 'rough' as const, label: copy.workbenchViewRough },
-      ],
+      items: MARKET_ITEMS,
       value: future,
     },
     planSelect: plan,
@@ -1222,12 +1221,15 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const runName = pick === 'plan' ? copy.workbenchRailPlanLabel : (input.otherName ?? copy.workbenchRailWhatIfLabel)
   const stopgaps = stopgapLines(input)
   const runs: RoughRun[] = [{ name: runName, meta }]
+  // The rough and the strong market repeat history's years to one, then read steady: the row after it says so.
+  const end = historyEndYear(future, input.roughYears.end)
+  const endYear = end === undefined ? {} : { historyEndYear: end }
 
   // ── Maps (RC20): one year of this run. The page's own lines (which future, whose lifespans, when work stops, the
   // aged plan, whose age is which; the stopgaps; what each savings source holds) ride as over the Summary, worded for
   // a map where the Summary's name a table, with the map's notes and the year's own.
   if (tab === 'maps') {
-    const maps = mapsView({ rows, meta, future, t: input.maps.t, choice: input.maps.choice, runName, roughEndYear: input.roughYears.end, readOnly: input.readOnly })
+    const maps = mapsView({ rows, meta, future, t: input.maps.t, choice: input.maps.choice, runName, ...endYear, readOnly: input.readOnly })
     const lines = [...aboutLines(meta, future, input, [stopLine(meta, runName, null, true)], pick === 'plan', runs, true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])]
     return {
       ...base,
@@ -1247,7 +1249,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     }
   }
 
-  const composed = composeYearTable({ rows, meta, view: future, ...(future === 'rough' ? { roughEndYear: input.roughYears.end } : {}) })
+  const composed = composeYearTable({ rows, meta, view: future, ...endYear })
 
   const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1)
   const later = tab === 'summary' ? shownLaterYears(rows, after) : []

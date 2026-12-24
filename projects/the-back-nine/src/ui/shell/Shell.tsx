@@ -90,7 +90,7 @@ import { loansUnder } from '@intake/whatIf'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughMarketScores, roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
-import type { KeptWhatIfV6, LedgerAfterRunOut, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import type { KeptWhatIfV6, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { Button, SubNav, cn } from '../kit'
@@ -103,10 +103,10 @@ import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import type { PageWords } from '../missingFactDoors'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
 import { lastStopperOf } from '../ringReading'
-import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
+import { answerKey, enteredStopWords, headlineSideFor, stopTimesOf, tableRunFor, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
@@ -204,6 +204,8 @@ import { composeStaleLines } from './staleLines'
 import { StaleBannerStack } from './StaleBannerStack'
 import { navModules, routeEquals, routeHash, routeOfScreen, rowFor, ROUTE_ROWS, type Route, type ScreenId } from './routes'
 import { TopBar } from './TopBar'
+import { isPickedMarket, slotSource, useMarketRows, type MarketRows } from '../workbench/marketRows'
+import type { MarketView } from '../workbench/markets'
 
 export type TableLanes = Readonly<Record<TableView, Lane<EngineRunRequest, SimulationResult>>>
 
@@ -348,9 +350,7 @@ function laneRows(run: TableRun, result: RuleViewResult | undefined, refiguring:
 }
 
 /** One view's newest delivered result, and the answer it belongs to. */
-type ViewResult =
-  | { readonly kind: 'rows'; readonly key: string; readonly rows: readonly LedgerYearRow[]; readonly after: LedgerAfterRunOut | null; readonly meta: TableMeta }
-  | { readonly kind: 'error'; readonly key: string }
+type ViewResult = MarketRows
 
 /** The rough window, computed once from the committed series (never typed): its first and last years, its length, and
  *  the first year of its stock market drop (`roughDropStart`, over the window's own scores). */
@@ -395,6 +395,20 @@ function slotRows(v: WhatIfSlotView | null, future: TableView, startCalendarYear
   if (part.kind === 'loading') return { kind: 'loading' }
   if (part.kind === 'error') return { kind: 'error' }
   return { kind: 'ready', rows: part.value.rows, after: part.value.after, meta: part.value.meta, updating: part.updating || refiguring, answerKey: part.answerKey }
+}
+
+/** A what-if slot's rows in any market: the slot's own two, or a picked market's off its own lane (`marketRows.ts`), held as
+ *  updating while a newer run of the same what-if is out. */
+function slotMarketRows(slot: WhatIfSlot, v: WhatIfSlotView | null, market: MarketView, picked: MarketRows | undefined, startCalendarYear: number, refiguring: boolean): RunRows {
+  if (!isPickedMarket(market)) return slotRows(v, market, startCalendarYear, refiguring)
+  // Not shown (refused, withheld, an answer error, nothing asked): the slot's own words, the same in every market.
+  if (v === null || v.kind !== 'shown') return slotRows(v, 'steady', startCalendarYear, refiguring)
+  const { run } = slot.getSnapshot()
+  const current = run.kind === 'run' ? run : null
+  if (picked === undefined) return { kind: 'loading' }
+  if (picked.kind === 'error') return picked.key === current?.key ? { kind: 'error' } : { kind: 'loading' }
+  const held = picked.key !== current?.key
+  return { kind: 'ready', rows: picked.rows, after: picked.after, meta: held ? picked.meta : current.meta, updating: held || refiguring, answerKey: picked.answerKey ?? picked.key }
 }
 
 /** The futures a rows-only reader asks. */
@@ -652,7 +666,7 @@ export default function Shell({
   const run = useMemo(() => tableRunFor(snapshot.answer), [snapshot.answer])
   const runKey = run.kind === 'run' ? run.key : null
   const [results, setResults] = useState<Partial<Record<TableView, ViewResult>>>({})
-  const [view, setView] = useState<TableView>('steady')
+  const [view, setView] = useState<MarketView>('steady')
 
   useEffect(() => {
     if (run.kind !== 'run') return
@@ -1131,15 +1145,6 @@ export default function Shell({
     }
     // Asked once per committed answer (`pairAsked` holds its key), as the rule lane is.
   }, [wantsPair, headlineSide, pairLanes])
-  /** Your plan's rows in one future as a pair shows them: beside a stop-year lever (`lever`), at the headline year where the
-   *  answer reads the style; else the table's own. */
-  const pairPlanRows = (future: TableView, lever: boolean): RunRows => {
-    if (!lever || headlineSide === undefined) return planRows(run, results[future], snapshot.refiguring)
-    if (headlineSide.ownRun) return planRows(headlineSide.run, pairResults[future], snapshot.refiguring)
-    const rows = planRows(run, results[future], snapshot.refiguring)
-    return rows.kind === 'ready' ? { ...rows, meta: headlineSide.run.meta } : rows
-  }
-
   // The plan select (plan RC6): your plan; the working what-if where it holds a change no kept one names (a reopened
   // kept what-if, unchanged, is offered by its name); each kept what-if; Recommended where a current record can run; and
   // your plan beside the what-if open on Analysis (U15's paired form), where one is open.
@@ -1164,10 +1169,38 @@ export default function Shell({
   const cfShares = cfBundle.length === 0 ? null : cfKey === whatIf.shownKey ? whatIf.view : cfKey === canonicalIdentityToken(rightBundle) ? right.view : undefined
   // The rule stripped: Cash Flows reads this slot's rows alone, and its year table stays on the plan as entered (KTD10).
   const cfOwn = useSlotRun({ snapshot, shown: screen === 'cash-flows' && cfShares === undefined ? cfBundle : [], tag: 'cash-flows', balancesYear: balancesAsOf, keepRule: false })
+  // ── A picked market (strong, flat, a first-year crash): asked only while a page shows it, a lane a side (`marketRows.ts`).
+  // The page's own pick; your plan's side at the year that page reads it; then the what-ifs it shows. ──
+  const [analysisFuture, setAnalysisFuture] = useState<AnalysisFuture>('steady')
+  const [rdChart, setRdChart] = useState<RetirementDetailsChart>('income:compared')
+  // A spending rule's chart is drawn in the steady or the rough market alone (its lane runs those two): a picked market
+  // stays picked behind it, and the chart reads the steady one, its picker saying so.
+  const onRuleChart = screen === 'retirement-details' && rdChart.startsWith('rule:')
+  const runsMarket: AnalysisFuture = onRuleChart && isPickedMarket(analysisFuture) ? 'steady' : analysisFuture
+  const pickedMarket: MarketView = screen === 'cash-flows' ? view : screen === 'comparisons' || screen === 'analysis-savings' || screen === 'retirement-details' ? runsMarket : 'steady'
+  /** Your plan's side stands at its headline year on this page (`pairPlanRows`' own test). */
+  const planAtHeadline = headlineSide?.ownRun === true && (screen === 'cash-flows' ? cfPick === 'paired' && leftLever : leftLever || rightLever)
+  const planMarket = useMarketRows(
+    !isPickedMarket(pickedMarket) ? null : planAtHeadline ? { side: 'plan-at-headline', run: headlineSide.run } : { side: 'plan', run: run.kind === 'run' ? run : null },
+    pickedMarket,
+  )
+  /** Your plan's rows in one future as a pair shows them: beside a stop-year lever (`lever`), at the headline year where the
+   *  answer reads the style; else the table's own. */
+  const pairPlanRows = (future: MarketView, lever: boolean): RunRows => {
+    const own = isPickedMarket(future) ? planMarket : results[future]
+    if (!lever || headlineSide === undefined) return planRows(run, own, snapshot.refiguring)
+    if (headlineSide.ownRun) return planRows(headlineSide.run, isPickedMarket(future) ? planMarket : pairResults[future], snapshot.refiguring)
+    const rows = planRows(run, own, snapshot.refiguring)
+    return rows.kind === 'ready' ? { ...rows, meta: headlineSide.run.meta } : rows
+  }
+  /** The slot Cash Flows' what-if is read from, beside its view. */
+  const cfSlot = cfPick === 'paired' || cfShares === whatIf.view ? { slot: whatIf.slot, view: whatIf.view } : cfShares === undefined ? cfOwn : { slot: right.slot, view: cfShares }
+  const onAnalysisRuns = pickedMarket !== 'steady' && screen !== 'cash-flows'
+  const leftMarket = useMarketRows(!isPickedMarket(pickedMarket) ? null : onAnalysisRuns ? slotSource(whatIf.slot, whatIf.view) : cfPick === 'plan' ? null : slotSource(cfSlot.slot, cfSlot.view), pickedMarket)
+  const rightMarket = useMarketRows(isPickedMarket(pickedMarket) && onAnalysisRuns ? slotSource(right.slot, right.view) : null, pickedMarket)
   const cfView = useMemo(() => {
     if (screen !== 'cash-flows') return null
     const startCalendarYear = cfAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
-    const otherView = cfPick === 'paired' ? whatIf.view : cfShares === undefined ? cfOwn.view : cfShares
     const otherName = cfPick === 'paired' ? leftName : cfPick === 'new' ? (cfOffers.working ?? copy.probabilityPickNew) : cfPick === 'recommended' ? copy.probabilityPickRecommended : (cfKept?.name ?? leftName)
     const years = roughWindowYears()
     // A picked what-if's own loans: its levers can change one or add one.
@@ -1201,7 +1234,7 @@ export default function Shell({
       offers: cfOffers,
       // In the paired form beside a stop-year lever, your plan's side at the year its rings read (KTD7).
       plan: pairPlanRows(view, cfPick === 'paired' && leftLever),
-      ...(cfPick !== 'plan' ? { other: slotRows(otherView, view, startCalendarYear, snapshot.refiguring), otherName } : {}),
+      ...(cfPick !== 'plan' ? { other: slotMarketRows(cfSlot.slot, cfSlot.view, view, leftMarket, startCalendarYear, snapshot.refiguring), otherName } : {}),
       ...(cfPick === 'paired' && cfAnswer !== null ? { pairedColumns: pairedColumnsFor(whatIf.shown, cfAnswer.draft) } : {}),
       roughYears: years,
       wallCalendarYear,
@@ -1230,7 +1263,7 @@ export default function Shell({
       recommendedHeirs: (cfPick === 'recommended' || (cfPick === 'paired' && whatIf.mode === 'recommendation')) && recommendation?.record.goal === 'leave-more',
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, balancesAsOf, snapshot.answer, recommendation])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, pairResults, headlineSide, leftLever, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, right.view, planMarket, leftMarket, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, balancesAsOf, snapshot.answer, recommendation])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
@@ -1475,9 +1508,7 @@ export default function Shell({
   // ── Retirement → Analysis → Comparisons, Savings and Retirement Details (RC17): the two sides Probability shows, in
   // one named future, from the runs already made (your plan's lanes, the left what-if's slot, the right side's slot): no
   // new engine call. The future and each tab's chart are held here, so a page move keeps them. ──
-  const [analysisFuture, setAnalysisFuture] = useState<AnalysisFuture>('steady')
   const [cmpChart, setCmpChart] = useState<ComparisonsChart>('assets')
-  const [rdChart, setRdChart] = useState<RetirementDetailsChart>('income:compared')
   const [savChart, setSavChart] = useState<SavingsChart>('this-year:compared')
   // Your plan's fan for Comparisons' steady-path line (`PlanFan`, `steadyBesideMiddle`), keyed to its answer. The table
   // runs only on a final answer, so only a final answer's fan can meet its rows; the last two are kept, so rows still
@@ -1508,16 +1539,16 @@ export default function Shell({
     if (!trayTab || analysisTab === 'probability' || prob === null || prob.kind !== 'reading') return null
     const start = committedAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
     // Your plan's side beside a stop-year lever on either side: its rows at the year its rings read (KTD7).
-    const planLane = pairPlanRows(analysisFuture, leftLever || rightLever)
+    const planLane = pairPlanRows(runsMarket, leftLever || rightLever)
     // The two sides as Probability resolved them (`analysisSides`: the left what-if's empty bundle IS your plan).
     const { compared, alternative } = analysisSides({
       rightPick: prob.comparedPicker.value,
       rightTitle: prob.halves.compared.title,
-      rightRows: slotRows(right.view, analysisFuture, start, snapshot.refiguring),
+      rightRows: slotMarketRows(right.slot, right.view, runsMarket, rightMarket, start, snapshot.refiguring),
       leftPick: prob.picker.value,
       leftTitle: prob.halves.alternative.title,
       leftEmpty: whatIf.shown.length === 0,
-      leftRows: slotRows(whatIf.view, analysisFuture, start, snapshot.refiguring),
+      leftRows: slotMarketRows(whatIf.slot, whatIf.view, runsMarket, leftMarket, start, snapshot.refiguring),
       planRows: planLane,
       planTitle: copy.probabilityPlanTitle,
       // Each side's rule lane (U8): your plan's own, the left what-if's slot's, the right side's slot's.
@@ -1543,7 +1574,7 @@ export default function Shell({
     })
     const years = roughWindowYears()
     return {
-      future: analysisFuture,
+      future: runsMarket,
       compared,
       alternative,
       timeAxis: display.timeAxis,
@@ -1571,12 +1602,17 @@ export default function Shell({
       // U10's second read (D-H4): a Recommended side whose record ranked on Leave more behind.
       recommendedHeirs: (prob.picker.value === 'recommended' || prob.comparedPicker.value === 'recommended') && recommendation?.record.goal === 'leave-more',
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, pairResults, headlineSide, leftLever, rightLever, ruleResults, runsMarket, planMarket, leftMarket, rightMarket, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans, recommendation])
   const rdView = runsInput !== null && screen === 'retirement-details' ? retirementDetailsView({ ...runsInput, chart: rdChart, cutLine: committedAnswer === null ? null : cutLineOf(committedAnswer.draft) }) : null
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): (() => ReactNode) | undefined => {
     if (runsInput === null) return undefined
-    const future = { future: analysisFuture, onFuture: setAnalysisFuture }
+    const onFuture = (f: AnalysisFuture): void => {
+      // A rule chart no side offers any more left another chart in its place: the pick is that chart's.
+      if (rdView !== null && rdView.chart !== rdChart) setRdChart(rdView.chart)
+      setAnalysisFuture(f)
+    }
+    const future = { future: runsMarket, onFuture }
     if (screen === 'comparisons') {
       const view = comparisonsView({ ...runsInput, chart: cmpChart })
       return () => <ComparisonsPanel view={view} onChart={setCmpChart} {...future} />

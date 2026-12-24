@@ -27,7 +27,8 @@ import type { MissingFactsView } from '../../missingFactDoors'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
 import { DisplayDoor } from '../settings/DisplayDrawer'
-import type { TableView } from '../../workbench/tableRun'
+import type { MarketView } from '../../workbench/markets'
+
 import type { AccountsTable, CashFlowsPick, CashFlowsTab, CashFlowsView, CfNode, CfRow, SummaryDrill } from './cashFlowsView'
 import { Maps } from './Maps'
 import type { MapsChoice } from './mapsView'
@@ -79,7 +80,7 @@ export interface CashFlowsProps {
   readonly onTab: (tab: CashFlowsTab) => void
   readonly onDrill: (drill: SummaryDrill | null) => void
   readonly onAccounts: (table: AccountsTable) => void
-  readonly onFuture: (future: TableView) => void
+  readonly onFuture: (future: MarketView) => void
   readonly onPick: (pick: CashFlowsPick) => void
   /** Maps' year scrubber (sim-year t) and its view select. */
   readonly onMapYear: (t: number) => void

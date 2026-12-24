@@ -44,6 +44,7 @@
  *
  * READ-ONLY: no door here writes; the view carries no write action.
  */
+import type { TableView } from '../../workbench/tableRun'
 import { ledgerCareShortage, ledgerRowInheritedSpent, ledgerRunOutYearOf, watchedRate } from '@engine/sequencing'
 import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
 import type { DonutPart } from '@viz/charts/donutOptions'
@@ -343,13 +344,17 @@ const laneSide = (side: ReadySide, meta: RuleLaneMeta): ReadySide => ({ ...side,
 
 /** A side's rule chart (U8), from its rule lane's rows. */
 function ruleView(
-  input: AnalysisInput,
+  asked: AnalysisInput,
   menu: Menu,
   sides: readonly ReadySide[],
   chart: `rule:${SideId}`,
   title: string,
   updating: boolean,
 ): RetirementDetailsView {
+  // The rule's lane runs the steady and the rough market alone, so this chart is drawn in one of the two and every word
+  // under it is that one's: a page on any other market reads the steady one here (the Shell's picker says so).
+  const future: TableView = asked.future === 'rough' ? 'rough' : 'steady'
+  const input = { ...asked, future }
   const side = sides.find((s) => s.id === chart.slice('rule:'.length))
   const rule = side?.rule
   if (side === undefined || rule === undefined) return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }

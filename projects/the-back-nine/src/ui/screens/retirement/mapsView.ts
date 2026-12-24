@@ -48,11 +48,12 @@
  * Read-only: Maps has no action to withhold (`readOnly` is taken, as every composer takes it, and changes nothing).
  */
 import { ledgerRowLeftOverKept } from '@engine/sequencing'
+import { repeatsHistory, type MarketView } from '../../workbench/markets'
 import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
@@ -168,14 +169,14 @@ export interface MapsView {
 export interface MapsInput {
   readonly rows: readonly LedgerYearRow[]
   readonly meta: TableMeta
-  readonly future: TableView
+  readonly future: MarketView
   /** The year asked for (sim-year t), or null for the first year (RightCapital's start). */
   readonly t: number | null
   readonly choice: MapsChoice
   /** The run's name, for the chart's spoken title. */
   readonly runName: string
   /** The rough window's last historical year (its steady-from line). */
-  readonly roughEndYear: number
+  readonly historyEndYear?: number
   /** Maps writes nothing; taken as every composer takes it (plan 4.0). */
   readonly readOnly: boolean
 }
@@ -365,7 +366,7 @@ export function mapsView(input: MapsInput): MapsView {
 
   // This year's own sentences, and the rough view's steady-from line on its first steady year.
   const yearNotes = [
-    ...(input.future === 'rough' && r.t === ROUGH_WINDOW_YEARS ? [slots.cashFlowsYearNote(chosen.year, slots.workbenchRoughSteadyFrom(input.roughEndYear))] : []),
+    ...(repeatsHistory(input.future) && input.historyEndYear !== undefined && r.t === ROUGH_WINDOW_YEARS ? [slots.cashFlowsYearNote(chosen.year, slots.workbenchRoughSteadyFrom(input.historyEndYear))] : []),
     ...rowNotesAt(meta, rows, index).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
     ...(inheritedYearNotes(meta, [r]).get(r.t) ?? []).map((n) => slots.cashFlowsYearNote(chosen.year, n)),
   ]

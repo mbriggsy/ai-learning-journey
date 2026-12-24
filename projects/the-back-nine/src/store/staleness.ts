@@ -86,9 +86,9 @@
  * A bare vintage compare answers "did the TABLE move?", never "did THIS household's answer
  * move?". Shipped defect (pilot-verified 2026-07-25): `reentryChrome.ts` pushed one healthcare
  * line off the OR-collapse of all seven healthcare clocks, so an all-65+ household — which
- * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:998-1001`), ships NO
+ * takes `buildOverlay`'s Medicare-only branch (`intakeMap.ts:1010-1013`), ships NO
  * `enrolledPremium`, and can therefore NEVER open the engine's ACA gate
- * (`taxOverlay.ts:4122-4127`: `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0`) —
+ * (`taxOverlay.ts:4145-4150`: `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0`) —
  * was told "Health-coverage rules have been updated" on a moved `acaStatus` stamp. They price
  * ZERO ACA. That is insight 101 inverted: the warning described its poster child, not the
  * predicate's extension. And it was never only a copy bug — `healthcare.moved` fed `rulesMoved`,
@@ -113,8 +113,8 @@
  *
  * WHAT THE WITHDRAWN HEURISTIC WOULD HAVE SHIPPED — a SILENT STALE, built while fixing an
  * over-alarm. It bucketed `irmaa-freeze` to the aggregate because `irmaaTopTierFrozenThrough`
- * has no engine reader. But `irmaa.value` IS engine-read (simulate.ts:2170; solveAnchor.ts:271,295;
- * taxOverlay.ts:3483; healthOverlay.ts:924 — `boundPartBPricingSchedule`, where the tier ladder's Part D
+ * has no engine reader. But `irmaa.value` IS engine-read (simulate.ts:2184; solveAnchor.ts:274,295;
+ * taxOverlay.ts:3504; healthOverlay.ts:960 — `boundPartBPricingSchedule`, where the tier ladder's Part D
  * add-ons feed `buildPartBPricingSchedule`), and
  * `consumedConstants.ts:136` puts the ENTIRE `health.` family in the consumed set on
  * `healthcareEnabled === true`. This repo's own tripwire
@@ -136,7 +136,7 @@
  * `irmaa-freeze` names the Medicare line for EVERY healthcare-priced household, including one
  * whose MAGI never reaches the first IRMAA tier and who therefore pays no surcharge either way.
  * That is deliberate and it is NOT the withdrawn heuristic returning. The run reads the IRMAA
- * schedule (`taxOverlay.ts:3483`) whenever Medicare is priced — that is the exposure fact, and it
+ * schedule (`taxOverlay.ts:3504`) whenever Medicare is priced — that is the exposure fact, and it
  * is decidable at this seam. Whether the tiers bite depends on where a stochastic MAGI path
  * lands across the whole horizon (RMDs grow, a conversion spikes it), which is not a property of
  * the household's inputs at all and cannot be read from any builder's output. Gating on it would
@@ -215,7 +215,7 @@ export type HealthcareFamily = 'aca' | 'medicare' | 'ratedSpending'
  *     2026-12-24, so naming the marketplace here told a plan saved between of a change it already had.
  *   · `aca-status` / `fpl-guideline` — the marketplace rulebook (`acaEnhancedSubsidyStatus`,
  *     `federalPovertyGuidelines`), priced only where the engine's per-year ACA gate can open
- *     (`taxOverlay.ts:4122-4127`).
+ *     (`taxOverlay.ts:4145-4150`).
  *   · `irmaa-freeze` — dates the IRMAA schedule, which IS engine-read on every healthcare-priced
  *     run (see the header's ruling). Medicare, exactly like `part-b`.
  *   · `part-b` / `part-b-trend` / `extras-typical` — the Medicare cost figures.
@@ -262,15 +262,15 @@ export type ExposureRead = 'priced' | 'unpriced' | 'unknown'
 export interface StalenessExposure {
   /** Did the run BUILD a tax overlay at all (`overlayBuiltForRun` — the route's own builder's
    *  `params.overlay !== undefined`)? This is the FEDERAL tax family's gate: `taxEnabled: true`
-   *  is hardcoded on every built overlay (`intakeMap.ts:965`) and `consumedConstants.ts:117`
+   *  is hardcoded on every built overlay (`intakeMap.ts:977`) and `consumedConstants.ts:117`
    *  gates the whole `tax.` family on exactly that flag — so a run that took `buildOverlay`'s
-   *  degenerate early return (`intakeMap.ts:877-883`: no accounts, no premium, no income —
+   *  degenerate early return (`intakeMap.ts:886-892`: no accounts, no premium, no income —
    *  reachable today by a save-ready Social-Security-only household) re-prices NO tax constant
    *  and is byte-identical under any tax vintage.
    *
    *  ITS OWN BIT, NEVER INFERRED FROM `medicare` (insight 081's shape). The two are CORRELATED
    *  today — and only by an accident of the intake gate: `missingRequiredFacts` REQUIRES the
-   *  marketplace quote pair for any household with a pre-65 member (`intakeMap.ts:355-361`), and
+   *  marketplace quote pair for any household with a pre-65 member (`intakeMap.ts:356-362`), and
    *  an all-65+ household takes the Medicare-only branch, so EVERY save-ready built overlay
    *  happens to carry `healthcareEnabled`. That is a coincidence of two unrelated rules, not a
    *  law: it breaks the day a third overlay branch ships, or the day the quote pair becomes
@@ -293,14 +293,14 @@ export interface StalenessExposure {
    *  owner actually contribute (`contributionsPricedForRun`)? The date route is NOT sufficient
    *  on its own: `dateSearch.ts:328` forces `accumulation` onto EVERY candidate, but it
    *  truncates the BASE overlay's streams, and `contributionStreamsFor` returns `{}` for a
-   *  non-working owner (`intakeMap.ts:712-715`) — so a date-route household whose accounts all
+   *  non-working owner (`intakeMap.ts:721-724`) — so a date-route household whose accounts all
    *  belong to the retired spouse carries EMPTY streams on every candidate and reads no
    *  contribution limit (`consumedConstants.ts:170` gates the `contributions.` family on the
    *  construct's presence; the limits are read only inside `contributionStreamsFor`, the per-year deposit
    *  ceiling and the §415(c) match trim, which never run for them). */
   readonly contributions: ExposureRead
   /** Does the run's stock weight READ the dated ticker-blend table (`blendTableReadForRun`)?
-   *  `resolveBlend` (`intakeMap.ts:452`) consults it ONLY for an account whose ticker hits
+   *  `resolveBlend` (`intakeMap.ts:453`) consults it ONLY for an account whose ticker hits
    *  a row; an all-manual-blend household — or one whose portfolio totals $0, where
    *  `householdStockWeight` returns null and the run takes the inert `?? 0` — is PROVABLY
    *  inert under any `BLEND_SNAPSHOT_AS_OF` bump. `'priced'` still never NAMES itself (see
@@ -754,7 +754,7 @@ export function deriveStaleness(
   // `taxEnabled: true` is hardcoded on every built overlay. The first half is true; the
   // conclusion was not — a household that builds NO overlay reaches a verdict all the same
   // (`buildParams` returns params with `initialPortfolio: 0` and the inert `stockWeight ?? 0`,
-  // `intakeMap.ts:1042-1051`), so "no overlay ⇒ nothing to be stale about" was false.
+  // `intakeMap.ts:1054-1063`), so "no overlay ⇒ nothing to be stale about" was false.
   const currentTax = taxVintageStamp()
   const savedTax = scenario.taxVintageDetail
   const taxStampMoved =
@@ -798,7 +798,7 @@ export function deriveStaleness(
   // it and no field of this stamp can describe a change to its answer. WHICH family a clock
   // answers to is {@link HEALTHCARE_CLOCK_FAMILIES}'s job — there is no second opinion here.
   //   · ACA family → `exposure.aca`. The engine's per-year ACA gate is
-  //     `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0` (`taxOverlay.ts:4122-4127`);
+  //     `acaTable !== undefined && enrolledThisYear > 0 && pre65 > 0` (`taxOverlay.ts:4145-4150`);
   //     the Medicare-only branch ships NO quote pair, so it can never open — an all-65+
   //     household prices ZERO ACA and must stay SILENT on it.
   //   · Medicare family → `exposure.medicare`.
@@ -865,7 +865,7 @@ export function deriveStaleness(
     //
     // ITS "no exposure gate" COMMENT WAS FALSE and is swept here (U17 §S4, insight 087): the
     // trend schedule `partBPricingByT` is constructed ONLY under
-    // `healthcareEnabled && config.taxEnabled` (`taxOverlay.ts:3491-3492`), so a run that built
+    // `healthcareEnabled && config.taxEnabled` (`taxOverlay.ts:3512-3513`), so a run that built
     // no healthcare overlay never constructs it and re-prices no Medicare figure under the new edition.
     // It can still re-price a spending line at its own rate (the trend table carries the price path
     // `priceFrame.ts` divides by), which is why the clock dates `ratedSpending` too (gap 4's leftover (c)).
@@ -899,7 +899,7 @@ export function deriveStaleness(
   // gate keeps the CLAIM honest: "every date candidate carries the accumulation construct
   // (`dateSearch.ts:328`) ⇒ structurally exposed" is necessary but NOT sufficient, because the
   // forced construct is filled from the BASE overlay's streams and `contributionStreamsFor`
-  // returns `{}` for a non-working owner (`intakeMap.ts:712-715`). A 66/retired + 62/working couple
+  // returns `{}` for a non-working owner (`intakeMap.ts:721-724`). A 66/retired + 62/working couple
   // whose accounts all belong to the retired spouse is on the date route with EMPTY streams:
   // `workingYearsContribute` is false (`intakeMap.ts`), no `accumulation` reaches the base
   // overlay, and the limit tables' only pricing read (the §415(c) match trim) never runs.

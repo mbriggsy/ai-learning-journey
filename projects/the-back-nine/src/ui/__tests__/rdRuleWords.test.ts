@@ -82,6 +82,7 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', { year: 2035 }), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', { year: 2035 })].join(' '),
   rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Travel'], 2034, '27,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
   rdRuleCareStep: slots.rdRuleCareStep(2047),
+  rdRuleCareStepOne: slots.rdRuleCareStepOne(2047),
   rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady(false, true), slots.rdRuleFloorCeilingSteady(true, true), slots.rdRuleFloorCeilingSteady(false, false)].join(' '),
   rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
   rdRuleTriggerPart: [slots.rdRuleTriggerPart('80'), slots.rdRuleTriggerPart('75')].join(' '),

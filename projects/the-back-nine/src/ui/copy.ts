@@ -1742,7 +1742,7 @@ export const copy = {
     'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:1145` builds `slcsp` into the overlay params, `taxOverlay.ts:388` calls it "the
+  // `intakeMap.ts:1178` builds `slcsp` into the overlay params, `taxOverlay.ts:388` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:474-484) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1751,7 +1751,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:248`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:1150-1153`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:1183-1186`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2511,7 +2511,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1977-1981 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:2028-2032 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -8200,7 +8200,7 @@ export const slots = {
    *  names that and nothing the chart draws.
    *
    *  ⚠️ DO NOT "FIX" THIS BY DROPPING THE TODAY TICK. That inverts the contradiction into the
-   *  defect U13/§S0 already fixed — `bandAnnotations.ts:52-57` records it live from the first
+   *  defect U13/§S0 already fixed — `bandAnnotations.ts:57-62` records it live from the first
    *  `?vault=datestale` walk, and the fit gate's `?vault=datearrived` arm (`e2e/vertical-fit.spec.ts` then: "must still
    *  mark WALL-TIME today") forbids a band that loses its wall clock BY NAME. The tick is right; the sentence was wrong. */
   bandAgedPremiseFresh: (buildYear: number): string =>

@@ -52,8 +52,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
-    # A hang fails in minutes, not GitHub's 6-hour default: the worst green of the last 40 runs took 35 min (no browser install here); 60 leaves room for the suite to grow.
-    timeout-minutes: 60
+    # A hang fails in minutes, not GitHub's 6-hour default: the worst green of the last 40 runs took 45 min (2026-12-24) (no browser install here); 90 leaves room for the suite to grow.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       # `version` is REQUIRED (verify-the-back-nine.yml says why: no root package.json in this monorepo).
@@ -84,8 +84,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
-    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 24 min, and the browser install has taken up to 28 on its own (run 48377155709), so 60 covers both.
-    timeout-minutes: 60
+    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 43 min (2026-12-24), and the browser install has taken up to 28 on its own (run 48377155709), so 90 covers both.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -119,8 +119,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
-    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 24 min, and the browser install has taken up to 28 on its own (run 48377155709), so 60 covers both.
-    timeout-minutes: 60
+    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 43 min (2026-12-24), and the browser install has taken up to 28 on its own (run 48377155709), so 90 covers both.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -153,8 +153,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
-    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 24 min, and the browser install has taken up to 28 on its own (run 48377155709), so 60 covers both.
-    timeout-minutes: 60
+    # A hang fails in minutes, not GitHub's 6-hour default: the worst green third of the last 40 runs took 43 min (2026-12-24), and the browser install has taken up to 28 on its own (run 48377155709), so 90 covers both.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6

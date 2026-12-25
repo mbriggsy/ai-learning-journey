@@ -24,7 +24,7 @@ Built in order — this is the whole arc, beat by beat:
 
 ### What it tells you first depends on where you are
 
-- **Not yet retired?** The headline is **the fuck-off date**: two confidence-graded, work-optional dates (one that protects essentials, one that funds your full lifestyle), found by running the same engine against every possible quit date and seeing which ones hold. It models the home stretch into retirement — a bounded on-ramp, *not* a FIRE calculator. v1 projects your stated savings plan honestly; it doesn't pretend to optimize it. Setup asks what a year costs while either of you still works, and once you've answered, every working year is checked against that figure: your pay, the Social Security actually paid, and any other income, less Social Security and Medicare tax on pay, the income tax your pay, other income and the investment income you entered add on top of what Social Security alone owes (Social Security's own tax is still paid from savings), what you put into savings, and your working-year figure. "Actually paid" means after the earnings test: while someone under full retirement age earns above its yearly limit, it holds back some or all of the Social Security paid to them or on their record, a spouse's benefit included. Until that question is answered no date is shown: the pages name it as still needed. A short year comes out of savings like any other withdrawal. Where the first working year has money left over, setup asks whether all of it goes into savings or investments. Answer that it does, and each working year adds that year's left over to your taxable savings at the year's end, never more than the first year's figure. Answer that it's spent or kept as cash, or that you're not sure, and none of it is added. Still open, each in [the register](docs/backlog.md): a later year's left over above the first year's, a left over after a death, saving only part of it, and a retired year's income above spending, which is still dropped ("A retired year's income above spending is dropped"). Setup shows that first working year line by line, in your own numbers, and names any later working year that changes or runs short.
+- **Not yet retired?** The headline is **the fuck-off date**: two confidence-graded, work-optional dates (one that protects essentials, one that funds your full lifestyle), found by running the same engine against every possible quit date and seeing which ones hold. It models the home stretch into retirement — a bounded on-ramp, *not* a FIRE calculator. v1 projects your stated savings plan honestly; it doesn't pretend to optimize it. Setup asks what a year costs while either of you still works, and once you've answered, every working year is checked against that figure: your pay, the Social Security actually paid, and any other income, less Social Security and Medicare tax on pay, the income tax your pay, other income and the investment income you entered add on top of what Social Security alone owes (Social Security's own tax is still paid from savings), what you put into savings, and your working-year figure. "Actually paid" means after the earnings test: while someone under full retirement age earns above its yearly limit, it holds back some or all of the Social Security paid to them or on their record, a spouse's benefit included. Until that question is answered no date is shown: the pages name it as still needed. A short year comes out of savings like any other withdrawal. Where the first working year has money left over, setup asks whether all of it goes into savings or investments. Answer that it does, and each working year adds that year's left over to your taxable savings at the year's end, never more than the first year's figure. Answer that it's spent or kept as cash, or that you're not sure, and none of it is added. Still open, each in [the register](docs/backlog.md): a later year's left over above the first year's, a left over after a death, and saving only part of it. In a year nobody works, income pays that year's spending, health premiums and income tax first; what is left is added to your taxable savings if you say so on Profile's Income page. Setup shows the first working year line by line, in your own numbers, and names any later working year that changes or runs short.
 - **Already retired?** The headline is the calm **confidence statement** — the plain-language reading of where the math says you stand.
 
 One product, one engine, two voices.
@@ -77,7 +77,7 @@ The MVP is four acts. Each is a real milestone with its own plan, gates, and ver
 
 > ⚠️ **Do not re-type per-unit build status in this table.** Three of these four rows were false on 2026-08-01 — Act 2 read "In progress" and Act 3 "Planned" long after both completed, and Act 4 claimed only U14 had shipped — while a prose paragraph in *this same file* correctly described U15/U16/U17 work as shipped (that paragraph was itself a hand-typed copy of the roadmap's per-unit detail, and on 2026-09-06 it was folded into the pointer below for the same reason). Nothing gates this table (`verify:doc-stats` gates the test count, the register's open count, the insights index, every code citation and every insight's four required sections — not build status), so every hand-typed status here is a copy that rots silently. Point at the roadmap instead.
 
-Act 1's engine is pinned against primary sources: every dated tax and healthcare figure carries an IRS / CMS / HHS / SSA / eCFR citation (and a directional-until-pinned flag where one isn't yet locked), and cohort mortality is re-derived 1:1 from the SSA 2024 Trustees-Report cohort life tables (Alternative 2) for the primary household's birth cohorts (male 1969, female 1972). Every household reads that one pair of curves today. Per-person birth-year keying is not built, so an older household's longevity is slightly overstated (conservative) and a younger one's slightly understated (optimistic). The guided intake delivers a **live, provisional Monte Carlo reading that sharpens as you answer each question**, proven end-to-end in real Chromium under the enforced CSP.
+Act 1's engine is pinned against primary sources: every dated tax and healthcare figure carries an IRS / CMS / HHS / SSA / eCFR citation (and a directional-until-pinned flag where one isn't yet locked), and cohort mortality is re-derived 1:1 from the SSA 2024 Trustees-Report cohort life tables (Alternative 2) for the primary household's birth cohorts (male 1969, female 1972). Every household reads that one pair of curves today. Per-person birth-year keying is not built, so an older household's longevity is slightly overstated (conservative) and a younger one's slightly understated (optimistic). Setup shows no answer while it runs; Complete runs the first one, provisional then final, proven end-to-end in real Chromium under the enforced CSP.
 
 The engine and intake carry **9972 tests across 371 files** (the count is retyped each Monday), all green, alongside lint, ACA-freshness, state-tax-freshness, browser-CSP, and real-browser vertical-fit gates. Per-unit feature detail lives once in [the roadmap's You-Are-Here table](docs/roadmap.md#the-you-are-here-table) — this file never enumerates it.
 
@@ -101,7 +101,8 @@ engine · crypto · store · intake · budget · viz · ui · shared
 
 ```bash
 pnpm install
-pnpm dev            # Vite dev server — the app IS the intake flow
+pnpm dev            # Vite dev server: the whole app (the start card, the first-run setup, then the home, Dashboard → Snapshot)
+pnpm home:promote   # put a commit's build at Briggsy's own address, http://localhost:9009/
 ```
 
 Quality gates (all run in CI):
@@ -123,7 +124,7 @@ pnpm verify:doc-stats  # the doc numbers with a single home (test count, registe
 
 ## Keeping B9 current
 
-Some of the numbers B9 carries go out of date on a schedule. **You don't have to remember any of them.** Each one below has a due date and an automatic check. A B9 session reads the dates in [`TODO.md`](TODO.md) when it starts work, and does the update. If one is missed, the check fails on GitHub until it's done.
+Some of the numbers B9 carries go out of date on a schedule. **You don't have to remember any of them.** Each one below has a due date, and all but the last three have an automatic check. A B9 session reads the dates in [`TODO.md`](TODO.md) when it starts work, and does the update. If a checked one is missed, the check fails on GitHub until it's done.
 
 | What B9 carries | When it changes |
 |---|---|
@@ -136,10 +137,13 @@ Some of the numbers B9 carries go out of date on a schedule. **You don't have to
 | Social Security's share for a husband or wife | Set by law, checked each August |
 | The price index behind Medicare's surcharge lines | Each September |
 | What stock, bond and cash funds pay out | Checked each December |
+| What long-term care costs (no automatic check) | Each March, from CareScout's survey |
+| How fast long-term care costs grow (no automatic check) | Each June, from the Medicare Trustees Report |
+| What cash earns after inflation (no automatic check) | With each federal budget |
 
 **What you do:** nothing. To have it done sooner, tell a session "bring B9's numbers up to date".
 
-**What the app shows today:** if the marketplace discount law hasn't been checked for 30 days, B9 holds back its recommendation for a plan that buys marketplace cover. If a plan uses B9's marketplace prices and the next year's should be out, its answer and its health care card say so. For the rest, the check on GitHub is the only alarm.
+**What the app shows today:** if the marketplace discount law hasn't been checked for 30 days, B9 holds back its recommendation for a plan that buys marketplace cover. If a plan uses B9's marketplace prices and the next year's should be out, its answer and its health care card say so. For the rest, the check on GitHub is the only alarm, and the last three have none but their row in `TODO.md`.
 
 ---
 

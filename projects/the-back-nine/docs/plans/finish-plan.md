@@ -22,18 +22,19 @@ Sizes are full-speed days, the pilot's guesses. A step that reaches double its s
 |---|---|---|---|
 | 1 | **Wrap up gap 9.** Build the last fix (B2) and its tests (part D), then the no-style proof, `pnpm build` and `pnpm verify:csp`. No rounds 2 and 3. | 1 day | **done 2026-12-18** (`71e8979b4`, `eef04ab22`) |
 | 2 | **Rewrite pass.** The screens print 901 different sentences on the plans read, and 270 run over 20 words. Those first, by the five word rules. | 1 to 2 days | **done 2026-12-18** (`6b2499d25`, `a0dcd0633`, `f16c6be21`, `5a3d7b8d9`, `0da8f1d05`) |
-| 3 | **Briggsy's sit-down.** 30 minutes with his real numbers, nothing saved. The pilot writes down what looks wrong, confusing or missing, and checks that no year draws from a retirement account before 59½. | his 30 minutes | |
-| 4 | **2027 update.** From January 1: the yearly tax figures (the `annualRoll` tripwire reds that day), then the marketplace health insurance pass due by January 6. | 1 day | |
+| 3 | **Briggsy's sit-down.** 30 minutes with his real numbers, nothing saved. The pilot writes down what looks wrong, confusing or missing, and checks that no year draws from a retirement account before 59½. | his 30 minutes | under way: all 42 of his notes are built. Left: the checks on his complete plan (`TODO.md`, *Waiting on Briggsy*) |
+| 4 | **2027 update.** The yearly tax figures, then the marketplace health insurance law's re-check. | 1 day | the figures built 2026-12-24 (`d6786031e`), and nothing has to land on January 1. Left: the marketplace-law pass, from noon on January 3 and before 2027-01-06 00:00 UTC, and its promote |
 | 5 | **Separate stop years and a smaller job.** The household says who works longer, for how many years, and what a smaller job pays. The date counts it. It can also say no retirement account is touched before 59½. Left blank, today's answer does not move. | 3 to 6 days | **done 2026-12-18** |
 | 6 | **The readings a working couple is missing.** How the survivor would fare, how many futures run out at each age, and the range of health costs. Retired couples have all three. | 1 to 3 days | **done 2026-12-18** |
 | 7 | **The withdrawal strategy for a working couple**, below. | about step 5's size, which took 4.5 hours | **done 2026-12-19** (his go 2026-12-18, the quarter-point rule included): [its plan](features/working-strategy-build-spec.md) |
 | 8 | **The must-fix list**, below. | 2 to 4 days | **done 2026-12-19** |
-| 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | the home built 2026-12-19, the door and the save walk 2026-12-23; his real save comes after step 4 |
+| 9 | **Ship.** Build the permanent home, put version 1 in it, and he saves his real plan. | 1 to 2 days | the home built 2026-12-19, the door and the save walk 2026-12-23; his first real save comes after step 4, and never before January 1 (his ruling, 2026-11-20) |
 
-**Where each step's detail lives.** Step 1: `TODO.md`'s START HERE. Step 4: `TODO.md`'s *Dated* table. Step 5:
+**Where each step's detail lives.** Step 4: `TODO.md`'s *Dated* table. Step 5:
 [separate-stops-build-spec.md](features/separate-stops-build-spec.md), which closes the register's *Two working spouses always
 stop work in the same year…* and *Pay is one steady figure all the way to the stop date…*. Step 6: the register's *The working household's readings at its date…* and *The date route never shows how a survivor would
-fare…*. Step 9: U24 in [5-workbench-plan.md](5-workbench-plan.md).
+fare…*. Step 9: U24 in [5-workbench-plan.md](5-workbench-plan.md), and `TODO.md`'s
+*Before his first real save*.
 
 ## The withdrawal strategy (step 7)
 
@@ -49,7 +50,7 @@ building. What was known before it:
 
 - It builds on the search all-retired households have. That search tries one withdrawal order for life and one Roth window, so
   changing the approach by age is new work. Its register entries: *Date-route recommend-second parity…*, *The date route's
-  Tier-1 key is unruled…*, *The solver never proposes a line plan…*, *The Roth plan holds one window…*.
+  Tier-1 key is unruled…*, *The solver never proposes a line plan…*, *A Roth conversion comes from every pre-tax account by a set split…*.
 - It comes after step 5, because it has to know when each of them stops.
 - Measured 2026-12-18 at the final tier: the withdrawal order alone moves a stop year's odds by 1.7 points at most on two working
   seeds (`tablewidest`, `datesavedfourbuckets`, four orders each), where one more working year adds about 3 to 6 around 2032. Roth
@@ -71,7 +72,20 @@ The sit-down adds to it. Its order, sizes and sources: [health-cost-growth-build
 - ✅ His sit-down, note 6's what-if: one single stock falls by half or to zero (done 2026-12-19; the Act 5 plan's U21)
 - ✅ The what-if comparison on Probability says the finer count beside "X of 10" (done 2026-12-19; his go, the same day: "Let's fucking add it bro"). A couple whose savings last in 96 in 100 futures, and 93 in a what-if, read "Both read 9 of 10." and nothing more. The big number stays "X of 10". The finer count comes from the same run as the ring above it, on both sides
 
+## The build menu, beside the steps
+
+Beside the nine steps, Briggsy picked RightCapital features from a menu (46 on 2026-12-21, one more on 2026-12-24), and they run
+alongside, not after. Each one's record is in [features/](features/README.md).
+
+| His pick | Count | What |
+|---|---|---|
+| Ordered | 47 | 45 are built (2026-12-24). *The alternative minimum tax* is measured and waits for his yes or no (`TODO.md`, *Waiting on Briggsy*). *More kinds of investments* is off, by his answer |
+| No pick | 2 | *Your spending style in the stress tests* and *Downsizing or moving*: his to order, as Build 6 |
+| Later | 12 | each waits until he orders it |
+| No | 18 | not built |
+
 ## After version 1
 
-Built only if he misses them: the rest of the year after a run-out (Phase B's U15a to U18), gaps 10 to 12 of
-[the map](rightcapital-map.md), and the 10% charge before 59½ (its plan is written).
+Built only if he misses them: the rest of the plan's own years after a run-out (what is left of U15b, and U16 to U18, in
+[its plan](features/after-run-out-phase-b-build-spec.md)), a raise, a cut or part-time years before the main job ends, and the
+10% charge before 59½ (its plan is written).

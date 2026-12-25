@@ -30,6 +30,10 @@
 | `datesolo` | **cover of their own while the other works** — `?seed=date`'s couple with the plan at work covering Alex alone: Sam buys marketplace cover now, could not join that plan, and has $4,000 a year of interest. It answers since 2026-12-24 (it was the refusal witness before) |
 | `datehsas` | **the refusal witness** — `?seed=date`'s couple with an HSA each, which B9 can't count. The only live drive of the `unrepresentable` block; it renders the cannot-price frame and builds NO date, by design. Its exemption from the all-seeds-build law is asserted, never skipped (`REFUSAL_SEEDS`, `devSeeds.test.ts`) |
 | `healthcobra` | **another plan than the marketplace** — `health`'s retired couple: Alex just stopped, on COBRA and then the marketplace; Sam on a former employer's plan until 65. The two marketplace prices are Alex's alone |
+| `moved65` | **a first year split at a 65th birthday** — `health`'s couple moved to 2027, the year Alex turns 65 in October: marketplace months, then Medicare |
+| `birthmonth` · `birthmonthhealth` | **birth months in** — `date`'s couple (June and December) and `health`'s (June and October), figures unchanged. Every older seed leaves the month blank |
+| `ncloss` | **the North Carolina loss witness** — a couple of 76 and 75 with a $60,000 loss from past years, giving straight from an IRA, property tax and a home sale |
+| `passed` | **the plan for the one who is left** — `retired`'s couple after Sam passed, before starting Social Security: every results page for one person. `retired` is its unmarked control |
 | `atceiling` | **the CEILING crown** — `date`'s couple over-funded until the crown sits at rung 10; the arm that proves the odds ladder's FLOW seat. A DATE seed (~45 s/arm), walked by every chart-text arm |
 
 **Vault plants** — `?vault=<key>` plants an encrypted vault and lands on Unlock with the passphrase
@@ -47,6 +51,7 @@ like prod; re-planting is an explicit re-entry of the URL, never a refresh side 
 | `yearworkstyled` | `dateguardrails` | Social Security's tallest page: the working couple with Guardrails, under both later-year banners |
 | `yeartwostops` | `datetwostops` | a couple who stop in different years, under both later-year banners: Every age's table with a third pair of ages |
 | `yearlines` | `buckets` | the same for a retired couple, with a brokerage account by lines and a bank account: a box for each line and one for cash |
+| `passedworking` | `date65` | the one left still works; Sam passed in the plan's first year, already paid by Social Security |
 
 `yearwork`, `yearworkstyled`, `yeartwostops` and `yearlines` show the new year only with the page's clock pinned to their view day BEFORE the page loads: UTC noon
 of `RETURN_DAY` (`devSeeds.ts`; it moves with `GATE_DAY`, so read it, never type it). In a harness, `gotoVaultFinal`, or
@@ -57,7 +62,7 @@ of `RETURN_DAY` (`devSeeds.ts`; it moves with `GATE_DAY`, so read it, never type
 ⚑ **NO-SOLVE DRIVE RECIPE, so the next walk costs minutes not hours.** `?vault=rec` → Unlock
 (passphrase pre-filled) → *"Use your recovery word"* → RecoveryFlow. Recovery word for every plant
 is **`lattice harbor cinder vellum 48 thicket`** (`devSeeds.ts:2533`). For RestoreFlow you need a
-real backup FILE and no full intake is required: unlock any plant → Result → **"Save a backup
+real backup FILE and no full intake is required: unlock any plant → the lock menu in the top bar → **"Save a backup
 file"** → *Download backup* (an `<a>` with a blob URL, **not** a button — a `button:has-text()`
 selector misses it) → then delete the DB and reload. **`indexedDB.deleteDatabase` is BLOCKED while
 the app holds the connection** — fire it, navigate to `about:blank`, then back; deleting and
@@ -111,7 +116,7 @@ the named tests must go red, and every file is restored and byte-compared.
   and has now produced a false claim twice. It triggers on push to `main` + PR on paths
   `projects/the-back-nine/**` (plus the workflow file itself), and by hand via `workflow_dispatch`, whose
   `runner` choice (added `2766a852`) dry-runs a candidate image before the pin moves. Since 2026-11-22 it runs
-  four parallel jobs across two workflows (the project CLAUDE.md's Test cadence names them; the suite workflow skips a
+  parallel jobs across two workflows, six since 2026-12-04 (the project CLAUDE.md's Test cadence names them; the suite workflow skips a
   Markdown-only push), all PINNED to `ubuntu-26.04`, never `ubuntu-latest` (`d878e4c3`); `verify-rv-chart-text` runs `verify:fit:rv` alone
-  (three serialized arms, each a full-precision solve, since 2026-09-07; 5.4 min for the whole step on the first `SOLVER_CODE_VERSION` 9 run (`53f1ae71`, run 37166135388) and 4.9–9.1 min across the green runs since (runs 38693180201 / 37221659495), against 36.0 min before the solve-time levers, run 37144203722, and 9.8 min after them on the single worker, run 37157413217). **All ten** (the byte budget `verify:bundle` retired 2026-11-22). `vercel.json` carries no
+  (four serialized arms, each a full-precision solve; 31 to 58 minutes on CI by the machine it gets, read over 14 green runs on 2026-12-24, its job stopped at 100). **All ten** (the byte budget `verify:bundle` retired 2026-11-22). `vercel.json` carries no
   `buildCommand`, so a deploy still runs the default build with no gate — CI is the gate, Vercel is not.

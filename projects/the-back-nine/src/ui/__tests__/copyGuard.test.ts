@@ -1222,6 +1222,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profilePricesCarriedPart: (['both', 'plan', 'benchmark'] as const).map((which) => slots.profilePricesCarriedPart(2027, 2028, which)).join(' '),
     healthQuoteKff: slots.healthQuoteKff(2026),
     healthQuoteKffOne: slots.healthQuoteKffOne(2026),
+    workingCostForOne: slots.workingCostForOne('58,500'),
     healthPricesTooYoung: slots.healthPricesTooYoung(2026),
     healthQuoteYear: slots.healthQuoteYear(2026, 2027),
     healthPriceChange: slots.healthPriceChange(2026),

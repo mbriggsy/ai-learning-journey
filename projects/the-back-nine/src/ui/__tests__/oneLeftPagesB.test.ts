@@ -163,6 +163,17 @@ describe.each([0, 1] as const)('a plan for the one left, person %i passed', (lat
     expect(settingsRows(saved, false, planClockAnchor(2026, 2026), saved).methodology.some((r) => r.seat === 'survivor-ratio')).toBe(false)
   })
 
+  it('Settings: Expenses while you work, still for two, is B9’s figure for one; once that card is saved again, it is what they entered', () => {
+    // `date65`'s couple confirmed $78,000; one person's share, 75%, is $58,500.
+    const [works, stopped] = DEV_SEEDS.date65.people
+    const base: PairDraft = { ...DEV_SEEDS.date65, people: late === 1 ? [works, stopped] : [stopped, works] }
+    const passed = { personIndex: late, year: 2025, started: false }
+    const own = { kind: 'entered', amountReal: 50_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } as const
+    const said = (d: ScenarioDraft): readonly string[] => settingsWords(planForOne(d)).filter((w) => w.includes('$58,500 a year') || w.includes('$50,000 a year'))
+    expect(said({ ...base, passed })).toEqual([expect.stringContaining('$58,500 a year, B9’s figure for one person.')])
+    expect(said({ ...base, workingYearCost: own, passed: { ...passed, savedSince: { working: {} } } })).toEqual([expect.stringContaining('$50,000 a year. You entered it.')])
+  })
+
   it('Tax: the year of the passing says why it shows one person’s rates, and no other year does', () => {
     const rowsOf = (d: ScenarioDraft): Extract<RunRows, { kind: 'ready' }> => {
       const run = tableRunFor({ kind: 'headline', tier: 'final', draft: planForOne(d), inputKey: 'k' } as unknown as ModelAnswer)

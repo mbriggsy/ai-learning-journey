@@ -30,6 +30,8 @@ export function workingCostValueLine(d: ScenarioDraft): string {
   if (w === undefined) return startedWords(d) ?? copy.assumptionWorkingCostUnanswered
   const figure = formatMoney(workingYearCostFigure(w))
   if (workingYearCostStaleness(d) !== null) return slots.assumptionWorkingCostStale(figure)
+  // The card is still the couple's on a plan for the one left: the figure is B9's own share of it, and nobody entered it.
+  if (d.forOne?.forTwo.working === true) return slots.workingCostForOne(figure)
   if (w.kind === 'confirmed') {
     // Fresh, so the current quote IS the one confirmed: its source names where the figure came from.
     return workingYearQuote(d).source === 'budget'

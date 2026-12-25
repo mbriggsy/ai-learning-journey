@@ -14077,6 +14077,7 @@ export const slots = {
   /** `firstYear`: a line charged only every few years falls in the first year, so the figure is that year's alone. */
   passedSpendingNow: (figure: string, firstYear = false): string => `You entered this card for two people. For one, B9 uses about ${figure} ${firstYear ? 'in your plan’s first year' : 'a year'}.`,
   passedLineYears: (year: number): string => `Your lines with a first or last year now count their years from ${year}.`,
+  workingCostForOne: (amountFormatted: string): string => `$${amountFormatted} a year, B9’s figure for one person.`,
   passedLossHalf: (figure: string): string => `B9 counts half of the past loss, about ${figure}. Enter the part that was yours.`,
   passedGivingNow: (figure: string): string => `One person’s share of the giving is about ${figure} a year. Enter what you give now.`,
   passedIn: (year: number): string => `Passed in ${year}`,

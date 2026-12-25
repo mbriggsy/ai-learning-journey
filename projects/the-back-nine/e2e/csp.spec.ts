@@ -307,6 +307,23 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(fan.locator('.highcharts-tooltip'), 'the fan’s tooltip never showed').toBeVisible()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'the fan injected a <style> element').toBe(0)
     await page.mouse.move(0, 0)
+    // One of the two marked as passed on Family, the plan for the one left worked out, and the mark undone (before any what-if is open: a new head
+    // count drops one).
+    await page.evaluate(() => { location.hash = '#/profile/family' })
+    const personCard = page.locator('main.result button', { hasText: copy.profileRowBorn }).nth(1)
+    await personCard.click()
+    const person = page.getByRole('dialog')
+    await person.locator('[data-passed-open]').click()
+    await person.getByLabel(copy.passedYearLabel, { exact: true }).fill(String(new Date().getFullYear()))
+    await person.locator('[data-passed]').getByText('No', { exact: true }).click()
+    await person.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(person, 'the mark never saved').toHaveCount(0)
+    await expect(page.getByText(slots.passedIn(new Date().getFullYear())), 'Family never said who passed').toBeVisible()
+    await personCard.click()
+    await person.locator('[data-passed-undo]').click()
+    await person.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+    await expect(person, 'the undo never saved').toHaveCount(0)
+    await expect(page.getByText(slots.passedIn(new Date().getFullYear()))).toHaveCount(0)
     // Gap 9's U8: a spending rule's charts on the served build, first thing on the home (before any solve is asked). Profile
     // → Expenses' Retirement expenses drawer, Guardrails chosen with a hold figure of half the spending (this household gives
     // one figure, no budget) and saved; the answer worked out again on the build's own engine worker; then Retirement →

@@ -79,7 +79,7 @@ alongside, not after. Each one's record is in [features/](features/README.md).
 
 | His pick | Count | What |
 |---|---|---|
-| Ordered | 47 | 45 are built (2026-12-24). *The alternative minimum tax* is measured and waits for his yes or no (`TODO.md`, *Waiting on Briggsy*). *More kinds of investments* is off, by his answer |
+| Ordered | 47 | 45 are built (2026-12-24). Two are off: *The alternative minimum tax*, measured and left out on his word (2026-12-25), and *More kinds of investments*, by his answer |
 | No pick | 2 | *Your spending style in the stress tests* and *Downsizing or moving*: his to order, as Build 6 |
 | Later | 12 | each waits until he orders it |
 | No | 18 | not built |

@@ -1,7 +1,7 @@
 ---
 title: "RightCapital against The Back Nine: the feature map"
 doc-type: plan
-status: ruled 2026-11-22 (the flow and the order); gaps 1 to 11 built, and gap 12 but for the alternative minimum tax and pay that changes before the main job ends; what comes first is finish-plan.md, since 2026-12-18
+status: ruled 2026-11-22 (the flow and the order); gaps 1 to 11 built, and gap 12 but for the alternative minimum tax (left out on his word, 2026-12-25) and pay that changes before the main job ends; what comes first is finish-plan.md, since 2026-12-18
 created: 2026-11-22
 ---
 

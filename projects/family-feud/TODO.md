@@ -6,25 +6,25 @@
 > handoffs) was pruned 2026-09-27 and lives at commit **`af491a71`** — `git show af491a71:projects/family-feud/TODO.md`.
 > Read it before the 2027 draft, not before.
 
-## ▶ START HERE — as of Thu 2026-12-24 18:10 (week 16, PLAYOFF semifinal vs kblizzy23)
+## ▶ START HERE — as of Sat 2026-12-26 18:10 (week 16, PLAYOFF semifinal vs kblizzy23)
 
 **We are PoppaBriggsy, roster 3, *Saquon Deez Nuts*. `briggsy007` is HUNTER** (CLAUDE.md landmine). Hunter plays RMonk9
 in the other semifinal, so he can only be our opponent in the week 17 final.
 
-- **Lineup SET Thu 17:49 and confirmed on `/rosters`:** Ward · Swift, Taylor · Flowers, Collins · Fannin · Brown,
-  Stevenson (FLEX) · Little · SEA. Three-site total about 142 to their 151.
-- **Roster is full at 16, IR is empty.** London and Tate read `Questionable`, so neither can go to IR. No claim of ours
-  ran Wed 12-23: Hunter has Shakir, Cltchiefs has Wallace. Perine is still a free agent (8.6 three-site).
-- **The backups:** Brown out = London if cleared, else Hockenson (Sat 8:00 PM). Swift out = Brown to RB, then London or
-  Hockenson in the FLEX. London needs a FULL practice Fri 12-25 plus a neurologist's clearance. Tate missed Wed and Thu,
-  and his inactives post about 2:35 PM Sunday, after the 1:00 PM players lock: don't plan on him.
-- **Checks owed (Briggsy said yes Thu 12-24; they are timers inside that session and die with it, so run any that is
-  missing by hand):** Fri 11:30 AM Swift inactives · Fri 4:02 PM London, Tate, Stevenson practice reports · Sat 3:00 PM
-  Brown and Taylor inactives. Not yet offered or scheduled: Sun 11:30 AM (Flowers, Fannin, Stevenson, London).
-- **Adds, drops and claims wait for Briggsy to name the player.** Lineup swaps for a scratched starter are a go.
-- **Lock clock:** Collins Thu 8:15 PM · Swift Fri 1:00 PM · SEA Fri 8:15 PM · Taylor, Brown, Richardson Sat 4:30 PM ·
-  Hockenson Sat 8:00 PM · Flowers, Fannin, Stevenson, London Sun 1:00 PM · Ward, Tate Sun 4:05 PM · Mahomes Sun
-  4:25 PM · Little Sun 8:20 PM · Goff Mon 8:15 PM.
+- **Lineup, confirmed on `/rosters`:** Ward · Swift (22.0, done), Taylor · Flowers, Collins (4.3, done) · Fannin ·
+  Hockenson, Stevenson (FLEX) · Little · SEA (8.0, done). Us 45.4, them 54.3 with Taylor at halftime; three-site finish
+  about 140 to 162. Chase Brown was scratched, so Hockenson took his FLEX.
+- **Bench:** Ayomanor (Sun 4:05 PM), Mahomes, Goff, Richardson, Brown (Out). **IR:** London, Tate. One roster spot is open.
+- 🚨 **IR lock at the week rollover:** if London's or Tate's `Out` tag clears while he is on IR, every lineup swap
+  freezes until he is moved off. One spot is open for the first; the second needs a drop (Richardson is the surplus).
+- **Sunday:** Stevenson is officially questionable (knee). Inactives 11:30 AM for Stevenson, Flowers, Fannin; Ayomanor
+  covers Stevenson or Flowers, and no tight end is left on the bench once Hockenson plays tonight. Ward and Ayomanor
+  inactives about 2:35 PM. A timer is set for 11:29 AM inside the Christmas Eve session and dies with it: run the
+  check by hand if it is missing.
+- **Who may do what:** a scratched starter with the clock running = swap, IR or a no-drop add right away, tell Briggsy
+  after (2026-12-26). Drops, trades and claims wait for him to name them.
+- **Lock clock:** Hockenson Sat 8:00 PM · Flowers, Fannin, Stevenson Sun 1:00 PM · Ward, Ayomanor Sun 4:05 PM ·
+  Mahomes Sun 4:25 PM · Little Sun 8:20 PM · Goff Mon 8:15 PM.
 
 - **The four scheduled jobs are RETIRED (Briggsy, 2026-12-13: "feud jobs are retired - they've served their
   mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
@@ -59,7 +59,7 @@ in the other semifinal, so he can only be our opponent in the week 17 final.
 
 ## Ranked next
 
-1. **Finish week 16: the three checks and Sunday's inactives** (START HERE). Then the week 17 final or the 3rd-place game.
+1. **Finish week 16: Sunday's inactives** (START HERE). Then the week 17 final or the 3rd-place game.
 2. **Optional: make `--search` fast again without moving a number.** It takes 355-373 s for 2,736
    packages on the frozen night (72 s before swaps repeated) and peaks at **2.7 GB** even with the
    memos emptied per give (measured 10-23; a reviewer measured ~1 GB on the one-swap code). Fine on

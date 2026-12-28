@@ -606,7 +606,7 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
   const balancesYear = oneTimeSaveYear(d, balances)
   const balancesNow = oneTimeBalancesNow(balances)
   ;(d.oneTimeInflows ?? []).forEach((item, index) => {
-    const flag = oneTimeCardFlagWords(item, balancesYear, balancesNow, d.startCalendarYear)
+    const flag = oneTimeCardFlagWords(d, item, balancesYear, balancesNow)
     const look = ONE_TIME_CARD[item.kind]
     const gone = placeOf(d, 'oneTimeFrom', index) < 0
     cards.push({

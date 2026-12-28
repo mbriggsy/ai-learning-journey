@@ -276,9 +276,9 @@ export default function IntakeApp({
 
   // A NEW PLAN STARTS IN THE YEAR IT IS BEGUN. The store reads the clock once, as the page loads, so a tab left on its start
   // page over New Year still held the old year: every age showed a year low until the first balance moved the plan. Once, at
-  // the mount and before the first read below, so nothing here sees a move; only with nothing entered, so there is none to say.
+  // the mount and before the first read below, so nothing here sees a move (a kept setup's pick-up speaks of its own); only with nothing entered, so there is none to say.
   useState(() => {
-    if (resume !== undefined || hydrateFromVault) return
+    if (hydrateFromVault) return
     const { draft } = appModel.getSnapshot()
     if (draft.enteredAccounts.length > 0 || draft.people.some((p) => p.birthYear !== undefined)) return
     const begun = movedToYear(draft, new Date().getFullYear(), 'pick-up')
@@ -300,9 +300,9 @@ export default function IntakeApp({
   // A plan moved to a later year this session, until he closes its line over the pages (`planMovedYear`). A kept setup
   // moves at pick-up, below; a saved plan in the balances drawer, seen here as its first year going up. The figures it names
   // are the ones the plan held as it moved: one he enters after that is this year's already.
-  const [planMoved, setPlanMoved] = useState<{ readonly year: number; readonly figures: readonly MovedFigure[]; readonly changes: readonly string[] } | null>(null)
+  const [planMoved, setPlanMoved] = useState<{ readonly year: number; readonly figures: readonly MovedFigure[]; readonly from: ScenarioDraft } | null>(null)
   const sayMoved = useCallback((d: ScenarioDraft, from: ScenarioDraft) => {
-    setPlanMoved({ year: d.startCalendarYear, changes: movedChanges(planForOne(from), d.startCalendarYear), figures: figuresToCheck(planForOne(d), holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
+    setPlanMoved({ year: d.startCalendarYear, from, figures: figuresToCheck(planForOne(d), holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
   }, [])
   const firstYear = snapshot.draft.startCalendarYear
   const firstYearSeen = useRef(firstYear)
@@ -1235,7 +1235,7 @@ export default function IntakeApp({
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p>{slots.planMovedYear(planMoved.year, planMoved.figures)}</p>
-          {planMoved.changes.map((line) => (
+          {movedChanges(planForOne(planMoved.from), planSnapshot.draft).map((line) => (
             <p key={line} data-plan-moved-change="">
               {line}
             </p>

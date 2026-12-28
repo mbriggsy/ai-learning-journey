@@ -301,7 +301,7 @@ export function settingsRows(
       values: oneTime.map((item) => settingsOneTimeValue(item)),
       lines: [
         copy.settingsOneTimeLine,
-        ...(oneTime.some((item) => item.kind === 'homeSale' && item.closed === true) ? [copy.settingsOneTimeClosedLine] : []),
+        ...(oneTime.some((item) => item.kind === 'homeSale' && item.closed === true && item.year >= d.startCalendarYear) ? [copy.settingsOneTimeClosedLine] : []),
         ...(gifts ? [copy.settingsOneTimeGiftLine] : []),
         ...(sales
           ? [

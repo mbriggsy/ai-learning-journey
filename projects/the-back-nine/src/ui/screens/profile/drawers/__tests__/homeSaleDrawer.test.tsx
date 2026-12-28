@@ -83,6 +83,13 @@ describe('a sale dated before the plan’s first year (the January walk, 2026-12
     const dialog = open(profileStore(moved).model, { kind: 'home-sale', index: 0 }, entered)
     expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.homeSaleBeforePlan(Y + 1, Y))
     expect(within(dialog).queryByRole('group', { name: slots.homeSaleClosedLegend(Y) })).toBeNull()
+    // One he has said closed: no tax claimed for a year the plan does not hold. A later main home loses the two-year rule's reader.
+    const card = (items: readonly OneTimeInflow[]) => incomeView({ ...moved, oneTimeInflows: items }, false, entered).cards.find((c) => c.id === 'one-time-0')!
+    const closed = sale({ year: Y, closed: true, amountReal: 0 })
+    expect([card([closed]).note, card([closed]).rows.length]).toEqual([slots.homeSaleClosedBeforePlan(Y + 1, Y), 1])
+    const next = sale({ id: 's2', name: 'The lake house', year: Y + 2 })
+    expect(card([closed, next]).note).toBe(`${slots.homeSaleClosedBeforePlan(Y + 1, Y)} ${slots.homeSaleBeforePlanNext('The lake house')}`)
+    expect(card([closed, { ...next, year: Y + 3 }]).note, 'three years on, the rule lets it through').toBe(slots.homeSaleClosedBeforePlan(Y + 1, Y))
   })
 })
 

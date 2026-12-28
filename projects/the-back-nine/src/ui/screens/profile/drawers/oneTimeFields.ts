@@ -7,7 +7,8 @@
  *
  * R15'S FLAG KEYS ON ONE RULE: `oneTimeFlagKind` and `oneTimeFlagged` in `src/store/staleness.ts`, the rule the re-entry
  * gate reads, so a card, a drawer and the gate can never disagree about which items are flagged (the gift half's review
- * found the split written as three compares that agreed only by accident). A sale's words never say to delete it.
+ * found the split written as three compares that agreed only by accident). A sale's flag never says to delete it; only a sale the plan
+ * has moved past does ({@link beforePlanWords}), because no year of the plan can hold it.
  *
  * THE YEAR THE BALANCES ON SCREEN WERE ENTERED (R15, R17) is handed down from `IntakeApp` to the shell and the stepper
  * alike (`balancesYearFor` in `src/ui/resultSave.ts`): the last save's year while the balances are unchanged since, today's
@@ -153,14 +154,21 @@ export function oneTimeFlagWords(year: number | undefined, saveYear: number, bal
   return FLAG_WORDS.gift(year, saveYear, balancesNow)
 }
 
-/** A saved item the plan has moved past: B9 gives no answer until its year is in the plan, so nothing counts twice, and the only
- *  two ways on are said. Null where its year is not behind the plan's first. */
-export const beforePlanWords = (kind: OneTimeInflow['kind'], year: number | undefined, first: number): string | null =>
-  year === undefined || year >= first ? null : kind === 'gift' ? slots.oneTimeBeforePlan(first, year) : slots.homeSaleBeforePlan(first, year)
+/** A saved item the plan has moved past: B9 gives no answer until it is deleted or its year is in the plan, so nothing counts
+ *  twice, and the ways on are said. Null where its year is not behind the plan's first. A sale that goes also leaves the two-year
+ *  rule's list (`homeSaleExcludable`), so a later main home's tax can read too low: said where there is one. */
+export function beforePlanWords(d: Pick<ScenarioDraft, 'startCalendarYear' | 'oneTimeInflows'>, item: OneTimeInflow): string | null {
+  const first = d.startCalendarYear
+  if (item.year >= first) return null
+  if (item.kind === 'gift') return slots.oneTimeBeforePlan(first, item.year)
+  const next = !item.mainHome ? undefined : (d.oneTimeInflows ?? []).find((o) => o.kind === 'homeSale' && o.mainHome && o.id !== item.id && o.year >= first && o.year - item.year <= 2)
+  const words = item.closed === true ? slots.homeSaleClosedBeforePlan(first, item.year) : slots.homeSaleBeforePlan(first, item.year)
+  return next === undefined ? words : `${words} ${slots.homeSaleBeforePlanNext(next.name)}`
+}
 
 /** R15's words on a saved item's card (and its Blueprint tile), either kind: null when the rule doesn't flag it. */
-export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, balancesNow: boolean, first: number): string | null {
-  const passed = beforePlanWords(item.kind, item.year, first)
+export function oneTimeCardFlagWords(d: ScenarioDraft, item: OneTimeInflow, saveYear: number, balancesNow: boolean): string | null {
+  const passed = beforePlanWords(d, item)
   if (passed !== null) return passed
   const flag = oneTimeFlagKind(item)
   return oneTimeFlagged(flag, item.year, saveYear) ? FLAG_WORDS[flag](item.year, saveYear, balancesNow) : null
@@ -221,7 +229,8 @@ export function oneTimeCardRows(d: ScenarioDraft, item: OneTimeInflow): readonly
       return item.closed === true
         ? [
             { label: copy.profileRowClosed, value: slots.homeSaleClosedIn(item.year) },
-            { label: copy.profileRowGainTax, value: slots.homeSaleTaxCounted(item.year) },
+            // Never where the plan has moved past it: no year of the plan holds that tax.
+            ...(item.year < d.startCalendarYear ? [] : [{ label: copy.profileRowGainTax, value: slots.homeSaleTaxCounted(item.year) }]),
           ]
         : [{ label: copy.profileRowKept, value: slots.oneTimeComesIn(formatMoney(Math.round(item.amountReal)), item.year) }]
     default: {

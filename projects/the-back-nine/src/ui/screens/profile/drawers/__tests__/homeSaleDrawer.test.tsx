@@ -6,7 +6,7 @@ import { homeSaleExclusion } from '@engine/constants'
 import { STATE_TAX_PROFILES, type PricedState } from '@engine/constants/stateTax'
 import { homeSaleTaxableGain } from '@engine/homeSale'
 import { buildSpineParams, missingRequiredFacts, oneTimeYearRange } from '@intake/intakeMap'
-import { homeSaleGainInput } from '@intake/oneTimeInflow'
+import { homeSaleFormFrom, homeSaleGainInput } from '@intake/oneTimeInflow'
 import { formatMoney } from '@intake/moneyFormat'
 import { withSaleCosts } from '@intake/saleCosts'
 import { nominalDeflator } from '@intake/priceFrame'
@@ -19,7 +19,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { blueprintView, type BlueprintInput } from '../../blueprintView'
 import { DrawerFor } from '../../drawerHost'
 import { goalsView, incomeView, type DrawerTarget } from '../../profileView'
-import { homeSaleLoanWords, storedSaleAt } from '../oneTimeFields'
+import { buildSale, homeSaleLoanWords, homeSaleReadBackLines, oneTimeContext, saleDeleteNote, storedSaleAt } from '../oneTimeFields'
 
 /**
  * Gap 5's U11 (the plan's U11 test scenarios), on the real store and the real composers: a home sale added, edited and
@@ -77,6 +77,43 @@ const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).g
 const texts = (dialog: HTMLElement, sel: string) => [...dialog.querySelectorAll(sel)].map((el) => el.textContent)
 
 describe('a sale dated before the plan’s first year (the January walk, 2026-12-28)', () => {
+  it('its drawer says only its two ways on; Delete says where the next home goes and which loan it may have paid (finds 26, 27, 29)', () => {
+    const mortgage = { ...DEV_SEEDS.mortgage.loans![0]!, balanceYear: Y }
+    const { homeKept: _kept, ...noHome } = RETIRED
+    const moved = withItems({ ...noHome, startCalendarYear: Y + 1, loans: [mortgage] }, [sale({ year: Y, amountReal: 0, nextHomeReal: 1_100_000 })])
+    const dialog = open(profileStore(moved).model, { kind: 'home-sale', index: 0 }, { year: Y, enteredNow: false })
+    for (const line of ['next-gap', 'loan', 'housing', 'gain']) expect(dialog.querySelector(`[data-home-sale-${line}]`), line).toBeNull()
+    expect(dialog.querySelector('[data-one-time-estimate]')).toBeNull()
+    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveAccessibleDescription(slots.homeSaleKeptHelpLoans(['Mortgage'], [], null))
+    expect(saleDeleteNote(moved, 0)).toBe(`${copy.homeSaleClosedNext} ${slots.homeSaleClosedLoans(['Mortgage'])}`)
+    // A figure for another home would hide that this one is missing; a loan the plan already counts as paid is not named.
+    const cabin: ScenarioDraft = { ...moved, homeKept: { worthReal: 250_000, asOf: dayIn(Y) }, loans: [{ ...mortgage, payoffYear: Y }] }
+    expect(saleDeleteNote(cabin, 0)).toBe(copy.homeSaleClosedNextAdd)
+    expect(saleDeleteNote(withItems(cabin, [sale({ year: Y, nextHomeReal: 0 })]), 0), 'no next home').toBeNull()
+    // A year inside the plan brings the lines back, and the loan's early payoff goes along (find 25).
+    type(box(dialog, copy.homeSaleYearFieldLabel), String(Y + 1))
+    expect(dialog.querySelector('[data-home-sale-next-gap]')).not.toBeNull()
+    expect(dialog.querySelector('[data-home-sale-housing]')).not.toBeNull()
+  })
+
+  it('an early payoff the plan has passed is no debt a later sale can pay, and the drawer says B9 counts it as paid', () => {
+    const passedLoan: ScenarioDraft = { ...RETIRED, startCalendarYear: Y + 1, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y }] }
+    expect(homeSaleLoanWords(passedLoan, Y + 2)).toEqual({ keptHelp: copy.homeSaleKeptHelp, loans: [slots.loanCountsPaid('Mortgage', Y)] })
+    const slipped = withItems(passedLoan, [sale({ year: Y })])
+    const built = buildSale(slipped, 0, { ...homeSaleFormFrom(sale({ year: Y })), year: Y + 1, arrivedBySave: false }, oneTimeContext(slipped, undefined), 's1')
+    expect(built.ok && built.draft.loans![0]!.payoffYear, 'the sale that slipped takes its loan along').toBe(Y + 1)
+  })
+
+  it('what was entered apart from the sale stays when it goes or moves, and the drawer says so (finds 23, 24)', () => {
+    const d = withItems({ ...RETIRED, purchases: [{ id: 'p', name: 'Next home', year: Y + 4, amount: 200_000 }] }, [sale()])
+    const { budget: _lines, ...plain } = d
+    expect(saleDeleteNote(plain, 0)).toBe(copy.homeSaleOthersStay)
+    const lines = (year: number) => homeSaleReadBackLines(plain, { ...homeSaleFormFrom(sale()), year }, oneTimeContext(plain, undefined), 's1').loans
+    expect([lines(Y + 4), lines(Y + 6)]).toEqual([[], [copy.homeSaleOthersStay]])
+    const { purchases: _none, ...bare } = plain
+    expect(saleDeleteNote(bare, 0)).toBeNull()
+  })
+
   it('the card and the drawer say to delete it or give it a new year: an answer of closed could not be saved', () => {
     const moved = withItems({ ...RETIRED, startCalendarYear: Y + 1 }, [sale({ year: Y })])
     const entered = { year: Y, enteredNow: false }

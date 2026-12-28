@@ -33,6 +33,12 @@ function costFactors(p: PurchaseRecord, startCalendarYear: number, horizonYears:
   return ratedLineFactors(p.growthRate, startCalendarYear, horizonYears, p.growthRate === 0 ? priceShift : withoutPoints(priceShift))
 }
 
+/** What a purchase costs in one calendar year it is paid in, in the plan's own dollars. */
+export function purchaseCostIn(p: PurchaseRecord, startCalendarYear: number, year: number, priceShift: PriceShift): number {
+  const t = Math.max(0, year - startCalendarYear)
+  return p.amount * (costFactors(p, startCalendarYear, t + 1, priceShift)?.[t] ?? 1)
+}
+
 /** The engine's key, PRESENCE-KEYED: no key when no purchase is charged inside the run, so a plan whose purchases are all in
  *  the past builds the run of a plan with none. */
 export function purchasesParams(

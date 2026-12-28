@@ -143,6 +143,7 @@ export function netWorthTab(
   const afterYears = after !== null && 'years' in after ? after.years : []
   const hsaLeft = afterYears[0] !== undefined && afterYears[0].kind !== 'retired' ? (afterYears[0].hsaLeft ?? 0) : 0
   const soldInView = homes.some((h) => h.soldT !== null && h.soldT <= lastT)
+  const nextCounted = homes.some((h) => (h.next?.worthReal ?? 0) > 0)
   const buysLater = meta.buysThings === true || loans.some((l) => l.startsThen === true)
   return {
     years,
@@ -176,7 +177,7 @@ export function netWorthTab(
       copy.netWorthLoansOnly,
       ...(loans.length > 0 ? [wordsOn(meta, 'netWorthLoanDollars'), ...(soldInView ? [copy.netWorthLoanAfterSale] : [])] : []),
       copy.netWorthBeforeTax,
-      buysLater ? `${copy.netWorthLeavesOut} ${copy.netWorthLeavesOutBought}` : copy.netWorthLeavesOut,
+      buysLater ? `${copy.netWorthLeavesOut} ${copy.netWorthLeavesOutBought}${nextCounted ? ` ${copy.nextHomeCounted}` : ''}` : copy.netWorthLeavesOut,
       ...axisPastNote(meta, rows, timeAxis),
     ],
   }

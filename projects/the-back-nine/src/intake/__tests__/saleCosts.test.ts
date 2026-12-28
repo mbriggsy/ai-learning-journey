@@ -11,7 +11,7 @@ import type { LoanRecord, OneTimeHomeSale, PurchaseRecord, WhatIfLeverV6 } from 
 import { idsInUse } from '@shared/stableIds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { buildSale, deleteOneTime, oneTimeContext, saleDeleteNote } from '@ui/screens/profile/drawers/oneTimeFields'
+import { buildSale, deleteOneTime, homeSaleReadBackLines, oneTimeContext, saleDeleteNote } from '@ui/screens/profile/drawers/oneTimeFields'
 import { buildPurchase, purchaseFormFrom } from '@ui/screens/profile/drawers/purchaseFields'
 import { buildSpineParams } from '../intakeMap'
 import { homeSaleFormFrom, type HomeSaleForm } from '../oneTimeInflow'
@@ -86,6 +86,15 @@ describe('typed in the sale’s drawer', () => {
   })
 })
 
+describe('a new sale after one was deleted', () => {
+  it('this home’s cost left by the first is said beside the second’s boxes, so it is counted once', () => {
+    const left = deleteOneTime(COSTED, 0)
+    const form = { ...homeSaleFormFrom(SALE), costBeforeReal: 24_000, costAfterReal: 14_000 }
+    const said = (d: ScenarioDraft, id: string) => homeSaleReadBackLines(d, form, oneTimeContext(d, undefined), id).housing.includes('If you already added them under Profile → Goals')
+    expect([said(left, 'new'), said(COSTED, 'sale')]).toEqual([true, false])
+  })
+})
+
 describe('a new year for the sale', () => {
   it('in the drawer or in a what-if, both costs and the loan’s early payoff go with it, and the two write one plan', () => {
     const d: ScenarioDraft = { ...COSTED, loans: [loan(), loan({ id: 'car', name: 'Car loan', payoffYear: 2029 })] }
@@ -151,7 +160,7 @@ describe('no sale', () => {
       expect(gone.loans).toEqual(withLoan.loans)
     }
     // Never said to have closed, its year behind the plan: Delete reads it as sold, so the note says so and what to do if not.
-    expect(saleDeleteNote({ ...base, startCalendarYear: Y + 1 }, 0)).toBe('B9 counts this home as sold in 2026. Its costs end there, and any next home’s go on. If you haven’t sold it, enter a later year instead.')
+    expect(saleDeleteNote({ ...base, startCalendarYear: Y + 1 }, 0)).toBe('B9 counts this home as sold in 2026. Its costs end there, and any next home’s go on. If you haven’t sold it, enter a later year instead. If you bought your next home, enter what it’s worth under Profile → Net Worth.')
     expect('oneOffPurchasesReal' in buildSpineParams(deleteOneTime({ ...base, oneTimeInflows: [closed] }, 0))!, 'a home’s one year is no one-off').toBe(false)
   })
 

@@ -85,9 +85,9 @@ describe('the card', () => {
     // The loan deleted: its row goes, and the rest stand.
     expect(answered({ ...full(loans), loans: [] }).map(([label]) => label)).not.toContain(copy.taxDeductionsRowLoans)
     const waiting = (taxDeductions: ScenarioDraft['taxDeductions']) => card({ ...plan, taxDeductions: taxDeductions! }).note
-    expect(waiting({ propertyTax: { amount: 9_000 } })).toBe('B9 does not count your property tax yet. Add it to Expenses first, then choose Yes on this card.')
+    expect(waiting({ propertyTax: { amount: 9_000 } })).toBe('B9 does not count your property tax yet. Once your expenses or purchases include it, choose Yes on this card.')
     expect(waiting({ propertyTax: { amount: 9_000, inExpenses: true }, giving: { amount: 6_000, inExpenses: false } })).toContain('your giving yet')
-    expect(waiting({ propertyTax: { amount: 9_000 }, giving: { amount: 6_000 } })).toContain('your property tax or giving yet. Add them')
+    expect(waiting({ propertyTax: { amount: 9_000 }, giving: { amount: 6_000 } })).toContain('your property tax or giving yet. Once your expenses or purchases include them')
     expect(waiting({ propertyTax: { amount: 0 } })).toBeUndefined()
   })
 })

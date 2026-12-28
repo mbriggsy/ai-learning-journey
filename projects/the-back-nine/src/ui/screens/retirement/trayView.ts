@@ -28,10 +28,9 @@ import { loanLumpWords } from '../profile/drawers/loanFields'
 import { applyBundle, loansUnder, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
 import { owesDeductedAnswer } from '@intake/accountForm'
-import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
+import { formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
-import { comesEveryYear } from '@intake/purchases'
-import { saleEffects } from '@intake/saleCosts'
+import { saleEffects, saleLeavesBehind } from '@intake/saleCosts'
 import { bothWork, laterStopFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
@@ -1071,7 +1070,8 @@ type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
 
 /** A one-time row's lines (KTD7): why its choices are narrowed, where they are (R9, R13), and, for a held change the arm
  *  accepts, what it does in the household's own dollars: a sale's, what goes with it and what does not (R3), and the
- *  housing sentence only on a plan that has a cost to time, a spending line or a purchase that comes every year; a gift's, its amount, and moved, the way today's
+ *  housing sentence only on a plan that has a cost to time, a spending line or a purchase that comes every year, and what the
+ *  what-if still pays that may be the move's (`saleLeavesBehind`); a gift's, its amount, and moved, the way today's
  *  dollars lean (U5's card). A held change the arm refuses says nothing of what it would do: the footer's refusal line
  *  says why it isn't run. */
 function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined, bundle: readonly WhatIfLeverV6[]): string[] {
@@ -1102,15 +1102,13 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
   // The costs typed on the sale go where it goes, and so does the payoff of a loan it pays.
   // The loans are read after the whole what-if: it can give one another year of its own.
   const sale = { id: offer.itemId, year: offer.planYear }
-  const { before, after, loansMoved, loansFreed } = saleEffects(draft, { loans: loansUnder(draft, bundle, balancesYear) ?? [] }, sale, held.op === 'move' ? held.year : null)
-  const lines = draft.budget !== undefined
-  const yearly = (draft.purchases ?? []).some(comesEveryYear)
-  const housing =
-    before || after
-      ? [held.op === 'move' ? copy.trayOneTimeSaleCostsMove : slots.trayOneTimeSaleCostsOut(before, after)]
-      : lines || yearly
-        ? [slots.trayOneTimeSaleHousing(offer.planYear, lines && yearly ? 'both' : lines ? 'lines' : 'purchases')]
-        : []
+  const now = loansUnder(draft, bundle, balancesYear) ?? []
+  const { before, after, loansMoved, loansFreed } = saleEffects(draft, { loans: now }, sale, held.op === 'move' ? held.year : null)
+  const { buys, borrows, timed } = saleLeavesBehind(draft, now, sale)
+  const housing = [
+    ...(before || after ? [held.op === 'move' ? copy.trayOneTimeSaleCostsMove : slots.trayOneTimeSaleCostsOut(before, after)] : timed !== null ? [slots.trayOneTimeSaleHousing(offer.planYear, timed)] : []),
+    ...(buys.length > 0 || borrows.length > 0 ? [slots.trayOneTimeSaleStillPays(offer.planYear, buys, borrows)] : []),
+  ]
   const loans = [
     ...(loansMoved.length > 0 && held.op === 'move' ? [slots.homeSaleLoansMoved(loansMoved, held.year)] : []),
     ...(loansFreed.length > 0 ? [held.op === 'move' ? slots.homeSaleLoansEndFirst(loansFreed, held.year) : slots.homeSaleLoansFreed(loansFreed)] : []),

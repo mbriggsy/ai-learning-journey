@@ -7,7 +7,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { leverTarget, pairedColumnsFor, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
+import { applyState, leverTarget, pairedColumnsFor, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
 import { nominalDeflator } from '@intake/priceFrame'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import {
@@ -1593,8 +1593,8 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const linesKept = control(row(trayView(input(linesSale)), SALE)).offer.amount
     const linesLeft = row(trayView(input(linesSale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }] })), SALE)!
     expect(linesLeft.notes).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030, 'lines')}`])
-    expect(slots.trayOneTimeSaleHousing(2030, 'lines')).toBe('Your spending lines keep their own start and end years. If a cost of the house still ends in 2030, this what-if can look better than it should.')
-    // A purchase that comes every year keeps its years too, so a plan with one and no lines says so; a car once does not.
+    expect(slots.trayOneTimeSaleHousing(2030, 'lines')).toBe('Your spending lines keep their own start and end years. If a cost of this home still ends in 2030, this what-if can look better than it should. If a cost of the next home still starts then, it can look worse.')
+    // A purchase that comes every year keeps its years too, so a plan with one and no lines says so.
     const home: PurchaseRecord = { id: 'home', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2030 }
     const next: PurchaseRecord = { id: 'next', name: 'Costs of the next home', year: 2031, amount: 14_000, everyYears: 1 }
     const withCosts: ScenarioDraft = { ...homesale, purchases: [home, next] }
@@ -1605,7 +1605,19 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
       `${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${slots.trayOneTimeSaleHousing(2030, 'purchases')}`,
     ])
     expect(notes({ ...linesSale, purchases: [home, next] }, out)).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030, 'both')}`])
-    expect(notes({ ...homesale, purchases: [{ id: 'car', name: 'New car', year: 2030, amount: 40_000 }] }, out)).toEqual([slots.trayOneTimeSaleLeftOut('$450,000')])
+    // A next home's price paid as a purchase, or its loan, is still charged with the sale left out or moved, and the note
+    // names each (finds 20, 21 and 24); one in another year is not the move's.
+    const price: PurchaseRecord = { id: 'price', name: 'Next home', year: 2030, amount: 200_000 }
+    const nextLoan = { ...DEV_SEEDS.mortgage.loans![0]!, id: 'next', name: 'Next home loan', balanceYear: 2031, startsThen: true } as const
+    const dearer: ScenarioDraft = { ...homesale, purchases: [price], loans: [nextLoan] }
+    const still = 'This what-if still pays for “Next home” in 2030. It still makes the payments on “Next home loan”. If that is only because of this sale, this what-if can look worse than it should.'
+    expect(notes(dearer, out)).toEqual([`${slots.trayOneTimeSaleLeftOut('$450,000')} ${still}`])
+    expect(notes(dearer, { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })).toEqual([`${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${still}`])
+    expect(notes({ ...homesale, purchases: [{ ...price, year: 2029 }], loans: [{ ...nextLoan, balanceYear: 2033 }] }, out)).toEqual([slots.trayOneTimeSaleLeftOut('$450,000')])
+    const ran = applyBundle(dearer, [out], 2026)
+    if (!ran.ok) throw new Error('[test setup] the bundle was refused')
+    const run = buildSpineParams(ran.draft)!
+    expect([run.purchasesReal![4], run.loanPaymentsReal![5]! > 0], 'and it is what the run does').toEqual([200_000, true])
     // And it is what the run does: with the sale left out, both homes' costs stay in their own years.
     const left2 = applyBundle(withCosts, [out], 2026)
     if (!left2.ok) throw new Error('[test setup] the bundle was refused')
@@ -1693,6 +1705,18 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
       kind: 'open',
       words: `${slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])} ${slots.homeSaleLoansMoved(['Mortgage'], 2034)}`,
     })
+    // What was entered apart from the sale stays, so “everything” is never said of it, and the words ride on after the press (find 23).
+    const apart: ScenarioDraft = { ...homesale, purchases: [{ id: 'price', name: 'Next home', year: 2030, amount: 200_000 }] }
+    expect(open(apart, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }])).toEqual({
+      kind: 'open',
+      words: `Applying deletes “Selling the house” from your plan. ${copy.homeSaleOthersStay}`,
+    })
+    expect(open(apart, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({
+      kind: 'open',
+      words: `${slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])} ${copy.homeSaleOthersStay}`,
+    })
+    expect(applyState(apart, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], BALANCES_YEAR, true)).toMatchObject({ saleNote: copy.homeSaleOthersStay })
+    expect(applyState(homesale, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], BALANCES_YEAR, true)).not.toHaveProperty('saleNote')
     // The same what-if gives the loan a year of its own: nothing says it moves with the sale.
     expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }, { kind: 'loan', loanId: costed.loans![0]!.id, payoffYear: 2029 }])).toEqual({
       kind: 'open',

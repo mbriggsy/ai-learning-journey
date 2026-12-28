@@ -19,7 +19,7 @@
  *  - ROWS PAIR ONLY ON ONE ANSWER: the plan's rows and the what-if's carry the answer key they were asked under, and
  *    `composePaired` is called only when the two are equal (U14's report, its section 5).
  */
-import { saleEffects, saleLoans } from '@intake/saleCosts'
+import { leavesAnything, saleEffects, saleLeavesBehind, saleLoans } from '@intake/saleCosts'
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import {
@@ -440,12 +440,13 @@ export type ApplyState =
    *  carried (`leftOverNoteFor`).
    *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
    *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
-   *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
-   *  it rides Apply's own words after the write (`useWhatIf.apply`). `rulesNote` while the bundle changes the marketplace
+   *  once; the tray shows each beside Apply. Only the left-over note and `saleNote` (what a home
+   *  sale's change leaves alone) say something still true after the press, so only they ride Apply's own words after the
+   *  write (`useWhatIf.apply`). `rulesNote` while the bundle changes the marketplace
    *  subsidy rules away from the plan's (the rules line group's (d)): which rules Apply puts the plan on. `laterStopNote`
    *  while it changes who works longer: Apply writes that, and B9 then finds the date again, so the plan afterwards may
    *  stop in another year than the pair compared. */
-  | { readonly kind: 'open'; readonly laterStopNote?: string; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly rulesNote?: string }
+  | { readonly kind: 'open'; readonly laterStopNote?: string; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly saleNote?: string; readonly rulesNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
@@ -487,8 +488,9 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
     kind: 'open',
     ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
-    ...(deleted.length > 0 ? { deleteNote: [slots.trayOneTimeApplyDeletes(deleted, sales.keepsCost), ...(moved.length > 0 ? [] : sales.loans)].join(' ') } : {}),
-    ...(moved.length > 0 ? { moveNote: [slots.trayOneTimeApplyMoves(moved), ...sales.loans].join(' ') } : {}),
+    ...(deleted.length > 0 ? { deleteNote: [slots.trayOneTimeApplyDeletes(deleted, sales.keepsCost, sales.othersStay && moved.length === 0), ...(moved.length > 0 ? [] : sales.loans)].join(' ') } : {}),
+    ...(moved.length > 0 ? { moveNote: [slots.trayOneTimeApplyMoves(moved), ...sales.loans, ...(sales.othersStay ? [copy.homeSaleOthersStay] : [])].join(' ') } : {}),
+    ...(sales.othersStay ? { saleNote: copy.homeSaleOthersStay } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
 }
@@ -512,21 +514,23 @@ function movedItems(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): rea
   })
 }
 
-/** What Apply also writes for each home sale the bundle leaves out or moves: this home's cost that stays, and the loans whose
+/** What Apply also writes for each home sale the bundle leaves out or moves: this home's cost that stays, what else stays, and the loans whose
  *  early payoff goes or moves (`saleCosts.ts`). */
-function saleApplyWords(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): { readonly keepsCost: boolean; readonly loans: readonly string[] } {
+function saleApplyWords(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): { readonly keepsCost: boolean; readonly othersStay: boolean; readonly loans: readonly string[] } {
   const loans = new Set<string>()
   let keepsCost = false
+  let othersStay = false
   const to = { loans: loansUnder(draft, bundle, balancesYear) ?? [] }
   for (const l of bundle) {
     const item = l.kind === 'one-time-inflow' ? (draft.oneTimeInflows ?? []).find((i) => i.id === l.itemId) : undefined
     if (l.kind !== 'one-time-inflow' || item?.kind !== 'homeSale' || !oneTimeLeverChanges(item, l)) continue
     const e = saleEffects(draft, to, item, l.op === 'move' ? l.year : null)
     if (l.op === 'leave-out' && e.before) keepsCost = true
+    if (leavesAnything(saleLeavesBehind(draft, to.loans, item))) othersStay = true
     if (l.op === 'move' && e.loansMoved.length > 0) loans.add(slots.homeSaleLoansMoved(e.loansMoved, l.year))
     if (e.loansFreed.length > 0) loans.add(l.op === 'move' ? slots.homeSaleLoansEndFirst(e.loansFreed, l.year) : slots.homeSaleLoansFreed(e.loansFreed))
   }
-  return { keepsCost, loans: [...loans] }
+  return { keepsCost, othersStay, loans: [...loans] }
 }
 
 /** The names of the one-time items a bundle leaves out, in the plan's list order. An id no item holds names nothing (the

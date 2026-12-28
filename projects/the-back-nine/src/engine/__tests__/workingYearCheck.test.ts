@@ -785,8 +785,8 @@ describe('the withholding reaches cash, taxable Social Security and IRMAA-MAGI t
   })
 
   it('the hot loop builds each path’s schedule on THAT path’s deaths: a path where he dies while working pays her widow(er) benefit after', () => {
-    // A one-path sampled run whose draw kills him while he still works (deaths are drawn from 66, so his death
-    // offset is 3 — at 66, before his stop at 67) and leaves her alive for years after. Found by scanning
+    // A one-path sampled run whose draw kills him while he still works (his death
+    // offset is 3, at 66, before his stop at 67) and leaves her alive for years after. Found by scanning
     // seeds, deterministically: the CRN draws are a pure function of (seed, dimensions).
     const p = { ...couple(50_000, 'sampled'), paths: 1, maxHorizonYears: 8 }
     const longevityPeople = p.people.map((x) => ({ sex: x.sex, currentAge: x.currentAge }))

@@ -468,7 +468,7 @@ describe('build 2’s left-over lines through Result (U14, R12)', () => {
 // act). Every sentence typed by hand from the seeds' documented figures (`datesavedtyped`: $84,000 typed under a $90,000
 // spending figure, "All of it" stored at $16,985, the quote answer's $10,985 in every year).
 describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
-  // Every seed here opens the survivor gate (Sam, 60 and retired, can die from 66, in 2032, while Alex works through 2035):
+  // Every seed here opens the survivor gate (Sam, 60 and retired, can die from 2027, while Alex works through 2035):
   // the survivor part's two sentences close the paragraph (0.75 of each figure, $63,000 and $67,500, X $4,500). The walk-9
   // form council's order (call (1)): the counts sentence, the lean naming the quote in dollars (call (2)), then the cap
   // sentence with no dollars of the quote and no floor aside. This is T's twin (one run, the cap sentence drawn, the

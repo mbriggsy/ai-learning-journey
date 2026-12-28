@@ -232,7 +232,7 @@ describe('a later job with no cover for both (U6)', () => {
   })
 
   it('a death between the two stops: the year after it has no pay in its income, and one person’s lines', () => {
-    // The first death the sampler draws is at 66, so here Alex is 62 and dies in year 4; Sam, 57, buys cover until year 8.
+    // Alex is 62 and dies in year 4, at 66; Sam, 57, buys cover until year 8.
     const [older, younger] = [{ ...ALEX, currentAge: 62, birthYear: 1964, retirementAge: 63 }, { ...SAM, currentAge: 57, birthYear: 1969, retirementAge: 58 }]
     const score = Array.from({ length: 999 }, (_, k) => (k + 1) / 1_000).find((u) => sampleDeathYearOffset(older, u) === 4)!
     const rows = rowsAt({ ...NO_COVER, years: 5, payReal: 42_300 }, (i) => ({ ...allRoth(i), workingYearInvestmentByPerson: [0, 0], params: { ...allRoth(i).params, people: [older, younger] } }), [score, 0.5])

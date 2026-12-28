@@ -333,7 +333,7 @@ describe('IntakeApp — build 2’s moved left over reaches the re-entry gate fr
       render(<IntakeApp hydrateFromVault />)
       await screen.findByRole('button', { name: copy.reentryAffirmCta })
       // The rebuild's KTD6, host 2: R1's line is the block of TM's four runs, now the gate's ONE note (one cause, one
-      // line: the clause rides it). TM opens the survivor gate (Sam, 60 and retired, can die from 66, in 2032, while Alex
+      // line: the clause rides it). TM opens the survivor gate (Sam, 60 and retired, can die from 2027, while Alex
       // works), so the block ends on the survivor part's paragraph, after the runs' ordered list (the walk-8 form council's
       // KD7 and KD8), every run labelled "…, while you’re still working" (the walk-9 form council's call (3)).
       const notes = Array.from(document.querySelector('.reentry-notes')!.children)

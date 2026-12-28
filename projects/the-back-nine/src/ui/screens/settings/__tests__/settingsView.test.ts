@@ -633,7 +633,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
   })
 
   // The brief's table: each R5 row's line, so a row dropped later reds (on a couple with a budget, the skip on).
-  // Two rows left the page (b9-156): R5h, a stress with a style, which no screen runs and Stress Test's own scope line says,
+  // Two rows left the page (b9-156): R5h, a market drop under a style, which Stress Test's own table shows in its cuts,
   // and R5j, a skip and a cut both due, worth under 1 of 100. Each stays in the record.
   it('every other R5 row has its line (R5a to R5t), R6, R7 and R9, R23', () => {
     const g = text(G_SEED)

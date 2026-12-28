@@ -80,7 +80,8 @@ alongside, not after. Each one's record is in [features/](features/README.md).
 | His pick | Count | What |
 |---|---|---|
 | Ordered | 47 | 45 are built (2026-12-24). Two are off: *The alternative minimum tax*, measured and left out on his word (2026-12-25), and *More kinds of investments*, by his answer |
-| No pick | 2 | *Your spending style in the stress tests* and *Downsizing or moving*: his to order, as Build 6 |
+| Started on his general go | 1 | *Your spending style in the stress tests* (2026-12-28, under his go to keep building while he is away; he has not ordered it by name). Stress Test on your plan is built. Stress Test on a what-if, Social Security's odds and the Winner card's line are left ([the register](../backlog.md), *A household that chose a spending rule reads Stress Test…*) |
+| No pick | 1 | *Downsizing or moving*: his to order, as Build 6 |
 | Later | 12 | each waits until he orders it |
 | No | 18 | not built |
 

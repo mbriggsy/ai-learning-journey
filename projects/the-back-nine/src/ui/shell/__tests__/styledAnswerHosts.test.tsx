@@ -70,6 +70,17 @@ describe('the price is drawn wherever the count it buys is', () => {
     expect(document.querySelector('[data-intro-where]'), 'nothing to point at beside a price').toBeNull()
   })
 
+  it('Stress Test: your plan’s row, under the chart with nothing to press, gives both counts and the cuts', () => {
+    open({ module: 'retirement', page: 'stress-test' })
+    const table = document.querySelector('[data-stress-table]')!
+    expect(table.closest('details, [hidden], [aria-hidden="true"]')).toBeNull()
+    expect([...table.querySelectorAll('[data-stress-row="baseline"] td, [data-stress-row="baseline"] dd')].map((c) => c.textContent)).toEqual([
+      '9 of 10',
+      '7 of 10',
+      'About 95 of 100 futures have a year below your plan. 18 of them fall to your Essential lines, the middle one for 9 years.',
+    ])
+  })
+
   it('Cash Flows: on its own line under the pinned lead, and held in the hidden copy at its widest', () => {
     open(PAGES.table)
     const box = document.querySelector('[data-cash-flows-intro]')!

@@ -13,8 +13,8 @@ tables count it. Closes the register's *Life insurance paid at the first death i
   takes. Higher inflation on Stress Test makes it worth less.
 - **When it ends.** It pays where the last year the person lived was one it covered. Three answers: never; at an age of theirs; when they stop
   working. The last is that person's own stop in each tested year, or the end of the main job where a smaller one follows.
-- **No death before 65.** The life tables start there, so a policy that ends at 65 or before never pays. The card says so, in the shared words ("passes", never "death"). For cover from a job the
-  end depends on the date B9 finds, so the card says it with an "if". It also asks for what the job plan pays from 65 on: many pay less from then.
+- **Deaths before 65 count** since the early-death build, so a policy that ends at 65 can pay, and the card says B9 counts those futures. For cover
+  from a job the box asks what it would pay today, and says that a plan that pays less from 65 makes the answer look too good.
 - **No tax.** 26 U.S.C. §101(a)(1) (read at uscode.house.gov, through Public Law 119-162): gross income does not include amounts received under a
   life insurance contract by reason of the insured's death. Publication 525 says the same, and that interest an insurer adds is taxable; B9 leaves that
   interest out. North Carolina starts from federal adjusted gross income (G.S. 105-153.4). Pennsylvania's guide lists life insurance proceeds as not

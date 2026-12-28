@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { homeSaleExclusion } from '@engine/constants'
 import { STATE_TAX_PROFILES, type PricedState } from '@engine/constants/stateTax'
 import { homeSaleTaxableGain } from '@engine/homeSale'
-import { missingRequiredFacts } from '@intake/intakeMap'
+import { buildSpineParams, missingRequiredFacts } from '@intake/intakeMap'
 import { homeSaleGainInput } from '@intake/oneTimeInflow'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
@@ -226,7 +226,7 @@ describe('the read-back (R11)', () => {
     expect(texts(dialog, '[data-home-sale-state]')).toEqual([slots.homeSaleStateSamePart(copy.stateOptionNC), copy.homeSaleOtherStateNote])
     expect(dialog.querySelector('[data-home-sale-surtax]')).toBeNull()
     expect(dialog.textContent, 'no sentence says the surtax isn’t counted').not.toMatch(/surtax/i)
-    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(false)])
+    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine({ first: HOMESALE.startCalendarYear, sold: item.year, closed: false, expenses: 'retired' })])
     expect(dialog.querySelector('[data-one-time-estimate]')).toHaveTextContent(copy.homeSaleEstimateNote)
     // Never a dollar of tax: the read-back names gains, never what the tax comes to.
     expect(texts(dialog, '[data-home-sale-gain]').join(' ')).not.toMatch(/tax (is|of|comes to) about \$/)
@@ -309,11 +309,34 @@ describe('the read-back (R11)', () => {
     }
   })
 
-  it('the housing sentence on the date route adds that a line’s years count from when work stops', () => {
-    const dialog = open(profileStore(withItems(INHERIT, [sale()])).model, { kind: 'home-sale', index: 0 })
-    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(true)])
-    expect(slots.homeSaleHousingLine(true)).toContain('count years from when you stop working')
-    expect(slots.homeSaleHousingLine(false)).not.toContain('stop working')
+  it('the housing words send both homes’ costs to purchases on Goals, with the years, and take this home’s out of the cards that hold it', () => {
+    const housing = (d: ScenarioDraft) => {
+      cleanup()
+      return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-housing]')[0]
+    }
+    const lead = 'B9 doesn’t change your spending when the home sells. If your housing costs will change, enter them as purchases under Profile → Goals.'
+    const years = `Add this home’s costs in each year from ${Y} to ${Y + 4}, and those of any next home in each year from ${Y + 5}.`
+    expect(INHERIT.startCalendarYear, '[premise]').toBe(Y)
+    // Still working: the home's costs sit in both cards. Retired: in one, whose lines can take the same years.
+    expect(housing(withItems(INHERIT, [sale()]))).toBe(`${lead} ${years} Then take this home’s costs out of both cards under Profile → Expenses, so B9 counts them once.`)
+    const retired = `${lead} ${years} Then take this home’s costs out of Retirement expenses under Profile → Expenses, so B9 counts them once.`
+    expect(housing(withItems(HOMESALE, [sale()]))).toBe(retired)
+    const budget = DEV_SEEDS.budget!.budget!
+    expect(housing(withItems({ ...HOMESALE, budget }, [sale()]))).toBe(`${retired} Or, in Retirement expenses, give the lines for each home those years instead.`)
+    // Sold in the plan's first year, this home's costs are one year's.
+    expect(housing(withItems(HOMESALE, [sale({ year: Y })]))).toContain(`Add this home’s costs in ${Y}, and those of any next home in each year from ${Y + 1}.`)
+  })
+
+  it('a next home dearer than the sale: whatever pays the rest, B9 counts none of it until it is entered', () => {
+    const over = withItems(HOMESALE, [sale({ soldForReal: 700_000, amountReal: 0, nextHomeReal: 900_000 })])
+    const dialog = open(profileStore(over).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-next-gap]')).toEqual([slots.homeSaleNextOver('200,000')])
+    expect(slots.homeSaleNextOver('200,000')).toContain('If your savings pay it, add a purchase under Profile → Goals, in the year the home sells.')
+    // What the words say: the next home's figure alone charges nothing; the purchase does, in the sale's year.
+    const { nextHomeReal: _next, ...plain } = sale({ soldForReal: 700_000, amountReal: 0 })
+    expect(buildSpineParams(over)).toEqual(buildSpineParams(withItems(HOMESALE, [plain])))
+    const paid = buildSpineParams({ ...over, purchases: [{ id: 'next', name: 'The rest of the next home', year: Y + 4, amount: 200_000 }] })
+    expect(paid!.purchasesReal!.flatMap((x, t) => (x > 0 ? [[t, x]] : []))).toEqual([[4, 200_000]])
   })
 
   it('nothing kept says no money comes from the sale and its tax still counts; a spine plan with $0 saved says none of it counts', () => {

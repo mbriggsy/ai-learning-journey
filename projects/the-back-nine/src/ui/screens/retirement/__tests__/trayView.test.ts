@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { ConversionLine, LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
+import type { ConversionLine, LedgerLoopRow, OneTimeInflow, PurchaseRecord, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -1575,8 +1575,24 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const linesSale = withItems({ ...homesale, budget: budgeted.budget }, [sale('sale-home', 'Selling the house', 2030)])
     const linesKept = control(row(trayView(input(linesSale)), SALE)).offer.amount
     const linesLeft = row(trayView(input(linesSale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }] })), SALE)!
-    expect(linesLeft.notes).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030)}`])
-    expect(slots.trayOneTimeSaleHousing(2030)).toBe('Your spending lines keep their own start and end years. If a cost of the house still ends in 2030, this what-if can look better than it should.')
+    expect(linesLeft.notes).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030, 'lines')}`])
+    expect(slots.trayOneTimeSaleHousing(2030, 'lines')).toBe('Your spending lines keep their own start and end years. If a cost of the house still ends in 2030, this what-if can look better than it should.')
+    // A purchase that comes every year keeps its years too, so a plan with one and no lines says so; a car once does not.
+    const home: PurchaseRecord = { id: 'home', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2030 }
+    const next: PurchaseRecord = { id: 'next', name: 'Costs of the next home', year: 2031, amount: 14_000, everyYears: 1 }
+    const withCosts: ScenarioDraft = { ...homesale, purchases: [home, next] }
+    const out: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }
+    const notes = (d: ScenarioDraft, lever: WhatIfLeverV6) => row(trayView(input(d, { pending: [lever] })), SALE)!.notes
+    expect(notes(withCosts, out)).toEqual([`${slots.trayOneTimeSaleLeftOut('$450,000')} ${slots.trayOneTimeSaleHousing(2030, 'purchases')}`])
+    expect(notes(withCosts, { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })).toEqual([
+      `${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${slots.trayOneTimeSaleHousing(2030, 'purchases')}`,
+    ])
+    expect(notes({ ...linesSale, purchases: [home, next] }, out)).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030, 'both')}`])
+    expect(notes({ ...homesale, purchases: [{ id: 'car', name: 'New car', year: 2030, amount: 40_000 }] }, out)).toEqual([slots.trayOneTimeSaleLeftOut('$450,000')])
+    // And it is what the run does: with the sale left out, both homes' costs stay in their own years.
+    const left2 = applyBundle(withCosts, [out], 2026)
+    if (!left2.ok) throw new Error('[test setup] the bundle was refused')
+    expect(buildSpineParams(left2.draft)!.purchasesReal!.slice(0, 7)).toEqual([24_000, 24_000, 24_000, 24_000, 24_000, 14_000, 14_000])
     const giftLeft = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }] })), GIFT)!
     expect(giftLeft.notes).toEqual([slots.trayOneTimeGiftLeftOut('$250,000')])
     expect(giftLeft.notes[0]).toBe('This what-if leaves out its $250,000.')

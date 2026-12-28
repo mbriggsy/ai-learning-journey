@@ -9326,7 +9326,7 @@ export const slots = {
   /** In a sale's drawer, on a plan that holds a figure for a home with no sale: one home must not be in both. */
   homeSaleAlsoKept: (figure: string): string => `Your plan holds $${figure} for a home you don’t plan to sell. If it’s this home, delete that figure under Profile → Net Worth.`,
   /** What is kept and the next home add to more than the sale pays: something else has to pay the difference. */
-  homeSaleNextOver: (figure: string): string => `The money left to invest and your next home come to $${figure} more than this sale pays. If a loan pays the rest, add it under Profile → Net Worth.`,
+  homeSaleNextOver: (figure: string): string => `The money left to invest and your next home come to $${figure} more than this sale pays. B9 doesn’t count that difference until you add it. If a loan pays it, add the loan under Profile → Net Worth. If your savings pay it, add a purchase under Profile → Goals, in the year the home sells.`,
   homeSaleNextUnder: (figure: string): string => `$${figure} of this sale goes to neither your savings nor your next home. If it goes to a loan on this home, do two things. Add the loan under Profile → Net Worth, then add $${figure} to the money left to invest. B9 then counts the loan once.`,
   homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null): string => {
     const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
@@ -9342,11 +9342,22 @@ export const slots = {
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
-  /** R11's housing sentence, by route; gap 4's `budgetDateRouteEndNote` the pattern. */
-  homeSaleHousingLine: (dateRoute: boolean): string =>
-    `B9 doesn’t change your spending when the home sells. If your housing costs will change, change them on Expenses.${
-      dateRoute ? ' Lines there count years from when you stop working, so they can’t match the sale’s year exactly.' : ''
-    }`,
+  /** R11's housing sentences. A purchase keeps its calendar years on both routes, in a working year too, so both homes' costs
+   *  go there: this home's through the year of the sale, whose money comes at that year's end, and the next one's from the
+   *  year after. `sold` is the year it closes, null while the box has none; `first`, the plan's first year. `expenses`: which
+   *  card holds this home's costs today; a retired plan's lines (`lines`) can take the same years instead. `closed`: the
+   *  home is gone, so today's expenses already leave it out. */
+  homeSaleHousingLine: ({ first, sold, closed, expenses }: { readonly first: number; readonly sold: number | null; readonly closed: boolean; readonly expenses: 'both' | 'retired' | 'lines' }): string => {
+    if (closed) return 'B9 doesn’t change your spending for this sale. Under Profile → Expenses, enter what you spend now, without the home you sold.'
+    const when =
+      sold === null
+        ? 'Add this home’s costs through the year it closes, and those of any next home from the year after.'
+        : `Add this home’s costs in ${eachYearWords(Array.from({ length: sold - first + 1 }, (_, k) => first + k))}, and those of any next home in each year from ${sold + 1}.`
+    const once = `Then take this home’s costs out of ${expenses === 'both' ? 'both cards' : 'Retirement expenses'} under Profile → Expenses, so B9 counts them once.`
+    return `B9 doesn’t change your spending when the home sells. If your housing costs will change, enter them as purchases under Profile → Goals. ${when} ${once}${
+      expenses === 'lines' ? ' Or, in Retirement expenses, give the lines for each home those years instead.' : ''
+    }`
+  },
   /** R15 on a sale's card (`OneTimeFlagKind` in `src/store/staleness.ts`): never "delete" (U10's review). With money kept,
    *  dated before the save year… */
   homeSaleFlagOpenBefore: (saveYear: number): string =>
@@ -11260,11 +11271,11 @@ export const slots = {
     mainHome
       ? `B9 assumes you live there as your main home until ${newYear}. If you move out years earlier, B9 can count too little tax. B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars. That is likely low for a later sale.`
       : `B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars. That is likely low for a later sale.`,
-  /** A home sale's row, left out or moved, on a plan with spending lines (R3): a line timed to the sale's year stays
-   *  there, and the way it leans (U5's card: the old words asked the couple to recall their own setup and named no
-   *  direction; a one-figure plan has no line to time, so it gets none). */
-  trayOneTimeSaleHousing: (year: number): string =>
-    `Your spending lines keep their own start and end years. If a cost of the house still ends in ${year}, this what-if can look better than it should.`,
+  /** A home sale's row, left out or moved, on a plan with spending lines or a purchase that comes every year (R3): a cost
+   *  timed to the sale's year stays there, and the way it leans (U5's card: the old words asked the couple to recall their
+   *  own setup and named no direction; a plan with neither has no cost to time, so it gets none). */
+  trayOneTimeSaleHousing: (year: number, timed: 'lines' | 'purchases' | 'both'): string =>
+    `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of the house still ends in ${year}, this what-if can look better than it should.`,
   /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
   trayOneTimeGiftLeftOut: (amount: string): string => `This what-if leaves out its ${amount}.`,
   /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own

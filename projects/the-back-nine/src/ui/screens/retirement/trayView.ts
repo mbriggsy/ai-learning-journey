@@ -28,6 +28,7 @@ import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } fr
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
+import { comesEveryYear } from '@intake/purchases'
 import { bothWork, laterStopFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
@@ -1061,7 +1062,7 @@ type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
 
 /** A one-time row's lines (KTD7): why its choices are narrowed, where they are (R9, R13), and, for a held change the arm
  *  accepts, what it does in the household's own dollars: a sale's, what goes with it and what does not (R3), and the
- *  spending-lines sentence only on a plan that has lines to time; a gift's, its amount, and moved, the way today's
+ *  housing sentence only on a plan that has a cost to time, a spending line or a purchase that comes every year; a gift's, its amount, and moved, the way today's
  *  dollars lean (U5's card). A held change the arm refuses says nothing of what it would do: the footer's refusal line
  *  says why it isn't run. */
 function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined): string[] {
@@ -1087,7 +1088,10 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
     return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
-  return [...narrowed, draft.budget === undefined ? what : `${what} ${slots.trayOneTimeSaleHousing(offer.planYear)}`]
+  const lines = draft.budget !== undefined
+  const yearly = (draft.purchases ?? []).some(comesEveryYear)
+  if (!lines && !yearly) return [...narrowed, what]
+  return [...narrowed, `${what} ${slots.trayOneTimeSaleHousing(offer.planYear, lines && yearly ? 'both' : lines ? 'lines' : 'purchases')}`]
 }
 
 // ── Commits: a typed value to the lever it means (null: the plan's own, no lever) ────────────────────────────────

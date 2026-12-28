@@ -39,6 +39,7 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { priceFrameOf } from '@intake/ownRates'
 import { loanSchedule } from '@intake/loanSchedule'
 import { countedLoss } from '@intake/lossCarryover'
+import { budgetGoverns } from '@budget/budgetModel'
 import { homeSaleExclusion } from '@engine/constants'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
@@ -339,7 +340,7 @@ export function careSaleStateLine(d: ScenarioDraft, mainHome: boolean): string {
 /** The sale drawer's read-back (R11), each part its own paragraph: the money (kept, none, closed, or no savings), the
  *  gain and the parts left out and taxed at the sale year's prices for the couple and, where it differs, a survivor (the
  *  engine's own `homeSaleTaxableGain`, through intake's `homeSaleReadBack`; never a dollar of tax), the plan's state, and
- *  the housing sentence by route. (The surtax note left with the surtax build's U5: the sale's surtax is charged.) */
+ *  the housing sentences by route. (The surtax note left with the surtax build's U5: the sale's surtax is charged.) */
 export interface HomeSaleReadBackLines {
   readonly money: string | null
   readonly gain: readonly string[]
@@ -385,11 +386,16 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
   const d = runsOn(typed)
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
-  const housing = slots.homeSaleHousingLine(dateRoute)
+  const closed = homeSaleFormClosed(form, ctx)
+  const housing = slots.homeSaleHousingLine({
+    first: d.startCalendarYear,
+    sold: year ?? null,
+    closed,
+    expenses: dateRoute ? 'both' : budgetGoverns(d.budget) ? 'lines' : 'retired',
+  })
   const none = { money: null, gain: [], state: [], housing, ...homeSaleLoanWords(d, year) }
   if (year === undefined) return none
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, priceFrameOf(d))
-  const closed = homeSaleFormClosed(form, ctx)
   const money = ((): string | null => {
     if (closed) return slots.homeSaleReadBackClosed(year, ctx.balancesNow === true)
     const kept = form.amountReal

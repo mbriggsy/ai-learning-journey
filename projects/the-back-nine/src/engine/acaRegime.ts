@@ -36,7 +36,16 @@ import type { OverlayParams } from '@shared/model'
 export function acaRegimeReachable(overlay: OverlayParams | undefined): boolean {
   return (
     overlay?.healthcareEnabled === true &&
-    (overlay.enrolledPremium ?? []).some((e, t) => discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover))
+    ((overlay.enrolledPremium ?? []).some((e, t) => discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover)) || aloneOnMarketplace(overlay))
+  )
+}
+
+/** Can a future with a death reach the discount though the run's own list never does? One left on their own buys cover from their own
+ *  stop, or from the death where that is later, and a first death can fall in any year from 1. */
+function aloneOnMarketplace(overlay: OverlayParams): boolean {
+  const inputs = overlay.coverByFuture
+  return (inputs?.parts ?? []).some((part, i) =>
+    part.marketplacePremium.some((price, t) => t >= Math.max(1, inputs!.people[i]!.coverOffset) && price > 0 && (part.marketplaceBenchmark[t] ?? 0) > 0),
   )
 }
 

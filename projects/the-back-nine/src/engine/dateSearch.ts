@@ -124,6 +124,10 @@ export interface DateSearchInput {
    *  are composed from it (`healthcareStreams.composeCover`), because COBRA is counted from that candidate's own stop. Absent
    *  ⇒ the entered lists, window-gated, byte-identical. */
   readonly coverByPerson?: readonly PersonCoverInput[]
+  /** Present on a couple's plan: a future whose deaths change the health lists builds its own (`OverlayParams.coverByFuture`). `parts`: each
+   *  person's own part of the price, plain marketplace plans too, where the plan prices cover before Medicare. A second input on
+   *  purpose: `coverByPerson` is a switch, and stays absent where every price is one quote. */
+  readonly byFuture?: { readonly parts?: readonly PersonCoverInput[] }
   /** What B9 knows of the months before the birthday of someone who turns 65 in the plan's first year ({@link FirstYearCover}): each
    *  candidate's own stop settles whether they split that year. Absent ⇒ byte-identical. */
   readonly firstYearCover?: readonly FirstYearCover[]
@@ -290,10 +294,8 @@ export function buildCandidateParams(
     ...(input.firstYearCover !== undefined ? { firstYearCover: input.firstYearCover } : {}),
     ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
-  const streams = buildHealthcareStreams(
-    people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0, coverOffset: coverEndsAt(i) })),
-    entered,
-  )
+  const healthPeople = people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0, coverOffset: coverEndsAt(i) }))
+  const streams = buildHealthcareStreams(healthPeople, entered)
 
   // (2) Contributions truncated to [0, Y); the construct ALWAYS present (the §7 clamp key).
   const enteredContributions = overlay.accumulation?.contributionsByPerson
@@ -325,6 +327,7 @@ export function buildCandidateParams(
     medicareMidFirstYear: _f,
     irmaaMagiOverride: _w,
     accumulation: _a,
+    coverByFuture: _b,
     ...overlayBase
   } = overlay
   // The working-year investment income (the working-year tax floor, KTD11) rides the construct
@@ -372,6 +375,20 @@ export function buildCandidateParams(
     ...(streams.preMedicareCover ? { preMedicareCover: streams.preMedicareCover } : {}),
     ...(streams.oopMedical ? { oopMedical: streams.oopMedical } : {}),
     ...(streams.irmaaMagiOverride ? { irmaaMagiOverride: streams.irmaaMagiOverride } : {}),
+    ...(input.byFuture !== undefined
+      ? {
+          coverByFuture: {
+            people: healthPeople,
+            entered: {
+              ...(entered.oopMedical ? { oopMedical: entered.oopMedical } : {}),
+              ...(entered.workingYearIrmaaMagiByPerson ? { workingYearIrmaaMagiByPerson: entered.workingYearIrmaaMagiByPerson } : {}),
+            },
+            ...(input.byFuture.parts !== undefined ? { parts: input.byFuture.parts } : {}),
+            splitByPerson: input.coverByPerson !== undefined,
+            coverEndsAhead: true,
+          },
+        }
+      : {}),
   }
 
   return { ...params, people, paths, overlay: candidateOverlay }

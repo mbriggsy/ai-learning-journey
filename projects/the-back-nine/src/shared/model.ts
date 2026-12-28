@@ -805,6 +805,62 @@ export interface OneTimeInflowParams {
   readonly leftTo?: InheritedLeftTo
 }
 
+/** One person's cover before Medicare, as the plan has it: every price a full yearly price by ABSOLUTE sim year (real $), 0
+ *  from their 65th sim year; with `monthsAt65`, that year holds those months' price and the years after it 0. */
+export interface PersonCoverInput {
+  /** Their own part of the marketplace price and of its benchmark, on the age curve (`intakeMap.marketplaceSharesByYear`). */
+  readonly marketplacePremium: readonly number[]
+  readonly marketplaceBenchmark: readonly number[]
+  /** A plan that is not on the marketplace. `whole`: until Medicare. `cobra`: the old job's plan for 18 months, then the
+   *  marketplace. */
+  readonly other?: { readonly kind: 'whole' | 'cobra'; readonly premium: readonly number[] }
+  /** The months of the year they turn 65 that come before Medicare, where a birth month gives any (`turning65.ts`). */
+  readonly monthsAt65?: number
+  /** They have stopped, another person still works, and the plan at work does not cover them: their cover is their own from
+   *  the year they stopped. `discount` false: they could join that plan, so they get no marketplace discount while it lasts
+   *  (26 U.S.C. §36B(c)(2)(B), (C); 26 CFR §1.36B-2(c)(3)). What that plan costs is never asked, and the law gives the
+   *  discount back where it is dear, so a yes can read too low. */
+  readonly own?: { readonly discount: boolean }
+}
+
+/** What B9 knows of the months before the birthday of someone who turns 65 in the plan's first year. `priced`: what their own cover
+ *  costs in them is in the price lists. `atWork`: a plan at work covers them ($0) for as long as that cover lasts. Neither: B9
+ *  can't price those months, so the year stays whole on Medicare. */
+export interface FirstYearCover {
+  readonly priced: boolean
+  readonly atWork: boolean
+}
+
+/** One household member, in the builder's vocabulary: their whole-year age at sim year 0 and
+ *  their work-stop offset in sim-years (`retirementAge − currentAge`; ≤ 0 = already retired).
+ *  In the date sweep every still-working person's offset IS the candidate `Y` (§0), except the one
+ *  who keeps working after it (`LaterStop`), whose offset is `Y` plus their own extra years. */
+export interface HealthStreamPerson {
+  readonly currentAge: number
+  readonly retireOffset: number
+  /** When this person's cover at work ends, in sim-years: their own stop, but `Y` where their later job gives no cover for
+   *  them both (the separate-stops build's D5: Medicare follows the cover, not the job). REQUIRED: read as the stop, it
+   *  would drop years of premiums. */
+  readonly coverOffset: number
+}
+
+/** What one future's own health lists are built from (`healthcareStreams.streamsForFuture`): the tested stop's people, the entered
+ *  schedules before any gate, and each person's own part of the price. */
+export interface CoverByFuture {
+  readonly people: readonly HealthStreamPerson[]
+  readonly entered: {
+    readonly oopMedical?: readonly number[]
+    /** Each worker's yearly pay plus investment income, as `EnteredHealthSchedules.workingYearIrmaaMagiByPerson`. */
+    readonly workingYearIrmaaMagiByPerson?: readonly (number | { readonly before: number; readonly from: number; readonly after: number })[]
+  }
+  /** Absent where the run prices no cover before Medicare. */
+  readonly parts?: readonly PersonCoverInput[]
+  /** Whether the run's lists carry `preMedicareCover`; its presence changes how a $0 benchmark is read, so a future's never adds it. */
+  readonly splitByPerson: boolean
+  /** The last cover at work ends at a tested stop, not some time in the past (`composeCover`). */
+  readonly coverEndsAhead: boolean
+}
+
 /** The engine-side tax/accounts overlay input (U2). `taxEnabled` and `rmdEnabled` are INDEPENDENT
  *  switches (RMD is a forced-distribution mechanic, not a tax). `buckets` must sum to
  *  `initialPortfolio` (validated, R19); the >10yr-younger-spouse JLLS divisor (M6b·A) and the
@@ -883,6 +939,9 @@ export interface OverlayParams {
    *  one percent needs no edit here. Its presence also says a benchmark of $0 means "nobody gets the discount this year"
    *  (`acaRegime.discountRulesInYear`). ABSENT for a plan where everyone under 65 is on the marketplace once cover at work ends. */
   readonly preMedicareCover?: readonly PersonCoverParts[]
+  /** What a future whose deaths change the health lists builds its own from ({@link CoverByFuture}): a couple alone. A copy that raises the
+   *  two price lists raises the prices in here with them (`stress.withDearerPremiums`). ABSENT ⇒ every future reads the lists above. */
+  readonly coverByFuture?: CoverByFuture
   /** Per-year premium the household pays before Medicare, BEFORE any PTC (real $), indexed by ABSOLUTE year — the
    *  structural upper bound on the net premium (`net = max(0, enrolled − PTC)`). With `preMedicareCover` it holds every
    *  person's plan, on the marketplace or not. A finite positive value in a pre-65 year, a working one included, triggers

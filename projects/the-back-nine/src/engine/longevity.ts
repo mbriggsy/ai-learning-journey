@@ -18,7 +18,7 @@
  * so it isn't mistaken for precision. Pure: consumes injected uniforms, no entropy.
  */
 import type { Sex } from '@shared/model'
-import { survivalProbability, SURVIVAL_BASE_AGE, SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
+import { survivalProbability, SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
 
 /** One person's longevity inputs. */
 export interface LongevityPerson {
@@ -56,15 +56,12 @@ export function coupleSurvivalToYear(a: LongevityPerson, b: LongevityPerson, yea
  * The returned offset is ≥ 1 (death is at least next year). Survival past
  * {@link SURVIVAL_MAX_AGE} is capped there.
  *
- * (The cohort table starts at age 65; for a person currently < 65 the conditional
- * survival is ~1 until 65, so pre-65 deaths are not sampled — a directional
- * limitation acceptable for a retirement tool where pre-65 mortality is low.)
+ * Deaths before 65 are sampled like any other (since the early-death build): the first possible one is the year after today's age.
  */
 export function sampleDeathYearOffset(person: LongevityPerson, u: number): number {
   const base = survivalProbability(person.sex, person.currentAge)
   if (base <= 0) return 1
-  const startAge = Math.max(person.currentAge, SURVIVAL_BASE_AGE)
-  for (let age = startAge + 1; age <= SURVIVAL_MAX_AGE; age++) {
+  for (let age = person.currentAge + 1; age <= SURVIVAL_MAX_AGE; age++) {
     const conditionalSurvival = survivalProbability(person.sex, age) / base
     if (conditionalSurvival <= u) {
       return age - person.currentAge // alive through age-1, dies at `age`

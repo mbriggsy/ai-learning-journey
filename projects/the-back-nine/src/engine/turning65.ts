@@ -44,22 +44,26 @@ export interface PartYear {
  * a sim year (`OverlayParams.medicareOnsetSimYear`); absent, at 65. `firstYear`: whose months B9 can price in sim year 0
  * (`OverlayParams.medicareMidFirstYear`); REQUIRED, so no caller can price a first year another leaves out. `cover`: who holds which cover
  * (`OverlayParams.preMedicareCover`); absent, everyone under 65 is on the marketplace. The discount is for whoever is on it
- * alone, so a former employer's plan or COBRA makes no stretch.
+ * alone, so a former employer's plan or COBRA makes no stretch. `deaths`: one future's death years, where one falls before a part year:
+ * whoever has died holds no month of it. Absent, everyone is living.
  */
 export function partYearsFor(
   people: readonly { readonly currentAge: number; readonly birthMonth?: number }[],
   onset: readonly number[] | undefined,
   firstYear: readonly boolean[] | undefined,
   cover?: readonly PersonCoverParts[],
+  deaths?: readonly number[],
 ): readonly (PartYear | undefined)[] | undefined {
   const starts = people.map((p, i) => onset?.[i] ?? MEDICARE_AGE - p.currentAge)
   const before = people.map((p, i) => (starts[i] === MEDICARE_AGE - p.currentAge && (starts[i]! > 0 || (starts[i] === 0 && firstYear?.[i] === true)) ? monthsBeforeMedicare(p.birthMonth) : 0))
   const years = starts.filter((_, i) => before[i]! > 0)
   if (years.length === 0) return undefined
+  const here = (i: number, t: number): boolean => deaths === undefined || t < deaths[i]!
   return Array.from({ length: Math.max(...years) + 1 }, (_, t): PartYear | undefined => {
     if (!years.includes(t)) return undefined
-    const turning = people.map((_p, i) => starts[i] === t && before[i]! > 0)
-    const marketplaceMonths = people.map((p, i) => (turning[i] ? before[i]! : p.currentAge + t < MEDICARE_AGE ? MONTHS : 0))
+    const turning = people.map((_p, i) => starts[i] === t && before[i]! > 0 && here(i, t))
+    if (!turning.includes(true)) return undefined
+    const marketplaceMonths = people.map((p, i) => (!here(i, t) ? 0 : turning[i] ? before[i]! : p.currentAge + t < MEDICARE_AGE ? MONTHS : 0))
     return {
       marketplaceMonths,
       medicareMonths: people.map((_p, i) => (turning[i] ? MONTHS - before[i]! : t >= starts[i]! ? MONTHS : 0)),

@@ -745,14 +745,14 @@ export interface ClaimsSteps {
 }
 
 /** The steps of the one left, in the order they come: their own benefit, and the survivor benefit where it starts in the plan and
- *  is ever the larger of the two at this choice's age. */
+ *  is ever the larger of the two at this choice's age. One the calendar has passed is no step: the line above says it started. */
 function stepsForOne(strategy: ClaimStrategy, p: ClaimPerson, draft: ScenarioDraft, planClockYears: number): ClaimsSteps {
   const start = draft.startCalendarYear
   const age = strategy.ages[0] ?? p.planAge
   const s = survivorBenefitOf(draft, age)
   const steps = [
     { year: start + (age - p.currentAge), words: slots.claimsStepOwnOne(age, start + (age - p.currentAge)) },
-    ...(s !== null && s.ahead && s.larger ? [{ year: s.year, words: slots.claimsStepSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, s.age, s.year) }] : []),
+    ...(s !== null && s.ahead && s.larger && s.year >= start + planClockYears ? [{ year: s.year, words: slots.claimsStepSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, s.age, s.year) }] : []),
   ].sort((a, b) => a.year - b.year)
   const asOf = asOfLine(start, planClockYears)[0]
   return { heading: slots.claimsStepsHeading(strategy.label), steps: steps.map((x) => x.words), note: copy.claimsStepsNote, ...(asOf !== undefined ? { asOf } : {}) }

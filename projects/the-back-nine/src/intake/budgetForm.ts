@@ -16,6 +16,7 @@ import { periodWords } from './entryPeriod'
 import { formatMoney, formatPercent } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
+import { loanEndedBefore } from './loanSchedule'
 import { planCountsCare } from './longTermCare'
 import { purchasesAhead } from './purchases'
 import { anyPre65OrUnknown, healthcarePriced, isDateRoute, oneTimeYearRange, spendStatePriced } from './intakeMap'
@@ -345,9 +346,10 @@ export interface SpendLeaveOut {
 /** The purchases the plan still charges, from its first year to its last: what comes on top of a spending figure. */
 export const purchasesToCome = (draft: ScenarioDraft): readonly PurchaseRecord[] => purchasesAhead(draft, oneTimeYearRange(draft).last ?? draft.startCalendarYear + 100)
 
-export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): SpendLeaveOut {
+/** `pastMonth`: the list for a month already spent, which can hold the payment of a loan that has ended since. */
+export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget', pastMonth = false): SpendLeaveOut {
   const statePriced = spendStatePriced(draft)
-  const loans = (draft.loans ?? []).map((l) => l.name)
+  const loans = (draft.loans ?? []).filter((l) => pastMonth || !loanEndedBefore(l, draft.startCalendarYear)).map((l) => l.name)
   return {
     lead: copy.spendLeaveOutLead,
     items: [

@@ -94,6 +94,8 @@ describe.each([0, 1] as const)('a plan for the one left, person %i passed', (lat
     expect(young.fixed).toEqual(['The survivor benefit on Sam’s record starts in 2028, at about $21,000 a year. From then on, B9 counts the larger of that and your own benefit.'])
     const d = planForOne(marked(late, { ...LEFT, birthYear: 1968, currentAge: 58, socialSecurityClaimAge: 67 }, LATE, OWN_PRICE.passed, OWN_PRICE.more))
     expect(claimsSteps(young.strategies[0]!, young.people, 2026, 0, d).steps).toEqual(['You apply for the survivor benefit on Sam’s record at 60, in 2028.', 'You apply for your own Social Security benefit at 67, in 2035.'])
+    // Opened after the survivor benefit's own year: it has started, so there is nothing left to apply for.
+    expect(claimsSteps(young.strategies[0]!, young.people, 2026, 3, d).steps.join(' ')).not.toContain('survivor benefit')
     expect(young.strategies[0]!.label).toBe('Your plan’s age')
   })
 

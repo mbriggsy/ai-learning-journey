@@ -56,6 +56,7 @@ export function buildPerson(
   seed: PersonForm,
   form: PersonForm,
   thisYear: number = d.startCalendarYear,
+  inSetup = false,
 ): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PersonField> } {
   let p: PersonDraft = { ...d.people[i]! }
   if (changed(form, seed, 'name')) p = { ...p, name: form.name }
@@ -97,7 +98,7 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
   // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it.
   if (status === 'retired' && p.birthYear !== undefined && p.retirementAge !== undefined && p.retirementAge > d.startCalendarYear - p.birthYear && p.retirementAge <= thisYear - p.birthYear) {
-    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear) } }
+    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear, inSetup) } }
   }
   return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }

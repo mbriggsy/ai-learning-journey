@@ -2353,7 +2353,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     passedLossHalf: slots.passedLossHalf('$4,000'),
     passedGivingNow: slots.passedGivingNow('$3,000'),
     passedIn: slots.passedIn(2026),
-    passedYearMoveFirst: slots.passedYearMoveFirst(2026, 2027),
+    passedYearMoveFirst: [slots.passedYearMoveFirst(2026, 2027), slots.passedYearMoveFirst(2026, 2027, true)].join(' '),
     passedYearBeforeBirth: slots.passedYearBeforeBirth('Sam'),
     passedStartedLegend: slots.passedStartedLegend('Sam'),
     passedTooYoung: slots.passedTooYoung('Sam', 61),

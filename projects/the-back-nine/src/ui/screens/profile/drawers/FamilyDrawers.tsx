@@ -66,7 +66,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read(), new Date().getFullYear()), ownPersonField(index))
+        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read(), new Date().getFullYear(), setup !== null), ownPersonField(index))
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}

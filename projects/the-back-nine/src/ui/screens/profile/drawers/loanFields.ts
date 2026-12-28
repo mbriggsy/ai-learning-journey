@@ -37,6 +37,9 @@ export interface LoanForm {
   readonly name: string | undefined
   readonly owner: LoanOwner | undefined
   readonly balance: number | undefined
+  /** The balance box was typed in, the same figure included: on a balance from before the plan's first year, that says it is
+   *  still what is owed (`countsFrom`). */
+  readonly balanceTyped?: true
   readonly interestRate: number | undefined
   readonly monthlyPayment: number | undefined
   readonly payoffYear: number | undefined
@@ -102,7 +105,9 @@ export const nextMonth = (m: LoanMonth): LoanMonth => (m.month === 12 ? { year: 
 /** The month a form's loan counts from: the first payment's, typed, on a loan that starts later (null until both boxes are
  *  in), else the month its balance is read ({@link loanReadMonth}). The one place the two are told apart. */
 function countsFrom(form: LoanForm, stored: LoanRecord | undefined, balance: number, now: LoanMonth, buildYear: number): LoanMonth | null {
-  if (form.later !== true) return loanReadMonth(stored, balance, now, buildYear)
+  // The same figure typed again on a balance from before the plan's first year is a new reading of it, else the refusal in
+  // `buildLoan` could never be answered by someone whose statement hasn't changed.
+  if (form.later !== true) return loanReadMonth(form.balanceTyped === true && stored !== undefined && stored.balanceYear < buildYear ? undefined : stored, balance, now, buildYear)
   return form.startMonth === undefined || form.startYear === undefined ? null : { year: form.startYear, month: form.startMonth }
 }
 

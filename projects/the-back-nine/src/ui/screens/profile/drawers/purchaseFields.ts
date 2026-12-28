@@ -168,7 +168,8 @@ export function buildPurchase(
     fields.throughYear = copy.errPurchaseThrough
   }
   if (form.change === 'rate' && !(positive(form.rate) && growthRateInRange(form.rate))) fields.growthRate = copy.errBudgetRateRange
-  const purchase = purchaseCandidate(form, id)
+  const typed = purchaseCandidate(form, id)
+  const purchase = typed === null || stored?.saleId === undefined || stored.saleSide === undefined ? typed : { ...typed, saleId: stored.saleId, saleSide: stored.saleSide }
   if (Object.keys(fields).length > 0 || purchase === null) return { ok: false, fields }
   const list = [...(d.purchases ?? [])]
   const at = list.findIndex((p) => p.id === id)

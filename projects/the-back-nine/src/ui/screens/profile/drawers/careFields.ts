@@ -44,11 +44,11 @@ export const sellsHomeOnIncome = (d: ScenarioDraft): boolean => (d.oneTimeInflow
 /** The box's sale, through the dated sale's own rules (`buildHomeSale`), so the two refuse the same answers. */
 function buildCareSale(form: CareSaleForm): { readonly ok: true; readonly sale: CareHomeSale } | { readonly ok: false; readonly fields: FieldErrors<CareField> } {
   // A year after the save's, so no closed question is asked; neither the year nor the name is kept.
-  const built = buildHomeSale({ ...form, nextHomeReal: undefined, name: '-', year: 2, arrivedBySave: undefined }, { range: { first: 1, last: 3 }, couple: true, saveYear: 1 }, '-')
+  const built = buildHomeSale({ ...form, nextHomeReal: undefined, costBeforeReal: undefined, costAfterReal: undefined, name: '-', year: 2, arrivedBySave: undefined }, { range: { first: 1, last: 3 }, couple: true, saveYear: 1 }, '-')
   if (!built.ok) {
     const fields: { -readonly [K in CareField]?: string } = {}
     for (const r of built.refusals) {
-      if (r.field === 'name' || r.field === 'year' || r.field === 'arrivedBySave' || r.field === 'nextHomeReal') continue
+      if (r.field === 'name' || r.field === 'year' || r.field === 'arrivedBySave' || r.field === 'nextHomeReal' || r.field === 'costBeforeReal' || r.field === 'costAfterReal') continue
       fields[r.field] = r.message.messageKey === 'errOneTimeMainHomeRequired' ? copy.careSaleMainRequired : r.message.messageKey === 'errOneTimeSoldForZero' ? copy.careSaleSoldForZero : r.message.messageKey === 'errOneTimeRentedYes' ? copy.careSaleRentedYes : fieldErrorText(r.message)
     }
     return { ok: false, fields }

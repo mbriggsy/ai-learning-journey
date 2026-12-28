@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EnteredAccount, OneYearCost } from '@shared/model'
 import type { MemoryModel } from '@store/memoryModel'
 import type { BalancesYear } from '../../resultSave'
-import { cardIdOf, type DrawerTarget } from './profileView'
+import { cardIdOf, purchaseTarget, type DrawerTarget } from './profileView'
 import { AccountDrawer } from './drawers/AccountDrawer'
 import { BalancesDrawer } from './drawers/BalancesDrawer'
 import { LivingDrawer } from './drawers/ExpensesDrawers'
@@ -73,7 +73,10 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
     const draft = props.model.getSnapshot().draft
     const live = liveDoor(asked, draft.enteredAccounts)
     if (live !== null && live.kind === 'loan' && !(draft.loans ?? []).some((l) => l.id === live.id)) return null
-    return live !== null && live.kind === 'purchase' && !(draft.purchases ?? []).some((p) => p.id === live.id) ? null : live
+    if (live === null || live.kind !== 'purchase') return live
+    // A home's cost typed on a sale is edited in the sale's drawer: this one would save it with no link.
+    const purchase = (draft.purchases ?? []).find((p) => p.id === live.id)
+    return purchase === undefined ? null : purchaseTarget(draft, purchase)
   })
   if (target === null) return <NoDrawer onClose={props.onClose} onClosed={props.onClosed} />
   switch (target.kind) {

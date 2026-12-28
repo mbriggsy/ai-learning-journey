@@ -8,6 +8,7 @@ import { homeSaleTaxableGain } from '@engine/homeSale'
 import { buildSpineParams, missingRequiredFacts, oneTimeYearRange } from '@intake/intakeMap'
 import { homeSaleGainInput } from '@intake/oneTimeInflow'
 import { formatMoney } from '@intake/moneyFormat'
+import { withSaleCosts } from '@intake/saleCosts'
 import { nominalDeflator } from '@intake/priceFrame'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
@@ -17,7 +18,7 @@ import type { BalancesYear } from '../../../../resultSave'
 import { profileStore } from '../../__tests__/profileStore'
 import { blueprintView, type BlueprintInput } from '../../blueprintView'
 import { DrawerFor } from '../../drawerHost'
-import { incomeView, type DrawerTarget } from '../../profileView'
+import { goalsView, incomeView, type DrawerTarget } from '../../profileView'
 import { homeSaleLoanWords, storedSaleAt } from '../oneTimeFields'
 
 /**
@@ -309,36 +310,72 @@ describe('the read-back (R11)', () => {
     }
   })
 
-  it('the housing words send both homes’ costs to purchases on Goals, with the years, and take this home’s out of the cards that hold it', () => {
+  it('the housing words: with no costs typed, that nothing changes and what the boxes do; with them, the years the run charges and the card to take them out of', () => {
     const housing = (d: ScenarioDraft) => {
       cleanup()
       return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-housing]')[0]
     }
-    const lead = 'B9 doesn’t change your spending when the home sells. If your housing costs will change, enter them as purchases under Profile → Goals.'
-    const years = `Add this home’s costs in each year from ${Y} to ${Y + 4}. Add any next home’s costs in each year from ${Y + 5}.`
+    const costed = (d: ScenarioDraft, one: OneTimeHomeSale): ScenarioDraft =>
+      withSaleCosts(withItems(d, [one]), one, { before: 24_000, after: 14_000 }, { before: copy.homeSaleCostBeforeName, after: copy.homeSaleCostAfterName })
     expect(INHERIT.startCalendarYear, '[premise]').toBe(Y)
-    // Still working: the home's costs sit in both cards. Retired: in one, whose lines can take the same years.
-    expect(housing(withItems(INHERIT, [sale()]))).toBe(`${lead} ${years} Then take this home’s costs out of both cards under Profile → Expenses, so B9 counts them once.`)
-    const retired = `${lead} ${years} Then take this home’s costs out of Retirement expenses under Profile → Expenses, so B9 counts them once.`
-    expect(housing(withItems(HOMESALE, [sale()]))).toBe(retired)
-    const budget = DEV_SEEDS.budget!.budget!
-    expect(housing(withItems({ ...HOMESALE, budget }, [sale()]))).toBe(`${retired} Or add no purchases: in Retirement expenses, give each home’s lines those years.`)
-    // Sold in the plan's first year, this home's costs are one year's.
-    expect(housing(withItems(HOMESALE, [sale({ year: Y })]))).toContain(`Add this home’s costs in ${Y}. Add any next home’s costs in each year from ${Y + 1}.`)
-    // Sold in its last year, there is no year after to add.
+    const blank = 'B9 doesn’t change your spending when the home sells. If your housing costs will change, enter what each home costs a year. B9 then charges each one in its own years.'
+    for (const d of [INHERIT, HOMESALE]) expect(housing(withItems(d, [sale()]))).toBe(blank)
+    const years = `B9 charges $24,000 a year for this home in each year from ${Y} to ${Y + 4}. It charges $14,000 a year for your next home from ${Y + 5}.`
+    // Still working: the home's costs sit in both cards. Retired: in one.
+    expect(housing(costed(INHERIT, sale()))).toBe(`${years} Take these costs out of both cards under Profile → Expenses, so B9 counts them once.`)
+    expect(housing(costed(HOMESALE, sale()))).toBe(`${years} Take these costs out of Retirement expenses under Profile → Expenses, so B9 counts them once.`)
+    // What the words say is what the run does.
+    expect(buildSpineParams(costed(HOMESALE, sale()))!.purchasesReal!.slice(0, 7)).toEqual([24_000, 24_000, 24_000, 24_000, 24_000, 14_000, 14_000])
+    // Sold in its last year, there is no year after to name.
     const last = oneTimeYearRange(HOMESALE).last!
-    const atEnd = housing(withItems(HOMESALE, [sale({ year: last })]))
-    expect(atEnd).toContain(`from ${Y} to ${last}. Then take`)
+    const atEnd = housing(costed(HOMESALE, sale({ year: last })))
+    expect(atEnd).toContain(`from ${Y} to ${last}. Take these`)
     expect(atEnd).not.toContain('next home')
-    // Closed: its costs belong on no card, and Retirement expenses never asks for what is spent now.
-    const closed = [sale({ year: Y, closed: true, amountReal: 0 })]
+    // Closed with no costs: they belong on no card. Closed with them: they stay on screen.
+    const closed = sale({ year: Y, closed: true, amountReal: 0 })
     const gone = 'B9 doesn’t change your spending for this sale. Under Profile → Expenses, leave the costs of the home you sold out of'
-    expect(housing(withItems(INHERIT, closed))).toBe(`${gone} both cards.`)
-    expect(housing(withItems(HOMESALE, closed))).toBe(`${gone} Retirement expenses.`)
-    // No year yet.
+    expect(housing(withItems(INHERIT, [closed]))).toBe(`${gone} both cards.`)
+    expect(housing(withItems(HOMESALE, [closed]))).toBe(`${gone} Retirement expenses.`)
+    expect(housing(costed(HOMESALE, closed))).toContain(`$24,000 a year for this home in ${Y}. It charges $14,000 a year for your next home from ${Y + 1}.`)
+  })
+
+  it('the two cost boxes: typed and saved, they seed the next open; one alone is refused under the other; a closed sale asks only where the plan holds them', () => {
+    const { model } = profileStore(withItems(HOMESALE, [sale()]))
+    let dialog = open(model, { kind: 'home-sale', index: 0 })
+    type(box(dialog, copy.homeSaleCostBeforeLabel), '24000')
+    save(dialog)
+    expect(dialog).toHaveTextContent(copy.errHomeSaleCostRequired)
+    type(box(dialog, copy.homeSaleCostAfterLabel), '0')
+    save(dialog)
+    const d = model.getSnapshot().draft
+    expect(d.purchases!.map((p) => [p.name, p.amount, p.throughYear])).toEqual([[copy.homeSaleCostBeforeName, 24_000, Y + 4]])
+    // Its card on Goals opens this drawer, where the $0 is an answer.
+    const card = goalsView(d, false).cards.find((c) => c.name === copy.homeSaleCostBeforeName)!
+    expect(card.target).toEqual({ kind: 'home-sale', index: 0 })
     cleanup()
-    const fresh = open(profileStore(HOMESALE).model, { kind: 'new-home-sale' })
-    expect(texts(fresh, '[data-home-sale-housing]')[0]).toContain('Add this home’s costs through the year it closes. Add any next home’s costs from the year after.')
+    dialog = open(model, { kind: 'purchase', id: d.purchases![0]!.id })
+    expect(box(dialog, copy.homeSaleCostBeforeLabel), 'a door by the purchase’s id opens the sale').toHaveValue('24,000')
+    expect(box(dialog, copy.homeSaleCostAfterLabel)).toHaveValue('0')
+    cleanup()
+    dialog = open(profileStore(withItems(HOMESALE, [sale({ year: Y, closed: true, amountReal: 0 })])).model, { kind: 'home-sale', index: 0 })
+    expect(within(dialog).queryByRole('textbox', { name: copy.homeSaleCostBeforeLabel })).toBeNull()
+  })
+
+  it('a new year says which loan’s early payoff goes with it; answered closed, it asks him to delete the loan the sale paid', () => {
+    const withLoan = (payoffYear: number): ScenarioDraft => ({ ...withItems(HOMESALE, [sale()]), loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear }] })
+    const { model } = profileStore(withLoan(Y + 4))
+    let dialog = open(model, { kind: 'home-sale', index: 0 })
+    const loans = () => texts(dialog, '[data-home-sale-loan]')
+    expect(loans()).toEqual([])
+    for (const year of [Y + 2, Y + 7]) {
+      type(box(dialog, copy.homeSaleYearFieldLabel), String(year))
+      expect(loans(), 'and never that its payments run past the sale').toEqual([slots.homeSaleLoansMoved(['Mortgage'], year)])
+    }
+    save(dialog)
+    expect(model.getSnapshot().draft.loans![0]!.payoffYear).toBe(Y + 7)
+    cleanup()
+    dialog = open(profileStore({ ...withLoan(Y), ...{ oneTimeInflows: [sale({ year: Y, closed: true, amountReal: 0 })] } }).model, { kind: 'home-sale', index: 0 })
+    expect(loans()).toEqual(['If this sale paid off “Mortgage”, delete that loan under Profile → Net Worth. Your balances already count it as paid.'])
   })
 
   it('a next home dearer than the sale: whatever pays the rest, B9 counts none of it until it is entered', () => {

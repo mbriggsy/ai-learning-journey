@@ -1593,6 +1593,13 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const left2 = applyBundle(withCosts, [out], 2026)
     if (!left2.ok) throw new Error('[test setup] the bundle was refused')
     expect(buildSpineParams(left2.draft)!.purchasesReal!.slice(0, 7)).toEqual([24_000, 24_000, 24_000, 24_000, 24_000, 14_000, 14_000])
+    // The costs typed on the sale itself follow it, so no warning: what they do, and what the loan it pays off does.
+    const linked = [{ ...home, saleId: 'sale-home', saleSide: 'before' }, { ...next, saleId: 'sale-home', saleSide: 'after' }] as const
+    const costed: ScenarioDraft = { ...homesale, purchases: linked, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2030 }] }
+    expect(notes(costed, out)).toEqual([`${slots.trayOneTimeSaleLeftOut('$450,000')} This home’s yearly costs go on, and your next home’s never start. “Mortgage” goes back to its own payments, with no early payoff.`])
+    expect(notes(costed, { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })).toEqual([
+      `${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${copy.trayOneTimeSaleCostsMove} The early payoff of “Mortgage” moves to 2034 too.`,
+    ])
     const giftLeft = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }] })), GIFT)!
     expect(giftLeft.notes).toEqual([slots.trayOneTimeGiftLeftOut('$250,000')])
     expect(giftLeft.notes[0]).toBe('This what-if leaves out its $250,000.')

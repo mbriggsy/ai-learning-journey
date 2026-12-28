@@ -19,6 +19,7 @@
  *  - ROWS PAIR ONLY ON ONE ANSWER: the plan's rows and the what-if's carry the answer key they were asked under, and
  *    `composePaired` is called only when the two are equal (U14's report, its section 5).
  */
+import { saleEffects, withoutSale, withSaleMoved } from '@intake/saleCosts'
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import {
@@ -477,6 +478,7 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   if (!current) return { kind: 'waiting' }
   const deleted = leftOutNames(draft, bundle)
   const moved = movedItems(draft, bundle)
+  const sales = saleApplyWords(draft, bundle)
   const rules = bundle.find((l) => l.kind === 'aca-subsidy')
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
@@ -485,8 +487,8 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
     kind: 'open',
     ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
-    ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
-    ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
+    ...(deleted.length > 0 ? { deleteNote: [slots.trayOneTimeApplyDeletes(deleted), ...sales.out].join(' ') } : {}),
+    ...(moved.length > 0 ? { moveNote: [slots.trayOneTimeApplyMoves(moved), ...sales.moved].join(' ') } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
 }
@@ -508,6 +510,27 @@ function movedItems(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): rea
     const lever = to.get(item.id)
     return lever === undefined || !oneTimeLeverChanges(item, lever) ? [] : [{ name: item.name, year: lever.year }]
   })
+}
+
+/** What Apply also writes for each home sale the bundle leaves out or moves: this home's cost that stays, and the loans whose
+ *  early payoff goes or moves (`saleCosts.ts`). */
+function saleApplyWords(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): { readonly out: readonly string[]; readonly moved: readonly string[] } {
+  const out: string[] = []
+  const moved: string[] = []
+  for (const l of bundle) {
+    const item = l.kind === 'one-time-inflow' ? (draft.oneTimeInflows ?? []).find((i) => i.id === l.itemId) : undefined
+    if (l.kind !== 'one-time-inflow' || item?.kind !== 'homeSale' || !oneTimeLeverChanges(item, l)) continue
+    const after = l.op === 'move' ? withSaleMoved(draft, item, l.year) : withoutSale(draft, item)
+    const e = saleEffects(draft, after, item.id)
+    if (l.op === 'move') {
+      if (e.loansMoved.length > 0) moved.push(slots.homeSaleLoansMoved(e.loansMoved, l.year))
+      if (e.loansFreed.length > 0) moved.push(slots.homeSaleLoansEndFirst(e.loansFreed, l.year))
+    } else {
+      if (e.before) out.push(copy.homeSaleDeleteKeepsBefore)
+      if (e.loansFreed.length > 0) out.push(slots.homeSaleLoansFreed(e.loansFreed))
+    }
+  }
+  return { out, moved }
 }
 
 /** The names of the one-time items a bundle leaves out, in the plan's list order. An id no item holds names nothing (the

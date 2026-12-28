@@ -82,6 +82,7 @@ import {
   type CardView,
   type DrawerTarget,
   type Treatment,
+  purchaseTarget,
 } from './profileView'
 
 export type BlueprintTab = 'net-worth' | 'goals' | 'ise'
@@ -630,7 +631,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         value: purchaseWords(p, start),
         ...(never !== null ? { note: never } : {}),
         ...(p.everyYears !== undefined && p.throughYear !== p.year ? { repeats: true } : {}),
-        target: { kind: 'purchase', id: p.id },
+        target: purchaseTarget(d, p),
       },
       at: { kind: 'year', year: purchaseYears(p, start, start + 100)[0] ?? p.year },
       rank: 4,

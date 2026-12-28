@@ -54,7 +54,7 @@ export function OneTimeDrawer({
   // the save year draws R17's question instead, which asks exactly what that flag says, and refuses a yes.
   // One that went to someone else is in no total, so it can't be counted twice.
   const gone = goneElsewhere(opened, form)
-  const passed = stored === undefined || gone ? null : beforePlanWords('gift', form.year, ctx.range.first)
+  const passed = stored === undefined || gone || form.year === undefined ? null : beforePlanWords(opened, { ...stored, year: form.year })
   const flag = passed !== null ? passed : !gone && form.year !== undefined && form.year < ctx.saveYear ? oneTimeFlagWords(form.year, ctx.saveYear, ctx.balancesNow) : null
   const readBack = oneTimeReadBack(opened, form, ctx)
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))

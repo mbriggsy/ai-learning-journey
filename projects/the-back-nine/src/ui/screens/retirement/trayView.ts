@@ -1233,8 +1233,9 @@ export function addedLoanWords(loan: LoanRecord): string {
   return s.lastChargeYear === null ? copy.loanRowNeverPaidOff : slots.trayLoanAdded(formatMoneyCents(loan.monthlyPayment), loan.startsThen === true ? monthYearWords(loan.balanceYear, loan.balanceMonth) : null, s.lastChargeYear, s.payoffLump !== undefined)
 }
 
-/** An added purchase's words on its row: its Goals card's own (`purchaseWords`). */
-export const addedPurchaseWords = (draft: ScenarioDraft, p: PurchaseRecord): string => purchaseWords(p, draft.startCalendarYear)
+/** An added purchase's words on its row: its Goals card's own (`purchaseWords`), from the first year he entered: a what-if's
+ *  purchase that starts before the plan is refused by that year. */
+export const addedPurchaseWords = (draft: ScenarioDraft, p: PurchaseRecord): string => purchaseWords(p, Math.min(p.year, draft.startCalendarYear))
 
 /** A held change to a loan, in words. */
 export const loanChangeWords = (c: LoanChange): string =>

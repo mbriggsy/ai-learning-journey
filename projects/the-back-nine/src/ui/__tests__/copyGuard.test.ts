@@ -1171,6 +1171,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleNextOver: slots.homeSaleNextOver('50,000'),
     homeSaleNextUnder: slots.homeSaleNextUnder('200,000'),
     oneTimeBeforePlan: slots.oneTimeBeforePlan(2027, 2026),
+    homeSaleClosedBeforePlan: slots.homeSaleClosedBeforePlan(2027, 2026),
+    homeSaleBeforePlanNext: slots.homeSaleBeforePlanNext('The house'),
     homeSaleBeforePlan: slots.homeSaleBeforePlan(2027, 2026),
     netWorthTodayPassedSale: slots.netWorthTodayPassedSale('The house', 2027),
     netWorthTodayBoughtAfter: slots.netWorthTodayBoughtAfter('The condo', 'The house'),

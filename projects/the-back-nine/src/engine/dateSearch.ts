@@ -178,12 +178,14 @@ function truncateStreams(pc: PersonContributionStreams, offsetYears: number): Pe
   const roth = cut(pc.roth)
   const hsa = cut(pc.hsa)
   const employerMatch = cut(pc.employerMatch)
+  const pretaxNotDeducted = cut(pc.pretaxNotDeducted)
   return {
     ...(taxable ? { taxable } : {}),
     ...(pretax ? { pretax } : {}),
     ...(roth ? { roth } : {}),
     ...(hsa ? { hsa } : {}),
     ...(employerMatch ? { employerMatch } : {}),
+    ...(pretaxNotDeducted ? { pretaxNotDeducted } : {}),
   }
 }
 

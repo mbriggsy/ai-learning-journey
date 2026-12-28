@@ -489,6 +489,14 @@ export const copy = {
   depositStepAddHelp: 'Add one if the deposit goes up, goes down or stops in a later year.',
   depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
   depositStepYearLabel: 'From year',
+  // Does he deduct a traditional IRA's deposit (`EnteredAccount.depositDeducted`)? A part is "No", the cautious side. "No" taxes the
+  // money twice, going in and coming out: B9 holds no after-tax part of an IRA.
+  depositDeductedQuestion: 'Do you deduct this deposit on your tax return?',
+  depositDeductedUnsaid: 'Until you answer, B9 assumes you deduct all of it, and your tax can show too low. If you deduct only part of it, choose No.',
+  depositDeductedYes: 'If you deduct only part of it, choose No.',
+  depositDeductedNo: 'B9 taxes the pay this deposit comes from. It taxes the money again when it comes out. So your answer can look a little worse than it really is.',
+  /** The Savings card's note while the question is unanswered (also on Blueprint and on paper). */
+  depositDeductedNote: 'B9 assumes you deduct this deposit on your tax return.',
   depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year. Even if your plan saves money left over from pay, B9 adds no more than your first year’s amount.',
   depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same until each main job ends, in today’s dollars.',
   depositStepBothOnly: 'B9 looks here for short years only while you both work. After the first of you stops, Cash Flows shows them.',
@@ -2003,7 +2011,7 @@ export const copy = {
   settingsOwnRatesDoor: 'Enter your own rates',
   settingsOwnRatesChangeDoor: 'Change your own rates',
   ownRatesTitle: 'Your own rates',
-  ownRatesIntro: 'Enter what you expect in an average year, before inflation is taken off. Leave a box blank to keep B9’s figure.',
+  ownRatesIntro: 'Enter what you expect in an average year, before inflation and costs are taken off. Leave a box blank to keep B9’s figure.',
   ownRatesStockLabel: 'Stocks: growth in an average year',
   ownRatesBondLabel: 'Bonds: growth in an average year',
   ownRatesInflationLabel: 'Inflation in an average year',
@@ -2015,6 +2023,24 @@ export const copy = {
   ownRatesHealth: 'Health and long-term care costs grow faster than prices. B9 still uses its own figures for how much faster.',
   ownRatesInvalid: 'Enter a percent, like 7 or 7.5.',
   ownRatesClear: 'Clear all three',
+  // What his funds and any adviser cost (`CurrentScenario.investingCostPct`), in the same drawer. Cash pays none: a money fund's
+  // yield is quoted after its cost, and an adviser's percentage on cash is missed, so the line says which way that leans.
+  ownCostsHeading: 'Your fund and adviser costs',
+  ownCostsLabel: 'Percent of your savings a year',
+  ownCostsBlank: 'If this is blank, B9 takes nothing off. If you pay any, your answer can look better than it really is.',
+  ownCostsZero: 'B9 takes nothing off.',
+  ownCostsHeld: 'B9 takes this off stock and bond growth every year.',
+  ownCostsWhere: 'A fund’s cost is its “expense ratio”, on the fund’s own web page. An adviser’s cost is a yearly percentage, in your agreement with them.',
+  ownCostsExample: 'For example, $500,000 in funds at 0.1% costs $500 a year. An adviser at 0.5% costs $2,500. Together that is $3,000, so enter 0.6.',
+  ownCostsCash: 'B9 takes no cost off cash. If an adviser charges you on cash too, your answer can look a little better than it really is.',
+  ownCostsInvalid: 'Enter a percent, like 0.1 or 0.6.',
+  /** The one line wherever an answer runs on a cost (`ownRatesLine.ts`). No percent: it can stand beside the odds. */
+  ownCostsOn: 'B9 takes your fund and adviser costs off growth every year.',
+  /** The rough, strong and crash markets are measured against the run's average year. */
+  ownCostsMarketMoved: 'B9 measures these years against an average year, after your fund and adviser costs.',
+  /** Profile → Net Worth, under the accounts, while the cost is blank. */
+  ownCostsAsk: 'B9 takes nothing off growth for what your funds and any adviser cost.',
+  ownCostsAskLink: 'Enter your costs',
   /** The rough, strong and crash markets are measured against the run's average year. */
   ownRatesMarketMoved: 'B9 measures these years against an average year. So the growth you entered changes this market too.',
   assumptionMarketFloorNote:
@@ -2133,7 +2159,7 @@ export const copy = {
   assumptionWorkingYearCheckSelfEmployed:
     'If you’re self-employed, you pay both halves of Social Security and Medicare tax. B9 counts only an employee’s half, so your answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'B9 treats every traditional IRA deposit as tax-deductible. A plan at work and higher pay can limit that deduction. Then your tax can show too low, and so can Medicare’s income surcharge. So your answer can look a little better than it really is.',
+    'B9 treats a traditional IRA deposit as tax-deductible until you say you don’t deduct it. A plan at work and higher pay can limit that deduction. Then your tax can show too low, and so can Medicare’s income surcharge. So your answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
@@ -8019,6 +8045,9 @@ const reachedWords = (mid: string, you: boolean, startsIn: number | null): strin
 /** The ages a chart names: both people's, or, on a plan for one, theirs alone (`secondAge` hands NaN for nobody). */
 const agesWords = (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `age ${ageA}` : `ages ${ageA} and ${ageB}`)
 
+/** A growth average once his fund and adviser costs are off it too; nothing with no cost. */
+const afterCostsWords = (pct: string | undefined): string => (pct === undefined ? '' : ` That is ${pct} after your costs.`)
+
 export const slots = {
   /** Summary's head: the day it is printed. */
   paperPrinted: (day: string): string => `Printed ${day}`,
@@ -10421,10 +10450,15 @@ export const slots = {
   // --- P3·U12 — the AssumptionPanel's market disclosure figures. The values are READ from
   //     `productionMarket.value` at render (never re-typed — the constants-discipline rule)
   //     and arrive pre-formatted WITH their % glyph; the templates carry no numeral. ---
-  assumptionMarketStocks: (meanPct: string, swingPct: string): string =>
-    `Stocks: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
-  assumptionMarketBonds: (meanPct: string, swingPct: string): string =>
-    `Bonds: ${meanPct} a year on average, after inflation. Most years land up to ${swingPct} above or below that.`,
+  assumptionMarketStocks: (meanPct: string, swingPct: string, afterCosts?: string): string =>
+    `Stocks: ${meanPct} a year on average, after inflation.${afterCostsWords(afterCosts)} Most years land up to ${swingPct} above or below that.`,
+  assumptionMarketBonds: (meanPct: string, swingPct: string, afterCosts?: string): string =>
+    `Bonds: ${meanPct} a year on average, after inflation.${afterCostsWords(afterCosts)} Most years land up to ${swingPct} above or below that.`,
+  /** What his funds and any adviser cost; `null` where he has not said, which leans one way. */
+  assumptionMarketCosts: (pct: string | null, takes: boolean): string =>
+    pct === null
+      ? 'Your fund and adviser costs: not entered, so B9 takes nothing off. If you pay any, your answer can look better than it really is.'
+      : `Your fund and adviser costs: ${pct} a year.${takes ? ' B9 takes this off stock and bond growth, not off cash.' : ''}`,
   assumptionMarketCash: (pct: string): string => `Cash: about ${pct} a year after inflation, the same every year.`,
   /** His own inflation sets every price read but the health costs' (`healthOverlay.ts`: their own path). */
   assumptionMarketInflationOwn: (pct: string): string => `Inflation: ${pct} a year. B9 still uses its own figures for how much faster health and long-term care costs grow.`,
@@ -10434,8 +10468,11 @@ export const slots = {
   /** The one line wherever an answer runs on a rate of his own (`src/ui/ownRatesLine.ts`). */
   ownRatesOn: (names: readonly string[]): string => `Your answer uses your own ${names.length === 1 ? 'figure' : 'figures'} for ${andList(names)}, not B9’s.`,
   /** Under a growth box: what the figure is after inflation, beside B9's. */
-  ownRatesAfter: (after: string, own: string): string => `That is ${after} after inflation. B9’s own figure is ${own} after inflation.`,
-  ownRatesBlank: (before: string, own: string): string => `B9’s own figure is ${before}, which is ${own} after inflation.`,
+  ownRatesAfter: (after: string, own: string, afterCosts?: string): string =>
+    `That is ${after} after inflation${afterCosts === undefined ? '' : `, and ${afterCosts} after your costs too`}. B9’s own figure is ${own} after inflation.`,
+  ownRatesBlank: (before: string, own: string, afterCosts?: string): string =>
+    `B9’s own figure is ${before}, which is ${own} after inflation${afterCosts === undefined ? '' : `, and ${afterCosts} after your costs too`}.`,
+  errOwnCosts: (side: 'high' | 'low', limit: string): string => (side === 'high' ? `Enter ${limit} or less. B9 takes ${limit} a year at most.` : `Enter ${limit} or more.`),
   /** Cash has no box: the history on file holds no cash return. */
   ownRatesCash: (pct: string): string => `Cash has no box here. B9 grows it by about ${pct} a year after inflation.`,
   errOwnRateGrowth: (side: 'high' | 'low', limit: string, what: 'stocks' | 'bonds', years: number, averaged: string, from: number, to: number): string =>
@@ -10675,8 +10712,8 @@ export const slots = {
     ].join(' '),
   /** The flat market's caption (`flatFuture`). Cash takes no part in a market's scores, so it earns what it does in every one.
    *  `cash` is `cashReturnWords()`. */
-  workbenchFlatWhat: (cash: string): string =>
-    `One future, in a flat market, with middle lifespans. Stocks and bonds earn nothing after inflation, every year. Cash earns about ${cash} a year after inflation, as in every market. Markets can do worse. It is never a forecast.`,
+  workbenchFlatWhat: (cash: string, costs = false): string =>
+    `One future, in a flat market, with middle lifespans. Stocks and bonds earn nothing after inflation${costs ? ' and your costs' : ''}, every year. Cash earns about ${cash} a year after inflation, as in every market. Markets can do worse. It is never a forecast.`,
   /** The first-year crash's caption (`crashFuture`). `pct`: what stocks lose that year in the plan's market, off the engine's
    *  own transform. `working`: how many of the runs shown still work that year. */
   workbenchCrashWhat: (w: { readonly year: number; readonly history: number; readonly from: number; readonly through: number; readonly pct: number; readonly working: 'none' | 'one' | 'all' }): string =>
@@ -14254,6 +14291,18 @@ export const slots = {
   profileRowLimit: (year: number): string => `Limit in ${year}`,
   profileLimitShared: (owner: string, limit: string, family: string, year: number): string =>
     `${owner} can deposit up to ${limit} in ${year}, across ${family}.`,
+  /** The catch-up a higher-paid worker must put in as Roth (`rothCatchUp.ts`), under a pre-tax deposit at work. The law reads last
+   *  year's wages from the employer whose plan it is, and B9 knows neither, so the line is conditional. The order is the one
+   *  the deposit limit allows: the limit covers both accounts, so the pre-tax deposit goes down first. */
+  rothCatchUpLine: (part: string, payOver: string, holdsRoth: boolean): string =>
+    [
+      'B9 reads the yearly pay in your plan as last year’s pay at this job.',
+      `If an employee earned over ${payOver} there, about ${part} of these pre-tax deposits must be Roth.`,
+      `To enter that, first lower this deposit by ${part}.`,
+      holdsRoth ? 'Then raise the deposit to the Roth 401(k) by the same amount.' : `Then add a Roth 401(k) under Profile → Net Worth, with a balance of $0, a mix and a deposit of ${part}.`,
+    ].join(' '),
+  /** The same on the Savings card, on Blueprint and on paper: no place named. */
+  rothCatchUpNote: (part: string): string => `About ${part} of the pre-tax deposits at work may have to be Roth.`,
   // What a kind changed on Savings takes off a saved account (`dropsWithKind`): Savings shows none of it, so it is said.
   accountKindDrops: (drops: readonly AccountDrop[], hasBalance: boolean): string =>
     `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,

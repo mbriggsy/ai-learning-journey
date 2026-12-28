@@ -12,7 +12,7 @@ import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput, buildSpineParams, priceFramedSpendingForRun } from '../intakeMap'
 import { depositLimitIn } from '../sanity'
 import { loanBalancesReal } from '../loanBalances'
-import { afterInflation, beforeInflation, enteredRange, holdsOwnRates, marketFor, priceFrameOf } from '../ownRates'
+import { afterInflation, beforeInflation, enteredRange, holdsOwnRates, investingCostOf, marketBeforeCosts, marketFor, priceFrameOf } from '../ownRates'
 import { applyStress, applyStresses, type StressPlanFacts } from '../stress'
 
 const B9 = productionMarket.value
@@ -50,6 +50,66 @@ describe('the market a plan runs in', () => {
     const pricesOnly = marketFor(withRates({ inflationPct: 2 }))
     expect([pricesOnly.stock, pricesOnly.bond]).toEqual([B9.stock, B9.bond])
     expect(afterInflation(beforeInflation(0.05, 0.025), 0.025)).toBe(0.05)
+  })
+})
+
+describe('what investing costs comes off both growth averages', () => {
+  const costing = (investingCostPct: number, d: ScenarioDraft = retired): ScenarioDraft => ({ ...d, investingCostPct })
+  const growth = (d: ScenarioDraft): number => {
+    const p = spine(d)
+    const o = simulate({ ...p, paths: 1 }, 1, { ledgerRows: true, namedFuture: steadyFuture(p) })
+    if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
+    return o.distribution.ledgerRows![0]!.growthScale
+  }
+
+  it('blank and 0 are the very market there was, on his rates too', () => {
+    expect(marketFor(costing(0))).toBe(B9)
+    expect(investingCostOf(costing(0))).toBeUndefined()
+    expect(spine(costing(0))).toStrictEqual(spine(retired))
+    const his = withRates({ stockPct: 7 })
+    expect(marketFor(costing(0, his))).toEqual(marketFor(his))
+  })
+
+  it('by hand: 0.3% leaves stocks 1.05 x 0.997 and bonds 1.01 x 0.997; swings, prices and cash stay', () => {
+    // 1.04685 and 1.00697.
+    const m = marketFor(costing(0.3))
+    expect([m.stock.mean, m.bond.mean]).toEqual([0.04685, 0.00697])
+    expect({ ...m, stock: B9.stock, bond: B9.bond }).toEqual(B9)
+    expect([m.stock.stdDev, m.bond.stdDev]).toEqual([B9.stock.stdDev, B9.bond.stdDev])
+    // At 1% a bond earns a hair less than prices rise: 1.01 x 0.99 = 0.9999.
+    expect(marketFor(costing(1)).bond.mean).toBe(-0.0001)
+    expect(marketBeforeCosts(costing(1))).toBe(B9)
+  })
+
+  it('it comes off his own growth too: 7% beside 2.5% prices, less 1%', () => {
+    // 1.07 / 1.025 x 0.99 = 1.0334634146.
+    expect(marketFor(costing(1, withRates({ stockPct: 7, inflationPct: 2.5 }))).stock.mean).toBeCloseTo(0.0334634146, 9)
+  })
+
+  it('a year of 50/30/20 at 1%: stocks and bonds grow less, and the cash the same', () => {
+    // The middle of a lognormal with B9's swings (18% and 6%), as below: 1.0395 / sqrt(1 + (0.18 / 1.0395)^2) = 1.0242575, and
+    // 0.9999 / sqrt(1 + (0.06 / 0.9999)^2) = 0.9981047. 50% x 2.42575% - 30% x 0.18953% + 20% x 0.68% = 1.29202%.
+    const mix: ScenarioDraft = { ...retired, enteredAccounts: retired.enteredAccounts.map((a) => ({ ...a, manualBlend: { kind: 'exact', stockPct: 50, bondPct: 30, cashPct: 20 } })) as ScenarioDraft['enteredAccounts'] }
+    expect(growth(costing(1, mix))).toBeCloseTo(1.0129202, 6)
+  })
+
+  it('reaches the date search, and every candidate passes the engine’s own checks at the most the box takes', () => {
+    const date = buildDateInput(costing(3, withRates({ stockPct: 7, bondPct: 1.5, inflationPct: 2 }, DEV_SEEDS.date)))!
+    expect(date.params.market.stock.mean).toBeCloseTo((1.07 / 1.02) * 0.97 - 1, 9)
+    expect(validateParams(buildCandidateParams(date, 3, 200))).toBeNull()
+  })
+
+  it('a stress starts from the average after costs, and a saved strategy goes out of date', () => {
+    const s = applyStress(costing(0.3), { id: 'lower-returns', size: 1 }, { stockWeight: 0.6 } as StressPlanFacts)
+    if (!s.ok) throw new Error('refused')
+    expect(s.editParams!(spine(costing(0.3))).market.stock.mean).toBeCloseTo(0.03685, 12)
+    const of = (d: ScenarioDraft) => solverRunFingerprint(spine(d), [], { goal: 'pay-less-tax' }, { seedA: 1, tieTolerance: 0.01 })
+    expect(of(costing(0.3))).not.toBe(of(retired))
+    expect(of(costing(0))).toBe(of(retired))
+  })
+
+  it('the averages before costs, which the limits and the drawer read, do not move with it', () => {
+    expect(marketBeforeCosts(costing(1, withRates({ bondPct: 4 })))).toEqual(marketFor(withRates({ bondPct: 4 })))
   })
 })
 

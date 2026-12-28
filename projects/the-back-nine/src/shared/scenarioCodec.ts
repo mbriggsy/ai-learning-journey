@@ -178,8 +178,11 @@
  *   · 48 → 49 (one of the two has passed: `passed`, and a kept what-if's `madeForOne`), LABEL ONLY: it refuses first a plan
  *     whose disk label is 3 to 48 and that carries either (a writer bug, named), then relabels to its LITERAL successor, 49,
  *     and reads version 48 forever.
+ *   · 49 → 50 (what investing costs a year: `investingCostPct`; and whether a traditional IRA deposit is deducted: an account's
+ *     `depositDeducted`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 49 and that carries either (a writer
+ *     bug, named), then relabels to its LITERAL successor, 50, and reads version 49 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 49 carry, plus the fields versions 5 to 49 added).
+ *     field GENERATION, which versions 4 to 50 carry, plus the fields versions 5 to 50 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -239,6 +242,7 @@ import {
   SPENDING_STYLE_KINDS,
   SPENDING_STYLE_CHOICE_KINDS,
   CURRENT_SCHEMA_VERSION,
+  INVESTING_COST_BOUNDS,
   OWN_RATE_FIELD_BOUNDS,
   PASSED_CARDS,
   YIELD_FORM_MIN_DECEMBER_BALANCE,
@@ -252,7 +256,7 @@ import {
   type WhatIfSpendingOp,
   type WhatIfOneTimeOp,
 } from './model'
-import { EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
+import { asksDepositDeducted, EMPLOYER_DEPOSIT_FIELD } from './depositSteps'
 import { ALL_SHARES, shareHundredths } from './heirs'
 import { undoPassed, withCard } from './passed'
 import { PAST_CATEGORIES_MAX, PAST_DOLLARS_MAX, PAST_MONTHS_MAX, PAST_NAME_MAX, PLAN_NOTES_MAX } from './nameBounds'
@@ -700,6 +704,12 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
     throw new Corrupt(`${path}.depositPeriod: expected 'month' (by the year is written as absence)`)
   }
   if (v.depositSteps !== undefined) checkDepositSteps(v.depositSteps, v.kind as AccountKind, `${path}.depositSteps`)
+  // Whether the deposit is deducted (schema version 50): a traditional IRA's alone. Never tied to a deposit beside it: a plan
+  // moved to a new year can drop the deposit's figures and keep the answer.
+  if (v.depositDeducted !== undefined) {
+    if (!asksDepositDeducted(v.kind as AccountKind)) throw new Corrupt(`${path}.depositDeducted: only a traditional IRA's deposit is deducted or not (writer bug)`)
+    needBoolean(v, 'depositDeducted', path)
+  }
 }
 
 /** An account's deposits from a later year on (schema version 45): at least one change, their calendar years rising, every
@@ -1806,7 +1816,7 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     // A brokerage account with no cost basis owes a fact, and the what-if would build no run.
     if (a.basis !== (a.kind === 'brokerage' ? 0 : undefined)) throw new Corrupt(`${at}.basis: $0 on a brokerage account that opens at $0, and absent on any other`)
     if (a.manualBlend === undefined) throw new Corrupt(`${at}.manualBlend: expected the mix as typed`)
-    refuseFields(a, ['ticker', 'holdings', 'yieldForm', 'depositSteps'], at, 'an account a what-if adds carries its typed mix alone')
+    refuseFields(a, ['ticker', 'holdings', 'yieldForm', 'depositSteps', 'depositDeducted'], at, 'an account a what-if adds carries its typed mix alone')
     return `account:${needId(a, 'id', at)}`
   },
   // Schema version 27: a higher payment, an earlier payoff year, or both, on the loan it names. Never whether the loan is
@@ -2499,6 +2509,12 @@ function checkV3Fields(o: Obj): string[] {
     }
     if (held === 0) throw new Corrupt('scenario.ownRates: expected at least one rate, or no field at all')
   }
+  // What investing costs a year (schema version 50), optional; 0 is an answer.
+  if (o.investingCostPct !== undefined) {
+    const pct: unknown = o.investingCostPct
+    const { min, max } = INVESTING_COST_BOUNDS
+    if (typeof pct !== 'number' || !Number.isFinite(pct) || pct < min || pct > max) throw new Corrupt(`scenario.investingCostPct: expected a percent in [${min}, ${max}]`)
+  }
   if (o.passed !== undefined) checkPassed(o, 'scenario.passed')
   // The accounts he deleted (schema version 32), optional. An EMPTY list decodes as none, as `loans` does; no writer stores one.
   if (o.deletedAccounts !== undefined) {
@@ -3023,6 +3039,16 @@ function versionFortyNineFieldIn(o: Obj): string | undefined {
   if (!Array.isArray(o.keptWhatIfs)) return undefined
   const k = o.keptWhatIfs.findIndex((w: unknown) => isObj(w) && w.madeForOne !== undefined)
   return k === -1 ? undefined : `keptWhatIfs[${k}].madeForOne`
+}
+
+/** The path of the first field only version 50 writes (what investing costs, or whether a deposit is deducted), or `undefined`.
+ *  Read BEFORE any field is checked, so every access is guarded. A kept what-if's own account refuses the second at every
+ *  version. */
+function versionFiftyFieldIn(o: Obj): string | undefined {
+  if (o.investingCostPct !== undefined) return 'scenario.investingCostPct'
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  const i = o.enteredAccounts.findIndex((a: unknown) => isObj(a) && a.depositDeducted !== undefined)
+  return i === -1 ? undefined : `enteredAccounts[${i}].depositDeducted`
 }
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
@@ -3710,6 +3736,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 49
     version = 49
+  }
+  // 49 → 50, LABEL ONLY (what investing costs, and whether an IRA deposit is deducted): version 50 adds two optional answers, so
+  // a version-49 plan is a version-50 plan that gives neither. Refused first where a plan labeled 3 to 49 carries either. The
+  // bump is owed by §7.3's rule (a): a version-49 copy would run without the cost, and deduct the deposit. The LITERAL successor
+  // again. Read forever.
+  if (version === 49) {
+    const newer = versionFiftyFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 50
+    version = 50
   }
   return { version, stepDrops }
 }

@@ -143,6 +143,7 @@ export const DRAFT_FACTS: Record<Exclude<keyof ScenarioDraft, 'forOne'>, FactDis
   socialSecurityCutPct: shown('social-security'),
   // Settings → Return assumptions' drawer.
   ownRates: shown('own-rates'),
+  investingCostPct: shown('own-rates'),
   passed: shown('person'),
   deletedAccounts: notAFact('The accounts he deleted, kept at the delete for Balance Sheet’s History: a record, never an input to a run.'),
   homeKept: shown('home-kept'),
@@ -201,6 +202,7 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   hsaEmployerAnnual: shown(...ACCOUNT_DRAWERS),
   depositPeriod: shown(...ACCOUNT_DRAWERS),
   depositSteps: shown(...ACCOUNT_DRAWERS),
+  depositDeducted: shown(...ACCOUNT_DRAWERS),
   // An inherited IRA's own facts (schema version 7): walked by their own record, by the gate-scope rule.
   inherited: { kind: 'nested', record: 'inherited' },
   ticker: shown(...ACCOUNT_DRAWERS),

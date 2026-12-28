@@ -58,6 +58,20 @@ describe('a plan with growth of its own', () => {
     }
   })
 
+  it('a cost alone names the cost, never growth he entered, and the flat market is flat after it', () => {
+    const COSTS = ' B9 measures these years against an average year, after your fund and adviser costs.'
+    const costing: TableMeta = { ...spine(), ownMarket: marketFor({ investingCostPct: 0.5 }), investingCostPct: 0.5 }
+    const both: TableMeta = { ...costing, ownMarket: marketFor({ investingCostPct: 0.5, ownRates: { stockPct: 9 } }) }
+    const prices: TableMeta = { ...costing, ownMarket: marketFor({ investingCostPct: 0.5, ownRates: { inflationPct: 2 } }) }
+    const rough = (meta: TableMeta) => roughCaption([{ name: 'Your plan', meta }], YEARS, 'page')
+    expect(rough(costing)).toBe(TODAY + COSTS)
+    expect(rough(prices)).toBe(TODAY + COSTS)
+    expect(rough(both)).toBe(TODAY + MOVED + COSTS)
+    const flat = (meta: TableMeta) => marketCaption('flat', [{ name: 'Your plan', meta }], { steady: () => '', rough: () => '' })
+    expect(flat(costing)).toContain('earn nothing after inflation and your costs, every year.')
+    expect(flat(spine())).toContain('earn nothing after inflation, every year.')
+  })
+
   it('the crash’s fall is worked out from his own market: better growth makes it a little smaller', () => {
     const pct = (meta: TableMeta) => Number(/(\d+)%/.exec(marketCaption('crash', [{ name: 'Your plan', meta }], { steady: () => '', rough: () => '' }))![1])
     expect(pct(at({ stockPct: 15 }))).toBeLessThan(pct(spine()))

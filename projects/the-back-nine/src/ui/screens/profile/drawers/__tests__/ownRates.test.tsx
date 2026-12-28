@@ -14,7 +14,7 @@ import { DrawerFor } from '../../drawerHost'
 afterEach(cleanup)
 
 const retired = DEV_SEEDS.retired
-const LABEL = { stockPct: copy.ownRatesStockLabel, bondPct: copy.ownRatesBondLabel, inflationPct: copy.ownRatesInflationLabel } as const
+const LABEL = { stockPct: copy.ownRatesStockLabel, bondPct: copy.ownRatesBondLabel, inflationPct: copy.ownRatesInflationLabel, costPct: copy.ownCostsLabel } as const
 
 function open(ownRates?: OwnRates, readOnly = false) {
   const start: ScenarioDraft = ownRates === undefined ? retired : { ...retired, ownRates }
@@ -128,7 +128,62 @@ describe('the drawer', () => {
   })
 })
 
+describe('what his funds and any adviser cost', () => {
+  it('saves alone, with the three rates blank, and shows each average after it', () => {
+    const d = open()
+    expect(screen.getByText(copy.ownCostsBlank)).toBeInTheDocument()
+    d.type('costPct', '0.6')
+    // 1.05 x 0.994 = 1.0437 and 1.01 x 0.994 = 1.00394.
+    expect(screen.getByText('B9’s own figure is 8.15%, which is 5% after inflation, and 4.37% after your costs too.')).toBeInTheDocument()
+    expect(screen.getByText('B9’s own figure is 4.03%, which is 1% after inflation, and 0.39% after your costs too.')).toBeInTheDocument()
+    d.type('stockPct', '7')
+    // 1.07 / 1.03 x 0.994 = 1.0326.
+    expect(screen.getByText('That is 3.9% after inflation, and 3.26% after your costs too. B9’s own figure is 5% after inflation.')).toBeInTheDocument()
+    d.type('stockPct', '')
+    d.save()
+    expect(d.draft().investingCostPct).toBe(0.6)
+    expect(d.draft()).not.toHaveProperty('ownRates')
+  })
+
+  it('keeps a typed 0, because it is an answer; a cleared box is blank again', () => {
+    const d = open()
+    d.type('costPct', '0')
+    expect(screen.getByText(copy.ownCostsZero)).toBeInTheDocument()
+    d.save()
+    expect(d.draft().investingCostPct).toBe(0)
+    d.type('costPct', '')
+    d.save()
+    expect(d.draft()).not.toHaveProperty('investingCostPct')
+  })
+
+  it('takes 3% and refuses more, naming the limit, and saves nothing of that try', () => {
+    const d = open()
+    d.type('costPct', '3.01')
+    d.type('stockPct', '7')
+    d.save()
+    expect(screen.getByText('Enter 3% or less. B9 takes 3% a year at most.')).toBeInTheDocument()
+    expect(d.draft()).not.toHaveProperty('ownRates')
+    d.type('costPct', '3')
+    d.save()
+    expect([d.draft().investingCostPct, d.draft().ownRates]).toEqual([3, { stockPct: 7 }])
+  })
+
+  it('“Clear all three” leaves it', () => {
+    const d = open({ stockPct: 7 })
+    d.type('costPct', '0.5')
+    act(() => fireEvent.click(screen.getByRole('button', { name: copy.ownRatesClear })))
+    d.save()
+    expect([d.draft().investingCostPct, 'ownRates' in d.draft()]).toEqual([0.5, false])
+  })
+})
+
 describe('the line on a page whose answer runs on his rates', () => {
+  it('says a cost comes off, with no percent beside the odds, and nothing at 0', () => {
+    expect(ownRatesLineOf({ investingCostPct: 0.5 })).toBe('B9 takes your fund and adviser costs off growth every year.')
+    expect(ownRatesLineOf({ investingCostPct: 0 })).toBeNull()
+    expect(ownRatesLineOf({ investingCostPct: 0.5, ownRates: { inflationPct: 2 } })).toBe('Your answer uses your own figure for inflation, not B9’s. B9 takes your fund and adviser costs off growth every year.')
+  })
+
   it('names each figure that is his, and is absent with none', () => {
     expect(ownRatesLineOf(retired)).toBeNull()
     expect(ownLinesOf(retired)).toBeNull()

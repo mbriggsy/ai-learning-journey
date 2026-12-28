@@ -70,7 +70,8 @@ import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend
 import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
-import { anyDollar, depositsInYear, everDeposits } from '@shared/depositSteps'
+import { anyDollar, asksDepositDeducted, depositsInYear, everDeposits } from '@shared/depositSteps'
+import { deductedDepositsOf } from '@engine/pretaxPremium'
 import { stateDeductionsReach } from '@engine/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
@@ -872,10 +873,13 @@ function contributionChannelsFor(
     hsa: [],
     employerMatch: [],
   }
+  // The part of `pretax` from a traditional IRA whose deposit he does not deduct (schema version 50): still in `pretax`, and still taxed pay.
+  const notDeducted: number[] = []
   const employerHsa: number[] = []
   for (let t = 0; t < horizonYears; t += 1) {
     const sums = { taxable: 0, pretax: 0, roth: 0, hsa: 0, employerMatch: 0 }
     let employerHsaT = 0
+    let notDeductedT = 0
     for (const a of d.enteredAccounts) {
       if (a.ownerIndex !== ownerIndex) continue
       const bucket = KIND_TO_BUCKET[a.kind]
@@ -886,6 +890,7 @@ function contributionChannelsFor(
       const family = familyOf(a.kind)
       const scale = family === null ? 1 : familyScaleAt(d, ownerIndex, family, t, 'runway', priceShift)
       sums[bucket] += (goesIn.annualContribution ?? 0) * scale
+      if (asksDepositDeducted(a.kind) && a.depositDeducted === false) notDeductedT += (goesIn.annualContribution ?? 0) * scale
       if (a.kind === 'hsa' && goesIn.hsaEmployerAnnual !== undefined) {
         // Employer HSA money joins the owner's OWN hsa inflow (same bucket, same
         // family scale) — never the pretax employer-match channel. The combined
@@ -919,6 +924,8 @@ function contributionChannelsFor(
     channels.hsa.push(sums.hsa)
     channels.employerMatch.push(sums.employerMatch)
     employerHsa.push(employerHsaT)
+    // Two sums of the same dollars in another order can part in the last bit, and the part can't pass the whole.
+    notDeducted.push(Math.min(notDeductedT, sums.pretax))
   }
   const nonZero = (s: number[]) => (s.some((v) => v !== 0) ? s : undefined)
   const taxable = nonZero(channels.taxable)
@@ -926,6 +933,7 @@ function contributionChannelsFor(
   const roth = nonZero(channels.roth)
   const hsa = nonZero(channels.hsa)
   const employerMatch = nonZero(channels.employerMatch)
+  const pretaxNotDeducted = nonZero(notDeducted)
   return {
     streams: {
       ...(taxable ? { taxable } : {}),
@@ -933,6 +941,7 @@ function contributionChannelsFor(
       ...(roth ? { roth } : {}),
       ...(hsa ? { hsa } : {}),
       ...(employerMatch ? { employerMatch } : {}),
+      ...(pretaxNotDeducted ? { pretaxNotDeducted } : {}),
     },
     employerHsa,
   }
@@ -2329,7 +2338,7 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
 /** What a person's dated deposit changes do to their own deposits (the match and the employer's HSA dollar left out), in each year
  *  one lands: `depositsUp` or `depositsDown` where both the figures they entered and the deposits the run makes moved that way
  *  (a legal limit can hold a rise still), and `depositsLessPretax` where money moved out of pre-tax without the total rising:
- *  that raises the year's tax, so it can make a year short on its own. All read at the cent. */
+ *  that raises the year's tax, so it can make a year short on its own. An IRA deposit he does not deduct is not pre-tax there. All read at the cent. */
 function depositChangeEvents(d: ScenarioDraft, horizonYears: number): WorkingYearDraftEvent[] {
   const events: WorkingYearDraftEvent[] = []
   d.people.forEach((_, person) => {
@@ -2341,7 +2350,7 @@ function depositChangeEvents(d: ScenarioDraft, horizonYears: number): WorkingYea
     const entered = (t: number): number => cents(own.reduce((s, a) => s + (depositsInYear(a, d.startCalendarYear + t).annualContribution ?? 0), 0))
     const { streams, employerHsa } = contributionChannelsFor(d, person, horizonYears, ownPriceFrame(d))
     const at = (s: readonly number[] | undefined, t: number): number => s?.[t] ?? 0
-    const pretax = (t: number): number => cents(at(streams.pretax, t))
+    const pretax = (t: number): number => cents(deductedDepositsOf(streams, t))
     const total = (t: number): number => cents(at(streams.pretax, t) + at(streams.roth, t) + at(streams.taxable, t) + at(streams.hsa, t) - at(employerHsa, t))
     for (const t of [...landing].sort((a, b) => a - b)) {
       if (t < 1 || t >= horizonYears) continue

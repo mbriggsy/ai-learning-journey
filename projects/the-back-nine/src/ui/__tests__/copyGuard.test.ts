@@ -737,8 +737,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assumptionMarketInflationOwn: slots.assumptionMarketInflationOwn('2.5%'),
     assumptionMarketProvenanceOne: [slots.assumptionMarketProvenanceOne('stock'), slots.assumptionMarketProvenanceOne('bond')].join(' '),
     ownRatesOn: [slots.ownRatesOn(['inflation']), slots.ownRatesOn(['stock growth', 'bond growth', 'inflation'])].join(' '),
-    ownRatesAfter: slots.ownRatesAfter('4.4%', '5%'),
-    ownRatesBlank: slots.ownRatesBlank('8.15%', '5%'),
+    ownRatesAfter: [slots.ownRatesAfter('4.4%', '5%'), slots.ownRatesAfter('4.4%', '5%', '4.09%')].join(' '),
+    ownRatesBlank: [slots.ownRatesBlank('8.15%', '5%'), slots.ownRatesBlank('8.15%', '5%', '4.69%')].join(' '),
+    errOwnCosts: [slots.errOwnCosts('high', '3%'), slots.errOwnCosts('low', '0%')].join(' '),
+    rothCatchUpLine: [slots.rothCatchUpLine('$8,000', '$150,000', false), slots.rothCatchUpLine('$8,000', '$150,000', true)].join(' '),
+    rothCatchUpNote: slots.rothCatchUpNote('$8,000'),
     ownRatesCash: slots.ownRatesCash('0.7%'),
     errOwnRateGrowth: [slots.errOwnRateGrowth('high', '5.6%', 'bonds', 30, '2.7%', 1966, 1995), slots.errOwnRateGrowth('low', '5.4%', 'stocks', 20, '2.2%', 1962, 1981)].join(' '),
     errOwnRateInflation: [slots.errOwnRateInflation('high', '5.4%', 30, '5.4%', 1966, 1995), slots.errOwnRateInflation('low', '1.9%', 30, '1.8%', 1928, 1957)].join(' '),
@@ -1255,8 +1258,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     settingsHomeSaleValue: slots.settingsHomeSaleValue('Selling the house', 2030, '450,000'),
     // P3·U12 — the AssumptionPanel's market disclosure figures (read from productionMarket
     // at render; the % strings arrive pre-formatted — the templates stay numeral-free).
-    assumptionMarketStocks: slots.assumptionMarketStocks('5%', '18%'),
-    assumptionMarketBonds: slots.assumptionMarketBonds('1%', '6%'),
+    assumptionMarketStocks: [slots.assumptionMarketStocks('5%', '18%'), slots.assumptionMarketStocks('5%', '18%', '4.69%')].join(' '),
+    assumptionMarketBonds: [slots.assumptionMarketBonds('1%', '6%'), slots.assumptionMarketBonds('1%', '6%', '0.7%')].join(' '),
+    assumptionMarketCosts: [slots.assumptionMarketCosts(null, false), slots.assumptionMarketCosts('0%', false), slots.assumptionMarketCosts('0.3%', true)].join(' '),
     assumptionMarketCash: slots.assumptionMarketCash('0.7%'),
     assumptionMarketInflation: slots.assumptionMarketInflation('3%'),
     // P3·U13 — the re-entry read-back + the date answer's wall-time framing.
@@ -1434,7 +1438,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assumptionWorkingCostStale: slots.assumptionWorkingCostStale('84,000'),
     // The year-by-year table (Act 5, U7).
     workbenchStrongWhat: [[], [{ name: null, year: 2035, meets: 1958 }], [{ name: 'Your plan', year: 2035, meets: 1958 }, { name: 'New what-if', year: 2060, meets: null }]].map((stops) => slots.workbenchStrongWhat({ from: 1926, through: 1995, start: 1949, end: 1978, years: 30, landsOn: 2026, stops })).join(' '),
-    workbenchFlatWhat: slots.workbenchFlatWhat('0.7%'),
+    workbenchFlatWhat: [slots.workbenchFlatWhat('0.7%'), slots.workbenchFlatWhat('0.7%', true)].join(' '),
     workbenchCrashWhat: (['none', 'all', 'one'] as const).map((working) => slots.workbenchCrashWhat({ year: 2026, history: 1931, from: 1926, through: 1995, pct: 37, working })).join(' '),
     workbenchRoughWhat: slots.workbenchRoughWhat(1966, 1995, 30),
     // Section R of U10's fix round 2: one run still working, two that stop apart (one past the window, the guard), and

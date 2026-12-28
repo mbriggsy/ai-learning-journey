@@ -136,6 +136,8 @@ export const DRAFT_DISPOSITIONS: Record<Exclude<keyof ScenarioDraft, 'forOne'>, 
   socialSecurityCutPct: { kind: 'setting', seats: ['social-security-cut'] },
   // His own growth and inflation, in the drawer the market row opens.
   ownRates: { kind: 'setting', seats: ['market'] },
+  // What his funds and any adviser cost, in the same drawer and row.
+  investingCostPct: { kind: 'setting', seats: ['market'] },
   passed: { kind: 'profile', why: 'Which of the two has passed, and what that answers: Profile → Family.' },
   homeKept: { kind: 'profile', why: 'What a home the plan does not sell is worth, which no run reads: Profile → Net Worth.' },
   heirs: { kind: 'profile', why: 'Who gets what is left, and each one’s share, which no run reads: Profile → Family.' },
@@ -343,6 +345,8 @@ export function methodologyLines(
   birthMonths: 'blank' | 'in' = 'blank',
   /** The plan holds health premiums taken from pay before tax: the line on them says what B9 does with them. */
   pretaxPremiums = false,
+  /** Does a traditional IRA deposit still wait for "do you deduct it?" The line on what B9 assumes shows only while one does. */
+  iraDeposits: 'unanswered' | 'settled' = 'unanswered',
 ): readonly CopyKey[] {
   const workState = (spendsFirst !== false ? FIRST_STOP_WORK_STATE_KEY[stateReading] : undefined) ?? WORK_STATE_KEY[stateReading]
   const keys = arm === 'workingCost' && m.workingCostLineKeys !== undefined ? m.workingCostLineKeys : m.lineKeys
@@ -355,6 +359,7 @@ export function methodologyLines(
       (!LEFT_OVER_FAMILY.has(k) || k === leftOverLineKey(leftOver, waiting)) &&
       (!BIRTH_MONTH_KEYS.has(k) || birthMonths === 'blank') &&
       (k !== EARLY_DRAW_KEY || earlyDraws === 'free') &&
+      (k !== 'assumptionWorkingYearCheckIraDeduction' || iraDeposits === 'unanswered') &&
       k !== (pretaxPremiums ? 'assumptionWorkingYearCheckPreTaxBenefits' : 'assumptionWorkingYearCheckPreTaxBenefitsEntered'),
   )
 }

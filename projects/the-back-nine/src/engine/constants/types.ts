@@ -350,6 +350,9 @@ export interface CatchUpBand {
 export interface EmployerPlanLimits {
   /** IRC §402(g) elective-deferral limit (employee salary deferral, all plans combined). */
   readonly electiveDeferral: number
+  /** IRC §414(v)(7)(A): LAST year's Social Security wages from the employer whose plan it is. Over this, all of this year's
+   *  catch-up deposits must be Roth. */
+  readonly rothCatchUpPayOver: number
   /** Ascending non-overlapping catch-up bands; the 60–63 §109 band REPLACES the
    *  age-50 band for those ages (in lieu of, not additive) and expires at 64. */
   readonly catchUpBands: readonly CatchUpBand[]

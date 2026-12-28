@@ -38,7 +38,7 @@ import {
   type WorkingYearProbe,
   type YearContribution,
 } from '@engine/taxOverlay'
-import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
+import { deductedDepositsOf, pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { medicareExtrasGrowth } from '@engine/healthOverlay'
 import { portfolioTotal } from '@engine/sequencing'
@@ -1098,7 +1098,7 @@ export function cashTermsForYear(
   // The working-year tax floor (2026-10-20): the clamped year's outside income, read on the SAME
   // alive∧working filter the clamp and `contributionsForYear` use. Each worker's pay is taxed net of
   // their OWN pre-tax deferral (§402(e)(3) — W-2 Box 1 excludes 401(k)/403(b) elective deferrals;
-  // §62(a)(7) for a deductible IRA), read before the employer match merges in (the match is never
+  // §62(a)(7) for an IRA deposit he deducts: `deductedDepositsOf`), read before the employer match merges in (the match is never
   // the worker's income); HSA is not subtracted (a disclosed simplification, filed). Floored at 0 per
   // person: contributions above pay are never a negative wage. Computed ONLY in a clamped year, so
   // every unclamped year's hot path is untouched.
@@ -1125,7 +1125,7 @@ export function cashTermsForYear(
       if (t < (deathOffsets[i] ?? 0) && t < o.retire) {
         const pay = payInYear(o.earnedIncomeReal, t)
         const premium = pretaxPremium === undefined ? 0 : pretaxPremiumInYear(pretaxPremium, i, t, allAlive)
-        const personTaxablePay = taxablePayOf(pay, deferrals?.[i]?.pretax?.[t] ?? 0, premium)
+        const personTaxablePay = taxablePayOf(pay, deductedDepositsOf(deferrals?.[i], t), premium)
         taxablePay += personTaxablePay
         payLeftOut += pay - personTaxablePay
         if (incomeOut) {
@@ -2251,6 +2251,14 @@ export function validateParams(params: SimulationParams): string | null {
           if (stream === undefined) continue
           if (!stream.every(finiteNonNeg)) return 'overlay accumulation contribution stream invalid'
           if (stream.length > maxLen) maxLen = stream.length
+        }
+        // The part of `pretax` that is not deducted sits INSIDE it, so it is held to it and never joins the totals below.
+        const kept = pc.pretaxNotDeducted
+        if (kept !== undefined) {
+          if (!kept.every(finiteNonNeg)) return 'overlay accumulation contribution stream invalid'
+          for (let t = 0; t < kept.length; t++) {
+            if ((kept[t] ?? 0) > (pc.pretax?.[t] ?? 0)) return 'overlay accumulation pretaxNotDeducted exceeds that year’s pretax deposits'
+          }
         }
       }
       // The ASSEMBLED per-year sums must be finite too (the wave-2 numerical adversary's catch):

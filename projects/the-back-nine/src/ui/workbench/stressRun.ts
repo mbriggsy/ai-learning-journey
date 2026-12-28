@@ -12,11 +12,14 @@
  * Every run is the core's: the committed FINAL answer's draft (never the live draft, insight 159), compiled by the plan's
  * own table base at the plan's own stop offset on the working route, on the plan's seed, and KTD11's check (paths,
  * horizon, people, seed) refuses by name before any request where the futures would differ. So every bar reads the same
- * futures as Baseline, which is the plan's own reading (`planReadingFor`, no run), exactly as Probability prints it.
+ * futures as Baseline, which is the plan's own reading (no run: `planReadingFor`, or `hostReadingFor`'s count with the style), exactly as Probability prints it.
  *
  * One slot per bar (each stress and Combined), made once by its caller; a slot asks for the many-futures run alone (a bar
  * reads its count, never rows). The one-key rule is the core's: the key is the answer's plus the stress's own token, so a
  * late result from an earlier size never renders on a later one.
+ *
+ * THE SPENDING STYLE ({@link barsReadStyle}): where your plan's answer reads its style, so does every bar, at the year that
+ * answer gives. Each run carries both counts, so the page can show the one without the style, and the cost, beside it.
  *
  * STRESSING A WHAT-IF ({@link StressedWhatIf}): the page's plan picker. The what-if's bundle is applied to the copy first
  * (`applyBundle`), then the stress is written on that one copy, judged on the what-if's OWN built params and stop offset
@@ -29,8 +32,9 @@ import { applyStress, applyStresses, planFacts, stressBases, type StressBases, t
 import { canonicalIdentityToken, type DateBand, type SimulationParams, type WhatIfLeverV6 } from '@shared/model'
 import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import { engineRunLane } from '@store/runLanes'
+import { budgetGoverns } from '@budget/budgetModel'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
-import { copyBasesFor, copyRunFor, createCopySlot, planBaseBeside, whatIfBundleKey, type CopyRun, type CopySlot, type CopySlotLanes, type DraftCopy } from './whatIfRun'
+import { copyBasesFor, copyRunFor, createCopySlot, hostReadingFor, planBaseBeside, whatIfBundleKey, type CopyRun, type CopySlot, type CopySlotLanes, type DraftCopy } from './whatIfRun'
 
 /** The what-if a page's bars stress: its bundle, and the year the balances on screen are as of (`applyBundle`'s clock). */
 export interface StressedWhatIf {
@@ -79,10 +83,31 @@ const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['
  *  raise switched to a fixed 3% kept Combined at the old draft's 8 of 10 with no veil; the truth was 7). The one key of a
  *  bar's run: `stressRunFor`'s and `useStress`'s ask and current-view compare. */
 export function stressKey(ask: StressAsk, answer: ModelAnswer): string {
-  const own = `stress:${canonicalIdentityToken(choicesOf(ask))}`
+  const style = ask.on === undefined ? styleToken(answer) : null
+  const own = `stress:${canonicalIdentityToken(choicesOf(ask))}${style === null ? '' : `|style:${style}`}`
   const token = ask.on === undefined ? own : `${own}|on:${whatIfBundleKey(ask.on.bundle, ask.on.balancesYear, answer)}`
   if (!readsBeyondAnswerKey(ask) || (answer.kind !== 'headline' && answer.kind !== 'date')) return token
   return `${token}|draft:${draftToken(answer.draft)}`
+}
+
+/** Whether your plan's bars are read with its spending style: exactly where the plan's own answer is ({@link hostReadingFor}).
+ *  With no style, one not worked out, or a plan whose only date is the essentials', every bar stays as entered. */
+export function barsReadStyle(answer: ModelAnswer): boolean {
+  const known = readStyles.get(answer)
+  if (known !== undefined) return known
+  const { kind } = hostReadingFor(answer)
+  const reads = kind === 'retired' || kind === 'working'
+  readStyles.set(answer, reads)
+  return reads
+}
+/** Once per answer object: every bar's key asks, on every render. */
+const readStyles = new WeakMap<object, boolean>()
+
+/** The style your plan's bars are read with, and what its price words read of the plan, or null where they read none. It
+ *  sits in the bars' keys, so a count read with one style never shows under another's name, or beside new settings. */
+export function styleToken(answer: ModelAnswer): string | null {
+  if ((answer.kind !== 'headline' && answer.kind !== 'date') || !barsReadStyle(answer)) return null
+  return canonicalIdentityToken([answer.draft.spendingStyle, budgetGoverns(answer.draft.budget)])
 }
 
 /** The plan's facts for the offer gates (`src/intake/stress.ts`' header), off the answer's own table base: the same base,
@@ -97,7 +122,8 @@ export function stressPlanFacts(answer: ModelAnswer): StressPlanFacts | null {
  *  every bar's writer is handed. Null where the answer builds no run. */
 export function stressPlan(answer: ModelAnswer): { readonly facts: StressPlanFacts; readonly bases: StressBases } | null {
   if (answer.kind !== 'headline' && answer.kind !== 'date') return null
-  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, 'entered')
+  // The year the bars run at: the headline's, read with the style, or else the plan's as entered (`copyBasesFor`).
+  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined, barsReadStyle(answer) ? 'headline' : 'entered')
   if (base.kind !== 'run') return null
   return { facts: planFacts(base.params, base.stopOffsetYears), bases: stressBases(answer.draft, base.params, stopYearSavings(answer, base.stopOffsetYears), base.stopOffsetYears) }
 }
@@ -175,8 +201,9 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
       return out.ok ? { ...out, ...stop } : out
     },
     false,
-    // The plan as entered: a count under a rule may not show without its four facts, which no bar has room for (R23).
-    false,
+    // Your plan's bars keep its style where the answer reads it, each with its cost in the table under the chart. A what-if's
+    // are still read without its style, and its page says so.
+    ask.on === undefined && barsReadStyle(answer),
   )
 }
 

@@ -160,7 +160,7 @@ import {
 import { HealthCare } from '../screens/retirement/HealthCare'
 import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
-import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
+import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView, type StyledReading } from '../screens/retirement/stressView'
 import { useCashBefore } from '../workbench/useCashBefore'
 import { useStress } from '../workbench/useStress'
 import { useCareOdds } from '../workbench/useCareOdds'
@@ -341,7 +341,6 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
     medicalApart: run.rule.medicalApart,
     medicalBlank: run.rule.medicalBlank,
     lineEnds: run.rule.lineEnds,
-    holdsStocks: run.rule.holdsStocks,
     oneTimeYears: run.rule.oneTimeYears,
     roughRefused: run.rule.views.rough.kind === 'refused',
     rows: ruleRowsOf(rulePart(results.steady, run.key), rulePart(results.rough, run.key), refiguring),
@@ -351,7 +350,7 @@ function planRule(run: TableRun, results: Partial<Record<TableView, RuleViewResu
 /** A slot's side's rule (U8), from its view: undefined where its run carries none (or nothing is shown). */
 function slotRule(v: WhatIfSlotView | null, refiguring: boolean): SideRule | undefined {
   if (v === null || v.kind !== 'shown' || v.rule === undefined) return undefined
-  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, medicalBlank: v.rule.medicalBlank, lineEnds: v.rule.lineEnds, holdsStocks: v.rule.holdsStocks, oneTimeYears: v.rule.oneTimeYears, roughRefused: v.rule.roughRefused, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
+  return { settings: v.rule.settings, medicalApart: v.rule.medicalApart, medicalBlank: v.rule.medicalBlank, lineEnds: v.rule.lineEnds, oneTimeYears: v.rule.oneTimeYears, roughRefused: v.rule.roughRefused, rows: ruleRowsOf(v.rule.steady, v.rule.rough, refiguring) }
 }
 
 /** The style's lane's steady rows as Health Care reads them (the headline plan's KTD6): loading until they land, an error only
@@ -2100,6 +2099,12 @@ export default function Shell({
       refiguring: snapshot.refiguring,
     })
   })()
+  // Your plan's bars are read with its spending style wherever its answer is (`barsReadStyle`): the same reading.
+  const stressStyled = ((): StyledReading | null => {
+    if (!onStress || stressOn !== undefined || stressAnswer === null) return null
+    const reading = hostReadingFor(stressAnswer)
+    return reading.kind === 'retired' || reading.kind === 'working' ? reading : null
+  })()
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
     if (stressAnswer === null || stressHeld || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
@@ -2115,6 +2120,7 @@ export default function Shell({
     const lastStopper = lastStopperOf(stress.subject.draft)
     const stressRule = planRuleName(stress.subject.draft)
     return stressView({
+      ...(stressStyled !== null ? { styled: stressStyled } : {}),
       forOne: stressAnswer.draft.people.length === 1,
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
@@ -2145,11 +2151,14 @@ export default function Shell({
     if (!onStress || stress.bases === null || stress.facts === null) return undefined
     // The rows are your plan's, so a what-if's line keeps the worked example.
     if (stressOn !== undefined) return stress.bases
+    // They stop at the date without the style. Where only one of the two dates is this year, the first year is a working one
+    // on one side alone, so its tax is not the bars' first year's.
+    if (stressStyled?.kind === 'working' && run.kind === 'run' && (stressStyled.stop.offsetYears === 0) !== (run.meta.stopYear === run.meta.startCalendarYear)) return stress.bases
     const steady = planRows(run, results.steady, snapshot.refiguring)
     const own = steady.kind === 'ready' && !steady.updating ? firstYearTaxOf(steady.rows, steady.meta.startCalendarYear, stress.facts, steady.meta.track === 'floor') : null
     return own === null ? stress.bases : { ...stress.bases, firstYearTax: own }
   })()
-  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases, run.kind !== 'run' || run.meta.enteredStop === undefined, stressOn !== undefined) : undefined
+  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases, stressStyled !== null || run.kind !== 'run' || run.meta.enteredStop === undefined, stressOn !== undefined) : undefined
 
   // ── Investment (RC12): the live draft's facts; the what-if open on Analysis is the left side's shown bundle, named as its
   // picker names it. The tab, the picker and the picked bucket are held here so a page move keeps them.

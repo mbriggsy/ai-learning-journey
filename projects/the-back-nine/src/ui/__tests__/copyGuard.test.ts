@@ -39,7 +39,7 @@ import { MARKET_VIEWS, type MarketView } from '../workbench/markets'
 const everyMarket = (render: (market: MarketView) => string): string => MARKET_VIEWS.map(render).join(' ')
 
 /** The three ways Stress Test names the plan its Baseline counts. */
-const BASELINES: readonly BaselinePlan[] = [null, { rule: 'Guardrails', track: 'full' }, { rule: 'Guardrails', track: 'floor' }, { whatIf: true, rule: null, track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'floor' }]
+const BASELINES: readonly BaselinePlan[] = [null, { rule: 'Guardrails', track: 'full' }, { rule: 'Guardrails', track: 'floor' }, { whatIf: true, rule: null, track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'full' }, { whatIf: true, rule: 'Guardrails', track: 'floor' }, { rule: 'Guardrails', track: 'full', withStyle: true }]
 
 /** The survival-claim corpus (council wf_6e72eca9-c20) — every phrasing a card could use to sell the
  *  crown as a survival win or a survival tie. Each SURVIVAL_CLAIMS pattern owns at least one sample
@@ -1903,6 +1903,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     styledPrice: (['full', 'line', 'row'] as const)
       .flatMap((seat) => STYLED_PRICE_FORMS.flatMap((form) => (['plan', 'what-if'] as const).map((base) => slots.styledPrice(form, seat, base))))
       .join(' '),
+    styledCost: STYLED_PRICE_FORMS.flatMap((form) => (['plan', 'test'] as const).map((base) => slots.styledCost(form, base))).join(' '),
+    stressTableNoCost: (['plan', 'test'] as const).map((base) => slots.stressTableNoCost(base)).join(' '),
     styledEarlierPrice: [slots.styledEarlierPrice(2029, STYLED_PRICE_FORMS[0]!, 'full'), slots.styledEarlierPrice(2026, STYLED_PRICE_FORMS[4]!, 'line')].join(' '),
     styledInYear: slots.styledInYear(2055),
     styledSpendingUnderRing: (['right', 'left'] as const).map((half) => slots.styledSpendingUnderRing('Floor and Ceiling', half)).join(' '),
@@ -2731,7 +2733,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     rdRuleStopSavings: [slots.rdRuleStopSavings({ year: 2035 }, '750,000', '1,370,000'), slots.rdRuleStopSavings({ year: 2033, last: { who: 'Sam', mid: 'Sam', year: 2036 } }, '750,000', '1,370,000')].join(' '),
     rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
-    rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', { year: 2035 }), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', { year: 2035 })].join(' '),
     rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Utilities'], 2034, '36,800'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
     rdRuleFloorCeilingSteady: [slots.rdRuleFloorCeilingSteady(false, true), slots.rdRuleFloorCeilingSteady(true, true), slots.rdRuleFloorCeilingSteady(false, false)].join(' '),
     rdRuleOddsPointer: slots.rdRuleOddsPointer('this what-if'),
@@ -3197,6 +3198,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.stressDescription({ rule: 'Guardrails', track: 'full' }, { drawn: true }, { drawn: false, count: '0 of 10' }),
       slots.stressDescription({ rule: 'Guardrails', track: 'floor' }, { drawn: false, count: '0 of 10' }, null),
     ].join(' '),
+    stressIntroWith: slots.stressIntroWith('Floor and Ceiling'),
+    stressReadsAtNoDateWith: slots.stressReadsAtNoDateWith('if you stop in 2036', 'Guardrails'),
+    stressBarUnread: slots.stressBarUnread('Lower returns', 'Floor and Ceiling'),
+    stressBarUnreadWhy: slots.stressBarUnreadWhy('Guardrails'),
+    stressAboveCuts: [['Market drop now'], ['Market drop now', 'Combined']].map((names) => slots.stressAboveCuts(names, 'Guardrails')).join(' '),
+    stressTableLabel: slots.stressTableLabel('Floor and Ceiling'),
+    stressTableWith: slots.stressTableWith('Guardrails'),
+    stressTableExpects: slots.stressTableExpects(['Higher inflation', 'Lower returns', 'Combined'], 'Floor and Ceiling'),
+    stressTableBeforeStyle: [['Market drop now'], ['Market drop now', 'Market drop when you stop']].map((names) => slots.stressTableBeforeStyle(names, 'Guardrails')).join(' '),
     stressNoBarAtDate: slots.stressNoBarAtDate('Guardrails'),
     stressRuleScopeWhatIf: [slots.stressRuleScopeWhatIf('Guardrails', true), slots.stressRuleScopeWhatIf('Guardrails', false)].join(' '),
     stressReadsAtLever: slots.stressReadsAtLever('if you stop in 2031'),

@@ -45,7 +45,8 @@
  * caller asks to keep the rule. The ask is a REQUIRED argument at every builder ({@link copyRunFor}, {@link whatIfRunFor},
  * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). Only
  * Probability's two sides keep it, on every pick they run (the tray's own what-if, a kept what-if, and Recommended, whose
- * ranking alone leaves the rule out: no solve ever carries it), on both routes; Stress Test, the Social
+ * ranking alone leaves the rule out: no solve ever carries it), on both routes, and Stress Test's bars on your plan, where
+ * its answer reads the style (`stressRun.ts`). Everyone else strips it: Stress Test's bars on a what-if, the Social
  * Security comparison, Tax Strategies, the rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
  * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
  * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
@@ -387,7 +388,7 @@ function planReading(
 /**
  * THE ONE PLAN READING (Act 6, plan 4.0 "One plan reading"): the plan's own many-futures reading AS ENTERED, without any
  * spending style, from the same composer the what-if compares against, so two derivations of one reading never exist.
- * Stress Test's Baseline and Social Security's odds read it, and so do Probability's halves, whose rings print it unless the
+ * Stress Test's Baseline (where the answer reads no style) and Social Security's odds read it, and so do Probability's halves, whose rings print it unless the
  * half's spending style was read, when it is the count without the style under the ring. It is not the main answer of a
  * plan that holds a style: that is {@link headlineReadingFor}'s, which carries this one beside it. All retired: the committed headline. Working:
  * the committed curve's entry at the offset
@@ -504,7 +505,7 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
     // No reading on the run: the style built none (said why), else the run carried none, which is not a reading either.
     if (rule === undefined) return unread(unbuiltCauseOf(draft) ?? 'failed')
     if (rule.kind === 'unread') return unread('failed')
-    const ruled: WhatIfReading = { kind: 'headline', headline: rule.headline }
+    const ruled = ruledHeadline(rule.headline, ruleSurvivalOf(answer.result).ruleSurvival)
     const counts = [readingCount(ruled), readingCount(entered)] as const
     if (counts[0] === null || counts[1] === null) return unread('failed')
     return { kind: 'retired', state: retiredState(counts[0], counts[1]), style, draft, ruled, entered, facts: rule.facts }
@@ -591,6 +592,9 @@ export interface HeadlineExtras {
    *  pass's own count and R13's facts, or the unread reading with its reason, as `summarize` tagged them engine-side
    *  (`SimulationResult.ruleSummary`), passed through and never re-derived. Absent where the run carried no rule. */
   readonly rule?: SpendingRuleSummary
+  /** The share of futures the money lasts in with that rule, as the count's own survival fraction is without it. It orders
+   *  bars that print the same count, and no screen prints it. Absent where the rule's pass was not read. */
+  readonly ruleSurvival?: number
 }
 
 /** The middle of a sample (the mean of the two middle values on an even count); undefined on an empty one. */
@@ -622,7 +626,15 @@ export function headlineExtras(result: SimulationResult): HeadlineExtras {
     ...(result.floorReading !== undefined ? { floorReading: result.floorReading } : {}),
     ...(median !== undefined ? { terminalMedianReal: median } : {}),
     ...(result.ruleSummary !== undefined ? { rule: result.ruleSummary } : {}),
+    ...ruleSurvivalOf(result),
   }
+}
+
+/** The rule's own survival fraction on a run whose rule was read ({@link HeadlineExtras.ruleSurvival}); none on a
+ *  hand-built result with no such pass. */
+function ruleSurvivalOf(result: SimulationResult): Pick<HeadlineExtras, 'ruleSurvival'> {
+  const pass = result.distribution?.rule
+  return pass === undefined || 'unread' in pass ? {} : { ruleSurvival: pass.survivalFraction }
 }
 
 /**
@@ -642,6 +654,29 @@ export function whatIfReading(
   const survivalFraction = track === 'floor' ? result.distribution.floor?.survivalFraction : result.distribution.survivalFraction
   if (survivalFraction === undefined) return null
   return { kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction }, DATE_SEARCH_PATHS.final), track }
+}
+
+/** A retired run's count with its style, with the share it is rounded from where the run gave it. */
+const ruledHeadline = (headline: Headline, survivalFraction: number | undefined): Extract<WhatIfReading, { kind: 'headline' }> => ({ kind: 'headline', headline, ...(survivalFraction !== undefined ? { survivalFraction } : {}) })
+
+/** One copy's run read both ways: with its style and without it, on the same futures; or its style's pass failed there. */
+export type StyledHalf = { readonly kind: 'read'; readonly pair: RuledPair } | { readonly kind: 'unread'; readonly style: SpendingStyleKind }
+
+/**
+ * {@link StyledHalf} off one delivered run, or null where it carried no style. All its figures are that run's own: all
+ * retired, the run's own summary; still working, its reading at the stop year it ran at (never that summary's count, which is
+ * the all-retired statistic). `entered`: the same run's count without the style.
+ */
+export function styledHalfOf(run: { readonly entered: WhatIfReading; readonly extras?: HeadlineExtras | undefined; readonly ruled?: RuledOffset | undefined }): StyledHalf | null {
+  const { entered, ruled } = run
+  const summary = run.extras?.rule
+  if (summary !== undefined && entered.kind === 'headline') {
+    return summary.kind === 'read'
+      ? { kind: 'read', pair: { ruled: ruledHeadline(summary.headline, run.extras?.ruleSurvival), entered, facts: summary.facts } }
+      : { kind: 'unread', style: summary.style }
+  }
+  if (ruled === undefined) return null
+  return ruled.kind === 'read' ? { kind: 'read', pair: { ruled: ruled.reading, entered, facts: ruled.facts } } : { kind: 'unread', style: ruled.style }
 }
 
 /** One still-working run read with the copy's spending style, at the stop year it ran at; `unread`, the style's pass failed in
@@ -1068,7 +1103,6 @@ export type CopySlotView<R> =
         readonly medicalApart: boolean
         readonly medicalBlank: boolean
         readonly lineEnds: RuleLane['lineEnds']
-        readonly holdsStocks: boolean
         readonly oneTimeYears: RuleLane['oneTimeYears']
         /** The copy's rough market is refused by name, off its rule lane's rough request (`SideRule.roughRefused`). */
         readonly roughRefused: boolean
@@ -1109,7 +1143,7 @@ export function whatIfSlotView<R>(s: CopySlotSnapshot<R>): CopySlotView<R> {
     rough: rows(s.rough),
     planHealth: view(s.planHealth),
     ...(rule !== undefined
-      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, holdsStocks: rule.holdsStocks, oneTimeYears: rule.oneTimeYears, roughRefused: rule.views.rough.kind === 'refused', steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
+      ? { rule: { settings: rule.settings, medicalApart: rule.medicalApart, medicalBlank: rule.medicalBlank, lineEnds: rule.lineEnds, oneTimeYears: rule.oneTimeYears, roughRefused: rule.views.rough.kind === 'refused', steady: view(s.ruleSteady), rough: view(s.ruleRough) } }
       : {}),
   }
 }

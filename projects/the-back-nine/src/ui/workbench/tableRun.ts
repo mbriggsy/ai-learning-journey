@@ -37,7 +37,6 @@ import type { ModelAnswer } from '@store/memoryModel'
 import { accountKindWords } from '@intake/accountKinds'
 import { lineDisplayName } from '@intake/budgetLines'
 import { laterStopFor } from '@intake/laterStop'
-import { dropAtStopHasStocks, planFacts } from '@intake/stress'
 import { isRothLinePlan, planAsEntered, rothStretches, type AccountKind, type ConversionLine, type EnteredAccount, type LedgerAfterRunOut, type LedgerYearRow, type MarketAssumptions, type NamedFuture, type OneTimeInflowKind, type PersonInputs, type SimulationParams, type SpendingRule, type SpendingStyleKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -485,9 +484,6 @@ export interface RuleLane {
    *  repeating line's last year need not be charged), and only where the budget governs the run. The rule chart names a
    *  line where the spending as entered steps down the year after it ends; never inferred from the step. */
   readonly lineEnds: readonly RuleLineEnd[]
-  /** The lane's params hold some stocks (`stockWeight > 0`): Stress Test offers its drop at retirement only then
-   *  (`src/intake/stress.ts`' `stressOffer`), so the rule chart's stopgap points at it only then. */
-  readonly holdsStocks: boolean
   /** The calendar years this run's future has one-time money arriving in, once each, in order (the key figure's council,
    *  2026-12-16): every item of the params with money to add, less one left to someone else whose person has died by its
    *  year and any dated past the plan's last year, by the engine's own reading (`oneTimeYearTerms`) on the lane's shared
@@ -873,7 +869,6 @@ export function tableRequestsOn(
                     const lastT = (ruleParams.overlay?.accumulation?.retirementSpending?.fromYear ?? styleFrom) + line.endYear
                     return lastT < styleFrom ? [] : [{ name: lineDisplayName(line), lastYear: draft.startCalendarYear + lastT }]
                   }),
-            holdsStocks: dropAtStopHasStocks(planFacts(ruleParams, base.stopOffsetYears)),
             oneTimeYears: oneTimeYearsOf(ruleParams, ages),
             views: {
               steady: { kind: 'run', request: { params: ruleParams, seed: TABLE_SEED, options: ruleOptions(steady) } },

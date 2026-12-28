@@ -7,6 +7,8 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { hostReadingFor } from '../../../workbench/whatIfRun'
 import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -1266,5 +1268,96 @@ describe('stressView — a what-if on the page', () => {
     const facts = { stockWeight: 0.6, stopOffsetYears: 0, pricedState: undefined }
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, first, { ...facts, lastStopOffsetYears: 3 }, undefined, true, true).refusals[0]).toContain('the first of you stops working')
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, first, facts, undefined, true, true).refusals[0]).toContain('you stop working')
+  })
+})
+
+describe('read with your plan’s spending style: every bar, and the table under the chart', () => {
+  // The recorded Guardrails couple (9 of 10 with it, 7 without). Its bars are made up: a count each way, on its own facts.
+  const { answer } = STYLED_RETIRED.higher
+  const reading = hostReadingFor(answer)
+  if (reading.kind !== 'retired') throw new Error('[test setup] the retired answer reads its style')
+  const pct = (n: number, sf: number, state = 'on-track'): WhatIfReading => ({ ...headline(n, state), survivalFraction: sf }) as WhatIfReading
+  const both = (ruled: WhatIfReading, entered: WhatIfReading, facts = reading.facts): StressBarRun => ({ kind: 'ready', reading: entered, styled: { kind: 'read', pair: { ruled, entered, facts } }, updating: false })
+  const styledView = (bars: [StressBarId, StressBarRun][], over: Partial<StressViewInput> = {}) =>
+    barsOf(stressView({ startCalendarYear: START, plan: headline(7), styled: reading, planClockYears: 0, offers: stressOffers(DEV_SEEDS.budgetguardrails), committed: START_SETTINGS, bars: new Map(bars), stateClause: null, refiguring: false, noDate: false, enteredStop: null, rule: 'Guardrails', ruleClause: 'R23', ...over }))
+  const CUTS = 'About 95 of 100 futures have a year below your plan. 18 of them fall to your Essential lines, the middle one for 9 years.'
+
+  it('each bar stands at its count with the style; its row gives both counts and the cuts; no line says the style is left out', () => {
+    const v = styledView([['social-security', both(headline(7), headline(5))], ['combined', both(headline(1), headline(0))]])
+    expect(v.bars.map((b) => [b.id, b.detail, b.count, b.height])).toEqual([['baseline', 'with Guardrails', '9 of 10', 9], ['social-security', '20% less', '7 of 10', 7], ['combined', copy.stressCombinedSub, '1 of 10', 1]])
+    expect(v.table!.heads).toEqual({ stress: 'Stress', with: 'With Guardrails', without: 'Without it', cost: 'Less spending with it' })
+    expect(v.table!.rows.map((r) => [r.id, r.with, r.without, r.cost])).toEqual([['baseline', '9 of 10', '7 of 10', CUTS], ['social-security', '7 of 10', '5 of 10', CUTS], ['combined', '1 of 10', '0 of 10', CUTS]])
+    expect([v.intro, ...v.readsAt, ...v.notes].join(' ')).not.toMatch(/without Guardrails|R23/)
+    expect(v.description).toContain('Every count is with your Guardrails. Your plan comes first')
+  })
+
+  it('a count the style lowers still shows its cuts; a run with no year below the plan says how few, never "no future"', () => {
+    const none = { ...reading.facts, yearBelowPlanFutures: 0, yearOnLimitFutures: 0 }
+    const v = styledView([['social-security', both(headline(5), headline(6))], ['higher-taxes', both(headline(8), headline(8), none)]])
+    expect(v.table!.rows.slice(1).map((r) => [r.id, r.with, r.without, r.cost])).toEqual([
+      ['higher-taxes', '8 of 10', '8 of 10', 'Fewer than 1 of 100 futures have a year below your plan before the money runs out.'],
+      ['social-security', '5 of 10', '6 of 10', CUTS],
+    ])
+  })
+
+  it('a run whose pass with the style failed draws no bar and says so, and keeps its count without the style; a failed run has neither', () => {
+    const v = styledView([['social-security', { kind: 'ready', reading: headline(5), styled: { kind: 'unread', style: 'guardrails' }, updating: false }], ['lower-returns', { kind: 'error' }]])
+    expect(v.bars.slice(1).map((b) => [b.count, b.height])).toEqual([['', null], ['', null]])
+    expect(v.table!.rows.slice(1).map((r) => [r.with, r.without, r.cost])).toEqual([['Not worked out', '5 of 10', ''], ['Not worked out', 'Not worked out', '']])
+    expect(v.notes).toContain('Social Security: B9 couldn’t work out the count with Guardrails, so the bar shows none.')
+  })
+
+  it('in flight: a held row keeps both its counts at the size it ran; with none held it says Loading…', () => {
+    const pair = { ruled: headline(7), entered: headline(5), facts: reading.facts }
+    const v = styledView([['social-security', { kind: 'loading', held: headline(5), heldStyled: { kind: 'read', pair }, heldSize: 40 }], ['lower-returns', { kind: 'loading' }]])
+    expect(v.table!.rows.slice(1).map((r) => [r.detail, r.with, r.without])).toEqual([['40% less', '7 of 10', '5 of 10'], ['1 point less', 'Loading…', 'Loading…']])
+    // Another style's held counts are dropped, never shown under this one's name.
+    const ask = { kind: 'one', choice: { id: 'social-security', size: 20 } } as const
+    const landed = { reading: headline(5), ask, styled: { kind: 'read', pair } as const, style: 'floor' }
+    expect(heldFor(ask, landed, 'floor')).toEqual({ held: headline(5), heldStyled: { kind: 'read', pair }, heldSize: 20 })
+    expect(heldFor(ask, landed, 'guard')).toBeUndefined()
+    expect(heldFor(ask, landed)).toBeUndefined()
+  })
+
+  it('a bar above your plan’s: its own reason only where its count without the style stands above too, else the cuts', () => {
+    const top = headline(9, 'over-funded')
+    const own = styledView([['lower-returns', both(top, headline(8))]]).notes
+    expect(own).toContain(slots.stressAboveSmallerSavings(['Lower returns'], null))
+    expect(own.join(' ')).not.toContain('can cut your spending more in a test')
+    const cuts = styledView([['lower-returns', both(top, headline(7))], ['out-of-pocket', both(top, headline(6))]]).notes
+    expect(cuts).toContain('Medical costs and Lower returns show better odds than your plan. Guardrails can cut your spending more in a test, and then your money can last in more futures. The table shows those cuts.')
+    expect(cuts.join(' ')).not.toContain('Smaller savings mean')
+  })
+
+  it('bars that share your plan’s count are put worst first by the count with the style, never the one without it', () => {
+    const plan = { ...reading, ruled: pct(9, 0.9) }
+    const v = styledView([['higher-taxes', both(pct(9, 0.89), pct(5, 0.5))], ['social-security', both(pct(9, 0.86), pct(7, 0.7))]], { styled: plan })
+    expect(v.notes[0]).toBe('These keep your plan at 9 of 10 futures, roughly worst first: Social Security and Higher taxes. Each can still lower your odds or cut your spending more.')
+  })
+
+  it('the table’s notes: the stresses whose returns the style expects, and the drops that land before it starts', () => {
+    const bar = both(headline(7), headline(5))
+    expect(styledView([['social-security', bar], ['combined', bar]]).table!.notes, 'neither held').toEqual([])
+    expect(styledView([['lower-returns', bar], ['drop-now', bar], ['combined', bar]]).table!.notes, 'all retired, a drop now is the style’s own first year').toEqual(['In Lower returns and Combined, savings earn less, and Guardrails expects that from the start. A surprise would bring more cuts.'])
+    const working = hostReadingFor(STYLED_WORKING.sooner.answer)
+    if (working.kind !== 'working') throw new Error('[test setup]')
+    const asked: [StressBarId, StressBarRun][] = [['drop-now', bar], ['drop-at-retirement', bar]]
+    expect(styledView(asked, { styled: working }).table!.notes).toEqual(['Guardrails starts once no one works, from the savings you have then. So Market drop now shows in your odds more than in the cuts.'])
+    expect(styledView(asked, { styled: working, last: { who: 'Sam', years: 3 } as unknown as NonNullable<StressViewInput['last']> }).table!.notes).toEqual([
+      'Guardrails starts once no one works, from the savings you have then. So Market drop now and Market drop when you stop show in your odds more than in the cuts.',
+    ])
+    // A starting share he entered is held against the share drawn once no one works, which that drop raises: the cuts come.
+    const typed = { ...working, draft: { ...working.draft, spendingStyle: { ...working.draft.spendingStyle!, startingRate: 0.05 } } } as typeof working
+    expect(styledView(asked, { styled: typed }).table!.notes).toEqual([])
+  })
+
+  it('Medical costs on a plan with one spending figure raises that figure, so its cuts are shares of the test’s spending; line by line, of the plan’s', () => {
+    const bar = both(headline(7), headline(5))
+    const bars: [StressBarId, StressBarRun][] = [['out-of-pocket', bar], ['higher-taxes', bar], ['combined', bar]]
+    const oneFigure = { ...reading, draft: { ...reading.draft, budget: undefined } } as typeof reading
+    const says = (v: ReturnType<typeof styledView>) => v.table!.rows.filter((r) => r.cost.includes('below the spending in this test')).map((r) => r.id)
+    expect(says(styledView(bars, { styled: oneFigure }))).toEqual(['out-of-pocket', 'combined'])
+    expect(says(styledView(bars))).toEqual([])
+    expect(says(styledView(bars.slice(1), { styled: oneFigure })), 'Combined without it').toEqual([])
   })
 })

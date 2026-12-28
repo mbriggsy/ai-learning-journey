@@ -79,7 +79,6 @@ const SLOT_WORDS: Readonly<Record<string, string>> = {
   ].join(' '),
   rdRuleStopSavings: [slots.rdRuleStopSavings({ year: 2035 }, '750,000', '1,370,000'), slots.rdRuleStopSavings({ year: 2033, last: { who: 'Sam', mid: 'Sam', year: 2036 } }, '750,000', '1,370,000')].join(' '),
   rdRuleStopSavingsCheck: slots.rdRuleStopSavingsCheck('Guardrails', 'your plan', 2035),
-  rdRuleStressStopgap: [slots.rdRuleStressStopgap('Guardrails'), slots.rdRuleStressStopgap('Floor and Ceiling'), slots.rdRuleStressStopgap('Guardrails', 'floor'), slots.rdRuleStressStopgap('Guardrails', 'full', { year: 2035 }), slots.rdRuleStressStopgap('Floor and Ceiling', 'floor', { year: 2035 })].join(' '),
   rdRuleBudgetLineEnds: [slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2034, '41,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes', 'Travel'], 2034, '27,600'), slots.rdRuleBudgetLineEnds(['Mortgage & taxes'], 2046, '41,600', true)].join(' '),
   rdRuleCareStep: slots.rdRuleCareStep(2047),
   rdRuleCareStepOne: slots.rdRuleCareStepOne(2047),

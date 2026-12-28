@@ -38,11 +38,11 @@ import { framePriceStep } from '@engine/priceIndex'
 import { formatPercent } from '@intake/moneyFormat'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, OneYearCost, RuleHeldRecord, RuleNoRailsCause, SpendingRule } from '@shared/model'
-import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure, type StopTimes } from '../../copy'
+import { copy, slots, type RuleEnteredFigure, type RuleEnteredOut, type RuleLaterFacts, type RulePlanNothing, type RuleRoughLead, type RuleSkipMoved, type RuleSkipNext, type RuleSmallFigure } from '../../copy'
 import { styleName } from '../../spendingStyleName'
 import { addableDollarBlock, deltaDollarBlock, deltaDollarUnder, formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor, subtractableDollarBlock } from '../../money'
 import type { EnteredWhy, PartView, RuleYield } from '../../workbench/whatIfRun'
-import { priceFrameOfMeta, firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, firstRetiredYear, stopTimesOf, type RuleLaneMeta, type RuleLineEnd } from '../../workbench/tableRun'
 import type { ComparisonAxis } from '../tax/taxRunsView'
 import { inEachYearsDollars } from '../../futureDollars'
 import { futureLines } from '../../futureDollarsWords'
@@ -102,9 +102,6 @@ export interface SideRule {
   readonly medicalBlank: boolean
   /** The side's budget lines that end inside the run (`RuleLane.lineEnds`, U10's second read, B-W1). Absent reads none. */
   readonly lineEnds?: readonly RuleLineEnd[]
-  /** The lane's params hold some stocks (`RuleLane.holdsStocks`): Stress Test's drop at retirement is offered only then.
-   *  Absent reads false. */
-  readonly holdsStocks?: boolean
   /** The years one-time money arrives in (`RuleLane.oneTimeYears`), empty for none. Required: it alone tells the
    *  reader that one side's totals hold money the other's leave out, so a hand-off that drops it must not compile. */
   readonly oneTimeYears: readonly number[]
@@ -326,16 +323,11 @@ export interface RuleChartInput {
   readonly enteredWhy: EnteredWhy | null
   /** The side's budget lines that end inside the run ({@link SideRule.lineEnds}); empty for none. */
   readonly lineEnds: readonly RuleLineEnd[]
-  /** The lane's params hold some stocks ({@link SideRule.holdsStocks}). */
-  readonly holdsStocks: boolean
   /** The years one-time money arrives in ({@link SideRule.oneTimeYears}); empty for none. */
   readonly oneTimeYears: readonly number[]
   /** The rough window's years (`AnalysisInput.roughYears`): on a still-working plan in the rough future the charts say
    *  where history falls against their start (section B of U10's fix round 2, `roughPlacement`). */
   readonly roughYears: RoughYears
-  /** Where Stress Test's bars stop work and on what spending: your plan's table run, the one Stress Test reads (its stop
-   *  year stays at the date without the style), so the stopgap that names its year names that page's own. */
-  readonly stress: { readonly stop: StopTimes | undefined; readonly track: TableMeta['track'] }
 }
 
 // ── Reading the rows ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -966,8 +958,7 @@ function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pai
  *  2026-12-14, item 2): the stop year's savings in this future and in the steady one, each the rule lane's own row at
  *  t = k (`ledgerRowOpeningSavings`); Guardrails on a starting share worked out for you says it starts its check from
  *  those savings (never on a typed share, whose check is scaled by typed ÷ own: a smaller pot can cut in its start
- *  year); and, where Stress Test offers its drop at retirement, that it runs without the rule, naming Stress Test's own
- *  stop year and spending where they are not these charts' (`RuleChartInput.stress`). Empty anywhere else. */
+ *  year). Empty anywhere else. */
 function stopYearLines(input: RuleChartInput, from: number, rule: string): string[] {
   if (input.future !== 'rough' || input.rows.rough === null || !atOwnDate(input, from)) return []
   const k = firstRetiredT(input.rows.meta)
@@ -980,7 +971,6 @@ function stopYearLines(input: RuleChartInput, from: number, rule: string): strin
   return [
     slots.rdRuleStopSavings(stopTimesOf(input.rows.meta)!, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady))),
     ...(calculated ? [slots.rdRuleStopSavingsCheck(rule, input.self, from)] : []),
-    ...(input.holdsStocks ? [slots.rdRuleStressStopgap(rule, input.stress.track, input.stress.stop !== undefined && input.stress.stop.year !== from ? input.stress.stop : null)] : []),
   ]
 }
 

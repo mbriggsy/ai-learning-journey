@@ -5,7 +5,7 @@ import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engin
 import { productionMarket } from '@engine/reference/methodology'
 import { buildTableBase } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
-import { applyStresses, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
+import { applyStress, applyStresses, planFacts, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -14,8 +14,8 @@ import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor,
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId, type StressSlotId } from '../useStress'
 import { useCareOdds } from '../useCareOdds'
 import { readingCount } from '../../readingCount'
-import { STYLED_RETIRED } from '../../__tests__/styledAnswers'
-import { planReadingFor, whatIfRunFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
+import { copyRunFor, planReadingFor, whatIfRunFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
 /**
  * Act 6 · RC11's runs (plan RC11, "Test scenarios"): every stress runs through the what-if runner's one core on the plan's
@@ -134,7 +134,45 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     })
   }
 
-  it('a plan that holds a spending style: the plan’s side is its count WITHOUT the style, as every bar’s is', () => {
+  it('where the answer reads the plan’s style, every bar’s run keeps it, at the headline’s own year; a what-if’s, and a style not read, stay as entered', () => {
+    const drop: StressAsk = { kind: 'one', choice: { id: 'drop-at-retirement', size: 20 } }
+    const ss: StressAsk = { kind: 'one', choice: SS }
+    const retired = STYLED_RETIRED.higher.answer
+    const working = STYLED_WORKING.sooner.answer
+    if (retired.kind !== 'headline' || working.kind !== 'date') throw new Error('[test setup]')
+    const kept = runOf(stressRunFor(retired, 1, ss))
+    expect(kept.many.params.spendingRule).toMatchObject({ style: 'guardrails' })
+    // 2033 with the style, 2035 without it, on a plan that starts in 2026: the bars, the drop and the offers read 2033.
+    const at = runOf(stressRunFor(working, 1, drop))
+    expect([at.offsetYears, at.many.params.stockShocks, at.many.params.spendingRule?.style]).toEqual([7, [{ year: 7, drop: 0.2 }], 'guardrails'])
+    expect(stressPlan(working)!.facts.stopOffsetYears).toBe(7)
+    // A what-if's own bars are read without its style.
+    const on = { bundle: [{ kind: 'withdrawal-order', policy: 'taxable-first' }], balancesYear: 2026 } as const
+    expect('spendingRule' in runOf(stressRunFor(working, 1, { ...drop, on })).many.params).toBe(false)
+    expect(stressKey({ ...ss, on }, working)).not.toContain('style:')
+    // The style not worked out, or only the essentials dated: the run is the plan as entered, at its own year.
+    for (const f of [STYLED_ENTERED.failed, STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) {
+      const run = runOf(stressRunFor(f.answer, 1, ss))
+      expect('spendingRule' in run.many.params, f.name).toBe(false)
+      expect(run.bundleKey, f.name).not.toContain('style:')
+    }
+    // The key names the style and its settings, so a count read with other settings never shows as this one's.
+    const moved: ModelAnswer = { ...retired, draft: { ...retired.draft, spendingStyle: { ...retired.draft.spendingStyle!, cutSize: 0.05 } as ScenarioDraft['spendingStyle'] } }
+    expect(stressKey(ss, moved)).not.toBe(stressKey(ss, retired))
+  })
+
+  it('a plan with no style runs the same request under the same key whether or not the bars ask to keep one, for every stress, both routes', () => {
+    for (const answer of [spine(DEV_SEEDS.health), dated(DEV_SEEDS.datesplit, 5)]) {
+      for (const id of STRESS_IDS) {
+        const choice = (id in STRESS_RANGES ? { id, size: STRESS_RANGES[id as keyof typeof STRESS_RANGES].start } : { id }) as StressChoice
+        const run = (keep: boolean) => copyRunFor(answer, SEED, id, (draft, offset, params) => applyStress(draft, choice, planFacts(params, offset)), false, keep)
+        // The composed edit is a new function a call; what it makes is compared, on the built params.
+        expect(JSON.stringify(run(true)), id).toBe(JSON.stringify(run(false)))
+      }
+    }
+  })
+
+  it('a plan that holds a spending style: the plan’s side is its count WITHOUT the style, as the row under it gives', () => {
     const { answer, expect: typed } = STYLED_RETIRED.higher
     expect([typed.count, typed.without], '[non-vacuity] the two counts part').toEqual(['9 of 10', '7 of 10'])
     expect(readingCount(runOf(stressRunFor(answer, 1, { kind: 'one', choice: SS })).plan)).toEqual({ n: 7, ceiling: false })

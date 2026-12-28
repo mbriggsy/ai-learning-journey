@@ -108,7 +108,7 @@ import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
 import { floorUnread, recommendationBundle, refusalWords } from '../../workbench/railChrome'
 import type { TableRun } from '../../workbench/tableRun'
-import { headlineExtras, hostReadingFor, planReadingFor, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type PartView, type RuledOffset, type RuledPair, type RuleYield, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
+import { headlineExtras, hostReadingFor, planReadingFor, styledHalfOf, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type PartView, type RuledOffset, type RuledPair, type RuleYield, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
 import { yearOf } from './analysisRuns'
 import { ruleStartOf } from './ruleChartView'
 import type { LandedFigure } from '../../workbench/useWhatIf'
@@ -2425,15 +2425,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
    *  run's reading at the stop year it ran at (never that summary's count, which is the all-retired statistic). Null where the
    *  run carried no rule. */
   const sourceOf = (run: { readonly entered: WhatIfReading; readonly extras?: HeadlineExtras | undefined; readonly ruled?: RuledOffset | undefined }): RuleSource | null => {
-    const { entered, ruled } = run
-    const summary = run.extras?.rule
-    if (summary !== undefined && entered.kind === 'headline') {
-      return summary.kind === 'read'
-        ? { kind: 'read', style: summary.style, pair: { ruled: { kind: 'headline', headline: summary.headline }, entered, facts: summary.facts } }
-        : { kind: 'unread', style: summary.style, cause: 'failed' }
-    }
-    if (ruled === undefined) return null
-    return ruled.kind === 'read' ? { kind: 'read', style: ruled.facts.style, pair: { ruled: ruled.reading, entered, facts: ruled.facts } } : { kind: 'unread', style: ruled.style, cause: 'failed' }
+    const half = styledHalfOf(run)
+    if (half === null) return null
+    return half.kind === 'read' ? { kind: 'read', style: half.pair.facts.style, pair: half.pair } : { ...half, cause: 'failed' }
   }
   /** Your plan's rule: the headline's own pair, or, all retired, why it was not worked out. Still working that reason is the
    *  key-metric column's, and your plan's ring stays as entered with no row. */

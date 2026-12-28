@@ -28,9 +28,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressBases, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
-import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
-import { whatIfSlotView } from './whatIfRun'
-import { createStressSlot, stressKey, stressSubject, type StressAsk, type StressedWhatIf, type StressRun, type StressRunRefusal, type StressSlot, type StressSubject } from './stressRun'
+import type { CopySlotLanes, CopySlotView, RunnerRefusal, StyledHalf, WhatIfReading } from './whatIfRun'
+import { styledHalfOf, whatIfSlotView } from './whatIfRun'
+import { createStressSlot, stressKey, stressSubject, styleToken, type StressAsk, type StressedWhatIf, type StressRun, type StressRunRefusal, type StressSlot, type StressSubject } from './stressRun'
 import { answerKey } from './tableRun'
 
 /** A bar of the chart that runs: each stress, and Combined. */
@@ -87,23 +87,34 @@ const planOfAsk = (ask: StressAsk): string => (ask.on === undefined ? '' : canon
 /** A bar's last landed count as a run in flight may show it: the count, and the size it ran at (a sized stress). */
 export interface HeldCount {
   readonly held: WhatIfReading
+  readonly heldStyled?: StyledHalf
   readonly heldSize?: number
+}
+
+/** A bar's last landing: its count, the same run read with the style where the bars read one, and that style. */
+export interface LandedCount {
+  readonly reading: WhatIfReading
+  readonly ask: StressAsk
+  readonly styled?: StyledHalf
+  readonly style?: string | null
 }
 
 /**
  * The landed count a bar may hold under "Loading…" while `ask` runs: its own last landing, told with the size it ran at;
  * for Combined, only a landing on the SAME stresses. Their sizes may differ from the new ask's: while each single beside
  * it still prints the size Combined ran, the held row is one earlier run, whole; `heldCombinedFits` drops Combined's
- * count once one of them shows another size. None where the bar never landed.
+ * count once one of them shows another size. None where the bar never landed, or landed on another spending style
+ * (`style`, `styleToken`): its counts and its cost would stand under this one's name.
  */
-export function heldFor(ask: StressAsk, landed: { readonly reading: WhatIfReading; readonly ask: StressAsk } | undefined): HeldCount | undefined {
-  if (landed === undefined || planOfAsk(landed.ask) !== planOfAsk(ask)) return undefined
+export function heldFor(ask: StressAsk, landed: LandedCount | undefined, style: string | null = null): HeldCount | undefined {
+  if (landed === undefined || planOfAsk(landed.ask) !== planOfAsk(ask) || (landed.style ?? null) !== style) return undefined
+  const styled = landed.styled === undefined ? {} : { heldStyled: landed.styled }
   if (ask.kind === 'combined') {
     const ids = (a: StressAsk): string => (a.kind === 'combined' ? a.choices.map((c) => c.id).join('|') : '')
-    return ids(landed.ask) === ids(ask) ? { held: landed.reading } : undefined
+    return ids(landed.ask) === ids(ask) ? { held: landed.reading, ...styled } : undefined
   }
   const ran = landed.ask.kind === 'one' ? landed.ask.choice : undefined
-  return { held: landed.reading, ...(ran !== undefined && 'size' in ran ? { heldSize: ran.size } : {}) }
+  return { held: landed.reading, ...styled, ...(ran !== undefined && 'size' in ran ? { heldSize: ran.size } : {}) }
 }
 
 /**
@@ -123,11 +134,12 @@ export function heldCombinedFits(ran: readonly StressChoice[], bars: ReadonlyMap
   })
 }
 
-/** One bar's run as the page may show it. */
+/** One bar's run as the page may show it. `reading` is the count without a spending style, always; `styled`, where the run
+ *  carried one, the same run read both ways. */
 export type StressBarRun =
-  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly updating: boolean }
+  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly styled?: StyledHalf; readonly updating: boolean }
   /** In flight: the bar's last landed count, where it has one, and the size that count ran at (a sized stress). */
-  | { readonly kind: 'loading'; readonly held?: WhatIfReading; readonly heldSize?: number }
+  | { readonly kind: 'loading'; readonly held?: WhatIfReading; readonly heldStyled?: StyledHalf; readonly heldSize?: number }
   | { readonly kind: 'error' }
   | { readonly kind: 'refused'; readonly refusal: StressRunRefusal | RunnerRefusal }
   | { readonly kind: 'withheld' }
@@ -164,7 +176,8 @@ export function barRun(view: CopySlotView<StressRunRefusal> | null, held: HeldCo
   const m = view.many
   if (m.kind === 'loading') return loading
   if (m.kind === 'error') return { kind: 'error' }
-  return { kind: 'ready', reading: m.value.whatIf, updating: m.updating || m.answerKey !== answerKey }
+  const styled = styledHalfOf({ entered: m.value.whatIf, extras: m.value.extras, ruled: m.value.ruled })
+  return { kind: 'ready', reading: m.value.whatIf, ...(styled !== null ? { styled } : {}), updating: m.updating || m.answerKey !== answerKey }
 }
 
 export interface Stress {
@@ -189,7 +202,7 @@ export interface Stress {
   /** What the bars stress, as compiled: your plan, or the what-if, with its refusal by name. */
   readonly subject: StressSubject
   /** The stressed what-if's own run with no stress, what its bars are held against; null on your plan (its reading is the
-   *  answer's own, `planReadingFor`) and where the what-if builds no run. */
+   *  answer's own, no run) and where the what-if builds no run. */
   readonly unstressed: StressBarRun | null
 }
 
@@ -269,20 +282,21 @@ export function useStress({
   }, [active, aKey, seed, asksKey, refreshes, slots])
 
   // Each bar's last landed count (derived during render: the newest current reading on its own ask).
-  const [landed, setLanded] = useState<ReadonlyMap<StressSlotId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }>>(() => new Map())
+  const [landed, setLanded] = useState<ReadonlyMap<StressSlotId, LandedCount & { readonly key: string }>>(() => new Map())
+  const style = on === undefined ? styleToken(answer) : null
   const bars = new Map<StressBarId, StressBarRun>()
   let unstressed: StressBarRun | null = null
-  let nextLanded: Map<StressSlotId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }> | null = null
+  let nextLanded: Map<StressSlotId, LandedCount & { readonly key: string }> | null = null
   for (const [id, ask] of asks) {
     const snap = snaps.get(id)!
     const view = snap.run.bundleKey === stressKey(ask, answer) ? whatIfSlotView(snap) : null
-    const run = barRun(view, heldFor(ask, landed.get(id)), aKey, slotOnAnswer(snap.run, aKey))
+    const run = barRun(view, heldFor(ask, landed.get(id), style), aKey, slotOnAnswer(snap.run, aKey))
     if (id === 'unstressed') unstressed = run
     else bars.set(id, run)
     const many = snap.many
     if (run.kind === 'ready' && !run.updating && many?.kind === 'ok' && landed.get(id)?.key !== many.key) {
       nextLanded ??= new Map(landed)
-      nextLanded.set(id, { key: many.key, reading: run.reading, ask })
+      nextLanded.set(id, { key: many.key, reading: run.reading, ...(run.styled !== undefined ? { styled: run.styled } : {}), ask, style })
     }
   }
   if (nextLanded !== null) setLanded(nextLanded)

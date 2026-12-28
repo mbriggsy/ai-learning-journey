@@ -62,7 +62,7 @@ import { futureLines, wordsIn } from '../../futureDollarsWords'
 import { styleName } from '../../spendingStyleName'
 import { deltaDollarUnder, formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import type { MarketView } from '../../workbench/markets'
-import { stopTimesOf, type RuleLaneMeta } from '../../workbench/tableRun'
+import type { RuleLaneMeta } from '../../workbench/tableRun'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, floorCeilingInFutureDollars, guardrailsChart, guardrailsInFutureDollars, ruleRanOutBeforeDrawn, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
 import {
@@ -402,11 +402,8 @@ function ruleView(
     // The reading's reason is your plan's: a what-if's lane never starts at a date of its own (`copyRunFor`).
     enteredWhy: side.plan === true ? input.enteredWhy : null,
     lineEnds: rule.lineEnds ?? [],
-    holdsStocks: rule.holdsStocks === true,
     oneTimeYears: rule.oneTimeYears,
     roughYears: input.roughYears,
-    // Stress Test reads the side's table run, at its year and on its spending.
-    stress: { stop: stopTimesOf(side.meta), track: side.meta.track },
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)
   // No chart: a rule whose money ran out before its first retired year says so (U11's B3), else the plain words.

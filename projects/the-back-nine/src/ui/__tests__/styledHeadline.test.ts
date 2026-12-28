@@ -82,7 +82,9 @@ function hosts(given: ModelAnswer) {
   })
   if (ring.view.kind !== 'reading') throw new Error(`[test setup] Snapshot: ${ring.view.kind}`)
   const plan = planReadingFor(answer)
+  const read = hostReadingFor(answer)
   const stress = stressView({
+    ...(read.kind === 'retired' || read.kind === 'working' ? { styled: read } : {}),
     startCalendarYear: year,
     plan,
     planClockYears: 0,
@@ -107,6 +109,8 @@ function hosts(given: ModelAnswer) {
     cashFlows: cashFlowsRuleScope(answer, { kind: 'plan' }),
     file: cashFlowsRuleScope(answer, { kind: 'plan' }, true),
     baseline: stress.bars.find((b) => b.role === 'baseline')?.count,
+    stressRow: stress.table?.rows[0],
+    stressIntro: stress.intro,
     socialSecurity: oddsWords(plan, year),
   }
 }
@@ -190,6 +194,18 @@ type WorkingKey = keyof typeof STYLED_WORKING
 const ENTERED: readonly StyledEntered[] = [STYLED_ENTERED.failed, STYLED_ENTERED.hold, STYLED_ENTERED.noSavings]
 const PRICE = /less spending: /i
 
+/** Stress Test: your plan's bar and its table row give the count with the style, the row the count without it, and the cuts
+ *  wherever a price is owed. Floor and Ceiling's words are the lead's price itself; Guardrails' rows count the futures below
+ *  the plan (the like-for-like form), so its bars compare. */
+function stressReads(h: ReturnType<typeof hosts>, rule: string, count: string, without: string, price: string | null): void {
+  expect([h.baseline, h.stressRow?.with, h.stressRow?.without], 'Stress Test’s own bar and row').toEqual([count, count, without])
+  expect(h.stressIntro.endsWith(`Every bar uses your ${rule}.`), h.stressIntro).toBe(true)
+  const cost = h.stressRow!.cost
+  if (price !== null && rule === 'Floor and Ceiling') expect(`The cost is less spending: ${cost.charAt(0).toLowerCase()}${cost.slice(1)}`).toBe(price)
+  else if (price !== null) expect(cost, 'a count with the style never stands without its cuts').toMatch(/futures? (have|has) a year below your plan|^Every future has a year below your plan/)
+  else expect(cost).not.toBe('')
+}
+
 describe('all retired, the style read: one answer on every host', () => {
   it.each(Object.keys(STYLED_RETIRED) as (keyof typeof STYLED_RETIRED)[])('%s', (key) => {
     const f = RETIRED[key]!
@@ -203,7 +219,8 @@ describe('all retired, the style read: one answer on every host', () => {
     expect(h.card.basis?.startsWith(`With your ${rule}, your money lasts in ${count} futures`), h.card.basis ?? 'no basis').toBe(true)
     expect(lead, '[test setup] the typed lead gives the typed count').toContain(`your money lasts in ${count} futures`)
     expect([h.intro.lead, h.pinned.lead], 'the Analysis tabs, and the pinned answer').toEqual([lead, lead])
-    expect([h.baseline, h.socialSecurity], 'Stress Test’s Baseline, Social Security').toEqual([without, without])
+    expect(h.socialSecurity, 'Social Security').toBe(without)
+    stressReads(h, rule, count, without, price)
 
     // The price, word for word wherever the count is, or nowhere at all.
     expect(row === null, '[test setup] one state, one answer to whether a price is owed').toBe(price === null)
@@ -298,6 +315,8 @@ describe('still working, the style read: one date on every host, and the ring in
     expect(h.card.row).toBe(ROW_ON_SNAPSHOT.includes(key) ? `Without ${rule}: ${without}` : null)
     expect(h.card.basis, 'the retired route’s sentence').toBeNull()
     expect(h.intro.where, 'a date read with the style points nowhere').toBeUndefined()
+
+    stressReads(h, rule, count, without, price)
 
     // Speech: the lead, the price and the essentials' date, whole, and the page's own words hold all of it.
     expect(h.pinned.spoken).toBe(joined(lead, under, essentials))
@@ -778,7 +797,7 @@ describe('Probability’s halves, all retired: each ring reads its own side’s 
     if (lane === undefined || landed.kind !== 'shown') throw new Error('[test setup] no lane')
     const withLane: WhatIfSlotView = {
       ...landed,
-      rule: { settings: lane.settings, medicalApart: lane.medicalApart, medicalBlank: lane.medicalBlank, lineEnds: lane.lineEnds, holdsStocks: lane.holdsStocks, oneTimeYears: lane.oneTimeYears, roughRefused: lane.views.rough.kind === 'refused', steady: { kind: 'ready', value: { kind: 'rows', rows: steadyRowsOf(lane.views.steady), meta: lane.meta }, answerKey: 'a', updating: false }, rough: { kind: 'loading' } },
+      rule: { settings: lane.settings, medicalApart: lane.medicalApart, medicalBlank: lane.medicalBlank, lineEnds: lane.lineEnds, oneTimeYears: lane.oneTimeYears, roughRefused: lane.views.rough.kind === 'refused', steady: { kind: 'ready', value: { kind: 'rows', rows: steadyRowsOf(lane.views.steady), meta: lane.meta }, answerKey: 'a', updating: false }, rough: { kind: 'loading' } },
     }
     const v = probability({ ...answered(f.answer), draft: bare } as ModelAnswer, { whatIf: { pick: 'new', bundle: [lever(spendingStyle!)], view: withLane } })
     const Y = bare.startCalendarYear

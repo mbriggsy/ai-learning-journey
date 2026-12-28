@@ -420,7 +420,7 @@ const ROWS: readonly Row[] = [
     },
   },
   {
-    run: 'Stress Test’s copies (one stress and combined, both routes)',
+    run: 'Stress Test’s copies where the answer does not read the style (one stress and combined, both routes)',
     carries: false,
     requests: async () =>
       [spine(RETIRED_BUDGET), dated(WORKING_BUDGET, 5)].flatMap((answer) =>

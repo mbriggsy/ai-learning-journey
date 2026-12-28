@@ -37,6 +37,7 @@ and have drifted — open every cited line before acting on it.
 | [answered-draft-build-spec.md](answered-draft-build-spec.md) | The answered draft and the re-figuring tell (walk 9's W9-R7) |
 | [early-withdrawal-charge-build-spec.md](early-withdrawal-charge-build-spec.md) | The 10% early-withdrawal charge |
 | [engine-stresses-build-spec.md](engine-stresses-build-spec.md) | Stress Test's engine stresses |
+| [stress-style.md](stress-style.md) | Your spending style in the stress tests |
 | [fill-to-a-line-build-spec.md](fill-to-a-line-build-spec.md) | Fill to a line (gap 6) |
 | [frames-outside-widest-member-build-spec.md](frames-outside-widest-member-build-spec.md) | Frames outside, widest-member readings (the one-frame fit law) |
 | [headline-spending-style-build-spec.md](headline-spending-style-build-spec.md) | The ring, the headline and the still-working date follow the chosen spending style (gap 9) |

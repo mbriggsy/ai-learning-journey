@@ -13,11 +13,13 @@
  *
  * A plan, run or pair that holds no style gets null, and its page prints nothing new.
  */
+import { lastYearTried } from '@engine/dateSearch'
 import { spendingRuleBuildForRun } from '@intake/intakeMap'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
 import { copy, slots, type RuleScopePlace, type SpendTrack } from './copy'
 import { headlineWords } from './headlineWords'
+import { unreadSentences } from './ruleFigures'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
 import { headlineExtras, hostReadingFor, ringsReadStyles } from './workbench/whatIfRun'
 
@@ -51,11 +53,11 @@ function planPlace(answer: Resolved): RuleScopePlace {
   return { kind: 'reading', details, costs: details && read }
 }
 
-/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test where its bars read no style, Health Care, Tax →
- *  Calibration). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and
- *  readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer
- *  carries the costs (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the
- *  page takes {@link planRuleScopeAlone} instead. */
+/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Health Care, Tax → Calibration). `why`
+ *  `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and readings is not the
+ *  plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer carries the costs
+ *  (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the page takes
+ *  {@link planRuleScopeAlone} instead; Stress Test takes {@link stressRuleScope}. */
 export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
@@ -71,7 +73,7 @@ export function planRuleScopeReason(answer: ModelAnswer): string | null {
 }
 
 /** The same page's line where the page's own line above it already says the real reason no figure reads the style:
- *  the scope alone, nothing after it (`slots.ruleScopePlanAlone`). Stress Test where no bar tests your date with your style;
+ *  the scope alone, nothing after it (`slots.ruleScopePlanAlone`):
  *  Blueprint → Goals, whose date line says the date with the style isn't worked out or that the style has none, wherever
  *  it prints this line. `dateAlone`: the page prints the answer's date line and no run's figure (Goals), and that line
  *  reads the spending as entered on either track. Social Security's Every age
@@ -81,6 +83,19 @@ export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): stri
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
   return slots.ruleScopePlanAlone(rule, dateAlone ? 'full' : answerTrack(a))
+}
+
+/** Stress Test on your plan, where its bars read no style. The page prices every count it reads with one (the table under its
+ *  chart), so {@link planRuleScope}'s reason, that such a count needs its costs beside it, is false of it: the line gives why
+ *  this answer reads none. The style wasn't worked out, in its cause's own words, or only the essentials have a date. */
+export function stressRuleScope(answer: ModelAnswer): string | null {
+  const alone = planRuleScopeAlone(answer)
+  const reading = hostReadingFor(answer)
+  if (alone === null || reading.kind !== 'entered') return alone
+  const rule = styleName(reading.style)
+  // The cause's last sentence is about the ring Probability prints it under.
+  const why = reading.why === 'essentials' ? slots.stressOnlyEssentialsDated(rule, lastYearTried(reading.draft.startCalendarYear, reading.windowYears)) : unreadSentences(reading.cause, rule, copy.probabilityRuleSelfPlan).slice(0, -1).join(' ')
+  return `${alone} ${why}`
 }
 
 /** Snapshot's ring card, for the whole page. All retired the ring above it reads the style, so the line speaks of every

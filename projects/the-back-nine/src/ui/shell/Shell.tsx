@@ -206,7 +206,7 @@ import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '..
 import { pickDatesOf, pickDateWords } from '../pickDates'
 import { workingPickLines } from '../workingPickLines'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
-import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, stressRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -2138,7 +2138,7 @@ export default function Shell({
       enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
       rule: stressRule,
       ...(stressOn === undefined
-        ? { ruleClause: planRuleScope(stressAnswer), ruleScopeAlone: planRuleScopeAlone(stressAnswer) }
+        ? { ruleClause: stressRuleScope(stressAnswer) }
         : {
             ruleClause: stressRule === null ? null : slots.stressRuleScopeWhatIf(stressRule, ringsReadStyles(stressAnswer)),
             whatIf: { setsStop: stressOn.bundle.some((l) => l.kind === 'stop-year'), loading: stress.unstressed?.kind !== 'ready' || stress.unstressed.updating },

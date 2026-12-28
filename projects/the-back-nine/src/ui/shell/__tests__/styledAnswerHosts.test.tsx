@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
-import { STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 import { appModel } from '../../appModel'
 import { copy } from '../../copy'
 import type { Route } from '../routes'
@@ -79,6 +79,21 @@ describe('the price is drawn wherever the count it buys is', () => {
       '7 of 10',
       'About 95 of 100 futures have a year below your plan. 18 of them fall to your Essential lines, the middle one for 9 years.',
     ])
+  })
+
+  // The page prices a count with a style now, so "a count with Guardrails needs its costs beside it" is never why it reads none.
+  it.each([
+    ['failed', 'Every figure on this page uses spending as entered, without Guardrails. B9 couldn’t work out the count with Guardrails.'],
+    ['hold', 'Every figure on this page uses spending as entered, without Guardrails. B9 can’t work out the count with Guardrails yet. It needs to know how much of your spending can’t be cut. Retirement expenses asks it, under Profile → Expenses.'],
+    ['dateFailed', 'Every figure on this page uses spending as entered, without Guardrails. B9 couldn’t work out the count with Guardrails.'],
+    ['essentials', 'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'],
+  ] as const)('Stress Test where the bars read no style (%s): the one line on it gives the real reason', (which, line) => {
+    const { answer } = STYLED_ENTERED[which]
+    if (answer.kind !== 'headline' && answer.kind !== 'date') throw new Error('[test setup]')
+    open({ module: 'retirement', page: 'stress-test' }, { ...snapshot, draft: answer.draft, answer })
+    expect(document.querySelector('[data-stress-table]'), '[test setup] no style read').toBeNull()
+    const said = [...document.querySelectorAll('[data-stress-note]')].map((e) => e.textContent ?? '').filter((t) => t.startsWith('Every figure'))
+    expect(said).toEqual([line])
   })
 
   it('Cash Flows: on its own line under the pinned lead, and held in the hidden copy at its widest', () => {

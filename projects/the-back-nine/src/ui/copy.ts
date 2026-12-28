@@ -12407,7 +12407,7 @@ export const slots = {
       ? `With ${rule}, your plan has no date either. See Retirement → Analysis → Probability.`
       : `Your plan’s date with ${rule} isn’t worked out. See Retirement → Analysis → Probability.`
   },
-  /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test where its bars read no style,
+  /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security,
    *  Health Care, Tax → Calibration, Blueprint → Goals; while someone works and the answer reads the style, not Snapshot,
    *  Health Care or Goals, which read it too): every figure on the page uses spending as entered, without the rule, then
    *  where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or {@link ruleScopeCostsWhere}'s). No
@@ -12431,8 +12431,8 @@ export const slots = {
   /** The rest of that line where {@link ruleScopePlanAlone} is already in sight above it (Every age's row of notes). */
   ruleScopePlanReason: (rule: string, where: string): string => `Why without ${rule}? ${upperFirst(ruleScopeReason(rule))}. ${where}`,
   /** The same line's scope alone, nothing after it, on a page whose own line above says the real reason no figure reads the
-   *  style (Stress Test's {@link slots.stressNoBarAtDate}; Blueprint → Goals' date line, which says the date with the style
-   *  isn't worked out or that the style has none): R23's "because" would be a second, false reason under the real one, as
+   *  style (Blueprint → Goals' date line, which says the date with the style isn't worked out or that the style has none), or
+   *  that gives the real one straight after it (Stress Test, `stressRuleScope`): R23's "because" would be a second, false reason under the real one, as
    *  the headline ruling took off Snapshot with the style not worked out (`docs/decisions/spending-rule-council-headline.md`),
    *  and the pointer after it a third line on the one fact. `track` as {@link ruleScopePlan}'s. */
   ruleScopePlanAlone: (rule: string, track: SpendTrack): string => `Every figure on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
@@ -13824,6 +13824,14 @@ export const slots = {
   /** A drop that lands while someone still works: the style starts later, from the savings left then. */
   stressTableBeforeStyle: (names: readonly string[], rule: string): string =>
     `${rule} starts once no one works, from the savings you have then. So ${andList(names)} ${names.length === 1 ? 'shows' : 'show'} in your odds more than in the cuts.`,
+  /** Every row whose count the style lowers has futures it lost after spending above their plan (`lostFuturesAbovePlan`): the
+   *  cuts beside the count can't lower it, so the row alone gave the wrong reason. "After", never "because", as
+   *  {@link slots.probabilityRuleLowerRaises} says it. No "above your plan": Medical costs can raise the plan's own figure. */
+  stressTableLower: (rule: string): string => `Where the odds are lower with ${rule}, some futures run out of money after it raises your spending.`,
+  /** Why every bar is without the style where the plan's only date is the essentials' own: the style was read, and neither it
+   *  nor the plan without it finds a date on the whole of the spending. */
+  stressOnlyEssentialsDated: (rule: string, lastYear: number): string =>
+    `That’s because only the essentials have a date. For all your spending, B9 found none through ${lastYear}, with ${rule} or without it.`,
   /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s),
    *  its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
    *  there the description says so in its own words, with the bar's printed count (the U11 cold read, B35: "the

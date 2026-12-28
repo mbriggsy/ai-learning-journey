@@ -143,6 +143,13 @@ function Bars({ view, besidePicker }: { readonly view: Extract<StressPageView, {
           {view.tag}
         </p>
       ) : null}
+      {/* A Refresh lands here on the phone, where the veil's own word sits two screens down: the table stands over the bars
+          under it. For the eye alone, since the veil's status speaks it. */}
+      {!wide && view.loading && view.table !== undefined ? (
+        <p aria-hidden="true" className="text-center text-label font-semibold text-stone-900" data-stress-working="">
+          {copy.probabilityLoading}
+        </p>
+      ) : null}
       {view.readsAt.map((l) => (
         <p key={l} className="text-center text-label text-stone-600" data-stress-reads-at="">
           {l}

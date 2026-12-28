@@ -3221,6 +3221,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressTableWith: slots.stressTableWith('Guardrails'),
     stressTableExpects: slots.stressTableExpects(['Higher inflation', 'Lower returns', 'Combined'], 'Floor and Ceiling'),
     stressTableBeforeStyle: [['Market drop now'], ['Market drop now', 'Market drop when you stop']].map((names) => slots.stressTableBeforeStyle(names, 'Guardrails')).join(' '),
+    stressTableLower: slots.stressTableLower('Floor and Ceiling'),
+    stressOnlyEssentialsDated: slots.stressOnlyEssentialsDated('Floor and Ceiling', 2036),
     stressNoBarAtDate: slots.stressNoBarAtDate('Guardrails'),
     stressRuleScopeWhatIf: [slots.stressRuleScopeWhatIf('Guardrails', true), slots.stressRuleScopeWhatIf('Guardrails', false)].join(' '),
     stressReadsAtLever: slots.stressReadsAtLever('if you stop in 2031'),

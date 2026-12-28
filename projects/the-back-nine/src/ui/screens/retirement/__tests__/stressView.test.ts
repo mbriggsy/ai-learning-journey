@@ -676,42 +676,6 @@ describe('stressView — a plan that holds a spending style: every count is the 
     expect(at('without', true, true)).toMatchObject({ tag: copy.answerRefiguringCaption, readsAt: at('without', true).readsAt })
   })
 
-  it('where no bar tests your date with your style, R23’s line is the scope alone, nothing after it: the line above is the real reason (the headline ruling’s form for Snapshot with the style not worked out)', () => {
-    const REASONED = 'Every figure on this page uses spending as entered, without Guardrails. That’s because a count with Guardrails needs its costs beside it: the cuts to your spending, and the futures that run out. POINTER'
-    const ALONE = slots.ruleScopePlanAlone('Guardrails', 'full')
-    expect(ALONE).toBe('Every figure on this page uses spending as entered, without Guardrails.')
-    const at = (kind: 'without' | 'only-with' | 'essentials', styleDatedElsewhere: boolean) =>
-      barsOf(
-        stressView({
-          startCalendarYear: START,
-          plan: offset(0.86, 9),
-          planClockYears: 0,
-          offers: stressOffers(DEV_SEEDS.health),
-          committed: START_SETTINGS,
-          bars: new Map(),
-          stateClause: null,
-          refiguring: false,
-          noDate: kind === 'only-with',
-          enteredStop: { kind, styleDatedElsewhere, style: 'guardrails' },
-          rule: 'Guardrails',
-          ruleClause: REASONED,
-          ruleScopeAlone: ALONE,
-        }),
-      )
-    for (const kind of ['without', 'only-with', 'essentials'] as const) {
-      const v = at(kind, true)
-      expect(v.readsAt, kind).toContain('No bar here tests stopping at your date with your Guardrails.')
-      expect(v.notes.at(-1), `${kind}: the scope alone closes the notes`).toBe(ALONE)
-      expect(v.phone.lead.at(-1), `${kind}: and leads the chart on the phone`).toBe(ALONE)
-      expect(v.notes.join(' '), `${kind}: never the second reason`).not.toContain('because')
-    }
-    // No line says it: R23's line as it was, its reason and its pointer.
-    expect(at('without', false).notes.at(-1)).toBe(REASONED)
-    expect(barsOf(view(headline(8), [], undefined, null, G)).notes.join(' ')).not.toContain('Every figure')
-    // The floor track's scope: "is without", as R23's line words it there.
-    expect(slots.ruleScopePlanAlone('Guardrails', 'floor')).toBe('Every figure on this page is without Guardrails.')
-  })
-
   it('the description says where a count of 0 draws no bar, in its own words with the printed count, and names no Combined bar where none is drawn (the U11 cold read, B35)', () => {
     const OPEN = 'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in.'
     const zero = barsOf(view(headline(7), [['higher-taxes', ready(headline(6))], ['combined', ready(headline(0, 'already-failing'))]]))
@@ -1307,6 +1271,23 @@ describe('read with your plan’s spending style: every bar, and the table under
       ['higher-taxes', '8 of 10', '8 of 10', 'Fewer than 1 of 100 futures have a year below your plan before the money runs out.'],
       ['social-security', '5 of 10', '6 of 10', CUTS],
     ])
+  })
+
+  it('where the style lowers a count, the table says it also raised spending in futures that ran out: only then, and only where that is so of every such row', () => {
+    const lower = hostReadingFor(STYLED_RETIRED.lower.answer)
+    if (lower.kind !== 'retired') throw new Error('[test setup] the 8% start reads its style')
+    const WHY = 'Where the odds are lower with Guardrails, some futures run out of money after it raises your spending.'
+    const says = (bars: [StressBarId, StressBarRun][], styled: NonNullable<StressViewInput['styled']> = lower) => styledView(bars, { styled }).table!.notes
+    // Your plan's own row: 4 of 10 with it, 7 without, and all 620 futures it lost had spent above the plan first.
+    expect(says([])).toEqual([WHY])
+    // A count held under "Loading…" is still a row on the page.
+    const down = { ruled: headline(4), entered: headline(6), facts: lower.facts }
+    expect(says([['social-security', { kind: 'loading', held: headline(6), heldStyled: { kind: 'read', pair: down }, heldSize: 20 }]], reading)).toEqual([WHY])
+    // No count lower: nothing to say, however many futures rose.
+    expect(says([['social-security', both(headline(7), headline(7), lower.facts)]], reading)).toEqual([])
+    // One lower row with no such future: the sentence would be false of it, so none prints.
+    const never = { ...lower.facts, lostFuturesAbovePlan: 0 }
+    expect(says([['social-security', both(headline(4), headline(6), never)]])).toEqual([])
   })
 
   it('a run whose pass with the style failed draws no bar and says so, and keeps its count without the style; a failed run has neither', () => {

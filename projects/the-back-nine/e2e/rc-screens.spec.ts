@@ -5829,6 +5829,22 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
     expect(at[1]![0]).toBeGreaterThanOrEqual(at[0]![1])
     expect(at[2]![0]).toBeGreaterThanOrEqual(at[1]![1])
     await assertStressRows(page, true)
+    // Refresh: the rows and the bars fade with their old counts, and the veil's word sits at their middle, two screens down,
+    // so the first screen says B9 is working on a line of its own, for the eye alone (the veil's status speaks it).
+    await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: copy.trayHandle })
+    await sheet.locator('[data-tray-row="social-security"] input[type="range"]').focus()
+    await page.keyboard.press('ArrowRight')
+    await sheet.locator('[data-tray-refresh]').click()
+    const working = page.locator('[data-stress-working]')
+    await expect(working, 'Refresh says it is working').toHaveText(copy.probabilityLoading)
+    await expect(sheet).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'Refresh lands at the top' }).toBe(0)
+    await expect(page.locator('[data-stress] [aria-busy="true"]'), '[test setup] still running').toHaveCount(1)
+    await expect(working, 'and says it in the first screen').toBeInViewport({ ratio: 1 })
+    await expect(page.locator('main.result h1')).toBeFocused()
+    await expect(working).toHaveCount(0, { timeout: STRESS_RUN_MS })
+    await assertStressRows(page, true)
   })
 
   for (const { seed } of STRESS_SEEDS) {

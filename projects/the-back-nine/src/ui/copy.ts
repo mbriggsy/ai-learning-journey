@@ -6054,7 +6054,7 @@ export const copy = {
   retirementHoldShutBills: 'Until then, your other money, and any pay, must cover your expenses. If they can’t, B9 counts that future as run out.',
   retirementHoldShutStillOpen: 'B9 can still use an HSA or an inherited IRA.',
   /** 26 U.S.C. §72(t)(2)(A)(ii): the money is free of the 10% only while it stays in the late one's name. */
-  retirementHoldShutAfterDeath: 'If one of you passes, the other can use the money left in that person’s name.',
+  retirementHoldShutAfterDeath: 'If one of you passes, the other can use the pre-tax money left in that person’s name.',
   retirementHoldShutRoth: 'Roth money waits until everyone who owns some is 60. That includes money you convert.',
   retirementHoldRow: 'Can B9 use them?',
   retirementHoldRowYes: 'No',

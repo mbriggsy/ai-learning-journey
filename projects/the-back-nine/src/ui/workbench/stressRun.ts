@@ -12,7 +12,7 @@
  * Every run is the core's: the committed FINAL answer's draft (never the live draft, insight 159), compiled by the plan's
  * own table base at the plan's own stop offset on the working route, on the plan's seed, and KTD11's check (paths,
  * horizon, people, seed) refuses by name before any request where the futures would differ. So every bar reads the same
- * futures as Baseline, which is the plan's own reading (`planReadingFor`, no run), exactly as Probability prints it.
+ * futures as Baseline, which is the plan's own reading (no run: `planReadingFor`, or `hostReadingFor`'s count with the style), exactly as Probability prints it.
  *
  * One slot per bar (each stress and Combined), made once by its caller; a slot asks for the many-futures run alone (a bar
  * reads its count, never rows). The one-key rule is the core's: the key is the answer's plus the stress's own token, so a

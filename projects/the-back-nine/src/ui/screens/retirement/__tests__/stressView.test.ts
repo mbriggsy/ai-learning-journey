@@ -1346,5 +1346,18 @@ describe('read with your plan’s spending style: every bar, and the table under
     expect(styledView(asked, { styled: working, last: { who: 'Sam', years: 3 } as unknown as NonNullable<StressViewInput['last']> }).table!.notes).toEqual([
       'Guardrails starts once no one works, from the savings you have then. So Market drop now and Market drop when you stop show in your odds more than in the cuts.',
     ])
+    // A starting share he entered is held against the share drawn once no one works, which that drop raises: the cuts come.
+    const typed = { ...working, draft: { ...working.draft, spendingStyle: { ...working.draft.spendingStyle!, startingRate: 0.05 } } } as typeof working
+    expect(styledView(asked, { styled: typed }).table!.notes).toEqual([])
+  })
+
+  it('Medical costs on a plan with one spending figure raises that figure, so its cuts are shares of the test’s spending; line by line, of the plan’s', () => {
+    const bar = both(headline(7), headline(5))
+    const bars: [StressBarId, StressBarRun][] = [['out-of-pocket', bar], ['higher-taxes', bar], ['combined', bar]]
+    const oneFigure = { ...reading, draft: { ...reading.draft, budget: undefined } } as typeof reading
+    const says = (v: ReturnType<typeof styledView>) => v.table!.rows.filter((r) => r.cost.includes('below the spending in this test')).map((r) => r.id)
+    expect(says(styledView(bars, { styled: oneFigure }))).toEqual(['out-of-pocket', 'combined'])
+    expect(says(styledView(bars))).toEqual([])
+    expect(says(styledView(bars.slice(1), { styled: oneFigure })), 'Combined without it').toEqual([])
   })
 })

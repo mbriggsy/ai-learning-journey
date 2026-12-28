@@ -234,8 +234,8 @@ export function stylePrice(p: PricedReading, draft: PricedDraft, seat: PriceSeat
  *  the price's words with no opening. It prints wherever some future has a year below the plan, so a count the style LOWERS
  *  shows its cuts too, and never leaves out a price S1's gate owes ({@link priceOwed} asks for the same futures and more). Null
  *  where no future has one. */
-export const styleCost = (facts: SpendingRuleFacts, draft: PricedDraft, pick: PriceFormPick): string | null =>
-  facts.yearBelowPlanFutures > 0 ? slots.styledCost(stylePriceForm(facts, draft, 'full', pick)) : null
+export const styleCost = (facts: SpendingRuleFacts, draft: PricedDraft, pick: PriceFormPick, base: PriceBase): string | null =>
+  facts.yearBelowPlanFutures > 0 ? slots.styledCost(stylePriceForm(facts, draft, 'full', pick), base) : null
 
 /** The same price named by its stop year ("Stopping in 2036 comes with less spending: …", S8's form), or null where none is
  *  owed: for a seat that shows many stop years, where the year is what tells the reader which one it costs. */

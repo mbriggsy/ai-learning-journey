@@ -1424,6 +1424,12 @@ describe('a market drop in the style’s first year counts as falling behind: th
         runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: total }, rs, rs, w, 0.5, 'proportional', { taxEnabled: true, rmdEnabled: false, household: ROTH_ONLY }, { spendingRule: { pass }, stockShocks: [{ year, drop: 0.4 }] }),
     ],
   ] as const
+  const all = { stockShocks: [{ year: 0, drop: 1 }] }
+  const wipe = {
+    runDecumulation: (pass: RulePass) => runDecumulation({ stock: 1_000_000, bond: 0 }, fill(2, 0), fill(2, 0), fill(2, 40_000), 1, undefined, undefined, all.stockShocks, { pass }),
+    'runTaxAwareDecumulation (all Roth, no Medicare)': (pass: RulePass) =>
+      runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 1_000_000 }, fill(2, 0), fill(2, 0), fill(2, 40_000), 1, 'proportional', { taxEnabled: true, rmdEnabled: false, household: ROTH_ONLY }, { spendingRule: { pass }, ...all }),
+  }
   for (const [name, loop] of dropLoops) {
     it(`a drop in the year work stops, after two working years, through ${name}`, () => {
       const W = [10_000, 10_000, ...fill(4, 40_000)]
@@ -1449,6 +1455,11 @@ describe('a market drop in the style’s first year counts as falling behind: th
       const p = passOf(RULE, [car, T, T], { dollars: W, credits: fill(3, 0) })
       const out = withSharesWithoutOneOffs(p, (short) => loop(1_000_000, fill(3, 0), W, 0, short), () => false)
       expect(out.sharesWithoutOneOffs?.get(0)?.share).toBeCloseTo(0.04, 12)
+    })
+    it(`a drop that takes everything leaves the line at what was there before it, through ${name}`, () => {
+      const p = passOf(FLOOR_AND_CEILING, fill(2, 0).map(() => T), { dollars: fill(2, 40_000), credits: fill(2, 0) })
+      wipe[name](p)
+      expect([p.tally.opening[0], p.state.startOpening, p.state.steadySavings]).toEqual([0, 1_000_000, 1_000_000])
     })
     it(`a raise is held to the share drawn before the drop, through ${name}`, () => {
       const run = (recovered: number) => {

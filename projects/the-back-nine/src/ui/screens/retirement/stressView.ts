@@ -44,6 +44,7 @@
  * Combined reads below Baseline one note says how likely "all at once" is and where a few can be run together (the tray's
  * Edit), and where the bars ran with some stresses turned off there, one note says so: one few is not every few.
  */
+import { budgetGoverns } from '@budget/budgetModel'
 import { quantizeSurvival } from '@engine/confidence'
 import { cutBenefit } from '@intake/benefitCut'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
@@ -68,7 +69,7 @@ import {
   type SwitchStressId,
 } from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
-import { copy, slots, type BaselinePlan } from '../../copy'
+import { copy, slots, type BaselinePlan, type PriceBase } from '../../copy'
 import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
 import { styleCost, type PriceFormPick } from '../../headlineWords'
@@ -263,7 +264,7 @@ export interface StressViewInput {
   readonly enteredStop: PlanEnteredStop | null
   /** Who keeps working past that year, and for how long; absent where they stop together. */
   readonly last?: LastStopper
-  /** The spending style the plan holds, by name: every count here leaves it out. Null with none. */
+  /** The spending style the plan holds, by name: every count leaves it out unless `styled` is there. Null with none. */
   readonly rule: string | null
   /** R23's line (gap 9's U9), where the plan holds a spending style: every bar is read with spending as entered (a count
    *  under a rule may not show without its four facts, which do not fit under each bar). Null or absent with none. */
@@ -367,6 +368,10 @@ export function stressView(input: StressViewInput): StressPageView {
    *  bar's does; a row with none yet says "Loading…". */
   const addRow = (at: Pick<StressTableRow, 'id' | 'name' | 'detail'>, half: StyledHalf | null, entered: WhatIfReading | null, waiting: boolean): void => {
     if (styled === undefined) return
+    // With one spending figure, Medical costs raises it, so that run's cuts are shares of the raised figure. Line by line, the
+    // medical is no part of the spending a style moves.
+    const raised = at.id === 'out-of-pocket' || (at.id === 'combined' && input.bars.has('out-of-pocket'))
+    const base: PriceBase = raised && !budgetGoverns(styled.draft.budget) ? 'test' : 'plan'
     const none = waiting ? copy.probabilityLoading : copy.stressTableNone
     const without = entered === null ? '' : barOf(entered, startCalendarYear).count
     const pair = half?.kind === 'read' ? half.pair : null
@@ -375,7 +380,7 @@ export function stressView(input: StressViewInput): StressPageView {
       ...at,
       with: withStyle === '' ? none : withStyle,
       without: without === '' ? none : without,
-      cost: pair === null || withStyle === '' ? '' : (styleCost(pair.facts, styled.draft, pick) ?? copy.stressTableNoCost),
+      cost: pair === null || withStyle === '' ? '' : (styleCost(pair.facts, styled.draft, pick, base) ?? slots.stressTableNoCost(base)),
     })
   }
   if (styled !== undefined) addRow({ id: 'baseline', name: baselineBarName, detail: baselineDetail }, { kind: 'read', pair: styled }, styled.entered, false)
@@ -526,14 +531,18 @@ function withoutRankOf(pair: RuledPair | undefined, startCalendarYear: number): 
 
 /** The table's notes, on the bars it holds: the stresses whose lower returns the style expects, and the drops that land
  *  before the style starts. That start is the first year nobody works, so a drop lands before it wherever someone still works
- *  in the drop's year: now, unless the first stop is this year and the only one; at the first stop, where one works on. */
+ *  in the drop's year: now, unless the first stop is this year and the only one; at the first stop, where one works on. Not
+ *  said of Guardrails on a starting share he entered: that share is held against the one drawn in the style's first year, which
+ *  an earlier drop raises, so there the cuts do come. */
 function tableNotes(styled: StyledReading, rule: string, bars: ReadonlyMap<StressBarId, StressBarRun>, worksOn: boolean): string[] {
   const holds = (id: StressBarId): boolean => bars.has(id)
   const expected = EXPECTED_RETURNS.filter(holds)
   const expects = [...expected, ...(expected.length > 0 && holds('combined') ? (['combined'] as const) : [])]
+  const style = styled.draft.spendingStyle
+  const seesIt = style?.style === 'guardrails' && style.startingRate !== 'calculated'
   const nowWorking = styled.kind === 'working' && (styled.stop.offsetYears > 0 || worksOn)
   const early = [...(nowWorking ? (['drop-now'] as const) : []), ...(styled.kind === 'working' && worksOn ? (['drop-at-retirement'] as const) : [])].filter(holds)
-  return [...(expects.length > 0 ? [slots.stressTableExpects(expects.map(barName), rule)] : []), ...(early.length > 0 ? [slots.stressTableBeforeStyle(early.map(barName), rule)] : [])]
+  return [...(expects.length > 0 ? [slots.stressTableExpects(expects.map(barName), rule)] : []), ...(early.length > 0 && !seesIt ? [slots.stressTableBeforeStyle(early.map(barName), rule)] : [])]
 }
 /** The stresses that lower the returns the style's on-track line grows at (`withMarketMeans`, `src/intake/stress.ts`). */
 const EXPECTED_RETURNS: readonly StressId[] = ['higher-inflation', 'lower-returns']

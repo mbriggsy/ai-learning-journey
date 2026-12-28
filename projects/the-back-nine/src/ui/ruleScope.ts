@@ -51,7 +51,7 @@ function planPlace(answer: Resolved): RuleScopePlace {
   return { kind: 'reading', details, costs: details && read }
 }
 
-/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
+/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test where its bars read no style, Health Care, Tax →
  *  Calibration). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and
  *  readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer
  *  carries the costs (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the

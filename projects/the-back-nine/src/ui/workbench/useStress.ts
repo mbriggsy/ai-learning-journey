@@ -202,7 +202,7 @@ export interface Stress {
   /** What the bars stress, as compiled: your plan, or the what-if, with its refusal by name. */
   readonly subject: StressSubject
   /** The stressed what-if's own run with no stress, what its bars are held against; null on your plan (its reading is the
-   *  answer's own, `planReadingFor`) and where the what-if builds no run. */
+   *  answer's own, no run) and where the what-if builds no run. */
   readonly unstressed: StressBarRun | null
 }
 

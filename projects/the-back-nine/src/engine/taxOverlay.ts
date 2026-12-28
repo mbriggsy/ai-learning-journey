@@ -4264,6 +4264,7 @@ export function runTaxAwareDecumulation(
     // inherited ledger through `dropRatio` (its year's terms keep the minimum on the December balance and move everything
     // else). The taxable basis doesn't move. A path with nothing left has nothing to drop. Absent ⇒ none of this runs.
     let dropRatio: number | undefined
+    let totalBeforeDrop = 0
     if (stockShocks !== undefined) {
       const drop = stockDropAt(stockShocks, t)
       const before = drop !== undefined ? totalValue(state) : 0
@@ -4278,6 +4279,7 @@ export function runTaxAwareDecumulation(
         }
         if (pretaxLedger) for (let i = 0; i < pretaxLedger.length; i++) pretaxLedger[i] = pretaxLedger[i]! * ratio
         dropRatio = ratio
+        totalBeforeDrop = before
       }
     }
     // U12: each inherited ledger's year, at the year's top beside `rmd`, from its own balance at the top (its
@@ -4292,9 +4294,10 @@ export function runTaxAwareDecumulation(
     // other two readers (the funding net, the tax-off gross) read it too. Without the rule's pass it IS the literal
     // read. The rule's opening savings are KTD9's figure: the total at the year's top (each inherited ledger at its
     // top) less a balance leaving the run this year, in the order a ledger row's reader adds them.
-    // Beside them, the same savings before this year's drop: every balance in them fell by the one ratio.
+    // Beside them, the same savings before this year's drop: every balance in them fell by the one ratio (all of it, where the
+    // drop took everything).
     const ruleOpening = rulePass === undefined ? 0 : openingSavings(portfolioTotal(buckets, inheritedThisYear?.top), inheritedThisYear?.exit)
-    const net = rulePass === undefined ? netAsGiven : rulePassNet(rulePass, t, ruleOpening, netAsGiven, dropRatio !== undefined && dropRatio > 0 ? ruleOpening / dropRatio : ruleOpening)
+    const net = rulePass === undefined ? netAsGiven : rulePassNet(rulePass, t, ruleOpening, netAsGiven, dropRatio === undefined ? ruleOpening : dropRatio > 0 ? ruleOpening / dropRatio : totalBeforeDrop)
     // The year's income above its spending: on the rule's pass from the spending the rule recorded, so a dollar the record
     // says was spent never pays a bill too.
     const incomeAbove = !config.taxEnabled ? 0 : rulePass === undefined ? (incomeAboveSpending[t] ?? 0) : ruleIncomeAboveSpending(rulePass, t, incomeAboveSpending[t] ?? 0)

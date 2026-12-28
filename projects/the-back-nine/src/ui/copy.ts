@@ -5113,7 +5113,6 @@ export const copy = {
   stressTableStress: 'Stress',
   stressTableWithout: 'Without it',
   stressTableCost: 'Less spending with it',
-  stressTableNoCost: 'Fewer than 1 of 100 futures have a year below your plan before the money runs out.',
   stressTableNone: 'Not worked out',
   /** A failed bar's why, without its name: the note's sentence after the name (`stressBarError`) and the bar's spoken count
    *  (the whole-file review: a failed bar was voiced as "Working out…" or "Not enough to read yet", a promise R11 bans). */
@@ -6863,8 +6862,9 @@ const ruleScopeReason = (rule: string): string =>
 export type PriceSeat = 'full' | 'line' | 'row'
 
 /** What a price in the full voice is a share of. `plan`: your plan's spending, which a what-if that changes no spending
- *  shares. `what-if`: a what-if's own, where it changes the spending: "85% of your plan" would be the wrong base there. */
-export type PriceBase = 'plan' | 'what-if'
+ *  shares. `what-if`: a what-if's own, where it changes the spending: "85% of your plan" would be the wrong base there. `test`:
+ *  a stress's own, where it raises the spending (Medical costs, on a plan that enters one spending figure). */
+export type PriceBase = 'plan' | 'what-if' | 'test'
 
 /** A count of futures inside a price, in the app's own share kinds (`runOutShare`). */
 export interface StyledShare {
@@ -6903,7 +6903,7 @@ const styledShare = (s: StyledShare, seat: PriceSeat): string =>
  *  lean on that. The two one-line seats have no room for the noun. */
 const styledFirst = (s: StyledShare, seat: PriceSeat): string => `${styledShare(s, seat)}${seat === 'full' && s.kind !== 'every' ? ' futures' : ''}`
 const styledVerb = (s: StyledShare, plural: string, singular: string): string => (s.kind === 'every' ? singular : plural)
-const styledPlan = (seat: PriceSeat, base: PriceBase): string => (seat !== 'full' ? 'plan' : base === 'what-if' ? 'this what-if’s spending' : 'your plan')
+const styledPlan = (seat: PriceSeat, base: PriceBase): string => (seat !== 'full' ? 'plan' : base === 'what-if' ? 'this what-if’s spending' : base === 'test' ? 'the spending in this test' : 'your plan')
 const styledLimit = (l: StyledLimit, seat: PriceSeat, base: PriceBase): string =>
   l.kind === 'lower'
     ? `${l.share} of ${styledPlan(seat, base)}`
@@ -12179,7 +12179,7 @@ export const slots = {
   /** What the style costs in spending (S2, S3). `base`: what its shares are shares of, under a what-if's ring. */
   styledPrice: (form: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string => `${seat === 'row' ? 'Less spending' : 'The cost is less spending'}: ${styledPriceWords(form, seat, base)}.`,
   /** The same words with no opening, in a table whose column head says what they are (Stress Test's). */
-  styledCost: (form: StyledPriceForm): string => `${upperFirst(styledPriceWords(form, 'full'))}.`,
+  styledCost: (form: StyledPriceForm, base: PriceBase = 'plan'): string => `${upperFirst(styledPriceWords(form, 'full', base))}.`,
   /** The same price named by its stop year: at an earlier stop year that clears with the style (S8), and over Odds by stop
    *  year where the lead gives no date for the price to stand with (U10). */
   styledEarlierPrice: (year: number, form: StyledPriceForm, seat: PriceSeat): string => `Stopping in ${year} comes with less spending: ${styledPriceWords(form, seat)}.`,
@@ -12323,7 +12323,7 @@ export const slots = {
       ? `With ${rule}, your plan has no date either. See Retirement → Analysis → Probability.`
       : `Your plan’s date with ${rule} isn’t worked out. See Retirement → Analysis → Probability.`
   },
-  /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test,
+  /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test where its bars read no style,
    *  Health Care, Tax → Calibration, Blueprint → Goals; while someone works and the answer reads the style, not Snapshot,
    *  Health Care or Goals, which read it too): every figure on the page uses spending as entered, without the rule, then
    *  where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or {@link ruleScopeCostsWhere}'s). No
@@ -13728,6 +13728,7 @@ export const slots = {
   /** THE TABLE under the chart: each bar's count both ways, and what the style takes off spending there. */
   stressTableLabel: (rule: string): string => `Each bar with ${rule} and without it`,
   stressTableWith: (rule: string): string => `With ${rule}`,
+  stressTableNoCost: (base: PriceBase): string => `Fewer than 1 of 100 futures have a year below ${styledPlan('full', base)} before the money runs out.`,
   /** The stresses that lower what savings earn: the style's on-track line is drawn on those same returns
    *  (`steadyGrowthFactor`), so it takes them as expected. Measured on five plans, 2026-12-28: against a line at the plan's own
    *  returns, fewer futures reach the style's limit and fewer last. */

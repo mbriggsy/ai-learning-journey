@@ -1899,7 +1899,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     styledPrice: (['full', 'line', 'row'] as const)
       .flatMap((seat) => STYLED_PRICE_FORMS.flatMap((form) => (['plan', 'what-if'] as const).map((base) => slots.styledPrice(form, seat, base))))
       .join(' '),
-    styledCost: STYLED_PRICE_FORMS.map((form) => slots.styledCost(form)).join(' '),
+    styledCost: STYLED_PRICE_FORMS.flatMap((form) => (['plan', 'test'] as const).map((base) => slots.styledCost(form, base))).join(' '),
+    stressTableNoCost: (['plan', 'test'] as const).map((base) => slots.stressTableNoCost(base)).join(' '),
     styledEarlierPrice: [slots.styledEarlierPrice(2029, STYLED_PRICE_FORMS[0]!, 'full'), slots.styledEarlierPrice(2026, STYLED_PRICE_FORMS[4]!, 'line')].join(' '),
     styledInYear: slots.styledInYear(2055),
     styledSpendingUnderRing: (['right', 'left'] as const).map((half) => slots.styledSpendingUnderRing('Floor and Ceiling', half)).join(' '),

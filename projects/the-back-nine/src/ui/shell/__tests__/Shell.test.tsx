@@ -473,6 +473,22 @@ describe('Shell — RC6: Retirement → Cash Flows', () => {
 })
 
 describe('Shell — the phone menu (plan 3.1, "The phone shape")', () => {
+  it('a tab left open over the turn of the year: Past Spending’s “This month” is the new one at the next press, with no reload', () => {
+    const { lanes } = heldLanes()
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31, 23, 58) })
+    try {
+      render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'dashboard', page: 'past-spending' }} />)
+      const now = () => document.querySelector('[data-past-month]')?.getAttribute('data-past-month')
+      expect(now()).toBe('2026-12')
+      vi.setSystemTime(new Date(2027, 0, 1, 0, 2))
+      fireEvent.click(screen.getByRole('link', { name: copy.shellPageCashCushion }))
+      fireEvent.click(screen.getByRole('link', { name: copy.shellPagePastSpending }))
+      expect(now()).toBe('2027-01')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('opens every module and its pages, closes on a choice and moves the page', async () => {
     const { lanes } = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), lanes)

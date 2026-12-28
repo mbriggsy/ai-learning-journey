@@ -1,5 +1,15 @@
 # Downsizing or moving
 
+> **WHAT IS LEFT (cloud session, 2026-12-28; delete this block when done).** `ready/downsize-1` landed. `ready/downsize-2` holds the housing costs. The loan half below is built on branch `wt-downsize-u3`,
+> on top of it, with its own tests passing. Before `ready/downsize-3`:
+> 1. Rebase on main once `ready/downsize-2` has landed. Solver 43 and the saved shape are numbered against main as it was: renumber if either is taken.
+> 2. `node scripts/record-dev-solve.mjs`, alone; a good diff is the date and `solverCodeVersion`.
+> 3. One fresh reader of the loan half. Ask it for: a dollar paid twice or never, a page that still says savings pay the loan, and a what-if that moves the sale and changes the loan.
+> 4. The unit files it reaches, the whole suite in shards, lint, the e2e typecheck, build, the fit arms `-g homesale` and `-g mortgage`, `pnpm doc:reanchor <main> --apply` and `pnpm verify:doc-stats`.
+> 5. Pictures at 1440x731@2 and 390x844 on `?seed=homesale` with a mortgage added and its early payoff in the sale's year: the sale's drawer, the loan's drawer, Cash Flows, Net Worth in a future that
+>    runs out first.
+> 6. Squash the `wip` commits. Every `intakeMap` commit says `engine identity: predicts none`: no seed holds a sale and a payoff in one year.
+
 **What it does.** One drawer holds a move: the home sale's. Beside the price, the money left to invest and the next home, it takes what each home costs a year. Moving the sale, or leaving it
 out of a what-if, takes the costs and the loan's early payoff along. Built from the tower's brief for lane `downsize`, 2026-12-28.
 

@@ -38,6 +38,11 @@ export function OwnRatesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
   useEffect(() => {
     if (clears > 0) boxes.current?.querySelector('input')?.focus()
   }, [clears])
+  // Focus alone brings only the heading into view, at the foot of a laptop's drawer with its box still below the fold.
+  const costsFirst = () => {
+    costsHeading.current?.scrollIntoView?.({ block: 'start' })
+    return costsHeading.current
+  }
   const clear = () => {
     edit.patch(BLANK_RATES)
     edit.setCheck(NO_REFUSALS)
@@ -81,7 +86,7 @@ export function OwnRatesDrawer({ model, open, readOnly, leaveAsk, onClose, onClo
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
-      {...(section === 'costs' ? { initialFocus: () => costsHeading.current } : {})}
+      {...(section === 'costs' ? { initialFocus: costsFirst } : {})}
     >
       <p className="text-body text-stone-900">{copy.ownRatesIntro}</p>
       <Fact stamp="ownRates">

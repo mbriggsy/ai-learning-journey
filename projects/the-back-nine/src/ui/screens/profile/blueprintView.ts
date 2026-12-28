@@ -709,11 +709,12 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
     const survivor = survivorTile(d, iseLegend('income'))
     return income.flatMap((c) => (late === null || c.id !== `ss-${late}` ? [incomeTile(c)] : survivor === null ? [] : [survivor.tile]))
   }
-  // A tile prints its card's first row alone, today's deposit, so each later change stands under it.
+  // A tile prints its card's first row alone, today's deposit, so each later change stands under it, after what the card's own
+  // note says B9 assumes.
   const savings = savingsView(d, readOnly).cards.map((c) => {
     const account = c.target.kind === 'account' ? d.enteredAccounts[c.target.index] : undefined
     const changes = account === undefined ? [] : depositChangeRows(account)
-    return changes.length === 0 ? c : { ...c, note: changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ') }
+    return changes.length === 0 ? c : { ...c, note: `${c.note === undefined ? '' : `${c.note} `}${changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ')}` }
   })
   const expenses = expensesView(d).cards
   return {

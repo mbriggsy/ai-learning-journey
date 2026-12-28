@@ -72,6 +72,21 @@ describe('a plan with growth of its own', () => {
     expect(flat(spine())).toContain('earn nothing after inflation, every year.')
   })
 
+  it('a table run on a plan with a cost carries that market and the cost, and on any other plan neither', () => {
+    const metaFor = (d: typeof DEV_SEEDS.retired) => {
+      const base = buildTableBase(d, undefined, 'entered')
+      if (base.kind !== 'run') throw new Error('[test setup] no base')
+      return tableRequestsOn(d, base, d).meta
+    }
+    const held = metaFor({ ...DEV_SEEDS.retired, investingCostPct: 0.5 })
+    // 1.05 x 0.995 = 1.04475.
+    expect([held.investingCostPct, held.ownMarket?.stock.mean]).toEqual([0.5, 0.04475])
+    for (const d of [DEV_SEEDS.retired, { ...DEV_SEEDS.retired, investingCostPct: 0 }]) {
+      expect(metaFor(d)).not.toHaveProperty('ownMarket')
+      expect(metaFor(d)).not.toHaveProperty('investingCostPct')
+    }
+  })
+
   it('the crash’s fall is worked out from his own market: better growth makes it a little smaller', () => {
     const pct = (meta: TableMeta) => Number(/(\d+)%/.exec(marketCaption('crash', [{ name: 'Your plan', meta }], { steady: () => '', rough: () => '' }))![1])
     expect(pct(at({ stockPct: 15 }))).toBeLessThan(pct(spine()))

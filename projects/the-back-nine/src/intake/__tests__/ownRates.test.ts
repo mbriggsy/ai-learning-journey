@@ -13,7 +13,7 @@ import { buildDateInput, buildSpineParams, priceFramedSpendingForRun } from '../
 import { depositLimitIn } from '../sanity'
 import { loanBalancesReal } from '../loanBalances'
 import { afterInflation, beforeInflation, enteredRange, holdsOwnRates, investingCostOf, marketBeforeCosts, marketFor, priceFrameOf } from '../ownRates'
-import { applyStress, applyStresses, type StressPlanFacts } from '../stress'
+import { applyStress, applyStresses, stressBases, type StressPlanFacts } from '../stress'
 
 const B9 = productionMarket.value
 const retired = DEV_SEEDS.retired
@@ -103,6 +103,8 @@ describe('what investing costs comes off both growth averages', () => {
     const s = applyStress(costing(0.3), { id: 'lower-returns', size: 1 }, { stockWeight: 0.6 } as StressPlanFacts)
     if (!s.ok) throw new Error('refused')
     expect(s.editParams!(spine(costing(0.3))).market.stock.mean).toBeCloseTo(0.03685, 12)
+    expect(stressBases(costing(0.3), spine(costing(0.3)))).toMatchObject({ stockMean: 0.04685, afterCosts: true })
+    expect(stressBases(retired, spine(retired))).not.toHaveProperty('afterCosts')
     const of = (d: ScenarioDraft) => solverRunFingerprint(spine(d), [], { goal: 'pay-less-tax' }, { seedA: 1, tieTolerance: 0.01 })
     expect(of(costing(0.3))).not.toBe(of(retired))
     expect(of(costing(0))).toBe(of(retired))

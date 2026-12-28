@@ -54,6 +54,7 @@ describe('the part that must be Roth', () => {
   it('no line for a person who has stopped, or whose pay is still blank', () => {
     const d = plan(200_000, FULL)
     expect(rothCatchUpOf(d, 1)).toBeNull()
+    expect(part({ ...d, people: [{ ...d.people[0], workStatus: 'retired' }, d.people[1]!] }), 'stopped, with the old pay and deposit still held').toBeNull()
     const { earnedIncomeReal: _pay, ...noPay } = d.people[0]
     expect(part({ ...d, people: [noPay, d.people[1]!] } as ScenarioDraft)).toBeNull()
   })

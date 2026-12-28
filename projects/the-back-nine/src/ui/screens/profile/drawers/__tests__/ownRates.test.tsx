@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { missingRequiredFacts } from '@intake/intakeMap'
 import type { OwnRates } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -166,6 +166,12 @@ describe('what his funds and any adviser cost', () => {
     d.type('costPct', '3')
     d.save()
     expect([d.draft().investingCostPct, d.draft().ownRates]).toEqual([3, { stockPct: 7 }])
+  })
+
+  it('opened from Net Worth’s line, focus is on its heading', async () => {
+    const store = profileStore(retired)
+    render(<DrawerFor target={{ kind: 'own-rates', section: 'costs' }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: copy.ownCostsHeading })).toHaveFocus())
   })
 
   it('“Clear all three” leaves it', () => {

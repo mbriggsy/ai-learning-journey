@@ -37,7 +37,7 @@ import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, livingIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { accountCardName, limitLines, rothCatchUpLineOf, treatmentIdOf } from '../profileView'
+import { accountCardName, limitLines, rothCatchUpTyped, rothCatchUpWords, treatmentIdOf } from '../profileView'
 import {
   asksDeductedOf,
   accountBalanceOf,
@@ -264,7 +264,15 @@ export function AccountDrawer({
   // The last Save's refusals of the later deposits, each on its own box, until one of them is edited.
   const stepErrors = check.fields.steps !== undefined ? depositStepErrors(opened, form) : {}
   const stepShort = useMemo(() => depositStepShortYears(opened, index, seed, form), [opened, index, seed, form])
-  const rothPart = rothCatchUpLineOf(opened, index, form)
+  // The part of a deposit at work that must be Roth. The deposit that owed one is held while the drawer is open, on this kind and owner:
+  // lowering it is his first step, and the line then says the second.
+  const rothOwed = rothCatchUpTyped(opened, index, form)
+  const rothKey = `${kind ?? ''}-${form.ownerIndex}`
+  const [rothBefore, setRothBefore] = useState<{ readonly key: string; readonly deposit: number; readonly holdsRoth: boolean } | null>(null)
+  if (rothOwed !== null && (rothBefore?.key !== rothKey || rothBefore.deposit !== form.annualContribution)) {
+    setRothBefore({ key: rothKey, deposit: form.annualContribution!, holdsRoth: rothOwed.holdsRoth })
+  }
+  const rothPart = rothCatchUpWords(rothOwed, rothBefore?.key === rothKey ? rothBefore : null, form.annualContribution)
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.
@@ -654,7 +662,7 @@ export function AccountDrawer({
                 </Fact>
               ) : null}
               {rothPart !== null ? (
-                <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-roth-part="">
+                <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-roth-part="">
                   {rothPart}
                 </p>
               ) : null}

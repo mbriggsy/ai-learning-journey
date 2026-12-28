@@ -495,6 +495,8 @@ export const copy = {
   depositDeductedUnsaid: 'Until you answer, B9 assumes you deduct all of it, and your tax can show too low. If you deduct only part of it, choose No.',
   depositDeductedYes: 'If you deduct only part of it, choose No.',
   depositDeductedNo: 'B9 taxes the pay this deposit comes from. It taxes the money again when it comes out. So your answer can look a little worse than it really is.',
+  /** Under a traditional IRA a what-if adds, which asks no question. */
+  depositDeductedWhatIf: 'B9 counts this deposit as deducted on your tax return. If you don’t deduct it, your tax can show too low here.',
   /** The Savings card's note while the question is unanswered (also on Blueprint and on paper). */
   depositDeductedNote: 'B9 assumes you deduct this deposit on your tax return.',
   depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year. Even if your plan saves money left over from pay, B9 adds no more than your first year’s amount.',
@@ -2026,7 +2028,7 @@ export const copy = {
   // What his funds and any adviser cost (`CurrentScenario.investingCostPct`), in the same drawer. Cash pays none: a money fund's
   // yield is quoted after its cost, and an adviser's percentage on cash is missed, so the line says which way that leans.
   ownCostsHeading: 'Your fund and adviser costs',
-  ownCostsLabel: 'Percent of your savings a year',
+  ownCostsLabel: 'What they cost, as a percent of your savings a year',
   ownCostsBlank: 'If this is blank, B9 takes nothing off. If you pay any, your answer can look better than it really is.',
   ownCostsZero: 'B9 takes nothing off.',
   ownCostsHeld: 'B9 takes this off stock and bond growth every year.',
@@ -2161,7 +2163,7 @@ export const copy = {
   assumptionWorkingYearCheckSelfEmployed:
     'If you’re self-employed, you pay both halves of Social Security and Medicare tax. B9 counts only an employee’s half, so your answer can look better than it really is.',
   assumptionWorkingYearCheckIraDeduction:
-    'B9 treats a traditional IRA deposit as tax-deductible until you say you don’t deduct it. A plan at work and higher pay can limit that deduction. Then your tax can show too low, and so can Medicare’s income surcharge. So your answer can look a little better than it really is.',
+    'B9 counts a traditional IRA deposit as deducted until you say you don’t deduct it. A plan at work and higher pay can limit that deduction. Then your tax can show too low, and so can Medicare’s income surcharge. So your answer can look a little better than it really is.',
   assumptionWorkingYearCheckRothCatchUp:
     'The law makes higher earners put catch-up deposits in as Roth, after tax. If you entered yours in a pre-tax account, your answer can look a little better than it really is.',
   assumptionWorkingYearCheckFullYearClaim:
@@ -4583,10 +4585,10 @@ export const copy = {
   taxEstimateIncomeNote:
     'Income here is your income for tax before deductions. It leaves out Roth withdrawals, tax-free interest and the untaxed part of Social Security.',
   taxEstimateBeforeTaxNote:
-    'While you work, income here also leaves out what comes out of your pay before tax. That is your pre-tax health premiums and any pre-tax deposits to a 401(k) or an IRA.',
+    'While you work, income here also leaves out what comes out of your pay before tax. That is your pre-tax health premiums, any pre-tax deposits to a 401(k), and any IRA deposits B9 counts as deducted.',
   /** Tax Estimate and Calibration, where a later working year has no premium taken before tax. */
   taxBeforeTaxPremiumsStop: 'The premiums come out only until the main job or its health cover ends.',
-  taxEstimateDepositsNote: 'While you work, income here also leaves out your pre-tax deposits to a 401(k) or an IRA.',
+  taxEstimateDepositsNote: 'While you work, income here also leaves out pre-tax 401(k) deposits and any IRA deposits B9 counts as deducted.',
   taxEstimateHsaNote: 'B9 doesn’t take HSA deposits off your pay. So your income and tax here can show a little high while you work.',
   // The plan's only date is the essentials' one: its rows spend the essentials alone once work stops (`meta.track`).
   taxEstimateFloorTrack: 'After you stop working, this page uses the essentials alone, not your full spending.',
@@ -4611,8 +4613,8 @@ export const copy = {
   form1040Deductions: 'Deductions',
   form1040Tax: 'Tax',
   form1040OffForm: 'Taxes that aren’t on this form',
-  form1040Wages: 'Pay, after your pre-tax 401(k) and IRA deposits',
-  form1040WagesPremiums: 'Pay, after your pre-tax health premiums, 401(k) and IRA deposits',
+  form1040Wages: 'Pay, after your pre-tax 401(k) deposits and deducted IRA deposits',
+  form1040WagesPremiums: 'Pay, after your pre-tax health premiums, pre-tax 401(k) deposits and deducted IRA deposits',
   form1040TaxFree: 'Tax-free interest (not added)',
   form1040Qualified: 'Qualified dividends (also in line 3b)',
   form1040Dividends: 'Interest and dividends',
@@ -4630,7 +4632,7 @@ export const copy = {
   form1040EnteredWhy: 'This holds the investment income you entered for your working years. On a real return it goes on lines 2b, 3b or 7a.',
   form1040TotalIncome: 'Total income',
   form1040Adjustments: 'Adjustments to income',
-  form1040AdjustmentsWhy: 'B9 takes pre-tax IRA deposits off your pay on line 1a. It doesn’t count HSA deposits or any other adjustment.',
+  form1040AdjustmentsWhy: 'B9 takes the IRA deposits it counts as deducted off your pay on line 1a. It doesn’t count HSA deposits or any other adjustment.',
   form1040Agi: 'Adjusted gross income',
   form1040Standard: 'Standard deduction',
   // On a plan whose Tax deductions card holds nothing B9 can count yet, then on one with costs to deduct. "Itemizing", never
@@ -4716,8 +4718,8 @@ export const copy = {
   /** On the charts against a line, where a shown year used past losses. */
   calibrationPastLossesNote: 'B9 has already taken past losses off the income in this chart.',
   calibrationPiecesBeforeTaxNote:
-    'Pay is what is left after what comes out before tax. That is your pre-tax health premiums and any pre-tax deposits to a 401(k) or an IRA.',
-  calibrationPiecesPayNote: 'Pay is what is left after your pre-tax deposits to a 401(k) or an IRA.',
+    'Pay is what is left after what comes out before tax. That is your pre-tax health premiums, any pre-tax deposits to a 401(k), and any IRA deposits B9 counts as deducted.',
+  calibrationPiecesPayNote: 'Pay is what is left after your pre-tax 401(k) deposits and any IRA deposits B9 counts as deducted.',
   calibrationPiecesRanOut: 'Your money runs out this year. The withdrawals here are only what you could still draw.',
   calibrationPiecesEntered: 'Interest and other dividends also hold the investment income you entered for your working years.',
   calibrationTitleBrackets: 'Taxable income against the tax bracket tops',
@@ -8031,6 +8033,9 @@ const BEFORE_HELD_BACK = ', before anything Social Security holds back'
 /** The ages a chart names: both people's, or, on a plan for one, theirs alone (`secondAge` hands NaN for nobody). */
 const agesWords = (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `age ${ageA}` : `ages ${ageA} and ${ageB}`)
 
+/** How to add the Roth 401(k) a catch-up goes into. */
+const rothCatchUpAdd = (when: string, part: string): readonly string[] => [`${when} add a Roth 401(k) under Profile → Net Worth.`, `Give it a balance of $0, a mix, and a deposit of ${part} a year.`]
+
 /** A growth average once his fund and adviser costs are off it too; nothing with no cost. */
 const afterCostsWords = (pct: string | undefined): string => (pct === undefined ? '' : ` That is ${pct} after your costs.`)
 
@@ -9056,7 +9061,7 @@ export const slots = {
   /** A dated deposit change (schema version 45) lands in this year. */
   workingLedgerEventDepositsUp: (who: string): string => `Deposits go up for ${who}, as you entered.`,
   workingLedgerEventDepositsDown: (who: string): string => `Deposits go down for ${who}, as you entered.`,
-  workingLedgerEventDepositsLessPretax: (who: string): string => `Less goes into pre-tax accounts for ${who}, so the tax goes up.`,
+  workingLedgerEventDepositsLessPretax: (who: string): string => `Fewer of the deposits for ${who} come off taxed pay, so the tax goes up.`,
   workingLedgerEventIncomeStarts: (who: string): string => `A pension or other income starts for ${who}.`,
   workingLedgerEventIncomeEnds: (who: string): string => `A pension or other income ends for ${who}.`,
   /** Gap 4's U12 (R10, KTD12): a loan's end, in the year after its last payment (`lastYear` is that payment's year), and
@@ -14243,9 +14248,15 @@ export const slots = {
   rothCatchUpLine: (part: string, payOver: string, holdsRoth: boolean): string =>
     [
       'B9 reads the yearly pay in your plan as last year’s pay at this job.',
-      `If an employee earned over ${payOver} there, about ${part} of these pre-tax deposits must be Roth.`,
-      `To enter that, first lower this deposit by ${part}.`,
-      holdsRoth ? 'Then raise the deposit to the Roth 401(k) by the same amount.' : `Then add a Roth 401(k) under Profile → Net Worth, with a balance of $0, a mix and a deposit of ${part}.`,
+      `If an employee earned over ${payOver} there, about ${part} a year of the pre-tax deposits must be Roth.`,
+      `To enter that, first lower the pre-tax deposits by ${part} a year.`,
+      ...(holdsRoth ? [`Then raise the deposit to the Roth 401(k) by ${part} a year.`] : rothCatchUpAdd('Then', part)),
+    ].join(' '),
+  /** The second half, once he has lowered the deposit in the open drawer: said until he saves, or the dollars taken off are lost. */
+  rothCatchUpNext: (lowered: string, holdsRoth: boolean): string =>
+    [
+      `You lowered this deposit by ${lowered} a year.`,
+      ...(holdsRoth ? [`After you save, raise the deposit to the Roth 401(k) by ${lowered} a year.`] : rothCatchUpAdd('After you save,', lowered)),
     ].join(' '),
   /** The same on the Savings card, on Blueprint and on paper: no place named. */
   rothCatchUpNote: (part: string): string => `About ${part} of the pre-tax deposits at work may have to be Roth.`,

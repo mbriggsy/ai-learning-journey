@@ -85,7 +85,7 @@ function StyleTable({ table, wide }: { readonly table: StressTable; readonly wid
               </div>
               {r.cost !== '' ? (
                 <div className="w-full">
-                  <dt className="inline text-stone-600">{heads.cost}:</dt> <dd className="inline">{r.cost}</dd>
+                  <dt className="inline text-stone-600">{`${heads.cost}:`}</dt> <dd className="inline">{r.cost}</dd>
                 </div>
               ) : null}
             </dl>

@@ -75,6 +75,17 @@ const pickIn = (dialog: HTMLElement, group: string, label: string) => act(() => 
 const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
 const texts = (dialog: HTMLElement, sel: string) => [...dialog.querySelectorAll(sel)].map((el) => el.textContent)
 
+describe('a sale dated before the plan’s first year (the January walk, 2026-12-28)', () => {
+  it('the card and the drawer say to delete it or give it a new year: an answer of closed could not be saved', () => {
+    const moved = withItems({ ...RETIRED, startCalendarYear: Y + 1 }, [sale({ year: Y })])
+    const entered = { year: Y, enteredNow: false }
+    expect(incomeView(moved, false, entered).cards.find((c) => c.id === 'one-time-0')!.note).toBe(slots.homeSaleBeforePlan(Y + 1, Y))
+    const dialog = open(profileStore(moved).model, { kind: 'home-sale', index: 0 }, entered)
+    expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.homeSaleBeforePlan(Y + 1, Y))
+    expect(within(dialog).queryByRole('group', { name: slots.homeSaleClosedLegend(Y) })).toBeNull()
+  })
+})
+
 describe('the drawer: add, edit, delete (R1, R4)', () => {
   it('adds a sale from Add income: the list gains it as typed, with a fresh id; its card is a Home sale that opens the sale drawer', () => {
     const { model } = profileStore(RETIRED)

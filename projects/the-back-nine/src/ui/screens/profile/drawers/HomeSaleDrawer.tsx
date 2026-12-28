@@ -19,6 +19,7 @@ import { copy, slots } from '../../../copy'
 import { speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import {
+  beforePlanWords,
   buildSale,
   countedCareSale,
   paidLateLine,
@@ -68,9 +69,11 @@ export function HomeSaleDrawer({
   const paidHelpId = useId()
   const err = (k: HomeSaleDrawerField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const title = stored !== undefined ? stored.name : copy.homeSaleNewTitle
-  const asked = asksSaleClosedBySave(form.year, ctx.saveYear)
+  // A saved sale the plan has moved past can't be kept, closed or not: its two ways on are said, and nothing is asked.
+  const passed = stored === undefined ? null : beforePlanWords('homeSale', form.year, ctx.range.first)
+  const asked = passed === null && asksSaleClosedBySave(form.year, ctx.saveYear)
   const closed = homeSaleFormClosed(form, ctx)
-  const flag = homeSaleDrawerFlag(form, ctx)
+  const flag = passed ?? homeSaleDrawerFlag(form, ctx)
   const lines = homeSaleReadBackLines(opened, form, ctx, id)
   // R4's last question refuses a yes in place, at once: no answer below can make such a sale's tax right.
   const cantAdd = form.rentedOrDepreciated === true

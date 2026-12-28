@@ -425,8 +425,8 @@ export const survivorBenefitAnnual = (
  * reduction (so it lands on the full PIA). For a WHOLE-YEAR FRA — both shipped cohorts are FRA 67 —
  * this is EXACT; a fractional-FRA cohort floors to ⌊FRA⌋, a sub-one-year CONSERVATIVE (never
  * optimistic — a small reduction in the safe direction) residual. The result is an integer in the
- * [62, 70] RIB window by construction (planned∈[62,70], ageAtDeath≥66 on any sampled path,
- * ⌊FRA⌋∈[65,67]), so `assertClaimAge` downstream is satisfied.
+ * [62, 70] RIB window by construction (planned∈[62,70], and ⌊FRA⌋∈[65,67] holds a death at any younger age
+ * up to it), so `assertClaimAge` downstream is satisfied.
  */
 export const realizedClaimAgeAtDeath = (plannedClaimAge: number, deceasedBirthYear: number, ageAtDeath: number): number => {
   if (ageAtDeath >= plannedClaimAge) return plannedClaimAge // filed as planned (lived to claim)

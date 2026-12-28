@@ -1416,8 +1416,8 @@ export interface PremiumSplitInputs {
  *  - The marketplace premium, after the discount, is shared by the living people under 65 in the proportion the price was
  *    built in: their age factors that year, by the age on January 1 (the quote, its growth and the first year's ages are common to both and cancel).
  *    Where one under 65 has died, the one still under 65 carries the whole charge: nobody who has died has a cost, and no
- *    charged dollar is lost. (The price is built from ages alone, so it would still hold the one who died. No run reaches
- *    that: the mortality table starts at 65, so nobody is sampled to die before it, `longevity.ts`.)
+ *    charged dollar is lost. (A future with an early death builds a price of its own that leaves them out,
+ *    `healthcareStreams.streamsForFuture`; only a direct caller's list can still hold both.)
  *  - In a year someone's Medicare starts partway through, each part follows each person's own months as well, so the discount is
  *    shared as each one's full price for the year stands. Someone with months of both is `marketplace-then-medicare`, or
  *    `other-then-medicare` where the months before were on another plan.

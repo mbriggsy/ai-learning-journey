@@ -162,28 +162,26 @@ function asAllStickyBudget(d: ScenarioDraft): ScenarioDraft {
 export const TM_ALL_STICKY_BUDGET: ScenarioDraft = asAllStickyBudget(TYPED_BELOW_WITNESSES.tm)
 export const PENSION_ALL_STICKY_BUDGET: ScenarioDraft = asAllStickyBudget(TYPED_BELOW_WITNESSES.pension)
 
-/** A's household (`datesavedtyped`) with Sam at `age`, retired at it (a retired person's `retirementAge` at or below their
- *  age: left at 58, a Sam of 55–57 would read as still working and open the gate through Alex), `birthYear` kept with the
- *  age. The stored answer is kept; the run carries it in either saved state. */
-function aWithSamAt(age: number): ScenarioDraft {
-  const a = TYPED_BELOW_WITNESSES.a
-  const [alex, sam] = a.people
-  return { ...a, people: [alex, { ...sam, currentAge: age, birthYear: a.startCalendarYear! - age, retirementAge: age }] }
+/** `d` with Alex alone: everything that was Sam's is Alex's, and "All of it" is answered again at one person's own year-0 figure
+ *  (one person is taxed more on the same pay). */
+function alexAlone(d: ScenarioDraft): ScenarioDraft {
+  const { workingYearLeftOver: _answer, ...rest } = d
+  return savedAtLive({
+    ...rest,
+    people: [d.people[0]],
+    enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, ownerIndex: 0 })),
+    incomeStreams: d.incomeStreams.map((s) => ({ ...s, ownerIndex: 0 })),
+  })
 }
 
-/** The gate's witnesses (KTD3): which households the engine can draw a working year with one of them dead. */
+/** The gate's witnesses (KTD3): which households the engine can draw a working year with one of them dead. Since deaths before 65
+ *  are drawn, that is every couple with someone at work, from the plan's second year, so one person alone keeps it shut. */
 export const SURVIVOR_GATE_WITNESSES = {
-  /** Sam 56: he can die no earlier than 66, past the window's last working year (2035): the gate is off. */
-  sam56: aWithSamAt(56),
-  /** Sam 57: 66 in 2035, the window's last working year: the gate is on in 2035 only. */
-  sam57: aWithSamAt(57),
-  /** The younger non-worker: Alex 62 works (she can die from 66, 2030), Sam 55 is retired and cannot die inside the window.
-   *  A year where the only worker has died is no working year, so the gate is off. */
-  youngerNonWorker: ((): ScenarioDraft => {
-    const s = aWithSamAt(55)
-    const [alex, sam] = s.people
-    return { ...s, people: [{ ...alex, currentAge: 62, birthYear: s.startCalendarYear! - 62 }, sam!] }
-  })(),
+  /** A with Alex alone, $84,000 typed under $90,000: one run. */
+  onePerson: alexAlone(TYPED_BELOW_WITNESSES.a),
+  /** The whole household with Alex alone and the alimony Alex's: it ends when Alex is 62, so several runs. "All of it" was answered at
+   *  $7,000, under what every year has left over at $84,000 ($7,318 at the least), so that figure is this answer's cap in each. */
+  onePersonSeveral: { ...alexAlone(TYPED_BELOW_WITNESSES.whole), workingYearLeftOver: { kind: 'saved', quotedReal: 7_000 } },
   /** Both working, Alex 58 and Sam 60: either death leaves a living worker, so the gate loops over ordered pairs. */
   bothWorking: ((): ScenarioDraft => {
     const a = TYPED_BELOW_WITNESSES.a

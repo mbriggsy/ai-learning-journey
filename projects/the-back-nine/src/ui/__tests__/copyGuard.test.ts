@@ -4082,9 +4082,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   /** The households the composed sweep reads: every whole-window witness (the rebuild's KTD9; `TYPED_BELOW_WITNESSES`, each
    *  of which opens the survivor gate), and the survivor-path build's — the council's C on a $105,000 budget at 100, 90
    *  and 80 % sticky and at $101,000 typed, TM and the pension household as all-sticky budgets (the survivor part's
-   *  whole-gap form, on a budget quote), the gate's witnesses on (Sam 57, both working) and off (Sam 56, the younger
-   *  non-worker: the gate-off words, no survivor part). */
-  const TYPED_BELOW_GATE_OFF = ['sam56', 'youngerNonWorker'] as const
+   *  whole-gap form, on a budget quote), the gate's witnesses on (both working) and off (one person: the gate-off words, no survivor
+   *  part). */
+  const TYPED_BELOW_GATE_OFF = ['onePerson', 'onePersonSeveral'] as const
   const TYPED_BELOW_SWEPT: Readonly<Record<string, ScenarioDraft>> = {
     ...TYPED_BELOW_WITNESSES,
     c100: councilBudgetHousehold(1),
@@ -4132,7 +4132,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const households = Object.keys(TYPED_BELOW_SWEPT).length
     // Non-vacuous: six readings a household (five hosts and the gate with its door), every household.
     expect(composed.length).toBe(households * READINGS)
-    expect(composed.length, 'the witness set never silently empties').toBeGreaterThanOrEqual(150)
+    expect(composed.length, 'the witness set never silently empties').toBeGreaterThanOrEqual(140)
     for (const [name, text] of composed) {
       for (const re of RETIRED_EVERYWHERE) expect(text, `${name}: ${re}`).not.toMatch(re)
       for (const re of RETIRED_ON_THE_TYPED_BELOW_LINE) expect(text, `${name}: ${re}`).not.toMatch(re)

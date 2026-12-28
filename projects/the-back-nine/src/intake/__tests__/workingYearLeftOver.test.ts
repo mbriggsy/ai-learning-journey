@@ -252,7 +252,7 @@ const HIGH_90 = slots.workingCostStaleLeftOverInflated('84,000', '6,000', '90,00
 const HIGH_90_BOTH = slots.workingCostStaleLeftOverInflated('84,000', '6,000', '90,000', true)
 /** The survivor part on the stale line and its seat (W8-R12 (a), the walk-8 form spec's U4), derived by hand: every
  *  witness here descends from `stillWorking` (Alex 58 working, Sam 60 retired), so the engine can draw a working year
- *  with Sam dead and Alex working from 2032 (Sam's 66), and no budget or out-of-pocket medical holds any part whole, so
+ *  with Sam dead and Alex working from 2027, and no budget or out-of-pocket medical holds any part whole, so
  *  the survivor rule counts 75 % of W: $84,000 → $63,000, $90,000 → $67,500 (X $4,500), $100,985 → $75,738.75 (printed
  *  $75,739; X $12,739, rounded up), $105,000 → $78,750 (X $15,750). The gloss is the line's first rider: two years. The
  *  answers are named beside their figures on this family (`names: 'answers'`, the walk-9 form council's call (4)); the
@@ -1167,7 +1167,7 @@ const A_TAIL = (answer: 'This' | 'Your'): string =>
   `At your spending, that’s at most $4,500 a year less in your savings${RIDER}`
 /** TM's cap sentence (KD5: year 0 at $105,000 leaves $5,985, under the stored $16,985). */
 const TM_CAP = 'At your spending, your first working year would have $5,985 left over. So the answer at that spending would add at most $5,985 in any working year.'
-/** TM's three runs, typed out whole, the noun by host (KD9). TM opens the survivor gate (Sam can die from 66, in 2032,
+/** TM's three runs, typed out whole, the noun by host (KD9). TM opens the survivor gate (either can die from 2027,
  *  while Alex works), so the short run's year subject carries the scope; the gloss rides the first run's close alone. A
  *  credit run inside the list is its pair as one paragraph, then the close (call (1b)). The tax creep moves each figure a
  *  little every year, never more than $600 in a run, so each prints once, at its most: the shortfalls $3,983, $4,032,
@@ -1401,22 +1401,21 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(closing?.join(' ')).not.toContain('budget')
   })
 
-  // AE3 (R1, R12): A's household with Sam 56 — he can die no earlier than 66, past the window's last working year, so the
-  // engine draws no working year with one of them dead and the gate is off: no scope anywhere, no survivor part. PREMISE THAT
-  // CHANGED: the words are no longer A's words before the survivor build byte for byte (the walk-8 form rewrote them);
-  // they are A's in the walk-8 form with the scope and the survivor part taken out, which is what this pins on all five hosts.
-  // The tax creep moves both answers a little each year ($16,869 to $16,985 and $10,869 to $10,985), $6,000 apart in every
-  // one, so it is one run, each figure at its most, and the twin's close says "a year" where the gate is off.
-  it('AE3: Sam 56 opens no gate, so on all five hosts the line names no scope and draws no survivor part — A’s cap sentence, then its one run, $6,000 a year less, the rider glossed, and no lead anywhere', () => {
-    const sam56 = SURVIVOR_GATE_WITNESSES.sam56
-    const read = workingYearTypedBelowWindow(sam56)
+  // AE3 (R1, R12): one person alone has nobody to outlive, so the gate is off: no scope anywhere, no survivor part. Alex, with A's pay
+  // and spending. By hand, a single filer in 2026: $160,000 less the $16,100 deduction is $143,900 of taxable income; tax is 10% of
+  // $12,400, 12% to $50,400, 22% to $105,700 and 24% of the rest, $27,134; so $150,000 less $11,475, $27,134, $20,000 and $84,000
+  // leaves $7,391, and $90,000 of spending leaves $1,391. Both move by less than $600 a year, $6,000 apart in every one: one run.
+  it('AE3: one person opens no gate, so on all five hosts the line names no scope and draws no survivor part — the cap sentence, then its one run, $6,000 a year less, the rider glossed, and no lead anywhere', () => {
+    const one = SURVIVOR_GATE_WITNESSES.onePerson
+    const read = workingYearTypedBelowWindow(one)
     expect(read?.kind === 'read' && read.survivor === null, 'the premise: the gate is off').toBe(true)
-    const tail = (answer: 'This' | 'Your'): string => `${A_CAP} ${answer} answer adds at most $16,985 a year to your savings. At your spending, that’s $6,000 a year less in your savings${GLOSSED}`
-    expect(line(sam56, RESULT)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${tail('This')}`))
-    expect(line(sam56, RESULT_HOSTED)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${tail('This')}`))
-    expect(line(sam56, GATE)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${tail('Your')}`))
-    expect(line(sam56, GATE_HOSTED)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${tail('Your')}`))
-    expect(workingYearLeftOverAtQuoteLine(sam56), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(plain(`${bareLean('90,000')} ${tail('Your')}`))
+    const cap = 'At your spending, your first working year would have $1,391 left over. So the answer at that spending would add at most $1,391 in any working year.'
+    const tail = (answer: 'This' | 'Your'): string => `${cap} ${answer} answer adds at most $7,391 a year to your savings. At your spending, that’s $6,000 a year less in your savings${GLOSSED}`
+    expect(line(one, RESULT)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${tail('This')}`))
+    expect(line(one, RESULT_HOSTED)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${tail('This')}`))
+    expect(line(one, GATE)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${tail('Your')}`))
+    expect(line(one, GATE_HOSTED)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${tail('Your')}`))
+    expect(workingYearLeftOverAtQuoteLine(one), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(plain(`${bareLean('90,000')} ${tail('Your')}`))
   })
 
   // The spec's worked example (PN, the pension household): 2029 and 2032 are short at the quote, each its own one-year
@@ -2182,24 +2181,9 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   // moved words' own pins; the lean; the cap sentence; the lead) sit outside the run laws, each run keeps them, and the
   // survivor part keeps its own ({@link survivorLaw}), so its sentences are never counted as a run's.
   it('every law on every household’s structure, all six hosts: the line is its structure folded (one run a paragraph; two or more a list, the survivor part after it); the scope where the survivor gate opens and nowhere else; ONE order in the opening — the counts sentence, any moved clause, the lean, the cap sentence, the lead (call (1a)); the density law on every run; the rider law, the survivor law, the host noun, the labels (call (3)), the lean (call (2)), the restatements (call (1b)), NL’s third limit against the money picture’s own prints (call (1)) and the one-year words (W8-R5 (c)) on every line — and every cell reached: each kind on both quotes, each short kind one year and several on both, the survivor part in both forms on both quotes at both run counts, the gate off at both, every member of the quote answer’s cap, every run shape', () => {
-    /** A household with Sam at `age`, retired at it, `birthYear` kept with the age (the witnesses' `aWithSamAt`, on any). */
-    const samAt = (d: ScenarioDraft, age: number): ScenarioDraft => {
-      const [alex, sam] = d.people
-      return { ...d, people: [alex, { ...sam, currentAge: age, birthYear: d.startCalendarYear! - age, retirementAge: age }] }
-    }
-    /** One run with the gate off: Alex 64 (65 in 2027, so no year falls under year 0) and Sam 55, whom the engine draws no
-     *  death for before 2037. */
-    const oneRunGateOff = ((): ScenarioDraft => {
-      const a = samAt(TYPED_BELOW_WITNESSES.a, 55)
-      return {
-        ...a,
-        people: [{ ...a.people[0], currentAge: 64, birthYear: a.startCalendarYear! - 64 }, a.people[1]!],
-        health: { ...a.health, irmaaMagiSeed: [180_000, 180_000] },
-      }
-    })()
     // The witnesses, and the forms no witness reaches (round 2, finding #5): every run kind on a budget quote, and each
     // short kind's one-year form on both quotes; then the survivor build's households: the gate's off and on witnesses
-    // (off on several runs, Sam 56 on A's and on TM's; off on one run, `oneRunGateOff`), and the survivor part's forms on both quotes and both run counts (a
+    // (off for one person, on one run and on several), and the survivor part's forms on both quotes and both run counts (a
     // ratio of 1 makes X the whole gap on a spending quote; a food budget holds nothing, so it names the charges); and the
     // near-line household (year 0 short at the quote). The sweep below proves every cell is reached.
     const SWEEP: Readonly<Record<string, ScenarioDraft>> = {
@@ -2223,7 +2207,6 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       budgetStraddle: budgetTwin(STRADDLE),
       cents523: CENTS_523,
       ...SURVIVOR_GATE_WITNESSES,
-      tmSam56: samAt(TYPED_BELOW_WITNESSES.tm, 56),
       c100: councilBudgetHousehold(1),
       c90: councilBudgetHousehold(0.9),
       c80: councilBudgetHousehold(0.8),
@@ -2234,7 +2217,6 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
       foodBudgetA: budgetTwin(level(TYPED_BELOW_WITNESSES.a), 'food'),
       aLevel: level(TYPED_BELOW_WITNESSES.a),
       aAtOne: { ...level(TYPED_BELOW_WITNESSES.a), survivorSpendingRatio: 1 },
-      oneRunGateOff,
       tmAtOne: { ...TYPED_BELOW_WITNESSES.tm, survivorSpendingRatio: 1 },
       firstNone: level({ ...typed(DEV_SEEDS.datesavedrisen), annualSpendingReal: 100_985 }),
     }
@@ -2371,7 +2353,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     )
     expect(survivors, 'every gate-on household’s survivor part on every host is read').toBe(gateOn * STRUCTURES.length)
     expect(tailRuns, 'NL’s third limit is read: its runs on every host of the near-line household and the C variants').toBeGreaterThanOrEqual(STRUCTURES.length * 4)
-    expect(gateOn, 'all but the four gate-off households open the gate').toBe(Object.keys(SWEEP).length - 4)
+    expect(gateOn, 'every couple opens the gate, and neither one-person household does').toBe(Object.keys(SWEEP).length - 2)
   })
 
   it('each law reds on its OWN clause beside a passing control (insight 152): the density law, the rider law, the survivor law, the host noun, the labels, the lean, the restatements and the one-year words', () => {
@@ -2621,9 +2603,8 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     cMonth791667: { result: [410, 23], resultHosted: [350, 19], gate: [410, 23], gateHosted: [350, 19], sheet: [325, 18] },
     date6000Month: { result: [230, 15], resultHosted: [170, 11], gate: [230, 15], gateHosted: [170, 11], sheet: [141, 9] },
     crowned: { result: [400, 23], resultHosted: [340, 19], gate: [400, 23], gateHosted: [340, 19], sheet: [315, 18] },
-    sam56: { result: [122, 7], resultHosted: [122, 7], gate: [122, 7], gateHosted: [122, 7], sheet: [93, 5] },
-    sam57: { result: [182, 12], resultHosted: [182, 12], gate: [182, 12], gateHosted: [182, 12], sheet: [153, 10] },
-    youngerNonWorker: { result: [122, 7], resultHosted: [122, 7], gate: [122, 7], gateHosted: [122, 7], sheet: [93, 5] },
+    onePerson: { result: [122, 7], resultHosted: [122, 7], gate: [122, 7], gateHosted: [122, 7], sheet: [93, 5] },
+    onePersonSeveral: { result: [252, 12], resultHosted: [192, 8], gate: [252, 12], gateHosted: [192, 8], sheet: [165, 6] },
     bothWorking: { result: [226, 14], resultHosted: [166, 10], gate: [226, 14], gateHosted: [166, 10], sheet: [137, 8] },
     c100: { result: [353, 15], resultHosted: [293, 11], gate: [353, 15], gateHosted: [293, 11], sheet: [259, 10] },
     c90: { result: [354, 17], resultHosted: [294, 13], gate: [354, 17], gateHosted: [294, 13], sheet: [260, 12] },
@@ -3222,25 +3203,27 @@ describe('the survivor read — the gate and X (the survivor-path build’s U1: 
   }
   const WINDOW = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]
 
-  it('every typed-below witness opens the gate in the same four years: Sam (60, retired) can die from 66, in 2032, while Alex (58) works through 2035', () => {
+  /** The earliest death the life table has is a year from now, so every working year but the first can have one of them alone. */
+  const ALONE_YEARS = WINDOW.slice(1)
+
+  it('every typed-below witness opens the gate from the plan’s second year: either of them can pass from 2027, while Alex (58) works through 2035', () => {
     for (const key of Object.keys(TYPED_BELOW_WITNESSES) as TypedBelowWitness[]) {
-      expect(onOf(key, TYPED_BELOW_WITNESSES[key]).survivorYears, key).toEqual([2032, 2033, 2034, 2035])
+      expect(onOf(key, TYPED_BELOW_WITNESSES[key]).survivorYears, key).toEqual(ALONE_YEARS)
     }
   })
 
-  it('the gate’s edges: Sam 56 off (66 lands past 2035); Sam 57 on in 2035 only; the younger non-worker off (only the worker can die, and then nobody works); both working on', () => {
-    expect(survivorOf('sam56', SURVIVOR_GATE_WITNESSES.sam56)).toBeNull()
-    expect(onOf('sam57', SURVIVOR_GATE_WITNESSES.sam57).survivorYears).toEqual([2035])
-    expect(survivorOf('youngerNonWorker', SURVIVOR_GATE_WITNESSES.youngerNonWorker)).toBeNull()
-    expect(onOf('bothWorking', SURVIVOR_GATE_WITNESSES.bothWorking).survivorYears).toEqual([2032, 2033, 2034, 2035])
+  it('the gate’s edges: one person off, on one run and on several; both working on', () => {
+    expect(survivorOf('onePerson', SURVIVOR_GATE_WITNESSES.onePerson)).toBeNull()
+    expect(survivorOf('onePersonSeveral', SURVIVOR_GATE_WITNESSES.onePersonSeveral)).toBeNull()
+    expect(onOf('bothWorking', SURVIVOR_GATE_WITNESSES.bothWorking).survivorYears).toEqual(ALONE_YEARS)
   })
 
-  it('one person has no pair: the gate reads no year on a one-person candidate, and the same candidate with both reads the four', () => {
+  it('one person has no pair: the gate reads no year on a one-person candidate, and the same candidate with both reads the nine', () => {
     const params = workingYearWindowTopParams(TYPED_BELOW_WITNESSES.a)
     if (params === 'unknown') throw new Error('[test setup] A has a window-top candidate')
     expect(typedBelowSurvivorYears({ ...params, people: [params.people[0]!] }, WINDOW)).toEqual([])
     expect(typedBelowSurvivorYears({ ...params, people: [params.people[1]!] }, WINDOW)).toEqual([])
-    expect(typedBelowSurvivorYears(params, WINDOW)).toEqual([2032, 2033, 2034, 2035])
+    expect(typedBelowSurvivorYears(params, WINDOW)).toEqual(ALONE_YEARS)
   })
 
   // Each X by hand from the survivor rule's terms (DND 012: never through `workingYearCostForYear`): a year's charge is
@@ -3248,7 +3231,7 @@ describe('the survivor read — the gate and X (the survivor-path build’s U1: 
   // survivor ratio (the app default, 0.75, unless named). X is the quote's charge less the typed figure's, rounded up.
   it('X and its form on the spending witnesses (held 0, r 0.75): A $4,500 — $63,000 at $84,000, $67,500 at $90,000; TM $15,750; $8,749.99 a month $1 (a raw $0.09)', () => {
     expect(onOf('a', TYPED_BELOW_WITNESSES.a)).toEqual({
-      survivorYears: [2032, 2033, 2034, 2035],
+      survivorYears: ALONE_YEARS,
       chargeAtTyped: 63_000, // 0.75 × 84,000
       chargeAtQuote: 67_500, // 0.75 × 90,000
       most: 4_500,

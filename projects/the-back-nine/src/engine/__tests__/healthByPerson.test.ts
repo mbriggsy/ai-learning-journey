@@ -129,7 +129,7 @@ describe('the parts are the run’s own money', () => {
     for (const [what, count] of Object.entries(seen)) expect(count, `[non-vacuity] ${what}`).toBeGreaterThan(0)
   })
 
-  it('a death before 65 (no run samples one: the mortality table starts at 65) leaves the whole charge with the one still under 65', () => {
+  it('a death before 65, in a direct caller's price that still holds both, leaves the whole charge with the one still under 65', () => {
     const [owner, spouse] = [{ birthYear: 1964 }, { birthYear: 1968 }]
     const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'mfj', owner, spouse } }
     const sink: HealthYearSink = { ...emptySink(), people: [] }

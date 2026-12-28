@@ -165,9 +165,11 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
     const lump = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined
     return lump !== undefined && Math.round(lump) >= 1 ? [slots.cushionPayoffLump(year, money(lump), l.name)] : []
   })
-  // A purchase paid this year is no month's expense either.
-  lumps.push(...purchasesInYear(d, year).map((p) => slots.cushionPurchase(year, p.name)))
-  const month = spending + loans
+  // A purchase paid this year is no month's expense either, except a home's cost typed on its sale: it left his expenses.
+  const paidNow = purchasesInYear(d, year)
+  const home = Math.round(paidNow.reduce((s, p) => s + (p.saleSide === undefined ? 0 : p.amount), 0) / 12)
+  lumps.push(...paidNow.filter((p) => p.saleSide === undefined).map((p) => slots.cushionPurchase(year, p.name)))
+  const month = spending + loans + home
   if (!(month > 0)) {
     return { kind: 'words', words: [slots.cushionNoExpenses(expensesName), cashAlone], notes: about }
   }
@@ -192,6 +194,7 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
     expenses: {
       rows: [
         { label: expensesName, figure: slots.cushionEachMonth(money(spending)) },
+        ...(home > 0 ? [{ label: copy.cushionHomeLabel, figure: slots.cushionEachMonth(money(home)) }] : []),
         ...(loans > 0 ? [{ label: copy.cushionLoansLabel, figure: slots.cushionEachMonth(money(loans)) }] : []),
       ],
       total: { label: copy.cushionTotal, figure: slots.cushionEachMonth(money(month)) },

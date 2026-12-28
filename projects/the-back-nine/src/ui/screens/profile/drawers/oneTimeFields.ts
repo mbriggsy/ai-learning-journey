@@ -39,13 +39,13 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { priceFrameOf } from '@intake/ownRates'
 import { loanSchedule } from '@intake/loanSchedule'
 import { countedLoss } from '@intake/lossCarryover'
-import { budgetGoverns } from '@budget/budgetModel'
 import { homeSaleExclusion } from '@engine/constants'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import { askHomesAgain, saleGap } from '@intake/netWorth'
+import { saleCostsOf, saleEffects, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
 import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -134,7 +134,9 @@ export function buildOneTime(
 /** Delete: the item leaves the list; the last one takes the key with it (KTD2), through the list's one writer
  *  (`withOneTimeInflows`), the same write a what-if's leave-out makes. */
 export function deleteOneTime(d: ScenarioDraft, index: number): ScenarioDraft {
-  return askHomesAgain(d, withOneTimeInflows(d, (d.oneTimeInflows ?? []).filter((_, j) => j !== index)))
+  const item = d.oneTimeInflows?.[index]
+  const rest = item?.kind === 'homeSale' ? withoutSale(d, item) : d
+  return askHomesAgain(d, withOneTimeInflows(rest, (d.oneTimeInflows ?? []).filter((_, j) => j !== index)))
 }
 
 /** R15's words by flag kind (exhaustive, insight 147), for an item the rule flags. In the save year itself, balances
@@ -271,7 +273,8 @@ function withoutLateCareSale(d: ScenarioDraft): ScenarioDraft {
 
 /**
  * Save a sale: built by intake's one tree (`buildHomeSale`), an edit in its own place, a new one on the list's end. A
- * Save whose built item equals the stored one writes nothing (R17's "no" on an open sale saves nothing new).
+ * Save whose built item equals the stored one writes nothing (R17's "no" on an open sale saves nothing new). The sale's
+ * yearly costs are saved with it, and a new year takes them and the loans it pays off along (`saleCosts.ts`).
  */
 export function buildSale(
   d: ScenarioDraft,
@@ -284,11 +287,32 @@ export function buildSale(
   const built = buildHomeSale(form, ctx, id)
   if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
-  if (stored !== undefined && canonicalIdentityToken(stored) === canonicalIdentityToken(built.item)) return { ok: true, draft: d }
+  const costs: SaleCosts = { before: form.costBeforeReal, after: form.costAfterReal }
+  const same = stored !== undefined && canonicalIdentityToken(stored) === canonicalIdentityToken(built.item)
+  if (same && canonicalIdentityToken(saleCostsOf(d, id)) === canonicalIdentityToken(costs)) return { ok: true, draft: d }
   const list = [...(d.oneTimeInflows ?? [])]
   if (index === 'new') list.push(built.item)
   else list[index] = built.item
-  return { ok: true, draft: askHomesAgain(d, { ...withoutLateCareSale(d), oneTimeInflows: list }) }
+  const moved = saleRedated(d, stored, built.item)
+  return { ok: true, draft: askHomesAgain(d, withSaleCosts({ ...withoutLateCareSale(moved), oneTimeInflows: list }, built.item, costs, { before: copy.homeSaleCostBeforeName, after: copy.homeSaleCostAfterName })) }
+}
+
+/** The plan with an open sale's costs and loans in its new year, the sale itself not yet rewritten. A sale answered closed
+ *  moves no loan: it was paid then, or it was not, and the drawer asks. */
+function saleRedated(d: ScenarioDraft, stored: OneTimeInflow | undefined, next: { readonly year: number; readonly closed?: true }): ScenarioDraft {
+  return stored?.kind === 'homeSale' && stored.closed !== true && next.closed !== true && next.year !== stored.year ? withSaleMoved(d, stored, next.year) : d
+}
+
+/** What Delete also does, said between its two presses; null where the sale alone goes. */
+export function saleDeleteNote(d: ScenarioDraft, index: number): string | null {
+  const item = d.oneTimeInflows?.[index]
+  if (item?.kind !== 'homeSale') return null
+  const e = saleEffects(d, deleteOneTime(d, index), item.id)
+  const words = [
+    ...(saleHappened(d, item) ? (e.before || e.after ? [copy.homeSaleDeleteKeepsCosts] : []) : e.before ? [copy.homeSaleDeleteKeepsBefore] : []),
+    ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansFreed(e.loansFreed)] : []),
+  ]
+  return words.length === 0 ? null : words.join(' ')
 }
 
 /** Has the live form's sale closed by the save (R17): asked for its year and answered yes. */
@@ -352,6 +376,26 @@ export interface HomeSaleReadBackLines {
   readonly loans: readonly string[]
 }
 
+/** The loans as Save leaves them, and the line for each payoff it moves: a new year takes along the loans the sale pays off. */
+function loansOnSave(d: ScenarioDraft, stored: OneTimeInflow | undefined, year: number, closed: boolean): { readonly draft: ScenarioDraft; readonly lines: readonly string[] } {
+  const after = saleRedated(d, stored, { year, ...(closed ? { closed: true as const } : {}) })
+  const e = saleEffects(d, after, stored?.id ?? '')
+  return {
+    draft: after,
+    lines: [...(e.loansMoved.length > 0 ? [slots.homeSaleLoansMoved(e.loansMoved, year)] : []), ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansEndFirst(e.loansFreed, year)] : [])],
+  }
+}
+
+/** A closed sale's loans: one still charged in its year or later may have been paid from it, and the plan would pay it again. */
+function closedSaleLoans(d: ScenarioDraft, year: number): readonly string[] {
+  const names = (d.loans ?? []).flatMap((l) => {
+    if (l.startsThen === true && l.balanceYear > year) return []
+    const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
+    return end === null || end >= year ? [l.name] : []
+  })
+  return names.length === 0 ? [] : [slots.homeSaleClosedLoans(names)]
+}
+
 /**
  * The kept question's help and the loans' read-back (b9-56, the loan half's review). A loan entered on Net Worth keeps
  * charging after a sale (the sale never ends it), or charges what is still owed as one lump in its early payoff year, so
@@ -392,9 +436,21 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
     last: ctx.range.last,
     sold: year ?? null,
     closed,
-    expenses: dateRoute ? 'both' : budgetGoverns(d.budget) ? 'lines' : 'retired',
+    expenses: dateRoute ? 'both' : 'retired',
+    ...(form.costBeforeReal !== undefined && form.costAfterReal !== undefined && (form.costBeforeReal > 0 || form.costAfterReal > 0)
+      ? { costs: { before: formatMoney(Math.round(form.costBeforeReal)), after: formatMoney(Math.round(form.costAfterReal)) } }
+      : {}),
   })
-  const none = { money: null, gain: [], state: [], housing, ...homeSaleLoanWords(d, year) }
+  const saved = year === undefined ? { draft: d, lines: [] } : loansOnSave(d, d.oneTimeInflows?.find((i) => i.id === id), year, closed)
+  const loanWords = homeSaleLoanWords(saved.draft, year)
+  const none = {
+    money: null,
+    gain: [],
+    state: [],
+    housing,
+    keptHelp: loanWords.keptHelp,
+    loans: closed && year !== undefined ? closedSaleLoans(d, year) : [...saved.lines, ...loanWords.loans],
+  }
   if (year === undefined) return none
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, priceFrameOf(d))
   const money = ((): string | null => {

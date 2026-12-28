@@ -29,6 +29,7 @@ import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChange
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { comesEveryYear } from '@intake/purchases'
+import { saleEffects } from '@intake/saleCosts'
 import { bothWork, laterStopFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
@@ -1076,7 +1077,9 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
           ? [slots.trayOneTimeFlaggedGiftNote(offer.name, offer.planYear, offer.balancesYear)]
           : [slots.trayOneTimeUnsettledSaleNote(offer.name, offer.planYear, offer.balancesYear)]
   // A move to the item's own year changes nothing (`oneTimeLeverChanges`): no line says it does.
-  if (held === undefined || !oneTimeLeverChanges({ year: offer.planYear }, held) || !applyBundle(draft, [held], balancesYear).ok) return narrowed
+  if (held === undefined || !oneTimeLeverChanges({ year: offer.planYear }, held)) return narrowed
+  const copyOf = applyBundle(draft, [held], balancesYear)
+  if (!copyOf.ok) return narrowed
   const amount = dollars(offer.amount)
   if (offer.itemKind === 'gift') {
     if (held.op === 'leave-out') return [...narrowed, slots.trayOneTimeGiftLeftOut(amount)]
@@ -1088,10 +1091,21 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
     return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
+  // The costs typed on the sale go where it goes, and so does the payoff of a loan it pays.
+  const { before, after, loansMoved, loansFreed } = saleEffects(draft, copyOf.draft, offer.itemId)
   const lines = draft.budget !== undefined
   const yearly = (draft.purchases ?? []).some(comesEveryYear)
-  if (!lines && !yearly) return [...narrowed, what]
-  return [...narrowed, `${what} ${slots.trayOneTimeSaleHousing(offer.planYear, lines && yearly ? 'both' : lines ? 'lines' : 'purchases')}`]
+  const housing =
+    before || after
+      ? [held.op === 'move' ? copy.trayOneTimeSaleCostsMove : slots.trayOneTimeSaleCostsOut(before, after)]
+      : lines || yearly
+        ? [slots.trayOneTimeSaleHousing(offer.planYear, lines && yearly ? 'both' : lines ? 'lines' : 'purchases')]
+        : []
+  const loans = [
+    ...(loansMoved.length > 0 && held.op === 'move' ? [slots.homeSaleLoansMoved(loansMoved, held.year)] : []),
+    ...(loansFreed.length > 0 ? [held.op === 'move' ? slots.homeSaleLoansEndFirst(loansFreed, held.year) : slots.homeSaleLoansFreed(loansFreed)] : []),
+  ]
+  return [...narrowed, [what, ...housing, ...loans].join(' ')]
 }
 
 // ── Commits: a typed value to the lever it means (null: the plan's own, no lever) ────────────────────────────────

@@ -8,9 +8,10 @@ import { withoutPoints, type PriceShift } from '@engine/priceIndex'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { ratedLineFactors } from './priceFrame'
 
-/** Whether a purchase comes every year, for more than one year. Any other is a one-off in the year it falls. */
-export const comesEveryYear = (p: Pick<PurchaseRecord, 'year' | 'everyYears' | 'throughYear'>): boolean =>
-  p.everyYears === 1 && (p.throughYear === undefined || p.throughYear > p.year)
+/** Whether a purchase comes every year, for more than one year. Any other is a one-off in the year it falls. A home's cost
+ *  typed on a sale always does, where the home sells in the first year too: a home costs money before and after. */
+export const comesEveryYear = (p: Pick<PurchaseRecord, 'year' | 'everyYears' | 'throughYear' | 'saleSide'>): boolean =>
+  p.saleSide !== undefined || (p.everyYears === 1 && (p.throughYear === undefined || p.throughYear > p.year))
 
 /** The calendar years from `from` through `to` (both in) that a purchase is paid in: its own year, and each later turn of a
  *  repeat through its last year. A repeat that began before `from` still charges its later turns. */

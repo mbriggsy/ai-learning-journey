@@ -321,7 +321,7 @@ describe('Expenses and Goals (RC13b)', () => {
   it('Goals: Add offers a purchase, a card per purchase names what it costs and when, and one the plan never charges says so; read-only has no Add', () => {
     const d = { ...DEV_SEEDS.retired, purchases: [{ id: 'car', name: 'New car', year: 2031, amount: 40_000 }, { id: 'old', name: 'Old trip', year: 2020, amount: 9_000 }] }
     const goals = goalsView(d, false)
-    expect(leaves(goals.add!)).toEqual([{ kind: 'new-purchase' }])
+    expect(leaves(goals.add!)).toEqual([{ kind: 'new-purchase' }, { kind: 'new-home-sale' }])
     expect(goalsView(d, true).add).toBeNull()
     const [car, old] = ['purchase-car', 'purchase-old'].map((id) => goals.cards.find((c) => c.id === id)!)
     expect(car!.rows).toEqual([{ label: copy.purchaseRowWhen, value: slots.bpLineOnceIn('40,000', 2031) }])

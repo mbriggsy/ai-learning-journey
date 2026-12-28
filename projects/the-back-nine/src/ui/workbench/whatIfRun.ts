@@ -58,7 +58,6 @@
  * bundle fix both.
  */
 import { withoutUnread } from '@intake/heirs'
-import { withoutHomeWorth } from '@intake/netWorth'
 import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
@@ -234,19 +233,17 @@ export type PlanHealth =
 
 /** Which lever kinds' copies read what the committed answer's key does not carry (exhaustive over the kinds, insight 147:
  *  a kind added to `WHAT_IF_LEVER_KINDS` fails to compile here until its row says), and what:
- *  - `'balances-and-items'`: the balances' year, which a save moves with no change to the draft, and the plan's own
- *    one-time list, whose answers the arm reads where the plan's own run may not. A sale answered as the main home within
- *    two years of another main-home sale is still taxed, so the plan's built inputs stay the same and the store settles
- *    on them under the same answer key (its same-input settle, `src/store/memoryModel.ts`), yet the arm now refuses a
- *    move it ran (R13).
  *  - `'draft'`: the whole committed draft (insight 096's class; `stressRun.ts`' higher-inflation key is the precedent).
  *    The style lever's writer reads nothing itself, but the copy it makes builds a rule from draft facts the plan's own
  *    built inputs need not carry: a plan that keeps pace with inflation builds no rule (KTD1), so its hold figure moves
  *    nothing in the answer's key, and the store settles an edit to it under the same key. The style's copy would then
  *    read a rule built on the old figure, or none where the figure was blank (the reacting-spending plan's U5). The whole
  *    draft, not that one figure, so a fact the rule's build reads later cannot be left out by omission.
+ *  - `'balances-and-draft'`: the draft, and the balances' year, which a save moves with no change to the draft. The arm reads
+ *    answers the plan's own run may not (a sale answered as the main home within two years of another is taxed either way,
+ *    R13), and a sale takes its yearly costs and its loan's payoff along, by ids and links the run's series never hold.
  *  - `false`: the copy reads only what the answer's key already carries. */
-const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balances-and-items' | 'draft' } = {
+const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balances-and-draft' | 'draft' } = {
   'stop-year': false,
   spending: false,
   deposits: false,
@@ -258,7 +255,7 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balan
   'inherited-pace': false,
   // R15's rule and R17's question, against the balances' year; and the plan's own list, which the arm's checks read
   // (a closed sale, a main-home answer, the other main-home sale's name) (the one-time what-if plan's KTD4).
-  'one-time-inflow': 'balances-and-items',
+  'one-time-inflow': 'balances-and-draft',
   // The copy's rule reads the plan's hold figure, which a plan with no style carries in no built input (the header).
   'spending-style': 'draft',
   // The fall reads which tickers are single stocks and each line's own cost basis (U21). The plan's built inputs carry
@@ -294,8 +291,7 @@ const draftToken = (draft: ScenarioDraft): string => {
 
 /**
  * A what-if run's bundle key: the bundle's identity token, plus, only when a lever in the bundle reads them (the header),
- * the balances' year and the identity of the committed answer's one-time list, and the committed draft's identity, the
- * draft the copy is made from. The one key of a slot's run: `whatIfRunFor`'s, `useSlotRun`'s ask and current-view
+ * the balances' year, and the identity of the committed draft the copy is made from. The one key of a slot's run: `whatIfRunFor`'s, `useSlotRun`'s ask and current-view
  * compare, Apply's `isCurrent`; both ends read the same answer, so they agree. A bundle identity shared across slots
  * (`useWhatIf`'s `shownKey`, the Shell's Cash Flows share test, the tray's edits) stays the plain token: a shared view is
  * current by the slot's own compare.
@@ -305,8 +301,8 @@ export function whatIfBundleKey(bundle: readonly WhatIfLeverV6[], balancesYear: 
   const reads = new Set(bundle.map((l) => READS_BEYOND_ANSWER_KEY[l.kind]))
   const committed = answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : undefined
   let key = token
-  if (reads.has('balances-and-items')) key += `|balances:${balancesYear}|items:${canonicalIdentityToken(committed === undefined ? [] : (withoutHomeWorth(committed).oneTimeInflows ?? []))}`
-  if (reads.has('draft') && committed !== undefined) key += `|draft:${draftToken(committed)}`
+  if (reads.has('balances-and-draft')) key += `|balances:${balancesYear}`
+  if ((reads.has('draft') || reads.has('balances-and-draft')) && committed !== undefined) key += `|draft:${draftToken(committed)}`
   return key
 }
 

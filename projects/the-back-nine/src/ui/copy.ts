@@ -14245,7 +14245,7 @@ export const slots = {
   /** The catch-up a higher-paid worker must put in as Roth (`rothCatchUp.ts`), under a pre-tax deposit at work. The law reads last
    *  year's wages from the employer whose plan it is, and B9 knows neither, so the line is conditional. The order is the one
    *  the deposit limit allows: the limit covers both accounts, so the pre-tax deposit goes down first. */
-  rothCatchUpLine: (part: string, payOver: string, holdsRoth: boolean): string =>
+  catchUpRothLine: (part: string, payOver: string, holdsRoth: boolean): string =>
     [
       'B9 reads the yearly pay in your plan as last year’s pay at this job.',
       `If an employee earned over ${payOver} there, about ${part} a year of the pre-tax deposits must be Roth.`,
@@ -14253,13 +14253,13 @@ export const slots = {
       ...(holdsRoth ? [`Then raise the deposit to the Roth 401(k) by ${part} a year.`] : rothCatchUpAdd('Then', part)),
     ].join(' '),
   /** The second half, once he has lowered the deposit in the open drawer: said until he saves, or the dollars taken off are lost. */
-  rothCatchUpNext: (lowered: string, holdsRoth: boolean): string =>
+  catchUpRothNext: (lowered: string, holdsRoth: boolean): string =>
     [
       `You lowered this deposit by ${lowered} a year.`,
       ...(holdsRoth ? [`After you save, raise the deposit to the Roth 401(k) by ${lowered} a year.`] : rothCatchUpAdd('After you save,', lowered)),
     ].join(' '),
   /** The same on the Savings card, on Blueprint and on paper: no place named. */
-  rothCatchUpNote: (part: string): string => `About ${part} of the pre-tax deposits at work may have to be Roth.`,
+  catchUpRothNote: (part: string): string => `About ${part} of the pre-tax deposits at work may have to be Roth.`,
   // What a kind changed on Savings takes off a saved account (`dropsWithKind`): Savings shows none of it, so it is said.
   accountKindDrops: (drops: readonly AccountDrop[], hasBalance: boolean): string =>
     `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,

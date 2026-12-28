@@ -382,7 +382,7 @@ describe('the doors: each editable row opens its one home', () => {
 
   it('the lifespans row says someone can pass before 65 only where someone living is under 65, and says it to one person as “you”', () => {
     const couple = DEV_SEEDS.date as ScenarioDraft
-    const aged = (...ages: number[]) => ({ ...couple, people: couple.people.map((p, i) => ({ ...p, currentAge: ages[i]!, birthYear: couple.startCalendarYear - ages[i]! })) }) as ScenarioDraft
+    const aged = (...ages: number[]) => ({ ...couple, people: couple.people.map((p, i) => ({ ...p, currentAge: ages[i]!, birthYear: couple.startCalendarYear - ages[i]! })) }) as unknown as ScenarioDraft
     /** What the row says after its first line. `lateIndex`: the one marked as passed. */
     const said = (d: ScenarioDraft, lateIndex?: 0 | 1) => {
       const shown = lateIndex === undefined ? d : planForOne({ ...d, passed: { personIndex: lateIndex, year: d.startCalendarYear - 1, started: false } })

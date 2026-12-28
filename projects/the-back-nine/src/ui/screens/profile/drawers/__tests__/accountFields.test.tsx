@@ -1885,9 +1885,18 @@ describe('the catch-up that must be Roth', () => {
     const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, high)
     expect(dialog.querySelector('[data-deposit-roth-part]')).toBeNull()
     type(within(dialog).getByLabelText(copy.accountContributionLabel), String(all))
-    expect(dialog.querySelector('[data-deposit-roth-part]')).toHaveTextContent(
-      'B9 reads the yearly pay in your plan as last year’s pay at this job. If an employee earned over $150,000 there, about $8,000 of these pre-tax deposits must be Roth. To enter that, first lower this deposit by $8,000. Then add a Roth 401(k) under Profile → Net Worth, with a balance of $0, a mix and a deposit of $8,000.',
+    const line = () => dialog.querySelector('[data-deposit-roth-part]')
+    expect(line()).toHaveTextContent(
+      'B9 reads the yearly pay in your plan as last year’s pay at this job. If an employee earned over $150,000 there, about $8,000 a year of the pre-tax deposits must be Roth. To enter that, first lower the pre-tax deposits by $8,000 a year. Then add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.',
     )
+    // The first step done, the second is still said.
+    type(within(dialog).getByLabelText(copy.accountContributionLabel), String(plan.electiveDeferral))
+    expect(line()).toHaveTextContent('You lowered this deposit by $8,000 a year. After you save, add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.')
+  })
+
+  it('never under an account that takes none of those deposits', () => {
+    const { dialog } = renderDrawer({ kind: 'new-account', accountKind: '403b', ownerIndex: 0 }, { ...high, enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution: all }] })
+    expect(dialog.querySelector('[data-deposit-roth-part]')).toBeNull()
   })
 
   it('what it says to do works: the deposit lowered first, then a Roth 401(k) with $0, a mix and only a deposit, and nothing is still needed', () => {

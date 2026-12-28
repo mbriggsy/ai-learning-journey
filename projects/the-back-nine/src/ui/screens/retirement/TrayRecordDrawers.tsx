@@ -9,6 +9,7 @@
  * (`PurchaseBoxes`, `buildPurchase`), from the plan's first year on. All four keep the id the record was first given, so an edit
  * replaces the same lever and Apply writes the record into the plan under it.
  */
+import { asksDepositDeducted } from '@shared/depositSteps'
 import { useState } from 'react'
 import { ACCOUNT_KINDS, canonicalIdentityToken, INCOME_TYPES, type AccountKind, type EnteredAccount, type LoanRecord, type PurchaseRecord, type TickerClassification, type WhatIfAccountV24, type WhatIfIncomeStreamV24, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
@@ -248,6 +249,7 @@ export function TrayAccountDrawer({
             />
           </div>
           {box('annualContribution', 'deposit', byMonth ? copy.accountContributionLabelMonth : copy.accountContributionLabel)}
+          {form.kind !== undefined && asksDepositDeducted(form.kind) ? <p className="text-label text-stone-600 wide:col-span-2">{copy.depositDeductedWhatIf}</p> : null}
           {form.kind !== undefined && isEmployerPlanKind(form.kind) ? box('employerMatchAnnual', 'match', byMonth ? copy.accountMatchLabelMonth : copy.accountMatchLabel) : null}
           {form.kind === 'hsa' ? box('hsaEmployerAnnual', 'hsaEmployer', byMonth ? copy.accountHsaEmployerLabelMonth : copy.accountHsaEmployerLabel) : null}
           <LegsFields legs={form.legs} onLegs={(legs) => set('mix', { legs })} onEdit={() => set('mix', {})} readOnly={false} legend={copy.classifierLegend} help={copy.trayAccountMixNote} {...err('mix')} />

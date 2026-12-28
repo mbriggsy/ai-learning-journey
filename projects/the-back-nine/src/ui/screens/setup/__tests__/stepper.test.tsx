@@ -486,6 +486,8 @@ describe('Next always moves; Complete checks for wrong figures', () => {
   it('Net Worth offers the balances drawer on a saved plan’s re-walk, where an account’s own drawer may send him to it, and not in a setup never saved', () => {
     mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth' })
     expect(screen.queryByRole('button', { name: copy.profileNetWorthBalancesCta })).toBeNull()
+    // Nor does setup ask what investing costs: the own-rates drawer is never in it.
+    expect(screen.queryByRole('button', { name: copy.ownCostsAskLink })).toBeNull()
     cleanup()
     mount(freshModel(DEV_SEEDS.retired), { startAt: 'net-worth', balancesYear: { year: 2026, enteredNow: false } })
     expect(screen.getByRole('button', { name: copy.profileNetWorthBalancesCta })).toBeInTheDocument()

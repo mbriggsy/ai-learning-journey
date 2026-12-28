@@ -54,7 +54,7 @@ import { leftOverWordsState, type LeftOverShownState } from '@intake/workingYear
 import { laterLines } from '@intake/workingYearLines'
 import { showsAsZero } from '@intake/sanity'
 import { owesDeductedAnswer } from '@intake/accountForm'
-import { isPretaxAtWork, rothCatchUpOf } from '@intake/rothCatchUp'
+import { isPretaxAtWork, rothCatchUpOf, type RothCatchUp } from '@intake/rothCatchUp'
 import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
 import { leftOverLineKey } from '../../assumptionRegistry'
@@ -724,15 +724,21 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
 }
 
-/** Under a pre-tax deposit at work: the part the law makes Roth, with the deposit on screen in place of the saved one. Null where
- *  nothing must be. */
-export function rothCatchUpLineOf(d: ScenarioDraft, index: number | 'new', a: { readonly kind: AccountKind | undefined; readonly ownerIndex: number; readonly annualContribution: number | undefined }): string | null {
-  if (a.kind === undefined || !isPretaxAtWork(a.kind)) return null
+/** What the law makes Roth of a person's pre-tax deposits at work, with the drawer's deposit on screen in place of the saved one. Null
+ *  where nothing must be, and under an account that takes none of those deposits. */
+export function rothCatchUpTyped(d: ScenarioDraft, index: number | 'new', a: { readonly kind: AccountKind | undefined; readonly ownerIndex: number; readonly annualContribution: number | undefined }): RothCatchUp | null {
+  if (a.kind === undefined || !isPretaxAtWork(a.kind) || (a.annualContribution ?? 0) <= 0) return null
   const { annualContribution: _saved, ...rest }: Partial<EnteredAccount> = index === 'new' ? {} : (d.enteredAccounts[index] ?? {})
-  const typed: EnteredAccount = { ...rest, kind: a.kind, ownerIndex: a.ownerIndex, ...(a.annualContribution !== undefined ? { annualContribution: a.annualContribution } : {}) }
+  const typed: EnteredAccount = { ...rest, kind: a.kind, ownerIndex: a.ownerIndex, annualContribution: a.annualContribution! }
   const enteredAccounts = index === 'new' ? [...d.enteredAccounts, typed] : d.enteredAccounts.map((x, i) => (i === index ? typed : x))
-  const owed = rothCatchUpOf({ ...d, enteredAccounts }, a.ownerIndex)
-  return owed === null ? null : slots.rothCatchUpLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
+  return rothCatchUpOf({ ...d, enteredAccounts }, a.ownerIndex)
+}
+
+/** The drawer's line. `before`: the deposit that last owed a part while this drawer was open; one lowered from it since says the step
+ *  still to take. */
+export function rothCatchUpWords(owed: RothCatchUp | null, before: { readonly deposit: number; readonly holdsRoth: boolean } | null, deposit: number | undefined): string | null {
+  if (owed !== null) return slots.rothCatchUpLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
+  return before === null || deposit === undefined || deposit >= before.deposit ? null : slots.rothCatchUpNext(dollars(before.deposit - deposit), before.holdsRoth)
 }
 
 /** A Savings card's one note: what B9 assumes of a deposit still to be answered for, or the part that may have to be Roth. */

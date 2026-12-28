@@ -741,6 +741,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ownRatesBlank: [slots.ownRatesBlank('8.15%', '5%'), slots.ownRatesBlank('8.15%', '5%', '4.69%')].join(' '),
     errOwnCosts: [slots.errOwnCosts('high', '3%'), slots.errOwnCosts('low', '0%')].join(' '),
     rothCatchUpLine: [slots.rothCatchUpLine('$8,000', '$150,000', false), slots.rothCatchUpLine('$8,000', '$150,000', true)].join(' '),
+    rothCatchUpNext: [slots.rothCatchUpNext('$8,000', false), slots.rothCatchUpNext('$8,000', true)].join(' '),
     rothCatchUpNote: slots.rothCatchUpNote('$8,000'),
     ownRatesCash: slots.ownRatesCash('0.7%'),
     errOwnRateGrowth: [slots.errOwnRateGrowth('high', '5.6%', 'bonds', 30, '2.7%', 1966, 1995), slots.errOwnRateGrowth('low', '5.4%', 'stocks', 20, '2.2%', 1962, 1981)].join(' '),

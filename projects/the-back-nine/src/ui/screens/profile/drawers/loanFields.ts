@@ -94,6 +94,7 @@ export function loanFormFrom(stored: LoanRecord | undefined): LoanForm {
 const monthCount = (m: LoanMonth): number => 12 * m.year + m.month
 
 export { loanOwedNow } from '@intake/loanBalances'
+export { loanEndedBefore } from '@intake/loanSchedule'
 
 /** The month after this one: a loan taken today has its first payment then. */
 export const nextMonth = (m: LoanMonth): LoanMonth => (m.month === 12 ? { year: m.year + 1, month: 1 } : { year: m.year, month: m.month + 1 })
@@ -203,6 +204,10 @@ export function buildLoan(
     // first year: part of the loan would go at no cost (the tray's `start-before-plan`).
     const moved = stored?.startsThen === true && (form.monthlyPayment !== stored.monthlyPayment || form.interestRate !== stored.interestRate)
     if (moved && read !== null && read.year < d.startCalendarYear) fields.monthlyPayment = slots.trayLoanOldStart(d.startCalendarYear)
+  } else if (stored !== undefined && read !== null && read.year < d.startCalendarYear && (form.monthlyPayment !== stored.monthlyPayment || form.interestRate !== stored.interestRate)) {
+    // The same, from the month an old balance was read (the tray's `balance-before-plan`). Only the stored balance can be
+    // that old: a new one is read this month, and then the Save goes through.
+    fields.balance = slots.errLoanOldBalance(d.startCalendarYear)
   }
   if (form.payoffYear !== undefined && read !== null) {
     const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now)

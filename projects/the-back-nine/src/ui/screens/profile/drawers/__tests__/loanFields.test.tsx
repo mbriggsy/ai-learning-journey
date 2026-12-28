@@ -144,6 +144,25 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     for (const over of [{ monthlyPayment: 2_000 }, { interestRate: 0.05 }]) expect(built(over)).toEqual({ ok: false, fields: { monthlyPayment: slots.trayLoanOldStart(Y + 1) } })
   })
 
+  it('a balance read before the plan’s first year takes a new name, never a new payment or rate, until what is owed today is typed', () => {
+    const stored: LoanRecord = { ...MORTGAGE.loans![0]!, balanceYear: Y, balanceMonth: 3 }
+    const d = { ...RETIRED, startCalendarYear: Y + 1, loans: [stored] }
+    const seed = loanFormFrom(stored)
+    const built = (over: Partial<typeof seed>) => buildLoan(d, stored, stored.id, seed, { ...seed, ...over }, { year: Y + 1, month: 1 })
+    expect(built({ name: 'Home loan' }).ok).toBe(true)
+    for (const over of [{ monthlyPayment: 5_000 }, { interestRate: 0.05 }]) {
+      expect(built(over)).toEqual({ ok: false, fields: { balance: slots.errLoanOldBalance(Y + 1) } })
+      const today = built({ ...over, balance: 296_945 })
+      expect(today.ok && today.draft.loans![0]).toMatchObject({ ...over, balance: 296_945, balanceYear: Y + 1, balanceMonth: 1 })
+    }
+  })
+
+  it('Net Worth owes nothing on a loan that ended before the plan’s first year', () => {
+    const at = (startCalendarYear: number) => netWorthView({ ...MORTGAGE, startCalendarYear, loans: [{ ...MORTGAGE.loans![0]!, payoffYear: Y }] }, undefined, false, { year: Y + 1, month: 1 }).loans
+    expect([at(Y).total, at(Y).rows[0]!.balance]).toEqual(['($300,000)', '($300,000)'])
+    expect([at(Y + 1).total, at(Y + 1).rows[0]!.balance, at(Y + 1).rows[0]!.detail]).toEqual(['($0)', 'Paid off', slots.loanRowPaidOffEarly(Y)])
+  })
+
   it('Net Worth leaves a loan out until it is borrowed, a month before its first payment', () => {
     const later: LoanRecord = { ...MORTGAGE.loans![0]!, id: 'loan-later', name: 'Next car', balance: 25_000, balanceYear: Y + 4, balanceMonth: 1, monthlyPayment: 483.32, startsThen: true }
     const d = { ...MORTGAGE, loans: [...MORTGAGE.loans!, later] }

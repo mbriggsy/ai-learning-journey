@@ -977,7 +977,9 @@ export default function Shell({
     return percent === null ? undefined : percent / 100
   }, [steady, oneTimeNow])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
-  const todayEpochDay = useMemo(() => currentEpochDay(), [])
+  // Read at every draw, as `wallCalendarYear` is, so a tab left open past midnight moves to the new day. A plain number: the
+  // memos keyed on it hold all day.
+  const todayEpochDay = currentEpochDay()
   const snap = useMemo(
     () =>
       screen === 'snapshot'
@@ -1969,7 +1971,7 @@ export default function Shell({
     if (agesEnd !== null) announce(agesEnd)
   }, [agesEnd, announce])
   const claimsFound = agesSearch.state.kind === 'done' ? (agesSearch.state.result.found?.ages ?? null) : null
-  const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft, claimsFound) : null), [onClaims, claimsAnswer, claimsFound])
+  const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft, claimsFound, wallCalendarYear) : null), [onClaims, claimsAnswer, claimsFound, wallCalendarYear])
   const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan' && st.id !== 'searched') : []
   const claimSearched = claimChoices?.kind === 'choices' ? claimChoices.strategies.find((st) => st.id === 'searched') : undefined
   // The rule stripped on every claim strategy: ranking claim ages under a rule rewards the one that forces more cuts (R23).

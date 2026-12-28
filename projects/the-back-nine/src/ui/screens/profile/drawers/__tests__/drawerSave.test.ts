@@ -68,6 +68,21 @@ describe('a refused Save reaches nothing', () => {
     expect(stop.saved || stop.check.fields.retirementAge).toBe(copy.errStopAgeInFuture)
   })
 
+  it('a stop age reached since a plan’s first year: the plan has to move first, and an age not reached yet keeps its own words', () => {
+    const { model } = profileStore(retired)
+    const d = model.getSnapshot().draft
+    const seed = personFormFrom(d, 0)
+    const refusal = (retirementAge: number, thisYear: number) => {
+      const res = saveEdit(model, (x) => buildPerson(x, 0, seed, { ...seed, retirementAge }, thisYear), ownPersonField(0))
+      return res.saved ? null : res.check.fields.retirementAge
+    }
+    const first = d.startCalendarYear
+    const next = first - d.people[0].birthYear! + 1
+    expect(refusal(next, first + 1)).toBe(slots.passedYearMoveFirst(first, first + 1))
+    expect(refusal(next + 1, first + 1)).toBe(copy.errStopAgeInFuture)
+    expect(refusal(next, first)).toBe(copy.errStopAgeInFuture)
+  })
+
   it('two accounts of one owner over the shared limit: refused exactly as the walk’s accounts step refuses them (the same rule, the same words)', () => {
     const { model, recompute } = profileStore(working)
     const before = model.getSnapshot().draft

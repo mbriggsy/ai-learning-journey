@@ -117,6 +117,12 @@ describe('net worth today, and the figures off a run', () => {
     expect([passed.total, passed.passedSale]).toEqual([null, { name: 'The house', year: 2031 }])
   })
 
+  it('a loan the plan counts as finished before its first year is owed nothing', () => {
+    const paid = { ...mortgage, payoffYear: 2026 }
+    expect(today(plan(sale()), { loans: [paid] })).toMatchObject({ loansTotal: 200_000 })
+    expect(today({ ...plan(sale()), startCalendarYear: 2027 }, { loans: [paid] })).toMatchObject({ loansTotal: 0, total: 650_001 })
+  })
+
   it('two main-home sales, the first this year: one home today, the later one named as left out', () => {
     const { nextHomeReal: _blank, ...first } = sale({ year: 2026 })
     const t = today(plan(first, sale({ id: 'condo', name: 'The condo', year: 2035, soldForReal: 350_000 })))!

@@ -15,7 +15,7 @@ import { ledgerRowEndTotal } from '@engine/sequencing'
 import { countedBalance, owesBalance, type CareHomeChanges, type CareHomeSale, type EnteredAccount, type HomeKept, type LedgerYearRow, type LoanRecord, type LongTermCareEntryV25, type LedgerAfterRunOut, type OneTimeHomeSale, type OneTimeInflow, type PastSpending } from '@shared/model'
 import { careHomeSaleOf } from './longTermCare'
 import { loanBalancesReal, loanOwedNow } from './loanBalances'
-import type { LoanMonth } from './loanSchedule'
+import { loanEndedBefore, type LoanMonth } from './loanSchedule'
 import { nominalDeflator } from './priceFrame'
 
 /** The plan's answers net worth reads. */
@@ -262,7 +262,7 @@ export function netWorthToday(
   const homes = all.filter((h) => h.boughtAfter === undefined)
   const homesTotal = homes.reduce((s, h) => s + Math.round(h.worthReal), 0)
   const accounts = d.enteredAccounts.reduce((s, a) => s + Math.round(countedBalance(a)), 0)
-  const loansTotal = (d.loans ?? []).reduce((s, l) => s + (loanOwedNow(l, now) ? Math.round(l.balance) : 0), 0)
+  const loansTotal = (d.loans ?? []).reduce((s, l) => s + (loanOwedNow(l, now) && !loanEndedBefore(l, d.startCalendarYear) ? Math.round(l.balance) : 0), 0)
   const passed = (d.oneTimeInflows ?? []).find((i) => i.kind === 'homeSale' && i.closed !== true && i.year < now.year)
   const known = passed === undefined && !d.enteredAccounts.some(owesBalance)
   return { accounts, homes, homesTotal, loansTotal, total: known ? accounts + homesTotal - loansTotal : null, passedSale: passed === undefined ? null : { name: passed.name, year: passed.year }, later: all.filter((h) => h.boughtAfter !== undefined) }

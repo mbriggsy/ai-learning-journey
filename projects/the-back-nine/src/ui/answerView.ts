@@ -241,7 +241,7 @@ function dateBand(
   // The run charges a loan beside the working-year figure through its last year, so the sentence is true of the run: every
   // date answer's draft carries that figure (on the date route it is a missing fact until it does, council wf_4e81f0de-84e,
   // 2026-12-09, which retired b9-56's narrower arm for a run without it).
-  const loans = loansBesideSpending(draft.loans) ?? undefined
+  const loans = loansBesideSpending(draft.loans, draft.startCalendarYear) ?? undefined
   const care = careBesideSpending(draft)
   // The purchases the plan still charges, on the same terms.
   const purchaseNames = purchasesToCome(draft).map((p) => p.name)

@@ -3247,7 +3247,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     // first year's too, never one that holds. A budget with neither prints the clause as it was.
     const ending = firstYearEndingOf(answer.draft)
     // …and the run's own loans, which come on top of that spend (gap 4's U13: the spend never holds a loan).
-    const loans = loansBesideSpending(answer.draft.loans)
+    const loans = loansBesideSpending(answer.draft.loans, answer.draft.startCalendarYear)
     // …and its long-term care cost, on top of that spend the same way.
     const care = planCountsCare(answer.draft.longTermCareByPerson)
     // …and the purchases still to pay for.

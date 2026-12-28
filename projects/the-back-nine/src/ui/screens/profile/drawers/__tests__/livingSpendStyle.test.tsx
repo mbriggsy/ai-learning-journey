@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { BudgetLineItem, OneYearCost } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
-import { DEV_SEEDS } from '../../../../devSeeds'
+import { DEV_SEEDS, SEED_BUILD_YEAR } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { expensesView } from '../../profileView'
@@ -21,7 +21,15 @@ import { buildLiving, livingFormFrom, livingSpendingStaged, ownLivingField } fro
  * month is saved as twelve times it); keeps pace with inflation and a budget taken in the drawer (KTD11); and the
  * Living card naming the style (R17).
  */
-afterEach(cleanup)
+beforeEach(() => {
+  // The seeds' own year (insight 166): the section reads the day, and says a later one by the plan's year.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(SEED_BUILD_YEAR, 5, 15, 12))
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const BUDGET = DEV_SEEDS.budget // retired, a governing budget, $6,000 of out-of-pocket medical, no style
 /** The plan with the medical question answered at $0: a Save beside a spending figure is refused without an answer, and an arm
@@ -226,6 +234,15 @@ describe('choosing Guardrails', () => {
     ;[c, r] = ageBoxes(G, '65', '68')
     expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this cut never comes, even if Sam is later alone.`)
     expect(r).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this raise never comes, even if Sam is later alone.`)
+  })
+
+  it('a plan opened in a later year: its first year’s share is that year’s by name, never “this year”', () => {
+    vi.setSystemTime(new Date(SEED_BUILD_YEAR + 1, 0, 2, 12))
+    const dialog = openLiving(profileStore({ ...BUDGET, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.06 } }).model, { startRateNow: 0.0412 })
+    expect(within(dialog).getByRole('radio', { name: `The share you draw in ${SEED_BUILD_YEAR}: about 4.1%` })).not.toBeChecked()
+    expect(dialog.textContent).toContain(`your plan draws about 4.1% in ${SEED_BUILD_YEAR}.`)
+    expect(dialog.textContent).toContain(` In ${SEED_BUILD_YEAR}, your plan draws about 4.1%,`)
+    expect(dialog.textContent).not.toContain('this year')
   })
 
   it('a household already retired: the first choice quotes this year’s own share, the figure the Snapshot ring prints; a working household’s does not', () => {

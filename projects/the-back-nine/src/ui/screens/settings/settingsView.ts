@@ -316,7 +316,7 @@ export function settingsRows(
   // The spending style (gap 9's U9, part B; R24): three rows, shown exactly when the plan holds a style (`spendRuleRows`):
   // what the plan's rule does to this household, then how B9 reads each rule, the plan's own first. Its door is the Living
   // expenses drawer, the style's one home; the two reading rows have none.
-  methodology.push(...spendRuleRows(d, door, startRateNow, oneTimeNow))
+  methodology.push(...spendRuleRows(d, door, startRateNow, oneTimeNow, anchor.yearsSincePlanBuilt > 0 ? anchor.startCalendarYear : undefined))
   // On a plan for the one left the share steps down each card typed for two, and nothing once those are saved again.
   const shareInUse = one === undefined || one.forTwo.retirement || (one.forTwo.working && d.people[0].workStatus === 'working') || (one.forTwo.deductions && (d.taxDeductions?.giving?.amount ?? 0) > 0)
   if (shareInUse) methodology.push(survivor)
@@ -465,7 +465,7 @@ export function settingsRows(
       ...disclosureRow(d, 'social-security-cut', [d.socialSecurityCutPct === undefined ? copy.ssCutNone : slots.ssCutValue(d.socialSecurityCutPct)]),
       ...door(true, { kind: 'drawer', target: { kind: 'social-security', index: storedPerson(d, 0) }, label: copy.settingsSsCutDoor } as const),
     },
-    one === undefined ? disclosureRow(d, 'survivor-ss') : { ...disclosureRow(d, 'survivor-ss'), name: slots.settingsRecordOne(tablePerson(d, 1, 0, 0).possessive), values: [survivorLineOf(d)].filter((x) => x !== null) },
+    one === undefined ? disclosureRow(d, 'survivor-ss') : { ...disclosureRow(d, 'survivor-ss'), name: slots.settingsRecordOne(tablePerson(d, 1, 0, 0).possessive), values: [survivorLineOf(d, anchor.startCalendarYear + anchor.yearsSincePlanBuilt)].filter((x) => x !== null) },
     // With one person there is no order to who lives longer.
     ...(one === undefined ? [disclosureRow(d, 'outlive-order')] : []),
   ]

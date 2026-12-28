@@ -262,18 +262,26 @@ describe('loanProblems — what only the walk can see (KTD7)', () => {
 
 describe('loansBesideSpending — what a sentence quoting the spending names (gap 4\'s U13, R12)', () => {
   it('null without a loan; else the latest last-charge year, an early payoff\'s included', () => {
-    expect(loansBesideSpending(undefined)).toBeNull()
-    expect(loansBesideSpending([])).toBeNull()
-    expect(loansBesideSpending([AE3])).toEqual({ lastYear: 2055 })
+    expect(loansBesideSpending(undefined, 2026)).toBeNull()
+    expect(loansBesideSpending([], 2026)).toBeNull()
+    expect(loansBesideSpending([AE3], 2026)).toEqual({ lastYear: 2055 })
     // AE4's early payoff in 2036 ends the loan there.
-    expect(loansBesideSpending([{ ...AE3, payoffYear: 2036 }])).toEqual({ lastYear: 2036 })
+    expect(loansBesideSpending([{ ...AE3, payoffYear: 2036 }], 2026)).toEqual({ lastYear: 2036 })
     // A five-year car loan ($30,000 at 6%, the textbook $579.98) ends in December 2030; the mortgage outlasts it.
     const car: LoanRecord = { ...AE3, id: 'loan-car', name: 'Car loan', balance: 30_000, monthlyPayment: 579.98 }
-    expect(loansBesideSpending([car])!.lastYear).toBe(2030)
-    expect(loansBesideSpending([car, AE3])).toEqual({ lastYear: 2055 })
+    expect(loansBesideSpending([car], 2026)!.lastYear).toBe(2030)
+    expect(loansBesideSpending([car, AE3], 2026)).toEqual({ lastYear: 2055 })
+  })
+
+  it('a loan that ends before the plan\'s first year comes on top of nothing: the plan charges it no payment', () => {
+    // $9,000 at 5% and $1,100 a month from March: the ninth payment, in November, clears it.
+    const last: LoanRecord = { ...AE3, id: 'loan-last', name: 'Last', balance: 9_000, balanceMonth: 3, interestRate: 0.05, monthlyPayment: 1_100 }
+    expect(loansBesideSpending([last], 2026)).toEqual({ lastYear: 2026 })
+    expect(loansBesideSpending([last], 2027)).toBeNull()
+    expect(loansBesideSpending([last, AE3], 2027)).toEqual({ lastYear: 2055 })
   })
 
   it('a payment that never pays the balance off (the drawer\'s refusal) leaves no year to say', () => {
-    expect(loansBesideSpending([AE3, { ...AE3, id: 'loan-never', name: 'Never', monthlyPayment: 1_500 }])).toEqual({ lastYear: null })
+    expect(loansBesideSpending([AE3, { ...AE3, id: 'loan-never', name: 'Never', monthlyPayment: 1_500 }], 2026)).toEqual({ lastYear: null })
   })
 })

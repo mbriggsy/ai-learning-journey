@@ -16,7 +16,8 @@
  *    spending (the spend question's own words; `compileBudget` injects it into the essentials floor), so the household
  *    pays the rise: under a budget the total re-reconciles to the lines plus the new figure (the plan's own OOP write,
  *    `AssumptionPanel.tsx`'s), with no budget the one spending figure rises by the same dollars, and a working year's
- *    pay-check figure (W, which holds the same medical cost) rises by them too. Nothing else moves.
+ *    pay-check figure (W, which holds the same medical cost) rises by them too. On a plan with a spending style and no
+ *    budget, the part that can't be cut rises by them as well, so no cut takes the rise back. Nothing else moves.
  *  - THE ACA SUBSIDY RULES switch: the `aca-subsidy` lever's own writer (`withEnhancedSubsidies`, the one write that
  *    lever's arm in `applyBundle` makes, so the same draft), to current law's smaller discount. Offered only where the
  *    marketplace discount can reach the plan (`marketplaceDiscountApplies`: a priced plan and someone under 65 today on the
@@ -126,6 +127,7 @@ import { countedPia, cutBenefit } from './benefitCut'
 import { CASH_SHOWN_FROM } from './householdMix'
 import { cobraIsOver, marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
 import { coverPriced, marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
+import { holdFigureAnswered } from './spendingStyle'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
@@ -606,6 +608,10 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
           ...draft,
           health,
           ...(spending !== undefined ? { annualSpendingReal: spending } : {}),
+          // With a style and no budget, the part of the one figure that can't be cut holds the medical too, so it rises by the
+          // same dollars: left as it was, the style could cut the very cost this stress adds. Under a budget the run reads the
+          // raised medical itself as held (`spendingRuleBuild`).
+          ...(draft.spendingStyle !== undefined && !budgetGoverns(draft.budget) && holdFigureAnswered(draft.holdFigureReal) ? { holdFigureReal: cents(draft.holdFigureReal + rise) } : {}),
           ...(draft.workingYearCost !== undefined ? { workingYearCost: raisedW(draft.workingYearCost, rise) } : {}),
         },
       }

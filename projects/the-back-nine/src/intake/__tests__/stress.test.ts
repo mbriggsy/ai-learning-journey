@@ -105,6 +105,22 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
     expect(copy.annualSpendingReal! - health.annualSpendingReal!).toBeCloseTo(health.health.oopMedicalAnnual! * 0.5, 6)
   })
 
+  it('a spending style and no budget: the part that can’t be cut rises by the same dollars, so no cut takes the rise back', () => {
+    // $6,000 of medical, half as much again: $3,000 more, on the spending and on the $40,000 that can't be cut.
+    const styled: ScenarioDraft = { ...health, health: { ...health.health, oopMedicalAnnual: 6_000 }, holdFigureReal: 40_000, spendingStyle: DEV_SEEDS.budgetguardrails.spendingStyle! }
+    const copy = copyOf(frozen(structuredClone(styled)), { id: 'out-of-pocket', size: 50 })
+    expect(diffPaths(styled, copy).sort()).toEqual(['annualSpendingReal', 'health.oopMedicalAnnual', 'holdFigureReal'])
+    expect(copy.holdFigureReal).toBe(43_000)
+    expect(copy.annualSpendingReal! - styled.annualSpendingReal!).toBeCloseTo(3_000, 6)
+    // Left alone where no run reads it: with no style, under a budget (the raised medical is held itself), or left blank.
+    const { spendingStyle: _style, ...plain } = styled
+    expect(copyOf(plain, { id: 'out-of-pocket', size: 50 }).holdFigureReal).toBe(40_000)
+    const budgeted: ScenarioDraft = { ...DEV_SEEDS.budgetguardrails, holdFigureReal: 40_000, health: { ...DEV_SEEDS.budgetguardrails.health, oopMedicalAnnual: 6_000 } }
+    expect(copyOf(budgeted, { id: 'out-of-pocket', size: 50 }).holdFigureReal).toBe(40_000)
+    const { holdFigureReal: _hold, ...blank } = styled
+    expect('holdFigureReal' in copyOf(blank, { id: 'out-of-pocket', size: 50 })).toBe(false)
+  })
+
   it('under a budget: the total re-reconciles to the lines plus the new figure (the plan’s own OOP write)', () => {
     const budgeted: ScenarioDraft = { ...DEV_SEEDS.budget, health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: 5_000 } }
     const reconciled: ScenarioDraft = { ...budgeted, annualSpendingReal: budgetYearZeroFullTotal(budgeted.budget!, 5_000) }

@@ -4292,10 +4292,9 @@ export function runTaxAwareDecumulation(
     // other two readers (the funding net, the tax-off gross) read it too. Without the rule's pass it IS the literal
     // read. The rule's opening savings are KTD9's figure: the total at the year's top (each inherited ledger at its
     // top) less a balance leaving the run this year, in the order a ledger row's reader adds them.
-    const net =
-      rulePass === undefined
-        ? netAsGiven
-        : rulePassNet(rulePass, t, openingSavings(portfolioTotal(buckets, inheritedThisYear?.top), inheritedThisYear?.exit), netAsGiven)
+    // Beside them, the same savings before this year's drop: every balance in them fell by the one ratio.
+    const ruleOpening = rulePass === undefined ? 0 : openingSavings(portfolioTotal(buckets, inheritedThisYear?.top), inheritedThisYear?.exit)
+    const net = rulePass === undefined ? netAsGiven : rulePassNet(rulePass, t, ruleOpening, netAsGiven, dropRatio !== undefined && dropRatio > 0 ? ruleOpening / dropRatio : ruleOpening)
     // The year's income above its spending: on the rule's pass from the spending the rule recorded, so a dollar the record
     // says was spent never pays a bill too.
     const incomeAbove = !config.taxEnabled ? 0 : rulePass === undefined ? (incomeAboveSpending[t] ?? 0) : ruleIncomeAboveSpending(rulePass, t, incomeAboveSpending[t] ?? 0)

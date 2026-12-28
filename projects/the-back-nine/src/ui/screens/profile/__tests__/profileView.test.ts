@@ -57,9 +57,11 @@ describe('Income', () => {
     expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'ss-0', 'ss-1', 'invest-0', 'income-0', 'retired-income', 'tax-deductions'])
   })
 
-  it('Already started reads the engine’s own test (the current age has reached the claim age), and is drawn only on a yes', () => {
-    const claimed = { ...retired, people: [{ ...retired.people[0], socialSecurityClaimAge: 65 }, retired.people[1]] as const }
-    const v = incomeView(claimed, false)
+  it('Already started is drawn only once an earlier year held the start: each January, whoever starts that year has not yet', () => {
+    const at = (socialSecurityClaimAge: number) => ({ ...retired, people: [{ ...retired.people[0], socialSecurityClaimAge }, retired.people[1]] as const })
+    const age = retired.people[0].currentAge!
+    expect(incomeView(at(age), false).cards[0]!.rows.map((r) => r.label), 'starts this year: the Starts row names it').toEqual([copy.profileRowMonthlyAtFra, copy.profileRowStarts])
+    const v = incomeView(at(age - 1), false)
     expect(v.cards[0]!.rows.find((r) => r.label === copy.profileRowClaiming)?.value).toBe(copy.profileYes)
     expect(v.cards[1]!.rows.map((r) => r.label)).toEqual([copy.profileRowMonthlyAtFra, copy.profileRowStarts])
   })

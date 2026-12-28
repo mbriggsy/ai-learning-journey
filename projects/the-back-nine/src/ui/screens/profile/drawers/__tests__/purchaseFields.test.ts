@@ -62,6 +62,16 @@ describe('the words', () => {
     expect(w({ growthRate: 0.03 })).toContain('2026 price')
     expect(purchaseWords({ ...CAR, growthRate: 0.03 }, 2032)).toBe('$40,000 once, in 2031')
   })
+  it('a repeat a moved plan has part of behind it counts only the payments still to come', () => {
+    const w = (over: Partial<PurchaseRecord>, first: number) => purchaseWords({ ...CAR, year: 2026, ...over }, first)
+    // Every 6 years through 2044: 2026, 2032, 2038, 2044. In a 2027 plan the first is past.
+    expect(w({ everyYears: 6, throughYear: 2044 }, 2026)).toBe(slots.bpLineEveryTimes('40,000', 6, 4, 2044))
+    expect(w({ everyYears: 6, throughYear: 2044 }, 2027)).toBe(slots.bpLineEveryTimes('40,000', 6, 3, 2044))
+    expect(w({ everyYears: 6 }, 2027)).toBe(slots.bpLineEveryFrom('40,000', 6, 2032))
+    expect(w({ everyYears: 1, throughYear: 2028 }, 2027)).toBe(slots.bpLineSpan('40,000', 2, 2028))
+    expect(w({ everyYears: 6, throughYear: 2032 }, 2027), 'one left').toBe('$40,000 once, in 2032')
+    expect(w({ everyYears: 6, throughYear: 2032 }, 2040), 'none left: the years he entered').toBe(slots.bpLineEveryTimes('40,000', 6, 2, 2032))
+  })
   it('the drawer reads back a repeat’s years from the plan’s first, and says when a purchase is never charged', () => {
     const lines = (over: Partial<PurchaseForm>) => purchaseReadBacks(PLAN, purchaseCandidate({ ...FULL, ...over }, 'car'))
     expect(lines({})).toEqual([])

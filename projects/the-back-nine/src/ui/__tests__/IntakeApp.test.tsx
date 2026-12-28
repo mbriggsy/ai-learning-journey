@@ -1170,6 +1170,28 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     expect('balanceAsOf' in appModel.getSnapshot().draft.enteredAccounts[0]!, 'picked up in its own year, no day is made up').toBe(false)
   })
 
+  // The January walk (2026-12-28): the drawer that moves a saved plan names these; the pick-up changed them without a word.
+  it('…and it names what the move changed: a cost that has ended and is still counted, and a deposit change now reached', async () => {
+    const year = new Date().getFullYear()
+    const line = { id: 'porch', category: 'other', label: 'Fix the porch', annualAmountReal: 9_000, tier: 'discretionary', startYear: 0, endYear: 0 } as const
+    const changes = () => [...document.querySelectorAll('[data-plan-moved-change]')].map((p) => p.textContent)
+    const retired = { ...DEV_SEEDS.retired, startCalendarYear: year - 1, budget: [line], annualSpendingReal: 9_000 }
+    render(<IntakeApp resume={{ draft: retired, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+    expect(changes()).toEqual([slots.balancesMovePassed(['Fix the porch'], year)])
+    cleanup()
+    const [first, ...rest] = DEV_SEEDS.date.enteredAccounts
+    const stepped = { ...DEV_SEEDS.date, startCalendarYear: year - 1, enteredAccounts: [{ ...first!, depositSteps: [{ fromYear: year, annualContribution: 25_000 }] }, ...rest] }
+    render(<IntakeApp resume={{ draft: stepped, step: 'savings', completed: false }} />)
+    expect(changes()).toEqual([slots.balancesMoveDeposits(['Alex’s 401(k)'], year)])
+    // The same words where the plan moves while the app is open.
+    cleanup()
+    appModel.update(() => retired)
+    render(<IntakeApp />)
+    act(() => appModel.update((d) => movedToYear(d, year, 'pick-up')))
+    expect(changes()).toEqual([slots.balancesMovePassed(['Fix the porch'], year)])
+  })
+
   it('…and over the stepper for a setup still half typed, where his pay and spending are entered', () => {
     const year = new Date().getFullYear()
     const kept = (y: number, enteredAccounts: ScenarioDraft['enteredAccounts'] = DEV_SEEDS.date.enteredAccounts) => ({ draft: { ...DEV_SEEDS.date, enteredAccounts, startCalendarYear: y }, step: 'savings', completed: false })

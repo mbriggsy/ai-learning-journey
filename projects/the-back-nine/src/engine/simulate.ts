@@ -41,6 +41,7 @@ import {
 import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { medicareExtrasGrowth } from '@engine/healthOverlay'
+import { edPathStreams } from '@engine/edStreams'
 import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
@@ -885,8 +886,8 @@ export function cashTermsForYear(
   let essentialsSpending: number
   if (budget !== undefined) {
     let anchor = 0
-    for (const o of offsets) if (o.retire > anchor) anchor = o.retire
-    const k = Math.max(0, t - budgetYearZero(params, anchor))
+    offsets.forEach((o, i) => { const e = (globalThis as any).__ED?.clock ? Math.min(o.retire, deathOffsets[i]!) : o.retire; if (e > anchor) anchor = e })
+    const k = Math.max(0, t - Math.min(budgetYearZero(params, anchor), (globalThis as any).__ED?.clock ? anchor : Infinity))
     const r = allAlive ? 1 : params.survivorSpendingRatio
     let sticky = budget.sticky[k] ?? 0
     let scalableEssentials = budget.scalableEssentials[k] ?? 0
@@ -1167,7 +1168,7 @@ export function cashTermsForYear(
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
         // A year between charges the full retirement spending on both tracks, as every working year charges its whole cost
         // (R10): the essentials-only date reads late, the careful side. The premiums are held whole after a death.
-        workingYearCost: between ? spending + (early.premiumsReal ?? 0) : workingYearCostForYear(params, workingYearCost, allAlive),
+        workingYearCost: between ? spending + (early.premiumsReal ?? 0) : workingYearCostForYear(params, workingYearCost, allAlive) + ((globalThis as any).__ED?.med === 2 || ((globalThis as any).__ED?.med === 1 && offsets.some((o, i) => t < (deathOffsets[i] ?? 0) && t >= o.retire)) ? (params.medicalGrowthReal?.[t] ?? 0) : 0),
         ...(between && taxesPayByClass(params.overlay?.retirementState) ? { stateTaxedPay: (payrollWagesByPerson ?? wagesByPerson).reduce((sum, pay) => sum + pay, 0) } : {}),
         ...(loan > 0 ? { loanPayments: loan } : {}),
         ...(careDue > 0 ? { careCost: careDue } : {}),
@@ -3497,6 +3498,8 @@ export function simulate(
     // Paths-aligned with depletionYears (pushed for EVERY path, BEFORE the horizon≤0 continue, so the
     // reduction can index both by p). The reference is safe to retain — deathOffsets is never mutated.
     if (survivorDeathOffsets) survivorDeathOffsets.push(deathOffsets)
+    ;(globalThis as any).__ED?.deaths?.push(deathOffsets)
+    const edS = edPathStreams(params, deathOffsets)
     if (horizon <= 0) {
       terminalValuesReal[p] = params.initialPortfolio
       depletionYears[p] = NEVER_DEPLETED
@@ -3740,7 +3743,7 @@ export function simulate(
           // U3 · M5 HSA spend-side inputs: spread only when present (absent ⇒ the byte-identical
           // pre-M5 taxInputs). They ride with tax alone — an HSA pays OOP medical MAGI-invisibly
           // even when the ACA/IRMAA pricing (healthcareEnabled) is off (medicareCost is just 0).
-          ...(overlay.oopMedical ? { oopMedical: overlay.oopMedical } : {}),
+          ...(overlay.oopMedical ? { oopMedical: edS?.oopMedical ?? overlay.oopMedical } : {}),
           ...(overlay.hsaOwnerIndex !== undefined ? { hsaOwnerIndex: overlay.hsaOwnerIndex } : {}),
           // C2: the per-path assembled contribution inflows — spread ONLY when the accumulation
           // construct is present (absent ⇒ the byte-identical pre-C2 taxInputs, presence-keyed §1).
@@ -3802,9 +3805,9 @@ export function simulate(
             ? {
                 healthcareEnabled: true,
                 enhancedSubsidies: overlay.enhancedSubsidies ?? false,
-                slcsp: overlay.slcsp ?? [],
-                enrolledPremium: overlay.enrolledPremium ?? [],
-                ...(overlay.preMedicareCover ? { preMedicareCover: overlay.preMedicareCover } : {}),
+                slcsp: edS?.slcsp ?? overlay.slcsp ?? [],
+                enrolledPremium: edS?.enrolledPremium ?? overlay.enrolledPremium ?? [],
+                ...(overlay.preMedicareCover ? { preMedicareCover: edS?.preMedicareCover ?? overlay.preMedicareCover } : {}),
                 // IRMAA pre-sim MAGI seed (M4): only the lagged early years read it; the validateParams
                 // gate has already required it whenever a member is Medicare-ENROLLED (per-person onset,
                 // biological-65 default) in years 0..lookback−1.
@@ -3815,7 +3818,7 @@ export function simulate(
                 // working-year floor — whenever healthcare OR the construct rides; throw-or-nothing,
                 // it can never perturb a value.)
                 ...(overlay.medicareOnsetSimYear ? { medicareOnsetSimYear: overlay.medicareOnsetSimYear } : {}),
-                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: medicareIncomeOverride(overlay.irmaaMagiOverride, payLeftOut) } : {}),
+                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: medicareIncomeOverride(edS === undefined ? overlay.irmaaMagiOverride : (edS.irmaaMagiOverride ?? []), payLeftOut) } : {}),
                 // The ask-for-Medicare-extras per-person vector — inside the healthcareEnabled
                 // spread (extras price ONLY where Medicare prices; a healthcare-off run keeps
                 // the byte-identical taxInputs), spread only when present (absent ⇒ Σ 0).

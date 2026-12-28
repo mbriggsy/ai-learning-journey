@@ -684,6 +684,29 @@ function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCov
   })
 }
 
+export function edCoverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCoverInput[] | undefined {
+  const own = ownCoverPerson(d)
+  const { enrolled = 0, slcsp = 0 } = marketplaceFigures(d)
+  const ages = d.people.map((p, i) => (needsMarketplacePrice(coverKindOf(d.health, i)) ? p.currentAge! : null))
+  const birthMonths = d.people.map((_, i) => coverBirthMonth(d, i))
+  const premiums = marketplaceSharesByYear(enrolled, ages, d.startCalendarYear, horizonYears, birthMonths)
+  const benchmarks = marketplaceSharesByYear(slcsp, ages, d.startCalendarYear, horizonYears, birthMonths)
+  const growth = marketplaceGrowthFactors(d.startCalendarYear, horizonYears)
+  return d.people.map((p, i) => {
+    const kind = coverKindOf(d.health, i)
+    const monthly = otherCoverPrice(d, i) ?? 0
+    return {
+      marketplacePremium: premiums[i]!,
+      marketplaceBenchmark: benchmarks[i]!,
+      ...(kind !== 'marketplace'
+        ? { other: { kind: kind === 'cobra' ? ('cobra' as const) : ('whole' as const), premium: growth.map((g, t) => monthly * coverMonthsAtAge(p.currentAge! + t, birthMonths[i]) * g * otherPlanAgeStep(kind, p.currentAge!, p.currentAge! + t)) } }
+        : {}),
+      ...(coverPriced(d, i) && monthsBeforeMedicare(p.birthMonth) > 0 ? { monthsAt65: monthsBeforeMedicare(p.birthMonth) } : {}),
+      ...(i === own ? { own: { discount: d.health.couldJoinPlanAtWork === false } } : {}),
+    }
+  })
+}
+
 /** The sim year someone retired left their cover at work: their own stop, or, on a plan for the one left, the year of the passing
  *  where that is later, since COBRA chosen after it can come from the late one's job. */
 const coverEndedAt = (d: ScenarioDraft, p: ScenarioDraft['people'][number]): number => {

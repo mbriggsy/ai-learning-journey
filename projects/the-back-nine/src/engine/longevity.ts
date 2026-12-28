@@ -63,7 +63,7 @@ export function coupleSurvivalToYear(a: LongevityPerson, b: LongevityPerson, yea
 export function sampleDeathYearOffset(person: LongevityPerson, u: number): number {
   const base = survivalProbability(person.sex, person.currentAge)
   if (base <= 0) return 1
-  const startAge = Math.max(person.currentAge, SURVIVAL_BASE_AGE)
+  const startAge = (globalThis as any).__ED?.mort ? person.currentAge : Math.max(person.currentAge, SURVIVAL_BASE_AGE)
   for (let age = startAge + 1; age <= SURVIVAL_MAX_AGE; age++) {
     const conditionalSurvival = survivalProbability(person.sex, age) / base
     if (conditionalSurvival <= u) {

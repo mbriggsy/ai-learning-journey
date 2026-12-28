@@ -374,7 +374,8 @@ export function buildCandidateParams(
     ...(streams.irmaaMagiOverride ? { irmaaMagiOverride: streams.irmaaMagiOverride } : {}),
   }
 
-  return { ...params, people, paths, overlay: candidateOverlay }
+  const ed = (input as any)._edCover === undefined ? {} : { _ed: { entered, cover: (input as any)._edCover, people: people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0, coverOffset: coverEndsAt(i) })) } }
+  return { ...params, people, paths, overlay: candidateOverlay, ...ed } as SimulationParams
 }
 
 /** The working-year tax floor's exposure read (U5): `'priced'` ⇔ some run the household's date

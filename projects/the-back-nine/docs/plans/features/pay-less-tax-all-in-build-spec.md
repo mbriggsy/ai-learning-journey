@@ -135,7 +135,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:9479-9480`, read), `goalPayLessTaxGloss` (`:2697`), `recDiscNiit` (`:2869-2870`), `recDiscStateTax` (`:2721-2722`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:10536-10554`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:9498-9499`, read), `goalPayLessTaxGloss` (`:2697`), `recDiscNiit` (`:2869-2870`), `recDiscStateTax` (`:2721-2722`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:10555-10573`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -205,7 +205,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
       - Otherwise append the decomposition to the register's as-built note.
       - *Why over Spec 1's record-only:* Spec 1 records the bias but never checks whether it decides a crown. On this point calm-but-wrong is a live risk.
 15. Land Briggsy's chosen strings (§6). Then:
-    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1301-1305`, the burned/070 completeness test);
+    - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1305-1309`, the burned/070 completeness test);
     - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:137-138`, map) if a scope disclosure is added;
     - add the `recommendationView.test` arms (§5.5).
 16. Docs (§7). Then `pnpm doc:reanchor`, grepping the dry run for "(bare, after", the tool's 5th blind class. Then doc-stats.

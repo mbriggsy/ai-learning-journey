@@ -314,7 +314,7 @@ export function nextHomeGap(form: Pick<HomeSaleForm, 'soldForReal' | 'amountReal
   const { soldForReal, amountReal, nextHomeReal } = form
   if (soldForReal === undefined || amountReal === undefined) return []
   const gap = saleGap({ soldForReal, amountReal, nextHomeReal })
-  return gap === 0 ? [] : [gap < 0 ? slots.homeSaleNextOver(formatMoney(-gap)) : slots.homeSaleNextUnder(formatMoney(gap))]
+  return gap === 0 ? [] : [gap < 0 ? slots.homeSaleNextOver(formatMoney(-gap), amountReal > 0) : slots.homeSaleNextUnder(formatMoney(gap))]
 }
 
 /** To the nearest $100: the read-back's computed figures are "about" figures. */
@@ -389,6 +389,7 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
   const closed = homeSaleFormClosed(form, ctx)
   const housing = slots.homeSaleHousingLine({
     first: d.startCalendarYear,
+    last: ctx.range.last,
     sold: year ?? null,
     closed,
     expenses: dateRoute ? 'both' : budgetGoverns(d.budget) ? 'lines' : 'retired',

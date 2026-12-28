@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **350 open items** (545 entries, 195 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **350 open items** (547 entries, 197 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1280,7 +1280,9 @@ The quote's help now says which years the prices cover.
   - Never call the floor or any of its simplifications conservative, fixed or worst case. Each one's direction is regime-conditional (the plan's KTD4).
   - Never bump `SOLVER_CODE_VERSION` for row v12. The solver runs only on the all-retired spine, and a bump would demote every retired household's saved recommendation (KTD9).
 
-### On a death path the surviving retired spouse's health coverage is priced at $0 until the dead worker's planned stop date — the date route's per-candidate health streams never see the death, and nothing tells the household
+### ✅ CLOSED 2026-12-28 — On a death path the surviving retired spouse's health coverage is priced at $0 until the dead worker's planned stop date — the date route's per-candidate health streams never see the death, and nothing tells the household
+
+**✅ CLOSED 2026-12-28 (lane `early-death-b`): built with deaths before 65** ([`plans/features/early-death.md`](plans/features/early-death.md)). A future whose deaths change the health lists builds its own (`healthcareStreams.streamsForFuture`, `OverlayParams.coverByFuture`): the one left buys their own cover from the worker's death, the one who died is out of the price, out-of-pocket medical starts then, and the dead worker's pay leaves Medicare's income. `employerCoverageHelp` stays true: the plan at work ends when the other one stops working, by a death too.
 
 `M` · **pilot** (measure, then the engine — or a council on refuse vs disclose) · **briggsy** (any words) · filed 2026-10-20 (b9-5) by the working-year tax floor's docblock sweep (builder C — the `src/engine/healthcareStreams.ts` header's "the death-path residual is disclosed (§7, D2-owned)" read FALSE and corrected the same day)
 
@@ -1759,7 +1761,9 @@ The quote's help now says which years the prices cover.
   - (2) `/council` the shape. Varying income per candidate adds no random draw, because the draw schedule depends on dimensions only. It does re-open KTD-8a's compile-once rule and the CRN test (common random numbers: every candidate sees the same futures) that pins identical income vectors. Never a silent fix.
 - ⚑ NEGATIVE (extending the warning at `dateSearch.ts:311-312`): never truncate an already-earned pension over the working years, whether a retiree's or a deferred one from a former employer. That would un-model income they really receive. Only a still-working owner's current-job pension may vary with the stop date.
 
-### Nobody in the model can die before 65, though the life tables the tool already holds cover every age
+### ✅ CLOSED 2026-12-28 — Nobody in the model can die before 65, though the life tables the tool already holds cover every age
+
+**✅ CLOSED 2026-12-28 (lane `early-death-b`): built** ([`plans/features/early-death.md`](plans/features/early-death.md)). The curve holds every age from 0, one uniform a person as before, and a death can fall from the year after today's age. Everything in Prescription (3) came with it but two things that need a question, filed on their own: *A pension that has not started keeps its survivor share…* and *The survivor benefit reads the Social Security figure as entered…*. Long-term care is still charged beside pay in the last years of an early death, as its drawer says.
 
 `M` · **pilot** (measure → build) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, all three sweeps: the inputs and copy skeptics, and the engine sweep)
 
@@ -1822,6 +1826,24 @@ The quote's help now says which years the prices cover.
     - The life insurance card says neither of them passes before 65, so a policy never pays, and its job-cover box asks for the amount from 65 on. Both turn false.
     - Saved plans need a ledger family for lifespans, or they move with no note.
 - ⚑ NEGATIVE (the cohort entry's, binding): one uniform per person on the inverse-CDF sampler. Never a change to the draw schedule, since that is what keeps every candidate on identical futures. Never a blended or period table.
+
+### A pension that has not started keeps its survivor share where its owner dies first, though many plans pay the one left nothing, or less
+
+`S` · **pilot** (ask, then the engine) · filed 2026-12-28 (lane `early-death-b`)
+
+- **The gap (read).** `ongoingIncomeForYear` (`src/engine/simulate.ts`) pays the survivor share from the income's start year, whether its owner was drawing it or had died years before. Deaths before 65 are drawn since 2026-12-28, so a pension that starts at 62 or 65 reaches this. Federal law asks a plan for a pre-retirement survivor annuity (29 U.S.C. §1055), which can be smaller than the share its owner would have chosen, and a government or church plan can be outside that law.
+- **Direction.** Rosy, only for a plan with a pension not yet started and a survivor share above 0. Not measured. The income drawer says so beside the box (`incomeSurvivorHelp`).
+- **D7.** Ask it: the plan's booklet says what it pays when the owner dies first.
+- **Prescription.** One more box on a pension that starts later: what the one left gets if its owner dies before it starts, blank meaning the survivor share as today, with the sentence kept while it is blank. The engine reads it where the owner's death comes before the income's start. One saved-shape step.
+
+### The survivor benefit reads the Social Security figure as entered, whatever age the other one died
+
+`S` · **pilot** (measure, then ask) · filed 2026-12-28 (lane `early-death-b`)
+
+- **The gap (read).** `survivorYearBenefit` (`src/engine/benefitYear.ts`) builds the survivor benefit from the figure typed for the one who died. That figure is a benefit at full retirement age, and it counts pay up to the day they stop working, or later. Someone who dies at 58 has fewer years of pay behind them, and Social Security works the benefit out over fewer years too (42 U.S.C. §415(b)(2)).
+- **Direction.** Either. Pay that never came lowers it; fewer years to average over raises it. Not measured.
+- **D7.** His ssa.gov account prints the benefit his family would get if he died this year, so it can be asked for.
+- **Prescription.** (1) Measure on `date`: the survivor benefit 10% lower and 10% higher in the futures with a death before 62. (2) Only if a date or 1 in 200 moves, ask for that printed figure beside each person's own.
 
 ### ✅ CLOSED 2026-12-02 — The brokerage account's cost basis is held at today's dollars forever, so the inflation part of every future gain is never taxed
 
@@ -3361,7 +3383,7 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 
 - **The gap (read).**
   - (a) **A survivor's working year holds a repeating sticky line by its year-0 charge, not by what W counts.** On a survivor path a working year costs W_t = s + r·(W − s), s = min(W, S) (`workingYearCostForYear`, `src/engine/simulate.ts`). S reads the compiled sticky profile at k = 0 (`typedStickyAtYearZero`), while W's quote counts a repeat that starts inside its first cycle at amount ÷ N (`workingYearQuote`, `src/intake/workingYearQuote.ts`). One on in year 0 sits in S at its full amount (more of W held whole: harsh); one starting in years 1 to N − 1 is in W at its average and missing from S, so that share is scaled by the survivor ratio instead of held whole (rosy, the shape KTD6 closed for rated lines). Only housing, utilities and other-tagged essentials are sticky (`isSurvivorSticky`), so a car never reaches it; a roof every 20 years would.
-  - (b) **Before the stop, a retired year charges a repeat from year 0 every year.** The budget arm's k is `max(0, t − anchor)`, held at 0 before the stop, so where no living member works before the stop (the only worker dies first) every such year charges each line on at k = 0, a repeat from year 0 at its full amount each year instead of every N.
+  - (b) ✅ **Cured 2026-12-28 with deaths before 65: the budget's year 0 comes no later than the last living worker's death.** Before the stop, a retired year charged a repeat from year 0 every year. The budget arm's k is `max(0, t − anchor)`, held at 0 before the stop, so where no living member works before the stop (the only worker dies first) every such year charges each line on at k = 0, a repeat from year 0 at its full amount each year instead of every N.
   - (c) **A rising line typed into a plan built years earlier carries its growth since the build year.** A rated line grows from the plan's year 0, because a line carries no year it was typed in (KTD4), so a line typed in a later year at that year's price is charged (1 + g) a year more for every year since the build. A fixed line (g = 0) is exact.
   - (d) **A repeat whose Through year allows one charge is still read as repeating.** Start 0, every 5 years, through 3: the engine charges it once and Blueprint says "once, in 2026", but W's quote adds amount ÷ 5 to every working year, and the readout, the Expenses card, Probability's clause, the fan note and the tray say it "comes back every 5 years" (`firstYearRepeatOf` in `src/intake/budgetForm.ts`, `lineFigure` in `trayView.ts`).
 - **Direction.** Either: (a) both ways by where the repeat starts; (b), (c) and (d) harsh (more spending charged or said than the household's answers mean). Each is rare; none is measured, and no dev seed reaches (a), (b) or (d).

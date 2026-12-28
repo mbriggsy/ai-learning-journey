@@ -12,6 +12,7 @@ import { productionMarket } from '@engine/reference/methodology'
 import { formatPercent } from '@intake/moneyFormat'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
+import { planForOne } from '@intake/planForOne'
 import { draftPretaxTotal, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { railOffers } from '../../../workbench/railChrome'
 import { trayView } from '../../retirement/trayView'
@@ -376,6 +377,18 @@ describe('the doors: each editable row opens its one home', () => {
     const ira = (more: object) => ({ ...DEV_SEEDS.date, enteredAccounts: [...DEV_SEEDS.date.enteredAccounts, { id: 'i', ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 0, annualContribution: 5_000, ...more }] }) as typeof DEV_SEEDS.date
     const said = (d: typeof DEV_SEEDS.date) => row(d, 'working-year-tax').lines.includes(line)
     expect([DEV_SEEDS.date, ira({}), ira({ depositDeducted: true }), ira({ depositDeducted: false }), ira({ annualContribution: 0 })].map(said)).toEqual([false, true, false, false, false])
+  })
+
+  it('the lifespans row says someone can pass before 65 only where someone living is under 65, and says it to one person as “you”', () => {
+    const couple = DEV_SEEDS.date as ScenarioDraft
+    const aged = (...ages: number[]) => ({ ...couple, people: couple.people.map((p, i) => ({ ...p, currentAge: ages[i]!, birthYear: couple.startCalendarYear - ages[i]! })) }) as ScenarioDraft
+    /** What the row says after its first line. `lateIndex`: the one marked as passed. */
+    const said = (d: ScenarioDraft, lateIndex?: 0 | 1) => {
+      const shown = lateIndex === undefined ? d : planForOne({ ...d, passed: { personIndex: lateIndex, year: d.startCalendarYear - 1, started: false } })
+      return row(shown as typeof DEV_SEEDS.date, 'longevity').lines.slice(1)
+    }
+    expect([said(aged(58, 60)), said(aged(58, 70)), said(aged(65, 70))]).toEqual([['In some futures, one of you passes before 65.'], ['In some futures, one of you passes before 65.'], []])
+    expect([said(aged(58, 70), 1), said(aged(58, 70), 0)], 'the late one’s own age never counts').toEqual([['In some futures, you pass before 65.'], []])
   })
 
   it('disclosures carry no door: they are how the plan is figured, not a choice', () => {

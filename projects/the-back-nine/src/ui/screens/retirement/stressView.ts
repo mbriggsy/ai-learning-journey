@@ -80,7 +80,7 @@ import type { ReadWith } from '../../outcomeStates'
 import { ringFace, type LastStopper } from '../../ringReading'
 import { refusalWords } from '../../workbench/railChrome'
 import type { StressSubject } from '../../workbench/stressRun'
-import { enteredStopWords, type PlanEnteredStop } from '../../workbench/tableRun'
+import { enteredStopWords, type PlanEnteredStop, type TableMeta } from '../../workbench/tableRun'
 import type { HeadlineReading, RuledPair, StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
 import { styleName as styleNameOf } from '../../spendingStyleName'
 import { styleCells, type StyleTableRow, type StyleTableView } from './styleTableView'
@@ -806,6 +806,13 @@ export function whatIfWords(subject: StressSubject, unstressed: StressBarRun | n
   if (subject.kind === 'withheld') return say(copy.stressWhatIfNoReading)
   if (unstressed === null || (unstressed.kind === 'loading' && unstressed.held === undefined)) return say(copy.stressWhatIfWaiting)
   return unstressedReading(unstressed) === null ? say(copy.stressWhatIfNoReading) : null
+}
+
+/** The year a what-if's bars take from your plan where it sets none, for the line above them: the headline's, where your plan's
+ *  answer reads its style (`copyBasesFor`); else the plan table's own year, off its run (`table`). */
+export function planYearOf(reading: HeadlineReading | null, table: Pick<TableMeta, 'route' | 'enteredStop'> | null): Pick<StressViewInput, 'noDate' | 'noDateWith' | 'enteredStop'> {
+  if (reading?.kind !== 'working') return { noDate: table?.route === 'no-date', enteredStop: table?.enteredStop ?? null }
+  return { noDate: !reading.stop.found, ...(reading.state === 'none-with' ? { noDateWith: styleNameOf(reading.style) } : {}), enteredStop: null }
 }
 
 /** A what-if's own count with no stress, its last landed one while a newer run is in flight; null with none. */

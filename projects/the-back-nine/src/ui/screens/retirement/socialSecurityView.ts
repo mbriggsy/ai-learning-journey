@@ -50,7 +50,7 @@ import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import type { ReadWith } from '../../outcomeStates'
 import { ringFace } from '../../ringReading'
 import { answerOnEssentials, draftStopTimes, enteredStopWords, firstRetiredYear, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
-import type { StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
+import { styledHalfOf, type StyledHalf, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
 import type { RunRows } from './cashFlowsView'
@@ -364,6 +364,27 @@ export type ReadingState =
   | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly styled?: StyledHalf; readonly updating: boolean }
   | { readonly kind: 'loading' }
   | { readonly kind: 'withheld'; readonly words: string }
+
+/**
+ * A choice's reading from its slot's view. `aKey`: the committed answer's (`answerKey`). Where the page reads the plan's style
+ * (`styled`), a count from an older answer is not shown at all: that answer can have held another style, or other settings of
+ * this one, and its cuts would be priced in the new ones' words. The slot learns of a new answer only at its next ask, after
+ * paint, so its key is read here and not only its own `updating`.
+ */
+export function claimReading(v: WhatIfSlotView | null, at: { readonly styled: boolean; readonly aKey: string; readonly refiguring: boolean }, words: { readonly refused: (r: Extract<WhatIfSlotView, { kind: 'refused' }>['refusal']) => string; readonly withheld: (r: Extract<WhatIfSlotView, { kind: 'withheld' }>['reason']) => string }): ReadingState {
+  if (v === null) return { kind: 'loading' }
+  if (v.kind === 'refused') return { kind: 'withheld', words: words.refused(v.refusal) }
+  if (v.kind === 'withheld') return { kind: 'withheld', words: words.withheld(v.reason) }
+  if (v.kind === 'answer-error') return { kind: 'withheld', words: copy.workbenchTableAnswerError }
+  const m = v.many
+  if (m.kind === 'error') return { kind: 'withheld', words: copy.claimsRunsError }
+  if (m.kind === 'loading') return { kind: 'loading' }
+  const { whatIf: reading, extras, ruled } = m.value
+  if (!at.styled) return { kind: 'ready', reading, updating: m.updating || at.refiguring }
+  if (m.updating || m.answerKey !== at.aKey) return { kind: 'loading' }
+  const half = styledHalfOf({ entered: reading, extras, ruled })
+  return { kind: 'ready', reading, ...(half !== null ? { styled: half } : {}), updating: at.refiguring }
+}
 
 export type ClaimsChart = 'annual' | 'cumulative'
 

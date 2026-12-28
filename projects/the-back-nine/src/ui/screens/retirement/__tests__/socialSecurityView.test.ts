@@ -10,13 +10,14 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatDeltaDollar } from '../../../money'
 import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
-import { hostReadingFor, whatIfRunFor, type WhatIfReading } from '../../../workbench/whatIfRun'
+import { headlineExtras, hostReadingFor, whatIfRunFor, type WhatIfReading, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
 import {
   blankMonthLine,
   breakEvenIndex,
+  claimReading,
   claimsComparisonView,
   claimsSettledView,
   claimsSteps,
@@ -26,6 +27,7 @@ import {
   cumulative,
   fraWholeYears,
   lifetimeTotal,
+  oddsWords,
   snapToGrain,
   type ClaimChoices,
   type ReadingState,
@@ -623,6 +625,28 @@ describe('the lifetime totals and the Summary', () => {
     expect(failed.table!.rows.at(-1)).toMatchObject({ with: 'Not worked out', without: '8 of 10', cost: '' })
     expect(failed.table!.notes[0]).toMatch(/B9 couldn’t work out the count with Guardrails, so the bar shows none\.$/)
     expect(failed.oddsLine).toBe('With Guardrails, your plan’s odds with its own ages: 9 of 10 futures.')
+  })
+
+  it('a choice’s reading off its slot: with the style only from the committed answer’s own run, never one held from another style or other settings', () => {
+    const read = hostReadingFor(STYLED_RETIRED.higher.answer)
+    if (read.kind !== 'retired' || STYLED_RETIRED.higher.answer.kind !== 'headline') throw new Error('[test setup]')
+    const loading = { kind: 'loading' } as const
+    const value = { plan: read.entered, whatIf: read.entered, extras: headlineExtras(STYLED_RETIRED.higher.answer.result) }
+    const slot = (many: object): WhatIfSlotView => ({ kind: 'shown', many, steady: loading, rough: loading, planHealth: loading }) as unknown as WhatIfSlotView
+    const words = { refused: () => 'REFUSED', withheld: () => 'WITHHELD' }
+    const at = (v: WhatIfSlotView | null, styled = true, refiguring = false) => claimReading(v, { styled, aKey: 'now', refiguring }, words)
+    const landed = (answerKey: string, updating: boolean) => slot({ kind: 'ready', value, answerKey, updating })
+    const now = at(landed('now', false))
+    expect(now).toMatchObject({ kind: 'ready', updating: false, styled: { kind: 'read', pair: { entered: read.entered, facts: read.facts } } })
+    expect(now.kind === 'ready' && now.styled?.kind === 'read' && oddsWords(now.styled.pair.ruled, 2026, 'style')).toBe('9 of 10')
+    // Held from an older answer: waits, both once the slot knows and on the frame before.
+    for (const held of [landed('older', true), landed('older', false)]) expect(at(held)).toEqual(loading)
+    expect(at(landed('now', false), true, true), 'worked out again: marked').toMatchObject({ updating: true })
+    // The page reads no style: the count without it, held and marked as before, and nothing of a style.
+    expect(at(landed('older', true), false)).toEqual({ kind: 'ready', reading: read.entered, updating: true })
+    expect(at(slot({ kind: 'ready', value: { ...value, extras: { rule: { kind: 'unread', style: 'guardrails', reason: 'x' } } }, answerKey: 'now', updating: false }))).toMatchObject({ styled: { kind: 'unread', style: 'guardrails' } })
+    expect([at(null), at(slot(loading))]).toEqual([loading, loading])
+    expect([at(slot({ kind: 'error' })), at({ kind: 'withheld', reason: 'no-run' }), at({ kind: 'refused', refusal: { kind: 'no-seed' } })]).toEqual([copy.claimsRunsError, 'WITHHELD', 'REFUSED'].map((w) => ({ kind: 'withheld', words: w })))
   })
 
   it('still working: the odds’ year and the dollars’ year are each named, by whose they are', () => {

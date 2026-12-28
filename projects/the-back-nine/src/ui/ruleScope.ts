@@ -1,7 +1,7 @@
 /**
  * src/ui/ruleScope.ts: the line on every page whose figures stay on spending as entered while the plan holds a spending
- * style (R23, gap 9's U9). The solver and every table lane run without the style (KTD10), and so do the counts of Stress
- * Test, Social Security and the rest. Each page's host asks here for the one line that names the style, says the page's
+ * style (R23, gap 9's U9). The solver and every table lane run without the style (KTD10), and so does every count but the
+ * ones Probability, Stress Test, Social Security's Summary and the Winner card's table read with it, each beside its cost. Each page's host asks here for the one line that names the style, says the page's
  * figures are without it, and says where to read it. On a plan dated only on the essentials those figures count the
  * essentials alone, and the line says only that they are without the style ({@link answerTrack}).
  *
@@ -51,7 +51,7 @@ function planPlace(answer: Resolved): RuleScopePlace {
   return { kind: 'reading', details, costs: details && read }
 }
 
-/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test where its bars read no style, Health Care, Tax →
+/** A page that draws your plan's own run (Cash Flows on your plan, Social Security and Stress Test where they read no style, Health Care, Tax →
  *  Calibration). `why` `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and
  *  readings is not the plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer
  *  carries the costs (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the

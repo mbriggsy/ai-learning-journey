@@ -12998,7 +12998,9 @@ export const slots = {
   taxStratCounts: (pick: string, today: string, futures: string): string =>
     `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan.`,
   /** The card's counts (either sentence above, or with what follows it) beside the table of the same two sides with the style. */
-  taxStratCountsWithout: (rule: string, counts: string): string => `Without your ${rule}, ${lowerFirst(counts)}`,
+  taxStratCountsWithout: (rule: string, counts: string): string => `These counts are without your ${rule}. ${counts}`,
+  /** The same of a headline that says the money lasts in more futures: with the style it may not. */
+  taxStratHeroWithout: (rule: string, hero: string): string => `Without your ${rule}, ${lowerFirst(hero)}`,
   /** THE TABLE under the Winner card, on a plan whose answer reads its spending style: its title, and the year its counts stop
    *  work in while someone works (`found`: the date with the style, else the last year B9 tries). */
   taxStratStyledTitle: (rule: string): string => `This strategy and your plan, with ${rule} and without it`,
@@ -13469,8 +13471,8 @@ export const slots = {
   /** Comparison and Every age, on a plan whose Summary reads the style: this tab's own scope, and where the odds with it are. */
   claimsHereWithout: (rule: string, track: SpendTrack): string => `Every figure here ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
   claimsHereWhere: (rule: string): string => `Summary shows the odds with ${rule}, and what it costs.`,
-  claimsSearchWhyWithout: (rule: string): string => `B9 leaves ${rule} out when it tries the ages. With it, a pair could win just by forcing more cuts.`,
-  claimsSearchWithoutHere: (rule: string): string => `The odds on Summary are with ${rule}, so they can differ from this table.`,
+  claimsSearchWhyWithout: (rule: string): string => `B9 leaves ${rule} out when it tries the ages. With it, ages could win just by forcing more cuts.`,
+  claimsSearchWithoutHere: (rule: string): string => `The odds under Summary’s bars are with ${rule}, so they can differ from this table.`,
   claimsYearPoint: (axis: string, age: number, name: string, fig: string, hedged = true): string => `${axis} ${age}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   /** `partial`: a strategy's money ran out first and it has no lifetime total, so the claim narrows to the strategies
    *  with one (its total, had its rows reached the second death, could be the largest). */

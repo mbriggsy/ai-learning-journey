@@ -78,7 +78,8 @@ describe('the Every age tab', () => {
     for (const working of [false, true]) {
       const v = resultOf({ working }, { summaryStyle: 'Guardrails', meta: { ...META, track: 'floor' } })
       expect(v.notes).toEqual(expect.arrayContaining([slots.claimsSearchWithoutHere('Guardrails'), copy.claimsSearchFullSpendingToo]))
-      expect(v.notes).not.toContain(copy.claimsSearchFewerBars)
+      // Its counts without the style still come from fewer futures, all retired.
+      expect(v.notes.includes(copy.claimsSearchFewerBars)).toBe(!working)
       expect(v.notes).not.toContain(copy.claimsSearchFullSpending)
     }
   })

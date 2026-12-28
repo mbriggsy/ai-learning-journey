@@ -129,7 +129,7 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
   const tried = slots.claimsSearchTried(r.tried, ranges, inPairs)
   const twoSets = slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US'))
   const summaryStyle = input.summaryStyle ?? null
-  const counted = [twoSets, ...(summaryStyle !== null ? [slots.claimsSearchWithoutHere(summaryStyle)] : r.working ? [] : [copy.claimsSearchFewerBars])]
+  const counted = [twoSets, ...(summaryStyle !== null ? [slots.claimsSearchWithoutHere(summaryStyle)] : []), ...(r.working ? [] : [copy.claimsSearchFewerBars])]
   // The first column is the pair the words beside the table speak of: where another prints more futures, the note on the two counts says why.
   const per100 = shown.map(({ s }) => lastingPer100(r.paths - s.lasting, r.paths))
   const disagrees = per100.some((n) => n > per100[0]!)

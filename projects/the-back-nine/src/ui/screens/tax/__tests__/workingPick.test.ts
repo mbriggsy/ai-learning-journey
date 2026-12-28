@@ -16,6 +16,7 @@ import { planClockAnchor } from '../../../bandAnnotations'
 import { askFor, heroWords, rankedList, strategiesView, styledCounts, type StrategiesInput } from '../strategiesView'
 import { taxRunsGate } from '../taxRunsView'
 import { strategyStopLines } from '../../../workingPickLines'
+import { answerKey } from '../../../workbench/tableRun'
 import { armFor, committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
 
 const viewOf = (p: SolveRecommendation): RecommendedView => {
@@ -120,15 +121,16 @@ describe('the rule, in counts', () => {
 describe('the Winner card’s counts with the plan’s spending style', () => {
   const loading = { kind: 'loading' } as const
   /** The slot that ran the pick with the style kept, landed: `answer`'s own run, as the pick's. */
-  const landed = (answer: ModelAnswer, updating = false): WhatIfSlotView => {
+  const landed = (answer: ModelAnswer, updating = false, on: ModelAnswer = nine): WhatIfSlotView => {
     const r = hostReadingFor(answer)
+    if (on.kind !== 'headline' && on.kind !== 'date') throw new Error('[test setup]')
     const value = answer.kind === 'headline' && r.kind === 'retired' ? { plan: r.entered, whatIf: r.entered, extras: headlineExtras(answer.result) } : r.kind === 'working' ? { plan: r.entered, whatIf: r.entered, ruled: { kind: 'read' as const, reading: r.ruled as Extract<typeof r.ruled, { kind: 'offset' }>, facts: r.facts } } : null
     if (value === null) throw new Error('[test setup]')
-    return { kind: 'shown', many: { kind: 'ready', value, answerKey: 'k', updating }, steady: loading, rough: loading, planHealth: loading }
+    return { kind: 'shown', many: { kind: 'ready', value, answerKey: answerKey(on), updating }, steady: loading, rough: loading, planHealth: loading }
   }
   const at = (answer: ModelAnswer, view: WhatIfSlotView | null) => {
     const r = hostReadingFor(answer)
-    if (r.kind !== 'retired' && r.kind !== 'working') throw new Error('[test setup]')
+    if ((r.kind !== 'retired' && r.kind !== 'working') || (answer.kind !== 'headline' && answer.kind !== 'date')) throw new Error('[test setup]')
     return styledCounts(answer, r, view)
   }
   const nine = STYLED_RETIRED.higher.answer
@@ -149,7 +151,8 @@ describe('the Winner card’s counts with the plan’s spending style', () => {
   })
 
   it('while the pick runs its row waits beside your plan’s; one that could not be read says so, and never lends a count', () => {
-    for (const view of [null, landed(four, true), { kind: 'shown', many: loading, steady: loading, rough: loading, planHealth: loading } as WhatIfSlotView]) {
+    const older = landed(four, false, STYLED_WORKING.sooner.answer)
+    for (const view of [null, landed(four, true), older, { kind: 'shown', many: loading, steady: loading, rough: loading, planHealth: loading } as WhatIfSlotView]) {
       const t = at(nine, view).table
       expect(t.rows.map((r) => [r.with, r.without])).toEqual([[copy.probabilityLoading, copy.probabilityLoading], ['9 of 10', '7 of 10']])
       expect(t.notes).toEqual([])
@@ -166,7 +169,7 @@ describe('the Winner card’s counts with the plan’s spending style', () => {
   it('still working: the table names its own year, and every line on the other figures leaves it out', () => {
     const { answer } = STYLED_WORKING.sooner
     if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup]')
-    const styled = at(answer, landed(answer))
+    const styled = at(answer, landed(answer, false, answer))
     expect(styled.table.notes).toEqual(['In this table, you stop working in 2033, which is your date.'])
     const page = (more: Partial<StrategiesInput>) =>
       strategiesView({
@@ -184,11 +187,16 @@ describe('the Winner card’s counts with the plan’s spending style', () => {
     expect(plain.winner).not.toHaveProperty('styled')
     // The ranking, the hero and the list are as they were.
     expect([beside.winner!.hero, beside.winner!.list, beside.winner!.chips]).toEqual([plain.winner!.hero, plain.winner!.list, plain.winner!.chips])
-    expect(beside.winner!.notes).toContain('Without your Guardrails, your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631 futures, but it costs more.')
+    expect(beside.winner!.notes).toContain('These counts are without your Guardrails. Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631 futures, but it costs more.')
     expect(plain.footnotes).toContain('In all these figures, you stop working in 2035, the date without your Guardrails.')
     expect(beside.footnotes).toContain('In every other figure here, you stop working in 2035, the date without your Guardrails.')
     expect(beside.footnotes).toContain(copy.taxStratCountsScopeCard)
     expect(beside.footnotes.join(' ')).not.toMatch(/In all these figures|The counts here/)
+    // A headline that wins on more futures says whose count it is: the table under it may show no more with the style.
+    const solve = { ...committed(workingRec({ pick: { middleReal: 523_000 } })), dateOutcome: answer.outcome } as MemoryModelSnapshot['solve']
+    const snapshot: MemoryModelSnapshot = { draft: answer.draft, answer, solve, spend: { kind: 'idle' }, refiguring: false, heldDate: answer.outcome as NonNullable<MemoryModelSnapshot['heldDate']>, runningInWorker: true }
+    expect(page({ snapshot }).winner!.hero).toBe('Your money lasts in more futures. It costs about $11,000 more.')
+    expect(page({ snapshot, styled }).winner!.hero).toBe('Without your Guardrails, your money lasts in more futures. It costs about $11,000 more.')
   })
 })
 

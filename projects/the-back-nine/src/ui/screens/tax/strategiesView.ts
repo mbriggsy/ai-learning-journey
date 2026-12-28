@@ -68,7 +68,7 @@ import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { styleName } from '../../spendingStyleName'
-import { draftStopTimes } from '../../workbench/tableRun'
+import { answerKey, draftStopTimes } from '../../workbench/tableRun'
 import type { WhatIfSlotView } from '../../workbench/whatIfRun'
 import type { StyledReading } from '../retirement/stressView'
 import { styleCells, type StyleTableView } from '../retirement/styleTableView'
@@ -226,13 +226,15 @@ export interface StrategiesInput {
 /**
  * THE WINNER CARD'S COUNTS WITH THE STYLE: this strategy beside your plan, off Probability's own reading of the two
  * (`pickBesidePlan`), at the year the answer itself gives. The one place on the page a figure holds the style: the ranking, the
- * dollars and the card's own counts stay as entered, and nothing is ranked by these. `view`: the slot that ran the pick with
+ * dollars and the card's own counts stay as entered, and nothing is ranked by these. `slotView`: the slot that ran the pick with
  * the style kept; `answer`: the committed one, never the search's own (`strategyAnswerOf`), whose year is the entered one.
  */
-export function styledCounts(answer: ModelAnswer, reading: StyledReading, view: WhatIfSlotView | null): { readonly rule: string; readonly table: StyleTableView } {
+export function styledCounts(answer: Extract<ModelAnswer, { kind: 'headline' | 'date' }>, reading: StyledReading, slotView: WhatIfSlotView | null): { readonly rule: string; readonly table: StyleTableView } {
   const rule = styleName(reading.style)
   const { draft, style } = reading
   const plan = { draft, style, base: 'plan', startCalendarYear: draft.startCalendarYear } as const
+  // The slot learns of a new answer only at its next ask, after paint: a run of another answer waits, as an updating one does.
+  const view = slotView?.kind === 'shown' && slotView.many.kind === 'ready' && slotView.many.answerKey !== answerKey(answer) ? null : slotView
   const pick = pickBesidePlan(answer, view)?.pick ?? null
   const waiting = view === null || (view.kind === 'shown' && (view.many.kind === 'loading' || (view.many.kind === 'ready' && view.many.updating)))
   const entered = pick?.entered ?? (!waiting && view?.kind === 'shown' && view.many.kind === 'ready' ? view.many.value.whatIf : null)
@@ -483,7 +485,7 @@ export function askFor(input: StrategiesInput): StrategiesAsk {
 
 function winnerFor(input: StrategiesInput, view: RecommendedView, payload: SolveRecommendation, healthcarePriced: boolean, lines: WorkingPickLines | undefined): WinnerView {
   const { save, readOnly, record } = input
-  const { hero, average } = heroWords(view, healthcarePriced)
+  const { hero: plainHero, average } = heroWords(view, healthcarePriced)
   const action = view.winnerAction
   const g = view.grade
   const keep: WinnerKeep | undefined =
@@ -496,6 +498,8 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
   const { styled } = input
   /** The card's own counts are as entered: said, once a table beside them gives the counts with the style. */
   const counts = (s: string | undefined): string | undefined => (s === undefined || styled === undefined ? s : slots.taxStratCountsWithout(styled.rule, s))
+  // An active card with no dollar figure leads on more futures (`heroWords`), which the table may not show with the style.
+  const hero = styled !== undefined && view.mode === 'active' && g.deltaFigure === undefined ? slots.taxStratHeroWithout(styled.rule, plainHero) : plainHero
   const sentence = action !== undefined ? [action.orderGloss, action.conversionLine, action.conversionNote].filter((s): s is string => s !== undefined).join(' ') : undefined
   return {
     badge: copy.taxStratWinner,

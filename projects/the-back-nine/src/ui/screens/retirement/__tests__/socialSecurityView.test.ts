@@ -10,7 +10,8 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { formatDeltaDollar } from '../../../money'
 import { tableRunFor, type TableMeta } from '../../../workbench/tableRun'
-import { whatIfRunFor, type WhatIfReading } from '../../../workbench/whatIfRun'
+import { hostReadingFor, whatIfRunFor, type WhatIfReading } from '../../../workbench/whatIfRun'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
 import {
@@ -606,6 +607,60 @@ describe('the lifetime totals and the Summary', () => {
     // Your plan's own ages pay the most: the one sentence of its own odds.
     const own = claimsSummaryView({ notes: { ...NOTES(c), rule: 'Floor and Ceiling' }, rows: { ...rows, earliest: handRun([1], 10, true), seventy: handRun([1], 10, true) }, readings })
     expect(own.kind === 'bars' && own.oddsLine).toMatch(/^Without Floor and Ceiling, your plan’s odds with its own ages: (better than 9 of 10|\d of 10) futures\.$/)
+  })
+
+  it('where the answer reads the style: the odds and their table with it, the dollars and the leader as entered, and each says which it is', () => {
+    const read = hostReadingFor(STYLED_RETIRED.higher.answer)
+    if (read.kind !== 'retired') throw new Error('[test setup]')
+    const count = (n: number) => (reading(n) as Extract<ReadingState, { kind: 'ready' }>).reading
+    const both = (ruled: number, entered: number): ReadingState => ({ kind: 'ready', reading: count(entered), styled: { kind: 'read', pair: { ruled: count(ruled), entered: count(entered), facts: read.facts } }, updating: false })
+    const notes = { ...NOTES(c, 'STATE'), rule: 'Guardrails', styled: read, ruleClause: 'COMPARISON' }
+    // The best odds with the style are the earliest ages'; the most dollars are 70's, which still lead.
+    const v = claimsSummaryView({ notes, rows, readings: { plan: both(9, 7), earliest: both(9, 5), seventy: both(8, 8) } })
+    const plain = claimsSummaryView({ notes: { ...NOTES(c, 'STATE'), rule: 'Guardrails' }, rows, readings: { plan: reading(7), earliest: reading(5), seventy: reading(8) } })
+    if (v.kind !== 'bars' || plain.kind !== 'bars') throw new Error(v.kind)
+    expect([v.hero, v.heroLine, v.bars.map((b) => [b.id, b.total])]).toEqual([plain.hero, plain.heroLine, plain.bars.map((b) => [b.id, b.total])])
+    expect(v.bars.map((b) => b.odds)).toEqual(['9 of 10', '9 of 10', '8 of 10'])
+    expect(v.bars[0]!.point).toMatch(/Your plan’s odds with those ages, with Guardrails: 9 of 10$/)
+    const cuts = 'About 95 of 100 futures have a year below your plan. 18 of them fall to your Essential lines, the middle one for 9 years.'
+    expect(v.table!.rows.map((r) => [r.id, r.with, r.without, r.cost])).toEqual([['plan', '9 of 10', '7 of 10', cuts], ['earliest', '9 of 10', '5 of 10', cuts], ['seventy', '8 of 10', '8 of 10', cuts]])
+    expect(v.table!.notes).toEqual(['B9 doesn’t rank these choices by their odds with Guardrails. A choice could win just by forcing more cuts.'])
+    expect(v.oddsLine).toBe('With Guardrails, your plan’s odds with those ages: 8 of 10 futures. With its own ages: 9 of 10 futures.')
+    expect(v.side[0]).toBe('Under each bar: how many of 10 futures your money lasts in with those ages and your Guardrails.')
+    expect(v.notes).toContain('The lifetime totals use spending as entered, without Guardrails.')
+    expect(v.notes).not.toContain('COMPARISON')
+    expect(plain.table).toBeUndefined()
+    // One run came back and its pass with the style failed: its dollars stand, its count with the style does not.
+    const failed = claimsSummaryView({ notes, rows, readings: { plan: both(9, 7), earliest: both(9, 5), seventy: { kind: 'ready', reading: count(8), styled: { kind: 'unread', style: 'guardrails' }, updating: false } } })
+    if (failed.kind !== 'bars') throw new Error(failed.kind)
+    expect(failed.bars.at(-1)).toMatchObject({ total: v.bars.at(-1)!.total, odds: 'Not worked out' })
+    expect(failed.table!.rows.at(-1)).toMatchObject({ with: 'Not worked out', without: '8 of 10', cost: '' })
+    expect(failed.table!.notes[0]).toMatch(/B9 couldn’t work out the count with Guardrails, so the bar shows none\.$/)
+    expect(failed.oddsLine).toBe('With Guardrails, your plan’s odds with its own ages: 9 of 10 futures.')
+  })
+
+  it('still working: the odds’ year and the dollars’ year are each named, by whose they are', () => {
+    const read = hostReadingFor(STYLED_WORKING.sooner.answer)
+    if (read.kind !== 'working') throw new Error('[test setup]')
+    const run = handRun([20_000, 20_000, 20_000], 2, false, { route: 'dated', stopYear: 2035, track: 'full', enteredStop: { kind: 'without', styleDatedElsewhere: true, style: 'guardrails' } })
+    if (run.kind !== 'ready') throw new Error('[test setup]')
+    const ready = run
+    const both: ReadingState = { kind: 'ready', reading: read.entered, styled: { kind: 'read', pair: read }, updating: false }
+    const at = (styled: typeof read, patch: Partial<TableMeta> = {}) => {
+      const r = { ...ready, meta: { ...ready.meta, ...patch } }
+      const v = claimsSummaryView({ notes: { ...NOTES(c), rule: 'Guardrails', styled }, rows: { plan: r, earliest: r, seventy: r }, readings: { plan: both, earliest: both, seventy: both } })
+      if (v.kind !== 'bars') throw new Error(v.kind)
+      return v
+    }
+    const v = at(read)
+    expect(v.side[0]).toBe('Under each bar: how many of 10 futures your money lasts in with those ages and your Guardrails. In those counts, you stop working in 2033, which is your date.')
+    expect(v.notes).toEqual(expect.arrayContaining(['The lifetime totals use spending as entered, without Guardrails.', 'In the lifetime totals, you stop working in 2035, the date without your Guardrails.']))
+    expect(at({ ...read, stop: { ...read.stop, found: false } }).side[0]).toMatch(/In those counts, you stop working in 2033, the last year B9 tries\.$/)
+    // The dollars on the essentials' own date: said of them alone, never of the odds.
+    const floor = at(read, { track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } })
+    expect(floor.notes).toContain('The lifetime totals use the essentials alone, without Guardrails.')
+    expect(floor.notes.join(' ')).not.toMatch(/these figures/)
+    expect(floor.side).toHaveLength(1)
   })
 
   it('where the plan’s spending style puts its date elsewhere: the year every strategy stops in by what it is, and the essentials’ line credits no date', () => {

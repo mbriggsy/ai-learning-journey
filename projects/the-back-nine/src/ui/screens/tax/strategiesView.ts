@@ -42,7 +42,7 @@ import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
 import { isBaselinePlan as isPlanTodayId } from '@engine/solver/planToday'
 import { isDateRoute, stateTaxForRun } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
-import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
+import { dateStandingOf, firstDateComing, rawDisplayed, type MemoryModelSnapshot, type ModelAnswer } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { RECOMMENDATION_GOALS, isRothLinePlan, isRothStretches, rothStretches, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
 import { selectElevatedAnswer } from '../../answerView'
@@ -67,6 +67,12 @@ import { composeStrategyStateNote, composeVerdictStateNote } from '../../stateTa
 import { pinnedPageWords } from '../../workbench/pinnedLines'
 import type { MissingFactsView } from '../../missingFactDoors'
 import { recommendationBundle } from '../../workbench/railChrome'
+import { styleName } from '../../spendingStyleName'
+import { draftStopTimes } from '../../workbench/tableRun'
+import type { WhatIfSlotView } from '../../workbench/whatIfRun'
+import type { StyledReading } from '../retirement/stressView'
+import { styleCells, type StyleTableView } from '../retirement/styleTableView'
+import { pickBesidePlan } from '../retirement/trayView'
 import { conversionLineName, type CommittedPlanRows } from '../../rothLinePlan'
 
 // ── The view ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -171,6 +177,9 @@ export interface WinnerView {
   readonly refused?: { readonly heading: string; readonly body: string }
   readonly tryIt?: { readonly label: string }
   readonly list?: StrategiesList
+  /** On a plan whose answer reads its spending style: this strategy's count and your plan's, each with the style, without it and
+   *  with what the style takes off spending ({@link styledCounts}). An active card's alone. */
+  readonly styled?: StyleTableView
 }
 
 export interface StrategiesView {
@@ -206,9 +215,42 @@ export interface StrategiesInput {
   /** The committed answer's rows (gap 6's KTD11): the Winner card names the years a line plan fills to its line. Absent
    *  or null: the line alone. */
   readonly committedRows?: CommittedPlanRows | null
+  /** {@link styledCounts}, where the plan's answer reads its style and the card is active; every line that spoke of the page's
+   *  figures then leaves its table out. `ruleClause` must be `strategiesRuleScope`'s form for it. */
+  readonly styled?: { readonly rule: string; readonly table: StyleTableView }
   /** R23's line (gap 9's U9), where the plan holds a spending style: every strategy is ranked on your plan with spending
    *  as entered (KTD10). Printed with a Winner card or a record card, the page's figures. Null or absent with none. */
   readonly ruleClause?: string | null
+}
+
+/**
+ * THE WINNER CARD'S COUNTS WITH THE STYLE: this strategy beside your plan, off Probability's own reading of the two
+ * (`pickBesidePlan`), at the year the answer itself gives. The one place on the page a figure holds the style: the ranking, the
+ * dollars and the card's own counts stay as entered, and nothing is ranked by these. `view`: the slot that ran the pick with
+ * the style kept; `answer`: the committed one, never the search's own (`strategyAnswerOf`), whose year is the entered one.
+ */
+export function styledCounts(answer: ModelAnswer, reading: StyledReading, view: WhatIfSlotView | null): { readonly rule: string; readonly table: StyleTableView } {
+  const rule = styleName(reading.style)
+  const { draft, style } = reading
+  const plan = { draft, style, base: 'plan', startCalendarYear: draft.startCalendarYear } as const
+  const pick = pickBesidePlan(answer, view)?.pick ?? null
+  const waiting = view === null || (view.kind === 'shown' && (view.many.kind === 'loading' || (view.many.kind === 'ready' && view.many.updating)))
+  const entered = pick?.entered ?? (!waiting && view?.kind === 'shown' && view.many.kind === 'ready' ? view.many.value.whatIf : null)
+  return {
+    rule,
+    table: {
+      label: slots.taxStratStyledTitle(rule),
+      heads: { row: copy.taxStratStyledHead, with: slots.stressTableWith(rule), without: copy.stressTableWithout, cost: copy.stressTableCost },
+      rows: [
+        { id: 'pick', name: copy.taxStratStyledPick, detail: '', ...styleCells({ half: pick === null ? null : { kind: 'read', pair: pick }, entered, waiting }, plan) },
+        { id: 'plan', name: copy.stressBaseline, detail: '', ...styleCells({ half: { kind: 'read', pair: reading }, entered: reading.entered, waiting: false }, plan) },
+      ],
+      notes: [
+        ...(pick === null && !waiting ? [slots.taxStratStyledUnread(rule)] : []),
+        ...(reading.kind === 'working' ? [slots.taxStratStyledStop(draftStopTimes(draft, reading.stop.offsetYears), reading.stop.found)] : []),
+      ],
+    },
+  }
 }
 
 // ── The pieces ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -451,6 +493,9 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
   const status = save.kind === 'saved' ? { kind: 'saved' as const, words: copy.recommendSaveSavedBadge } : save.kind === 'saving' ? { kind: 'saving' as const, words: copy.recommendSavePending } : undefined
   // Try it only once the disk carries THIS recommendation as current (the rail runs a saved record only, RC3's rule).
   const tryIt = save.kind === 'saved' && record !== undefined && record.status.current && recommendationBundle(record.record) !== null ? { label: copy.snapshotRecTry } : undefined
+  const { styled } = input
+  /** The card's own counts are as entered: said, once a table beside them gives the counts with the style. */
+  const counts = (s: string | undefined): string | undefined => (s === undefined || styled === undefined ? s : slots.taxStratCountsWithout(styled.rule, s))
   const sentence = action !== undefined ? [action.orderGloss, action.conversionLine, action.conversionNote].filter((s): s is string => s !== undefined).join(' ') : undefined
   return {
     badge: copy.taxStratWinner,
@@ -468,7 +513,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     ...(sentence !== undefined && sentence !== '' ? { sentence } : {}),
     ...(g.word !== undefined ? { grade: { word: g.word, signal: g.signalState } } : {}),
     // The no-change card names no strategy, so nothing on it speaks of "this strategy".
-    notes: [...(view.mode === 'active' ? [lines?.dates, view.workingNotes?.card, view.countsLine] : []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
+    notes: [...(view.mode === 'active' ? [lines?.dates, counts(view.workingNotes?.card), counts(view.countsLine)] : []), g.hingeNote, g.ungradedNote].filter((s): s is string => s !== undefined),
     ...(view.withheldConversion !== undefined
       ? { withheld: { heading: copy.recommendWithheldConversionsHeading, reasons: view.withheldConversion.reasons, coupling: view.withheldConversion.coupling } }
       : {}),
@@ -477,6 +522,7 @@ function winnerFor(input: StrategiesInput, view: RecommendedView, payload: Solve
     ...(status !== undefined ? { status } : {}),
     ...(save.kind === 'refused' ? { refused: REFUSAL_WORDS[save.reason] } : {}),
     ...(tryIt !== undefined ? { tryIt } : {}),
+    ...(view.mode === 'active' && styled !== undefined ? { styled: styled.table } : {}),
     ...(view.mode === 'active' ? { list: rankedList(payload, healthcarePriced, input.snapshot.draft.startCalendarYear) } : {}),
   }
 }
@@ -487,7 +533,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const { snapshot } = input
   const draft = snapshot.draft
   const { pricedState, healthcarePriced, inheritedHeld, setHeld, forOne } = solveFactsFor(draft)
-  const lines = workingPickLines(snapshot)
+  const lines = workingPickLines(snapshot, input.styled === undefined ? 'claims' : 'others')
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
   const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, setHeld, forOne, planClock, committedRows: input.committedRows ?? null })
@@ -520,7 +566,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
         ...(ownRates !== null ? [ownRates] : []),
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
         ...(lines?.stop ?? []),
-        ...(view.mode === 'active' ? (view.workingNotes?.scope ?? []) : []),
+        ...(view.mode === 'active' ? (view.workingNotes?.scope ?? []).map((s) => (input.styled !== undefined && s === copy.taxStratCountsScope ? copy.taxStratCountsScopeCard : s)) : []),
         ...(lines?.earlyDraw !== undefined ? [lines.earlyDraw] : []),
         ...(stateNote !== null ? [stateNote] : []),
         ...(input.ruleClause != null ? [input.ruleClause] : []),

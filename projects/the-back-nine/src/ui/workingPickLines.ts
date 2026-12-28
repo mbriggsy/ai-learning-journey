@@ -18,9 +18,12 @@ export interface WorkingPickLines {
   readonly earlyDraw?: string
 }
 
-/** The year work stops in the strategies a search tries, and whose year it is. Undefined where the answer gives none.
- *  `figures` on a page that shows one strategy's figures alone (Snapshot's card). */
-export function strategyStopLines(draft: ScenarioDraft, outcome: DatesOutcome, place: 'claims' | 'figures' = 'claims'): readonly string[] | undefined {
+/** Where the sentence stands: over every strategy's figures; on a page that shows one strategy's alone (Snapshot's card); or
+ *  beside the Winner card's table, whose counts have a year of their own. */
+type StopPlace = 'claims' | 'figures' | 'others'
+
+/** The year work stops in the strategies a search tries, and whose year it is. Undefined where the answer gives none. */
+export function strategyStopLines(draft: ScenarioDraft, outcome: DatesOutcome, place: StopPlace = 'claims'): readonly string[] | undefined {
   const years = stopYearsOf(strategyOutcomeOf(outcome))
   if (years.kind === 'band-missing') return undefined
   const { entered } = years
@@ -34,21 +37,21 @@ export function strategyStopLines(draft: ScenarioDraft, outcome: DatesOutcome, p
       ? slots.enteredStop(place, at, { kind: apart.kind, rule: styleName(style) })
       : place === 'figures'
         ? entered.found ? slots.mapsStopsIn(at) : slots.mapsNoDate(at)
-        : entered.found ? slots.claimsWorkStops(at) : slots.claimsWorkStopsNoDate(at)
+        : entered.found ? slots.claimsWorkStops(at, place) : slots.claimsWorkStopsNoDate(at, place)
   return [stop]
 }
 
 /** The same for the pick that stands. Off the plan's newest final date, not the one held from when Find ran: a style added
  *  since leaves the pick and its year alone and changes whose year it is. A date that moves the year drops the pick. */
-export function standingPickStop(snapshot: MemoryModelSnapshot, place: 'claims' | 'figures' = 'claims'): readonly string[] | undefined {
+export function standingPickStop(snapshot: MemoryModelSnapshot, place: StopPlace = 'claims'): readonly string[] | undefined {
   const { solve, draft } = snapshot
   return solve.kind === 'committed' && solve.dateOutcome !== undefined ? strategyStopLines(draft, snapshot.heldDate ?? solve.dateOutcome, place) : undefined
 }
 
-export function workingPickLines(snapshot: MemoryModelSnapshot): WorkingPickLines | undefined {
+export function workingPickLines(snapshot: MemoryModelSnapshot, place: StopPlace = 'claims'): WorkingPickLines | undefined {
   const { solve, draft } = snapshot
   if (solve.kind !== 'committed' || solve.dateOutcome === undefined || solve.payload.kind !== 'recommended') return undefined
-  const stop = standingPickStop(snapshot)
+  const stop = standingPickStop(snapshot, place)
   if (stop === undefined) return undefined
   const dates = pickDatesOf(snapshot, solve.fingerprint)
   // Nothing before 60 is the household's own rule where they set it, and the search keeps it; else an early draw is free

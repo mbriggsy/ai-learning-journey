@@ -68,6 +68,7 @@ import { conversionCounterRequest } from '../healthSheetChrome'
 import { claimStrategies } from '../screens/retirement/socialSecurityView'
 import { appModel } from '../appModel'
 import { DEV_SEEDS } from '../devSeeds'
+import { STYLED_WORKING } from './styledAnswers'
 import { copy } from '../copy'
 
 const SEED = 0xbada55
@@ -463,22 +464,23 @@ const ROWS: readonly Row[] = [
     },
   },
   {
-    run: 'the Shell’s slots that cannot be held here (Tax Strategies, the claims, Cash Flows’ own) and its rows-only, copay and plan-meta builds: each states the strip, and the builder strips',
+    run: 'the Shell’s slots that cannot be held here (Tax Strategies, Cash Flows’ own) and its rows-only, copay and plan-meta builds: each states the strip, and the builder strips',
     carries: false,
     requests: async () => {
       expect(slotChoices()).toEqual({
         'rightPick': 'true',
         "'cash-flows'": 'false',
         "'tax-winner'": 'false',
+        "'tax-winner-styled'": 'true',
         "'tax-baseline'": 'false',
-        "'claims-0'": 'false',
-        "'claims-1'": 'false',
-        "'claims-2'": 'false',
-        "'claims-3'": 'false',
+        "'claims-0'": 'true',
+        "'claims-1'": 'true',
+        "'claims-2'": 'true',
+        "'claims-3'": 'true',
       })
       const builds = [...SHELL.matchAll(/whatIfRunFor\(([^()\n]*)\)/g)].map((m) => m[1]!.split(',').at(-1)!.trim())
       expect(builds, 'the rows-only, copay and plan-meta builds').toEqual(['false', 'false', 'false'])
-      // The builder with that choice, on the claims' own bundles, a Tax Strategies-shaped order, and both routes.
+      // The builder with the choice to strip, on the claims' own bundles, a Tax Strategies-shaped order, and both routes.
       const choices = claimStrategies(RETIRED_HOLD)
       if (choices.kind !== 'choices') throw new Error('[test setup] the retired couple, not yet claiming, has claim choices')
       const bundles: (readonly WhatIfLeverV6[])[] = [...choices.strategies.filter((s) => s.id !== 'plan').map((s) => s.bundle), [{ kind: 'withdrawal-order', policy: 'taxable-first' }]]
@@ -501,8 +503,30 @@ describe('for a plan that holds a style, each draft-built run, and whether it ca
   })
 })
 
+describe('Social Security’s choices: the odds keep the plan’s style, the dollars never do', () => {
+  it('each choice’s many futures carry the style; its year rows are the ones a stripped run asks for; with no style, the whole run is one either way', () => {
+    const choices = claimStrategies(RETIRED_HOLD)
+    if (choices.kind !== 'choices') throw new Error('[test setup]')
+    const bundles = choices.strategies.filter((s) => s.id !== 'plan').map((s) => s.bundle)
+    expect(bundles.length, '[test setup]').toBeGreaterThan(1)
+    for (const b of bundles) {
+      const [kept, stripped] = [true, false].map((keep) => runOf(whatIfRunFor(spine(RETIRED_HOLD), SEED, b, BALANCES_YEAR, keep)))
+      expect(hasRule(kept!.many.params)).toBe(true)
+      expect(kept!.views).toEqual(stripped!.views)
+      expect([kept!.meta.stopYear, kept!.meta.track]).toEqual([stripped!.meta.stopYear, stripped!.meta.track])
+      for (const plain of [spine(DEV_SEEDS.retired), dated(DEV_SEEDS.dip, 5)]) expect(whatIfRunFor(plain, SEED, b, BALANCES_YEAR, true)).toEqual(whatIfRunFor(plain, SEED, b, BALANCES_YEAR, false))
+    }
+    // Still working: the odds move to the headline's year, the rows stay at the entered one.
+    const working = STYLED_WORKING.sooner.answer
+    const age: readonly WhatIfLeverV6[] = [{ kind: 'claim-age', personIndex: 0, claimAge: 70 }]
+    const [kept, stripped] = [true, false].map((keep) => runOf(whatIfRunFor(working, 1, age, BALANCES_YEAR, keep)))
+    expect([kept!.offsetYears, stripped!.offsetYears]).toEqual([7, 9])
+    expect(kept!.views).toEqual(stripped!.views)
+  })
+})
+
 describe('the rule lane is absent on every run that does not carry the rule (U8, KTD10)', () => {
-  it('a stripped copy (the claims’, Tax Strategies’, Cash Flows’ own, the rows-only builds), a stress copy, and a what-if on the date route build none', () => {
+  it('a stripped copy (Tax Strategies’, Cash Flows’ own, the rows-only builds), a stress copy, and a what-if on the date route build none', () => {
     const stripped = [
       ...[spine(RETIRED_HOLD), dated(WORKING_BUDGET, 5)].map((a) => whatIfRunFor(a, SEED, [{ kind: 'withdrawal-order', policy: 'taxable-first' }], BALANCES_YEAR, false)),
       whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true),

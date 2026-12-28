@@ -31,6 +31,7 @@ import {
   type ClaimsSummaryView,
   type StrategyId,
 } from './socialSecurityView'
+import { StyleTable } from './StyleTable'
 
 const ClaimPair = lazy(() => import('@viz/charts/ClaimCharts').then((m) => ({ default: m.ClaimPair })))
 const ClaimSummaryBars = lazy(() => import('@viz/charts/ClaimCharts').then((m) => ({ default: m.ClaimSummaryBars })))
@@ -221,6 +222,8 @@ function SummaryBody({ view, tight }: { readonly view: ClaimsSummaryView; readon
     <div className="flex flex-col gap-3 compact:gap-2" data-claims-summary="bars">
       <h2 className="text-center text-chart-title font-regular text-plum">{view.title}</h2>
       <LoadingVeil loading={view.updating} label={copy.claimsRunsWaiting}>
+        {/* On the phone the costs come before the bars, whose odds they price, as on Stress Test. */}
+        {view.table !== undefined && !wide ? <StyleTable table={view.table} wide={false} hook="claims" /> : null}
         <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[7fr_3fr] laptop:items-center laptop:gap-10">
           <div role="group" aria-label={view.title} className="min-w-0" data-claims-bars="">
             <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
@@ -254,6 +257,7 @@ function SummaryBody({ view, tight }: { readonly view: ClaimsSummaryView; readon
             }
           />
         </div>
+        {view.table !== undefined && wide ? <StyleTable table={view.table} wide hook="claims" /> : null}
         <Notes notes={linesBelow ? [...view.side, ...view.fixed, ...view.notes] : view.notes} />
       </LoadingVeil>
     </div>

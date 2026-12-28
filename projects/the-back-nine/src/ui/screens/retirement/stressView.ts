@@ -76,7 +76,6 @@ import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOption
 import { copy, slots, type BaselinePlan, type PriceBase } from '../../copy'
 import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
-import { styleCost, type PriceFormPick } from '../../headlineWords'
 import type { ReadWith } from '../../outcomeStates'
 import { ringFace, type LastStopper } from '../../ringReading'
 import { refusalWords } from '../../workbench/railChrome'
@@ -84,6 +83,7 @@ import type { StressSubject } from '../../workbench/stressRun'
 import { enteredStopWords, type PlanEnteredStop } from '../../workbench/tableRun'
 import type { HeadlineReading, RuledPair, StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
 import { styleName as styleNameOf } from '../../spendingStyleName'
+import { styleCells, type StyleTableRow, type StyleTableView } from './styleTableView'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
@@ -294,24 +294,6 @@ export function styledWhatIf(run: StressBarRun | null, draft: ScenarioDraft, bas
   return half?.kind === 'read' ? { kind: 'what-if', style: half.pair.facts.style, draft, base, ...half.pair } : null
 }
 
-/** THE TABLE under the chart, where the bars are read with a spending style: one row a bar, in the bars' order. */
-export interface StressTable {
-  readonly label: string
-  readonly heads: { readonly stress: string; readonly with: string; readonly without: string; readonly cost: string }
-  readonly rows: readonly StressTableRow[]
-  /** What the counts and the cuts can't say on their own, under the rows. */
-  readonly notes: readonly string[]
-}
-export interface StressTableRow {
-  readonly id: StressChartBar['id']
-  readonly name: string
-  readonly detail: string
-  readonly with: string
-  readonly without: string
-  /** Empty where the row has no count with the style. */
-  readonly cost: string
-}
-
 export type StressPageView =
   /** `intro`: the page's own where it isn't your plan's (a what-if is picked). */
   | ({ readonly kind: 'words'; readonly intro?: string } & PageWords)
@@ -326,7 +308,7 @@ export type StressPageView =
       readonly readsAt: readonly string[]
       readonly bars: readonly StressChartBar[]
       /** Each bar's two counts and what the style takes off spending; absent where the bars read no style. */
-      readonly table?: StressTable
+      readonly table?: StyleTableView
       /** Baseline's line names the plan's spending style (the phone's name column widens for it). */
       readonly styledBaseline: boolean
       readonly axisTitle: string
@@ -376,31 +358,22 @@ export function stressView(input: StressViewInput): StressPageView {
       point: slots.stressBarPoint(baselineBarName, baselineDetail, baseline.count),
     },
   ]
-  const pick: PriceFormPick = styled?.style === 'guardrails' ? 'like-for-like' : 'first'
-  const rows: StressTableRow[] = []
+  const rows: StyleTableRow[] = []
   /** Each row whose count the style lowers: whether futures it lost had spent above their plan first. */
   const lowered: boolean[] = []
   /** A bar's row: both its counts and the cuts, off its one run. A count held while a newer run is in flight stays, as the
    *  bar's does; a row with none yet says "Loading…". */
-  const addRow = (at: Pick<StressTableRow, 'id' | 'name' | 'detail'>, half: StyledHalf | null, entered: WhatIfReading | null, waiting: boolean): void => {
+  const addRow = (at: Pick<StyleTableRow, 'id' | 'name' | 'detail'>, half: StyledHalf | null, entered: WhatIfReading | null, waiting: boolean): void => {
     if (styled === undefined) return
     // With one spending figure, Medical costs raises it, so that run's cuts are shares of the raised figure. Line by line, the
     // medical is no part of the spending a style moves.
     const raised = at.id === 'out-of-pocket' || (at.id === 'combined' && input.bars.has('out-of-pocket'))
     const base: PriceBase = raised && !budgetGoverns(styled.draft.budget) ? 'test' : styled.kind === 'what-if' ? styled.base : 'plan'
-    const none = waiting ? copy.probabilityLoading : copy.stressTableNone
-    const without = entered === null ? '' : barOf(entered, startCalendarYear).count
     const pair = half?.kind === 'read' ? half.pair : null
     const own = pair === null ? null : barOf(pair.ruled, startCalendarYear, 'style')
-    const withStyle = own?.count ?? ''
     const { withoutRank } = withoutRankOf(pair ?? undefined, startCalendarYear)
     if (pair !== null && own !== null && own.height !== null && withoutRank !== undefined && rankOf({ count: own.count, height: own.height }) < withoutRank) lowered.push(pair.facts.lostFuturesAbovePlan > 0)
-    rows.push({
-      ...at,
-      with: withStyle === '' ? none : withStyle,
-      without: without === '' ? none : without,
-      cost: pair === null || withStyle === '' ? '' : (styleCost(pair.facts, styled.draft, pick, base) ?? slots.stressTableNoCost(base)),
-    })
+    rows.push({ ...at, ...styleCells({ half, entered, waiting }, { draft: styled.draft, style: styled.style, base, startCalendarYear }) })
   }
   if (styled !== undefined) addRow({ id: 'baseline', name: baselineBarName, detail: baselineDetail }, { kind: 'read', pair: styled }, styled.entered, false)
   const why: string[] = []
@@ -516,7 +489,7 @@ export function stressView(input: StressViewInput): StressPageView {
       ? {
           table: {
             label: slots.stressTableLabel(styleName!),
-            heads: { stress: copy.stressTableStress, with: slots.stressTableWith(styleName!), without: copy.stressTableWithout, cost: copy.stressTableCost },
+            heads: { row: copy.stressTableStress, with: slots.stressTableWith(styleName!), without: copy.stressTableWithout, cost: copy.stressTableCost },
             rows,
             notes: [
               // Said only where it holds of every row it speaks for.

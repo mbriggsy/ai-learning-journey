@@ -74,6 +74,15 @@ describe('the Every age tab', () => {
     expect(v.planNotes).not.toContain(copy.claimsFloorTrack)
   })
 
+  it('where Summary’s odds are read with the style: this table’s are not, said for either route, and nothing calls Summary’s odds the essentials’', () => {
+    for (const working of [false, true]) {
+      const v = resultOf({ working }, { summaryStyle: 'Guardrails', meta: { ...META, track: 'floor' } })
+      expect(v.notes).toEqual(expect.arrayContaining([slots.claimsSearchWithoutHere('Guardrails'), copy.claimsSearchFullSpendingToo]))
+      expect(v.notes).not.toContain(copy.claimsSearchFewerBars)
+      expect(v.notes).not.toContain(copy.claimsSearchFullSpending)
+    }
+  })
+
   it('at his window: what it left out and what the figures need stay in sight, the rest is in the row, and no sentence is lost between them', () => {
     const v = resultOf({ leftOut: { personIndex: 1, pairs: 30 }, mostPaid: { ...RESULT.found!, lifetime: null } }, { planClockYears: 1, stateClause: 'STATE', ruleClause: 'RULE WHY', ruleAlone: 'RULE', ruleReason: 'WHY', meta: { ...META, track: 'floor' } })
     expect(v.wide.inSight).toEqual([copy.claimsSearchFullSpending, copy.claimsSearchNoTotalNote, copy.claimsSearchAloneNote, slots.claimsSearchLeftOut(30, 'Sam', false, 'Alex', false), 'STATE', 'RULE'])

@@ -11388,7 +11388,8 @@ const U9_PAGES = [
   // Cash Flows' line gives the plan's own reason for a table (U10's walk, D-W3: R23's reason for counts is not the plan's
   // reason for a table; U10's second read, C-W7 fork (b)).
   { name: 'Cash Flows', hash: '#/retirement/cash-flows', why: 'table' as const },
-  { name: 'Social Security', hash: '#/retirement/social-security', why: true },
+  // Summary reads the style (2026-12-28), so Comparison's line speaks for its own tab and says where the odds with it are.
+  { name: 'Social Security', hash: '#/retirement/social-security', why: 'tab' as const },
   // Reads the style itself (2026-12-28): no line, its own bar at the style's count and the table that prices it.
   { name: 'Stress Test', hash: '#/retirement/stress-test', why: null },
   { name: 'Health Care', hash: '#/retirement/health-care', why: true },
@@ -11467,7 +11468,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed}: no line says the style is left out`).toHaveCount(0)
           continue
         }
-        const said = stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
+        const said = stop.why === 'tab' ? `${slots.claimsHereWithout(rule, 'full')} ${slots.claimsHereWhere(rule)}` : stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
         const main = page.locator('main.result')
         if (stop.name === 'Social Security') {
           // At his window this page runs its notes on as one paragraph (`Notes`), so the line is a sentence inside it: the one
@@ -11477,7 +11478,12 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
         } else await assertRuleLineShown(page, main.getByText(said, { exact: true }), `${seed} ${stop.name}`)
         if (stop.name === 'Social Security') {
           await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
-          await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds leave the style out`).toHaveText(/^Without Floor and Ceiling, your plan’s odds [^.]*: 9 of 10 futures\./, { timeout: 60_000 })
+          await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds are read with the style`).toHaveText(/^With Floor and Ceiling, your plan’s odds [^.]*: (better than )?9 of 10 futures\./, { timeout: 60_000 })
+          const own = page.locator('[data-claims-table] [data-claims-row="plan"] td')
+          await expect(own.nth(0), `${seed}: your plan’s own ages, with the style`).toHaveText(household.expect.count)
+          await expect(own.nth(1), `${seed}: and without it`).toHaveText(household.expect.without)
+          await expect(own.nth(2), `${seed}: never without its cuts`).toHaveText(/below your plan|cut/)
+          await expect(page.locator('main.result').getByText(/Every figure on this page/), `${seed}: no line calls every figure without the style`).toHaveCount(0)
         }
         if (stop.why === 'table') {
           const price = page.locator('[data-cash-flows-intro] [data-pinned-price]')

@@ -28,7 +28,8 @@ import { chartWords } from '../dashboard/snapshotView'
 import { stressPhoneHeight } from '@viz/charts/stressBarsOptions'
 import type { StressSettings } from '../../workbench/useStress'
 import type { CashFlowsPick, CfSelect } from './cashFlowsView'
-import type { StressPageView, StressTable, StressTrayView } from './stressView'
+import type { StressPageView, StressTrayView } from './stressView'
+import { StyleTable } from './StyleTable'
 
 const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ default: m.StressBars })))
 
@@ -55,73 +56,6 @@ export interface StressTestProps {
   readonly onTrayOpen: (open: boolean) => void
   /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
   readonly onOpenFact: (door: DrawerTarget) => void
-}
-
-/** Each bar's count with the plan's spending style, without it, and what the style takes off spending there: always open, so no
- *  count with a style stands without its cost. A table at his window; on the phone a block a bar, each figure named. */
-function StyleTable({ table, wide }: { readonly table: StressTable; readonly wide: boolean }) {
-  const { heads } = table
-  const notes = table.notes.map((l) => (
-    <p key={l} className="text-label text-stone-600" data-stress-table-note="">
-      {l}
-    </p>
-  ))
-  if (!wide) {
-    return (
-      <section aria-label={table.label} className="mb-3 flex flex-col gap-2" data-stress-table="">
-        {table.rows.map((r) => (
-          <div key={r.id} className="border-b border-stone-300 pb-2 text-label text-stone-900 tabular-nums" data-stress-row={r.id}>
-            <h3 className="font-semibold">
-              {r.name} <span className="font-regular text-stone-600">{r.detail}</span>
-            </h3>
-            <dl className="flex flex-wrap gap-x-4">
-              <div>
-                <dt className="inline text-stone-600">{heads.with}</dt> <dd className="inline font-semibold">{r.with}</dd>
-              </div>
-              <div>
-                <dt className="inline text-stone-600">{heads.without}</dt> <dd className="inline font-semibold">{r.without}</dd>
-              </div>
-              {r.cost !== '' ? (
-                <div className="w-full">
-                  <dt className="inline text-stone-600">{`${heads.cost}:`}</dt> <dd className="inline">{r.cost}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
-        ))}
-        {notes}
-      </section>
-    )
-  }
-  const cell = 'border-b border-stone-300 px-2 py-1 text-left align-top'
-  return (
-    <div className="mt-2 flex flex-col gap-1" data-stress-table="">
-      <table aria-label={table.label} className="w-full border-collapse text-label text-stone-900 tabular-nums">
-        <thead>
-          <tr>
-            {[heads.stress, heads.with, heads.without, heads.cost].map((h) => (
-              <th key={h} scope="col" className={cn(cell, 'font-semibold whitespace-nowrap')}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((r) => (
-            <tr key={r.id} data-stress-row={r.id}>
-              <th scope="row" className={cn(cell, 'font-regular whitespace-nowrap')}>
-                {r.name} <span className="text-stone-600">{r.detail}</span>
-              </th>
-              <td className={cn(cell, 'whitespace-nowrap')}>{r.with}</td>
-              <td className={cn(cell, 'whitespace-nowrap')}>{r.without}</td>
-              <td className={cell}>{r.cost}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {notes}
-    </div>
-  )
 }
 
 /** `besidePicker`: the plan picker stands at the title's right on a laptop, so no line under the title runs beneath it. */
@@ -169,7 +103,7 @@ function Bars({ view, besidePicker }: { readonly view: Extract<StressPageView, {
       ) : null}
       <LoadingVeil loading={view.loading} label={copy.probabilityLoading}>
         {/* On the phone the costs come before the bars, whose counts they price: under the chart they sat two screens down. */}
-        {view.table !== undefined && !wide ? <StyleTable table={view.table} wide={false} /> : null}
+        {view.table !== undefined && !wide ? <StyleTable table={view.table} wide={false} hook="stress" /> : null}
         <div role="group" aria-label={view.title} className="min-w-0" data-stress-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
             {/* The placeholder holds the chart's own height, so the page never jumps when the chart lands (a CSSOM write). */}
@@ -186,7 +120,7 @@ function Bars({ view, besidePicker }: { readonly view: Extract<StressPageView, {
             </Suspense>
           </ChartBoundary>
         </div>
-        {view.table !== undefined && wide ? <StyleTable table={view.table} wide /> : null}
+        {view.table !== undefined && wide ? <StyleTable table={view.table} wide hook="stress" /> : null}
       </LoadingVeil>
       {/* Three columns at his window (a note never splits), a step below the caveat so the two read apart. */}
       <div className="mt-2 laptop:columns-3 laptop:gap-x-8" data-stress-notes="">

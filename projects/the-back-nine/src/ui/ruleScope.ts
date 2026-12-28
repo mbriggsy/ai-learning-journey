@@ -124,11 +124,12 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
   return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), !unread, false, answerTrack(a))
 }
 
-/** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
-export function strategiesRuleScope(answer: ModelAnswer): string | null {
+/** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. `beside`:
+ *  the Strategies tab with the Winner card's table, whose counts are read with the style. */
+export function strategiesRuleScope(answer: ModelAnswer, beside = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
-  return a === null || rule === null ? null : slots.ruleScopeStrategies(rule, planWhere(a, rule))
+  return a === null || rule === null ? null : slots.ruleScopeStrategies(rule, planWhere(a, rule), beside)
 }
 
 /** What Cash Flows draws: your plan, the picked run (a what-if, the working one or a kept one, or Recommended), or your

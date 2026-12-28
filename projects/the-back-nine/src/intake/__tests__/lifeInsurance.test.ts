@@ -47,9 +47,9 @@ describe('the policies a run counts', () => {
   })
 })
 
-it('says why a policy never pays: it ended, it ends by 65, or its owner has stopped', () => {
+it('says why a policy never pays: it ended, or its owner has stopped', () => {
   const at = (currentAge: number, workStatus: 'working' | 'retired' = 'retired') => ({ ...retired.people[0], currentAge, workStatus })
   const age = (endsAtAge: number) => ({ ends: 'age' as const, endsAtAge })
-  expect([neverPaysWhy(age(65), at(55)), neverPaysWhy(age(66), at(55)), neverPaysWhy(age(70), at(70)), neverPaysWhy(age(71), at(70))]).toEqual(['before-65', null, 'ended', null])
+  expect([neverPaysWhy(age(65), at(55)), neverPaysWhy(age(66), at(55)), neverPaysWhy(age(70), at(70)), neverPaysWhy(age(71), at(70))]).toEqual([null, null, 'ended', null])
   expect([neverPaysWhy({ ends: 'work' }, at(60)), neverPaysWhy({ ends: 'work' }, at(60, 'working')), neverPaysWhy({ ends: 'never' }, at(90))]).toEqual(['stopped', null, null])
 })

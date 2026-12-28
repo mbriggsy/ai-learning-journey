@@ -557,6 +557,20 @@ function withDearerPremiums(params: SimulationParams, factor: number): Simulatio
       ...o,
       ...(o.enrolledPremium !== undefined ? { enrolledPremium: dearer(o.enrolledPremium) } : {}),
       ...(o.slcsp !== undefined ? { slcsp: dearer(o.slcsp) } : {}),
+      // The prices a future with an early death builds its own lists from: left as they were, those futures would pay today's.
+      ...(o.coverByFuture?.parts !== undefined
+        ? {
+            coverByFuture: {
+              ...o.coverByFuture,
+              parts: o.coverByFuture.parts.map((p) => ({
+                ...p,
+                marketplacePremium: dearer(p.marketplacePremium),
+                marketplaceBenchmark: dearer(p.marketplaceBenchmark),
+                ...(p.other !== undefined ? { other: { ...p.other, premium: dearer(p.other.premium) } } : {}),
+              })),
+            },
+          }
+        : {}),
       ...(o.medicareExtrasMonthly !== undefined ? { medicareExtrasMonthly: dearer(o.medicareExtrasMonthly) } : {}),
     },
   }

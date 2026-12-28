@@ -43,11 +43,12 @@
  *
  * THE SPENDING RULE (map gap 9, the reacting-spending plan's KTD10): a copy's runs are the plan as entered unless its
  * caller asks to keep the rule. The ask is a REQUIRED argument at every builder ({@link copyRunFor}, {@link whatIfRunFor},
- * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). Only
- * Probability's two sides keep it, on every pick they run (the tray's own what-if, a kept what-if, and Recommended, whose
- * ranking alone leaves the rule out: no solve ever carries it), on both routes, and Stress Test's bars on your plan, where
- * its answer reads the style (`stressRun.ts`). Everyone else strips it: Stress Test's bars on a what-if, the Social
- * Security comparison, Tax Strategies, the rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
+ * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). These
+ * keep it: Probability's two sides, on every pick they run (the tray's own what-if, a kept what-if, and Recommended, whose
+ * ranking alone leaves the rule out: no solve ever carries it), on both routes; Stress Test's bars, on your plan where its
+ * answer reads the style and on every what-if (`stressRun.ts`); Social Security's choices, for Summary's odds; and the
+ * Winner card's table, for the pick's own count. Everyone else strips it: Tax Strategies' Comparison and Details, the
+ * rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
  * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
  * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
  * rule adds `|rule` to its key, so a stripped run's late result on the same bundle never renders as the kept run's.

@@ -720,7 +720,8 @@ below, never at the cost of a line. *(pilot amendment, 2026-12-12, b9-92: gap 9'
 on both routes; `docs/architecture.md` §12)*
 With a spending style read, Stress Test's frame binds to the chart and your plan's own row in the table under it. The
 other rows, the notes and the handle follow by scroll: a cost behind a press would leave each count with no price.
-*(pilot amendment, 2026-12-28, lane stress-style)*
+Social Security's Summary does the same with its choices. On Tax Strategies the same table stands straight under the
+Winner card, which keeps its own frame. *(pilot amendment, 2026-12-28, lanes stress-style and stress-style-b)*
 
 **The R13 disclaimer** (the shipped law: "the disclaimer above all must fit", exactly one mount visible, order graphs
 then caveat then doors; `docs/architecture.md` §12). Every figured page carries one mount, the kit's caveat line

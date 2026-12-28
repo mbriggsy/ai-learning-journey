@@ -237,8 +237,10 @@ export function claimSummaryOptions(input: ClaimSummaryInput): Options {
   const { bars } = input
   const spoken = chartWordsOptions(input.words)
   // Four bars or more on the phone need the dollar axis's width for their words, and every bar prints its own figure there. The
-  // credit sits under the last bar's words on every phone chart, and from four bars on at his window.
+  // credit sits under the last bar's words on every phone chart, and at his window from four bars on, or where the last bar's
+  // odds are the ceiling's long words ("better than 9 of 10"), which reach it from three.
   const manyNarrow = input.narrow && bars.length > 3
+  const underCredit = input.narrow || bars.length > 3 || (bars.at(-1)?.odds.length ?? 0) > 'Not worked out'.length
   // Wide, the figure prints above its bar; a strategy with no total draws no bar, so its slot says why in the label
   // (never an empty slot on a $0 axis, which reads as "nothing paid").
   const labelOf = new Map(bars.map((b, i) => [i, input.narrow || b.total === null ? `${b.name}<br>${b.figure}<br>${b.odds}` : `${b.name}<br>${b.odds}`]))
@@ -264,7 +266,7 @@ export function claimSummaryOptions(input: ClaimSummaryInput): Options {
     },
   })
   return {
-    chart: { type: 'column', height: input.height, spacingTop: 28, spacingBottom: input.narrow || bars.length > 3 ? 28 : 12 },
+    chart: { type: 'column', height: input.height, spacingTop: 28, spacingBottom: underCredit ? 28 : 12 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },

@@ -181,8 +181,11 @@
  *   · 49 → 50 (what investing costs a year: `investingCostPct`; and whether a traditional IRA deposit is deducted: an account's
  *     `depositDeducted`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 49 and that carries either (a writer
  *     bug, named), then relabels to its LITERAL successor, 50, and reads version 49 forever.
+ *   · 50 → 51 (a yearly cost typed on a home sale: `saleId` and `saleSide` on a purchase), LABEL ONLY: it refuses first a
+ *     plan whose disk label is 3 to 50 and that carries either, in the plan or in a kept what-if's purchase (a writer bug,
+ *     named), then relabels to its LITERAL successor, 51, and reads version 50 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 50 carry, plus the fields versions 5 to 50 added).
+ *     field GENERATION, which versions 4 to 51 carry, plus the fields versions 5 to 51 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -213,6 +216,7 @@ import {
   MEDICARE_EXTRAS_KINDS,
   RECOMMENDATION_GOALS,
   ROTH_CONVERSION_CHOICE_KINDS,
+  SALE_SIDES,
   SAVED_AT_EPOCH_DAY_MAX,
   SAVED_AT_EPOCH_DAY_MIN,
   SAVED_RECOMMENDATION_GRADES,
@@ -1119,6 +1123,12 @@ function checkPurchaseV30(v: unknown, path: string): string {
     if (!growthRateInRange(v.growthRate as number)) {
       throw new Corrupt(`${path}.growthRate: expected a yearly rate in [${GROWTH_RATE_MIN.value}, ${GROWTH_RATE_MAX.value}]`)
     }
+  }
+  // Schema version 51. Never whether the sale is still in the plan: a purchase that names none is one of its own.
+  if ((v.saleId === undefined) !== (v.saleSide === undefined)) throw new Corrupt(`${path}.${v.saleId === undefined ? 'saleId' : 'saleSide'}: a home sale's cost carries both, or neither (writer bug)`)
+  if (v.saleId !== undefined) {
+    needId(v, 'saleId', path)
+    needVocab(v, 'saleSide', SALE_SIDES, path)
   }
   return id
 }
@@ -3051,6 +3061,27 @@ function versionFiftyFieldIn(o: Obj): string | undefined {
   return i === -1 ? undefined : `enteredAccounts[${i}].depositDeducted`
 }
 
+/** The path of the first field only version 51 writes (a yearly cost typed on a home sale), in the plan's purchases or in a
+ *  kept what-if's, or `undefined`. Read BEFORE any field is checked, so every access is guarded. */
+function versionFiftyOneFieldIn(o: Obj): string | undefined {
+  const linked = (p: unknown): string | undefined => (isObj(p) ? ['saleId', 'saleSide'].find((f) => p[f] !== undefined) : undefined)
+  if (Array.isArray(o.purchases)) {
+    for (const [i, p] of o.purchases.entries()) {
+      const field = linked(p)
+      if (field !== undefined) return `purchases[${i}].${field}`
+    }
+  }
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (const [k, kept] of o.keptWhatIfs.entries()) {
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    for (const [j, l] of kept.levers.entries()) {
+      const field = isObj(l) ? linked(l.purchase) : undefined
+      if (field !== undefined) return `keptWhatIfs[${k}].levers[${j}].purchase.${field}`
+    }
+  }
+  return undefined
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3750,6 +3781,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 50
     version = 50
+  }
+  // 50 → 51, LABEL ONLY (a yearly cost typed on a home sale): version 51 adds two optional fields to a purchase, so a
+  // version-50 plan is a version-51 plan whose purchases are all their own. Refused first where a plan labeled 3 to 50
+  // carries either. The bump is owed by §7.3's rule (c): a version-50 copy's purchase drawer drops both on Save, and the
+  // cost no longer follows the sale. The LITERAL successor again. Read forever.
+  if (version === 50) {
+    const newer = versionFiftyOneFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 51
+    version = 51
   }
   return { version, stepDrops }
 }

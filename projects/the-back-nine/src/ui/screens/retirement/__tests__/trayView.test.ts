@@ -7,7 +7,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { leverTarget, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
+import { leverTarget, pairedColumnsFor, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
 import { nominalDeflator } from '@intake/priceFrame'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import {
@@ -1593,6 +1593,13 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const left2 = applyBundle(withCosts, [out], 2026)
     if (!left2.ok) throw new Error('[test setup] the bundle was refused')
     expect(buildSpineParams(left2.draft)!.purchasesReal!.slice(0, 7)).toEqual([24_000, 24_000, 24_000, 24_000, 24_000, 14_000, 14_000])
+    // The costs typed on the sale itself follow it, so no warning: what they do, and what the loan it pays off does.
+    const linked = [{ ...home, saleId: 'sale-home', saleSide: 'before' }, { ...next, saleId: 'sale-home', saleSide: 'after' }] as const
+    const costed: ScenarioDraft = { ...homesale, purchases: linked, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2030 }] }
+    expect(notes(costed, out)).toEqual([`${slots.trayOneTimeSaleLeftOut('$450,000')} This home’s yearly costs go on, and your next home’s never start. “Mortgage” goes back to its own payments, with no early payoff.`])
+    expect(notes(costed, { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })).toEqual([
+      `${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${copy.trayOneTimeSaleCostsMove} The early payoff of “Mortgage” moves to 2034 too.`,
+    ])
     const giftLeft = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }] })), GIFT)!
     expect(giftLeft.notes).toEqual([slots.trayOneTimeGiftLeftOut('$250,000')])
     expect(giftLeft.notes[0]).toBe('This what-if leaves out its $250,000.')
@@ -1655,6 +1662,27 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     expect(open(homesale, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({ kind: 'open', words: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]) })
     expect(slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])).toBe('Applying moves “Selling the house” to 2034 in your plan.')
     expect(slots.trayOneTimeApplyMoves([{ name: 'A', year: 2031 }, { name: 'B', year: 2032 }, { name: 'C', year: 2033 }])).toBe('Applying moves “A” to 2031, “B” to 2032 and “C” to 2033 in your plan.')
+    // A sale with its housing costs and the loan it pays off: Apply says what else it writes.
+    const costed: ScenarioDraft = {
+      ...homesale,
+      purchases: [{ id: 'h', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2030, saleId: 'sale-home', saleSide: 'before' }],
+      loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2030 }],
+    }
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }])).toEqual({
+      kind: 'open',
+      words: 'Applying deletes “Selling the house” from your plan. This home’s costs stay in your plan, as a purchase with no last year. “Mortgage” goes back to its own payments, with no early payoff.',
+    })
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({
+      kind: 'open',
+      words: `${slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])} ${slots.homeSaleLoansMoved(['Mortgage'], 2034)}`,
+    })
+    // The same what-if gives the loan a year of its own: nothing says it moves with the sale.
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }, { kind: 'loan', loanId: costed.loans![0]!.id, payoffYear: 2029 }])).toEqual({
+      kind: 'open',
+      words: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]),
+    })
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], costed)).toContain('spending')
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], homesale)).not.toContain('spending')
     // A confirmed working-year cost with a left-over credit, and a gift on it: a spending change and a leave-out.
     const saved = withItems(DEV_SEEDS.datesaved, [gift('g', 'Aunt Jo’s estate', 2030)])
     const spending: WhatIfLeverV6 =

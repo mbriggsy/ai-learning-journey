@@ -857,13 +857,13 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'new-purchase': { kind: 'new-purchase', purchase: { id: 'purchase-new', name: 'Boat', year: 2030, amount: 25_000 } },
       'set-withdrawals': { kind: 'set-withdrawals', choice: { kind: 'none' } },
     }
-    // The one kind that reads the balances' year (U3's), and those that read the committed draft (the reacting-spending
+    // The one kind that reads the balances' year, and the draft for a sale's costs and loans (U3's), and those that read the committed draft (the reacting-spending
     // plan's U5 and U21, each its own test below, version 24's three, version 27's two, version 35's one and the set withdrawals); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
     const readsDraft = (l: WhatIfLeverV6) => ['spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase', 'set-withdrawals'].includes(l.kind)
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
-    for (const l of levers) expect(whatIfBundleKey([l], 2026, answer).includes('|draft:'), l.kind).toBe(readsDraft(l))
+    for (const l of levers) expect(whatIfBundleKey([l], 2026, answer).includes('|draft:'), l.kind).toBe(readsDraft(l) || readsClock(l))
     const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]
     // A plan whose one-time list differs under the same answer key (the store's same-input settle swaps the draft).
     const gift = { id: 'gift-1', kind: 'gift', name: 'Aunt Jo’s estate', year: dip.startCalendarYear + 4, amountReal: 250_000 } as const
@@ -923,7 +923,7 @@ describe('whatIfRunFor — keys and waiting states', () => {
     }
     // Beside a one-time lever, both parts ride, the clock's first.
     const both: readonly WhatIfLeverV6[] = [style, { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' }]
-    expect(whatIfBundleKey(both, 2026, answer)).toMatch(/\|balances:2026\|items:.*\|draft:/)
+    expect(whatIfBundleKey(both, 2026, answer)).toMatch(/\|balances:2026\|draft:/)
   })
 
   it('no final answer waits; an error answer and an incomplete one say so', () => {

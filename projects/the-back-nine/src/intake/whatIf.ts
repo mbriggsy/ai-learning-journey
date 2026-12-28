@@ -110,6 +110,7 @@ import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { withPurchases } from './purchases'
+import { withoutSale, withSaleMoved } from './saleCosts'
 import { accountField, depositCeilingOf, depositStepField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
 import { sameSetWithdrawal, setWithdrawalNever, setWithdrawalOpens, withSetWithdrawals } from './setWithdrawals'
 
@@ -635,7 +636,8 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     const refused = oneTimeKindRefusal(w, item, l)
     if (refused !== null) return refused
     if (l.op === 'leave-out') {
-      w.draft = withOneTimeInflows(w.draft, list.filter((_, i) => i !== at))
+      // What goes with a home sale: its two yearly costs, and the early payoff of a loan it pays (`saleCosts.ts`).
+      w.draft = withOneTimeInflows(item.kind === 'homeSale' ? withoutSale(w.draft, item) : w.draft, list.filter((_, i) => i !== at))
       return null
     }
     // R10, through the one range rule the drawer and the problems share.
@@ -658,7 +660,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
       return { kind: 'one-time-year-in-balances', itemId: item.id, name: item.name, year: l.year, balancesYear: w.balancesYear }
     }
     // A new item at the same index with the same id, in a new list: the copy starts from the plan's own draft object.
-    w.draft = withOneTimeInflows(w.draft, list.map((x, i) => (i === at ? { ...item, year: l.year } : x)))
+    w.draft = withOneTimeInflows(item.kind === 'homeSale' ? withSaleMoved(w.draft, item, l.year) : w.draft, list.map((x, i) => (i === at ? { ...item, year: l.year } : x)))
     return null
   },
   // Schema version 15 (the reacting-spending plan's KTD11): the lever's rule on the copy, or the key stripped for none.
@@ -754,10 +756,11 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   },
 }
 
-/** The loans a bundle's run pays: the plan's, with the bundle's own loan levers on them. The plan's own where a lever is
+/** The loans a bundle's run pays: the plan's, with the bundle's own loan levers on them, and the payoffs a home sale's move
+ *  takes along. The plan's own where a lever is
  *  refused (that what-if has no run to stand beside). Read by a screen that shows a run's loans as a schedule. */
 export function loansUnder(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): readonly LoanRecord[] | undefined {
-  const out = applyBundle(draft, bundle.filter((l) => l.kind === 'loan' || l.kind === 'new-loan'), balancesYear)
+  const out = applyBundle(draft, bundle.filter((l) => l.kind === 'loan' || l.kind === 'new-loan' || l.kind === 'one-time-inflow'), balancesYear)
   return out.ok ? out.draft.loans : draft.loans
 }
 
@@ -797,7 +800,14 @@ export function applyBundle(
   const w: Working = { draft, plan: draft, balancesYear, depositIndices: [] }
   // New accounts first, whatever the bundle's order: a mix lever rewrites every account on the copy, so [mix, account] and
   // [account, mix] would otherwise run two different what-ifs.
-  const ordered = [...bundle.filter((l) => l.kind === 'new-account'), ...bundle.filter((l) => l.kind !== 'new-account')]
+  // One-time levers next, in the plan's own list order: a sale's move takes the loan it pays off along, so [loan, sale] and
+  // [sale, loan], or two sales either way round, would run two what-ifs too.
+  const place = (l: WhatIfLeverV6): number => (l.kind === 'one-time-inflow' ? (draft.oneTimeInflows ?? []).findIndex((i) => i.id === l.itemId) : 0)
+  const ordered = [
+    ...bundle.filter((l) => l.kind === 'new-account'),
+    ...bundle.filter((l) => l.kind === 'one-time-inflow').sort((a, b) => place(a) - place(b)),
+    ...bundle.filter((l) => l.kind !== 'new-account' && l.kind !== 'one-time-inflow'),
+  ]
   for (const lever of ordered) {
     const refusal = (ARMS[lever.kind] as Arm<WhatIfLeverKind>)(w, lever as never)
     if (refusal !== null) return { ok: false, refusal }

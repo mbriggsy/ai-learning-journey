@@ -581,7 +581,7 @@ export const copy = {
   incomeColaPctHelp: 'Enter the raise your plan sets. B9 starts it today, even if the income starts later.',
   // "Passes", not "dies": a survivor key keeps the calm words (`CATASTROPHE_LEXICON`, `src/ui/copyGuard.ts`).
   incomeSurvivorLabel: 'If this person passes first, how much keeps paying?',
-  incomeSurvivorHelp: 'Enter 100 if all of it goes on, or 0 if it stops. For a pension, use its survivor share.',
+  incomeSurvivorHelp: 'Enter 100 if all of it goes on, or 0 if it stops. For a pension, use its survivor share. If this person passes before it starts, B9 still counts that share. So your answer can look better than it is.',
   incomeAlimonyDateLegend: 'When was the agreement signed?',
   incomeAlimonyPre2019: 'Before 2019',
   incomeAlimonyPost2018: 'In 2019 or later',
@@ -2052,6 +2052,9 @@ export const copy = {
   assumptionMarketFloorNote:
     'Nobody can know what the markets will do. So B9 gives each future its own returns.',
   assumptionLongevityName: 'How long your plan runs',
+  /** After the row above, only where someone living is under 65: from 65 nobody can. */
+  assumptionLongevityEarly: 'In some futures, one of you passes before 65.',
+  settingsLongevityEarlyOne: 'In some futures, you pass before 65.',
   assumptionLongevityValue:
     'In each future, B9 gives each of you a lifespan from Social Security’s life tables (2024 Trustees Report), by sex. Your plan has no single end age.',
   assumptionSsCutName: 'How much Social Security pays',
@@ -3274,7 +3277,7 @@ export const copy = {
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
-    'Two rows say how B9 works out each style where RightCapital’s pages don’t, or where B9 differs. Their “of 100” figures come from B9’s own 20 test plans, never from your plan. They can differ a little today, because B9 has since lowered its yearly price rise. Money that lasts in more futures is not always better, because deeper cuts do that too.',
+    'Two rows say how B9 works out each style where RightCapital’s pages don’t, or where B9 differs. Their “of 100” figures come from B9’s own 20 test plans, never from your plan. They can differ a little today, because B9 has since lowered its yearly price rise and begun to count deaths before 65. Money that lasts in more futures is not always better, because deeper cuts do that too.',
   /** 2.3 (R5e). */
   settingsSpendRuleGuardrailsByYear:
     'Guardrails works from what you entered for each year, so your spending steps when your plan’s spending does.',
@@ -6050,6 +6053,8 @@ export const copy = {
   retirementHoldShutHelp: 'B9 leaves each 401(k) and IRA alone until the year its owner turns 60.',
   retirementHoldShutBills: 'Until then, your other money, and any pay, must cover your expenses. If they can’t, B9 counts that future as run out.',
   retirementHoldShutStillOpen: 'B9 can still use an HSA or an inherited IRA.',
+  /** 26 U.S.C. §72(t)(2)(A)(ii): the money is free of the 10% only while it stays in the late one's name. */
+  retirementHoldShutAfterDeath: 'If one of you passes, the other can use the money left in that person’s name.',
   retirementHoldShutRoth: 'Roth money waits until everyone who owns some is 60. That includes money you convert.',
   retirementHoldRow: 'Can B9 use them?',
   retirementHoldRowYes: 'No',
@@ -6124,8 +6129,8 @@ export const copy = {
   lifePolicyAge: 'Ends at an age',
   lifeAmountLabel: 'What it pays',
   lifeAmountHelp: 'Enter the dollars printed on the policy, less any loan you took from it. Prices rise and this amount does not, so B9 counts it as worth less each year.',
-  /** Cover from a job, in place of the first sentence above: nobody passes before 65 in B9, and many such plans pay less by then. */
-  lifeAmountHelpWork: 'Enter the dollars it would pay from age 65 on. Many job plans pay less from then. Prices rise and this amount does not, so B9 counts it as worth less each year.',
+  /** Cover from a job, in place of the first sentence above: B9 holds one amount, and many such plans pay less from 65. */
+  lifeAmountHelpWork: 'Enter the dollars it would pay today. If it pays less from 65, your answer can look better than it is. Prices rise and this amount does not, so B9 counts it as worth less each year.',
   lifeAmountNeeded: 'Enter what it pays, or choose “No policy”.',
   lifePaysNeeded: 'Choose Yes or No.',
   lifePaysNo: 'No, it pays someone else',
@@ -6197,10 +6202,8 @@ export const copy = {
   estateYearEnd: 'Each step shows the end of its year, in today’s dollars.',
   estateOwnForms: 'Each account goes to whoever its beneficiary form names. What you enter in B9 doesn’t change that.',
   lifeCardBlankNote: 'B9 counts no life insurance in your plan.',
-  /** The card, where that fact stops both policies: once for the two, never once a policy. */
-  lifeCardBefore65Both: 'In B9, neither of you passes before 65, so neither policy pays in your plan.',
-  /** The same fact where each policy then has a sentence of its own. */
-  lifeCardBefore65: 'In B9, neither of you passes before 65.',
+  /** On the card, where a policy pays the other one and someone living is under 65. */
+  lifeCardEarly: 'B9 counts futures where one of you passes before 65.',
   careNotCountedLead: 'B9 does not count these, so your answer can look worse than it is:',
   // Only on a plan that holds an HSA: the run pays care from the other accounts.
   careNotCountedHsa: 'Paying for care from your HSA',
@@ -14530,18 +14533,11 @@ export const slots = {
   lifeAgeRange: (min: number, max: number): string => `Enter an age from ${min} to ${max}.`,
   lifePaysLegend: (otherMid: string): string => `Does it pay ${otherMid}?`,
   lifePaysSomeoneElseOf: (possessive: string): string => `B9 does not count ${possessive} policy, because the money goes to someone else.`,
-  lifeNeverPays: (why: 'ended' | 'before-65' | 'stopped', whose: string | null, mid: string, you: boolean): string => {
+  lifeNeverPays: (why: 'ended' | 'stopped', whose: string | null, mid: string, you: boolean): string => {
     const policy = whose === null ? 'this policy' : `${whose} policy`
-    if (why === 'before-65') return `In B9, neither of you passes before 65, so ${policy} never pays in your plan.`
     if (why === 'ended') return `${upperFirst(policy)} has already ended, so B9 does not count it.`
     return `${upperFirst(mid)} ${you ? 'have' : 'has'} stopped working, so ${policy} has ended. B9 does not count it.`
   },
-  /** Cover from a job, on someone under 65 who works: the date B9 finds decides whether it can ever pay. */
-  lifeWorkBefore65: (whose: string | null, mid: string, you: boolean, mainJob: boolean): string =>
-    `In B9, neither of you passes before 65. If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose === null ? 'this policy' : `${whose} policy`} never pays in your plan.`,
-  /** The card's own sentence for each policy, after `copy.lifeCardBefore65` has opened for both. */
-  lifeCardEndsBy65: (whose: string): string => `${upperFirst(whose)} policy ends by 65, so it never pays in your plan.`,
-  lifeCardWorkBy65: (whose: string, mid: string, you: boolean, mainJob: boolean): string => `If ${mainJob ? 'the main job ends' : `${mid} ${you ? 'stop' : 'stops'} working`} by 65, ${whose} policy never pays in your plan.`,
   /** Cover from a job, where a smaller job follows the main one. */
   lifeWorkMainJob: (whose: string | null): string => `B9 ends ${whose === null ? 'this policy' : `${whose} policy`} with the main job, not with the smaller job after it.`,
   careYearsItem: (years: number): string => (years === 1 ? '1 year' : `${years} years`),

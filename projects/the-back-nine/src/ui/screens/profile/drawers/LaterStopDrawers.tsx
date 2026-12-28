@@ -183,6 +183,7 @@ function holdShutLines(draft: ScenarioDraft): readonly string[] {
     copy.retirementHoldShutBills,
     ...(roth ? [copy.retirementHoldShutRoth] : []),
     copy.retirementHoldShutStillOpen,
+    copy.retirementHoldShutAfterDeath,
   ]
 }
 

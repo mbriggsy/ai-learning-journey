@@ -919,7 +919,11 @@ export function cashTermsForYear(
   if (budget !== undefined) {
     let anchor = 0
     for (const o of offsets) if (o.retire > anchor) anchor = o.retire
-    const k = Math.max(0, t - budgetYearZero(params, anchor))
+    // The planned stops, but a future whose last living worker dies before them starts retirement then: held at year 0 until the
+    // planned stop, a cost that comes every few years would be charged in every year between.
+    let worksUntil = 0
+    for (let i = 0; i < offsets.length; i++) worksUntil = Math.max(worksUntil, Math.min(offsets[i]!.retire, deathOffsets[i] ?? 0))
+    const k = Math.max(0, t - Math.min(budgetYearZero(params, anchor), worksUntil))
     const r = allAlive ? 1 : params.survivorSpendingRatio
     let sticky = budget.sticky[k] ?? 0
     let scalableEssentials = budget.scalableEssentials[k] ?? 0

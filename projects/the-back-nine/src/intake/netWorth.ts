@@ -47,6 +47,8 @@ export interface PlanHome {
   readonly soldT: number | null
   /** The sale is dated, but the money runs out by its year, so the run leaves the sale out. */
   readonly saleLeftOut: boolean
+  /** The sim year of a sale the run leaves out: the loan it was to pay off is owed on, by nobody knows how much. */
+  readonly leftOutT?: number
   /** What the sale pays that goes to neither savings nor the next home (a loan he did not enter, most often): above $0, and
    *  only where the next home is answered. */
   readonly unplaced?: number
@@ -136,6 +138,7 @@ export function planHomes(
       ...(before !== undefined ? { boughtAfter: before.name } : {}),
       soldT: sold ? t : null,
       saleLeftOut: t !== null && !sold,
+      ...(t !== null && !sold ? { leftOutT: t } : {}),
       ...(sold && !after ? { next: { worthReal: s.nextHomeReal ?? null }, ...unplacedOf(s) } : {}),
     })
   }
@@ -184,11 +187,21 @@ export interface NetWorthYear {
  * payment made; the run carries no unpaid part forward (`LedgerAfterRunOut`), so from that year nobody knows what is owed. A
  * working year after the run-out is not priced, and a list that can't be read says nothing, so both count as unpaid.
  */
-export function loansUnpaidFrom(rows: readonly LedgerYearRow[], after: LedgerAfterRunOut | null, level: (t: number) => number = () => 1): number | null {
+export function loansUnpaidFrom(
+  rows: readonly LedgerYearRow[],
+  after: LedgerAfterRunOut | null,
+  level: (t: number) => number = () => 1,
+  /** The homes and loans the page shows: a sale the run-out left out never paid its loan off, and the run's own series,
+   *  built before any future, holds that payoff as the sale's (`salePaidLoans`). */
+  plan?: { readonly homes: readonly PlanHome[]; readonly loans: readonly LoanRecord[]; readonly startCalendarYear: number },
+): number | null {
   const last = rows.at(-1)
   if (last?.ranOut !== true) return null
   if (after === null || !('years' in after)) return last.t
-  return after.years.find((y) => y.kind === 'working' || y.loanOwed - y.loanPaid >= level(y.t))?.t ?? null
+  const short = after.years.find((y) => y.kind === 'working' || y.loanOwed - y.loanPaid >= level(y.t))?.t
+  const unsold = (plan?.homes ?? []).flatMap((h) => (h.leftOutT !== undefined && plan!.loans.some((l) => l.payoffYear === plan!.startCalendarYear + h.leftOutT!) ? [h.leftOutT] : []))
+  const first = Math.min(short ?? Infinity, ...unsold)
+  return Number.isFinite(first) ? first : null
 }
 
 /**
@@ -213,7 +226,7 @@ export function netWorthYears(
     ...laterTs.map((t) => ({ t, savings: 0 })),
   ]
   const balances = loanBalancesReal(loans, startCalendarYear, Math.max(-1, ...ends.map((e) => e.t)) + 1, frame)
-  const unpaidFrom = loansUnpaidFrom(rows, after, level)
+  const unpaidFrom = loansUnpaidFrom(rows, after, level, { homes, loans, startCalendarYear })
   const sum = (parts: readonly (number | null)[]): number | null => (parts.some((p) => p === null) ? null : parts.reduce<number>((s, p) => s + p!, 0))
   return ends.map(({ t, savings }) => {
     const own = homes.map((h) => (t >= h.fromT && (h.soldT === null || t < h.soldT) ? workingYearBottomLine(h.worthReal * level(t)) : 0))

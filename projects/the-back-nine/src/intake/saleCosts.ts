@@ -10,7 +10,9 @@
 import type { LoanRecord, OneTimeHomeSale, PurchaseRecord, SaleSide } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { ScenarioDraft } from '@store/memoryModel'
+import type { PriceShift } from '@engine/priceIndex'
 import { loanProblems, loanSchedule } from './loanSchedule'
+import { nominalDeflator } from './priceFrame'
 import { withPurchases } from './purchases'
 
 type SaleDraft = Pick<ScenarioDraft, 'oneTimeInflows' | 'purchases'>
@@ -145,3 +147,61 @@ export function saleEffects(from: ScenarioDraft, to: Pick<ScenarioDraft, 'loans'
     loansFreed: paid.filter((l) => now(l) !== undefined && now(l)!.payoffYear === undefined).map((l) => l.name),
   }
 }
+
+/** A loan an open sale pays off: how much of its last payment the sale's kept money covers. */
+export interface SalePaidLoan {
+  readonly saleId: string
+  readonly loanId: string
+  /** The calendar year of both. */
+  readonly year: number
+  /** What the sale pays, in today's dollars. */
+  readonly real: number
+  /** What it leaves for that year's income and savings, in the loan's own dollars; 0 where the sale pays it all. */
+  readonly leftOver: number
+}
+
+/** Under half a cent is float dust, never a debt. */
+const HALF_CENT = 0.005
+
+/**
+ * What the plan's open home sales pay of their loans. A closing pays the loan before the money reaches the seller, so a loan
+ * whose early payoff falls in a sale's year is taken from the money that sale keeps, up to all of it, in list order. The run
+ * reads this at both ends: the sale brings that much less ({@link keptAfterLoans}) and the year's loan payments charge that
+ * much less (`loanPaymentsRealFor`), so a dollar is paid once. A closed sale's money is in the balances already, and the
+ * care card's sale has no year: neither pays one here. `priceShift` is the build's own, as every figure fixed in dollars
+ * takes.
+ */
+export function salePaidLoans(d: Pick<ScenarioDraft, 'oneTimeInflows' | 'loans' | 'startCalendarYear'>, priceShift: PriceShift): readonly SalePaidLoan[] {
+  const out: SalePaidLoan[] = []
+  const owed = new Map<string, number>()
+  for (const sale of d.oneTimeInflows ?? []) {
+    if (sale.kind !== 'homeSale' || sale.closed === true || sale.year < d.startCalendarYear) continue
+    let kept = sale.amountReal
+    for (const loan of d.loans ?? []) {
+      if (loan.payoffYear !== sale.year) continue
+      const { payoffLump, lastChargeYear } = loanSchedule(loan, sale.year, sale.year)
+      if (payoffLump === undefined || lastChargeYear !== sale.year) continue
+      const deflator = nominalDeflator(d.startCalendarYear, sale.year - d.startCalendarYear, priceShift)
+      const due = owed.get(loan.id) ?? payoffLump
+      const real = Math.min(kept, due / deflator)
+      if (real < HALF_CENT) continue
+      kept -= real
+      const rest = due - real * deflator
+      const leftOver = rest < HALF_CENT ? 0 : rest
+      owed.set(loan.id, leftOver)
+      out.push({ saleId: sale.id, loanId: loan.id, year: sale.year, real, leftOver })
+    }
+  }
+  return out
+}
+
+/** What a sale brings to savings once it has paid its loans, in today's dollars. */
+export function keptAfterLoans(sale: Pick<OneTimeHomeSale, 'id' | 'amountReal'>, paid: readonly SalePaidLoan[]): number {
+  const own = paid.filter((p) => p.saleId === sale.id)
+  if (own.length === 0) return sale.amountReal
+  const left = own.reduce((kept, p) => kept - p.real, sale.amountReal)
+  return left < HALF_CENT ? 0 : left
+}
+
+/** What a loan's early payoff still charges its year, in the loan's own dollars, once a sale has paid its part. */
+export const lumpAfterSale = (loan: Pick<LoanRecord, 'id'>, lump: number, paid: readonly SalePaidLoan[]): number => paid.filter((p) => p.loanId === loan.id).at(-1)?.leftOver ?? lump

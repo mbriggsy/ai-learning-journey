@@ -46,7 +46,7 @@ import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/mod
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import { askHomesAgain, saleGap } from '@intake/netWorth'
 import { comesEveryYear } from '@intake/purchases'
-import { saleCostsOf, saleEffects, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
+import { keptAfterLoans, saleCostsOf, saleEffects, salePaidLoans, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
 import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -220,7 +220,7 @@ export function oneTimeCardRows(d: ScenarioDraft, item: OneTimeInflow): readonly
             { label: copy.profileRowClosed, value: slots.homeSaleClosedIn(item.year) },
             { label: copy.profileRowGainTax, value: slots.homeSaleTaxCounted(item.year) },
           ]
-        : [{ label: copy.profileRowKept, value: slots.oneTimeComesIn(formatMoney(Math.round(item.amountReal)), item.year) }]
+        : [{ label: copy.profileRowKept, value: slots.oneTimeComesIn(formatMoney(Math.round(saleKept(d, item))), item.year) }]
     default: {
       const _exhaustive: never = item
       return _exhaustive
@@ -307,6 +307,9 @@ export function asksSaleCosts(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTime
 /** The costs Save writes: what is typed, where it is asked. A figure typed before “closed” hid its box waits in the form. */
 const saleCostsTyped = (d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): SaleCosts =>
   asksSaleCosts(d, form, ctx, id) ? { before: form.costBeforeReal, after: form.costAfterReal } : { before: undefined, after: undefined }
+
+/** What a saved sale brings to savings, once it has paid its loans off: what every page that names it prints. */
+export const saleKept = (d: ScenarioDraft, item: OneTimeHomeSale): number => keptAfterLoans(item, salePaidLoans(d, priceFrameOf(d)))
 
 /** The plan with an open sale's costs and loans in its new year, the sale itself not yet rewritten. A sale answered closed
  *  moves no loan: it was paid then, or it was not, and the drawer asks. */
@@ -475,7 +478,17 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
     if (kept === undefined || !(kept >= 0)) return null
     if (kept === 0) return copy.homeSaleKeptNone
     if (nothingSaved(d)) return copy.oneTimeNoSavings
-    return slots.homeSaleReadBackKept(formatMoney(Math.round(kept)), year, deflator === 1 ? null : formatMoney(Math.round(kept * deflator)))
+    // The loans as Save leaves them, against this sale as typed.
+    const asTyped: OneTimeHomeSale = { id, kind: 'homeSale', name: form.name ?? '', year, amountReal: kept, soldForReal: 0, paidDollars: 0, mainHome: false }
+    const others = (d.oneTimeInflows ?? []).filter((i) => i.id !== id)
+    const at = (d.oneTimeInflows ?? []).findIndex((i) => i.id === id)
+    const list = at === -1 ? [...others, asTyped] : (d.oneTimeInflows ?? []).map((i) => (i.id === id ? asTyped : i))
+    const paid = salePaidLoans({ ...saved.draft, oneTimeInflows: list }, priceFrameOf(d))
+    const mine = paid.filter((p) => p.saleId === id)
+    const net = keptAfterLoans(asTyped, paid)
+    const pays = mine.map((p) => slots.homeSalePaysLoan(d.loans!.find((l) => l.id === p.loanId)!.name, formatMoney(Math.round(p.real)), p.leftOver > 0))
+    const adds = Math.round(net) === 0 ? copy.homeSaleLoansTookAll : slots.homeSaleReadBackKept(formatMoney(Math.round(net)), year, deflator === 1 ? null : formatMoney(Math.round(net * deflator)))
+    return [...pays, adds].join(' ')
   })()
   const { soldForReal, paidDollars, mainHome } = form
   if (soldForReal === undefined || !(soldForReal > 0) || paidDollars === undefined || !(paidDollars >= 0)) return { ...none, money }

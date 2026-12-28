@@ -22,6 +22,7 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
+import { saleKept } from '../profile/drawers/oneTimeFields'
 import { setWithdrawalSaid, setWithdrawalYearNotes } from '../../setWithdrawalWords'
 import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
@@ -159,12 +160,12 @@ const disclosure = (id: MethodologyDisclosure['id']): MethodologyDisclosure => {
  *  early-withdrawal line while the plan leaves retirement accounts alone before 59½). */
 /** One one-time item's line on Settings, in its card's words: a gift's amount and year; a sale's year and what it keeps,
  *  or, closed by the save (R17), only that it closed. Exhaustive over the kind (insight 147). */
-function settingsOneTimeValue(item: OneTimeInflow): string {
+function settingsOneTimeValue(d: ScenarioDraft, item: OneTimeInflow): string {
   switch (item.kind) {
     case 'gift':
       return `${item.name}: ${slots.oneTimeComesIn(formatMoney(item.amountReal), item.year)}`
     case 'homeSale':
-      return slots.settingsHomeSaleValue(item.name, item.year, item.closed === true ? null : formatMoney(item.amountReal))
+      return slots.settingsHomeSaleValue(item.name, item.year, item.closed === true ? null : formatMoney(Math.round(saleKept(d, item))))
     default: {
       const _exhaustive: never = item
       return _exhaustive
@@ -298,7 +299,7 @@ export function settingsRows(
     methodology.push({
       seat: 'one-time-money',
       name: ONE_TIME_WORDS[mix].settingsName,
-      values: oneTime.map((item) => settingsOneTimeValue(item)),
+      values: oneTime.map((item) => settingsOneTimeValue(d, item)),
       lines: [
         copy.settingsOneTimeLine,
         ...(oneTime.some((item) => item.kind === 'homeSale' && item.closed === true) ? [copy.settingsOneTimeClosedLine] : []),

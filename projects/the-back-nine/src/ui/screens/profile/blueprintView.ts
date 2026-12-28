@@ -39,6 +39,7 @@
  *
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu; its drawers open with no Save (the drawers read it).
  */
+import { saleKept } from './drawers/oneTimeFields'
 import type { BudgetLineItem, DateTrackOutcome, LoanRecord, PersonInputs, SimulationParams } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { ACCOUNT_KINDS } from '@shared/model'
@@ -594,7 +595,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         tone: oneTime.tone,
         name: item.name,
         value:
-          item.kind === 'gift' ? dollars(item.amountReal) : item.closed === true ? copy.homeSaleTileClosed : slots.homeSaleTileKept(dollars(item.amountReal)),
+          item.kind === 'gift' ? dollars(item.amountReal) : item.closed === true ? copy.homeSaleTileClosed : slots.homeSaleTileKept(dollars(saleKept(d, item))),
         target: oneTimeTargetOf(item, k),
       },
       at: { kind: 'year', year: item.year },

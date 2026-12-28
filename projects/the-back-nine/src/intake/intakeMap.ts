@@ -33,6 +33,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
+import { lumpAfterSale, salePaidLoans, type SalePaidLoan } from './saleCosts'
 import { monthsBeforeMedicare } from '@engine/turning65'
 import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
 import { cpiGrowth, priceFrameBase, priceShiftPoints, withoutPoints, type PriceShift } from '@engine/priceIndex'
@@ -1296,7 +1297,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
         }
       : {}),
     ...(d.loans !== undefined && d.loans.length > 0
-      ? loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift, ruleBuild.kind === 'rule' && ruleBuild.rule.style === 'guardrails')
+      ? loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift, salePaidLoans(d, priceShift), ruleBuild.kind === 'rule' && ruleBuild.rule.style === 'guardrails')
       : {}),
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
@@ -1330,6 +1331,7 @@ function loanPaymentsRealFor(
   startCalendarYear: number,
   horizonYears: number,
   priceShift: PriceShift,
+  paidBySale: readonly SalePaidLoan[],
   payoffs: boolean,
 ): Pick<SimulationParams, 'loanPaymentsReal' | 'loanPayoffsReal'> {
   const dollars = new Array<number>(horizonYears).fill(0)
@@ -1337,8 +1339,11 @@ function loanPaymentsRealFor(
   for (const loan of loans) {
     const { byYear, payoffLump, lastChargeYear } = loanSchedule(loan, startCalendarYear, startCalendarYear + horizonYears - 1)
     for (let t = 0; t < horizonYears; t++) {
-      dollars[t]! += byYear[t]!
-      if (payoffLump !== undefined && startCalendarYear + t === lastChargeYear) early[t]! += byYear[t]!
+      const payoff = payoffLump !== undefined && startCalendarYear + t === lastChargeYear
+      // A home sale in the payoff's year pays its part of it, before the money reaches savings (`salePaidLoans`).
+      const due = payoff ? lumpAfterSale(loan, byYear[t]!, paidBySale) : byYear[t]!
+      dollars[t]! += due
+      if (payoff) early[t]! += due
     }
   }
   const real = (series: readonly number[]): number[] => series.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
@@ -2299,6 +2304,7 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     if (first >= 1) events.push({ yearsIn: first, code: 'incomeStarts', person: s.ownerIndex })
     events.push({ yearsIn: last + 1, code: 'incomeEnds', person: s.ownerIndex })
   }
+  const paidBySale = salePaidLoans(d, ownPriceFrame(d))
   for (const [index, loan] of (d.loans ?? []).entries()) {
     const schedule = loanSchedule(loan, d.startCalendarYear, d.startCalendarYear + horizonYears - 1)
     if (schedule.lastChargeYear === null) continue
@@ -2311,7 +2317,10 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
       if (start >= 1 && charge(start) > 0 && loan.payoffYear !== loan.balanceYear) events.push({ yearsIn: start, code: 'loanStarts', loan: index })
       if (start >= 0 && charge(start + 1) > charge(start) && loan.payoffYear !== loan.balanceYear + 1) events.push({ yearsIn: start + 1, code: 'loanStarts', loan: index })
     }
-    if (schedule.payoffLump !== undefined) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
+    // One a home sale pays whole costs its year nothing.
+    if (schedule.payoffLump !== undefined) {
+      if (lumpAfterSale(loan, schedule.payoffLump, paidBySale) > 0) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
+    }
     else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })
   }
   // Each purchase, in each calendar year it is paid; one paid every year in its first year of the plan alone (the years

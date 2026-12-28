@@ -392,5 +392,10 @@
  * that year's tax already leaves out (`simulate.medicareIncomeOverride`). A SCORED pricing change on a plan with someone still
  * working: a candidate's first Medicare bills can fall a step, and the draws, the tax and the odds with them. It appends
  * `ENGINE_PRICING_LEDGER` row v37 recording this version.
+ *
+ * VERSION 43 (2026-12-28): a loan whose early payoff falls in a home sale's year is paid from that sale's money, in intake
+ * (`salePaidLoans`, `src/intake/saleCosts.ts`), where the run drew it from savings before the money came. A SCORED change on a
+ * plan that holds such a pair, for every candidate alike: the sale's year draws less, so its tax falls. No family names a
+ * loan, so no `ENGINE_PRICING_LEDGER` row records it (`pricingVersion.ts`' list of such changes).
  */
-export const SOLVER_CODE_VERSION = 42
+export const SOLVER_CODE_VERSION = 43

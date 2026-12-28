@@ -5801,6 +5801,8 @@ export const copy = {
   errLoanStartMonth: 'Choose the month of the first payment.',
   errLoanStartYear: 'Enter the year of the first payment.',
   loanNotBorrowed: 'Not borrowed yet',
+  /** The balance's place on a loan the plan counts as finished before its first year (`loanEndedBefore`). */
+  loanPaidOff: 'Paid off',
   loanBalanceLabel: 'Balance owed today',
   loanBalanceHelp: 'Use your latest statement.',
   errLoanBalance: 'Enter what you still owe, above $0.',
@@ -6849,6 +6851,8 @@ const CARE_FIRST_CHECK = 'Long-term care can start in a different year in each f
 /** The same for figures read off the steady row (the trigger a typed start moves, the savings a move needs): each
  *  future's scale is the typed share over its own first-year draw (`spendingRule.ts`, the typed start's scale). */
 const CARE_STEADY_FIGURES = 'Those are the steady market’s figures. Long-term care can start in a different year in each future, so they can differ.'
+/** When a first-year share is drawn. `aged`: the plan's first year once the calendar has passed it, never "this year" then. */
+const inFirstYear = (aged?: number): string => (aged === undefined ? 'this year' : `in ${aged}`)
 /** Settings' share test after its lead (1.3), in whole sentences each opening on a space, by start (`TriggerReading`): the
  *  savings the move needs; on a typed start whose scaled multiple leads in place of the box's (`shareTestLead`, U11's A4),
  *  why first: the box's own setting and the two ends that move it; or the trigger's move in words. Null: nothing. */
@@ -6859,7 +6863,7 @@ const shareTestWords = (kind: 'cut' | 'raise', trigger: string, r: TriggerReadin
     case 'calculated':
       return needs(r.gap)
     case 'typed':
-      return `${r.same ? '' : ` You set ${trigger}%, but starting from ${r.start}% moves that trigger, because your plan draws about ${r.now}% this year.`}${needs(r.gap)}${care ? ` ${CARE_STEADY_FIGURES}` : ''}`
+      return `${r.same ? '' : ` You set ${trigger}%, but starting from ${r.start}% moves that trigger, because your plan draws about ${r.now}% ${inFirstYear(r.aged)}.`}${needs(r.gap)}${care ? ` ${CARE_STEADY_FIGURES}` : ''}`
     case 'moves':
       return ` ${shareMovesWords(kind, r)}`
   }
@@ -12635,6 +12639,7 @@ export const slots = {
     open: { readonly cut: boolean; readonly raise: boolean } = { cut: true, raise: true },
     care = false,
     oneTime = false,
+    aged?: number,
   ): string => {
     // `oneTime`: a cost the check leaves out of what the plan draws: one this year holds, or, still working, any its first year
     // with no one working can hold.
@@ -12665,13 +12670,13 @@ export const slots = {
               : first.move === 'raise'
                 ? canMake('raise', 'over', first.raiseAbove)
                 : `${at} the first year’s check makes no raise. That takes a share over about ${first.raiseAbove}%.`
-    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% this year${care ? ' in the steady market' : ''}`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${oneTime ? ` ${COMPARED_WITHOUT_ONE_TIME}` : ''}${firstYear === null ? '' : ` ${firstYear}${care && first !== null ? ` ${CARE_FIRST_CHECK}` : ''}`}`
+    return `Guardrails starts from the share you entered: ${rate}%${planNow === null ? '' : `, while your plan draws about ${planNow}% ${inFirstYear(aged)}${care ? ' in the steady market' : ''}`}. If you enter more than your plan draws, cuts come later and raises come sooner. Your money can then run out in more futures. If you enter less, cuts come sooner, in any market.${oneTime ? ` ${COMPARED_WITHOUT_ONE_TIME}` : ''}${firstYear === null ? '' : ` ${firstYear}${care && first !== null ? ` ${CARE_FIRST_CHECK}` : ''}`}`
   },
   /** 1.3, the start worked out on a plan already retired (U10's second read, A-W1): this year's own share where the shell's
    *  run has it (`steadyStats`' first retired year, the Living drawer's own figure), as the typed form prints it. */
-  settingsSpendRuleStartRetired: (planNow: string | null, care = false, without: readonly OneYearCost[] = []): string =>
+  settingsSpendRuleStartRetired: (planNow: string | null, care = false, without: readonly OneYearCost[] = [], aged?: number): string =>
     `Guardrails starts from the share of your savings you draw in your plan’s first year.${leavesOut('It', without, 'now')}${
-      planNow === null ? '' : care ? ` In the steady market, your plan draws about ${planNow}% this year. In a future where long-term care starts this year, your plan draws more.` : ` This year your plan draws about ${planNow}%.`
+      planNow === null ? '' : care ? ` In the steady market, your plan draws about ${planNow}% ${inFirstYear(aged)}. In a future where long-term care starts ${inFirstYear(aged)}, your plan draws more.` : ` ${aged === undefined ? 'This year' : `In ${aged},`} your plan draws about ${planNow}%.`
     }`,
   /** 1.5, a one-figure plan, keyed by style (U10's second read, A-H3 (2)). Guardrails' words stand. Floor and Ceiling's: a
    *  cut leaves the higher of the hold and the lower limit's dollars (`ruleDelta`'s `max(−X, (m − 1) × L)` with `m` at
@@ -13514,8 +13519,8 @@ export const slots = {
     `In ${incomeYear}, you still buy marketplace cover in most futures. The bigger discount here is a what-if, not current law. More income that year makes it smaller, and enough income can end it.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare surcharge line for ${incomeYear}’s income is about $${thresholdFormatted}. ${stepPriceYours('it', addFormatted, partBill)}`,
-  claimsSurvivorOne: (whose: string, fig: string, from: number | null, waitsForJanuary: boolean, held: boolean, own: boolean): string =>
-    `The survivor benefit on ${whose} record ${from === null ? 'is' : `starts in ${from}, at`} about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.${waitsForJanuary ? ' B9 starts it in the January after a passing.' : ''}${own ? ` ${from === null ? 'Each year' : 'From then on'}, B9 counts the larger of that and your own benefit.` : ''}`,
+  claimsSurvivorOne: (whose: string, fig: string, from: number | null, waitsForJanuary: boolean, held: boolean, own: boolean, started = false): string =>
+    `The survivor benefit on ${whose} record ${from === null ? 'is' : `${started ? 'started' : 'starts'} in ${from}, at`} about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.${waitsForJanuary ? ' B9 starts it in the January after a passing.' : ''}${own ? ` ${from === null ? 'Each year' : 'From then on'}, B9 counts the larger of that and your own benefit.` : ''}`,
   claimsReceivesOne: (fig: string, held: boolean, cut: boolean): string =>
     `${cut ? 'Your plan counts your own benefit at' : 'Your own benefit is'} about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
   claimsLifetimeTotalOne: (fig: string): string => `Over the rest of your life, your Social Security comes to about $${fig} in the steady market.`,
@@ -14271,6 +14276,8 @@ export const slots = {
   loanRowStarts: (owner: string, monthYear: string): string => `${owner} · first payment ${monthYear}`,
   loanRowToBorrow: (amount: string, end: string): string => `${amount} to borrow · ${end}`,
   errLoanStartPast: (monthYear: string): string => `That month is in the past. Choose ${monthYear} or later.`,
+  /** A new payment or rate on a balance read before the plan's first year (the tray's `trayLoanOldBalance`, said in the loan's own drawer). */
+  errLoanOldBalance: (first: number): string => `This balance is from before ${first}. Enter what you owe today.`,
   errLoanPayoffBeforeStart: (year: number): string => `This loan starts in ${year}. Enter ${year} or later.`,
   loanRowLastPayment: (year: number): string => `Last payment in ${year}`,
   loanRowPaidOffEarly: (year: number): string => `Paid off early in ${year}`,
@@ -14482,8 +14489,8 @@ export const slots = {
   /** The starting rate's first choice for a household already retired: this year's own share, from the plan's own run
    *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. `oneYearCost`: this year holds
    *  a cost the starting share leaves out (`oneYearCostsIn`), so the share drawn is not where the rule starts. */
-  spendStyleStartThisYear: (percent: string | null, oneYearCost = false): string =>
-    percent === null ? (oneYearCost ? 'The share you draw in your plan’s first year, without one-time costs' : 'The share you draw this year') : `The share you draw this year: about ${percent}%`,
+  spendStyleStartThisYear: (percent: string | null, oneYearCost = false, aged?: number): string =>
+    percent === null ? (oneYearCost ? 'The share you draw in your plan’s first year, without one-time costs' : `The share you draw ${inFirstYear(aged)}`) : `The share you draw ${inFirstYear(aged)}: about ${percent}%`,
   /** The raise's second test, with both its ends (U10's walk, A-W1): the raise's trigger from its box (null while the box
    *  is blank: the box's own words stand in), and where a start is known, the start and the line under it (`guardrailsDue`'s
    *  level line, `(1 − trigger) × start`, read strictly: a raise needs the share UNDER it). Both "about" where the start
@@ -14494,13 +14501,13 @@ export const slots = {
   spendStyleRaiseTriggerHelp: (
     trigger: string | null,
     start: { readonly percent: string; readonly line: string; readonly lineAbout: boolean; readonly startAbout: boolean } | null,
-    now: { readonly percent: string; readonly above: boolean } | null = null,
+    now: { readonly percent: string; readonly above: boolean; readonly aged?: number } | null = null,
   ): string =>
     trigger === null
       ? 'A raise also needs you to draw a smaller share of your savings. It has to be that same percent below where it started.'
       : `A raise also needs you to draw a smaller share of your savings: ${trigger}% below where it started.${
           start === null ? '' : ` That means under ${aboutIf(start.lineAbout)}${start.line}%, if it starts at ${aboutIf(start.startAbout)}${start.percent}%.`
-        }${now === null ? '' : ` This year your plan draws about ${now.percent}%, ${now.above ? 'above' : 'under'} that line.`}`,
+        }${now === null ? '' : ` ${now.aged === undefined ? 'This year' : `In ${now.aged},`} your plan draws about ${now.percent}%, ${now.above ? 'above' : 'under'} that line.`}`,
   /** Under each trigger box, its multiple (U10's walk, A-W1, Settings' own words): the cut needs the spending share MORE
    *  than `1 + trigger` times the savings share, the raise LESS than `1 − trigger` times it (`guardrailsDue`, strict).
    *  `reading` (`triggerReadingOf`; U10's second read, A-W1 fork (a)): with the start worked out, that test in the
@@ -14519,7 +14526,7 @@ export const slots = {
       case 'typed':
         return reading.same
           ? `${atTheStart} ${gapWords(reading.gap)}.`
-          : `You chose to start from ${reading.start}%, and your plan draws about ${reading.now}% this year. So a ${kind} needs the spending share to be ${side} than ${aboutIf(reading.about)}${reading.times} times the savings share. ${atTheStart} ${gapWords(reading.gap)}.`
+          : `You chose to start from ${reading.start}%, and your plan draws about ${reading.now}% ${inFirstYear(reading.aged)}. So a ${kind} needs the spending share to be ${side} than ${aboutIf(reading.about)}${reading.times} times the savings share. ${atTheStart} ${gapWords(reading.gap)}.`
       case 'moves': {
         const [less, more] = kind === 'cut' ? ['later', 'sooner'] : ['sooner', 'later']
         return `${reading.start === null ? 'The share you enter moves this line.' : `You chose to start from ${reading.start}%.`} ${

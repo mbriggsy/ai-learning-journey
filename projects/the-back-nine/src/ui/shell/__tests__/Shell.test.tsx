@@ -84,6 +84,25 @@ const shellOver = (snapshot: MemoryModelSnapshot, lanes: TableLanes) => (
   <RoutedShell save={{ kind: 'none' }} snapshot={snapshot} lanes={lanes} wallCalendarYear={BUILD_YEAR} />
 )
 
+describe('Shell — a page left open past midnight', () => {
+  it('Past Spending’s “This month” is the day’s own month on the next draw, never the one the page loaded in', () => {
+    const at = new Date()
+    try {
+      vi.setSystemTime(new Date(BUILD_YEAR, 11, 31, 23, 59))
+      const route: Route = { module: 'dashboard', page: 'past-spending' }
+      const shell = () => <RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith(finalAnswer())} lanes={heldLanes().lanes} initialRoute={route} />
+      const { container, rerender } = render(shell())
+      const now = () => [...container.querySelectorAll('main li, main tr, main button')].map((e) => e.textContent ?? '').find((t) => t.includes(copy.pastSpendMonthNow))
+      expect(now()).toContain(`December ${BUILD_YEAR}`)
+      vi.setSystemTime(new Date(BUILD_YEAR + 1, 0, 1, 0, 1))
+      rerender(shell())
+      expect(now()).toContain(`January ${BUILD_YEAR + 1}`)
+    } finally {
+      vi.setSystemTime(at)
+    }
+  })
+})
+
 describe('Shell — the table’s three states', () => {
   it('first load: a reserved frame with words; then the table lands with its heading, both views asked at once', async () => {
     const { lanes, lane, settleAll } = heldLanes()

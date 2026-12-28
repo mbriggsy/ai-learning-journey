@@ -189,15 +189,15 @@ export interface LoansBesideSpending {
   readonly lastYear: number | null
 }
 
-/** Null without a loan. */
-export function loansBesideSpending(loans: readonly LoanRecord[] | undefined): LoansBesideSpending | null {
-  if (loans === undefined || loans.length === 0) return null
-  let lastYear: number | null = Number.NEGATIVE_INFINITY
-  for (const loan of loans) {
-    const end = loanSchedule(loan, loan.balanceYear, loan.balanceYear).lastChargeYear
-    lastYear = end === null || lastYear === null ? null : Math.max(lastYear, end)
+/** Null without a loan the plan still charges: one that ends before the plan's `firstYear` comes on top of nothing. */
+export function loansBesideSpending(loans: readonly LoanRecord[] | undefined, firstYear: number): LoansBesideSpending | null {
+  let lastYear: number | null | undefined
+  for (const loan of loans ?? []) {
+    if (loanEndedBefore(loan, firstYear)) continue
+    const end = loanEndYear(loan)
+    lastYear = end === null || lastYear === null ? null : Math.max(lastYear ?? end, end)
   }
-  return { lastYear }
+  return lastYear === undefined ? null : { lastYear }
 }
 
 /** The problems a loan's walk finds: empty when the drawer may save it. */
@@ -243,6 +243,12 @@ export type LoanChangeProblem =
 
 /** The calendar year a loan ends in, by its own walk; `null` when it never does. */
 export const loanEndYear = (loan: LoanRecord): number | null => loanSchedule(loan, loan.balanceYear, loan.balanceYear).lastChargeYear
+
+/** The plan counts this loan as finished before its own first year: it charges nothing for it, so nothing is owed. */
+export const loanEndedBefore = (loan: LoanRecord, firstYear: number): boolean => {
+  const end = loanEndYear(loan)
+  return end !== null && end < firstYear
+}
 
 /**
  * One of the plan's loans with a what-if's change on it. Read by the arm that runs it and by the tray's boxes, so the two

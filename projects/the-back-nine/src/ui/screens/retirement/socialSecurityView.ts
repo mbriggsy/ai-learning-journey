@@ -197,13 +197,14 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
 }
 
 /** On a plan for the one left, what the record of the one who passed pays and from when; null on any other plan, and where it
- *  pays nothing. The larger of the two is what a year counts, so their own benefit alone is never "your Social Security". */
-export function survivorLineOf(draft: ScenarioDraft): string | null {
+ *  pays nothing. The larger of the two is what a year counts, so their own benefit alone is never "your Social Security".
+ *  `nowYear`: the calendar's own, so a start it has passed is said in the past. */
+export function survivorLineOf(draft: ScenarioDraft, nowYear: number = draft.startCalendarYear): string | null {
   const s = survivorBenefitOf(draft)
   if (s === null) return null
   const left = draft.people[0]
   const held = left.workStatus === 'working' && s.age <= fraWholeYears(left.birthYear!)
-  return slots.claimsSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, formatDeltaDollar(s.yearlyReal), s.ahead ? s.year : null, s.waitsForJanuary, held, hasBenefitToStart(draft, 0))
+  return slots.claimsSurvivorOne(tablePerson(draft, 1, 0, 0).possessive, formatDeltaDollar(s.yearlyReal), s.ahead ? s.year : null, s.waitsForJanuary, held, hasBenefitToStart(draft, 0), s.ahead && s.year < nowYear)
 }
 
 /** Each strategy's age for one person who chooses. */
@@ -218,10 +219,10 @@ function ageFor(id: Exclude<StrategyId, 'searched'>, p: ClaimPerson): number {
 const listWords = (items: readonly string[]): string => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)!}`)
 
 /** The strategies for a committed draft (plan RC9). `found`: the ages the search named, by person, once it has. */
-export function claimStrategies(draft: ScenarioDraft, found: readonly number[] | null = null): ClaimChoices {
+export function claimStrategies(draft: ScenarioDraft, found: readonly number[] | null = null, nowYear: number = draft.startCalendarYear): ClaimChoices {
   const people = claimPeople(draft)
   const choosers = people.filter((p) => p.chooser)
-  const survivorLine = survivorLineOf(draft)
+  const survivorLine = survivorLineOf(draft, nowYear)
   if (choosers.length === 0) {
     if (survivorLine !== null) return { kind: 'all-claimed', people, survivorLine }
     return people.some((p) => p.claimed && p.benefit > 0) ? { kind: 'all-claimed', people } : { kind: 'none' }

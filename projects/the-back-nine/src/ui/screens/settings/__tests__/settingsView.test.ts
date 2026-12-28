@@ -804,6 +804,14 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(now.lines.map(lineText)).toContain(
       'Guardrails starts from the share of your savings you draw in your plan’s first year. This year your plan draws about 4.2%.',
     )
+    // Opened in a later year: the first year's share is that year's by name, in the start line and in a typed start's trigger.
+    const aged = (d: typeof G_SEED) =>
+      settingsRows(d, false, { startCalendarYear: d.startCalendarYear, yearsSincePlanBuilt: 1 }, d, null, 0.0419674).methodology.find((r) => r.seat === 'spending-rule')!.lines.map(lineText).join(' ')
+    expect(aged(G_SEED)).toContain(`In ${G_SEED.startCalendarYear}, your plan draws about 4.2%.`)
+    const typed = { ...G_SEED, spendingStyle: { ...G_SEED.spendingStyle, startingRate: 0.06 } } as typeof G_SEED
+    expect(aged(typed)).toContain(`while your plan draws about 4.2% in ${G_SEED.startCalendarYear}.`)
+    expect(aged(typed)).toContain(`because your plan draws about 4.2% in ${G_SEED.startCalendarYear}.`)
+    expect(aged(typed)).not.toContain('this year')
     // A cost one event brings this year is left out, and Settings says which: a sale that owes tax, a payoff.
     const year = G_SEED.startCalendarYear
     const home = { soldForReal: 1_000_000, amountReal: 250_000, paidDollars: 200_000, mainHome: true }

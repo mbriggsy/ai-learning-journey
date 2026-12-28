@@ -79,6 +79,9 @@ describe.each([
     expect(at(mark(larger, late), `ss-${late}`)?.year).toBe('2027')
     expect(at(mark(larger, late, { survivorStartAge: 70 }), `ss-${late}`)).toMatchObject({ year: at70, tile: { value: `Your survivor benefit starts in ${at70}` } })
     expect(at(mark(larger, late, { year: 2022, survivorStartAge: 63 }), `ss-${late}`)).toMatchObject({ year: at63, tile: { value: `Your survivor benefit started in ${at63}` } })
+    // On a plan opened in a later year, a start the calendar has passed is in the past.
+    const aged = { anchor: { startCalendarYear: 2026, yearsSincePlanBuilt: Number(at70) - 2025 } }
+    expect(at(mark(larger, late, { survivorStartAge: 70 }), `ss-${late}`, aged)).toMatchObject({ tile: { value: `Your survivor benefit started in ${at70}` } })
   })
 
   it('Goals: each spending line is one person’s share and says so, until the card is saved for one', () => {

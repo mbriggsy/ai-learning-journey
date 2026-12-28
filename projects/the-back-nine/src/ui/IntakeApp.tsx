@@ -302,7 +302,9 @@ export default function IntakeApp({
   // are the ones the plan held as it moved: one he enters after that is this year's already.
   const [planMoved, setPlanMoved] = useState<{ readonly year: number; readonly figures: readonly MovedFigure[]; readonly from: ScenarioDraft } | null>(null)
   const sayMoved = useCallback((d: ScenarioDraft, from: ScenarioDraft) => {
-    setPlanMoved({ year: d.startCalendarYear, from, figures: figuresToCheck(planForOne(d), holdsBalanceBefore(d.enteredAccounts, d.startCalendarYear)) })
+    // The plan as the run reads it: an account left to someone else keeps its old date, and the drawer asks no balance for it.
+    const plan = planForOne(d)
+    setPlanMoved({ year: d.startCalendarYear, from, figures: figuresToCheck(plan, holdsBalanceBefore(plan.enteredAccounts, d.startCalendarYear)) })
   }, [])
   const firstYear = snapshot.draft.startCalendarYear
   const firstYearSeen = useRef(firstYear)
@@ -1251,8 +1253,8 @@ export default function IntakeApp({
   if (phase === 'workspace' || phase === 'save') {
     const view = deriveResultSave(persist, saveReady, readOnly)
     // The aged year reads the balances' own dates (schema version 29), so it holds on a read-only tab and through any
-    // unsaved edit: only entering a balance moves a date.
-    const aged = agedBalancesYearFor(snapshot.draft, currentEpochDay())
+    // unsaved edit: only entering a balance moves a date. Read off the plan the run reads, as the moved line does.
+    const aged = agedBalancesYearFor(planSnapshot.draft, currentEpochDay())
     return (
       <>
         {keepOn && (keeping === 'failed' || keeping === 'elsewhere') ? (

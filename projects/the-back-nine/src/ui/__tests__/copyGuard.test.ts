@@ -1639,6 +1639,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     loanRowStarts: slots.loanRowStarts('Both of you', 'September 2030'),
     loanRowToBorrow: slots.loanRowToBorrow('$25,000', 'Last payment in 2035'),
     errLoanStartPast: slots.errLoanStartPast('January 2027'),
+    errLoanOldBalance: slots.errLoanOldBalance(2027),
     errLoanPayoffBeforeStart: slots.errLoanPayoffBeforeStart(2030),
     bpLoanStarts: slots.bpLoanStarts('September 2030', 'Last payment in 2035'),
     workingLedgerEventLoanStarts: slots.workingLedgerEventLoanStarts('Boat'),
@@ -2196,7 +2197,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.settingsSpendRuleStartTyped('5', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'none' }, { cut: true, raise: true }, true),
       slots.settingsSpendRuleStartTyped('3', '4.2', { cutBelow: '3.5', raiseAbove: '5.25', move: 'cut' }, { cut: true, raise: true }, true),
     ].join(' '),
-    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true), slots.settingsSpendRuleStartRetired('4.2', false, ['purchase', 'homeSale', 'loanPayoff'])].join(' '),
+    settingsSpendRuleStartRetired: [slots.settingsSpendRuleStartRetired('4.2'), slots.settingsSpendRuleStartRetired(null), slots.settingsSpendRuleStartRetired('4.2', true), slots.settingsSpendRuleStartRetired('4.2', false, ['purchase', 'homeSale', 'loanPayoff']), slots.settingsSpendRuleStartRetired('4.2', false, [], 2026), slots.settingsSpendRuleStartRetired('4.2', true, [], 2026)].join(' '),
     settingsSpendRuleFolded: [slots.settingsSpendRuleFolded('guardrails'), slots.settingsSpendRuleFolded('floor-and-ceiling')].join(' '),
     settingsSpendRuleLimits: [
       slots.settingsSpendRuleLimits('15', '20', null),
@@ -2519,7 +2520,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.spendStyleAgePast('cut', 'You', true, 68, 'your spouse', 'your spouse’s', null),
       slots.spendStyleAgePast('raise', 'You', true, 68, 'your spouse', 'your spouse’s', 70),
     ].join(' '),
-    spendStyleStartThisYear: [slots.spendStyleStartThisYear('4.1'), slots.spendStyleStartThisYear(null), slots.spendStyleStartThisYear(null, true)].join(' '),
+    spendStyleStartThisYear: [slots.spendStyleStartThisYear('4.1'), slots.spendStyleStartThisYear(null), slots.spendStyleStartThisYear(null, true), slots.spendStyleStartThisYear('4.1', false, 2026), slots.spendStyleStartThisYear(null, false, 2026)].join(' '),
     spendStyleRaiseTriggerHelp: [
       slots.spendStyleRaiseTriggerHelp(null, null),
       slots.spendStyleRaiseTriggerHelp('20', null),
@@ -3104,6 +3105,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.claimsSurvivorOne('Sam’s', '28,000', null, false, false, true),
       slots.claimsSurvivorOne('your spouse’s', '28,000', 2027, true, true, true),
       slots.claimsSurvivorOne('Sam’s', '28,000', 2030, false, false, false),
+      slots.claimsSurvivorOne('Sam’s', '28,000', 2026, false, false, true, true),
     ].join(' '),
     claimsReceivesOne: [slots.claimsReceivesOne('24,000', false, false), slots.claimsReceivesOne('24,000', true, true)].join(' '),
     claimsLifetimeTotalOne: slots.claimsLifetimeTotalOne('640,000'),

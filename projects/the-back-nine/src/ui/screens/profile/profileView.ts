@@ -77,7 +77,7 @@ import { holdsIra } from './drawers/taxDeductionsFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
-import { loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
+import { loanEndedBefore, loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { heirName, shareWords } from './drawers/heirsFields'
 import { lifeCardNotes } from './drawers/lifeInsuranceFields'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
@@ -1310,13 +1310,14 @@ export function netWorthView(typed: ScenarioDraft, agedBalancesYear: number | un
   // Each loan's stored balance, read in its own month (KTD7: the balance is that month's, never re-aged), as a debt.
   const loans = d.loans ?? []
   // One that starts later is no debt until it is borrowed; from then on it counts at the amount borrowed, never too low.
-  const owed = loans.reduce((s, l) => s + (loanOwedNow(l, now) ? Math.round(l.balance) : 0), 0)
+  // One the plan counts as finished before its first year is owed nothing.
+  const owed = loans.reduce((s, l) => s + (loanOwedNow(l, now) && !loanEndedBefore(l, d.startCalendarYear) ? Math.round(l.balance) : 0), 0)
   const loanRows = loans.map((l) => ({
     id: `loan-${l.id}`,
     name: l.name,
     meta: (l.startsThen === true ? slots.loanRowStarts : slots.loanRowMeta)(d.forOne?.lateIds.includes(l.id) === true ? tablePerson(d, 1, 0, 0).label : loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
     detail: loanOwedNow(l, now) ? loanEndWords(l) : slots.loanRowToBorrow(dollars(l.balance), loanEndWords(l)),
-    balance: loanOwedNow(l, now) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
+    balance: loanEndedBefore(l, d.startCalendarYear) ? copy.loanPaidOff : loanOwedNow(l, now) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
     target: { kind: 'loan', id: l.id } as const,
   }))
   const kept = d.homeKept

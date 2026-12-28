@@ -38,9 +38,12 @@ import { isDateRoute } from '@intake/intakeMap'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import { oneYearCostsIn } from '@intake/oneYearCosts'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { epochDayToCalendarYear } from '@store/staleness'
 import { Button, Checkbox, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, WholeInput } from '../../../kit'
+import { planClockAnchor } from '../../../bandAnnotations'
 import { copy, slots } from '../../../copy'
 import { floorCeilingBudgetDollars, floorCeilingDollars } from '../../../floorCeilingDollars'
+import { currentEpochDay } from '../../../scenarioFromDraft'
 import { essentialsStepDown, levelBudgetOf, triggerReadingOf, wholeDollars, type LevelBudget } from '../../../spendStyleFigures'
 import { styleName } from '../../../spendingStyleName'
 import { tablePerson } from '../../../workbench/tableRun'
@@ -321,8 +324,10 @@ function GuardrailsFields({
   }, [focusTyped, typedId])
   // For a household already retired the rule starts this year, so its first choice quotes this year's own share (the
   // plan's U6); on the date route it starts in each future's first year with no one working.
+  // A plan opened in a later year: its first year's share is that year's by name (`WorkingCostDrawer`'s own reading of the day).
+  const [aged] = useState(() => (planClockAnchor(draft.startCalendarYear, epochDayToCalendarYear(currentEpochDay())).yearsSincePlanBuilt > 0 ? draft.startCalendarYear : undefined))
   const nowPercent = !isDateRoute(draft) && startRateNow !== undefined ? (startRateNow * 100).toFixed(1) : null
-  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent, oneTime) : copy.spendStyleStartWorkedOut
+  const workedOut = !isDateRoute(draft) ? slots.spendStyleStartThisYear(nowPercent, oneTime, aged) : copy.spendStyleStartWorkedOut
   // The raise's level line with both its ends (U10's walk, A-W1): the typed start where one is staged, else this year's own
   // share where the rule starts this year; on a plan still working each future starts in its own year, so no figure.
   const raiseTrigger = pctOrNull(g.raiseTriggerShare)
@@ -343,7 +348,7 @@ function GuardrailsFields({
   const typedLine = g.start === 'typed' && Number.isFinite(g.typedRate) && Number.isFinite(g.raiseTriggerShare) ? under * g.typedRate : undefined
   const levelNow =
     typedLine !== undefined && nowPercent !== null && startRateNow !== undefined && Math.abs(startRateNow - typedLine) > 1e-12
-      ? { percent: nowPercent, above: startRateNow > typedLine }
+      ? { percent: nowPercent, above: startRateNow > typedLine, ...(aged !== undefined ? { aged } : {}) }
       : null
   const levelLine = slots.spendStyleRaiseTriggerHelp(raiseTrigger, levelStart, levelNow)
   // Each trigger's distance from the steady market while the spending share stands at 100% (U10's second read, A-W1 fork
@@ -352,7 +357,7 @@ function GuardrailsFields({
   // the line's move in words. The box's own multiple never prints on a typed start.
   const start = g.start === 'calculated' ? ('calculated' as const) : g.typedRate
   const own = !isDateRoute(draft) ? startRateNow : undefined
-  const readingOf = (kind: 'cut' | 'raise', trigger: number) => triggerReadingOf(kind, trigger, start, own, isDateRoute(draft), oneTime)
+  const readingOf = (kind: 'cut' | 'raise', trigger: number) => triggerReadingOf(kind, trigger, start, own, isDateRoute(draft), oneTime, aged)
   const cutTimes = Number.isFinite(g.cutTriggerShare)
     ? { description: slots.spendStyleTriggerTimes('cut', timesOf(1 + g.cutTriggerShare), readingOf('cut', g.cutTriggerShare)) }
     : {}

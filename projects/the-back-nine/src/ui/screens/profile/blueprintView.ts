@@ -63,7 +63,7 @@ import { headlineWords } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
 import { draftStopTimes, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
-import { loanEndWords, loanOwedNow, monthYearWords, wallMonth } from './drawers/loanFields'
+import { loanEndedBefore, loanEndWords, loanOwedNow, monthYearWords, wallMonth } from './drawers/loanFields'
 import { lateIn, livingIn, placeOf, runsOn, speaksToOne, spoken } from './forOne'
 import {
   accountCardName,
@@ -285,8 +285,8 @@ function survivorStartYear(d: ScenarioDraft): number | null {
   return null
 }
 
-/** The late one's Social Security record as a tile, at the year above. */
-function survivorTile(d: ScenarioDraft, legend: LegendItem): { readonly tile: BlueprintTile; readonly year: number } | null {
+/** The late one's Social Security record as a tile, at the year above. `nowYear`: the calendar's own, so a start it has passed reads in the past. */
+function survivorTile(d: ScenarioDraft, legend: LegendItem, nowYear: number): { readonly tile: BlueprintTile; readonly year: number } | null {
   const late = lateIn(d)
   if (late === null) return null
   const year = survivorStartYear(d)
@@ -297,7 +297,7 @@ function survivorTile(d: ScenarioDraft, legend: LegendItem): { readonly tile: Bl
     category: legend.label,
     tone: legend.tone,
     name: slots.profileSocialSecurityOf(person(d, late).possessive),
-    value: slots.bpSurvivorStart(year, year < d.startCalendarYear),
+    value: slots.bpSurvivorStart(year, year < nowYear),
     target: { kind: 'social-security', index: late },
   }
   return { tile, year }
@@ -325,14 +325,14 @@ const NET_WORTH_LOANS: LegendItem = { id: 'loan', label: copy.loanKind, tone: 'c
 
 /** A loan's Net Worth tile: its balance in parentheses, as of the month it was read, and its last payment's year (Net
  *  Worth's own row words). The card id and the drawer are Net Worth's (`loan-<id>`, the loan by its stable id). */
-function loanTile(l: LoanRecord): BlueprintTile {
+function loanTile(l: LoanRecord, firstYear: number): BlueprintTile {
   return {
     id: `loan-${l.id}`,
     legend: NET_WORTH_LOANS.id,
     category: copy.loanKind,
     tone: NET_WORTH_LOANS.tone,
     name: l.name,
-    value: loanOwedNow(l, wallMonth()) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
+    value: loanEndedBefore(l, firstYear) ? copy.loanPaidOff : loanOwedNow(l, wallMonth()) ? slots.netWorthDebt(dollars(l.balance)) : copy.loanNotBorrowed,
     note: (l.startsThen === true ? slots.bpLoanStarts : slots.bpLoanNote)(monthYearWords(l.balanceYear, l.balanceMonth), loanEndWords(l)),
     target: { kind: 'loan', id: l.id },
   }
@@ -342,7 +342,7 @@ function netWorthBody(d: ScenarioDraft): BlueprintBody {
   const loans = d.loans ?? []
   const one = speaksToOne(d)
   const late = lateIn(d)
-  const shared = one ? [] : loans.filter((l) => l.owner === 'both').map(loanTile)
+  const shared = one ? [] : loans.filter((l) => l.owner === 'both').map((l) => loanTile(l, d.startCalendarYear))
   return {
     kind: 'net-worth',
     ...(shared.length > 0 ? { shared: { label: copy.blueprintBothOfYou, tiles: shared } } : {}),
@@ -365,7 +365,7 @@ function netWorthBody(d: ScenarioDraft): BlueprintBody {
       })
       // The column's empty words count its accounts alone: a loan below them is not an account in this person's name.
       const accounts = tiles.length
-      for (const l of loans) if (one || l.owner === (i === 0 ? 'first' : 'second')) tiles.push(loanTile(l))
+      for (const l of loans) if (one || l.owner === (i === 0 ? 'first' : 'second')) tiles.push(loanTile(l, d.startCalendarYear))
       return { person: personOf(d, i), tiles, empty: accounts === 0 ? slots.bpNoAccounts(person(d, i).possessive) : null }
     }),
   }
@@ -481,7 +481,7 @@ function lineTile(line: BudgetLineItem, index: number, stop: StopAnchor, buildYe
   return { tile: { ...base, value: withRate(value, line, buildYear, 'yearly') }, at: { kind: 'after', years: line.startYear }, rank: 3 }
 }
 
-function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; lines: string[] } {
+function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body: BlueprintBody; lines: string[] } {
   const start = d.startCalendarYear
   const placed: Placed[] = []
   const living = livingIn(d)
@@ -572,7 +572,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
       rank: 2,
     })
   }
-  const survivor = survivorTile(d, goalsLegend('social-security'))
+  const survivor = survivorTile(d, goalsLegend('social-security'), nowYear)
   if (survivor !== null) placed.push({ tile: survivor.tile, at: { kind: 'year', year: survivor.year }, rank: 1 })
   const lines: string[] = []
   // The lines the run reads: with one of them passed, each at one person's share until its card is saved again.
@@ -683,7 +683,7 @@ const ISE_LEGEND: readonly LegendItem[] = [
 ]
 const iseLegend = (id: IseLane['id']): LegendItem => ISE_LEGEND.find((l) => l.id === id)!
 
-function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | undefined): BlueprintBody {
+function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | undefined, nowYear: number): BlueprintBody {
   const living = livingIn(d)
   const one = speaksToOne(d)
   const late = lateIn(d)
@@ -706,7 +706,7 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   const sharedIncome = one ? [] : income.filter((c) => ownerOf(d, c.target) === null).map(incomeTile)
   // One person's own cell holds the household's too, and the late one's record as what it still pays.
   const oneIncome = (): readonly BlueprintTile[] => {
-    const survivor = survivorTile(d, iseLegend('income'))
+    const survivor = survivorTile(d, iseLegend('income'), nowYear)
     return income.flatMap((c) => (late === null || c.id !== `ss-${late}` ? [incomeTile(c)] : survivor === null ? [] : [survivor.tile]))
   }
   // A tile prints its card's first row alone, today's deposit, so each later change stands under it, after what the card's own
@@ -847,7 +847,7 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
     headline = copy.shellPageGoals
     const stop = stopAnchor(d, answer, refiguring, anchor, dateRoute)
     answerShown = stop.lead !== undefined
-    const goals = goalsBody(d, stop)
+    const goals = goalsBody(d, stop, anchor.startCalendarYear + anchor.yearsSincePlanBuilt)
     body = goals.body
     lines = goals.lines
     if (dateRoute && answerShown && stop.ruled !== true && input.ruleClause != null) notes = [input.ruleClause]
@@ -855,7 +855,7 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
     if (budgetGoverns(d.budget) && stillForTwo(d, 'retirement') && !hidden.has('spending')) notes.push(copy.blueprintLinesForOne)
   } else {
     headline = copy.blueprintTabIse
-    body = iseBody(d, readOnly, input.balancesYear)
+    body = iseBody(d, readOnly, input.balancesYear, anchor.startCalendarYear + anchor.yearsSincePlanBuilt)
   }
   const hiddenLabels = legend.filter((l) => hidden.has(l.id)).map((l) => l.label)
   const shown = hide(body, hidden)

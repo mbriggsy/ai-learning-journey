@@ -95,7 +95,7 @@ export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap |
  *    draws the same first year; measured on `budgetguardrails`, the builder's report; NOT on a plan with a long-term care
  *    cost, where a future charged care in its first year draws more: `CARE_STEADY_FIGURES`, copy.ts), so the test reads the spending
  *    share against `(1 ± trigger) × typed ÷ own` times the savings share. `times` that multiple to two decimals, `same`
- *    where it prints as the box's own.
+ *    where it prints as the box's own. `aged`: the plan's first year once the calendar has passed it, for the words.
  *  - `moves`: a typed share whose scale no figure here can give: on a plan still working (each future's own first-year
  *    share sets its own), before the plan's own share is known, or with the box blank. Words only, no figure.
  *    `oneTime`: this year holds a cost the starting share leaves out, so the Living drawer's words say the draw is counted without it
@@ -104,7 +104,7 @@ export function triggerGap(kind: 'cut' | 'raise', trigger: number): TriggerGap |
  */
 export type TriggerReading =
   | { readonly kind: 'calculated'; readonly gap: TriggerGap }
-  | { readonly kind: 'typed'; readonly start: string; readonly now: string; readonly times: string; readonly about: boolean; readonly same: boolean; readonly gap: TriggerGap }
+  | { readonly kind: 'typed'; readonly start: string; readonly now: string; readonly times: string; readonly about: boolean; readonly same: boolean; readonly gap: TriggerGap; readonly aged?: number }
   | { readonly kind: 'moves'; readonly start: string | null; readonly working: boolean; readonly oneTime?: true }
 
 /** A multiple to two decimals, trailing zeros dropped (1.43, 0.95, 1.2). */
@@ -117,6 +117,7 @@ export function triggerReadingOf(
   own: number | undefined,
   working: boolean,
   oneTime = false,
+  aged?: number,
 ): TriggerReading | null {
   if (!Number.isFinite(trigger) || trigger < 0 || (kind === 'raise' && trigger >= 1)) return null
   // The box's own reading (none at a trigger of 0, where the line sits on the steady market itself).
@@ -137,6 +138,7 @@ export function triggerReadingOf(
     about: Math.abs(line - Number(t)) > 1e-9,
     same: t === times2(base),
     gap: gapAt(kind, line),
+    ...(aged !== undefined ? { aged } : {}),
   }
 }
 

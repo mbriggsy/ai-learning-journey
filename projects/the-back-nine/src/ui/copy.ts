@@ -4490,7 +4490,7 @@ export const copy = {
   workbenchRailRefusedOverLimit:
     'These deposits, added up, go over the law’s yearly limit, so B9 would count only part of them. Lower one to try this what-if.',
   workbenchRailRefusedPersonGone: 'B9 can’t run this what-if. It changes Social Security for someone no longer in your plan.',
-  workbenchRailRefusedClaimed: 'This what-if changes Social Security that has already started, so B9 can’t run it.',
+  workbenchRailRefusedClaimed: 'This what-if changes Social Security that starts by your plan’s first year, so B9 can’t run it.',
   workbenchRailRefusedClaimPast: 'This what-if starts Social Security at an age already passed, so B9 can’t run it.',
   workbenchRailRefusedNoSeed: 'This what-if waits until B9 works out your answer.',
   workbenchRailRefusedFutures: 'B9 couldn’t run this what-if on the same futures as your plan, so it shows no comparison.',
@@ -8009,6 +8009,12 @@ const yieldAccount = (whose: string, holding: string | null, name: string | unde
 
 /** After a yearly benefit that pay can still hold part of back: the figure is the whole benefit. */
 const BEFORE_HELD_BACK = ', before anything Social Security holds back'
+/** Someone whose starting age the plan can't change. `startsIn`: the plan's first year where that is the year it starts, and
+ *  today can be before it; null where it started in an earlier year. */
+const claimedWords = (mid: string, you: boolean, startsIn: number | null): string =>
+  startsIn === null ? `${mid} ${you ? 'have' : 'has'} already started Social Security` : `${mid} ${you ? 'start' : 'starts'} Social Security in ${startsIn}, your plan’s first year`
+const reachedWords = (mid: string, you: boolean, startsIn: number | null): string =>
+  startsIn === null ? `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan` : `${mid} ${you ? 'reach' : 'reaches'} the starting age in your plan in ${startsIn}`
 
 /** The ages a chart names: both people's, or, on a plan for one, theirs alone (`secondAge` hands NaN for nobody). */
 const agesWords = (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `age ${ageA}` : `ages ${ageA} and ${ageB}`)
@@ -9817,6 +9823,8 @@ export const slots = {
   setWithdrawalSaid: (amount: string, source: string, from: number, to: number): string =>
     from === to ? `$${amount} from ${source} ${stretchYears(from, to)}` : `$${amount} a year from ${source}, ${stretchYears(from, to)}`,
   settingsSetSaid: (said: string): string => `You set ${said}.`,
+  /** One whose years are all behind the plan's first year. */
+  setWithdrawalPassed: (first: number): string => `Your plan starts in ${first}, so B9 draws nothing for it.`,
   setWithdrawalLeftOut: (years: readonly number[], who: string, you: boolean): string =>
     `B9 draws nothing for it ${years.length === 1 || years.length === 2 ? 'in ' : ''}${eachYearWords(years).replace(/^each year/, 'in each year')}. ${upperFirst(who)} ${you ? 'are' : 'is'} not 60 yet then.`,
   setWithdrawalEnds: (who: string, you: boolean): string => `It ends if ${who} ${you ? 'pass' : 'passes'}.`,
@@ -13332,12 +13340,12 @@ export const slots = {
   claimsPersonAt: (mid: string, age: number): string => `${mid} at ${age}`,
   /** `held`: this person still works and started before full retirement age, so Social Security can hold part of it back.
    *  `cut`: the plan counts a cut of the household's own, so the figure is the plan's and never what is paid today. */
-  claimsFixed: (mid: string, you: boolean, possessive: string, fig: string, held = false, cut = false): string =>
-    cut ? `${mid} ${you ? 'have' : 'has'} already started Social Security. Your plan counts a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
-    `${mid} ${you ? 'have' : 'has'} already started Social Security, with a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.`,
+  claimsFixed: (mid: string, you: boolean, possessive: string, fig: string, held = false, cut = false, startsIn: number | null = null): string =>
+    cut ? `${claimedWords(mid, you, startsIn)}. Your plan counts a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
+    `${claimedWords(mid, you, startsIn)}, with a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.`,
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
-  claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
-    `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean, startsIn: number | null = null): string =>
+    `${reachedWords(mid, you, startsIn)}, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
   claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in your plan.`,
   claimsReceives: (mid: string, you: boolean, fig: string, held = false, cut = false): string =>
     `${cut ? `${mid}: your plan counts` : `${mid} ${you ? 'have' : 'has'}`} a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
@@ -13411,10 +13419,13 @@ export const slots = {
   claimsStepsHeading: (label: string): string => `Steps: ${label}`,
   claimsStepFiles: (mid: string, you: boolean, age: number, year: number): string =>
     `${mid} ${you ? 'apply' : 'applies'} for Social Security at ${age}, in ${year}.`,
-  claimsStepClaimed: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} already started Social Security.`,
+  claimsStepClaimed: (mid: string, you: boolean, startsIn: number | null = null): string => `${claimedWords(mid, you, startsIn)}.`,
   // Filed, but paid nothing yet: no benefit of their own, the spousal part waiting on the other's filing (`claimsFixedSpousalPending`).
-  claimsStepSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean): string =>
-    `${mid} ${you ? 'have' : 'has'} already reached the starting age in your plan. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  claimsStepSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean, startsIn: number | null = null): string =>
+    `${reachedWords(mid, you, startsIn)}. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  /** {@link copy.claimsNoChoiceLeft} where someone starts in the plan's first year. */
+  claimsNoChoiceLeftStarts: (year: number): string => `Everyone in your plan starts Social Security by ${year}, your plan’s first year. So there is no starting age left to choose.`,
+  claimsNoChoiceLeftStartsOne: (year: number): string => `You start your own Social Security in ${year}, your plan’s first year. So there is no starting age left to choose.`,
   claimsAsOfBuild: (year: number): string => `Ages here are for ${year}, the year your plan starts. Some may have passed.`,
   // === lane-op-b: the plan for the one of a couple who is left ({@link copy.healthChartTitleOne}'s block). ===
   healthMedicareStartYours: (totalFormatted: string, yearsFromNow: number, calendarYear: number): string =>

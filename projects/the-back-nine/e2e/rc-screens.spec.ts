@@ -5053,7 +5053,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await enterClaims(page, 'healthss')
     await expect(page.locator('[data-claims-page="settled"]')).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('[data-claims-settled]').first()).toHaveText(copy.claimsNoChoiceLeft)
+    await expect(page.locator('[data-claims-settled]').first()).toHaveText(slots.claimsNoChoiceLeftStarts(2026))
     await expect(page.locator('[data-claims-settled]').last()).toHaveText(/^Over the rest of your lifetimes, that comes to about \$[\d,]+ in the steady market\.$/, { timeout: 60_000 })
     await expect(page.getByRole('tab')).toHaveCount(0)
     await expect(page.getByRole('button', { name: copy.trayHandle })).toHaveCount(0)

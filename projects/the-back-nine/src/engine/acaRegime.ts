@@ -6,14 +6,14 @@
  *    when false, the probe's enhanced-regime world is byte-identical to the base world, so its full
  *    two-seed re-search (a third of a Medicare-only solve) could only re-crown the base winner;
  *  - the intake's "did THIS run price the ACA discount?" (`intakeMap.ts` `acaPricedOverlayArm`), which
- *    decides the ACA disclosures — the same question, so the same rule, never two copies to drift.
+ *    decides the ACA disclosures — the same question of the plan's own years ({@link planReachesDiscount}), so one rule.
  *
  * A LEAF on purpose: a type-only import, no runtime dependency, so the intake layer reaches it without
  * pulling the overlay machinery into the main bundle.
  *
  * EXACT, NOT APPROXIMATE. The regime flag picks WHICH applicable-% table `taxOverlay.ts`'s `acaTable`
  * holds, and the table's CONTENTS are read in exactly two places there, both behind a finite POSITIVE
- * `enrolledPremium[t]`: the ACA-cliff rail (`acaTable.cliffFplFraction` → `cliffMagiFor`, the
+ * `enrolledPremium[t]`, the run's own or one future's (`OverlayParams.coverByFuture`): the ACA-cliff rail (`acaTable.cliffFplFraction` → `cliffMagiFor`, the
  * bracket-fill ceiling) and the priced ACA year (`solveAcaFundedGross(…, acaTable, …)`). Every other
  * `acaTable !== undefined` read is a bare healthcare-on gate, identical under both regimes. So with no
  * finite positive premium in any year, the flag reaches nothing. The pre-65 clause both sites ALSO carry
@@ -34,10 +34,13 @@
 import type { OverlayParams } from '@shared/model'
 
 export function acaRegimeReachable(overlay: OverlayParams | undefined): boolean {
-  return (
-    overlay?.healthcareEnabled === true &&
-    ((overlay.enrolledPremium ?? []).some((e, t) => discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover)) || aloneOnMarketplace(overlay))
-  )
+  return planReachesDiscount(overlay) || (overlay?.healthcareEnabled === true && aloneOnMarketplace(overlay))
+}
+
+/** The same question of the plan's own years, the ones it has when nobody passes: what a page says the run prices. A worker's early
+ *  death can open marketplace cover on that future alone; the pages speak of the plan, and the probe above must not miss it. */
+export function planReachesDiscount(overlay: OverlayParams | undefined): boolean {
+  return overlay?.healthcareEnabled === true && (overlay.enrolledPremium ?? []).some((e, t) => discountRulesInYear(e, overlay.slcsp?.[t], overlay.preMedicareCover))
 }
 
 /** Can a future with a death reach the discount though the run's own list never does? One left on their own buys cover from their own

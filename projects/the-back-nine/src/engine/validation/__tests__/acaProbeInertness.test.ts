@@ -115,7 +115,10 @@ describe('the inert side — the flipped regime is bit-identical wherever the ru
     const p = spine('healthnc')
     const premiums = p.overlay!.enrolledPremium!
     expect(premiums.some((e) => e > 0), 'the fixture must START priced').toBe(true)
-    return { ...p, overlay: { ...p.overlay!, enrolledPremium: premiums.map(() => 0) } }
+    // The prices a future with an early death would build its own list from go too: with them in, that future is priced.
+    const { coverByFuture: _futures, ...overlay } = p.overlay!
+    expect(acaRegimeReachable({ ...overlay, enrolledPremium: premiums.map(() => 0), coverByFuture: _futures! })).toBe(true)
+    return { ...p, overlay: { ...overlay, enrolledPremium: premiums.map(() => 0) } }
   }
   const worlds: ReadonlyArray<readonly [string, () => SimulationParams]> = [
     ['retired (Medicare-only, no quote stream)', () => spine('retired')],

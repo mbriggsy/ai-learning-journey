@@ -13,7 +13,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import type { PriceShift } from '@engine/priceIndex'
 import { loanProblems, loanSchedule } from './loanSchedule'
 import { nominalDeflator } from './priceFrame'
-import { withPurchases } from './purchases'
+import { comesEveryYear, oneOffsInYear, withPurchases } from './purchases'
 
 type SaleDraft = Pick<ScenarioDraft, 'oneTimeInflows' | 'purchases'>
 
@@ -147,6 +147,32 @@ export function saleEffects(from: ScenarioDraft, to: Pick<ScenarioDraft, 'loans'
     loansFreed: paid.filter((l) => now(l) !== undefined && now(l)!.payoffYear === undefined).map((l) => l.name),
   }
 }
+
+/** What the plan still holds in the sale's old year once the sale goes or moves: entered apart from it, so nothing says it is the
+ *  move's, and nothing takes it along. The words name it, or say it stays. */
+export interface SaleLeavesBehind {
+  /** The one-off purchases of the sale's year, by name: the next home's price can be one. */
+  readonly buys: readonly string[]
+  /** The loans that start with the sale: their first payment is in its year or the one after. */
+  readonly borrows: readonly string[]
+  /** Costs with years of their own, where the sale holds none: spending lines, or purchases that come every year. */
+  readonly timed: 'lines' | 'purchases' | 'both' | null
+}
+
+/** `loans`: the loans after the whole change. */
+export function saleLeavesBehind(d: Pick<ScenarioDraft, 'purchases' | 'budget'>, loans: readonly LoanRecord[], sale: Pick<OneTimeHomeSale, 'id' | 'year'>): SaleLeavesBehind {
+  const own = !(d.purchases ?? []).some((p) => p.saleId === sale.id)
+  const yearly = own && (d.purchases ?? []).some(comesEveryYear)
+  const lines = own && d.budget !== undefined
+  return {
+    buys: oneOffsInYear(d, sale.year).map((p) => p.name),
+    borrows: loans.filter((l) => l.startsThen === true && (l.balanceYear === sale.year || l.balanceYear === sale.year + 1)).map((l) => l.name),
+    timed: lines && yearly ? 'both' : lines ? 'lines' : yearly ? 'purchases' : null,
+  }
+}
+
+/** Whether any of it is there. */
+export const leavesAnything = (left: SaleLeavesBehind): boolean => left.buys.length > 0 || left.borrows.length > 0 || left.timed !== null
 
 /** A loan an open sale pays off: how much of its last payment the sale's kept money covers. */
 export interface SalePaidLoan {

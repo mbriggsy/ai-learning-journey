@@ -5,10 +5,10 @@ import { computedAskedFigure } from '@intake/inheritedIra'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { EnteredAccount, PurchaseRecord } from '@shared/model'
+import type { EnteredAccount, LoanRecord, PurchaseRecord } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
-import { movedToYear } from '../../../../planMove'
+import { movedChanges, movedToYear } from '../../../../planMove'
 import { oldBalancesOf } from '../../../../resultSave'
 import { unsavedWorkPending } from '../../../../resultSave'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
@@ -276,6 +276,13 @@ describe('a later year owes every balance before the plan moves', () => {
     const asks = (x: ScenarioDraft, to = 2027) => moveChecks(x, to).filter((s) => !moveChecks(working, to).includes(s))
     expect(asks(d)).toEqual(['Did you pay off “Mortgage” in 2026? After the move, B9 counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.'])
     expect(asks({ ...d, loans: [{ ...d.loans![0]!, payoffYear: 2027 }] })).toEqual([])
+    const { payoffYear: _none, ...natural } = d.loans![0]!
+    expect(asks({ ...d, loans: [natural] }), 'its own payments go on').toEqual([])
+    // A setup that moves by itself asks the same, once, until he has changed the year.
+    const now = movedToYear(d, 2027, 'pick-up')
+    const asked = (x: ScenarioDraft) => movedChanges(d, x).filter((s) => s.includes('“Mortgage”'))
+    expect(asked(now)).toEqual(['Did you pay off “Mortgage” in 2026? B9 counts it as paid. If you still owe it, enter a new year to pay it off early on Net Worth.'])
+    expect(asked({ ...now, loans: [{ ...d.loans![0]!, payoffYear: 2028 }] })).toEqual([])
   })
 
   it('a purchase in the year the balances are for may be paid already: the drawer says B9 still charges it', () => {

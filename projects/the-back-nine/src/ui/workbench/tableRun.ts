@@ -18,6 +18,7 @@
 import { priceFrameOf } from '@intake/ownRates'
 import { lumpAfterSale, salePaidLoans } from '@intake/saleCosts'
 import { purchasesToCome } from '@intake/budgetForm'
+import { comesEveryYear } from '@intake/purchases'
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
@@ -854,7 +855,7 @@ export function tableRequestsOn(
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined && lumpAfterSale(l, 1, paidBySale) > 0) ? { loanPaidOffEarly: true as const } : {}),
       ...(paidBySale.length > 0 ? { loansPaidBySale: [...new Set(paidBySale.map((p) => draft.loans!.find((l) => l.id === p.loanId)!.name))] } : {}),
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
-      ...(purchasesToCome(draft).some((p) => p.saleSide === undefined) ? { buysThings: true as const } : {}),
+      ...(purchasesToCome(draft).some((p) => !comesEveryYear(p)) ? { buysThings: true as const } : {}),
       ...(params.oneOffPurchasesReal !== undefined ? { oneOffPurchases: params.oneOffPurchasesReal } : {}),
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),

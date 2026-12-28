@@ -372,7 +372,7 @@ export function estateView(input: EstateInput): EstateView {
       copy.estateBeforeTax,
       ...(shown.every(({ t }) => loansOff(t)) ? [copy.estateLoansOnly] : []),
       copy.estateLeavesOutThings,
-      ...(buysLater ? [copy.estateLeavesOutBought] : []),
+      ...(buysLater ? [copy.estateLeavesOutBought, ...(homes.some((h) => (h.next?.worthReal ?? 0) > 0) ? [copy.nextHomeCounted] : [])] : []),
       ...(two.taxed > 0 && ownsLoans ? [copy.estateLoansFirst] : []),
       ...(policies ? [solo ? copy.estateLifeOne : copy.estateLifeFirstOnly] : []),
       ...(one?.step.elsewhere.length || two.step.elsewhere.length ? [copy.estateElsewhereWhy] : []),

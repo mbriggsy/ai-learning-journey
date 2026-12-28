@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cashOnHand } from '@intake/householdMix'
+import { nominalDeflator } from '@intake/priceFrame'
 import { workingYearCostFigure } from '@intake/workingYearQuote'
 import type { EnteredAccount, LoanRecord } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -157,15 +158,32 @@ describe('cashCushionView — Dashboard → Cash Cushion', () => {
     expect(v.notes.some((n) => n.includes('at once'))).toBe(false)
   })
 
-  it('counts a home’s cost typed on its sale in the month, since it left his expenses; any other purchase is named, never counted', () => {
+  it('counts a home’s cost typed on its sale in the month, since it left his expenses; one he pays once is named with its price, never counted', () => {
     const car = { id: 'car', name: 'New car', year: YEAR, amount: 40_000 }
     const home = { id: 'h', name: 'Costs of this home', year: YEAR, amount: 24_000, everyYears: 1, throughYear: YEAR + 5, saleId: 's', saleSide: 'before' } as const
     const next = { id: 'n', name: 'Costs of the next home', year: YEAR + 6, amount: 14_000, everyYears: 1, saleId: 's', saleSide: 'after' } as const
     const plain = cushion({ ...retired, loans: [] })
     const v = cushion({ ...retired, loans: [], purchases: [car, home, next] })
     expect(v.expenses.rows).toEqual([...plain.expenses.rows, { label: copy.cushionHomeLabel, figure: slots.cushionEachMonth('$2,000') }])
-    expect(v.notes).toContain(slots.cushionPurchase(YEAR, 'New car'))
+    expect(v.notes).toContain(slots.cushionPurchase(YEAR, 'New car', '$40,000'))
     expect(v.notes.join(' ')).not.toContain('Costs of')
+  })
+
+  it('a purchase that comes every year is in the month, so housing moved out of the expenses card changes nothing (find 30)', () => {
+    const base = { ...retired, loans: [], annualSpendingReal: 84_000 }
+    const { budget: _lines, ...one } = base
+    const home = { id: 'h', name: 'Costs of this home', year: YEAR, amount: 24_000, everyYears: 1, throughYear: YEAR + 5 } as const
+    const before = cushion(one)
+    const after = cushion({ ...one, annualSpendingReal: 60_000, purchases: [home] })
+    expect(before.expenses.total.figure).toBe(slots.cushionEachMonth('$7,000'))
+    expect(after.expenses.total).toEqual(before.expenses.total)
+    expect([after.covers, after.gap]).toEqual([before.covers, before.gap])
+    expect(after.expenses.rows.at(-1)).toEqual({ label: copy.cushionYearlyLabel, figure: slots.cushionEachMonth('$2,000') })
+    expect(after.notes.join(' ')).not.toContain('Costs of')
+    // Its own yearly change: 24,000 after two rises of 5% is 26,460, or 2,205 a month.
+    const later = cashCushionView({ ...one, startCalendarYear: YEAR - 2, purchases: [{ ...home, year: YEAR - 2, growthRate: 0.05 }] }, 3, YEAR, undefined)
+    const real = nominalDeflator(YEAR - 2, 2, 0)
+    expect(later.kind === 'cushion' && later.expenses.rows.at(-1)!.figure).toBe(slots.cushionEachMonth(`$${Math.round(26_460 / 12 / real).toLocaleString('en-US')}`))
   })
 
   it('reads Expenses while you work where either of you works, and says what B9 knows of its premiums', () => {

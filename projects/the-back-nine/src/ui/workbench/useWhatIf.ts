@@ -330,7 +330,7 @@ export function useWhatIf({
     modeRef.current = 'own'
     setModeState('own')
     const done = inRec ? [copy.workbenchRailApplyDoneRec, ...(ownRef.current.length > 0 ? [copy.workbenchRailApplyOwnStays] : [])] : [copy.workbenchRailApplyDone]
-    return { words: [...done, ...(state.leftOverNote !== undefined ? [state.leftOverNote] : [])].join(' '), applied: true }
+    return { words: [...done, ...(state.leftOverNote !== undefined ? [state.leftOverNote] : []), ...(state.saleNote !== undefined ? [state.saleNote] : [])].join(' '), applied: true }
   }, [model, recBundle, slot, balancesYear])
 
   const load = useCallback((bundle: readonly WhatIfLeverV6[], next: LeftSource) => {

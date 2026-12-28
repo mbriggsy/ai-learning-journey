@@ -292,7 +292,7 @@ describe('no sentence on paper points at a screen', () => {
   it('a fact keeps its sentence when its press goes', () => {
     expect(paperWords('Your account balances are from 2025. If they already hold this money, B9 counts it twice until you delete it here.')).toBe('Your account balances are from 2025. If they already hold this money, B9 counts it twice.')
     expect(paperWords('If this sale has already closed, open it and say so. B9 then counts its money once.')).toBe('If this sale has already closed, B9 counts its money twice.')
-    expect(paperWords('B9 does not count your giving yet. Add it to Expenses first, then choose Yes on this card.')).toBe('B9 does not count your giving yet.')
+    expect(paperWords('B9 does not count your giving yet. Once your expenses or purchases include it, choose Yes on this card.')).toBe('B9 does not count your giving yet.')
     expect(paperWords('If you save income left over in years with no one working, say so under Profile → Income.')).toBeNull()
     expect(paperWords('None entered. Estate → Flowchart shows what each one gets. Your answer doesn’t need them.')).toBe('None entered. Your answer doesn’t need them.')
     expect(paperWords('Then your tax looks a little high. Enter the part of the premiums taken before tax in “Expenses while you work”, and B9 stops taxing it.')).toBe('Then your tax looks a little high.')

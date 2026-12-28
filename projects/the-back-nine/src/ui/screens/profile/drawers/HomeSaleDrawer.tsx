@@ -32,6 +32,7 @@ import {
   asksSaleCosts,
   saleDeleteNote,
   nextHomeGap,
+  nextHomeWords,
   oneTimeContext,
   storedSaleAt,
   type HomeSaleDrawerField,
@@ -193,7 +194,7 @@ export function HomeSaleDrawer({
             />
           </Fact>
         )}
-        {closed ? <p className="text-body text-stone-900 wide:col-span-2">{copy.homeSaleClosedNext}</p> : (
+        {closed ? <p className="text-body text-stone-900 wide:col-span-2">{nextHomeWords(opened)}</p> : (
           <Fact stamp="inflow.nextHomeReal">
             <MoneyInput
               label={copy.homeSaleNextLabel}
@@ -292,40 +293,46 @@ export function HomeSaleDrawer({
               {flag}
             </p>
           ) : null}
-          {lines.money !== null ? (
-            <p className="text-body text-stone-900 tabular-nums" data-home-sale-money="">
-              {lines.money}
-            </p>
-          ) : null}
-          {nextHomeGap(form).map((line) => (
-            <p key={line} className="text-body text-stone-900 tabular-nums" data-home-sale-next-gap="">
-              {line}
-            </p>
-          ))}
-          {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
-          {lines.loans.map((line, k) => (
-            <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">
-              {line}
-            </p>
-          ))}
-          {lines.gain.map((line, k) => (
-            <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-gain="">
-              {line}
-            </p>
-          ))}
-          {lines.state.map((line, k) => (
-            <p key={k} className="text-body text-stone-900" data-home-sale-state="">
-              {line}
-            </p>
-          ))}
-          <p className="text-body text-stone-900" data-home-sale-housing="">
-            {lines.housing}
-          </p>
-          {/* D7's unknowable is a sale still ahead: a closed sale's price is known (U11's Caddie pre-walk). */}
-          {closed ? null : (
-            <p className="text-label text-stone-600" data-one-time-estimate="">
-              {copy.homeSaleEstimateNote}
-            </p>
+          {/* A sale the plan has moved past: only its two ways on. What this home and the next one cost, and what paid for them,
+              is in the balances he entered since, and a new year brings each line back. */}
+          {passed !== null ? null : (
+            <>
+              {lines.money !== null ? (
+                <p className="text-body text-stone-900 tabular-nums" data-home-sale-money="">
+                  {lines.money}
+                </p>
+              ) : null}
+              {nextHomeGap(form).map((line) => (
+                <p key={line} className="text-body text-stone-900 tabular-nums" data-home-sale-next-gap="">
+                  {line}
+                </p>
+              ))}
+              {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
+              {lines.loans.map((line, k) => (
+                <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">
+                  {line}
+                </p>
+              ))}
+              {lines.gain.map((line, k) => (
+                <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-gain="">
+                  {line}
+                </p>
+              ))}
+              {lines.state.map((line, k) => (
+                <p key={k} className="text-body text-stone-900" data-home-sale-state="">
+                  {line}
+                </p>
+              ))}
+              <p className="text-body text-stone-900" data-home-sale-housing="">
+                {lines.housing}
+              </p>
+              {/* D7's unknowable is a sale still ahead: a closed sale's price is known (U11's Caddie pre-walk). */}
+              {closed ? null : (
+                <p className="text-label text-stone-600" data-one-time-estimate="">
+                  {copy.homeSaleEstimateNote}
+                </p>
+              )}
+            </>
           )}
         </>
       )}

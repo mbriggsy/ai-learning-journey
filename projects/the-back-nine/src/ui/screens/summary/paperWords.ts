@@ -36,7 +36,7 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/B9 counts it twice until you delete it here\./g, 'B9 counts it twice.'],
   [/B9 then counts it twice until you delete it here\./g, 'B9 then counts it twice.'],
   [/, open it and say so\. B9 then counts its money once\./g, ', B9 counts its money twice.'],
-  [/ Add (it|them) to Expenses first, then choose Yes on this card\./g, ''],
+  [/ Once your expenses or purchases include (it|them), choose Yes on this card\./g, ''],
   [/ until you add (.+?), under Profile → Family\./g, ' until you add $1.'],
   [/ counts only as a purchase under Profile → Goals\./g, ' counts only as a purchase you add.'],
   [/To add them, enter your premiums on their own under “Expenses while you work”\./g, 'It counts them only if you enter your premiums on their own.'],

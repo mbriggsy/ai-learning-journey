@@ -110,7 +110,7 @@ import { conversionCounterRequest, type ConversionCounter } from '../healthSheet
 import { coarsePointer } from '@store/coarsePointer'
 import type { RunPool } from '@store/runPool'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, styledHalfOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
@@ -147,6 +147,7 @@ import { agesView } from '../screens/retirement/agesView'
 import { useAgesSearch } from '../screens/retirement/useAgesSearch'
 import { SocialSecurity, type ClaimsTab, type SocialSecurityPage } from '../screens/retirement/SocialSecurity'
 import {
+  claimReading,
   claimsComparisonView,
   claimsSettledView,
   claimsSteps,
@@ -160,7 +161,7 @@ import {
 import { HealthCare } from '../screens/retirement/HealthCare'
 import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
-import { stressTrayView, stressView, styledWhatIf, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
+import { planYearOf, stressTrayView, stressView, styledWhatIf, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
 import { useCashBefore } from '../workbench/useCashBefore'
 import { useStress } from '../workbench/useStress'
 import { useCareOdds } from '../workbench/useCareOdds'
@@ -1756,7 +1757,8 @@ export default function Shell({
   const taxWinnerRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
   // …and once more with your plan's style kept, for the Winner card's two counts with it: on the answer itself, never the
   // search's own (`strategyAnswerOf`), so it is Probability's run of the same pick, read from there where a side shows it.
-  const taxStyles = onTaxScreen && taxTab === 'strategies' && taxGate?.kind === 'run' && bundles !== null && committedAnswer?.tier === 'final'
+  // No table while the answer is worked out again: its counts, and the style they name, would be the old answer's.
+  const taxStyles = onTaxScreen && taxTab === 'strategies' && taxGate?.kind === 'run' && bundles !== null && committedAnswer?.tier === 'final' && !snapshot.refiguring
   const taxStyled = useMemo(() => {
     const reading = taxStyles && committedAnswer !== null ? hostReadingFor(committedAnswer) : null
     return reading?.kind === 'retired' || reading?.kind === 'working' ? reading : null
@@ -1766,10 +1768,10 @@ export default function Shell({
   const taxStyledRun = useSlotRun({ snapshot, shown: taxStyledShares === undefined && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner-styled', balancesYear: balancesAsOf, keepRule: true })
   const stratShown = useMemo(
     () =>
-      stratInput === null || taxStyled === null
+      stratInput === null || taxStyled === null || committedAnswer === null
         ? strat
-        : strategiesView({ ...stratInput, styled: styledCounts(snapshot.answer, taxStyled, taxStyledShares === undefined ? taxStyledRun.view : taxStyledShares), ruleClause: strategiesRuleScope(snapshot.answer, true) }),
-    [strat, stratInput, taxStyled, taxStyledShares, taxStyledRun.view, snapshot.answer],
+        : strategiesView({ ...stratInput, styled: styledCounts(committedAnswer, taxStyled, taxStyledShares === undefined ? taxStyledRun.view : taxStyledShares), ruleClause: strategiesRuleScope(snapshot.answer, true) }),
+    [strat, stratInput, taxStyled, taxStyledShares, taxStyledRun.view, snapshot.answer, committedAnswer],
   )
   const taxBaselineRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
@@ -2023,17 +2025,7 @@ export default function Shell({
     }
     slotsOf.forEach(({ st, v }) => {
       rows[st.id] = slotRows(v, 'steady', start, snapshot.refiguring)
-      if (v === null) readings[st.id] = { kind: 'loading' }
-      else if (v.kind === 'refused') readings[st.id] = { kind: 'withheld', words: refusalWords(v.refusal, start) }
-      else if (v.kind === 'withheld') readings[st.id] = { kind: 'withheld', words: WITHHELD_WORDS[v.reason] }
-      else if (v.kind === 'answer-error') readings[st.id] = { kind: 'withheld', words: copy.workbenchTableAnswerError }
-      else if (v.many.kind === 'ready') {
-        const half = styled === null ? null : styledHalfOf({ entered: v.many.value.whatIf, extras: v.many.value.extras, ruled: v.many.value.ruled })
-        // A count held from an older answer, which held another style or none, never stands under this one's name.
-        const ofStyle = half === null ? null : half.kind === 'read' ? half.pair.facts.style : half.style
-        if (styled !== null && v.many.updating && ofStyle !== styled.style) readings[st.id] = { kind: 'loading' }
-        else readings[st.id] = { kind: 'ready', reading: v.many.value.whatIf, ...(half !== null ? { styled: half } : {}), updating: v.many.updating || snapshot.refiguring }
-      } else readings[st.id] = v.many.kind === 'error' ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'loading' }
+      readings[st.id] = claimReading(v, { styled: styled !== null, aKey: answerKey(claimsAnswer), refiguring: snapshot.refiguring }, { refused: (r) => refusalWords(r, start), withheld: (r) => WITHHELD_WORDS[r] })
     })
     const track = run.kind === 'run' ? run.meta.track : 'full'
     const here = styledRule === null ? null : slots.claimsHereWithout(styledRule, track)
@@ -2158,8 +2150,6 @@ export default function Shell({
     const lastStopper = lastStopperOf(stress.subject.draft)
     const stressRule = planRuleName(stress.subject.draft)
     const styled = stressOn === undefined ? stressStyled : styledWhatIf(stress.unstressed, stress.subject.draft, priceBaseOf(stressOn.bundle))
-    // A what-if's bars take your plan's headline year, where the answer reads the style; else the table's own.
-    const planDate = stressOn !== undefined && stressReading?.kind === 'working' ? stressReading : null
     return stressView({
       ...(styled !== null ? { styled } : {}),
       forOne: stressAnswer.draft.people.length === 1,
@@ -2172,11 +2162,8 @@ export default function Shell({
       bars: stress.bars,
       stateClause: stressOn === undefined ? taxStateClause : composeVerdictStateNote(stateTaxForRun(stress.subject.draft), false, planCountsCare(stress.subject.draft.longTermCareByPerson), spendsFromFirstStop(stress.subject.draft)),
       refiguring: snapshot.refiguring,
-      // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
-      noDate: planDate !== null ? !planDate.stop.found : run.kind === 'run' && run.meta.route === 'no-date',
-      ...(planDate?.state === 'none-with' ? { noDateWith: styleName(planDate.style) } : {}),
-      // Why that year, where the plan's spending style puts the answer's own date elsewhere: off the same run.
-      enteredStop: planDate === null && run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
+      // Whose year the bars stop in, and whether B9 found a date there (your plan's own styled bars read neither).
+      ...planYearOf(stressOn !== undefined ? stressReading : null, run.kind === 'run' ? run.meta : null),
       rule: stressRule,
       ...(stressOn === undefined
         ? { ruleClause: planRuleScope(stressAnswer), ruleScopeAlone: planRuleScopeAlone(stressAnswer) }

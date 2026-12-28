@@ -7,7 +7,7 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
-import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { hostReadingFor } from '../../../workbench/whatIfRun'
 import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
@@ -15,7 +15,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, styledWhatIf, whatIfWords, type StressPageView, type StressViewInput } from '../stressView'
+import { barDetail, offerWords, planYearOf, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, styledWhatIf, whatIfWords, type StressPageView, type StressViewInput } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -1276,6 +1276,15 @@ describe('stressView — a what-if on the page', () => {
     expect(at({}, { setsStop: true, loading: false }).readsAt[0]).toContain('the year this what-if sets')
     expect(at({ noDate: true, noDateWith: 'Guardrails' }).readsAt[0]).toMatch(/^B9 found no date for your plan with Guardrails in the years it tries\./)
     expect(at({}).table!.notes).toEqual([slots.stressTableBeforeStyle(['Market drop now'], 'Guardrails')])
+  })
+
+  it('the year its bars take from your plan: the headline’s where your plan reads its style, else the plan table’s own', () => {
+    const table = { route: 'no-date', enteredStop: { kind: 'only-with', styleDatedElsewhere: true, style: 'guardrails' } } as const
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.sooner.answer), table)).toEqual({ noDate: false, enteredStop: null })
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.noneWith.answer), null)).toEqual({ noDate: true, noDateWith: 'Guardrails', enteredStop: null })
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.neither.answer), null)).toEqual({ noDate: true, enteredStop: null })
+    for (const r of [null, hostReadingFor(STYLED_ENTERED.essentials.answer), hostReadingFor(STYLED_RETIRED.higher.answer)]) expect(planYearOf(r, table)).toEqual({ noDate: true, enteredStop: table.enteredStop })
+    expect(planYearOf(null, null)).toEqual({ noDate: false, enteredStop: null })
   })
 
   it('with no bars to draw the page says why: the refusal by name, still working, or no odds', () => {

@@ -58,58 +58,16 @@
  * (`simulate.medicareIncomeOverride`), so the bill and the tax read one pay.
  *
  * PURE: a function of its arguments only — no clock/entropy/environment (engine-purity lint).
- * Death truncation is deliberately ABSENT here: streams are per-CANDIDATE, not per-path (one
- * transform cannot see per-path deaths). THE DEATH-PATH RESIDUAL, as modeled: on a path where the
- * household's LAST worker dies at `d < windowStart` (their job covering both), the clamp stops at `d` (`simulate.ts`'s
- * `cashTermsForYear` is death-aware) but every stream here keeps its working-window value through
- * `windowStart` — so in `[d, windowStart)`:
- *   - a retired pre-65 survivor's coverage is still $0 (`enrolledPremium` / `slcsp` gated to 0: the
- *     plan at work the intake's premise leaned on was the worker's, and whatever replaces it is
- *     unpriced — the OPTIMISTIC direction, on the flagship route's mixed household). Not so for a person with cover of
- *     their OWN: their premium goes on, priced without the dead worker's pay, which is right;
- *   - `oopMedical` is still 0, so no HSA-qualified spend is sized in those years (the survivor's
- *     spending hold reads its own scalar, `survivorOopMedicalReal`, and is untouched);
- *   - the IRMAA-MAGI override still sums the dead worker's working-year figure to that worker's own
- *     stop (the overlay adds it with no liveness gate), so a Medicare-enrolled survivor whose lookback
- *     reads those years carries an OVERSTATED MAGI.
- * UNDISCLOSED: no string a household reads names it — `employerCoverageHelp` says the tool adds no health
- * cost of its own for the stopped spouse "while one of you is still working", "until their Medicare starts",
- * which reads as the OPPOSITE timing on a death path; no METHODOLOGY_DISCLOSURES row is healthcare. Filed 2026-10-20:
- * the register's Tier 0 *On a death path the surviving retired spouse's health coverage is priced at $0
- * until the dead worker's planned stop date…*.
- * (CORRECTED 2026-10-20: this line said "the death-path residual is disclosed (§7, D2-owned)". The
- * accumulation decision record's §7 promised a disclosure through the §0 channel — the SAME channel
- * the 2026-08-14 correction above found never shipped.)
+ * A death is not known here: one candidate's lists serve every future. {@link streamsForFuture} builds the lists of one future
+ * whose deaths change them, from the same inputs (`OverlayParams.coverByFuture`): cover at work ends with the worker who dies, the one
+ * who died leaves the price, and a dead worker's pay leaves Medicare's income. A run without that key reads the candidate's lists in
+ * every future, as every run did until the early-death build.
  */
 
 import { payInYear, type PayByYear } from '@engine/benefitYear'
-import type { PersonCoverParts } from '@shared/model'
+import type { CoverByFuture, FirstYearCover, HealthStreamPerson, PersonCoverInput, PersonCoverParts } from '@shared/model'
 
-/** One person's cover before Medicare, as the plan has it: every price a full yearly price by ABSOLUTE sim year (real $), 0
- *  from their 65th sim year; with `monthsAt65`, that year holds those months' price and the years after it 0. */
-export interface PersonCoverInput {
-  /** Their own part of the marketplace price and of its benchmark, on the age curve (`intakeMap.marketplaceSharesByYear`). */
-  readonly marketplacePremium: readonly number[]
-  readonly marketplaceBenchmark: readonly number[]
-  /** A plan that is not on the marketplace. `whole`: until Medicare. `cobra`: the old job's plan for 18 months, then the
-   *  marketplace. */
-  readonly other?: { readonly kind: 'whole' | 'cobra'; readonly premium: readonly number[] }
-  /** The months of the year they turn 65 that come before Medicare, where a birth month gives any (`turning65.ts`). */
-  readonly monthsAt65?: number
-  /** They have stopped, another person still works, and the plan at work does not cover them: their cover is their own from
-   *  the year they stopped. `discount` false: they could join that plan, so they get no marketplace discount while it lasts
-   *  (26 U.S.C. §36B(c)(2)(B), (C); 26 CFR §1.36B-2(c)(3)). What that plan costs is never asked, and the law gives the
-   *  discount back where it is dear, so a yes can read too low. */
-  readonly own?: { readonly discount: boolean }
-}
-
-/** What B9 knows of the months before the birthday of someone who turns 65 in the plan's first year. `priced`: what their own cover
- *  costs in them is in the price lists. `atWork`: a plan at work covers them ($0) for as long as that cover lasts. Neither: B9
- *  can't price those months, so the year stays whole on Medicare. */
-export interface FirstYearCover {
-  readonly priced: boolean
-  readonly atWork: boolean
-}
+export type { FirstYearCover, HealthStreamPerson, PersonCoverInput }
 
 /** The two price lists a run charges, and who holds what in them. */
 export interface ComposedCover {
@@ -189,19 +147,6 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
     slcsp[t] = onOther > 0 ? Math.min(benchmark, onMarketplace) : benchmark
   }
   return { enrolledPremium, slcsp, preMedicareCover: parts }
-}
-
-/** One household member, in the builder's vocabulary: their whole-year age at sim year 0 and
- *  their work-stop offset in sim-years (`retirementAge − currentAge`; ≤ 0 = already retired).
- *  In the date sweep every still-working person's offset IS the candidate `Y` (§0), except the one
- *  who keeps working after it (`LaterStop`), whose offset is `Y` plus their own extra years. */
-export interface HealthStreamPerson {
-  readonly currentAge: number
-  readonly retireOffset: number
-  /** When this person's cover at work ends, in sim-years: their own stop, but `Y` where their later job gives no cover for
-   *  them both (the separate-stops build's D5: Medicare follows the cover, not the job). REQUIRED: read as the stop, it
-   *  would drop years of premiums. */
-  readonly coverOffset: number
 }
 
 /** The ENTERED, age-anchored schedules + per-person working-year income figures (D1 collects
@@ -336,5 +281,56 @@ export function buildHealthcareStreams(
     medicareOnsetSimYear,
     ...(splitsFirst.some(Boolean) ? { medicareMidFirstYear: splitsFirst } : {}),
     ...(irmaaMagiOverride ? { irmaaMagiOverride } : {}),
+  }
+}
+
+/** The first sim year from which person `i` has no price in any list: a later death changes nothing for them here. */
+const pricedUntil = new WeakMap<PersonCoverInput, number>()
+function pricesEnd(part: PersonCoverInput | undefined): number {
+  if (part === undefined) return 0
+  let end = pricedUntil.get(part)
+  if (end === undefined) {
+    end = Math.max(...[part.marketplacePremium, part.marketplaceBenchmark, part.other?.premium ?? []].map((xs) => xs.findLastIndex((x) => x > 0) + 1))
+    pricedUntil.set(part, end)
+  }
+  return end
+}
+
+/** The lists one future reads where its deaths change them. A list the candidate does not carry is absent here too. */
+export type FutureStreams = Pick<BuiltHealthStreams, 'enrolledPremium' | 'slcsp' | 'oopMedical' | 'preMedicareCover' | 'irmaaMagiOverride'>
+
+/** Each person's death as these lists can tell it: capped at the last year it could matter, so futures share their answers. */
+export function deathsThatMatter(inputs: CoverByFuture, deathOffsets: readonly number[]): readonly number[] {
+  return inputs.people.map((p, i) => Math.min(deathOffsets[i]!, Math.max(0, p.retireOffset, p.coverOffset, pricesEnd(inputs.parts?.[i]))))
+}
+
+/**
+ * One future's own lists, or `undefined` where its deaths change none (the caller then reads the candidate's, the same objects).
+ *  - A person's job and their cover at work end at their death where that comes first. So a retired survivor buys cover from the
+ *    year the worker is gone, not from the planned stop; one who could have joined that plan gets the discount from then
+ *    (26 U.S.C. §36B(c)(2)(B)); and a dead worker's pay leaves the income Medicare's surcharge reads.
+ *  - From their death a person is in no price: the couple's price held both until each one's own 65th year.
+ * PURE: the timeline's death years only.
+ */
+export function streamsForFuture(inputs: CoverByFuture, deathOffsets: readonly number[]): FutureStreams | undefined {
+  const { people, parts, entered } = inputs
+  if (people.every((p, i) => deathOffsets[i]! >= Math.max(p.retireOffset, p.coverOffset, pricesEnd(parts?.[i])))) return undefined
+  const cut = people.map((p, i) => ({ ...p, retireOffset: Math.min(p.retireOffset, deathOffsets[i]!), coverOffset: Math.min(p.coverOffset, deathOffsets[i]!) }))
+  const living = parts?.map((part, i): PersonCoverInput => {
+    const alive = (xs: readonly number[]): readonly number[] => xs.map((x, t) => (t < deathOffsets[i]! ? x : 0))
+    return {
+      ...part,
+      marketplacePremium: alive(part.marketplacePremium),
+      marketplaceBenchmark: alive(part.marketplaceBenchmark),
+      ...(part.other !== undefined ? { other: { ...part.other, premium: alive(part.other.premium) } } : {}),
+    }
+  })
+  const streams = buildHealthcareStreams(cut, entered)
+  const cover = living === undefined ? undefined : composeCover(cut, living, inputs.coverEndsAhead)
+  return {
+    ...(cover !== undefined ? { enrolledPremium: cover.enrolledPremium, slcsp: cover.slcsp } : {}),
+    ...(cover !== undefined && inputs.splitByPerson ? { preMedicareCover: cover.preMedicareCover } : {}),
+    ...(streams.oopMedical !== undefined ? { oopMedical: streams.oopMedical } : {}),
+    ...(streams.irmaaMagiOverride !== undefined ? { irmaaMagiOverride: streams.irmaaMagiOverride } : {}),
   }
 }

@@ -32,8 +32,9 @@ import { buildControlPreviewParams } from './intakeMap'
  * already holds only the years someone is under 65) where someone can get the discount (`discountRulesInYear`: another plan's
  * premium has no limit to stay under) under rules with a limit (`marketplaceLimitLineValue`, null under the enhanced rules). Read here on the built params with every person living (the static household), so a year is counted
  * if it has the line on the path where nobody dies: a death can only take a marketplace member or a Medicare enrollee
- * away, so this never misses a year some path has, and it may count a year a shorter path lacks (there the engine
- * converts $0). `[]` with no params or no overlay (no tax, so no line).
+ * away while the list is charged, so it may count a year a shorter path lacks (there the engine converts $0). One year it leaves out: a
+ * worker's early death opens marketplace cover for the one left before the planned stop, on that path alone
+ * (`OverlayParams.coverByFuture`), and a plan's years are the ones it has when nobody passes. `[]` with no params or no overlay (no tax, so no line).
  */
 export function lineYearsInRun(params: SimulationParams | null, line: ConversionLine): readonly number[] {
   return lineYearAbsences(params, line).flatMap((a, t) => (a === null ? [t] : []))

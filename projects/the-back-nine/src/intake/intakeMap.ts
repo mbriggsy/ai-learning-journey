@@ -664,8 +664,14 @@ export function marketplaceSharesByYear(
  *  Another plan's price grows as marketplace premiums do, and with the person's age where that plan is sold by age
  *  (`otherPlanAgeStep`: never COBRA or a former employer's plan). */
 function coverInputs(d: ScenarioDraft, horizonYears: number): readonly PersonCoverInput[] | undefined {
+  if (ownCoverPerson(d) === null && !d.people.some((_, i) => coverPriced(d, i) && coverKindOf(d.health, i) !== 'marketplace')) return undefined
+  return coverPartsOf(d, horizonYears)
+}
+
+/** Each person's own part of every price before Medicare, a plain marketplace plan's too: what a future whose deaths change the
+ *  health lists builds its own from (`OverlayParams.coverByFuture`). A plain plan's parts add up to its one quote's list. */
+function coverPartsOf(d: ScenarioDraft, horizonYears: number): readonly PersonCoverInput[] {
   const own = ownCoverPerson(d)
-  if (own === null && !d.people.some((_, i) => coverPriced(d, i) && coverKindOf(d.health, i) !== 'marketplace')) return undefined
   const { enrolled = 0, slcsp = 0 } = marketplaceFigures(d)
   const ages = d.people.map((p, i) => (needsMarketplacePrice(coverKindOf(d.health, i)) ? p.currentAge! : null))
   const birthMonths = d.people.map((_, i) => coverBirthMonth(d, i))
@@ -1179,6 +1185,18 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceS
           // statutory reverted regime — the engine's `?? false` default stays byte-identical).
           ...(d.enhancedSubsidies === true ? { enhancedSubsidies: true } : {}),
           ...(splitsFirst !== undefined ? { medicareMidFirstYear: splitsFirst } : {}),
+          // All retired: a future where one of a couple dies before 65 charges the other one's cover alone. Each tested date writes its own.
+          ...(d.people.length === 2 && !isDateRoute(d)
+            ? {
+                coverByFuture: {
+                  people: d.people.map((p) => ({ currentAge: p.currentAge!, retireOffset: 0, coverOffset: coverEndedAt(d, p) })),
+                  entered: {},
+                  parts: coverPartsOf(d, horizonYears),
+                  splitByPerson: cover !== undefined,
+                  coverEndsAhead: false,
+                },
+              }
+            : {}),
         }
       : medicareOnly
         ? // The Medicare-only branch: healthcareEnabled with NO ACA quote pair. The seed rides
@@ -2228,6 +2246,7 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   return {
     params,
     ...(cover !== undefined ? { coverByPerson: cover } : {}),
+    ...(d.people.length === 2 ? { byFuture: healthcarePriced(d) ? { parts: coverPartsOf(d, params.maxHorizonYears) } : {} } : {}),
     ...(firstYear !== undefined ? { firstYearCover: firstYear } : {}),
     ...(stoppedIncome !== undefined ? { stoppedInvestmentByPerson: d.people.map((_, i) => (i === own ? stoppedIncome : 0)) } : {}),
     ...(laterStop !== undefined ? { laterStop } : {}),

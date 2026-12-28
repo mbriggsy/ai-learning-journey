@@ -41,6 +41,7 @@ import {
 import { deductedDepositsOf, pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { earningsTestSchedule, socialSecurityPaid, type EarningsTestSchedule } from '@engine/earningsTest'
 import { medicareExtrasGrowth } from '@engine/healthOverlay'
+import { deathsThatMatter, streamsForFuture, type FutureStreams } from '@engine/healthcareStreams'
 import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
@@ -705,6 +706,37 @@ export function overlayHouseholdFor(params: SimulationParams): {
         }
       : { taxEnabled: false, rmdEnabled: false }
   return { people: overlayPeople, config }
+}
+
+/**
+ * One future's own health lists and part years, where its deaths change them (`OverlayParams.coverByFuture`); else the run's own, the
+ * same objects. Futures with the same deaths, as the lists can tell them, share one answer.
+ */
+function futureHealthReader(params: SimulationParams, config: TaxOverlayConfig): (deathOffsets: readonly number[]) => { readonly own: FutureStreams | undefined; readonly config: TaxOverlayConfig } {
+  const run = { own: undefined, config }
+  const overlay = params.overlay
+  const inputs = overlay?.coverByFuture
+  if (overlay === undefined || inputs === undefined) return () => run
+  const byDeaths = new Map<string, ReturnType<ReturnType<typeof futureHealthReader>>>()
+  return (deathOffsets) => {
+    const deaths = deathsThatMatter(inputs, deathOffsets)
+    const key = deaths.join(',')
+    const known = byDeaths.get(key)
+    if (known !== undefined) return known
+    const own = streamsForFuture(inputs, deathOffsets)
+    let answer = run as ReturnType<ReturnType<typeof futureHealthReader>>
+    if (own !== undefined) {
+      const splits = 'household' in config && config.household.partYears !== undefined
+      if (!splits) answer = { own, config }
+      else {
+        const { partYears: _run, ...household } = config.household
+        const partYears = partYearsFor(params.people, overlay.medicareOnsetSimYear, overlay.medicareMidFirstYear, own.preMedicareCover, deathOffsets)
+        answer = { own, config: { ...config, household: { ...household, ...(partYears !== undefined ? { partYears } : {}) } } }
+      }
+    }
+    byDeaths.set(key, answer)
+    return answer
+  }
 }
 
 /**
@@ -2294,6 +2326,14 @@ export function validateParams(params: SimulationParams): string | null {
     // A NaN onset makes `t >= onset` false forever — a silently never-enrolled member (zero Medicare
     // cost, the optimistic direction; insight 010). Guarded UNCONDITIONALLY when present — the
     // contribution-zeroing predicate consumes it even with healthcare off.
+    if (o.coverByFuture !== undefined) {
+      const { people: held, parts, entered } = o.coverByFuture
+      if (held.length !== params.people.length || (parts !== undefined && parts.length !== params.people.length)) return 'overlay coverByFuture must hold one entry per person'
+      if (!held.every((p) => Number.isInteger(p.retireOffset) && Number.isInteger(p.coverOffset))) return 'overlay coverByFuture offsets invalid (whole years)'
+      const prices = (parts ?? []).flatMap((p) => [p.marketplacePremium, p.marketplaceBenchmark, ...(p.other !== undefined ? [p.other.premium] : [])])
+      if (!prices.every((xs) => xs.length >= params.maxHorizonYears && xs.every(finiteNonNeg))) return 'overlay coverByFuture prices invalid (every sim year needs a finite dollar ≥ 0)'
+      if (entered.oopMedical !== undefined && !entered.oopMedical.every(finiteNonNeg)) return 'overlay coverByFuture oopMedical invalid'
+    }
     if (o.medicareOnsetSimYear !== undefined) {
       if (!o.medicareOnsetSimYear.every((x) => Number.isInteger(x))) return 'overlay medicareOnsetSimYear invalid'
       if (o.medicareOnsetSimYear.length !== params.people.length)
@@ -3476,7 +3516,8 @@ export function simulate(
   // vector; only then does the per-year investment feed reach `taxInputs` (presence-keyed, like the vectors).
   const carriesInvestmentIncome =
     overlay?.income?.incomeByPerson.some((leaf) => leaf.investmentFull !== undefined || leaf.investmentSurvivor !== undefined) === true
-  const { people: overlayPeople, config: overlayConfig } = overlayHouseholdFor(params)
+  const { people: overlayPeople, config: runConfig } = overlayHouseholdFor(params)
+  const futureHealth = futureHealthReader(params, runConfig)
 
   const terminalValuesReal: number[] = new Array(paths)
   const depletionYears: DepletionYear[] = new Array(paths)
@@ -3546,8 +3587,8 @@ export function simulate(
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
         copayHelp: { priced: 0, within: 0 },
-        ...('household' in overlayConfig && overlayConfig.household.partYears !== undefined
-          ? { partYears: overlayConfig.household.partYears, medicareMonths: overlayConfig.household.partYears.map((): number[] => []) }
+        ...('household' in runConfig && runConfig.household.partYears !== undefined
+          ? { partYears: runConfig.household.partYears, medicareMonths: runConfig.household.partYears.map((): number[] => []) }
           : {}),
         byPerson: params.people.map((person) => healthPersonAgg(person.currentAge, maxHorizon)),
       }
@@ -3613,6 +3654,7 @@ export function simulate(
     // Paths-aligned with depletionYears (pushed for EVERY path, BEFORE the horizon≤0 continue, so the
     // reduction can index both by p). The reference is safe to retain — deathOffsets is never mutated.
     if (survivorDeathOffsets) survivorDeathOffsets.push(deathOffsets)
+    const { own, config: overlayConfig } = futureHealth(deathOffsets)
     if (horizon <= 0) {
       terminalValuesReal[p] = params.initialPortfolio
       depletionYears[p] = NEVER_DEPLETED
@@ -3859,7 +3901,7 @@ export function simulate(
           // U3 · M5 HSA spend-side inputs: spread only when present (absent ⇒ the byte-identical
           // pre-M5 taxInputs). They ride with tax alone — an HSA pays OOP medical MAGI-invisibly
           // even when the ACA/IRMAA pricing (healthcareEnabled) is off (medicareCost is just 0).
-          ...(overlay.oopMedical ? { oopMedical: overlay.oopMedical } : {}),
+          ...(overlay.oopMedical ? { oopMedical: own?.oopMedical ?? overlay.oopMedical } : {}),
           ...(overlay.hsaOwnerIndex !== undefined ? { hsaOwnerIndex: overlay.hsaOwnerIndex } : {}),
           // C2: the per-path assembled contribution inflows — spread ONLY when the accumulation
           // construct is present (absent ⇒ the byte-identical pre-C2 taxInputs, presence-keyed §1).
@@ -3921,9 +3963,9 @@ export function simulate(
             ? {
                 healthcareEnabled: true,
                 enhancedSubsidies: overlay.enhancedSubsidies ?? false,
-                slcsp: overlay.slcsp ?? [],
-                enrolledPremium: overlay.enrolledPremium ?? [],
-                ...(overlay.preMedicareCover ? { preMedicareCover: overlay.preMedicareCover } : {}),
+                slcsp: own?.slcsp ?? overlay.slcsp ?? [],
+                enrolledPremium: own?.enrolledPremium ?? overlay.enrolledPremium ?? [],
+                ...(overlay.preMedicareCover ? { preMedicareCover: own?.preMedicareCover ?? overlay.preMedicareCover } : {}),
                 // IRMAA pre-sim MAGI seed (M4): only the lagged early years read it; the validateParams
                 // gate has already required it whenever a member is Medicare-ENROLLED (per-person onset,
                 // biological-65 default) in years 0..lookback−1.
@@ -3934,7 +3976,7 @@ export function simulate(
                 // working-year floor — whenever healthcare OR the construct rides; throw-or-nothing,
                 // it can never perturb a value.)
                 ...(overlay.medicareOnsetSimYear ? { medicareOnsetSimYear: overlay.medicareOnsetSimYear } : {}),
-                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: medicareIncomeOverride(overlay.irmaaMagiOverride, payLeftOut) } : {}),
+                ...(overlay.irmaaMagiOverride ? { irmaaMagiOverride: medicareIncomeOverride(own === undefined ? overlay.irmaaMagiOverride : (own.irmaaMagiOverride ?? []), payLeftOut) } : {}),
                 // The ask-for-Medicare-extras per-person vector — inside the healthcareEnabled
                 // spread (extras price ONLY where Medicare prices; a healthcare-off run keeps
                 // the byte-identical taxInputs), spread only when present (absent ⇒ Σ 0).

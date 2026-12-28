@@ -15,17 +15,16 @@ const MALE_65: LongevityPerson = { sex: 'male', currentAge: 65 }
 const FEMALE_65: LongevityPerson = { sex: 'female', currentAge: 65 }
 
 describe('cohort survival table — shape', () => {
-  it('S(65)=1, monotone decreasing, female > male at every age past 65', () => {
-    const first = COHORT_SURVIVAL[0]
-    expect(first?.age).toBe(65)
-    expect(first?.male).toBe(1)
-    expect(first?.female).toBe(1)
+  it('starts at age 0, S(65)=1, monotone decreasing, female > male at every age past 65', () => {
+    COHORT_SURVIVAL.forEach((row, i) => expect(row.age).toBe(i))
+    expect(COHORT_SURVIVAL[65]).toEqual({ age: 65, male: 1, female: 1 })
     for (let i = 1; i < COHORT_SURVIVAL.length; i++) {
       const prev = COHORT_SURVIVAL[i - 1]!
       const cur = COHORT_SURVIVAL[i]!
       expect(cur.male).toBeLessThanOrEqual(prev.male)
       expect(cur.female).toBeLessThanOrEqual(prev.female)
-      expect(cur.female).toBeGreaterThan(cur.male) // women survive longer — the reason sex matters
+      // Women survive longer, the reason sex matters. Below 65 the ratio to age 65 runs the other way: more men are gone by it.
+      if (cur.age > 65) expect(cur.female).toBeGreaterThan(cur.male)
     }
   })
 
@@ -66,7 +65,7 @@ describe('the full-vector source bind (insight 021 — review fold 2026-06-11)',
     const f65 = f.get(65)
     expect(m65, 'male cohort 1969 present with l(65) > 0').toBeGreaterThan(0)
     expect(f65, 'female cohort 1972 present with l(65) > 0').toBeGreaterThan(0)
-    expect(COHORT_SURVIVAL, 'ages 65..119 inclusive').toHaveLength(55)
+    expect(COHORT_SURVIVAL, 'ages 0..119 inclusive').toHaveLength(120)
     for (const row of COHORT_SURVIVAL) {
       const lm = m.get(row.age)
       const lf = f.get(row.age)
@@ -76,6 +75,43 @@ describe('the full-vector source bind (insight 021 — review fold 2026-06-11)',
       expect(row.male, `male S(${row.age}|65) binds to the CSV`).toBe(Number((lm! / (m65 ?? 1)).toFixed(6)))
       expect(row.female, `female S(${row.age}|65) binds to the CSV`).toBe(Number((lf! / (f65 ?? 1)).toFixed(6)))
     }
+  })
+})
+
+describe('deaths before 65 (the early-death build)', () => {
+  // The CSV's own yearly death rates, q(x), multiplied up: never its l(x) column, which the table is built from.
+  const rates = (file: string, birthYear: number): Map<number, number> =>
+    new Map(
+      readFileSync(fileURLToPath(new URL(`../reference/ssa-snapshot/${file}`, import.meta.url)), 'utf8')
+        .split(/\r?\n/)
+        .map((line) => line.split(','))
+        .filter((c) => Number(c[0]) === birthYear)
+        .map((c) => [Number(c[1]), Number(c[2])]),
+    )
+  const sexes = [['male', rates('CohLifeTables_M_Alt2_TR2024.csv', 1969)], ['female', rates('CohLifeTables_F_Alt2_TR2024.csv', 1972)]] as const
+
+  it('the odds from any age are the products of the yearly death rates', () => {
+    for (const [sex, q] of sexes) {
+      for (const from of [30, 45, 56, 60, 64]) {
+        let alive = 1
+        for (let age = from; age < 90; age++) {
+          alive *= 1 - q.get(age)!
+          expect(survivalToYear({ sex, currentAge: from }, age + 1 - from), `${sex} ${from} to ${age + 1}`).toBeCloseTo(alive, 4)
+        }
+      }
+    }
+  })
+
+  it('a couple of 60 and 56 loses one before 65 in 11.2% of futures, the first death next year at the earliest', () => {
+    const rand = mulberry32(7)
+    const n = 200_000
+    let lost = 0
+    for (let i = 0; i < n; i++) {
+      const [a, b] = sampleCouplePath([{ sex: 'male', currentAge: 60 }, { sex: 'female', currentAge: 56 }], [rand(), rand()]).deathYearOffsets
+      if (60 + a! <= 65 || 56 + b! <= 65) lost++
+    }
+    expect(lost / n).toBeCloseTo(0.1122, 2)
+    expect(sampleDeathYearOffset({ sex: 'male', currentAge: 60 }, 0.999999)).toBe(1)
   })
 })
 

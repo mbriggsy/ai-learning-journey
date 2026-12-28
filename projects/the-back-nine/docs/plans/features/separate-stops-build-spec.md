@@ -148,7 +148,7 @@ One fresh reader, seven findings, all confirmed:
 - **Blueprint's Goals timeline** puts each stop in its own year and counts budget lines from the last one. **Probability's** line-ends year does too.
 - **Words:** the 59½ card says when Roth money opens for a couple, what a conversion does to it, and that pay covers such a bill. Four older
   sentences say "main job" where they said "work".
-- **Left open, in the register:** a survivor's cover reads $0 after the later worker dies, until the stop they had planned.
+- **Left open, in the register:** a survivor's cover reads $0 after the later worker dies, until the stop they had planned. Closed 2026-12-28 with deaths before 65 (`early-death.md`).
 
 ## What must not happen
 

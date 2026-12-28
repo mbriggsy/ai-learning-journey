@@ -11,9 +11,8 @@ new is saved.
   factors that year, at their ages on January 1 (`marketplaceAge`, the age the law prices). The quote, its growth and the first year's ages are common to both, so they cancel. In a state that does not
   follow the federal age curve the split is an estimate, and the page says so.
 - **Who is covered how is the engine's word** (`cover`: marketplace, medicare or none), never read off an age.
-- **A death before 65 can't happen in a run:** the mortality table starts at 65 (`longevity.ts`). The price is built from ages alone,
-  so it would still hold the person who died. If the table ever gains earlier deaths, the survivor carries that whole charge here,
-  and the charge itself (two people's price for one) becomes a fault to fix in `escalateQuote`.
+- **A death before 65** takes that person out of the price: the future builds its own lists (`healthcareStreams.streamsForFuture`), so the split
+  only ever sees people who are living. A direct caller's price that still holds the one who died goes whole to the one left.
 
 ## Where the figures ride
 - `LedgerLoopRow.premiumsByPerson`: a sibling of `premiums`, so nothing that adds up `premiums` counts it twice.

@@ -24,6 +24,7 @@
  * exception compares two counts the page prints: Recommended, where it reads lower than your plan with the household's
  * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
+import { loanLumpWords } from '../profile/drawers/loanFields'
 import { applyBundle, loansUnder, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
 import { owesDeductedAnswer } from '@intake/accountForm'
@@ -997,6 +998,9 @@ export function trayView(input: TrayInput): TrayView {
 
   // ── Loans: each of the plan's, then what this what-if adds or changes ──
   const loans: TrayRowView[] = []
+  // A sale this what-if moves or leaves out takes its loan's payoff along before the loan's own change (`applyBundle`).
+  const salesRun = applyBundle(draft, pending.filter((l) => l.kind === 'one-time-inflow'), balancesYear)
+  const afterSales = salesRun.ok ? salesRun.draft : draft
   const loanItems: TrayEditItem[] = []
   for (const loan of draft.loans ?? []) {
     const id = `loan:${loan.id}`
@@ -1004,7 +1008,7 @@ export function trayView(input: TrayInput): TrayView {
     if (!shows(id)) continue
     const lever = find(pending, id)
     const change: LoanChange = lever?.kind === 'loan' ? { monthlyPayment: lever.monthlyPayment, payoffYear: lever.payoffYear } : {}
-    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(loan, change, draft.startCalendarYear), control: { kind: 'loan', loan, change } })
+    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(afterSales, afterSales.loans?.find((l) => l.id === loan.id) ?? loan, change, draft.startCalendarYear), control: { kind: 'loan', loan, change } })
   }
   for (const l of pending) {
     if (l.kind === 'loan' && !(draft.loans ?? []).some((x) => x.id === l.loanId)) {
@@ -1268,7 +1272,7 @@ export const loanChangeWords = (c: LoanChange): string =>
 /** What a change to a loan does, off the one walk: when the higher payment ends it, or what the early year pays at once;
  *  the plan's own early year where the payment ends the loan before it; and the months of a higher payment the run charges
  *  before the balance was read (`firstYear`: the plan's first year, charged whole). */
-function loanNotes(loan: LoanRecord, change: LoanChange, firstYear: number): readonly string[] {
+function loanNotes(draft: ScenarioDraft, loan: LoanRecord, change: LoanChange, firstYear: number): readonly string[] {
   if (change.monthlyPayment === undefined && change.payoffYear === undefined) return []
   const out = changeLoan(loan, change, firstYear)
   if (!out.ok) return []
@@ -1276,7 +1280,7 @@ function loanNotes(loan: LoanRecord, change: LoanChange, firstYear: number): rea
   const readLater = loan.balanceYear > firstYear || (loan.balanceYear === firstYear && loan.balanceMonth > 1)
   const charged = change.monthlyPayment !== undefined && loan.startsThen !== true && readLater && s.lastChargeYear !== null && s.lastChargeYear > firstYear ? [slots.trayLoanCharged(firstYear)] : []
   // An early year ends the loan before its payments do, so the payments' own end is never said beside it.
-  if (s.payoffLump !== undefined && out.loan.payoffYear !== undefined) return [slots.loanLumpReadBack(out.loan.payoffYear, formatMoney(Math.round(s.payoffLump))), ...charged]
+  if (s.payoffLump !== undefined && out.loan.payoffYear !== undefined) return [loanLumpWords(draft, out.loan, s.payoffLump), ...charged]
   return [
     ...(s.naturalPayoff !== null
       ? [slots.trayLoanEnds(formatMoneyCents(out.loan.monthlyPayment), monthYearWords(loan.balanceYear, loan.balanceMonth), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]

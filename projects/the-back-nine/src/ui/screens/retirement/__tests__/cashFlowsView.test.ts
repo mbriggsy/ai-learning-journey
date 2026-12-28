@@ -1365,6 +1365,16 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     if (base.kind === 'withheld') throw new Error(base.reason)
     const meta = tableRequestsOn(early, base, early).meta
     expect(meta.loanPaidOffEarly).toBe(true)
+    // A home sale of that year pays it: no lump in any cell, and the page says where the money went.
+    const bySale: ScenarioDraft = { ...early, oneTimeInflows: [{ id: 's', kind: 'homeSale', name: 'Selling the house', year: payoffYear, amountReal: 400_000, soldForReal: 700_000, paidDollars: 300_000, mainHome: true }] }
+    const saleBase = buildTableBase(bySale, undefined, 'entered')
+    if (saleBase.kind === 'withheld') throw new Error(saleBase.reason)
+    const saleMeta = tableRequestsOn(bySale, saleBase, bySale).meta
+    expect('loanPaidOffEarly' in saleMeta).toBe(false)
+    expect(saleMeta.loansPaidBySale).toEqual([MORTGAGE.loans![0]!.name])
+    const sold = rowsOf(bySale)
+    expect(drill(sold).rows[10]!.cells['loan-payments']!.text).toBe('')
+    expect(cashFlowsView(input({ plan: ready(sold, { ...META, loansPaidBySale: ['Mortgage'] }), drill: 'expenses' })).footnotes).toContain(slots.cashFlowsSalePaysLoan(['Mortgage']))
     const plainBase = buildTableBase(MORTGAGE, undefined, 'entered')
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)
     expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, MORTGAGE).meta, 'no early payoff: absent').toBe(false)

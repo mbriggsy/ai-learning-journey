@@ -25,7 +25,7 @@
  * `homeSaleTaxableGain` on those same figures, so the words can never compute the gain differently from the run
  * (insight 081).
  */
-import type { SaleCosts } from './saleCosts'
+import { keptAfterLoans, salePaidLoans, type SaleCosts } from './saleCosts'
 import type { PriceShift } from '@engine/priceIndex'
 import type { CatalogMessage, CopyKey } from '@ui/copy'
 import { homeSaleDeathOffsets, homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
@@ -211,7 +211,8 @@ export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow, price
       }
     case 'homeSale':
       // A home is the household's: no heir fields (KTD10). A closed sale's kept money is $0 (R17); its tax still counts.
-      return { year: item.year, cashReal: item.amountReal, homeSale: homeSaleGainInput(d, item, priceShift) }
+      // A loan it pays off never reaches savings; the tax reads the whole sale.
+      return { year: item.year, cashReal: keptAfterLoans(item, salePaidLoans(d, priceShift)), homeSale: homeSaleGainInput(d, item, priceShift) }
     default: {
       const _exhaustive: never = item
       return _exhaustive

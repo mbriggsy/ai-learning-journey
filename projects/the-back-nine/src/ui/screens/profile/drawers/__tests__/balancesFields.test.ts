@@ -5,10 +5,10 @@ import { computedAskedFigure } from '@intake/inheritedIra'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { EnteredAccount, PurchaseRecord } from '@shared/model'
+import type { EnteredAccount, LoanRecord, PurchaseRecord } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
-import { movedToYear } from '../../../../planMove'
+import { movedChanges, movedToYear } from '../../../../planMove'
 import { oldBalancesOf } from '../../../../resultSave'
 import { unsavedWorkPending } from '../../../../resultSave'
 import { scenarioFromDraft } from '../../../../scenarioFromDraft'
@@ -269,6 +269,20 @@ describe('a later year owes every balance before the plan moves', () => {
     expect(of({ year: 2021, everyYears: 5, throughYear: 2026 })[0]).toContain('B9 does not charge it.')
     expect(of({ everyYears: 2 }, 2029)[0], 'a plan opened three years on').toContain('in 2026 and 2028?')
     for (const none of [{ year: 2027 }, { year: 2025 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
+  })
+
+  it('a loan he meant to pay off early in a year the move passes: it asks whether he did, since the moved plan charges nothing for it (find 25)', () => {
+    const loan: LoanRecord = { id: 'm', name: 'Mortgage', owner: 'both', balance: 300_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_798.65, payoffYear: 2026 }
+    const of = (l: LoanRecord): readonly string[] => moveChecks({ ...working, loans: [l] }, 2027).filter((s) => !moveChecks({ ...working, loans: [{ ...l, payoffYear: 2035 }] }, 2027).includes(s))
+    expect(of(loan)).toEqual(['Did you pay off “Mortgage” in 2026? After the move, B9 counts it as paid. If you still owe it, change its early payoff year under Profile → Net Worth.'])
+    expect(of({ ...loan, payoffYear: 2027 })).toEqual([])
+    const { payoffYear: _none, ...natural } = loan
+    expect(of(natural)).toEqual([])
+    // A setup that moves by itself says the same, until he has changed the year.
+    const from: ScenarioDraft = { ...working, loans: [loan] }
+    const now = movedToYear(from, 2027, 'pick-up')
+    expect(movedChanges(from, now)).toContain(slots.loanCountsPaid('Mortgage', 2026))
+    expect(movedChanges(from, { ...now, loans: [{ ...loan, payoffYear: 2028 }] })).not.toContain(slots.loanCountsPaid('Mortgage', 2026))
   })
 
   it('a purchase in the year the balances are for may be paid already: the drawer says B9 still charges it', () => {

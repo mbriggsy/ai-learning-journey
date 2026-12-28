@@ -12,7 +12,8 @@
  *
  * EXPENSES are the household's own figure for the life it leads now, a twelfth of the yearly figure: Expenses while you
  * work where either one works, else Retirement expenses; plus the payments of every loan still charging this year,
- * since both figures leave loans out (`copy.ts`, the cards' own help). Neither figure is a whole month's costs, and the
+ * and a twelfth of each purchase that comes every year,
+ * since both figures leave loans and purchases out (`copy.ts`, the cards' own help). Neither figure is a whole month's costs, and the
  * page says what each leaves out, from the answer itself (the review's findings 1 to 5):
  *   - Expenses while you work hold the health premiums only where the household entered them apart (`premiumsReal`);
  *     otherwise B9 does not know, and says so. They leave out federal income tax and payroll tax, and the Medicare
@@ -43,7 +44,7 @@ import { firstYearRepeatNote } from '@intake/budgetForm'
 import { cashOnHand } from '@intake/householdMix'
 import { hasOtherCover, isDateRoute, KIND_TO_BUCKET, ownCoverPerson } from '@intake/intakeMap'
 import { loanSchedule, type LoanMonth } from '@intake/loanSchedule'
-import { purchasesInYear } from '@intake/purchases'
+import { comesEveryYear, purchaseCostIn, purchasesInYear } from '@intake/purchases'
 import { formatMoney } from '@intake/moneyFormat'
 import { governedSpendNotes } from '@intake/steps'
 import { workingYearCostFigure, workingYearCostStaleSentence } from '@intake/workingYearQuote'
@@ -163,17 +164,22 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
   // A loan not yet borrowed is no part of a month now, nor is one paid off in the year it starts, which has no payments.
   const loans = Math.round(charging.reduce((s, l) => s + (loanOwedNow(l, now) && !(l.startsThen === true && l.payoffYear === l.balanceYear) ? l.monthlyPayment : 0), 0))
   // A loan paid off early this year: the plan charges the rest at once, which no month's expenses here hold.
-  const paidBySale = salePaidLoans(d, priceFrameOf(d))
+  const frame = priceFrameOf(d)
+  const paidBySale = salePaidLoans(d, frame)
   const lumps = charging.flatMap((l) => {
     const whole = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined
     const lump = whole === undefined ? undefined : lumpAfterSale(l, whole, paidBySale)
     return lump !== undefined && Math.round(lump) >= 1 ? [slots.cushionPayoffLump(year, money(lump), l.name)] : []
   })
-  // A purchase paid this year is no month's expense either, except a home's cost typed on its sale: it left his expenses.
+  // A purchase that comes every year is a cost of living, so it is in the month: a home's cost typed on its sale by its own
+  // name, the rest together. One paid this year alone is no month's expense, and is named with its price.
   const paidNow = purchasesInYear(d, year)
-  const home = Math.round(paidNow.reduce((s, p) => s + (p.saleSide === undefined ? 0 : p.amount), 0) / 12)
-  lumps.push(...paidNow.filter((p) => p.saleSide === undefined).map((p) => slots.cushionPurchase(year, p.name)))
-  const month = spending + loans + home
+  const cost = (p: (typeof paidNow)[number]): number => purchaseCostIn(p, d.startCalendarYear, year, frame)
+  const monthOf = (list: typeof paidNow): number => Math.round(list.reduce((s, p) => s + cost(p), 0) / 12)
+  const home = monthOf(paidNow.filter((p) => p.saleSide !== undefined))
+  const yearly = monthOf(paidNow.filter((p) => p.saleSide === undefined && comesEveryYear(p)))
+  lumps.push(...paidNow.filter((p) => !comesEveryYear(p)).map((p) => slots.cushionPurchase(year, p.name, money(cost(p)))))
+  const month = spending + loans + home + yearly
   if (!(month > 0)) {
     return { kind: 'words', words: [slots.cushionNoExpenses(expensesName), cashAlone], notes: about }
   }
@@ -199,6 +205,7 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
       rows: [
         { label: expensesName, figure: slots.cushionEachMonth(money(spending)) },
         ...(home > 0 ? [{ label: copy.cushionHomeLabel, figure: slots.cushionEachMonth(money(home)) }] : []),
+        ...(yearly > 0 ? [{ label: copy.cushionYearlyLabel, figure: slots.cushionEachMonth(money(yearly)) }] : []),
         ...(loans > 0 ? [{ label: copy.cushionLoansLabel, figure: slots.cushionEachMonth(money(loans)) }] : []),
       ],
       total: { label: copy.cushionTotal, figure: slots.cushionEachMonth(money(month)) },

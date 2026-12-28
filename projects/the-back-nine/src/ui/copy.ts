@@ -4265,7 +4265,7 @@ export const copy = {
   netWorthLoanAfterSale: 'A loan counts until you pay it off, even after its home sells.',
   netWorthBeforeTax: 'Net worth is before any tax on your accounts, so your heirs can get less.',
   netWorthLeavesOut: 'It leaves out cars, land and a business.',
-  netWorthLeavesOutBought: 'It also leaves out anything you buy with a purchase or a new loan, a home included. So net worth can look lower than it really is.',
+  netWorthLeavesOutBought: 'It also leaves out what you buy with a purchase or a new loan, such as a car or another home. So net worth can look lower than it really is.',
   cashFlowsColStartingBalance: 'Starting balance',
   cashFlowsColDepositsAll: 'Deposits',
   cashFlowsColLeftOverKept: 'Left over, kept in Taxable',
@@ -5367,6 +5367,7 @@ export const copy = {
   cushionLoansLabel: 'Loan payments',
   // A home's yearly cost typed on its sale (`saleCosts.ts`), a twelfth of it.
   cushionHomeLabel: 'Housing costs you entered with your home sale',
+  cushionYearlyLabel: 'Purchases you make every year',
   cushionCashTitle: 'Cash on hand',
   cushionNoCash: 'B9 finds no cash in your bank accounts or your brokerage accounts.',
   // While a taxable account has no balance yet or holds a line B9 can't read: never "you have none".
@@ -5601,11 +5602,11 @@ export const copy = {
   taxDeductionsPropertyTax: 'Property tax each year',
   taxDeductionsGiving: 'Giving to charity each year',
   taxDeductionsGivingHelp: 'Count money you give, not goods or stock.',
-  taxDeductionsPropertyTaxIn: 'Is your property tax in your expenses?',
+  taxDeductionsPropertyTaxIn: 'Is your property tax in your expenses, or in a purchase you entered?',
   // Where a home's costs sit on its sale: they left his expenses, and the property tax in them still counts.
   taxDeductionsPropertyTaxInSale: 'Is your property tax in your expenses, or in the housing costs you entered with your home sale?',
   taxDeductionsGivingIn: 'Is your giving in your expenses?',
-  taxDeductionsInUnsaid: 'B9 counts it only when your expenses include it.',
+  taxDeductionsInUnsaid: 'B9 counts it only when your expenses or purchases include it.',
   taxDeductionsInNo: 'B9 does not count it yet. Add it to Expenses first, then choose Yes.',
   taxDeductionsLoans: 'Which loans bought, built or improved your home?',
   taxDeductionsMedical: 'Count medical costs and Medicare premiums',
@@ -5732,6 +5733,10 @@ export const copy = {
   trayOneTimeSaleCostsMove: 'Its housing costs move with the sale.',
   homeSaleDeleteKeepsCosts: 'The housing costs you entered here stay in your plan, as purchases.',
   homeSaleClosedNext: 'If you bought your next home, enter what it’s worth under Profile → Net Worth.',
+  /** …where that page already holds a figure for another home. */
+  homeSaleClosedNextAdd: 'If you bought your next home, add what it’s worth to your home figure under Profile → Net Worth.',
+  /** What a sale's Delete, move or Apply leaves alone: entered apart from it (`saleLeavesBehind`). */
+  homeSaleOthersStay: 'Any other purchases, loans and spending lines you entered for the move stay as they are. Change them under Profile.',
   homeSaleLoansTookAll: 'That takes all the money left, so B9 adds none to your savings. B9 still counts the tax on the gain.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
@@ -5825,7 +5830,7 @@ export const copy = {
   errLoanBalance: 'Enter what you still owe, above $0.',
   loanRateLabel: 'Yearly interest rate',
   loanPaymentLabel: 'Monthly payment',
-  loanPaymentHelp: 'Enter principal and interest only. Count property tax and insurance in your expenses.',
+  loanPaymentHelp: 'Enter principal and interest only. Count property tax and insurance once: in your expenses, with your home sale, or as a purchase.',
   errLoanPayment: 'Enter the monthly payment, above $0.',
   // Round 2 of the loan half's review: Save pressed straight from a figure's box holds the drawer once, the payoff
   // read-back under this line in the notice slot (`loanSaveHolds`), so the statement check is never skipped.
@@ -6156,7 +6161,9 @@ export const copy = {
   estateBeforeTax: 'Every figure is before any tax your heirs pay.',
   estateLoansOnly: 'These figures take off only the loans you added under Profile → Net Worth. If you owe anything else, they look too high.',
   estateLeavesOutThings: 'These figures leave out cars, land and a business.',
-  estateLeavesOutBought: 'They also leave out anything you buy with a purchase or a new loan, a home included. So they can look lower than they really are.',
+  /** Beside either, where the plan's sale has a next home: that one is in the total. */
+  nextHomeCounted: 'The next home you entered with your home sale is counted.',
+  estateLeavesOutBought: 'They also leave out what you buy with a purchase or a new loan, such as a car or another home. So they can look lower than they really are.',
   estateLoansFirst: 'B9 takes the loans off your home and your other savings first, before pre-tax accounts and HSAs.',
   estateLifeOne: 'B9 doesn’t count your life insurance here. If a policy pays your heirs, they can get more than this.',
   estateLifeFirstOnly: 'B9 counts a life insurance policy only when it pays the one left. If a policy pays your heirs, they can get more than this.',
@@ -8248,7 +8255,7 @@ export const slots = {
     `That’s ${pace === 'slower' ? 'slower than' : pace === 'faster' ? 'faster than' : 'about as fast as'} prices rise in your plan. In ${year}, it costs about $${amountFormatted} in today’s dollars.`,
   bandPurchasesOnTop: (names: readonly string[]): string =>
     `${names.length > 3 ? 'Your purchases come' : `The cost of ${andList(names.map((n) => `“${n}”`))} comes`} on top of these figures.`,
-  cushionPurchase: (year: number, name: string): string => `In ${year}, you pay for “${name}”. These figures leave that out.`,
+  cushionPurchase: (year: number, name: string, amount: string): string => `In ${year}, you pay ${amount} for “${name}”. These figures leave that out.`,
   /** The OLD-SAVE arm: the balances behind the fan were saved in a named past year. (Tightened
    *  at the measured 1536×791 frame — all three facts kept: the vintage, not-today's-accounts,
    *  and the undetermined residual; the re-confirm CTA rides INLINE after this sentence.) */
@@ -9437,6 +9444,8 @@ export const slots = {
   /** A closed sale: the balances hold its money less the loan it paid, so the loan would be paid twice. */
   homeSaleClosedLoans: (names: readonly string[]): string => `If this sale paid off ${names.map((n) => `“${n}”`).join(' or ')}, delete that loan under Profile → Net Worth. Your balances already count it as paid.`,
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
+  /** A loan whose early payoff year is behind the plan's first year: B9 charges nothing for it (the plan's move, the sale's drawer). */
+  loanCountsPaid: (name: string, year: number): string => `B9 counts “${name}” as paid off in ${year}. If you still owe it, change its early payoff year under Profile → Net Worth.`,
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
   /** R11's housing sentences, over the two cost boxes. With costs typed, the years the run charges them in: this home's
@@ -11389,7 +11398,17 @@ export const slots = {
    *  timed to the sale's year stays there, and the way it leans (U5's card: the old words asked the couple to recall their
    *  own setup and named no direction; a plan with neither has no cost to time, so it gets none). */
   trayOneTimeSaleHousing: (year: number, timed: 'lines' | 'purchases' | 'both'): string =>
-    `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of the house still ends in ${year}, this what-if can look better than it should.`,
+    `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of this home still ends in ${year}, this what-if can look better than it should. If a cost of the next home still starts then, it can look worse.`,
+  /** …with a one-off purchase in the sale's year, or a loan that starts with it: nothing says they are the move's, and this
+   *  what-if still charges them. */
+  trayOneTimeSaleStillPays: (year: number, buys: readonly string[], borrows: readonly string[]): string => {
+    const names = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
+    return [
+      ...(buys.length > 0 ? [`This what-if still pays for ${names(buys)} in ${year}.`] : []),
+      ...(borrows.length > 0 ? [`${buys.length > 0 ? 'It' : 'This what-if'} still makes the payments on ${names(borrows)}.`] : []),
+      'If that is only because of this sale, this what-if can look worse than it should.',
+    ].join(' ')
+  },
   /** …with the housing costs typed on the sale: moved, they follow it; left out, this home's go on and the next one's go. */
   trayOneTimeSaleCostsOut: (before: boolean, after: boolean): string =>
     before && after ? 'This home’s yearly costs go on, and your next home’s never start.' : before ? 'This home’s yearly costs go on.' : 'Your next home’s yearly costs never start.',
@@ -11402,11 +11421,11 @@ export const slots = {
   trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string | undefined): string =>
     `In ${newYear}, B9 still counts ${amount} in today’s dollars.${worth === undefined ? '' : ` If it’s a fixed ${amount}, by then it would equal about ${worth} in today’s dollars. So this what-if can look better than it should.`}`,
   /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
-  trayOneTimeApplyDeletes: (names: readonly string[], keepsCost = false): string => {
+  trayOneTimeApplyDeletes: (names: readonly string[], keepsCost = false, othersStay = false): string => {
     const quoted = names.map((n) => `“${n}”`)
     const list = quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
     // A home's yearly cost outlives its sale (`withoutSale`), so “everything” would be false.
-    if (keepsCost) return `Applying deletes ${list} from your plan. ${copy.homeSaleDeleteKeepsBefore}`
+    if (keepsCost || othersStay) return [`Applying deletes ${list} from your plan.`, ...(keepsCost ? [copy.homeSaleDeleteKeepsBefore] : []), ...(othersStay ? [copy.homeSaleOthersStay] : [])].join(' ')
     return `Applying deletes ${list} from your plan, with everything you entered for ${quoted.length === 1 ? 'it' : 'them'}.`
   },
   /** Beside Apply while the what-if moves an item (U5's card: a move's Apply said nothing of what it writes). */
@@ -11560,6 +11579,9 @@ export const slots = {
    *  has payments still to come. One that repeats keeps its first year, which sets every later one. */
   balancesMovePurchase: (name: string, years: readonly number[], later: boolean, repeats: boolean): string =>
     `Did you pay for “${name}” in ${andList(years.map(String))}? After the move, B9 ${later ? 'charges only the later ones' : 'does not charge it'}. If you have not paid yet, ${repeats ? 'add it as a new purchase' : 'change its year'} under Profile → Goals.`,
+  /** A loan he meant to pay off early in a year the move passes (`payoffsPassed`). */
+  balancesMovePayoff: (name: string, year: number): string =>
+    `Did you pay off “${name}” in ${year}? After the move, B9 counts it as paid. If you still owe it, change its early payoff year under Profile → Net Worth.`,
   /** A purchase in the year the balances are entered for: he may have paid already, and then the new balance is lower for it
    *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
   balancesNotePurchase: (name: string, year: number, next: number | null): string =>
@@ -13981,8 +14003,8 @@ export const slots = {
   /** The card's note while a figure waits for the answer that the expenses hold it. */
   taxDeductionsWaiting: (what: 'property tax' | 'giving' | 'both'): string =>
     what === 'both'
-      ? 'B9 does not count your property tax or giving yet. Add them to Expenses first, then choose Yes on this card.'
-      : `B9 does not count your ${what} yet. Add it to Expenses first, then choose Yes on this card.`,
+      ? 'B9 does not count your property tax or giving yet. Once your expenses or purchases include them, choose Yes on this card.'
+      : `B9 does not count your ${what} yet. Once your expenses or purchases include it, choose Yes on this card.`,
   taxDeductionsRowYearly: (amount: string): string => `${amount} a year`,
   taxDeductionsLoanItem: (name: string, balance: string): string => `${name}, $${balance}`,
   taxDeductionsFactSaltCap: (cap: string, year: number, capAfter: string, afterYear: number): string =>

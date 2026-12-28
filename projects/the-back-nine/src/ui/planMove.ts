@@ -23,6 +23,7 @@ import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { withoutTurned65 } from '@intake/marketplaceFigures'
 import { lastYearOf } from '@intake/setWithdrawals'
 import { purchaseYears } from '@intake/purchases'
+import { payoffsPassed } from '@intake/loanSchedule'
 import { depositsAsOfYear, everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
 import { PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
@@ -97,7 +98,7 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
   return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions', 'set withdrawals'] as const).filter((f) => held[f])
 }
 
-/** What the move from `from` changed that he typed no change for, a sentence each: a cost that has ended and is still counted, a
+/** What the move from `from` changed that he typed no change for, a sentence each: a loan whose early payoff year it passed, a cost that has ended and is still counted, a
  *  dated deposit change now reached, a kept what-if that lost its own deposit. The line over the pages says them (`IntakeApp`):
  *  a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. Read against
  *  the plan as it stands (`now`), so each one goes once he has acted on it. */
@@ -110,6 +111,9 @@ export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly 
   })
   const whatIfs = keptDepositsPassedBy(from, year).filter((name) => (now.keptWhatIfs ?? []).some((k) => k.name === name))
   return [
+    ...payoffsPassed(from.loans, from.startCalendarYear, year)
+      .filter((l) => now.loans?.find((n) => n.id === l.id)?.payoffYear === l.payoffYear)
+      .map((l) => slots.loanCountsPaid(l.name, l.payoffYear!)),
     ...(passed.length > 0 ? [slots.balancesMovePassed(passed.map(lineDisplayName), year)] : []),
     ...(deposits.length > 0 ? [slots.balancesMoveDeposits(deposits, year)] : []),
     ...(whatIfs.length > 0 ? [slots.balancesMoveWhatIfs(whatIfs, year)] : []),

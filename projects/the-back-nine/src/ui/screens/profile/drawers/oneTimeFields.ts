@@ -38,7 +38,7 @@ import { fieldErrorText } from '@intake/fieldErrors'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { priceFrameOf } from '@intake/ownRates'
-import { loanSchedule } from '@intake/loanSchedule'
+import { loanEndedBefore, loanSchedule, payoffsPassed } from '@intake/loanSchedule'
 import { countedLoss } from '@intake/lossCarryover'
 import { homeSaleExclusion } from '@engine/constants'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
@@ -47,7 +47,7 @@ import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/mod
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import { askHomesAgain, saleGap } from '@intake/netWorth'
 import { comesEveryYear } from '@intake/purchases'
-import { keptAfterLoans, saleCostsOf, saleEffects, salePaidLoans, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
+import { keptAfterLoans, leavesAnything, linkedSaleIndex, saleCostsOf, saleEffects, saleLeavesBehind, salePaidLoans, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
 import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
@@ -333,17 +333,23 @@ function saleRedated(d: ScenarioDraft, stored: OneTimeInflow | undefined, next: 
   return stored?.kind === 'homeSale' && next.closed !== true && next.year !== stored.year ? withSaleMoved(d, stored, next.year) : d
 }
 
+/** Once a sale has closed, where the home it bought goes: a figure already there would hide that this one is missing. */
+export const nextHomeWords = (d: Pick<ScenarioDraft, 'homeKept'>): string => ((d.homeKept?.worthReal ?? 0) > 0 ? copy.homeSaleClosedNextAdd : copy.homeSaleClosedNext)
+
 /** What Delete also does, said between its two presses; null where the sale alone goes. */
 export function saleDeleteNote(d: ScenarioDraft, index: number): string | null {
   const item = d.oneTimeInflows?.[index]
   if (item?.kind !== 'homeSale') return null
   const e = saleEffects(d, deleteOneTime(d, index), item, null)
   const held = e.before || e.after
-  // Its year is behind the plan and he never said it closed: the costs read as sold, so an unsold home would cost nothing.
-  if (saleHappened(d, item) && item.closed !== true) return held ? slots.homeSaleDeletePassed(item.year) : null
+  const happened = saleHappened(d, item)
   const words = [
-    ...(item.closed === true ? (held ? [copy.homeSaleDeleteKeepsCosts] : []) : e.before ? [copy.homeSaleDeleteKeepsBefore] : []),
+    // Its year is behind the plan and he never said it closed: the costs read as sold, so an unsold home would cost nothing.
+    ...(item.closed === true ? (held ? [copy.homeSaleDeleteKeepsCosts] : []) : happened ? (held ? [slots.homeSaleDeletePassed(item.year)] : []) : e.before ? [copy.homeSaleDeleteKeepsBefore] : []),
     ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansFreed(e.loansFreed)] : []),
+    ...(!happened && leavesAnything(saleLeavesBehind(d, d.loans ?? [], item)) ? [copy.homeSaleOthersStay] : []),
+    // The drawer of a sale the plan has moved past says none of this, and the sale's own next home and loan go unsaid after it.
+    ...(item.year < d.startCalendarYear ? [...(item.nextHomeReal === 0 ? [] : [nextHomeWords(d)]), ...closedSaleLoans(d, item.year)] : []),
   ]
   return words.length === 0 ? null : words.join(' ')
 }
@@ -414,16 +420,17 @@ function loansOnSave(d: ScenarioDraft, stored: OneTimeInflow | undefined, year: 
   const after = saleRedated(d, stored, { year, ...(closed ? { closed: true as const } : {}) })
   if (stored?.kind !== 'homeSale') return { draft: after, lines: [] }
   const e = saleEffects(d, after, stored, year)
+  const others = !closed && year !== stored.year && !saleHappened(d, stored) && leavesAnything(saleLeavesBehind(d, after.loans ?? [], stored))
   return {
     draft: after,
-    lines: [...(e.loansMoved.length > 0 ? [slots.homeSaleLoansMoved(e.loansMoved, year)] : []), ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansEndFirst(e.loansFreed, year)] : [])],
+    lines: [...(others ? [copy.homeSaleOthersStay] : []), ...(e.loansMoved.length > 0 ? [slots.homeSaleLoansMoved(e.loansMoved, year)] : []), ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansEndFirst(e.loansFreed, year)] : [])],
   }
 }
 
 /** A closed sale's loans: one still charged in its year or later may have been paid from it, and the plan would pay it again. */
 function closedSaleLoans(d: ScenarioDraft, year: number): readonly string[] {
   const names = (d.loans ?? []).flatMap((l) => {
-    if (l.startsThen === true && l.balanceYear > year) return []
+    if ((l.startsThen === true && l.balanceYear > year) || loanEndedBefore(l, d.startCalendarYear)) return []
     const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
     return end === null || end >= year ? [l.name] : []
   })
@@ -442,12 +449,16 @@ function closedSaleLoans(d: ScenarioDraft, year: number): readonly string[] {
  * working-year cost, which charged a working year's lump nowhere, no longer shows: council wf_4e81f0de-84e, 2026-12-09;
  * this drawer opens while that cost is still owed, so its words are about the run that will show once it is given).
  */
-export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
+export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined, passed = false): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
   // A loan that starts after the sale's year is no part of it.
-  const loans = (d.loans ?? []).filter((l) => l.startsThen !== true || year === undefined || l.balanceYear <= year)
-  if (loans.length === 0) return { keptHelp: copy.homeSaleKeptHelp, loans: [] }
+  // One the plan counts as finished before its first year is no part of it either, and an early payoff it has passed is said:
+  // B9 charges nothing for that loan, so a sale's money would be counted with the debt gone.
+  const held = (d.loans ?? []).filter((l) => l.startsThen !== true || year === undefined || l.balanceYear <= year)
+  const loans = held.filter((l) => !loanEndedBefore(l, d.startCalendarYear))
+  const gone = payoffsPassed(held, -Infinity, d.startCalendarYear).map((l) => slots.loanCountsPaid(l.name, l.payoffYear!))
+  if (loans.length === 0) return { keptHelp: copy.homeSaleKeptHelp, loans: gone }
   const names = loans.map((l) => l.name)
-  if (year === undefined) return { keptHelp: slots.homeSaleKeptHelpLoans(names, names, null), loans: [] }
+  if (year === undefined) return { keptHelp: slots.homeSaleKeptHelpLoans(names, passed ? [] : names, null), loans: gone }
   const runsPast = loans.filter((l) => {
     const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
     return end === null || end > year
@@ -455,7 +466,7 @@ export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): P
   const runsPastNames = runsPast.map((l) => l.name)
   return {
     keptHelp: slots.homeSaleKeptHelpLoans(names, runsPastNames, year),
-    loans: runsPastNames.map((name) => slots.homeSaleLoanRunsPast(name, year)),
+    loans: [...gone, ...runsPastNames.map((name) => slots.homeSaleLoanRunsPast(name, year))],
   }
 }
 
@@ -473,11 +484,12 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
     closed,
     expenses: dateRoute ? 'both' : 'retired',
     ...(typedCosts.before !== undefined && typedCosts.after !== undefined && (typedCosts.before > 0 || typedCosts.after > 0)
-      ? { costs: { before: formatMoney(Math.round(typedCosts.before)), after: formatMoney(Math.round(typedCosts.after)), ownPurchases: (d.purchases ?? []).some((p) => p.saleSide === undefined && comesEveryYear(p)) } }
+      ? { costs: { before: formatMoney(Math.round(typedCosts.before)), after: formatMoney(Math.round(typedCosts.after)), ownPurchases: (d.purchases ?? []).some((p) => comesEveryYear(p) && linkedSaleIndex(d, p) < 0 && p.saleId !== id) } }
       : {}),
   })
   const saved = year === undefined ? { draft: d, lines: [] } : loansOnSave(d, d.oneTimeInflows?.find((i) => i.id === id), year, closed)
-  const loanWords = homeSaleLoanWords(saved.draft, year)
+  // A year behind the plan is none it can close in: the loan box would refuse it as an early payoff year.
+  const loanWords = homeSaleLoanWords(saved.draft, year, form.year !== undefined && form.year < d.startCalendarYear)
   const none = {
     money: null,
     gain: [],

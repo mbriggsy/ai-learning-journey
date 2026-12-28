@@ -250,6 +250,11 @@ export const loanEndedBefore = (loan: LoanRecord, firstYear: number): boolean =>
   return end !== null && end < firstYear
 }
 
+/** The loans whose early payoff falls from `from` to the year before `to`: a plan that starts in `to` never charges that lump,
+ *  so one he has not paid would be gone from it at no cost. The move asks about each one. */
+export const payoffsPassed = (loans: readonly LoanRecord[] | undefined, from: number, to: number): readonly LoanRecord[] =>
+  (loans ?? []).filter((l) => l.payoffYear !== undefined && l.payoffYear >= from && l.payoffYear < to && (loanSchedule(l, l.payoffYear, l.payoffYear).payoffLump ?? 0) > 0)
+
 /**
  * One of the plan's loans with a what-if's change on it. Read by the arm that runs it and by the tray's boxes, so the two
  * can't disagree. A figure equal to the plan's own passes: it is what a kept what-if holds once Apply has written it.

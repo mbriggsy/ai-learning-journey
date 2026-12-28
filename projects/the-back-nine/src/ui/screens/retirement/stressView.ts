@@ -716,6 +716,7 @@ export function risePair(before: number, after: number, factor?: number): (v: nu
  * plan does not offer (no row draws then). One case per id (a new sized stress fails typecheck here until it has one).
  */
 export function sizeBase(id: SizedStressId, size: number, bases: StressBases, whatIf = false): string | null {
+  const costs = bases.afterCosts === true ? ` ${copy.ownCostsStress}` : ''
   switch (id) {
     case 'drop-now': {
       const stocks = bases.stockWeight * bases.savings
@@ -774,7 +775,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
           meanWords(inflatedMean(bases.stockMean, bases.inflation, size)),
           meanWords(bases.bondMean),
           meanWords(inflatedMean(bases.bondMean, bases.inflation, size)),
-        ),
+        ) + costs,
         bases.cashReturn,
         (was) => inflatedMean(was, bases.inflation, size),
       )
@@ -795,7 +796,7 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases, wh
     }
     case 'lower-returns':
       return withCashLine(
-        slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size))),
+        slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size))) + costs,
         bases.cashReturn,
         (was) => loweredMean(was, size),
       )

@@ -1252,6 +1252,15 @@ describe('stressView — a what-if on the page', () => {
     expect(whatIfWords(subject, ready(headline(8)), START)).toBeNull()
   })
 
+  it('where a cost comes off, both market stresses say the averages are after it, before the cash’s own line', () => {
+    const bases: StressBases = { savings: 1_000_000, stockWeight: 0.6, stockMean: 0.04685, bondMean: 0.00697, inflation: 0.03, cashReturn: 0.0068, statementFigures: [], outOfPocket: undefined, raisesWorkingYear: false }
+    const after = ' These averages are after your fund and adviser costs. Cash averages'
+    for (const id of ['lower-returns', 'higher-inflation'] as const) {
+      expect(sizeBase(id, 1, { ...bases, afterCosts: true })).toContain(after)
+      expect(sizeBase(id, 1, bases)).not.toContain('costs')
+    }
+  })
+
   it('the tray’s refusals and note name the what-if where a what-if can bring them about', () => {
     const none = { ...offers, 'drop-now': { kind: 'no-stocks', id: 'drop-now' } } as StressOffers
     const tray = stressTrayView(START_SETTINGS, START_SETTINGS, none, undefined, undefined, true, true)

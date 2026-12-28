@@ -2037,6 +2037,8 @@ export const copy = {
   /** The one line wherever an answer runs on a cost (`ownRatesLine.ts`). No percent: it can stand beside the odds. */
   ownCostsOn: 'B9 takes your fund and adviser costs off growth every year.',
   /** The rough, strong and crash markets are measured against the run's average year. */
+  /** Stress Test's lower returns and higher inflation: the averages they start from. */
+  ownCostsStress: 'These averages are after your fund and adviser costs.',
   ownCostsMarketMoved: 'B9 measures these years against an average year, after your fund and adviser costs.',
   /** Profile → Net Worth, under the accounts, while the cost is blank. */
   ownCostsAsk: 'B9 takes nothing off growth for what your funds and any adviser cost.',

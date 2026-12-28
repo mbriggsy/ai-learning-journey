@@ -2918,7 +2918,7 @@ describe('the survivor-year composition — one exported helper, Object.is the i
 
   // A seeded population: couples (nine in ten) and singles, ages 50–80 in 2026, PIAs from $1,000 to
   // $48,000 in cents (a quarter at $0), every claim age 62–70, each person's death offset 0–35, read at
-  // every year 0–35. Wider than the sampled deaths (drawn from 66) on purpose: the identity has to hold
+  // every year 0–35. Wider than the sampled deaths on purpose: the identity has to hold
   // on the whole input domain, not only on the paths a run reaches.
   interface Household {
     readonly params: SimulationParams

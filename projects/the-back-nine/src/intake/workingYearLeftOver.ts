@@ -1020,7 +1020,7 @@ function composeTypedBelowWindow(d: ScenarioDraft): WorkingYearTypedBelowWindow 
  *  year) where the engine can draw a year with one of the household dead and another still working — some ordered pair of
  *  people (i, j), i ≠ j, with j still working at t (`t < retire_j`, the engine's own offset read, `personOffsetsFor`) and
  *  i one the engine can sample dead by t (`survivalToYear(i, t) < 1`: below 1 exactly where the sampler can draw a death,
- *  none before 66, so no age is re-typed here). One person has no pair; a year where the only worker is the one who may
+ *  from the plan's second year on, so no age is re-typed here). One person has no pair; a year where the only worker is the one who may
  *  have died is no working year, so a worker's own possible death never opens it. Household-wide, never per span (the
  *  plan's Key Decisions). Exported for the witness tests (a one-person household is no draft); the line reads it only
  *  through the whole-window read's `survivor`, so the scope can never show without X (R10). */

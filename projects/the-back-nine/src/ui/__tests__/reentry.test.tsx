@@ -1298,7 +1298,7 @@ describe('ReEntry — the surface', () => {
     const report = deriveStaleness(s, TODAY, exposureForDraft(d), { costStale: isWorkingYearCostStale(d), leftOverStale: workingYearLeftOverMoved(d) !== null })
     return composeReentryParts(s, report, { costStale: null, leftOverStale: movedSentences(d, canChange), typedBelow: typedBelowSentence(d, canChange) })
   }
-  // Both seeds open the survivor gate (Sam, 60 and retired, can die from 66, in 2032, while Alex works through 2035). A's one
+  // Both seeds open the survivor gate (either can die from 2027, while Alex works through 2035). A's one
   // run is T's twin (the walk-9 form council's call (2)): the counts sentence, the lean naming the $90,000 in the gate's noun
   // "Your" (KD9), the cap sentence without it (year 0 at the spending leaves $10,985), then no first beat, the typed side,
   // and the close carrying the both-alive scope and the line's one gloss; the survivor part's two sentences close the one

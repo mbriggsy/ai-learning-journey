@@ -8,7 +8,7 @@
  * `survivor.most`).
  * Each of the six households the council named runs here through the real run's route (`buildDateInput`, then
  * `buildCandidateParams` at the window top, so the saved left over rides and the credit rule runs) at one path, on a
- * seed whose drawn path kills Sam at the first age the sampler can draw a death (66: sim year 6, 2032) and keeps Alex
+ * seed whose drawn path kills Sam at the first age the sampler can draw a death (61: sim year 1, 2027) and keeps Alex
  * alive through the window. Every checked year is read off the overlay's recording probe. In every survivor working year,
  * on both of a budget run's passes:
  *  · each answer's composed credit is 0;
@@ -55,8 +55,8 @@ type Household = keyof typeof HOUSEHOLDS
 /** `stillWorking`'s two (every household descends from it): Alex, 58 and working; Sam, 60 and retired. */
 const ALEX = 0
 const SAM = 1
-/** The first sim year the sampler can draw Sam dead: he is 60, and no death is drawn before 66. */
-const SAM_FIRST_DEATH = 6
+/** The first sim year the sampler can draw Sam dead: the year after today's age. */
+const SAM_FIRST_DEATH = 1
 
 /** The real run's candidate at the window top, one path. */
 function candidateOf(d: ScenarioDraft): SimulationParams {
@@ -137,9 +137,9 @@ describe('the typed-below line’s survivor path on the whole engine: a seeded d
     if (found === null || deaths[SAM]! < found.deaths[SAM]!) found = { seed: s, deaths }
   }
 
-  it('the scan finds a path with Sam dead at 66 (sim year 6) and Alex alive through the window', () => {
+  it('the scan finds a path with Sam dead at 61 (sim year 1) and Alex alive through the window', () => {
     expect(found, 'a seed with Alex alive through the window').not.toBeNull()
-    expect(found!.deaths[SAM], 'the earliest Sam death drawn over 2,000 seeds is at 66').toBe(SAM_FIRST_DEATH)
+    expect(found!.deaths[SAM], 'the earliest Sam death drawn over 2,000 seeds is at 61').toBe(SAM_FIRST_DEATH)
     expect(found!.deaths[ALEX]!, 'Alex lives through every working year').toBeGreaterThanOrEqual(DATE_OFFSET_WINDOW_TOP)
   })
 

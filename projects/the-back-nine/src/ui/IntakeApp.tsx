@@ -1084,7 +1084,8 @@ export default function IntakeApp({
                 canChange: !readOnly,
               }
         setReentry({
-          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }, missingRequiredFacts(plan)),
+          // A read-only tab has no Update to press, so its plan stays in its own year.
+          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }, missingRequiredFacts(plan), (readOnly ? null : movesToYear(plan, currentEpochDay())) ?? undefined),
           rulesMoved: report.rulesMoved,
         })
         setPhase('reentry')

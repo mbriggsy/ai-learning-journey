@@ -326,6 +326,26 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
       expect(slots.stalenessSaleKeptNoneLine('Selling the house', Y + 1, Y + 2)).not.toMatch(/closed/)
     })
 
+    it('dated before the year Update moves the plan to: sent where that button leaves it, closed or not, in place of "say it had closed"', () => {
+      const lines = (closed: boolean, planYear: number, firstYear?: number) => {
+        const s: OneTimeInflow = { id: 's1', kind: 'homeSale', name: 'Selling the house', year: Y, amountReal: closed ? 0 : 450_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true, ...(closed ? { closed: true as const } : {}) }
+        const r = scenarioFromDraft(withGifts(RETIRED, [s]))
+        if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
+        const scenario = { ...r.scenario, startCalendarYear: planYear, savedAt: dayIn(Y) }
+        const report = deriveStaleness(scenario, dayIn(Y + 1), exposureForDraft(RETIRED), { costStale: false, leftOverStale: false })
+        return composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }, [], firstYear).noteLines.filter((l) => typeof l === 'string' && l.includes('“Selling the house”'))
+      }
+      expect(lines(false, Y, Y + 1)).toEqual([
+        `“Selling the house” is a home sale in ${Y}. A plan that starts in ${Y + 1} can’t count it. After you update, open it under Profile → Income. If it has closed, delete it. B9 then leaves out any tax you still owe on it. If it hasn’t closed, enter a new year.`,
+      ])
+      expect(lines(true, Y, Y + 1)).toEqual([`“Selling the house” is a home sale that closed in ${Y}. A plan that starts in ${Y + 1} can’t count the tax on it. After you update, open it under Profile → Income. Then delete it.`])
+      // The plan's own year: Update moves nothing, so the sale's own question still stands.
+      expect(lines(false, Y)).toEqual([slots.stalenessSaleOpenInYearLine('Selling the house', '450,000', Y)])
+      expect(lines(true, Y)).toEqual([])
+      // Moved already, and the sale left in it.
+      expect(lines(false, Y + 1)).toEqual([slots.stalenessSaleBeforePlanLine('Selling the house', Y, Y + 1, false, false)])
+    })
+
     it('a gift’s lines are unchanged beside a sale', () => {
       const draft = withGifts(RETIRED, [gift({ year: Y + 1 }), { id: 's1', kind: 'homeSale', name: 'Selling the house', year: Y + 1, amountReal: 450_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true }])
       const r = scenarioFromDraft(draft)

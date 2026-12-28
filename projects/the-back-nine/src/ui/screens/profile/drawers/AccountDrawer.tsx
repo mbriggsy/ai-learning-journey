@@ -37,7 +37,7 @@ import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, livingIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { accountCardName, limitLines, rothCatchUpTyped, rothCatchUpWords, treatmentIdOf } from '../profileView'
+import { accountCardName, limitLines, rothCatchUpTyped, rothCatchUpWords, treatmentIdOf, type RothStepOne } from '../profileView'
 import {
   asksDeductedOf,
   accountBalanceOf,
@@ -264,15 +264,18 @@ export function AccountDrawer({
   // The last Save's refusals of the later deposits, each on its own box, until one of them is edited.
   const stepErrors = check.fields.steps !== undefined ? depositStepErrors(opened, form) : {}
   const stepShort = useMemo(() => depositStepShortYears(opened, index, seed, form), [opened, index, seed, form])
-  // The part of a deposit at work that must be Roth. The deposit that owed one is held while the drawer is open, on this kind and owner:
-  // lowering it is his first step, and the line then says the second.
+  // The part of a deposit at work that must be Roth. What this deposit last owed is held while the drawer is open, on this kind and
+  // owner: once it comes down to where the first step puts it, the line says the second.
   const rothOwed = rothCatchUpTyped(opened, index, form)
   const rothKey = `${kind ?? ''}-${form.ownerIndex}`
-  const [rothBefore, setRothBefore] = useState<{ readonly key: string; readonly deposit: number; readonly holdsRoth: boolean } | null>(null)
-  if (rothOwed !== null && (rothBefore?.key !== rothKey || rothBefore.deposit !== form.annualContribution)) {
-    setRothBefore({ key: rothKey, deposit: form.annualContribution!, holdsRoth: rothOwed.holdsRoth })
+  const [rothBefore, setRothBefore] = useState<(RothStepOne & { readonly key: string }) | null>(null)
+  if (rothOwed?.steps === true && (rothBefore?.key !== rothKey || rothBefore.part !== rothOwed.part)) {
+    setRothBefore({ key: rothKey, part: rothOwed.part, landsAt: form.annualContribution! - rothOwed.over, holdsRoth: rothOwed.holdsRoth })
   }
-  const rothPart = rothCatchUpWords(rothOwed, rothBefore?.key === rothKey ? rothBefore : null, form.annualContribution)
+  // A new Roth 401(k) has a balance, which a saved plan behind the calendar refuses until it moves, and its deposit would run on past a
+  // dated change here. In both, the line says what the law asks and stops.
+  const rothSteps = !readOnly && needsMove === null && form.steps.length === 0
+  const rothPart = rothCatchUpWords(rothOwed, rothBefore?.key === rothKey ? rothBefore : null, form.annualContribution, rothSteps)
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.

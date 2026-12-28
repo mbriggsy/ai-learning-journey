@@ -5,7 +5,7 @@ holds two optional answers. A plan that gives neither keeps its answer to the by
 
 ## 1. What investing costs comes off growth
 
-One figure for the household: what the funds and any adviser cost, a percent of savings a year (`investingCostPct`, 0 to 3, two decimals).
+One figure for the household: what the funds and any adviser cost, a percent of what is invested a year (`investingCostPct`, 0 to 3, two decimals).
 
 - **One reader:** `marketFor` (`src/intake/ownRates.ts`), the market of every run. Each growth average, his or B9's, becomes
   (1 + average after inflation) x (1 - cost) - 1. Blank and 0 return the very market object there was. The swings, inflation and cash stay.
@@ -53,11 +53,15 @@ Words alone: no run reads it, and B9 moves no deposit.
 
 - **The law:** from 2026, someone whose Social Security wages from the employer were over a line last year makes every catch-up deposit as Roth. The line is $150,000 for
   2026 (IRS Notice 2025-67) and $155,000 for 2027 (Notice 2026-66), in the limits table with their quotes.
-- **`rothCatchUpOf`** (`src/intake/rothCatchUp.ts`): 50 or over by the end of the plan's first year, pay less premiums taken before tax over the line, and pre-tax
-  deposits at work, all accounts together, past the base limit. The part past it must be Roth.
-- **Said** under the deposit as it is typed, in the order the limit allows: lower this one, then add a Roth 401(k) with a $0 balance on Net Worth, or raise the one he
-  has. B9 asks neither last year's pay nor the employer, so the line says what it reads and speaks of "an employee". The Savings card has a short note.
-- **A dated deposit change** gets no line of its own.
+- **`rothCatchUpOf`** (`src/intake/rothCatchUp.ts`): a first year B9 has the law's own figures for (2026 and 2027), 50 or over by its end, pay less premiums taken
+  before tax over the line, and pre-tax deposits at work, all accounts together, past the base limit. The part past it must be Roth, up to the catch-up at that age and
+  less the Roth already in it. What is past the whole limit can't go in at all.
+- **Said** under the deposit as it is typed, in the order the limit allows: lower the pre-tax deposits to the base limit, then add a Roth 401(k) with a $0 balance on Net
+  Worth, or raise the one he has. B9 asks neither last year's pay nor the employer, so the line says "if", names both years and speaks of "an employee". The Savings
+  card has a short note.
+- **The second step is said again** only once the deposit comes down to where the first one puts it, and with an "if". Any other cut is a cut, and orders nothing.
+- **The law alone, with no steps,** beside a dated change to a deposit at work (a new Roth deposit would run on past it, over that year's limit or over what he means to
+  save) and on a saved plan the calendar has passed (Save takes no new balance there until it moves). A dated change gets no line of its own.
 
 A household that leaves the deposit where it is still reads too good, so Settings' sentence on it stays.
 

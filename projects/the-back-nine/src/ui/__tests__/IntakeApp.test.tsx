@@ -695,6 +695,16 @@ describe('IntakeApp — the U13 re-entry gate (council 2026-07-09, constraints (
       h.model = { ...(fresh as CurrentScenario), startCalendarYear: year - 1 }
       render(<IntakeApp hydrateFromVault />)
       expect(await screen.findByText(slots.reentryNewYear(year, year - 1))).toBeInTheDocument()
+      // Update moves the plan past a home sale of the old year, so the gate sends it where that leaves it.
+      cleanup()
+      const sale = { id: 's1', kind: 'homeSale', name: 'Selling the house', year: year - 1, amountReal: 300_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true } as const
+      h.model = { ...(fresh as CurrentScenario), startCalendarYear: year - 1, oneTimeInflows: [sale] }
+      render(<IntakeApp hydrateFromVault />)
+      expect(await screen.findByText(slots.stalenessSaleBeforePlanLine('Selling the house', year - 1, year, false, true))).toBeInTheDocument()
+      cleanup()
+      h.model = { ...(fresh as CurrentScenario), startCalendarYear: year - 1 }
+      render(<IntakeApp hydrateFromVault />)
+      await screen.findByText(slots.reentryNewYear(year, year - 1))
       // Opened in its own year, nothing has moved; moved this session (the balances drawer's Save), the pages say so.
       fireEvent.click(screen.getByRole('button', { name: slots.reentryAffirmNewYear(year - 1) }))
       await screen.findByText('result stub')

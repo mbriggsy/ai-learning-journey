@@ -94,7 +94,8 @@ export interface ClaimPerson {
   /** Social Security already started (the engine's own test: claimed once the current age reaches the claim age). */
   readonly claimed: boolean
   /** The plan's first year where {@link claimed} and the starting age is reached in that year, else null. Today can be before it (each
-   *  January, for whoever starts that year), so the words name the year and never say it has started. */
+   *  January, for whoever starts that year), so the words name the year and never say it has started. Null too once the calendar has
+   *  passed that year: it has started. */
   readonly startsIn: number | null
   /** A claim age to choose: not yet claimed, and a benefit to claim (their own, or a spouse's through theirs). */
   readonly chooser: boolean
@@ -149,8 +150,9 @@ function blankMonthMovesSpousal(person: { readonly birthYear: number; readonly a
   return filed > ownFiled(undefined) && 11 - 12 * person.age + fraMonthsForBirthYear(person.birthYear, 'retirement') > Math.max(filed, ownFiled(12))
 }
 
-/** The people of a committed draft, as the page speaks of them. */
-export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
+/** The people of a committed draft, as the page speaks of them. `nowYear`: the calendar's own, so a start it has passed is said in the
+ *  past. */
+export function claimPeople(draft: ScenarioDraft, nowYear: number = draft.startCalendarYear): readonly ClaimPerson[] {
   const people = draft.people
   // A committed final answer's draft is complete; a person missing a fact is never offered a choice.
   const facts = people.map((p) =>
@@ -183,7 +185,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
       planAge: f?.claim ?? 0,
       birthYear: f?.birthYear ?? 0,
       claimed,
-      startsIn: claimed && f.age === f.claim ? draft.startCalendarYear : null,
+      startsIn: claimed && f.age === f.claim && nowYear <= draft.startCalendarYear ? draft.startCalendarYear : null,
       chooser: known && !claimed && hasBenefit,
       benefit: b === undefined ? 0 : b.ownAnnual + (otherFiled ? b.spousalExcessAnnual : 0),
       // A worker's excess is charged to the family on that record (`earningsTest.ts`), so a spousal part can be held back too.
@@ -220,7 +222,7 @@ const listWords = (items: readonly string[]): string => (items.length <= 1 ? (it
 
 /** The strategies for a committed draft (plan RC9). `found`: the ages the search named, by person, once it has. */
 export function claimStrategies(draft: ScenarioDraft, found: readonly number[] | null = null, nowYear: number = draft.startCalendarYear): ClaimChoices {
-  const people = claimPeople(draft)
+  const people = claimPeople(draft, nowYear)
   const choosers = people.filter((p) => p.chooser)
   const survivorLine = survivorLineOf(draft, nowYear)
   if (choosers.length === 0) {
@@ -230,10 +232,15 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
   // Past full retirement age, starting "at" it can only mean starting now: with every chooser past it the choice goes, and
   // with one past it no coincide line says that today's age is full retirement age for them.
   const pastFra = (p: ClaimPerson): boolean => p.currentAge > fraWholeYears(p.birthYear)
-  const fixedOrder = choosers.every(pastFra) ? STRATEGY_ORDER.filter((id) => id !== 'fra') : STRATEGY_ORDER
+  // One who has reached their starting age keeps it in every choice, though a December birthday's first check comes next January: no
+  // what-if moves an age already reached (`applyBundle`), and one that tried would take the other one's choice down with it.
+  const toCome = choosers.filter((p) => p.planAge > p.currentAge)
+  const choosing = toCome.length > 0 ? toCome : choosers
+  const reached = choosers.filter((p) => !choosing.includes(p))
+  const fixedOrder = choosing.every(pastFra) ? STRATEGY_ORDER.filter((id) => id !== 'fra') : STRATEGY_ORDER
   const order: readonly StrategyId[] = found !== null ? ['searched', ...fixedOrder] : fixedOrder
   const all = order.map((id): ClaimStrategy => {
-    const ages = people.map((p) => (p.chooser ? (id === 'searched' ? found![p.index]! : ageFor(id, p)) : null))
+    const ages = people.map((p) => (!p.chooser ? null : reached.includes(p) ? p.planAge : id === 'searched' ? found![p.index]! : ageFor(id, p)))
     const bundle: WhatIfLeverV6[] = []
     people.forEach((p, i) => {
       const age = ages[i]
@@ -253,11 +260,11 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
     } else groups[at]!.push(s)
   }
   const coincide = groups
-    .map((g) => (choosers.some(pastFra) ? g.filter((s) => s.id !== 'fra') : g))
+    .map((g) => (choosing.some(pastFra) ? g.filter((s) => s.id !== 'fra') : g))
     .filter((g) => g.length > 1)
     .map((g) => {
       const phrases = listWords(g.map((s) => s.phrase))
-      const who = choosers.map((p) => ({ mid: p.words.mid, age: g[0]!.ages[p.index]! }))
+      const who = choosing.map((p) => ({ mid: p.words.mid, age: g[0]!.ages[p.index]! }))
       return who.length === 1 ? slots.claimsCoincideOne(who[0]!.mid, phrases, who[0]!.age, g.length) : slots.claimsCoincideMany(capitalize(phrases), listWords(who.map((w) => slots.claimsPersonAt(w.mid, w.age))))
     })
   // An already-filed person paid $0 so far (no benefit of their own, the spousal part waiting on the other's filing,
@@ -268,7 +275,8 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
     if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you, p.startsIn)
     return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack, draft.socialSecurityCutPct !== undefined, p.startsIn)
   }
-  const fixed = [...people.filter((p) => !p.chooser).map(fixedLine), ...(survivorLine !== null ? [survivorLine] : [])]
+  const reachedLine = (p: ClaimPerson): string => slots.claimsFixedReached(capitalize(p.words.mid), p.words.you, nowYear > draft.startCalendarYear ? null : draft.startCalendarYear)
+  const fixed = [...people.filter((p) => !p.chooser).map(fixedLine), ...reached.map(reachedLine), ...(survivorLine !== null ? [survivorLine] : [])]
   return { kind: 'choices', people, strategies: kept, coincide, fixed }
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // First: the clock is a day in the seeds' own year before any module that reads it loads.
-import '@ui/__tests__/pinSeedClock'
+import { pinDay, pinSeedDay } from '@ui/__tests__/pinSeedClock'
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -13,6 +13,7 @@ import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import type { AccountKind, EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS, GATE_DAY, RETURN_DAY } from '../../../../devSeeds'
+import { movedToYear } from '../../../../planMove'
 import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
@@ -30,6 +31,9 @@ import { enteredAccountName } from '../../../../workbench/tableRun'
 
 /** The day an account's balance was entered, some weeks before the pinned day. */
 const ENTERED = GATE_DAY - 40
+
+/** January 2, 2027, as an epoch day. */
+const NEW_YEAR_2027 = Date.UTC(2027, 0, 2) / 86_400_000
 
 /** A label as the testing library's matcher reads the page: a no-break space is a space. */
 const plain = (s: string): string => s.replace(/\u00a0/g, ' ')
@@ -1880,18 +1884,99 @@ describe('the catch-up that must be Roth', () => {
   const plan = employerPlan2026.value
   const all = plan.electiveDeferral + catchUpForAge(58, 'employerPlan', contributionLimitsFor(2026))
   const high: ScenarioDraft = { ...date, people: [{ ...date.people[0], earnedIncomeReal: 200_000 }, date.people[1]!] }
+  /** The first account's deposits, open. `balancesYear` absent: a plan never saved. */
+  const opened = (d: ScenarioDraft, balancesYear?: { readonly year: number; readonly enteredNow: boolean }) => {
+    render(<DrawerFor target={{ kind: 'account', index: 0, facet: 'deposits' }} model={profileStore(d).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} {...(balancesYear === undefined ? {} : { balancesYear })} />)
+    const dialog = screen.getByRole('dialog')
+    return {
+      dialog,
+      // The first box is today's; a dated change has one of its own under it.
+      deposit: (to: number) => type(within(dialog).getAllByLabelText(copy.accountContributionLabel)[0]!, String(to)),
+      line: () => dialog.querySelector('[data-deposit-roth-part]')?.textContent ?? null,
+    }
+  }
 
   it('said beside the deposit as it is typed, in the order the limit allows', () => {
-    const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, high)
-    expect(dialog.querySelector('[data-deposit-roth-part]')).toBeNull()
-    type(within(dialog).getByLabelText(copy.accountContributionLabel), String(all))
-    const line = () => dialog.querySelector('[data-deposit-roth-part]')
-    expect(line()).toHaveTextContent(
-      'B9 reads the yearly pay in your plan as last year’s pay at this job. If an employee earned over $150,000 there, about $8,000 a year of the pre-tax deposits must be Roth. To enter that, first lower the pre-tax deposits by $8,000 a year. Then add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.',
+    const { deposit, line } = opened(high)
+    expect(line()).toBeNull()
+    deposit(all)
+    expect(line()).toBe(
+      'If an employee earned over $150,000 at this job in 2025, $8,000 of the 2026 pre-tax deposits must be Roth. To enter that, lower the pre-tax deposits at work to $24,500 a year in all. After you save, add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.',
     )
     // The first step done, the second is still said.
-    type(within(dialog).getByLabelText(copy.accountContributionLabel), String(plan.electiveDeferral))
-    expect(line()).toHaveTextContent('You lowered this deposit by $8,000 a year. After you save, add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.')
+    deposit(plan.electiveDeferral)
+    expect(line()).toBe('If you lowered this deposit to make $8,000 a year Roth, one step is left. After you save, add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,000 a year.')
+  })
+
+  it('by the month, the same two steps: a twelfth to the cent lands on the limit', () => {
+    const { dialog, line } = opened({ ...high, enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution: all, depositPeriod: 'month' }] })
+    expect(line()).toContain('$8,000 of the 2026 pre-tax deposits')
+    type(within(dialog).getByLabelText(copy.accountContributionLabelMonth), '2,041.67')
+    expect(line()).toContain('to make $8,000 a year Roth')
+  })
+
+  it('any other cut is a cut: no new deposit is asked for', () => {
+    const saved = (annualContribution: number): ScenarioDraft => ({ ...high, enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution }] })
+    const { deposit, line } = opened(saved(all))
+    expect(line()).toContain('$8,000 of the 2026 pre-tax deposits')
+    for (const to of [20_000, 12_000, 0]) {
+      deposit(to)
+      expect(line(), String(to)).toBeNull()
+    }
+    cleanup()
+    // A slip of the keyboard, put back.
+    const slip = opened(saved(20_000))
+    slip.deposit(325_000)
+    expect(slip.line(), 'never more than the law’s own catch-up').toContain('$8,000 of the 2026 pre-tax deposits')
+    slip.deposit(20_000)
+    expect(slip.line()).toBeNull()
+  })
+
+  it('where the forms can’t take the steps, it says what the law asks and stops', () => {
+    const law = 'If an employee earned over $150,000 at this job in 2025, $8,000 of the 2026 pre-tax deposits must be Roth.'
+    const full: ScenarioDraft = { ...high, enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution: all }] }
+    // Beside a dated change: a new Roth deposit would run on past it, over 2027's own limit.
+    const dated = opened({ ...full, enteredAccounts: [{ ...full.enteredAccounts[0]!, depositSteps: [{ fromYear: 2027, annualContribution: 33_000 }] }] })
+    expect(dated.line()).toBe(law)
+    dated.deposit(plan.electiveDeferral)
+    expect(dated.line()).toBeNull()
+    cleanup()
+    // A saved plan opened in January as it is: a new account's balance has to wait for the move.
+    pinDay(NEW_YEAR_2027)
+    try {
+      const january = opened(full, { year: 2026, enteredNow: false })
+      expect(january.line()).toBe(law)
+      january.deposit(plan.electiveDeferral)
+      expect(january.line()).toBeNull()
+    } finally {
+      pinSeedDay()
+    }
+  })
+
+  it('after the move to 2027 the steps still work, at 64 too, where 2026’s deposit is over the new limit', () => {
+    // Born 1963: 63 in 2026, with that age's higher catch-up in full, and 64 in 2027.
+    const at63: ScenarioDraft = {
+      ...high,
+      people: [{ ...high.people[0], birthYear: 1963, currentAge: 63 }, high.people[1]!],
+      enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution: 35_750 }],
+    }
+    const moved = movedToYear(at63, 2027, 'drawer')
+    expect(moved.people[0].currentAge).toBe(64)
+    pinDay(NEW_YEAR_2027)
+    try {
+      expect(opened(moved, { year: 2027, enteredNow: true }).line()).toBe(
+        'If an employee earned over $155,000 at this job in 2026, $8,500 of the 2027 pre-tax deposits must be Roth. To enter that, lower the pre-tax deposits at work to $25,500 a year in all. After you save, add a Roth 401(k) under Profile → Net Worth. Give it a balance of $0, a mix, and a deposit of $8,500 a year.',
+      )
+      const { model } = profileStore(moved)
+      const today = currentEpochDay()
+      const seed = accountFormFromDraft(moved, { index: 0 })
+      expect(saveEdit(model, (d) => buildAccountSave(d, 0, seed, { ...seed, annualContribution: 25_500 }, today, { saved: true }), ownAccountField(0)).saved).toBe(true)
+      const roth = accountFormFromDraft(model.getSnapshot().draft, { kind: 'roth-401k', ownerIndex: 0 })
+      const res = saveEdit(model, (d) => buildAccountSave(d, 'new', roth, { ...roth, valueToday: 0, legs: { stock: '60', bond: '40', cash: '0' }, annualContribution: 8_500 }, today, { saved: true }), ownAccountField(1))
+      expect(res.saved).toBe(true)
+    } finally {
+      pinSeedDay()
+    }
   })
 
   it('never under an account that takes none of those deposits', () => {

@@ -364,7 +364,8 @@ describe('the doors: each editable row opens its one home', () => {
     expect(held.values[0]).toMatch(/^Stocks: 5% a year on average, after inflation\. That is 4\.96% after your costs\./)
     expect(held.values[1]).toMatch(/^Bonds: 1% a year on average, after inflation\. That is 0\.96% after your costs\./)
     expect(held.values.at(-1)).toBe('Your fund and adviser costs: 0.04% a year. B9 takes this off stock and bond growth, not off cash.')
-    expect(held.door).toMatchObject({ label: copy.settingsOwnRatesChangeDoor })
+    expect(held.door, 'the button names the one figure that is his, and opens at it').toMatchObject({ target: { kind: 'own-rates', section: 'costs' }, label: copy.settingsOwnCostsChangeDoor })
+    expect(row({ ...RETIRED, investingCostPct: 0.04, ownRates: { stockPct: 7 } }, 'market').door).toMatchObject({ target: { kind: 'own-rates' }, label: copy.settingsOwnRatesChangeDoor })
     expect(held.lines, 'B9’s own averages, so its source stays').toContain(copy.assumptionMarketProvenance)
     // 1.01 x 0.99 = 0.9999.
     expect(row({ ...RETIRED, investingCostPct: 1 }, 'market').values[1]).toContain('That is a loss of 0.01% after your costs.')

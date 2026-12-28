@@ -725,20 +725,29 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
 }
 
 /** What the law makes Roth of a person's pre-tax deposits at work, with the drawer's deposit on screen in place of the saved one. Null
- *  where nothing must be, and under an account that takes none of those deposits. */
+ *  where nothing must be, and under an account that takes none of those deposits. Its `steps` speak of the person's other accounts:
+ *  the drawer holds this one's dated changes. */
 export function rothCatchUpTyped(d: ScenarioDraft, index: number | 'new', a: { readonly kind: AccountKind | undefined; readonly ownerIndex: number; readonly annualContribution: number | undefined }): RothCatchUp | null {
   if (a.kind === undefined || !isPretaxAtWork(a.kind) || (a.annualContribution ?? 0) <= 0) return null
-  const { annualContribution: _saved, ...rest }: Partial<EnteredAccount> = index === 'new' ? {} : (d.enteredAccounts[index] ?? {})
+  const { annualContribution: _saved, depositSteps: _steps, ...rest }: Partial<EnteredAccount> = index === 'new' ? {} : (d.enteredAccounts[index] ?? {})
   const typed: EnteredAccount = { ...rest, kind: a.kind, ownerIndex: a.ownerIndex, annualContribution: a.annualContribution! }
   const enteredAccounts = index === 'new' ? [...d.enteredAccounts, typed] : d.enteredAccounts.map((x, i) => (i === index ? typed : x))
   return rothCatchUpOf({ ...d, enteredAccounts }, a.ownerIndex)
 }
 
-/** The drawer's line. `before`: the deposit that last owed a part while this drawer was open; one lowered from it since says the step
- *  still to take. */
-export function rothCatchUpWords(owed: RothCatchUp | null, before: { readonly deposit: number; readonly holdsRoth: boolean } | null, deposit: number | undefined): string | null {
-  if (owed !== null) return slots.catchUpRothLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
-  return before === null || deposit === undefined || deposit >= before.deposit ? null : slots.catchUpRothNext(dollars(before.deposit - deposit), before.holdsRoth)
+/** What the drawer remembers of the part this deposit last owed: `landsAt` is the deposit its first step comes down to. */
+export interface RothStepOne {
+  readonly part: number
+  readonly landsAt: number
+  readonly holdsRoth: boolean
+}
+
+/** The drawer's line. `canStep`: the forms can take the steps now. `before`: the part this deposit last owed while the drawer was open.
+ *  Only a deposit that then came down to where the first step puts it is told the second; any other cut is a cut. */
+export function rothCatchUpWords(owed: RothCatchUp | null, before: RothStepOne | null, deposit: number | undefined, canStep: boolean): string | null {
+  if (owed !== null) return slots.catchUpRothLine(dollars(owed.part), dollars(owed.payOver), owed.year, canStep && owed.steps ? { base: dollars(owed.base), holdsRoth: owed.holdsRoth } : null)
+  // Within a dollar: a month's box holds the year's figure to a few cents.
+  return !canStep || before === null || Math.abs((deposit ?? 0) - before.landsAt) >= 1 ? null : slots.catchUpRothNext(dollars(before.part), before.holdsRoth)
 }
 
 /** A Savings card's one note: what B9 assumes of a deposit still to be answered for, or the part that may have to be Roth. */

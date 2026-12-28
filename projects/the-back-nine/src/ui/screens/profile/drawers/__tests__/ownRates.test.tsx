@@ -132,6 +132,7 @@ describe('what his funds and any adviser cost', () => {
   it('saves alone, with the three rates blank, and shows each average after it', () => {
     const d = open()
     expect(screen.getByText(copy.ownCostsBlank)).toBeInTheDocument()
+    expect(screen.getByText(/takes this cost off stocks and bonds, not off cash/), 'said before he types: a cost spread over cash too is a smaller percent').toBeInTheDocument()
     d.type('costPct', '0.6')
     // 1.05 x 0.994 = 1.0437 and 1.01 x 0.994 = 1.00394.
     expect(screen.getByText('B9’s own figure is 8.15%, which is 5% after inflation, and 4.37% after your costs too.')).toBeInTheDocument()

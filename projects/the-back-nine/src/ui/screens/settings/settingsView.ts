@@ -383,7 +383,13 @@ export function settingsRows(
         copy.assumptionMarketCashProvenance,
         copy.assumptionMarketFloorNote,
       ],
-      ...door(true, { kind: 'drawer', target: { kind: 'own-rates' }, label: ownRates || d.investingCostPct !== undefined ? copy.settingsOwnRatesChangeDoor : copy.settingsOwnRatesDoor } as const),
+      // With a cost his only figure there, the button names it and the drawer opens at it: Net Worth's own line has gone by then.
+      ...door(true, {
+        kind: 'drawer',
+        ...(!ownRates && d.investingCostPct !== undefined
+          ? { target: { kind: 'own-rates', section: 'costs' }, label: copy.settingsOwnCostsChangeDoor }
+          : { target: { kind: 'own-rates' }, label: ownRates ? copy.settingsOwnRatesChangeDoor : copy.settingsOwnRatesDoor }),
+      } as const),
     },
   ]
 

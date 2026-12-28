@@ -2012,7 +2012,9 @@ export const copy = {
   // His own growth and inflation (Settings → Return assumptions' drawer; `src/intake/ownRates.ts`).
   settingsOwnRatesDoor: 'Enter your own rates',
   settingsOwnRatesChangeDoor: 'Change your own rates',
-  ownRatesTitle: 'Your own rates',
+  /** The same button where a cost is the one figure in the drawer that is his. */
+  settingsOwnCostsChangeDoor: 'Change your costs',
+  ownRatesTitle: 'Your own rates and costs',
   ownRatesIntro: 'Enter what you expect in an average year, before inflation and costs are taken off. Leave a box blank to keep B9’s figure.',
   ownRatesStockLabel: 'Stocks: growth in an average year',
   ownRatesBondLabel: 'Bonds: growth in an average year',
@@ -2028,13 +2030,13 @@ export const copy = {
   // What his funds and any adviser cost (`CurrentScenario.investingCostPct`), in the same drawer. Cash pays none: a money fund's
   // yield is quoted after its cost, and an adviser's percentage on cash is missed, so the line says which way that leans.
   ownCostsHeading: 'Your fund and adviser costs',
-  ownCostsLabel: 'What they cost, as a percent of your savings a year',
+  ownCostsLabel: 'What they cost a year, as a percent of what you have invested',
   ownCostsBlank: 'If this is blank, B9 takes nothing off. If you pay any, your answer can look better than it really is.',
   ownCostsZero: 'B9 takes nothing off.',
   ownCostsHeld: 'B9 takes this off stock and bond growth every year.',
   ownCostsWhere: 'A fund’s cost is its “expense ratio”, on the fund’s own web page. An adviser’s cost is a yearly percentage, in your agreement with them.',
   ownCostsExample: 'For example, $500,000 in funds at 0.1% costs $500 a year. An adviser at 0.5% costs $2,500. Together that is $3,000, so enter 0.6.',
-  ownCostsCash: 'B9 takes no cost off cash. If an adviser charges you on cash too, your answer can look a little better than it really is.',
+  ownCostsCash: 'B9 takes this cost off stocks and bonds, not off cash. If an adviser charges you on cash too, your answer can look a little better than it really is.',
   ownCostsInvalid: 'Enter a percent, like 0.1 or 0.6.',
   /** The one line wherever an answer runs on a cost (`ownRatesLine.ts`). No percent: it can stand beside the odds. */
   ownCostsOn: 'B9 takes your fund and adviser costs off growth every year.',
@@ -8053,8 +8055,12 @@ const reachedWords = (mid: string, you: boolean, startsIn: number | null): strin
 /** The ages a chart names: both people's, or, on a plan for one, theirs alone (`secondAge` hands NaN for nobody). */
 const agesWords = (ageA: number, ageB: number): string => (Number.isNaN(ageB) ? `age ${ageA}` : `ages ${ageA} and ${ageB}`)
 
-/** How to add the Roth 401(k) a catch-up goes into. */
-const rothCatchUpAdd = (when: string, part: string): readonly string[] => [`${when} add a Roth 401(k) under Profile → Net Worth.`, `Give it a balance of $0, a mix, and a deposit of ${part} a year.`]
+/** How to enter the part that is Roth, once the pre-tax deposit is lowered and saved: the limit covers both accounts, so Save takes them
+ *  only in that order. */
+const rothCatchUpAdd = (part: string, holdsRoth: boolean): readonly string[] =>
+  holdsRoth
+    ? [`After you save, raise the deposit to the Roth 401(k) by ${part} a year.`]
+    : ['After you save, add a Roth 401(k) under Profile → Net Worth.', `Give it a balance of $0, a mix, and a deposit of ${part} a year.`]
 
 /** A growth average once his fund and adviser costs are off it too; nothing with no cost. */
 const afterCostsWords = (pct: string | undefined): string => (pct === undefined ? '' : ` That is ${pct} after your costs.`)
@@ -10528,6 +10534,16 @@ export const slots = {
   /** …and the same dated before that year. */
   stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
     `“${name}” is a home sale in ${year} that leaves $${kept} to invest. Your account balances are from ${saveYear}. If the sale had closed by then, open it under Profile → Income and say so. B9 then counts its money once, and still counts its tax.`,
+  /** …and a home sale from before the first year this gate's own Update gives the plan: the sale's card and drawer then have no
+   *  "it closed" to press (`homeSaleBeforePlan`), so the line sends him to the two ways on they do have. `first` is that year;
+   *  `moving`: the plan is not there yet. Told only for after the move, since a sale deleted before it takes its tax off the plan
+   *  he still has. */
+  stalenessSaleBeforePlanLine: (name: string, year: number, first: number, closed: boolean, moving: boolean): string => {
+    const open = moving ? 'After you update, open it under Profile → Income.' : 'Open it under Profile → Income.'
+    return closed
+      ? `“${name}” is a home sale that closed in ${year}. A plan that starts in ${first} can’t count the tax on it. ${open} Then delete it.`
+      : `“${name}” is a home sale in ${year}. A plan that starts in ${first} can’t count it. ${open} If it has closed, delete it. B9 then leaves out any tax you still owe on it. If it hasn’t closed, enter a new year.`
+  },
   /** The engine-method line (see `copy.stalenessPricing*`): ONE line naming only the families the household's run
    *  priced, Medicare last. `list`: their phrases, already joined and short enough for the 20-word rule
    *  (`pricingLine` in `reentryChrome.ts`). `medicare`: it is named, so the surcharge's levels follow it. */
@@ -13404,6 +13420,8 @@ export const slots = {
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
   claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean, startsIn: number | null = null): string =>
     `${reachedWords(mid, you, startsIn)}, so it is the same in every choice. ${upperFirst(possessive)} spousal benefit starts when ${otherMid} ${otherYou ? 'start' : 'starts'} Social Security.`,
+  /** One who reaches their starting age in the plan's first year, whose first check comes in the next. */
+  claimsFixedReached: (mid: string, you: boolean, year: number | null): string => `${reachedWords(mid, you, year)}, so it is the same in every choice.`,
   claimsNoBenefit: (mid: string, you: boolean): string => `${mid} ${you ? 'have' : 'has'} no Social Security benefit in your plan.`,
   claimsReceives: (mid: string, you: boolean, fig: string, held = false, cut = false): string =>
     `${cut ? `${mid}: your plan counts` : `${mid} ${you ? 'have' : 'has'}`} a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}.`,
@@ -14313,22 +14331,19 @@ export const slots = {
   profileRowLimit: (year: number): string => `Limit in ${year}`,
   profileLimitShared: (owner: string, limit: string, family: string, year: number): string =>
     `${owner} can deposit up to ${limit} in ${year}, across ${family}.`,
-  /** The catch-up a higher-paid worker must put in as Roth (`rothCatchUp.ts`), under a pre-tax deposit at work. The law reads last
-   *  year's wages from the employer whose plan it is, and B9 knows neither, so the line is conditional. The order is the one
-   *  the deposit limit allows: the limit covers both accounts, so the pre-tax deposit goes down first. */
-  catchUpRothLine: (part: string, payOver: string, holdsRoth: boolean): string =>
+  /** The catch-up a higher-paid worker must put in as Roth (`rothCatchUp.ts`), under a pre-tax deposit at work. The law reads the
+   *  wages from the employer whose plan it is, the year before `year` (the plan's first), and B9 knows neither, so the line is
+   *  conditional and names both years. `steps`: how to enter it, null where the two forms can't take it; the base limit is what
+   *  the pre-tax deposits come down to, never an amount to take off, since what is past the whole limit can't go in at all. */
+  catchUpRothLine: (part: string, payOver: string, year: number, steps: { readonly base: string; readonly holdsRoth: boolean } | null): string =>
     [
-      'B9 reads the yearly pay in your plan as last year’s pay at this job.',
-      `If an employee earned over ${payOver} there, about ${part} a year of the pre-tax deposits must be Roth.`,
-      `To enter that, first lower the pre-tax deposits by ${part} a year.`,
-      ...(holdsRoth ? [`Then raise the deposit to the Roth 401(k) by ${part} a year.`] : rothCatchUpAdd('Then', part)),
+      `If an employee earned over ${payOver} at this job in ${year - 1}, ${part} of the ${year} pre-tax deposits must be Roth.`,
+      ...(steps === null ? [] : [`To enter that, lower the pre-tax deposits at work to ${steps.base} a year in all.`, ...rothCatchUpAdd(part, steps.holdsRoth)]),
     ].join(' '),
-  /** The second half, once he has lowered the deposit in the open drawer: said until he saves, or the dollars taken off are lost. */
-  catchUpRothNext: (lowered: string, holdsRoth: boolean): string =>
-    [
-      `You lowered this deposit by ${lowered} a year.`,
-      ...(holdsRoth ? [`After you save, raise the deposit to the Roth 401(k) by ${lowered} a year.`] : rothCatchUpAdd('After you save,', lowered)),
-    ].join(' '),
+  /** The second step again, once the deposit in the open drawer is lowered to the base limit: the line above is gone then, and the
+   *  part taken off would be lost. A deposit can be lowered for good, so it says "if" and orders nothing. */
+  catchUpRothNext: (part: string, holdsRoth: boolean): string =>
+    [`If you lowered this deposit to make ${part} a year Roth, one step is left.`, ...rothCatchUpAdd(part, holdsRoth)].join(' '),
   /** The same on the Savings card, on Blueprint and on paper: no place named. */
   catchUpRothNote: (part: string): string => `About ${part} of the pre-tax deposits at work may have to be Roth.`,
   // What a kind changed on Savings takes off a saved account (`dropsWithKind`): Savings shows none of it, so it is said.

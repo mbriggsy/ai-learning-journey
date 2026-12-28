@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { ConversionLine, LedgerLoopRow, OneTimeInflow, PurchaseRecord, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
+import type { ConversionLine, EnteredAccount, LedgerLoopRow, OneTimeInflow, PurchaseRecord, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -293,6 +293,22 @@ describe('deposits (D7; the plan’s U15): the employer figure at a lower deposi
     expect(out.lever).toEqual({ kind: 'deposits', accountId: withEmployer.accountId, annualContribution: withEmployer.planDeposit + 1_000 })
     const v = trayView(input(dip, { pending: [out.lever!] }))
     expect(row(v, `deposits:${withEmployer.accountId}:employer`)).toBeUndefined()
+  })
+
+  it('a traditional IRA’s deposit says B9 counts it as deducted, unless he has answered that question', () => {
+    const at = (over: Partial<EnteredAccount>, to: number) => {
+      const draft: ScenarioDraft = { ...dip, enteredAccounts: [...dip.enteredAccounts, { id: 'ira', ownerIndex: withEmployer.ownerIndex, kind: 'traditional-ira', ticker: 'VTI', valueToday: 400_000, ...over }] }
+      const offer = railOffers(draft, { year: dip.startCalendarYear + 5 }).deposits.find((d) => d.accountId === 'ira')!
+      const { lever } = depositCommit(offer, undefined, to)
+      return row(trayView(input(draft, { pending: lever === null ? [] : [lever] })), 'deposits:ira')?.notes
+    }
+    // An IRA with no deposit today: an answer he gave went with the deposit, so nothing else on the page can say it.
+    expect(at({}, 7_000)).toEqual([copy.depositDeductedWhatIf])
+    expect(at({ annualContribution: 0 }, 7_000)).toEqual([copy.depositDeductedWhatIf])
+    expect(at({ annualContribution: 5_000, depositDeducted: false }, 7_000), 'answered No: the what-if taxes it').toEqual([])
+    expect(at({ annualContribution: 5_000, depositDeducted: true }, 7_000)).toEqual([])
+    expect(at({ annualContribution: 5_000 }, 0), 'taken away').toEqual([])
+    expect(at({ kind: 'roth-ira' }, 7_000)).toEqual([])
   })
 
   it('deposits over the family-wide yearly ceiling are refused by name before any Refresh (the writers’ own check)', () => {

@@ -167,10 +167,24 @@ describe('the strategies', () => {
     const first = RETIRED.startCalendarYear
     expect(now.fixed[0]).toMatch(new RegExp(`^Sam starts Social Security in ${first}, your plan’s first year\\. Your plan counts a benefit of about \\$[\\d,]+ a year\\. So Sam’s age`))
     expect(claimsSteps(now.strategies[0]!, now.people, first, 0).steps[1]).toBe(`Sam starts Social Security in ${first}, your plan’s first year.`)
+    // The same plan opened a year later, as it is: that year has passed.
+    const later = claimStrategies(person(RETIRED, 1, { socialSecurityClaimAge: RETIRED.people[1]!.currentAge! }), null, first + 1)
+    if (later.kind !== 'choices') throw new Error(later.kind)
+    expect(later.fixed[0]).toMatch(/^Sam has already started Social Security/)
     // Born in December, a start in the year before has its first check this January: it has started.
     const december = choicesOf(person(RETIRED, 1, { birthMonth: 12, socialSecurityClaimAge: RETIRED.people[1]!.currentAge! - 1 }))
     expect(december.fixed[0]).toMatch(/^Sam has already started Social Security/)
     // One chooser: the coinciding line speaks of her alone.
+    expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at full retirement age', 67, 2)])
+  })
+
+  it('one who reaches the starting age this year, born in December, keeps it in every choice, and the other one still chooses', () => {
+    const age = RETIRED.people[1]!.currentAge!
+    const d = person(RETIRED, 1, { birthMonth: 12, socialSecurityClaimAge: age })
+    const c = choicesOf(d)
+    expect(c.strategies.map((s) => [s.id, s.ages])).toEqual([['plan', [67, age]], ['earliest', [66, age]], ['seventy', [70, age]]])
+    for (const s of c.strategies) expect(applyBundle(d, s.bundle, BALANCES_YEAR).ok, s.id).toBe(true)
+    expect(c.fixed).toEqual([`Sam reaches the starting age in your plan in ${RETIRED.startCalendarYear}, so it is the same in every choice.`])
     expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at full retirement age', 67, 2)])
   })
 

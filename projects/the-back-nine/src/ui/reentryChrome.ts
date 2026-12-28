@@ -70,7 +70,8 @@ const formatDollar = (v: number): string => Math.round(v).toLocaleString('en-US'
 
 /** R15's line at the gate for each flag kind (gap 5's U10 and its review, wf_efe2d165-3c0; `OneTimeFlagKind` in
  *  `src/store/staleness.ts` says what each means). Exhaustive (insight 147). A home sale's lines never say to delete it:
- *  that would drop a tax still owed and take it off the list the two-year rule reads, both rosy. */
+ *  that would drop a tax still owed and take it off the list the two-year rule reads, both rosy. One the plan can't hold once it
+ *  moves takes `slots.stalenessSaleBeforePlanLine` in place of these. */
 const ONE_TIME_GATE_LINE: Readonly<
   Record<OneTimeFlagKind, (item: OneTimeInflow, saveYear: number, inSaveYear: boolean) => string>
 > = {
@@ -248,6 +249,8 @@ export function composeReentry(
   /** `missingRequiredFacts` of the hydrated draft: not empty, the plan shows no answer once the gate is left. REQUIRED,
    *  like the sentences: a caller that forgets it must fail to compile, never read as "nothing owed". */
   owed: readonly MissingFact[],
+  /** The plan's first year once this gate's Update button has moved it; its own first year where that button moves nothing. */
+  firstYear: number = scenario.startCalendarYear,
 ): ReentryView {
   const { costStale: payCheckStale, leftOverStale, typedBelow } = sentences
   // The intro's register (Caddie card #1). It USED to double as the blend note's route-true
@@ -445,15 +448,23 @@ export function composeReentry(
   // Gap 5's U4 (R15): one line per flagged item dated in or before the year the balances were saved, beside the budget
   // re-confirms (an input re-confirm, counted in `anyStale` by the report), in its flag kind's words (U10). Named with its
   // year (and its amount where it counts money), so two items never read alike; an identical sentence is said once.
+  // A home sale from before the first year Update gives the plan takes its own line instead, flagged or not: no year of that plan
+  // can hold it, closed or open.
   const saveYear = balancesSaveYear(scenario)
+  const leftBehind = (item: OneTimeInflow): boolean => item.kind === 'homeSale' && item.year < firstYear
   const seenOneTime = new Set<string>()
-  for (const flagged of report.oneTimeMoney.atOrBeforeSave) {
-    const item = scenario.oneTimeInflows?.[flagged.index]
-    if (item === undefined) continue
-    const line = ONE_TIME_GATE_LINE[flagged.flag](item, saveYear, flagged.inSaveYear)
-    if (seenOneTime.has(line)) continue
+  const pushOneTime = (line: string): void => {
+    if (seenOneTime.has(line)) return
     seenOneTime.add(line)
     noteLines.push(line)
+  }
+  for (const item of scenario.oneTimeInflows ?? []) {
+    if (item.kind === 'homeSale' && leftBehind(item)) pushOneTime(slots.stalenessSaleBeforePlanLine(item.name, item.year, firstYear, item.closed === true, firstYear > scenario.startCalendarYear))
+  }
+  for (const flagged of report.oneTimeMoney.atOrBeforeSave) {
+    const item = scenario.oneTimeInflows?.[flagged.index]
+    if (item === undefined || leftBehind(item)) continue
+    pushOneTime(ONE_TIME_GATE_LINE[flagged.flag](item, saveYear, flagged.inSaveYear))
   }
 
   // ── the wall-time line (suppressed, never fabricated) ────────────────────────────────

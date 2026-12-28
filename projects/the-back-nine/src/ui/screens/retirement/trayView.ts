@@ -26,6 +26,7 @@
  */
 import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
+import { owesDeductedAnswer } from '@intake/accountForm'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { comesEveryYear } from '@intake/purchases'
@@ -605,13 +606,17 @@ export function trayView(input: TrayInput): TrayView {
     const lever = find(pending, id)
     const awaiting = awaitingEmployer.get(offer.accountId)
     const deposit = awaiting ?? (lever?.kind === 'deposits' ? lever.annualContribution : offer.planDeposit)
+    // The question is the account drawer's, asked only once the plan itself holds a deposit there: until then nothing but this
+    // row can say how B9 reads the what-if's.
+    const account = lever === undefined ? undefined : draft.enteredAccounts.find((a) => a.id === offer.accountId)
+    const readAsDeducted = account !== undefined && owesDeductedAnswer({ ...account, annualContribution: deposit }, true)
     savings.push({
       id,
       lever: 'deposits',
       label: offer.name,
       compared: dollars(offer.planDeposit),
       changed: lever !== undefined || awaiting !== undefined,
-      notes: offer.planChangesFrom === undefined ? [] : [slots.trayDepositUntil(offer.planChangesFrom)],
+      notes: [...(offer.planChangesFrom === undefined ? [] : [slots.trayDepositUntil(offer.planChangesFrom)]), ...(readAsDeducted ? [copy.depositDeductedWhatIf] : [])],
       control: { kind: 'deposit', offer, value: deposit },
     })
     if (offer.employer !== undefined && deposit < offer.planDeposit) {

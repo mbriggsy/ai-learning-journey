@@ -1,5 +1,34 @@
 # Deaths before 65: the build (lane `early-death`, part 2)
 
+> **WHERE IT STANDS (2026-12-28; delete this block at the ready).** U1 to U4 are built on `wt-early-death` and pushed. **Nothing may land yet.**
+> Done: the curve; each future's own cover, Medicare income and birthday year; the 59½ hold; the budget's years; the stress that raises
+> premiums; the words. At 4,000 futures the build equals the measuring bench's copy 3 on eight plans, to the future. The yearly loop is not
+> slower than its parent (three alternating pairs on `date`, `datetwostops`, `health`). The bench is the branch `wt-early-death-bench`
+> (`scripts/run.ts`, `scripts/cases.ts`), never for landing.
+>
+> **Left, in order:**
+> 1. **The typed-below line** (`src/intake/workingYearLeftOver.ts`, `typedBelowSurvivorYears`). Its survivor part now opens from the plan's
+>    second year for any couple with someone working: true, since the run draws those years. "Nobody can die while the other works" is no
+>    longer a household, so the tests on `sam56`, `sam57` and `youngerNonWorker` (`SURVIVOR_GATE_WITNESSES`) have no case left: retire them,
+>    move the others' years from 2032 to 2027, and READ the new lines on the page. Seven tests in `workingYearLeftOver.test.ts`, one in
+>    `typedBelowSurvivor.test.ts` (`SAM_FIRST_DEATH` is 1 now), one count in `copyGuard.test.ts`.
+> 2. **Tests still to write:** the budget's years on a forced death (a cost every 8 years, charged once); `datesolo` and `healthcobra` with
+>    the health readout on (they threw with the curve alone); the lifespans row for a couple under 65, one of 65 or older, and one person.
+> 3. **Look** at the Life insurance card and drawer, the 59½ drawer, the income drawer's survivor share, and Settings, at both sizes.
+> 4. **File** two register entries: a pension not yet started keeps its survivor share (rosy; the drawer says so), and the survivor benefit
+>    reads the entered figure whatever age the other one died (either way). Close the two entries this build cures. Correct
+>    `docs/plans/features/life-insurance.md` ("No death before 65").
+> 5. **One fresh reader** of the whole diff. The hold has had no second pair of eyes.
+> 6. **U5, on the tower's day**, and with it the figures that moved: `devSeeds.test.ts` (`dip`, `datesolo`, `healthcobra`),
+>    `healthSheetSeedGate.test.ts` (8), `ruleChartView.test.ts` (5), `solvePayloadIdentity.health` and `solvePoolIdentity.health` (F2: the crown is
+>    now a near tie, so its witness needs a new household), `allInWitnessHl50.test.ts` (the same), `rothLinePlan`, `turning65Words`,
+>    `spendingRulePass`, `spendingRuleTrack`. `dip` lost its shape (two dipped years, not one): re-tune it.
+>    The whole suite read 43 red of 12,667 before item 1's and the rule tests' fixes; all are named here or fixed.
+>
+> **Forks taken:** the pages say what the plan's own years price, and only the solver's probe counts a future with an early death
+> (`acaRegime.planReachesDiscount`). Long-term care beside pay stays, since its drawer says so. The amounts saved for cover from a job were asked for
+> from 65 on, and the box now asks for today's: he should re-enter his, if he has one.
+
 **Problem.** B9's life curve starts at 65, so nobody can die before it. Measured (the register, *Nobody in the model can die before 65…*):
 most plans read a little too gloomy for it, and a couple with about 7 or more years still to go on one pay reads too good, by 0.5 to 1.4
 in 100 at its own stop year. Its twin prices a retired survivor's health cover at $0 until the late worker's planned stop.
@@ -68,4 +97,4 @@ pay with years to go falls. The middle lifespans on the year-by-year pages end a
 
 ## Proof
 Each cure red first, on a household worked by hand. The yearly loop timed against its parent on `date` (three pairs, alternating; slower by
-more than 5% is a stop). The whole suite. One fresh reader. The bench of the measurement is in this lane's branch history, not in main.
+more than 5% is a stop). The whole suite. One fresh reader. The bench of the measurement is the branch `wt-early-death-bench`, never main.

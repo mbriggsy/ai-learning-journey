@@ -737,15 +737,15 @@ export function rothCatchUpTyped(d: ScenarioDraft, index: number | 'new', a: { r
 /** The drawer's line. `before`: the deposit that last owed a part while this drawer was open; one lowered from it since says the step
  *  still to take. */
 export function rothCatchUpWords(owed: RothCatchUp | null, before: { readonly deposit: number; readonly holdsRoth: boolean } | null, deposit: number | undefined): string | null {
-  if (owed !== null) return slots.rothCatchUpLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
-  return before === null || deposit === undefined || deposit >= before.deposit ? null : slots.rothCatchUpNext(dollars(before.deposit - deposit), before.holdsRoth)
+  if (owed !== null) return slots.catchUpRothLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
+  return before === null || deposit === undefined || deposit >= before.deposit ? null : slots.catchUpRothNext(dollars(before.deposit - deposit), before.holdsRoth)
 }
 
 /** A Savings card's one note: what B9 assumes of a deposit still to be answered for, or the part that may have to be Roth. */
 function depositNote(d: ScenarioDraft, a: EnteredAccount): string | null {
   if (owesDeductedAnswer(a, working(d, a.ownerIndex))) return copy.depositDeductedNote
   const owed = isPretaxAtWork(a.kind) && (a.annualContribution ?? 0) > 0 ? rothCatchUpOf(d, a.ownerIndex) : null
-  return owed === null ? null : slots.rothCatchUpNote(dollars(owed.part))
+  return owed === null ? null : slots.catchUpRothNote(dollars(owed.part))
 }
 
 /** The same limit in a later year, at that year's age and in today's dollars, or null where there is none to say. */

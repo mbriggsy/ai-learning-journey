@@ -24,6 +24,8 @@
  *
  * A WHAT-IF ON THE PAGE (`StressViewInput.whatIf`): its own run with no stress stands in Baseline's place, named "This
  * what-if", and every line that speaks of Baseline names the what-if. The words an ordinary page prints stay as they were.
+ * Where its own copy holds a style and that run was read with it ({@link styledWhatIf}), the page is the styled one, off the
+ * what-if's own counts, cuts and spending. It stops in the year it sets, or else in your plan's headline year.
  *
  * WHAT A BAR SHOWS: its count where its run landed (held under "Loading…" while a newer run is in flight); no column while
  * it has none yet; and a stress that failed, was refused by the engine (indeterminate, R11: never a count and never "not
@@ -68,6 +70,8 @@ import {
   type StressRefusal,
   type SwitchStressId,
 } from '@intake/stress'
+import type { SpendingStyleKind } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
 import { copy, slots, type BaselinePlan, type PriceBase } from '../../copy'
 import { deltaDollarBlock } from '../../money'
@@ -243,10 +247,11 @@ export interface StressViewInput {
   readonly startCalendarYear: number
   /** The plan's own many-futures reading (`planReadingFor`), or null where the answer gives none. */
   readonly plan: WhatIfReading | null
-  /** Your plan's answer read with its spending style (`hostReadingFor`), where every bar is read with it too: its count
-   *  with the style then stands in `plan`'s place, the page prints the table under the chart, and `noDate`, `enteredStop` and
-   *  the rule's line are not read. Absent on every other plan, and on a what-if. */
-  readonly styled?: StyledReading
+  /** Your plan's answer read with its spending style (`hostReadingFor`), or a what-if's own run read with its own
+   *  ({@link styledWhatIf}), where every bar is read with it too: its count with the style then stands in `plan`'s place, the
+   *  page prints the table under the chart, and the rule's line is not read, nor, on your plan, `noDate` and
+   *  `enteredStop`. Absent wherever no style is read. */
+  readonly styled?: StyledReading | StyledWhatIf
   /** The plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past. */
   readonly planClockYears: number
   readonly offers: StressOffers
@@ -259,6 +264,8 @@ export interface StressViewInput {
   readonly refiguring: boolean
   /** The answer found no date in its window: the reading is the window's last year (`buildTableBase`'s `no-date` route). */
   readonly noDate: boolean
+  /** On a what-if, where `noDate` is said of your plan's date with its style: that style's name. */
+  readonly noDateWith?: string
   /** Why every bar stops in the year it does, where the plan's spending style puts the answer's own date elsewhere (the plan
    *  run's `TableMeta.enteredStop`); null where that year is the answer's own. */
   readonly enteredStop: PlanEnteredStop | null
@@ -270,12 +277,22 @@ export interface StressViewInput {
    *  a what-if's own, `stressRuleScopeWhatIf`). Null or absent with none. */
   readonly ruleClause?: string | null
   /** The page stresses a what-if: `plan` is then the what-if's own run with no stress, and `rule`, `last` and `ruleClause`
-   *  are the what-if's. `setsStop`: it sets its own stop year. `loading`: `plan` is a count held while it runs again. */
+   *  are the what-if's; `noDate` and `enteredStop` are of the year its bars take from your plan. `setsStop`: it sets its own stop year. `loading`: `plan` is a count held while it runs again. */
   readonly whatIf?: { readonly setsStop: boolean; readonly loading: boolean }
 }
 
 /** The answer's reading where it reads the plan's style ({@link StressViewInput.styled}). */
 export type StyledReading = Extract<HeadlineReading, { readonly kind: 'retired' | 'working' }>
+
+/** A what-if's own run with no stress, read with the style its copy holds. `base`: what its cuts are shares of. */
+export type StyledWhatIf = { readonly kind: 'what-if'; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly base: PriceBase } & RuledPair
+
+/** {@link StyledWhatIf} off the what-if's own run (its last landed one while a newer run is in flight) and its copy's draft, or
+ *  null where that run carried no style or its pass failed: the page is then the what-if's as entered. */
+export function styledWhatIf(run: StressBarRun | null, draft: ScenarioDraft, base: PriceBase): StyledWhatIf | null {
+  const half = run?.kind === 'ready' ? run.styled : run?.kind === 'loading' ? run.heldStyled : undefined
+  return half?.kind === 'read' ? { kind: 'what-if', style: half.pair.facts.style, draft, base, ...half.pair } : null
+}
 
 /** THE TABLE under the chart, where the bars are read with a spending style: one row a bar, in the bars' order. */
 export interface StressTable {
@@ -343,7 +360,7 @@ export function stressView(input: StressViewInput): StressPageView {
   if (baselineBar.height === null) return { kind: 'words', words: noReading, ...wordsIntro }
   const track = plan.kind === 'offset' && plan.track === 'floor' ? 'floor' : 'full'
   const styleName = styled === undefined ? null : styleNameOf(styled.style)
-  const named: BaselinePlan = styleName !== null ? { rule: styleName, track: 'full', withStyle: true } : onWhatIf ? { whatIf: true, rule: input.rule, track } : input.rule === null ? null : { rule: input.rule, track }
+  const named: BaselinePlan = styleName !== null ? { rule: styleName, track: 'full', withStyle: true, ...(onWhatIf ? { whatIf: true } : {}) } : onWhatIf ? { whatIf: true, rule: input.rule, track } : input.rule === null ? null : { rule: input.rule, track }
   const baselineBarName = onWhatIf ? copy.stressBaselineWhatIf : copy.stressBaseline
   const baseline = { count: baselineBar.count, height: baselineBar.height, odds: oddsOf(plan), plan: named, ...withoutRankOf(styled, startCalendarYear) }
   const baselineDetail = slots.stressBaselinePlan(named)
@@ -370,7 +387,7 @@ export function stressView(input: StressViewInput): StressPageView {
     // With one spending figure, Medical costs raises it, so that run's cuts are shares of the raised figure. Line by line, the
     // medical is no part of the spending a style moves.
     const raised = at.id === 'out-of-pocket' || (at.id === 'combined' && input.bars.has('out-of-pocket'))
-    const base: PriceBase = raised && !budgetGoverns(styled.draft.budget) ? 'test' : 'plan'
+    const base: PriceBase = raised && !budgetGoverns(styled.draft.budget) ? 'test' : styled.kind === 'what-if' ? styled.base : 'plan'
     const none = waiting ? copy.probabilityLoading : copy.stressTableNone
     const without = entered === null ? '' : barOf(entered, startCalendarYear).count
     const pair = half?.kind === 'read' ? half.pair : null
@@ -467,12 +484,12 @@ export function stressView(input: StressViewInput): StressPageView {
   if (plan.kind === 'offset' && !heldYear) {
     const { caption, note } = ringFace(plan, readWith, startCalendarYear, input.planClockYears, input.last)
     // A what-if that sets its own stop year stands apart from your plan's date, so nothing here speaks of that date.
-    const stop = input.whatIf?.setsStop === true || styled !== undefined ? null : enteredStopWords(input.enteredStop)
+    const stop = input.whatIf?.setsStop === true || (styled !== undefined && !onWhatIf) ? null : enteredStopWords(input.enteredStop)
     // Read with the style, the bars stop in the year the answer itself gives.
     if (styled?.kind === 'working') {
       readsAt.push(styled.stop.found ? slots.stressReadsAt(caption) : styled.state === 'none-with' ? slots.stressReadsAtNoDateWith(caption, styleNameOf(styled.style)) : slots.stressReadsAtNoDate(caption))
     } else if (input.whatIf?.setsStop === true) readsAt.push(slots.stressReadsAtLever(caption))
-    else if (onWhatIf && input.noDate && stop === null) readsAt.push(slots.stressReadsAtNoDateWhatIf(caption))
+    else if (onWhatIf && input.noDate && stop === null) readsAt.push(slots.stressReadsAtNoDateWhatIf(caption, input.noDateWith ?? null))
     else readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop, onWhatIf) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) readsAt.push(slots.stressNoBarAtDate(stop.rule))
     // The essentials line, and who stops after the year the caption names, as they stand under the ring.
@@ -490,7 +507,7 @@ export function stressView(input: StressViewInput): StressPageView {
   const combinedDrawn = drawnOf(bars.find((b) => b.role === 'combined'))
   return {
     kind: 'bars',
-    intro: styleName !== null ? slots.stressIntroWith(styleName) : named === null ? copy.stressIntro : slots.stressIntroWithout(named),
+    intro: styleName !== null ? slots.stressIntroWith(styleName, onWhatIf) : named === null ? copy.stressIntro : slots.stressIntroWithout(named),
     title: copy.stressTitle,
     ...(input.refiguring ? { tag: copy.answerRefiguringCaption } : {}),
     readsAt,
@@ -509,7 +526,7 @@ export function stressView(input: StressViewInput): StressPageView {
           },
         }
       : {}),
-    styledBaseline: named !== null && named.whatIf !== true && named.track === 'full',
+    styledBaseline: named !== null && named.rule !== null && named.track === 'full',
     axisTitle: copy.stressAxisTitle,
     description: slots.stressDescription(named, baselineDrawn, combinedDrawn),
     loading,
@@ -531,14 +548,17 @@ function withoutRankOf(pair: RuledPair | undefined, startCalendarYear: number): 
  *  in the drop's year: now, unless the first stop is this year and the only one; at the first stop, where one works on. Not
  *  said of Guardrails on a starting share he entered: that share is held against the one drawn in the style's first year, which
  *  an earlier drop raises, so there the cuts do come. */
-function tableNotes(styled: StyledReading, rule: string, bars: ReadonlyMap<StressBarId, StressBarRun>, worksOn: boolean): string[] {
+function tableNotes(styled: StyledReading | StyledWhatIf, rule: string, bars: ReadonlyMap<StressBarId, StressBarRun>, worksOn: boolean): string[] {
   const holds = (id: StressBarId): boolean => bars.has(id)
   const expected = EXPECTED_RETURNS.filter(holds)
   const expects = [...expected, ...(expected.length > 0 && holds('combined') ? (['combined'] as const) : [])]
   const style = styled.draft.spendingStyle
   const seesIt = style?.style === 'guardrails' && style.startingRate !== 'calculated'
-  const nowWorking = styled.kind === 'working' && (styled.stop.offsetYears > 0 || worksOn)
-  const early = [...(nowWorking ? (['drop-now'] as const) : []), ...(styled.kind === 'working' && worksOn ? (['drop-at-retirement'] as const) : [])].filter(holds)
+  // The year its count is read at: none where nobody works.
+  const { ruled } = styled
+  const works = ruled.kind === 'offset'
+  const nowWorking = works && (ruled.reading.offsetYears > 0 || worksOn)
+  const early = [...(nowWorking ? (['drop-now'] as const) : []), ...(works && worksOn ? (['drop-at-retirement'] as const) : [])].filter(holds)
   return [...(expects.length > 0 ? [slots.stressTableExpects(expects.map(barName), rule)] : []), ...(early.length > 0 && !seesIt ? [slots.stressTableBeforeStyle(early.map(barName), rule)] : [])]
 }
 /** The stresses that lower the returns the style's on-track line grows at (`withMarketMeans`, `src/intake/stress.ts`). */
@@ -615,7 +635,7 @@ function countNotes(
     if (line !== null) byReason.set(line, [...(byReason.get(line) ?? []), barName(id)])
   }
   for (const [line, names] of byReason) notes.push(line(names, baseline.plan))
-  if (byCuts.length > 0 && baseline.plan !== null && baseline.plan.rule !== null) notes.push(slots.stressAboveCuts(byCuts, baseline.plan.rule))
+  if (byCuts.length > 0 && baseline.plan !== null && baseline.plan.rule !== null) notes.push(slots.stressAboveCuts(byCuts, baseline.plan.rule, baseline.plan))
   if (combinedAsked && above.length > 0) notes.push(slots.stressCombinedHolds(above.map(barName), baseline.plan))
   return notes
 }

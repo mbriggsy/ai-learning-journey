@@ -160,7 +160,7 @@ import {
 import { HealthCare } from '../screens/retirement/HealthCare'
 import { healthCareView, healthTrayView, type HealthCareView, type HealthLaneRows } from '../screens/retirement/healthCareView'
 import { StressTest } from '../screens/retirement/StressTest'
-import { stressTrayView, stressView, unstressedReading, whatIfWords, type StressPageView, type StyledReading } from '../screens/retirement/stressView'
+import { stressTrayView, stressView, styledWhatIf, unstressedReading, whatIfWords, type StressPageView } from '../screens/retirement/stressView'
 import { useCashBefore } from '../workbench/useCashBefore'
 import { useStress } from '../workbench/useStress'
 import { useCareOdds } from '../workbench/useCareOdds'
@@ -205,7 +205,7 @@ import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionIte
 import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '../screens/retirement/trayView'
 import { pickDatesOf, pickDateWords } from '../pickDates'
 import { workingPickLines } from '../workingPickLines'
-import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
+import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, priceBaseOf, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, stressRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
@@ -2100,12 +2100,10 @@ export default function Shell({
       refiguring: snapshot.refiguring,
     })
   })()
-  // Your plan's bars are read with its spending style wherever its answer is (`barsReadStyle`): the same reading.
-  const stressStyled = ((): StyledReading | null => {
-    if (!onStress || stressOn !== undefined || stressAnswer === null) return null
-    const reading = hostReadingFor(stressAnswer)
-    return reading.kind === 'retired' || reading.kind === 'working' ? reading : null
-  })()
+  // Your plan's bars are read with its spending style wherever its answer is (`barsReadStyle`): the same reading. A what-if's
+  // are read with its own, off its own run.
+  const stressReading = onStress && stressAnswer !== null ? hostReadingFor(stressAnswer) : null
+  const stressStyled = stressOn === undefined && (stressReading?.kind === 'retired' || stressReading?.kind === 'working') ? stressReading : null
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
     if (stressAnswer === null || stressHeld || (stressOn === undefined && stress.offers === null)) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
@@ -2120,8 +2118,11 @@ export default function Shell({
     if (stress.offers === null || stress.subject.kind !== 'run') return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
     const lastStopper = lastStopperOf(stress.subject.draft)
     const stressRule = planRuleName(stress.subject.draft)
+    const styled = stressOn === undefined ? stressStyled : styledWhatIf(stress.unstressed, stress.subject.draft, priceBaseOf(stressOn.bundle))
+    // A what-if's bars take your plan's headline year, where the answer reads the style; else the table's own.
+    const planDate = stressOn !== undefined && stressReading?.kind === 'working' ? stressReading : null
     return stressView({
-      ...(stressStyled !== null ? { styled: stressStyled } : {}),
+      ...(styled !== null ? { styled } : {}),
       forOne: stressAnswer.draft.people.length === 1,
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
@@ -2133,14 +2134,15 @@ export default function Shell({
       stateClause: stressOn === undefined ? taxStateClause : composeVerdictStateNote(stateTaxForRun(stress.subject.draft), false, planCountsCare(stress.subject.draft.longTermCareByPerson), spendsFromFirstStop(stress.subject.draft)),
       refiguring: snapshot.refiguring,
       // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
-      noDate: run.kind === 'run' && run.meta.route === 'no-date',
+      noDate: planDate !== null ? !planDate.stop.found : run.kind === 'run' && run.meta.route === 'no-date',
+      ...(planDate?.state === 'none-with' ? { noDateWith: styleName(planDate.style) } : {}),
       // Why that year, where the plan's spending style puts the answer's own date elsewhere: off the same run.
-      enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
+      enteredStop: planDate === null && run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
       rule: stressRule,
       ...(stressOn === undefined
         ? { ruleClause: stressRuleScope(stressAnswer) }
         : {
-            ruleClause: stressRule === null ? null : slots.stressRuleScopeWhatIf(stressRule, ringsReadStyles(stressAnswer)),
+            ruleClause: stressRule === null ? null : slots.stressRuleScopeWhatIf(stressRule),
             whatIf: { setsStop: stressOn.bundle.some((l) => l.kind === 'stop-year'), loading: stress.unstressed?.kind !== 'ready' || stress.unstressed.updating },
           }),
     })

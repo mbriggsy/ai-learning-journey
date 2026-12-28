@@ -15,16 +15,17 @@ out of a what-if, takes the costs and the loan's early payoff along. Built from 
 - **A cost whose sale is gone** opens in the purchase drawer. The codec never asks whether the sale exists.
 - **Snapshot's month of expenses** counts a cost typed on a sale. Any other purchase stays a note.
 
-## The sale pays off the loan (next; solver version 43, no pricing row)
+## The sale pays off the loan (built; solver version 43, no pricing row)
 
-It fixes an answer that is too careful, never too good. Intake only: stop at any edit in `taxOverlay.ts` or the yearly loop.
+It fixes an answer that was too careful, never too good. Intake only: the yearly loop is untouched.
 
-- One helper finds, for each open home sale in list order, the loans whose lump falls in its year, and takes each lump over the price index, up to the money kept. Both sites read that one result:
-  the sale's `cashReal`, and the year's `loanPaymentsReal` and `loanPayoffsReal`. A rest under half a cent is 0. What the sale can't cover is charged as today.
-- A future that runs out in or before the sale's year never gets the money, so its loan is not known from then on, and Net Worth and Estate give that reason.
-- These work a payoff out for themselves and must read the helper: Guardrails' one-year costs, Snapshot's payoff line, Cash Flows' loan note, the money picture's `loanPaidOff` event and its
-  first-year loan line, and the late-money line after a run-out. "Kept to invest" shows what is left. The kept help, the drawer's read-back and the loan's own read-back change their words.
-- Then close the register's *A loan paid off by a home sale is drawn from savings…* and its rows in the finish plan and the RightCapital map.
+- **One helper** (`salePaidLoans`) finds, for each open home sale in list order, the loans whose early payoff falls in its year, and takes each from the money kept, up to all of it. The sale's cash
+  and the year's loan payments both read it, so a dollar is paid once. A rest under half a cent is 0. What the sale can't cover is charged as before: income first, then savings.
+- **Measured** on a made-up retired couple, a $300,000 loan at 6% and $600,000 kept, 2,000 futures: with $420,000 saved, 17.9 in 100 lasted before and all of them after; with $700,000, 96.8 and all.
+- **A future that ran out in or before the sale's year** never got the money. Net Worth and Estate hold the loan as not known from then on, never $0 beside a home still owned. The later years'
+  loan figures leave that payoff out.
+- **Every page that names the payoff reads the helper:** Guardrails' one-year costs, Snapshot, Cash Flows' notes, the money picture, the late-money line, the sale's and the loan's drawers, and the
+  tray. "Kept to invest" shows what is left after the loan.
 
 ## Left out, on purpose
 

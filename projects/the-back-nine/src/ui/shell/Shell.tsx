@@ -977,7 +977,8 @@ export default function Shell({
     return percent === null ? undefined : percent / 100
   }, [steady, oneTimeNow])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
-  const todayEpochDay = useMemo(() => currentEpochDay(), [])
+  // Read each time, as the wall year is: a tab left open over midnight turns with the day at the next press.
+  const todayEpochDay = currentEpochDay()
   const snap = useMemo(
     () =>
       screen === 'snapshot'

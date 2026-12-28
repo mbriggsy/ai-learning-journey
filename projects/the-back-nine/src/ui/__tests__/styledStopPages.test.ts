@@ -125,7 +125,9 @@ const notesOf = (v: { readonly kind: string; readonly notes?: readonly string[] 
 const comparisons = (input: AnalysisInput, chart: ComparisonsChart) => comparisonsView({ ...input, chart })
 
 function stress(answer: ModelAnswer, meta: TableMeta): Extract<StressPageView, { kind: 'bars' }> {
+  const reading = hostReadingFor(answer)
   const v = stressView({
+    ...(reading.kind === 'working' ? { styled: reading } : {}),
     startCalendarYear: 2026,
     plan: planReadingFor(answer),
     planClockYears: 0,
@@ -210,7 +212,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'In this table, you stop working in 2035, the date without your Guardrails.',
     figures: 'In these figures, you stop working in 2035, the date without your Guardrails.',
     claims: 'In all these figures, you stop working in 2035, the date without your Guardrails.',
-    stress: ['Every bar shows your odds if you stop in 2035, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
+    stress: ['Every bar shows your odds if you stop in 2033, the year your answer uses.'],
     chart: 'In this chart, you stop working in 2035, the date without your Guardrails.',
     alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2035.'],
   },
@@ -220,7 +222,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'In this table, you stop working in 2035, the date without your Floor and Ceiling.',
     figures: 'In these figures, you stop working in 2035, the date without your Floor and Ceiling.',
     claims: 'In all these figures, you stop working in 2035, the date without your Floor and Ceiling.',
-    stress: ['Every bar shows your odds if you stop in 2035, the date without your Floor and Ceiling.', 'No bar here tests stopping at your date with your Floor and Ceiling.'],
+    stress: ['Every bar shows your odds if you stop in 2034, the year your answer uses.'],
     chart: 'In this chart, you stop working in 2035, the date without your Floor and Ceiling.',
     alone: ['This chart shows your plan with spending as entered, without Floor and Ceiling, with you stopping work in 2035.'],
   },
@@ -230,7 +232,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'In this table, you stop working in 2026, the date without your Guardrails.',
     figures: 'In these figures, you stop working in 2026, the date without your Guardrails.',
     claims: 'In all these figures, you stop working in 2026, the date without your Guardrails.',
-    stress: ['Every bar shows your odds if you stop in 2026, the date without your Guardrails.', 'No bar here tests stopping at your date with your Guardrails.'],
+    stress: ['Every bar shows your odds if you stop in 2032, the year your answer uses.'],
     chart: 'In this chart, you stop working in 2026, the date without your Guardrails.',
     alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2026.'],
   },
@@ -240,8 +242,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'In this table, you stop working in 2036, the date without your Guardrails.',
     figures: 'In these figures, you stop working in 2036, the date without your Guardrails.',
     claims: 'In all these figures, you stop working in 2036, the date without your Guardrails.',
-    // The style has no date, so there is no other year a bar could test.
-    stress: ['Every bar shows your odds if you stop in 2036, the date without your Guardrails.'],
+    stress: ['B9 found no date with your Guardrails in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'],
     chart: 'In this chart, you stop working in 2036, the date without your Guardrails.',
     alone: ['This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2036.'],
   },
@@ -251,10 +252,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'Without your Guardrails, B9 found no date for your plan through 2036. So this table has you stopping work in 2036, the last year B9 tries.',
     figures: 'Without your Guardrails, B9 found no date for your plan through 2036. So these figures have you stopping work in 2036, the last year B9 tries.',
     claims: 'Without your Guardrails, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.',
-    stress: [
-      'Without your Guardrails, B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.',
-      'No bar here tests stopping at your date with your Guardrails.',
-    ],
+    stress: ['Every bar shows your odds if you stop in 2033, the year your answer uses.'],
     chart: 'Without your Guardrails, B9 found no date for your plan through 2036. So this chart has you stopping work in 2036, the last year B9 tries.',
     alone: [
       'This chart shows your plan with spending as entered, without Guardrails.',
@@ -267,7 +265,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So this table has you stopping work in 2036, the last year B9 tries.',
     figures: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So these figures have you stopping work in 2036, the last year B9 tries.',
     claims: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So all these figures have you stopping work in 2036, the last year B9 tries.',
-    stress: ['Without your Floor and Ceiling, B9 found no date in the years it tries. So every bar shows your odds if you stop in 2036, the last year B9 tries.'],
+    stress: ['Every bar shows your odds if you stop in 2036, the year your answer uses.'],
     chart: 'Without your Floor and Ceiling, B9 found no date for your plan through 2036. So this chart has you stopping work in 2036, the last year B9 tries.',
     alone: [
       'This chart shows your plan with spending as entered, without Floor and Ceiling.',
@@ -280,11 +278,7 @@ const HOUSEHOLDS: Readonly<Record<string, Expected>> = {
     table: 'In this table, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     figures: 'In these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     claims: 'In all these figures, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
-    stress: [
-      'Every bar shows your odds if you stop in 2033. That is the date for the essentials alone, without your Guardrails.',
-      'No bar here tests stopping at your date with your Guardrails.',
-      'These odds use the essentials alone, not your full spending.',
-    ],
+    stress: ['Every bar shows your odds if you stop in 2034, the year your answer uses.'],
     chart: 'In this chart, you stop working in 2033, the date for the essentials alone, without your Guardrails.',
     alone: ['This chart shows your plan without Guardrails, on the essentials alone once you stop working in 2033.'],
     essentials: [
@@ -312,7 +306,8 @@ describe('a plan whose spending style puts its date elsewhere: each page names i
       expect(notes.slice(-want.alone.length), `${name}, your plan alone`).toEqual(want.alone)
       expect(notes.filter((n) => /(work stops|you stop working|you stopping work) in/.test(n)), `${name}: the year is said once`).toEqual(want.alone.slice(-1))
     }
-    const { file: _file, health, ...said } = p
+    // Stress Test reads the style, at the answer's own year, with every count's cost in its table.
+    const { file: _file, health, stress: _stress, ...said } = p
     // Health Care's own stop line is today's until the page follows the headline.
     expect(health.some((l) => /^(On this page|(With [^,]+, )?B9 found no date (for your plan )?through \d{4}\. So on this page), you stop working in/.test(l)), 'Health Care’s stop line').toBe(true)
     for (const [page, lines] of Object.entries(said)) {

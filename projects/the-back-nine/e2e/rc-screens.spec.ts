@@ -35,7 +35,7 @@ import {
   stopEveryoneIn,
 } from './reviewSurface'
 import { cashReturnWords } from '../src/ui/cashReturn'
-import { marketName, copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount } from '../src/ui/copy'
+import { marketName, copy, slots, workingCostExtras, type StyledPriceForm, type StyledShare, type TypedBelowAmount, type BaselinePlan } from '../src/ui/copy'
 import { NAME_CEILING } from '../src/shared/nameBounds'
 import { headlineReserve, headlineWords, type HeadlineContext } from '../src/ui/headlineWords'
 import { headlineReadingFor, type HeadlineReading } from '../src/ui/workbench/whatIfRun'
@@ -5438,8 +5438,8 @@ async function stressFactsOnPage(page: Page, seed: keyof typeof DEV_SEEDS): Prom
  *  are), so a new stress joins these arms with no edit here. */
 const stressBarIdsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): StressBarId[] => [...stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts))).keys()]
 /** Each bar's whole label at the start, its name then its size (Baseline first). */
-const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): string[] => [
-  `${copy.stressBaseline}${slots.stressBaselinePlan(null)}`,
+const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts, plan: BaselinePlan = null): string[] => [
+  `${copy.stressBaseline}${slots.stressBaselinePlan(plan)}`,
   ...stressBarIdsAtStart(seed, facts).map((id) => `${barName(id)}${barDetail(id, START_SETTINGS)}`),
 ]
 /** The tray's rows at the start (each offered stress the tray has on). */
@@ -5473,6 +5473,19 @@ function sameCountLine(bars: readonly { readonly id: string; readonly count: str
 /** A printed count's place on the 0-to-10 grid: "better than 9 of 10" (the over-funded ceiling) above "9 of 10". */
 const countRank = (t: string): number => (/better than/.test(t) ? 9.5 : Number(t.replace(/\s+/g, ' ').trim().split(' ')[0]))
 
+/** Your plan's bar on a plan whose answer reads Guardrails. */
+const WITH_GUARDRAILS: BaselinePlan = { rule: copy.spendStyleGuardrails, track: 'full', withStyle: true }
+/** The table under the chart: a row a bar in the bars' order, each at its bar's own count, with a count without the style and
+ *  the cuts beside it. */
+async function assertStressRows(page: Page, across: boolean): Promise<void> {
+  const rows = await page.evaluate(() => [...document.querySelectorAll('[data-stress-row]')].map((r) => ({ id: r.getAttribute('data-stress-row')!, cells: [...r.querySelectorAll('td, dd')].map((c) => c.textContent ?? '') })))
+  expect(rows.map((r) => [r.id, r.cells[0]])).toEqual((await stressBars(page, across)).map((b) => [b.id, b.count]))
+  for (const r of rows) {
+    expect(r.cells[1], `${r.id}: the count without the style`).toMatch(STRESS_COUNT)
+    expect(r.cells[2], `${r.id}: what the style takes off spending`).toMatch(/futures? ha(ve|s) a year below your plan/i)
+  }
+}
+
 /** `surplus` prints the widest count, "better than 9 of 10", on every bar at every size (the plan's U2 counts), so it is
  *  the seed where counts would meet first (the engine-stresses plan's U7). */
 const STRESS_SEEDS = [
@@ -5484,6 +5497,28 @@ const STRESS_SEEDS = [
 
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
+  test('?seed=budgetguardrails: read with the style, the chart and your plan’s row hold the first frame; a row a bar, always open, and each bar at its row’s count', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
+    const seed = 'budgetguardrails'
+    await enterStress(page, seed)
+    await auditStressText(page, seed, stressNamesAtStart(seed, await stressFactsOnPage(page, seed), WITH_GUARDRAILS))
+    await assertStressHeights(page, seed)
+    const frame = await page.evaluate(() => {
+      const bottom = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom
+      const table = document.querySelector('[data-stress-table] table')!
+      return { scrollY: window.scrollY, chart: bottom('[data-stress-chart]'), own: bottom('[data-stress-row="baseline"]'), tableTop: table.getBoundingClientRect().top, heights: [...table.querySelectorAll('tbody tr')].map((r) => r.getBoundingClientRect().height), over: table.scrollWidth - table.clientWidth }
+    })
+    console.log(`[stress-table] ${seed}: chart ${frame.chart.toFixed(1)}, your plan’s row ${frame.own.toFixed(1)} of ${REAL.height}, rows ${Math.min(...frame.heights)} to ${Math.max(...frame.heights)}`)
+    // The table stands between the chart and the notes, so the notes and the handle pass the first frame here (plan 4.0's
+    // exception, 2026-12-28): a cost behind a press would leave each count with no price.
+    expect(frame.scrollY).toBe(0)
+    expect(frame.own, 'the chart, and your plan’s own cost, in the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(frame.tableTop, 'the table straight under the chart').toBeGreaterThanOrEqual(frame.chart)
+    expect(frame.over, 'nothing past the table’s side').toBeLessThanOrEqual(0)
+    expect(Math.max(...frame.heights), 'each row on one line').toBeLessThan(40)
+    await assertStressRows(page, false)
+  })
+
   for (const { seed, working } of STRESS_SEEDS) {
     test(`?seed=${seed}: the chart, its words in one frame; the audits; the bars stand to their counts`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
@@ -5782,6 +5817,20 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
 
 test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  test('?seed=budgetguardrails PHONE: the count lines, then each bar’s cost, then the bars; no sideways scroll', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
+    const seed = 'budgetguardrails'
+    await enterStress(page, seed, true)
+    await noSidewaysScroll(page, `${seed} PHONE`)
+    await auditStressText(page, `${seed} PHONE`, stressNamesAtStart(seed, await stressFactsOnPage(page, seed), WITH_GUARDRAILS))
+    await assertStressHeights(page, `${seed} PHONE`, true)
+    const at = await page.evaluate(() => ['[data-stress-lead]', '[data-stress-table]', '[data-stress-chart]'].map((sel) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return [b.top + window.scrollY, b.bottom + window.scrollY] as const }))
+    expect(at[0]![1], 'the count lines inside the first screen').toBeLessThanOrEqual(PHONE.height)
+    expect(at[1]![0]).toBeGreaterThanOrEqual(at[0]![1])
+    expect(at[2]![0]).toBeGreaterThanOrEqual(at[1]![1])
+    await assertStressRows(page, true)
+  })
+
   for (const { seed } of STRESS_SEEDS) {
     test(`?seed=${seed}: no sideways scroll; every count and name passes the audits; the bars stand to their counts; every tray control takes a tap`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
@@ -11324,7 +11373,8 @@ const U9_PAGES = [
   // reason for a table; U10's second read, C-W7 fork (b)).
   { name: 'Cash Flows', hash: '#/retirement/cash-flows', why: 'table' as const },
   { name: 'Social Security', hash: '#/retirement/social-security', why: true },
-  { name: 'Stress Test', hash: '#/retirement/stress-test', why: true },
+  // Reads the style itself (2026-12-28): no line, its own bar at the style's count and the table that prices it.
+  { name: 'Stress Test', hash: '#/retirement/stress-test', why: null },
   { name: 'Health Care', hash: '#/retirement/health-care', why: true },
   { name: 'Tax → Calibration', hash: '#/tax/strategies', tab: copy.taxStratTabCalibration, why: true },
 ] as const
@@ -11393,6 +11443,14 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed} ${stop.name}: no line on the settled view`).toHaveCount(0)
           continue
         }
+        if (stop.name === 'Stress Test') {
+          // The bar first: the chart mounts after the page does, and a poll whose read throws fails at once.
+          await expect(page.locator(`${STRESS_CHART} .b9-stress-bar--baseline`).first(), `${seed}: your plan’s bar drawn`).toBeAttached({ timeout: 60_000 })
+          await expect.poll(async () => (await stressBars(page)).find((b) => b.id === 'baseline')?.count, { message: `${seed}: your plan’s count`, timeout: 60_000 }).toBe(household.expect.count)
+          await expect(page.locator('[data-stress-row="baseline"] td').nth(1), `${seed}: its row gives the count without the style`).toHaveText(household.expect.without)
+          await expect(page.locator('main.result').getByText(/spending as entered, without/), `${seed}: no line says the style is left out`).toHaveCount(0)
+          continue
+        }
         const said = stop.why === true ? slots.ruleScopePlan(rule, costsWhere, true) : slots.ruleScopePlan(rule, slots.ruleScopeSpendingWhere(rule), 'table', true)
         const main = page.locator('main.result')
         if (stop.name === 'Social Security') {
@@ -11401,12 +11459,6 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
           await assertRuleLineShown(page, main.locator('[data-claims-note]').filter({ hasText: said }), `${seed} ${stop.name}`)
           expect((await main.textContent())!.split(said).length - 1, `${seed} ${stop.name}: the whole sentence, once`).toBe(1)
         } else await assertRuleLineShown(page, main.getByText(said, { exact: true }), `${seed} ${stop.name}`)
-        // The two pages that count the plan without its style, on the plan whose ring reads it.
-        if (stop.name === 'Stress Test') {
-          // Baseline's bar first: the chart mounts after the page does, and a poll whose read throws fails at once.
-          await expect(page.locator(`${STRESS_CHART} .b9-stress-bar--baseline`).first(), `${seed}: Baseline’s bar drawn`).toBeAttached({ timeout: 60_000 })
-          await expect.poll(async () => (await stressBars(page)).find((b) => b.id === 'baseline')?.count, { message: `${seed}: Baseline’s count`, timeout: 60_000 }).toBe(household.expect.without)
-        }
         if (stop.name === 'Social Security') {
           await page.getByRole('tab', { name: copy.claimsTabSummary }).click()
           await expect(page.locator('[data-claims-odds-line]'), `${seed}: its odds leave the style out`).toHaveText(/^Without Floor and Ceiling, your plan’s odds [^.]*: 9 of 10 futures\./, { timeout: 60_000 })

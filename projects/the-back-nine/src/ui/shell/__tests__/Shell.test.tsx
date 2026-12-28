@@ -702,21 +702,25 @@ describe('Shell — a working plan whose spending style puts its date elsewhere:
     expect(cmp.text()).toContain('This chart shows your plan with spending as entered, without Guardrails, with you stopping work in 2035.')
   })
 
-  it('Stress Test, which has no rows of its own: the stop line, what no bar tests, the intro, and the tray’s line where the page stops in the plan’s first year', async () => {
+  it('Stress Test, read with the style: the answer’s own stop year, the table under the chart, and the drops offered by that year', async () => {
     const STRESS = { module: 'retirement', page: 'stress-test' } as const
     const sooner = styledRoom(STYLED_WORKING.sooner.answer, STRESS)
-    expect(sooner.text()).toContain('Every bar shows your odds if you stop in 2035, the date without your Guardrails.')
-    expect(sooner.text()).toContain('No bar here tests stopping at your date with your Guardrails.')
-    expect(sooner.text()).toContain('so you can compare each one with your plan without Guardrails.')
-    // That line is the real reason, so R23's line is the scope alone, with no second reason under it.
-    expect(sooner.text()).toContain('Every figure on this page uses spending as entered, without Guardrails.')
-    expect(sooner.text()).not.toContain('needs its costs beside it')
+    expect(sooner.text()).toContain('Every bar shows your odds if you stop in 2033, the year your answer uses.')
+    expect(sooner.text()).toContain('so you can compare each one with your plan. Every bar uses your Guardrails.')
+    expect(sooner.text()).not.toMatch(/2035|No bar here|without your Guardrails|Every figure on this page/)
+    const row = () => [...document.querySelectorAll('[data-stress-row="baseline"] td, [data-stress-row="baseline"] dd')].map((c) => c.textContent)
+    expect(row()).toEqual(['9 of 10', '8 of 10', 'About 83 of 100 futures have a year below your plan. 26 of them fall to your Essential lines, the middle one for 11 years.'])
     cleanup()
-    // `date65` at an 8% start: 2026 as entered, the plan's first year, and 2032 with the style.
+    // `date65` at an 8% start: 2026 as entered, the plan's first year, and 2032 with the style, so the drop at the stop has a year.
     const later = styledRoom(STYLED_WORKING.later.answer, STRESS)
-    expect(later.text()).toContain('Every bar shows your odds if you stop in 2026, the date without your Guardrails.')
+    expect(later.text()).toContain('Every bar shows your odds if you stop in 2032, the year your answer uses.')
     fireEvent.click(screen.getByRole('button', { name: copy.trayHandle }))
-    expect(later.text()).toContain('Market drop when you stop: this page puts that in the year your plan starts. Market drop now already tests that year.')
+    expect(later.text()).not.toContain('puts that in the year your plan starts')
+    cleanup()
+    // The style not read: the page stays as entered and says so.
+    const unread = styledRoom(STYLED_ENTERED.dateFailed.answer, STRESS)
+    expect(unread.text()).toContain('without Guardrails')
+    expect(document.querySelector('[data-stress-table]')).toBeNull()
     cleanup()
     const plain = styledRoom(UNSTYLED.working, STRESS)
     expect(plain.text()).toContain('Every bar shows your odds if you stop in 2035, the year your answer uses.')

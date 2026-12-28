@@ -2253,13 +2253,11 @@ const ROUGH_RETIREE = slots
 
 /** Section B: a still-working plan's rule charts in the rough market (where history's first year is a working year): the
  *  lead's placement sentence up to its years, the stop year's savings pair, Guardrails' check clause (a starting share
- *  worked out, as every rule seed holds) and the stopgap. */
+ *  worked out, as every rule seed holds). */
 const ruleRoughWorking = (rule: string): string[] => [
   addedPart(slots.rdRuleStartYear({ year: NaN }, rule, true, { kind: 'style' }), slots.rdRuleStartYear({ year: NaN }, rule, true, { kind: 'style' }, { kind: 'first', dropYear: NaN, meets: NaN })).split('NaN')[0]!.trim(),
   slots.rdRuleStopSavings({ year: NaN }, 'NaN', 'NaN').split('NaN')[1]!.replace(/^[\s,]+/, ''),
   slots.rdRuleStopSavingsCheck(rule, 'NaN', NaN).split('NaN')[0]!.trim(),
-  // Stress Test's bars stay at the date without the style, 2035, so the stopgap names that year.
-  slots.rdRuleStressStopgap(rule, 'full', { year: 2035 }),
 ]
 
 /** Section A (A-W4): beside a typed start, this year's own share against the raise's level line, up to its figure. */
@@ -2511,10 +2509,10 @@ async function walkStyledReading(page: Page, target: string, outDir: string, sty
     await busyGone()
     await shot(`lower-${n}-${screen}`, `Analysis → ${screen}, the lead over its first chart`, screen)
   }
-  // Stress Test's Baseline, the count without the style (U3's "keeps your plan without Guardrails at 7 of 10 futures").
+  // Stress Test's bars, read with the style, and the table under them with each count without it.
   await showPage(page, hashOf('stress-test'), 'stress-test')
   await busyGone()
-  await captureProved(page, path.join(outDir, 'lower-5a-stress-test'), `${target}: Stress Test, Baseline read without the style`, [G], main, undefined, true)
+  await captureProved(page, path.join(outDir, 'lower-5a-stress-test'), `${target}: Stress Test, its bars read with the style`, [G], main, undefined, true)
   await showPage(page, hashOf('retirement-details'), 'retirement-details')
   await busyGone()
   await shot('lower-6-details', 'Retirement Details on its first chart', 'retirement-details')
@@ -3051,9 +3049,8 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
     comparisons: tab,
     'analysis-savings': tab,
     'retirement-details': tab,
-    // Still working where the style puts the answer's date elsewhere, the page's own line says no bar tests your date with
-    // your style, so R23's line is its scope alone; elsewhere its reason too. The words both forms open on.
-    'stress-test': [retired ? scopePlanLine(rule) : slots.ruleScopePlanAlone(rule, 'full').slice(0, -1)],
+    // Its bars read the style (2026-12-28): the intro says so.
+    'stress-test': [slots.stressIntroWith(rule)],
     // A household that already claims sees the settled view, whose figures are benefits no rule moves: no line there
     // (U10's walk, D-W5), its first line instead.
     'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],

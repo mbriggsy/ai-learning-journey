@@ -198,7 +198,7 @@ describe('a copy’s runs strip the rule unless asked to keep it (copyRunFor; th
     for (const p of requestsOf(ruled)) expect(hasRule(p)).toBe(false)
   })
 
-  it('Stress Test’s bars (stressRunFor, over the same core) carry no rule, on both routes', () => {
+  it('Stress Test’s bars, on an answer that does not read the style (stressRunFor, over the same core), carry no rule, on both routes', () => {
     const LR: StressChoice = { id: 'lower-returns', size: 1 }
     const SS: StressChoice = { id: 'social-security', size: 20 }
     plant.on = true

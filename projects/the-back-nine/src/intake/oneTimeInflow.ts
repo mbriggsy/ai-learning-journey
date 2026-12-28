@@ -25,6 +25,7 @@
  * `homeSaleTaxableGain` on those same figures, so the words can never compute the gain differently from the run
  * (insight 081).
  */
+import type { SaleCosts } from './saleCosts'
 import type { PriceShift } from '@engine/priceIndex'
 import type { CatalogMessage, CopyKey } from '@ui/copy'
 import { homeSaleDeathOffsets, homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
@@ -318,16 +319,21 @@ export interface HomeSaleForm {
   /** What the next home is worth, in today's dollars, for net worth alone: blank is never refused. Not asked of a closed
    *  sale (that home is owned today, so Net Worth's own box holds it). */
   readonly nextHomeReal: number | undefined
+  /** What this home and the next one cost a year, in today's dollars (`saleCosts.ts` saves them, never the sale's item):
+   *  both blank, or both answered. */
+  readonly costBeforeReal: number | undefined
+  readonly costAfterReal: number | undefined
   readonly mainHome: boolean | undefined
   readonly rentedOrDepreciated: boolean | undefined
 }
 
 /** The field each of a sale's refusals belongs to. */
-export type HomeSaleField = 'name' | 'year' | 'arrivedBySave' | 'soldForReal' | 'paidDollars' | 'amountReal' | 'nextHomeReal' | 'mainHome' | 'rentedOrDepreciated'
+export type HomeSaleField = 'name' | 'year' | 'arrivedBySave' | 'soldForReal' | 'paidDollars' | 'amountReal' | 'nextHomeReal' | 'costBeforeReal' | 'costAfterReal' | 'mainHome' | 'rentedOrDepreciated'
 
 /** The form a saved home sale seeds (absent: a new, empty form). A closed sale seeds its R17 answer and a blank kept
- *  figure (its $0 is not an answer to "how much would you keep": answering not closed asks it afresh, the plan's U11). */
-export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleForm {
+ *  figure (its $0 is not an answer to "how much would you keep": answering not closed asks it afresh, the plan's U11).
+ *  `costs`: the two homes' yearly costs the plan holds for it (`saleCostsOf`). */
+export function homeSaleFormFrom(item: OneTimeHomeSale | undefined, costs?: SaleCosts): HomeSaleForm {
   const closed = item?.closed === true
   return {
     name: item?.name,
@@ -337,6 +343,8 @@ export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleFor
     paidDollars: item?.paidDollars,
     amountReal: item === undefined || closed ? undefined : item.amountReal,
     nextHomeReal: item?.nextHomeReal,
+    costBeforeReal: costs?.before,
+    costAfterReal: costs?.after,
     mainHome: item?.mainHome,
     rentedOrDepreciated: item === undefined ? undefined : false,
   }
@@ -347,7 +355,7 @@ export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleFor
  * inside the plan's years; for a year in or before the save year ({@link asksSaleClosedBySave}), whether the sale had
  * closed by then (a yes saves it `closed`, its kept money $0, its gain's figures kept: the tax still counts); what it
  * would sell for, above $0; unless closed, what is kept, from $0 to what it sells for (the drawer pairs the two today's-
- * dollars figures in one row, gap 5's U11); what was paid ($0 allowed, in its own dollars, its own full row); whether
+ * dollars figures in one row, gap 5's U11); the two homes' yearly costs, both or neither; what was paid ($0 allowed, in its own dollars, its own full row); whether
  * it was the main home (never defaulted: a yes leaves part of the gain out); and whether it was ever rented out or
  * depreciated (a yes is refused: the tool can't price that sale yet). A year after the save year is never closed.
  */
@@ -384,6 +392,9 @@ export function buildHomeSale(
       refuse('amountReal', { messageKey: 'errOneTimeKeptAboveSoldFor', params: { limitFormatted: formatMoney(soldForReal) } })
     }
   }
+  // One home's cost beside a blank would charge the other home nothing, with no word of it.
+  const costs = [['costBeforeReal', form.costBeforeReal], ['costAfterReal', form.costAfterReal]] as const
+  if (!closed && costs.some(([, v]) => v !== undefined)) for (const [field, v] of costs) if (v === undefined || !(v >= 0)) refuse(field, key('errHomeSaleCostRequired'))
   if (paidDollars === undefined || !(paidDollars >= 0)) refuse('paidDollars', key('errOneTimePaidRequired'))
   if (mainHome === undefined) refuse('mainHome', key('errOneTimeMainHomeRequired'))
   if (form.rentedOrDepreciated === undefined) refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))

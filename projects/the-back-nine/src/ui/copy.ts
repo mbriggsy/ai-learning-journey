@@ -204,6 +204,7 @@ export const copy = {
   // Only on a plan with a long-term care cost on Goals (Build 1): the run adds that cost on top of this figure.
   spendLeaveOutCare: 'Long-term care. B9 adds the cost you entered on Goals.',
   spendLeaveOutPurchases: 'Purchases. B9 adds the ones you entered under Profile → Goals.',
+  spendLeaveOutHome: 'The housing costs you entered with your home sale',
   spendLeaveOutFederalState: 'Federal and state income tax',
   spendCountPartA: 'B9 doesn’t add dental, vision or Medicare Part A premiums. If you pay any, count them here.',
   spendCountState: 'B9 doesn’t work out your state’s income tax yet. If your state taxes retirement income, count that tax here.',
@@ -658,6 +659,7 @@ export const copy = {
     'The home can’t have sold for $0. Enter what it sold for. Keep this sale even though it has closed, because B9 still counts the tax on its gain.',
   // The short form of R4's price paid (the basis the law reads: Pub 523's increases and decreases).
   errOneTimePaidRequired: 'Enter what you paid for the home.',
+  errHomeSaleCostRequired: 'Enter a yearly cost. If there is none, enter 0.',
   errOneTimeKeptRequired: 'Enter how much of the money you’d keep to invest. If none, enter 0.',
   // An unanswered main-home question is a fact still owed, never a "yes" (a yes leaves part of the gain untaxed).
   errOneTimeMainHomeRequired: 'Choose Yes or No. The question is about your main home in the 5 years before the sale.',
@@ -5374,6 +5376,8 @@ export const copy = {
   cushionExpensesTitle: 'Your expenses in one month',
   cushionTotal: 'Total',
   cushionLoansLabel: 'Loan payments',
+  // A home's yearly cost typed on its sale (`saleCosts.ts`), a twelfth of it.
+  cushionHomeLabel: 'Housing costs you entered with your home sale',
   cushionCashTitle: 'Cash on hand',
   cushionNoCash: 'B9 finds no cash in your bank accounts or your brokerage accounts.',
   // While a taxable account has no balance yet or holds a line B9 can't read: never "you have none".
@@ -5609,6 +5613,8 @@ export const copy = {
   taxDeductionsGiving: 'Giving to charity each year',
   taxDeductionsGivingHelp: 'Count money you give, not goods or stock.',
   taxDeductionsPropertyTaxIn: 'Is your property tax in your expenses?',
+  // Where a home's costs sit on its sale: they left his expenses, and the property tax in them still counts.
+  taxDeductionsPropertyTaxInSale: 'Is your property tax in your expenses, or in the housing costs you entered with your home sale?',
   taxDeductionsGivingIn: 'Is your giving in your expenses?',
   taxDeductionsInUnsaid: 'B9 counts it only when your expenses include it.',
   taxDeductionsInNo: 'B9 does not count it yet. Add it to Expenses first, then choose Yes.',
@@ -5726,6 +5732,16 @@ export const copy = {
   // Net worth over time (lane-networth, 2026-12-24): the next home, for net worth alone. Blank is never refused.
   homeSaleNextLabel: 'What your next home is worth, in today’s dollars',
   homeSaleNextHelp: 'This changes only your net worth. If you won’t buy one, enter 0. If you don’t know yet, leave it blank.',
+  homeSaleCostBeforeLabel: 'What this home costs you a year, in today’s dollars',
+  homeSaleCostBeforeHelp: 'Count property tax, insurance, upkeep and fees. Leave out loan payments. If your housing costs won’t change, leave both boxes blank.',
+  homeSaleCostAfterLabel: 'What your next home will cost you a year, in today’s dollars',
+  homeSaleCostAfterHelp: 'Count rent too, if you will rent. If you won’t pay for a home, enter 0.',
+  homeSaleCostBeforeName: 'Costs of this home',
+  homeSaleCostAfterName: 'Costs of the next home',
+  // Between Delete's two presses. A sale that will not happen leaves this home's cost: he took it out of his expenses.
+  homeSaleDeleteKeepsBefore: 'This home’s costs stay in your plan, as a purchase with no last year.',
+  trayOneTimeSaleCostsMove: 'Its housing costs move with the sale.',
+  homeSaleDeleteKeepsCosts: 'The housing costs you entered here stay in your plan, as purchases.',
   homeSaleClosedNext: 'If you bought your next home, enter what it’s worth under Profile → Net Worth.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
@@ -9433,26 +9449,36 @@ export const slots = {
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
     return `${head} If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. B9 then pays it from your income and savings, before the sale’s money arrives. ${tail}`
   },
+  /** Between Delete's two presses, for a sale whose year has passed with no answer that it closed. */
+  homeSaleDeletePassed: (year: number): string => `B9 counts this home as sold in ${year}. Its costs end there, and any next home’s go on. If you haven’t sold it, enter a later year instead.`,
+  /** What a sale's new year does to the loans it pays off: in the drawer, in the tray's row. */
+  homeSaleLoansMoved: (names: readonly string[], year: number): string => `The early payoff of ${andList(names.map((n) => `“${n}”`))} moves to ${year} too.`,
+  homeSaleLoansEndFirst: (names: readonly string[], year: number): string => `${andList(names.map((n) => `“${n}”`))} will be paid off before ${year}, so B9 takes out the early payoff.`,
+  /** …and what no sale does to them. */
+  homeSaleLoansFreed: (names: readonly string[]): string => `${andList(names.map((n) => `“${n}”`))} ${names.length > 1 ? 'go' : 'goes'} back to ${names.length > 1 ? 'their' : 'its'} own payments, with no early payoff.`,
+  /** A closed sale: the balances hold its money less the loan it paid, so the loan would be paid twice. */
+  homeSaleClosedLoans: (names: readonly string[]): string => `If this sale paid off ${names.map((n) => `“${n}”`).join(' or ')}, delete that loan under Profile → Net Worth. Your balances already count it as paid.`,
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
-  /** R11's housing sentences. A purchase keeps its calendar years on both routes, in a working year too, so both homes' costs
-   *  go there: this home's through the year of the sale, whose money comes at that year's end, and the next one's from the
-   *  year after. `sold` is the year it closes, null while the box has none; `first` and `last`, the plan's own years (`last`
-   *  undefined while an age is). `expenses`: which card holds this home's costs today; a retired plan's lines (`lines`) can
-   *  take the same years instead. `closed`: the home is gone, so its costs belong on no card. */
-  homeSaleHousingLine: ({ first, last, sold, closed, expenses }: { readonly first: number; readonly last: number | undefined; readonly sold: number | null; readonly closed: boolean; readonly expenses: 'both' | 'retired' | 'lines' }): string => {
+  /** R11's housing sentences, over the two cost boxes. With costs typed, the years the run charges them in: this home's
+   *  through the year of the sale, whose money comes at that year's end, and the next one's from the year after. `sold` is
+   *  the year it closes, null while the box has none; `first` and `last`, the plan's own years (`last` undefined while an
+   *  age is). `expenses`: the card that holds this home's costs today. `closed`: the home is gone. */
+  homeSaleHousingLine: ({ first, last, sold, closed, expenses, costs }: { readonly first: number; readonly last: number | undefined; readonly sold: number | null; readonly closed: boolean; readonly expenses: 'both' | 'retired'; readonly costs?: { readonly before: string; readonly after: string; readonly ownPurchases?: boolean } }): string => {
     const card = expenses === 'both' ? 'both cards' : 'Retirement expenses'
-    if (closed) return `B9 doesn’t change your spending for this sale. Under Profile → Expenses, leave the costs of the home you sold out of ${card}.`
-    const parts = ['B9 doesn’t change your spending when the home sells. If your housing costs will change, enter them as purchases under Profile → Goals.']
-    if (sold === null) parts.push('Add this home’s costs through the year it closes. Add any next home’s costs from the year after.')
-    else {
-      parts.push(`Add this home’s costs in ${eachYearWords(Array.from({ length: sold - first + 1 }, (_, k) => first + k))}.`)
-      // Sold in the plan's last year, there is no year after to charge.
-      if (sold !== last) parts.push(`Add any next home’s costs in each year from ${sold + 1}.`)
+    if (costs === undefined) {
+      return closed
+        ? `B9 doesn’t change your spending for this sale. Under Profile → Expenses, leave the costs of the home you sold out of ${card}.`
+        : 'B9 doesn’t change your spending when the home sells. If your housing costs will change, enter what each home costs a year. B9 then charges each one in its own years.'
     }
-    parts.push(`Then take this home’s costs out of ${card} under Profile → Expenses, so B9 counts them once.`)
-    if (expenses === 'lines') parts.push('Or add no purchases: in Retirement expenses, give each home’s lines those years.')
+    const years = sold === null ? 'through the year it closes' : `in ${eachYearWords(Array.from({ length: Math.max(1, sold - first + 1) }, (_, k) => first + k))}`
+    const parts = [`B9 charges $${costs.before} a year for this home ${years}.`]
+    // Sold in the plan's last year, there is no year after to charge.
+    if (sold === null || sold !== last) parts.push(`It charges $${costs.after} a year for your next home ${sold === null ? 'from the year after' : `from ${sold + 1}`}.`)
+    parts.push(`Take these costs out of ${card} under Profile → Expenses, so B9 counts them once.`)
+    // Until these boxes came, the drawer sent him to Goals for them.
+    if (costs.ownPurchases === true) parts.push('If you already added them under Profile → Goals, delete them there.')
     return parts.join(' ')
   },
   /** R15 on a sale's card (`OneTimeFlagKind` in `src/store/staleness.ts`): never "delete" (U10's review). With money kept,
@@ -11394,6 +11420,9 @@ export const slots = {
    *  own setup and named no direction; a plan with neither has no cost to time, so it gets none). */
   trayOneTimeSaleHousing: (year: number, timed: 'lines' | 'purchases' | 'both'): string =>
     `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of the house still ends in ${year}, this what-if can look better than it should.`,
+  /** …with the housing costs typed on the sale: moved, they follow it; left out, this home's go on and the next one's go. */
+  trayOneTimeSaleCostsOut: (before: boolean, after: boolean): string =>
+    before && after ? 'This home’s yearly costs go on, and your next home’s never start.' : before ? 'This home’s yearly costs go on.' : 'Your next home’s yearly costs never start.',
   /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
   trayOneTimeGiftLeftOut: (amount: string): string => `This what-if leaves out its ${amount}.`,
   /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own
@@ -11403,9 +11432,11 @@ export const slots = {
   trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string | undefined): string =>
     `In ${newYear}, B9 still counts ${amount} in today’s dollars.${worth === undefined ? '' : ` If it’s a fixed ${amount}, by then it would equal about ${worth} in today’s dollars. So this what-if can look better than it should.`}`,
   /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
-  trayOneTimeApplyDeletes: (names: readonly string[]): string => {
+  trayOneTimeApplyDeletes: (names: readonly string[], keepsCost = false): string => {
     const quoted = names.map((n) => `“${n}”`)
     const list = quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
+    // A home's yearly cost outlives its sale (`withoutSale`), so “everything” would be false.
+    if (keepsCost) return `Applying deletes ${list} from your plan. ${copy.homeSaleDeleteKeepsBefore}`
     return `Applying deletes ${list} from your plan, with everything you entered for ${quoted.length === 1 ? 'it' : 'them'}.`
   },
   /** Beside Apply while the what-if moves an item (U5's card: a move's Apply said nothing of what it writes). */

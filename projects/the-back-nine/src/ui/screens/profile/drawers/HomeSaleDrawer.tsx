@@ -14,6 +14,7 @@
 import { useId, useState } from 'react'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { asksSaleClosedBySave, homeSaleFormFrom, type HomeSaleForm } from '@intake/oneTimeInflow'
+import { saleCostsOf } from '@intake/saleCosts'
 import { ChoiceGroup, DrawerFields, MoneyInput, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { speaksToOne } from '../forOne'
@@ -28,6 +29,8 @@ import {
   homeSaleDrawerFlag,
   homeSaleFormClosed,
   homeSaleReadBackLines,
+  asksSaleCosts,
+  saleDeleteNote,
   nextHomeGap,
   oneTimeContext,
   storedSaleAt,
@@ -61,7 +64,7 @@ export function HomeSaleDrawer({
   const index = at === 'new' ? ('new' as const) : at.index
   const stored = storedSaleAt(opened, index)
   const ctx = oneTimeContext(opened, balancesYear)
-  const [seed] = useState<HomeSaleForm>(() => homeSaleFormFrom(stored))
+  const [seed] = useState<HomeSaleForm>(() => homeSaleFormFrom(stored, stored === undefined ? undefined : saleCostsOf(opened, stored.id)))
   // A new sale's id, minted once per open (never shared with any id the plan holds).
   const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
   const edit = useDrawerEdit<HomeSaleForm, HomeSaleDrawerField>(seed, open)
@@ -74,6 +77,7 @@ export function HomeSaleDrawer({
   const asked = passed === null && asksSaleClosedBySave(form.year, ctx.saveYear)
   const closed = homeSaleFormClosed(form, ctx)
   const flag = passed ?? homeSaleDrawerFlag(form, ctx)
+  const deleteNote = index === 'new' ? null : saleDeleteNote(opened, index)
   const lines = homeSaleReadBackLines(opened, form, ctx, id)
   // R4's last question refuses a yes in place, at once: no answer below can make such a sale's tax right.
   const cantAdd = form.rentedOrDepreciated === true
@@ -99,6 +103,7 @@ export function HomeSaleDrawer({
       {...(index === 'new' || readOnly
         ? {}
         : {
+            ...(deleteNote !== null ? { deleteNote } : {}),
             onDelete: () => {
               const before = model.getSnapshot().draft
               commitEdit(model, before, deleteOneTime(before, index))
@@ -201,6 +206,33 @@ export function HomeSaleDrawer({
               onCommit={(nextHomeReal) => set('nextHomeReal', { nextHomeReal })}
             />
           </Fact>
+        )}
+        {/* The two homes' yearly costs, saved as purchases that follow the sale's year (`saleCosts.ts`). */}
+        {!asksSaleCosts(opened, form, ctx, id) ? null : (
+          <>
+            <Fact stamp="purchase.amount">
+              <MoneyInput
+                label={copy.homeSaleCostBeforeLabel}
+                description={copy.homeSaleCostBeforeHelp}
+                value={form.costBeforeReal}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...err('costBeforeReal')}
+                onCommit={(costBeforeReal) => set('costBeforeReal', { costBeforeReal })}
+              />
+            </Fact>
+            <Fact stamp="purchase.amount">
+              <MoneyInput
+                label={copy.homeSaleCostAfterLabel}
+                description={copy.homeSaleCostAfterHelp}
+                value={form.costAfterReal}
+                invalidMessage={copy.profileInvalidMoney}
+                readOnly={readOnly}
+                {...err('costAfterReal')}
+                onCommit={(costAfterReal) => set('costAfterReal', { costAfterReal })}
+              />
+            </Fact>
+          </>
         )}
         <Fact stamp="inflow.paidDollars">
           <div className="flex flex-col gap-1 wide:col-span-2">

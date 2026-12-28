@@ -274,6 +274,8 @@ const saleForm: HomeSaleForm = {
   arrivedBySave: undefined,
   soldForReal: 900_000,
   nextHomeReal: undefined,
+  costBeforeReal: undefined,
+  costAfterReal: undefined,
   paidDollars: 300_000,
   amountReal: 300_000,
   mainHome: true,

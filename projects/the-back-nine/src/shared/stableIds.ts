@@ -77,7 +77,11 @@ export function idsInUse(plan: IdBearingPlan): Set<string> {
   for (const l of plan.budget ?? []) if (l.id !== undefined) out.add(l.id)
   for (const i of plan.oneTimeInflows ?? []) out.add(i.id)
   for (const loan of plan.loans ?? []) out.add(loan.id)
-  for (const p of plan.purchases ?? []) out.add(p.id)
+  for (const p of plan.purchases ?? []) {
+    out.add(p.id)
+    // A home's cost keeps the id of a sale since deleted: a new sale under it would take that cost over.
+    if (p.saleId !== undefined) out.add(p.saleId)
+  }
   for (const h of plan.heirs ?? []) out.add(h.id)
   for (const s of plan.incomeStreams ?? []) if (s.id !== undefined) out.add(s.id)
   // The line a past category belongs to, deleted or not: a new line under its id would take over that category's past.

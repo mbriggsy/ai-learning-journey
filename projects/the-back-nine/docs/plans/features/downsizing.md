@@ -83,6 +83,27 @@ params. A couple short of savings no longer runs out in the sale's year. Net wor
 
 **Stop at** any edit in `taxOverlay.ts` or the yearly loop.
 
+## What the three readers changed (2026-12-28). These lines win over the ones above
+
+- **Seeding.** `homeSaleFormFrom(item, costs)` seeds the two boxes from the records. Where one side has a record and the other has none, the other seeds 0.
+- **Closed.** The boxes show for an open sale, and for a closed one where the plan already holds a cost. A yes to closed clears typed costs where the plan holds none. Marking a sale closed
+  moves no loan. The drawer says: if the sale paid off the loan, delete that loan under Profile → Net Worth, since his balances no longer owe it.
+- **A sale whose year has passed** (before the plan's first year) happened: Delete treats it as closed.
+- **The drawer says what Save and Delete do to a loan.** Its loan lines read the loans as the new year leaves them. A line names each loan whose payoff moves, and a delete note names the
+  loan whose payoff goes and says this home's costs stay as a purchase.
+- **Order.** One-time levers run first, in the plan's own list order, before `loan` and `new-loan`.
+- **The key.** `whatIfBundleKey` tests the new value in both of its parts.
+- **A linked cost is never a one-off:** `comesEveryYear` is true of it, so a sale in the plan's first year does not drop a year of housing from Guardrails' share. A sale in the plan's last year
+  names no year after it, and writes no "after".
+- **Snapshot's month of expenses** counts a linked cost paid that year, or his cash would look like it lasts longer.
+- **Names:** "Costs of this home" and "Costs of the next home". The card named in the help is U1's own choice.
+- **U3, dust:** a rest under half a cent is 0. **U3, net worth:** a home's `saleLeftOut` (a run-out in or before the sale's year) keys the unknown loan, and both pages give that reason.
+- **U3, more readers:** the money picture's `loanPaidOff` event and its first-year loan line; "Kept to invest" on the Income card, Blueprint, Settings and the tray shows what is left.
+- **Closing work:** `docs/backlog.md:5295`, `docs/plans/finish-plan.md:83`, `docs/plans/rightcapital-map.md:74` and `:84`; each `intakeMap` commit says `engine identity: predicts none`.
+- **U3 is done when** a couple short of savings gets through the sale's year, and every page that names the payoff says the sale paid it. U3 fixes an answer that is too careful, never too good.
+
 ## Left out, on purpose
+Two sales in different years: the first one's next-home cost runs on past the second sale, so housing counts twice (too careful, rare). The care card's "Stop your retirement expenses" does not
+stop these costs (too careful; its help already says purchases go on). In a future that ran out before the sale, that one year's loan is not in what it owed.
 A home in another state, a rented or once-second home, partial exclusions, the next home's property tax as a deduction, costs entered part by part, an own yearly rise on a linked cost (a
 purchase he adds himself can have one), and a new sale made in the tray.

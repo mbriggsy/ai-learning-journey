@@ -677,4 +677,14 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
       for (const label of before) expect(read(label, draft).kind, String(label)).toBe('unreadable')
     }
   })
+
+  it('a half-typed setup kept at any version from 23 opens as typed at 50; a home sale’s yearly cost opens only under its own', () => {
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const own = 50
+    const before = Array.from({ length: own - 23 }, (_, i) => 23 + i)
+    for (const label of [...before, own]) expect(read(label, half), String(label)).toStrictEqual({ kind: 'kept', kept: { draft: half, step: 'income', completed: false } })
+    const draft: ScenarioDraft = { ...half, purchases: [{ id: 'p1', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2031, saleId: 's1', saleSide: 'before' }] }
+    expect(read(own, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    for (const label of before) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+  })
 })

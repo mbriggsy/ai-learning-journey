@@ -5699,7 +5699,7 @@ export const copy = {
   homeSaleCostAfterName: 'Costs of the next home',
   // Between Delete's two presses. A sale that will not happen leaves this home's cost: he took it out of his expenses.
   homeSaleDeleteKeepsBefore: 'This home’s costs stay in your plan, as a purchase with no last year.',
-  trayOneTimeSaleCostsMove: 'The housing costs you entered for it move with the sale.',
+  trayOneTimeSaleCostsMove: 'Its housing costs move with the sale.',
   homeSaleDeleteKeepsCosts: 'The housing costs you entered here stay in your plan, as purchases.',
   homeSaleClosedNext: 'If you bought your next home, enter what it’s worth under Profile → Net Worth.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',

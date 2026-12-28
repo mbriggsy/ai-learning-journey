@@ -78,7 +78,7 @@ import { priceFrameOfMeta, draftStopTimes, enteredAccountName, tablePerson } fro
 import { incomeCardName } from '../profile/profileView'
 import { monthYearWords } from '../profile/drawers/loanFields'
 import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFields'
-import { headlineReadingFor, type WhatIfReading, type WhatIfSlotView } from '../../workbench/whatIfRun'
+import { headlineReadingFor, styledHalfOf, type RuledPair, type WhatIfSlotView } from '../../workbench/whatIfRun'
 import { countWords, readingCount } from '../../readingCount'
 import { styleName } from '../../spendingStyleName'
 import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, lineStretchesOf, lineYears, rothGapYears, type CommittedPlanRows } from '../../rothLinePlan'
@@ -1725,27 +1725,35 @@ export type TrayApply =
   | { readonly kind: 'open'; readonly words?: string }
   | { readonly kind: 'shut'; readonly words?: string }
 
+/** Recommended beside your plan, each read with your plan's spending style: the two counts their rings print, and each side's
+ *  own run both ways. Undefined until the pick's own run has landed on the shown answer, or where either side's style was not
+ *  read. `view`: the slot that ran Recommended. {@link pickBelowPlan} and the Winner card's table both read it, so the card
+ *  can never disagree with Probability. */
+export function pickBesidePlan(
+  answer: ModelAnswer,
+  view: WhatIfSlotView | null,
+): { readonly rule: string; readonly its: string; readonly yours: string; readonly lower: boolean; readonly pick: RuledPair } | undefined {
+  const plan = headlineReadingFor(answer)
+  if ((plan?.kind !== 'retired' && plan?.kind !== 'working') || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
+  const { whatIf: entered, extras, ruled } = view.many.value
+  const half = styledHalfOf({ entered, extras, ruled })
+  if (half?.kind !== 'read') return undefined
+  const pick = half.pair
+  // Still working: both counts at the headline's own stop year, or they are of two different plans.
+  if (plan.kind === 'retired' ? pick.ruled.kind !== 'headline' : pick.ruled.kind !== 'offset' || pick.ruled.reading.offsetYears !== plan.stop.offsetYears) return undefined
+  const [its, yours, itsWords, yourWords] = [readingCount(pick.ruled), readingCount(plan.ruled), countWords(pick.ruled), countWords(plan.ruled)]
+  if (its === null || yours === null || itsWords === null || yourWords === null) return undefined
+  return { rule: styleName(plan.style), its: itsWords, yours: yourWords, lower: its.n < yours.n, pick }
+}
+
 /** Recommended reads lower than your plan: B9 ranked the pick without the household's spending style, so with it the pick can
  *  read lower than your plan does. It compares the two counts their rings print (`readingCount`), so equal printed counts
  *  say nothing; and it says nothing until the pick's own run has landed on the shown answer, or where either side's style
  *  was not read. `view`: the side that shows Recommended. Probability's comparison cell and the sentence beside Apply
  *  ({@link pickReadsLower}) both read it, so they can never disagree. */
 export function pickBelowPlan(answer: ModelAnswer, view: WhatIfSlotView | null): { readonly rule: string; readonly its: string; readonly yours: string } | undefined {
-  const plan = headlineReadingFor(answer)
-  if ((plan?.kind !== 'retired' && plan?.kind !== 'working') || view?.kind !== 'shown' || view.many.kind !== 'ready' || view.many.updating) return undefined
-  const { extras, ruled } = view.many.value
-  let pick: WhatIfReading
-  if (plan.kind === 'retired') {
-    if (extras?.rule?.kind !== 'read') return undefined
-    pick = { kind: 'headline', headline: extras.rule.headline }
-  } else {
-    // Still working: both counts at the headline's own stop year, or they are of two different plans.
-    if (ruled?.kind !== 'read' || ruled.reading.reading.offsetYears !== plan.stop.offsetYears) return undefined
-    pick = ruled.reading
-  }
-  const [its, yours, itsWords, yourWords] = [readingCount(pick), readingCount(plan.ruled), countWords(pick), countWords(plan.ruled)]
-  if (its === null || yours === null || itsWords === null || yourWords === null || its.n >= yours.n) return undefined
-  return { rule: styleName(plan.style), its: itsWords, yours: yourWords }
+  const both = pickBesidePlan(answer, view)
+  return both?.lower === true ? { rule: both.rule, its: both.its, yours: both.yours } : undefined
 }
 
 /** {@link pickBelowPlan}'s sentence beside Apply. */

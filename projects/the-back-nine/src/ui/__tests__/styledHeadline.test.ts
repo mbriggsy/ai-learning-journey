@@ -1,8 +1,8 @@
 /**
  * The main answer of a plan that holds a spending style, read on every host at once. One answer composes each of them:
  * Snapshot's ring card, the line over the Analysis tabs, the answer pinned over Cash Flows (its box, its page words, its
- * reserve), speech, Cash Flows' own line and its file's, and, all retired, the two pages that keep the count WITHOUT the
- * style, Stress Test's Baseline and Social Security's odds. Still working, three more that draw the style's year with no
+ * reserve), speech, Cash Flows' own line and its file's, and the two pages whose table gives the count both ways, Stress Test
+ * and Social Security's Summary. Still working, three more that draw the style's year with no
  * ring of their own: Goals' stop tile, Health Care's stop line, and the plan-side line of the downloaded pair beside a
  * stop-year lever.
  *
@@ -33,10 +33,10 @@ import { snapshotView } from '../screens/dashboard/snapshotView'
 import { blueprintView } from '../screens/profile/blueprintView'
 import { cashFlowsView } from '../screens/retirement/cashFlowsView'
 import { healthCareView } from '../screens/retirement/healthCareView'
-import { headlineSideFor, styleLaneFor, tableRunFor, type TableRun, type ViewRequest } from '../workbench/tableRun'
+import { headlineSideFor, styleLaneFor, tableRunFor, type TableMeta, type TableRun, type ViewRequest } from '../workbench/tableRun'
 import { styleName } from '../spendingStyleName'
 import { probabilityView, type HalfView, type ProbabilityInput } from '../screens/retirement/probabilityView'
-import { oddsWords } from '../screens/retirement/socialSecurityView'
+import { claimPeople, claimsSummaryView, type ClaimStrategy } from '../screens/retirement/socialSecurityView'
 import { stressView } from '../screens/retirement/stressView'
 import { planRuleName } from '../spendingStyleName'
 import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
@@ -111,8 +111,26 @@ function hosts(given: ModelAnswer) {
     baseline: stress.bars.find((b) => b.role === 'baseline')?.count,
     stressRow: stress.table?.rows[0],
     stressIntro: stress.intro,
-    socialSecurity: oddsWords(plan, year),
+    socialSecurity: claimsOf(answer),
   }
+}
+
+/** Social Security's Summary, your plan's own ages alone (some of these households have no other choice left): its bar's odds and
+ *  its table row. Its dollars are made up. */
+function claimsOf(answer: Answered) {
+  const { draft } = answer
+  const read = hostReadingFor(answer)
+  const styled = read.kind === 'retired' || read.kind === 'working' ? read : undefined
+  const people = claimPeople(draft)
+  const meta = { people: people.map((p) => ({ label: p.words.label, mid: p.words.mid, possessive: p.words.possessive, currentAge: p.currentAge, lastAge: p.currentAge })), route: 'spine', track: 'full', startCalendarYear: draft.startCalendarYear } as unknown as TableMeta
+  const plan = { id: 'plan', label: 'Your plan’s ages', phrase: 'your plan’s ages', ages: people.map((p) => p.planAge), bundle: [] } as unknown as ClaimStrategy
+  const view = claimsSummaryView({
+    notes: { choices: { kind: 'choices', people, strategies: [plan], fixed: [], coincide: [] }, stateClause: null, planClockYears: 0, rule: planRuleName(draft), ...(styled !== undefined ? { styled } : {}) },
+    rows: { plan: { kind: 'ready', rows: [{ socialSecurity: 30_000 } as LedgerYearRow], meta, after: null, answerKey: 'a', updating: false } },
+    readings: { plan: { kind: 'ready', reading: styled?.entered ?? planReadingFor(answer)!, ...(styled !== undefined ? { styled: { kind: 'read', pair: styled } as const } : {}), updating: false } },
+  })
+  if (view.kind !== 'bars') throw new Error(`[test setup] Social Security: ${view.words}`)
+  return { odds: view.bars[0]!.odds, row: view.table?.rows[0], line: view.oddsLine }
 }
 
 /** One view's steady rows through the engine, as a lane hands them over. */
@@ -177,7 +195,7 @@ function workingHosts(given: ModelAnswer) {
   return { goals, stopTiles, health, pair }
 }
 
-/** Every sentence those hosts print or speak (not the two pages whose count leaves the style out). */
+/** Every sentence those hosts print or speak (not the two pages whose table gives the count both ways). */
 const said = (h: ReturnType<typeof hosts>): readonly string[] => {
   const { ring, card, intro, pinned, pageWords, reserve, cashFlows, file } = h
   const view = card.view.kind === 'reading' ? card.view : undefined
@@ -204,6 +222,10 @@ function stressReads(h: ReturnType<typeof hosts>, rule: string, count: string, w
   if (price !== null && rule === 'Floor and Ceiling') expect(`The cost is less spending: ${cost.charAt(0).toLowerCase()}${cost.slice(1)}`).toBe(price)
   else if (price !== null) expect(cost, 'a count with the style never stands without its cuts').toMatch(/futures? (have|has) a year below your plan|^Every future has a year below your plan/)
   else expect(cost).not.toBe('')
+  // Social Security's Summary says the same three things of your plan's own ages.
+  const { odds, row, line } = h.socialSecurity
+  expect([odds, row?.with, row?.without, row?.cost], 'Social Security’s own bar and row').toEqual([count, count, without, cost])
+  expect(line.startsWith(`With ${rule}, your plan’s odds with its own age`), line).toBe(true)
 }
 
 describe('all retired, the style read: one answer on every host', () => {
@@ -214,12 +236,11 @@ describe('all retired, the style read: one answer on every host', () => {
     const rule = planRuleName(answered(f.answer).draft)!
     const h = hosts(f.answer)
 
-    // The count with the style, in the ring and in every lead; the count without it on the two pages that leave it out.
+    // The count with the style, in the ring and in every lead; both counts and the cuts on the two pages with a table.
     expect(h.ring.centre, 'Snapshot’s ring').toBe(count)
     expect(h.card.basis?.startsWith(`With your ${rule}, your money lasts in ${count} futures`), h.card.basis ?? 'no basis').toBe(true)
     expect(lead, '[test setup] the typed lead gives the typed count').toContain(`your money lasts in ${count} futures`)
     expect([h.intro.lead, h.pinned.lead], 'the Analysis tabs, and the pinned answer').toEqual([lead, lead])
-    expect(h.socialSecurity, 'Social Security').toBe(without)
     stressReads(h, rule, count, without, price)
 
     // The price, word for word wherever the count is, or nowhere at all.
@@ -266,7 +287,7 @@ describe('all retired, the style not worked out: the plan as entered on every ho
   it.each(ENTERED.map((f) => [f.name, f] as const))('%s', (_name, f) => {
     const h = hosts(f.answer)
     const rule = planRuleName(answered(f.answer).draft)!
-    expect([h.ring.centre, h.baseline, h.socialSecurity]).toEqual([f.expect.count, f.expect.count, f.expect.count])
+    expect([h.ring.centre, h.baseline, h.socialSecurity.odds, h.socialSecurity.row]).toEqual([f.expect.count, f.expect.count, f.expect.count, undefined])
     expect(h.intro.lead.endsWith(`: your money lasts in ${f.expect.count} futures without your ${rule}, which isn’t worked out.`), h.intro.lead).toBe(true)
     expect([h.pinned.lead, h.pinned.spoken, h.pageWords]).toEqual([h.intro.lead, h.intro.lead, h.intro.lead])
     expect([h.card.basis, h.card.price, h.pinned.price, h.intro.price, h.reserve.prices]).toEqual([null, null, null, null, []])

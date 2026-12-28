@@ -16,11 +16,13 @@
 import { useEffect, useId, useRef } from 'react'
 import { CircleCheck, CircleAlert, LoaderCircle, Star } from 'lucide-react'
 import type { RecommendationGoal } from '@shared/model'
-import { Button, Select, cn } from '../../kit'
+import { Button, Select, cn, useWide } from '../../kit'
 import { GRADE_GLYPH } from '../../glyphs'
 import type { GradeSignalState } from '../../recommendationView'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
+import { StyleTable } from '../retirement/StyleTable'
+import type { StyleTableView } from '../retirement/styleTableView'
 import type { RecordFace, StrategiesAsk, StrategiesList, StrategiesNotice, StrategiesView, StrategyRow, WinnerView } from './strategiesView'
 
 export interface StrategiesPanelProps {
@@ -411,6 +413,19 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
   )
 }
 
+/** Straight under the card, always open: a count with the style never stands without its cost. */
+function Styled({ table }: { readonly table: StyleTableView }) {
+  const wide = useWide()
+  return (
+    <section aria-labelledby="tax-winner-styled" data-winner-styled="">
+      <h3 id="tax-winner-styled" className="text-body font-semibold text-stone-900">
+        {table.label}
+      </h3>
+      <StyleTable table={table} wide={wide} hook="winner" />
+    </section>
+  )
+}
+
 export function StrategiesPanel({ view, onPickGoal, onBracket, onFind, onRepick, onKeep, onTry, announce, onOpenFact }: StrategiesPanelProps) {
   // The solve starting, and a refusal landing (synchronously, never through Calculating), are spoken once each, on the
   // change; Keep's write starting too. Nothing is spoken on the first render (a page arriving is not a change).
@@ -441,6 +456,7 @@ export function StrategiesPanel({ view, onPickGoal, onBracket, onFind, onRepick,
         </section>
       ) : null}
       {view.winner !== undefined ? <Winner w={view.winner} {...(onKeep !== undefined ? { onKeep } : {})} {...(onTry !== undefined ? { onTry } : {})} /> : null}
+      {view.winner?.styled !== undefined ? <Styled table={view.winner.styled} /> : null}
       {view.winner?.list !== undefined ? <List list={view.winner.list} /> : null}
       {view.record !== undefined && view.winner !== undefined ? <Record face={view.record} /> : null}
       {view.repick !== undefined ? (

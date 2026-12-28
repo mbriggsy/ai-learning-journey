@@ -110,7 +110,7 @@ import { conversionCounterRequest, type ConversionCounter } from '../healthSheet
 import { coarsePointer } from '@store/coarsePointer'
 import type { RunPool } from '@store/runPool'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { afterOf, enteredWhyOf, hostReadingFor, planReadingFor, planRunOffset, ringsReadStyles, ruleYieldOf, styledHalfOf, whatIfBundleKey, whatIfRunFor, type PartView, type RuleYield, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
@@ -130,7 +130,7 @@ import { summaryGate, summaryPageView } from '../screens/summary/summaryPageView
 import { epochDayToCalendarYear } from '@store/staleness'
 import { composeAnswerNotes } from '../answerNotes'
 import { TaxStrategies, type TaxTab } from '../screens/tax/TaxStrategies'
-import { DEFAULT_HEIR_BRACKET, holdsSaved, strategiesView } from '../screens/tax/strategiesView'
+import { DEFAULT_HEIR_BRACKET, holdsSaved, strategiesView, styledCounts, type StrategiesInput } from '../screens/tax/strategiesView'
 import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
@@ -1707,10 +1707,10 @@ export default function Shell({
   useEffect(() => {
     if (solveKind === 'pending') setRepick(false)
   }, [solveKind])
-  const strat = useMemo(
-    () =>
+  const stratInput = useMemo(
+    (): StrategiesInput | null =>
       onTaxScreen
-        ? strategiesView({
+        ? {
             snapshot,
             picked: { goal: goalShown, heirBracket: bracketShown },
             save: recSave?.view ?? { kind: 'none' },
@@ -1722,10 +1722,11 @@ export default function Shell({
             repick,
             committedRows,
             ruleClause: strategiesRuleScope(snapshot.answer),
-          })
+          }
         : null,
     [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, recordWaiting, readOnly, todayEpochDay, wallCalendarYear, repick, committedRows],
   )
+  const strat = useMemo(() => (stratInput === null ? null : strategiesView(stratInput)), [stratInput])
   /** Find: the held picks written to the plan (only what moved, so an untouched default adds nothing), then the solve. */
   const onFind = useCallback(() => {
     const goal = pickedGoal ?? model.getSnapshot().draft.chosenGoal
@@ -1753,6 +1754,23 @@ export default function Shell({
   )
   // The rule stripped on both: Tax Strategies shows the solver's pick, ranked on the plan as entered (R23, KTD10).
   const taxWinnerRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
+  // …and once more with your plan's style kept, for the Winner card's two counts with it: on the answer itself, never the
+  // search's own (`strategyAnswerOf`), so it is Probability's run of the same pick, read from there where a side shows it.
+  const taxStyles = onTaxScreen && taxTab === 'strategies' && taxGate?.kind === 'run' && bundles !== null && committedAnswer?.tier === 'final'
+  const taxStyled = useMemo(() => {
+    const reading = taxStyles && committedAnswer !== null ? hostReadingFor(committedAnswer) : null
+    return reading?.kind === 'retired' || reading?.kind === 'working' ? reading : null
+  }, [taxStyles, committedAnswer])
+  const taxStyledKey = taxStyled !== null && bundles !== null ? canonicalIdentityToken(bundles.winner) : null
+  const taxStyledShares = taxStyledKey === null ? null : taxStyledKey === whatIf.shownKey ? whatIf.view : taxStyledKey === canonicalIdentityToken(rightBundle) ? right.view : undefined
+  const taxStyledRun = useSlotRun({ snapshot, shown: taxStyledShares === undefined && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner-styled', balancesYear: balancesAsOf, keepRule: true })
+  const stratShown = useMemo(
+    () =>
+      stratInput === null || taxStyled === null
+        ? strat
+        : strategiesView({ ...stratInput, styled: styledCounts(snapshot.answer, taxStyled, taxStyledShares === undefined ? taxStyledRun.view : taxStyledShares), ruleClause: strategiesRuleScope(snapshot.answer, true) }),
+    [strat, stratInput, taxStyled, taxStyledShares, taxStyledRun.view, snapshot.answer],
+  )
   const taxBaselineRun = useSlotRun({ snapshot: taxSnapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
   // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
@@ -1971,11 +1989,12 @@ export default function Shell({
   const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft, claimsFound) : null), [onClaims, claimsAnswer, claimsFound])
   const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan' && st.id !== 'searched') : []
   const claimSearched = claimChoices?.kind === 'choices' ? claimChoices.strategies.find((st) => st.id === 'searched') : undefined
-  // The rule stripped on every claim strategy: ranking claim ages under a rule rewards the one that forces more cuts (R23).
-  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf, keepRule: false })
-  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf, keepRule: false })
-  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf, keepRule: false })
-  const claimRun3 = useSlotRun({ snapshot, shown: claimSearched?.bundle ?? NO_LEVERS, tag: 'claims-3', balancesYear: balancesAsOf, keepRule: false })
+  // Every choice's many futures keep your plan's spending style, read both ways: Summary prints its odds with what the style
+  // costs. Its rows, which the dollars and the order come from, never hold one (`copyBasesFor`), and no choice is ranked under it.
+  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf, keepRule: true })
+  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf, keepRule: true })
+  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf, keepRule: true })
+  const claimRun3 = useSlotRun({ snapshot, shown: claimSearched?.bundle ?? NO_LEVERS, tag: 'claims-3', balancesYear: balancesAsOf, keepRule: true })
   const claimsPage = useMemo((): SocialSecurityPage | null => {
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
@@ -1985,7 +2004,11 @@ export default function Shell({
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = answerAnchor.yearsSincePlanBuilt
-    // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
+    // Where the answer reads the plan's style, so do Summary's odds. Every other figure of the page is as entered, and each tab
+    // says its own scope; with the style not read, R23's line speaks for the page (gap 9's U9).
+    const reading = hostReadingFor(claimsAnswer)
+    const styled = reading.kind === 'retired' || reading.kind === 'working' ? reading : null
+    const styledRule = styled === null ? null : styleName(styled.style)
     const ruleClause = planRuleScope(claimsAnswer)
     if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined, claimChoices.survivorLine) }
     const slotsOf = [...claimOthers.map((st, i) => ({ st, v: [claimRun0.view, claimRun1.view, claimRun2.view][i] ?? null })), ...(claimSearched !== undefined ? [{ st: claimSearched, v: claimRun3.view }] : [])]
@@ -1993,7 +2016,10 @@ export default function Shell({
     const plan = planReadingFor(snapshot.answer)
     // A reading from before the latest change (an older answer's run, or the answer being worked out again) is marked.
     const readings: Partial<Record<StrategyId, ReadingState>> = {
-      plan: plan === null ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'ready', reading: plan, updating: snapshot.refiguring },
+      plan:
+        plan === null
+          ? { kind: 'withheld', words: copy.claimsRunsError }
+          : { kind: 'ready', reading: styled?.entered ?? plan, ...(styled !== null ? { styled: { kind: 'read', pair: styled } as const } : {}), updating: snapshot.refiguring },
     }
     slotsOf.forEach(({ st, v }) => {
       rows[st.id] = slotRows(v, 'steady', start, snapshot.refiguring)
@@ -2001,10 +2027,24 @@ export default function Shell({
       else if (v.kind === 'refused') readings[st.id] = { kind: 'withheld', words: refusalWords(v.refusal, start) }
       else if (v.kind === 'withheld') readings[st.id] = { kind: 'withheld', words: WITHHELD_WORDS[v.reason] }
       else if (v.kind === 'answer-error') readings[st.id] = { kind: 'withheld', words: copy.workbenchTableAnswerError }
-      else if (v.many.kind === 'ready') readings[st.id] = { kind: 'ready', reading: v.many.value.whatIf, updating: v.many.updating || snapshot.refiguring }
-      else readings[st.id] = v.many.kind === 'error' ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'loading' }
+      else if (v.many.kind === 'ready') {
+        const half = styled === null ? null : styledHalfOf({ entered: v.many.value.whatIf, extras: v.many.value.extras, ruled: v.many.value.ruled })
+        // A count held from an older answer, which held another style or none, never stands under this one's name.
+        const ofStyle = half === null ? null : half.kind === 'read' ? half.pair.facts.style : half.style
+        if (styled !== null && v.many.updating && ofStyle !== styled.style) readings[st.id] = { kind: 'loading' }
+        else readings[st.id] = { kind: 'ready', reading: v.many.value.whatIf, ...(half !== null ? { styled: half } : {}), updating: v.many.updating || snapshot.refiguring }
+      } else readings[st.id] = v.many.kind === 'error' ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'loading' }
     })
-    const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock, ruleClause, rule: planRuleName(claimsAnswer.draft) }
+    const track = run.kind === 'run' ? run.meta.track : 'full'
+    const here = styledRule === null ? null : slots.claimsHereWithout(styledRule, track)
+    const notes = {
+      choices: claimChoices,
+      stateClause: taxStateClause,
+      planClockYears: clock,
+      ruleClause: styledRule === null ? ruleClause : `${here} ${slots.claimsHereWhere(styledRule)}`,
+      rule: planRuleName(claimsAnswer.draft),
+      ...(styled !== null ? { styled } : {}),
+    }
     const picked = claimPicks(claimChoices.strategies, claimsA, claimsB)
     const a = claimChoices.strategies.find((st) => st.id === picked.a)!
     const started = claimChoices.people.some((p) => p.claimed)
@@ -2013,7 +2053,7 @@ export default function Shell({
       comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock, claimsAnswer.draft),
-      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause, ruleAlone: planRuleScopeAlone(claimsAnswer), ruleReason: planRuleScopeReason(claimsAnswer), touch: coarsePointer() }) : { kind: 'none' },
+      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause: styledRule === null ? ruleClause : `${here} ${slots.claimsSearchWhyWithout(styledRule)}`, ruleAlone: here ?? planRuleScopeAlone(claimsAnswer), ruleReason: styledRule === null ? planRuleScopeReason(claimsAnswer) : slots.claimsSearchWhyWithout(styledRule), summaryStyle: styledRule, touch: coarsePointer() }) : { kind: 'none' },
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
       tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
       started,
@@ -2669,7 +2709,7 @@ export default function Shell({
             {staleBanner}
             <TaxStrategies
               headingRef={headingRef}
-              strategies={strat}
+              strategies={stratShown ?? strat}
               tab={taxTab}
               onTab={setTaxTab}
               summary={taxPanels.summary}

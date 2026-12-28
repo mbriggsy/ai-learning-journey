@@ -57,25 +57,18 @@ export function lifePolicyNotes(d: ScenarioDraft, i: 0 | 1, p: Pick<LifePolicy, 
   if (why !== null) return [slots.lifeNeverPays(why, whose, mid, you)]
   if (p.ends !== 'work') return []
   const smaller = smallerJobAfter(d, i)
-  return [...(smaller ? [slots.lifeWorkMainJob(whose)] : []), ...((d.people[i]!.currentAge ?? 65) < 65 ? [slots.lifeWorkBefore65(whose, mid, you, smaller)] : [])]
+  return smaller ? [slots.lifeWorkMainJob(whose)] : []
 }
 
-/** The card's notes, both policies': each one's own, but the fact that nobody passes before 65 said once where it stops both. */
+/** The card's notes: each policy's own, then that deaths before 65 are counted, where one can happen and a policy pays the other one. */
 export function lifeCardNotes(d: ScenarioDraft): readonly string[] {
   const policies = d.lifeInsuranceByPerson
   if (policies === undefined) return [copy.lifeCardBlankNote]
-  const each = ([0, 1] as const).flatMap((i) => {
-    const p = policies[i]
-    if (p == null) return []
-    const { possessive, mid, you } = tablePerson(d, i, 0, 0)
-    const ages = p.paysOther && neverPaysWhy(p, d.people[i]!) === 'before-65'
-    const job = p.paysOther && p.ends === 'work' && d.people[i]!.workStatus !== 'retired' && (d.people[i]!.currentAge ?? 65) < 65
-    const smaller = smallerJobAfter(d, i)
-    const after65 = ages ? [slots.lifeCardEndsBy65(possessive)] : [...(smaller ? [slots.lifeWorkMainJob(possessive)] : []), slots.lifeCardWorkBy65(possessive, mid, you, smaller)]
-    return [{ ages, before65: ages || job, own: lifePolicyNotes(d, i, p, possessive), after65 }]
-  })
-  if (each.length < 2 || !each.every((e) => e.before65)) return each.flatMap((e) => e.own)
-  return each.every((e) => e.ages) ? [copy.lifeCardBefore65Both] : [copy.lifeCardBefore65, ...each.flatMap((e) => e.after65)]
+  const pays = ([0, 1] as const).some((i) => policies[i]?.paysOther === true && neverPaysWhy(policies[i]!, d.people[i]!) === null && (d.people[i]!.currentAge ?? 65) < 65)
+  return [
+    ...([0, 1] as const).flatMap((i) => (policies[i] == null ? [] : lifePolicyNotes(d, i, policies[i]!, tablePerson(d, i, 0, 0).possessive))),
+    ...(pays ? [copy.lifeCardEarly] : []),
+  ]
 }
 
 /** With one of the two passed no policy pays anyone in the run, so the drawer asks nothing: what it says in place of the boxes, in

@@ -1510,8 +1510,9 @@ function setWithdrawalRows(
 
 /** What the 59½ hold keeps shut in sim year `t` (the separate-stops build's D6), or undefined when it holds nothing, so a
  *  year with no one under the line takes the path of a run with no hold. `owners`: whose pre-tax money is shut, a living
- *  person under the line. `roth`: the whole Roth pot, while any living owner of it is under the line. A dead owner's
- *  money is the survivor's, so it is shut while the survivor is under the line. */
+ *  person under the line. `roth`: the whole Roth pot, while any living owner of it is under the line. Someone who has died shuts nothing:
+ *  money paid to the one left after an owner's death owes no 10% tax (26 U.S.C. §72(t)(2)(A)(ii)), as long as it stays in the late
+ *  owner's name, so the year loop leaves it in their slot until the one left is past the line. */
 export function retirementHeldAt(
   people: readonly OverlayPerson[],
   alive: readonly boolean[],
@@ -1521,7 +1522,7 @@ export function retirementHeldAt(
 ): { readonly owners: readonly boolean[]; readonly roth: boolean } | undefined {
   const owners = people.map((p, i) => alive[i] === true && ageInSimYear(p, startCalendarYear, t) < PENALTY_FREE_AGE)
   if (!owners.includes(true)) return undefined
-  return { owners, roth: rothOwners.some((owns, i) => owns && (alive[i] === true ? owners[i] === true : true)) }
+  return { owners, roth: rothOwners.some((owns, i) => owns && owners[i] === true) }
 }
 
 // =========================================================================
@@ -4184,8 +4185,11 @@ export function runTaxAwareDecumulation(
     }
     if (pretaxLedger && alive) {
       const survivor = alive.findIndex((a) => a)
+      // Under the 59½ hold, the late owner's money is rolled over once the one left is past the line, never before
+      // ({@link retirementHeldAt}): rolled at the death, it would be shut with their own.
+      const leftInPlace = rothOwnersNow !== undefined && survivor >= 0 && household !== undefined && ageInSimYear(people[survivor]!, household.startCalendarYear, t) < PENALTY_FREE_AGE
       for (let i = 0; i < pretaxLedger.length; i++) {
-        if (!alive[i] && pretaxLedger[i]! > 0 && survivor >= 0) {
+        if (!alive[i] && pretaxLedger[i]! > 0 && survivor >= 0 && !leftInPlace) {
           if (iraShares !== undefined) {
             const kept = pretaxLedger[survivor]!
             const rolled = pretaxLedger[i]!

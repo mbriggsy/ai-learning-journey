@@ -211,9 +211,25 @@ describe('whose money is shut, by year and by who is living', () => {
     expect(at(0, [true, true], [false, true])).toEqual({ owners: [true, false], roth: false })
   })
 
-  it('a survivor under 60 holds what the other left them; a survivor past 60 holds nothing', () => {
-    expect(at(0, [true, false], [false, true])).toEqual({ owners: [true, false], roth: true })
+  // 26 U.S.C. §72(t)(2)(A)(ii): money paid on or after the owner's death owes no 10% tax.
+  it('a survivor under 60 holds their own alone, never what the other left; a survivor past 60 holds nothing', () => {
+    expect(at(0, [true, false], [false, true])).toEqual({ owners: [true, false], roth: false })
+    expect(at(0, [true, false], [true, true])).toEqual({ owners: [true, false], roth: true })
     expect(at(0, [false, true])).toBeUndefined()
+  })
+})
+
+describe('the money of the one who has died', () => {
+  // Alex, 57, and Sam, 61. Sam dies next year: the score just under 1 is the earliest death the life table has.
+  const p: SimulationParams = { ...paramsOf({ hold: HOLD, taxable: 1_000 }), longevityMode: 'sampled' }
+  const future = { ...steadyFuture(p), longevityU: [0.01, 0.999999] }
+  const rows = dist(simulate({ ...p, paths: 1 }, 7, { namedFuture: future, ledgerRows: true })).ledgerRows!
+
+  it('pays the one left before they turn 60, while their own stays shut', () => {
+    expect(rows[1]!.draw.pretax).toBeGreaterThan(20_000) // $22,500 of spending on their own, all of it from what Sam left
+    expect(rows[1]!.ranOut).not.toBe(true)
+    expect(rows[1]!.draw.roth).toBe(0) // Alex's own Roth stays shut
+    expect(rows.length).toBeGreaterThan(4)
   })
 })
 

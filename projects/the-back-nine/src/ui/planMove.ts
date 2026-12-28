@@ -23,7 +23,7 @@ import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { withoutTurned65 } from '@intake/marketplaceFigures'
 import { lastYearOf } from '@intake/setWithdrawals'
 import { purchaseYears } from '@intake/purchases'
-import { everDeposits } from '@shared/depositSteps'
+import { depositsAsOfYear, everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
 import { PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
 import { livingOf, undoPassed, withCard } from '@shared/passed'
@@ -97,15 +97,20 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
   return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions', 'set withdrawals'] as const).filter((f) => held[f])
 }
 
-/** What a move from `d` to `year` changes that he typed no change for, a sentence each: a cost that has ended and is still
- *  counted, a dated deposit change now reached, a kept what-if that lost its own deposit. The line over the pages says them
- *  (`IntakeApp`): a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. */
-export function movedChanges(d: ScenarioDraft, year: number): readonly string[] {
-  const passed = linesPassedBy(d, year).map(lineDisplayName)
-  const deposits = depositChangesReachedBy(d, year).map((a) => enteredAccountName(d, a))
-  const whatIfs = keptDepositsPassedBy(d, year)
+/** What the move from `from` changed that he typed no change for, a sentence each: a cost that has ended and is still counted, a
+ *  dated deposit change now reached, a kept what-if that lost its own deposit. The line over the pages says them (`IntakeApp`):
+ *  a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. Read against
+ *  the plan as it stands (`now`), so each one goes once he has acted on it. */
+export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly string[] {
+  const year = now.startCalendarYear
+  const passed = linesPassedBy(from, year).filter((l) => (now.budget ?? []).some((n) => n.id === l.id && n.startYear === 0 && n.endYear === 0))
+  const deposits = depositChangesReachedBy(from, year).flatMap((a) => {
+    const held = now.enteredAccounts.find((n) => n.id === a.id)
+    return held !== undefined && held.annualContribution === depositsAsOfYear(a, year).annualContribution ? [enteredAccountName(now, held)] : []
+  })
+  const whatIfs = keptDepositsPassedBy(from, year).filter((name) => (now.keptWhatIfs ?? []).some((k) => k.name === name))
   return [
-    ...(passed.length > 0 ? [slots.balancesMovePassed(passed, year)] : []),
+    ...(passed.length > 0 ? [slots.balancesMovePassed(passed.map(lineDisplayName), year)] : []),
     ...(deposits.length > 0 ? [slots.balancesMoveDeposits(deposits, year)] : []),
     ...(whatIfs.length > 0 ? [slots.balancesMoveWhatIfs(whatIfs, year)] : []),
   ]

@@ -1179,6 +1179,14 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     render(<IntakeApp resume={{ draft: retired, step: 'family', completed: true }} />)
     await screen.findByText('result stub')
     expect(changes()).toEqual([slots.balancesMovePassed(['Fix the porch'], year)])
+    act(() => appModel.update((d) => ({ ...d, budget: [] })))
+    expect(changes(), 'he deleted it: the line no longer says B9 counts it').toEqual([])
+    cleanup()
+    // The start page opened before New Year: the store's blank plan is last year's too, and is no plan to speak of.
+    appModel.update((d) => ({ ...d, people: [{}, {}], enteredAccounts: [], budget: undefined, startCalendarYear: year - 1 }))
+    render(<IntakeApp resume={{ draft: retired, step: 'family', completed: true }} />)
+    await screen.findByText('result stub')
+    expect(changes(), 'a tab left open').toEqual([slots.balancesMovePassed(['Fix the porch'], year)])
     cleanup()
     const [first, ...rest] = DEV_SEEDS.date.enteredAccounts
     const stepped = { ...DEV_SEEDS.date, startCalendarYear: year - 1, enteredAccounts: [{ ...first!, depositSteps: [{ fromYear: year, annualContribution: 25_000 }] }, ...rest] }

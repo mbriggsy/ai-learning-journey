@@ -93,7 +93,7 @@ export interface ClaimPerson {
   readonly birthYear: number
   /** Social Security already started (the engine's own test: claimed once the current age reaches the claim age). */
   readonly claimed: boolean
-  /** The plan's first year where {@link claimed} and the first check comes in that year, else null. Today can be before it (each
+  /** The plan's first year where {@link claimed} and the starting age is reached in that year, else null. Today can be before it (each
    *  January, for whoever starts that year), so the words name the year and never say it has started. */
   readonly startsIn: number | null
   /** A claim age to choose: not yet claimed, and a benefit to claim (their own, or a spouse's through theirs). */
@@ -169,8 +169,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
     const f = facts[i] ?? null
     const age = f?.age ?? 0
     // With the month in, a first check that comes next January has not started this year.
-    const firstCheck = f === null ? null : firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth))
-    const claimed = f !== null && firstCheck !== null && f.age >= f.claim && firstCheck <= 0
+    const claimed = f !== null && f.age >= f.claim && firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth)) <= 0
     const other = facts[1 - i] ?? null
     const hasBenefit = f !== null && hasBenefitToStart(draft, i)
     const b = benefits[i]
@@ -184,7 +183,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
       planAge: f?.claim ?? 0,
       birthYear: f?.birthYear ?? 0,
       claimed,
-      startsIn: claimed && firstCheck === 0 ? draft.startCalendarYear : null,
+      startsIn: claimed && f.age === f.claim ? draft.startCalendarYear : null,
       chooser: known && !claimed && hasBenefit,
       benefit: b === undefined ? 0 : b.ownAnnual + (otherFiled ? b.spousalExcessAnnual : 0),
       // A worker's excess is charged to the family on that record (`earningsTest.ts`), so a spousal part can be held back too.

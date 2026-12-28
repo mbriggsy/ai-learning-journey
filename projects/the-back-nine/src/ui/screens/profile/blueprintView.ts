@@ -593,7 +593,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
         tone: oneTime.tone,
         name: item.name,
         value:
-          item.kind === 'gift' ? dollars(item.amountReal) : item.closed === true ? copy.homeSaleTileClosed : slots.homeSaleTileKept(dollars(item.amountReal)),
+          item.kind === 'gift' ? dollars(item.amountReal) : item.closed === true ? (item.year < start ? copy.profileRowClosed : copy.homeSaleTileClosed) : slots.homeSaleTileKept(dollars(item.amountReal)),
         target: oneTimeTargetOf(item, k),
       },
       at: { kind: 'year', year: item.year },

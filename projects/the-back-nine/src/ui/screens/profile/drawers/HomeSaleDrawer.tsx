@@ -70,7 +70,7 @@ export function HomeSaleDrawer({
   const err = (k: HomeSaleDrawerField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})
   const title = stored !== undefined ? stored.name : copy.homeSaleNewTitle
   // A saved sale the plan has moved past can't be kept, closed or not: its two ways on are said, and nothing is asked.
-  const passed = stored === undefined ? null : beforePlanWords('homeSale', form.year, ctx.range.first)
+  const passed = stored === undefined || form.year === undefined ? null : beforePlanWords(opened, { ...stored, year: form.year })
   const asked = passed === null && asksSaleClosedBySave(form.year, ctx.saveYear)
   const closed = homeSaleFormClosed(form, ctx)
   const flag = passed ?? homeSaleDrawerFlag(form, ctx)

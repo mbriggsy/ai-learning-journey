@@ -9289,6 +9289,10 @@ export const slots = {
     `Your plan starts in ${first}, so B9 can’t count money from ${year}. If it has come in, delete it here. If it hasn’t, enter a new year.`,
   homeSaleBeforePlan: (first: number, year: number): string =>
     `Your plan starts in ${first}, so B9 can’t count a sale from ${year}. If it has closed, delete it here. B9 then leaves out any tax you still owe on it. If it hasn’t closed, enter a new year.`,
+  homeSaleClosedBeforePlan: (first: number, year: number): string =>
+    `Your plan starts in ${first}, so B9 can’t count the tax on a sale from ${year}. Delete it here.`,
+  /** Beside either: a later main-home sale the two-year rule read this one for. */
+  homeSaleBeforePlanNext: (next: string): string => `Without it, B9 can count too little tax on “${next}”, because two sales are less than 3 years apart.`,
   // --- A home sale (gap 5's U11): its card, its drawer's read-back (R11) and its flags (R15). Every figure arrives
   //     pre-formatted: the read-back's from the engine's own `homeSaleTaxableGain`, the exclusion's from its constant. ---
   /** The card of a sale that had closed by the save (R17): it says the sale closed in its year, never "Adds $0". */
@@ -13346,7 +13350,7 @@ export const slots = {
   /** `held`: this person still works and started before full retirement age, so Social Security can hold part of it back.
    *  `cut`: the plan counts a cut of the household's own, so the figure is the plan's and never what is paid today. */
   claimsFixed: (mid: string, you: boolean, possessive: string, fig: string, held = false, cut = false, startsIn: number | null = null): string =>
-    cut ? `${claimedWords(mid, you, startsIn)}. Your plan counts a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
+    cut || startsIn !== null ? `${claimedWords(mid, you, startsIn)}. Your plan counts a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.` :
     `${claimedWords(mid, you, startsIn)}, with a benefit of about $${fig} a year${held ? BEFORE_HELD_BACK : ''}. So ${possessive} age is the same in every choice.`,
   // An already-filed person whose own benefit is $0 and whose spouse has not filed: nothing is paid yet, so no figure.
   claimsFixedSpousalPending: (mid: string, you: boolean, possessive: string, otherMid: string, otherYou: boolean, startsIn: number | null = null): string =>

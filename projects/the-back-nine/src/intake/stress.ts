@@ -126,6 +126,7 @@ import { countedPia, cutBenefit } from './benefitCut'
 import { CASH_SHOWN_FROM } from './householdMix'
 import { cobraIsOver, marketplaceDiscountApplies, nobodyOnMarketplace } from './intakeMap'
 import { coverPriced, marketplaceFigures, otherCoverPrice } from './marketplaceFigures'
+import { investingCostOf } from './ownRates'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
@@ -207,6 +208,8 @@ export interface StressBases {
   readonly stockWeightAtStop?: number
   /** The market's average yearly returns after inflation, and its inflation figure, as fractions. */
   readonly stockMean: number
+  /** What investing costs is already off both averages. PRESENT only where the plan holds a cost. */
+  readonly afterCosts?: true
   readonly bondMean: number
   readonly inflation: number
   /** What the plan's cash earns a year after inflation; absent on a run that holds none a page speaks of (`CASH_SHOWN_FROM`). */
@@ -319,6 +322,7 @@ export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stop
   stockWeight: params.stockWeight,
   ...stockWeightAtStop(params, stopOffsetYears),
   stockMean: params.market.stock.mean,
+  ...(investingCostOf(draft) === undefined ? {} : { afterCosts: true as const }),
   bondMean: params.market.bond.mean,
   inflation: params.market.inflation.mean,
   ...(params.cash !== undefined && Math.max(params.cash.weight, ...(params.cash.weightByYear ?? [])) >= CASH_SHOWN_FROM ? { cashReturn: params.cash.realReturn } : {}),

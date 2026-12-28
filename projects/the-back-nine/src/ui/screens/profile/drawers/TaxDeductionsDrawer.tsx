@@ -102,6 +102,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
     // The old year's figure is quoted as he typed it, never the half.
     return { draft: d, seed: taxDeductionsFormFrom(d), year: d.startCalendarYear, old: lossFromAnotherYear(typed) ? typed.lossCarryover! : null }
   })
+  const homeCosts = (draft.purchases ?? []).some((p) => p.saleSide === 'before')
   const inNc = draft.retirementState === 'NC'
   const edit = useDrawerEdit<TaxDeductionsForm, TaxDeductionsField>(seed, open)
   const { form, set } = edit
@@ -197,7 +198,7 @@ export function TaxDeductionsDrawer({ model, open, readOnly, leaveAsk, onClose, 
           <p className="text-body text-stone-900">{copy.taxDeductionsCostsIntro}</p>
         </div>
         <Fact stamp="taxDeductions">
-          {cost('propertyTax', copy.taxDeductionsPropertyTax, copy.taxDeductionsPropertyTaxIn)}
+          {cost('propertyTax', copy.taxDeductionsPropertyTax, homeCosts ? copy.taxDeductionsPropertyTaxInSale : copy.taxDeductionsPropertyTaxIn)}
           {cost('giving', copy.taxDeductionsGiving, copy.taxDeductionsGivingIn, copy.taxDeductionsGivingHelp)}
           {asks.loans.length > 0 ? <HomeLoans loans={asks.loans} chosen={form.homeLoanIds} readOnly={readOnly} onChange={(homeLoanIds) => set('homeLoanIds', { homeLoanIds })} /> : null}
           <Checkbox

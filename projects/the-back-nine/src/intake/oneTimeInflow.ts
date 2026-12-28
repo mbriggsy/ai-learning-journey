@@ -394,7 +394,7 @@ export function buildHomeSale(
   }
   // One home's cost beside a blank would charge the other home nothing, with no word of it.
   const costs = [['costBeforeReal', form.costBeforeReal], ['costAfterReal', form.costAfterReal]] as const
-  if (costs.some(([, v]) => v !== undefined)) for (const [field, v] of costs) if (v === undefined || !(v >= 0)) refuse(field, key('errHomeSaleCostRequired'))
+  if (!closed && costs.some(([, v]) => v !== undefined)) for (const [field, v] of costs) if (v === undefined || !(v >= 0)) refuse(field, key('errHomeSaleCostRequired'))
   if (paidDollars === undefined || !(paidDollars >= 0)) refuse('paidDollars', key('errOneTimePaidRequired'))
   if (mainHome === undefined) refuse('mainHome', key('errOneTimeMainHomeRequired'))
   if (form.rentedOrDepreciated === undefined) refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))

@@ -348,7 +348,7 @@ export function estateView(input: EstateInput): EstateView {
   const ownsLoans = shown.some(({ s }) => s.step.box.lines.some((l) => l.id === 'loans' && l.value !== null))
   const policies = draft.forOne?.ownPolicy === true || (draft.lifeInsuranceByPerson ?? []).some((p) => p != null)
   // What a purchase or a new loan buys is in no total here, though the loan comes off.
-  const buysLater = (meta.purchaseYears ?? []).length > 0 || loans.some((l) => l.startsThen === true)
+  const buysLater = meta.buysThings === true || loans.some((l) => l.startsThen === true)
   const floor = meta.track === 'floor' ? slots.mapsFloorTrack(answerOnEssentials(meta)) : ''
 
   return {

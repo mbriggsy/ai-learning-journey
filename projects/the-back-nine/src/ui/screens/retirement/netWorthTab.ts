@@ -143,7 +143,7 @@ export function netWorthTab(
   const afterYears = after !== null && 'years' in after ? after.years : []
   const hsaLeft = afterYears[0] !== undefined && afterYears[0].kind !== 'retired' ? (afterYears[0].hsaLeft ?? 0) : 0
   const soldInView = homes.some((h) => h.soldT !== null && h.soldT <= lastT)
-  const buysLater = (meta.purchaseYears ?? []).length > 0 || loans.some((l) => l.startsThen === true)
+  const buysLater = meta.buysThings === true || loans.some((l) => l.startsThen === true)
   return {
     years,
     columns,

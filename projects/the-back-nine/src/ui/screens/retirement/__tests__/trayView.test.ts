@@ -7,7 +7,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { leverTarget, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
+import { leverTarget, pairedColumnsFor, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
 import { nominalDeflator } from '@intake/priceFrame'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import {
@@ -1670,12 +1670,19 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     }
     expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }])).toEqual({
       kind: 'open',
-      words: `${slots.trayOneTimeApplyDeletes(['Selling the house'])} ${copy.homeSaleDeleteKeepsBefore} ${slots.homeSaleLoansFreed(['Mortgage'])}`,
+      words: 'Applying deletes “Selling the house” from your plan. This home’s costs stay in your plan, as a purchase with no last year. “Mortgage” goes back to its own payments, with no early payoff.',
     })
     expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({
       kind: 'open',
       words: `${slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])} ${slots.homeSaleLoansMoved(['Mortgage'], 2034)}`,
     })
+    // The same what-if gives the loan a year of its own: nothing says it moves with the sale.
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }, { kind: 'loan', loanId: costed.loans![0]!.id, payoffYear: 2029 }])).toEqual({
+      kind: 'open',
+      words: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]),
+    })
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], costed)).toContain('spending')
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }], homesale)).not.toContain('spending')
     // A confirmed working-year cost with a left-over credit, and a gift on it: a spending change and a leave-out.
     const saved = withItems(DEV_SEEDS.datesaved, [gift('g', 'Aunt Jo’s estate', 2030)])
     const spending: WhatIfLeverV6 =

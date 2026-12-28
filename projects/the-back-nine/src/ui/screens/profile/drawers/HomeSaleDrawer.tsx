@@ -28,6 +28,7 @@ import {
   homeSaleDrawerFlag,
   homeSaleFormClosed,
   homeSaleReadBackLines,
+  asksSaleCosts,
   saleDeleteNote,
   nextHomeGap,
   oneTimeContext,
@@ -73,8 +74,6 @@ export function HomeSaleDrawer({
   const asked = asksSaleClosedBySave(form.year, ctx.saveYear)
   const closed = homeSaleFormClosed(form, ctx)
   const flag = homeSaleDrawerFlag(form, ctx)
-  // A closed sale is asked its homes' costs only where the plan holds them: his expenses already are the next home's.
-  const holdsCosts = seed.costBeforeReal !== undefined
   const deleteNote = index === 'new' ? null : saleDeleteNote(opened, index)
   const lines = homeSaleReadBackLines(opened, form, ctx, id)
   // R4's last question refuses a yes in place, at once: no answer below can make such a sale's tax right.
@@ -162,7 +161,7 @@ export function HomeSaleDrawer({
               required
               {...err('arrivedBySave')}
               // A yes clears any kept figure: a closed sale keeps nothing new, and a later "no" asks it afresh.
-              onValueChange={(v) => set('arrivedBySave', v === 'yes' ? { arrivedBySave: true, amountReal: undefined, nextHomeReal: undefined, ...(holdsCosts ? {} : { costBeforeReal: undefined, costAfterReal: undefined }) } : { arrivedBySave: false })}
+              onValueChange={(v) => set('arrivedBySave', v === 'yes' ? { arrivedBySave: true, amountReal: undefined, nextHomeReal: undefined } : { arrivedBySave: false })}
             />
           </Fact>
         ) : null}
@@ -206,7 +205,7 @@ export function HomeSaleDrawer({
           </Fact>
         )}
         {/* The two homes' yearly costs, saved as purchases that follow the sale's year (`saleCosts.ts`). */}
-        {closed && !holdsCosts ? null : (
+        {!asksSaleCosts(opened, form, ctx, id) ? null : (
           <>
             <Fact stamp="purchase.amount">
               <MoneyInput

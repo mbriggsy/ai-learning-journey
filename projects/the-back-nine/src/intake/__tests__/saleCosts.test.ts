@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { LoanRecord, OneTimeHomeSale, PurchaseRecord, WhatIfLeverV6 } from '@shared/model'
+import { idsInUse } from '@shared/stableIds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSale, deleteOneTime, oneTimeContext, saleDeleteNote } from '@ui/screens/profile/drawers/oneTimeFields'
@@ -113,6 +114,9 @@ describe('a new year for the sale', () => {
     const more: WhatIfLeverV6 = { kind: 'loan', loanId: 'loan', monthlyPayment: 2_000 }
     const added: WhatIfLeverV6 = { kind: 'new-loan', loan: loan({ id: 'new', name: 'New loan' }) }
     for (const other of [more, added]) expect(what(d, other, move(2036))).toEqual(what(d, move(2036), other))
+    // His own year for the loan stands.
+    const own: WhatIfLeverV6 = { kind: 'loan', loanId: 'loan', payoffYear: 2029 }
+    expect(what(d, move(2036), own).loans![0]!.payoffYear).toBe(2029)
   })
 })
 
@@ -122,7 +126,7 @@ describe('no sale', () => {
     const out = what(d, OUT)
     expect(out).toEqual(deleteOneTime(d, 0))
     expect(charged(out)).toEqual(new Array(15).fill(24_000))
-    expect(out.purchases!.map(({ id: _id, ...p }) => p)).toEqual([{ name: 'Costs of this home', year: Y, amount: 24_000, everyYears: 1 }])
+    expect(out.purchases!.map(({ id: _id, ...p }) => p)).toEqual([{ name: 'Costs of this home', year: Y, amount: 24_000, everyYears: 1, saleId: 'sale', saleSide: 'before' }])
     expect('payoffYear' in out.loans![0]!).toBe(false)
     expect(saleDeleteNote(d, 0)).toBe('This home’s costs stay in your plan, as a purchase with no last year. “Mortgage” goes back to its own payments, with no early payoff.')
     expect(saleDeleteNote(PLAN, 0)).toBeNull()
@@ -139,13 +143,29 @@ describe('no sale', () => {
     for (const d of [{ ...base, oneTimeInflows: [closed] }, { ...base, startCalendarYear: Y + 1 }] as ScenarioDraft[]) {
       const withLoan = { ...d, loans: [loan({ payoffYear: Y })] }
       const gone = deleteOneTime(withLoan, 0)
-      expect(gone.purchases).toEqual(base.purchases!.map(({ saleId: _i, saleSide: _s, ...p }) => p))
+      expect(gone.purchases).toEqual(base.purchases)
       expect(gone.loans).toEqual(withLoan.loans)
     }
+    // Never said to have closed, its year behind the plan: Delete reads it as sold, so the note says so and what to do if not.
+    expect(saleDeleteNote({ ...base, startCalendarYear: Y + 1 }, 0)).toBe('B9 counts this home as sold in 2026. Its costs end there, and any next home’s go on. If you haven’t sold it, enter a later year instead.')
+    expect('oneOffPurchasesReal' in buildSpineParams(deleteOneTime({ ...base, oneTimeInflows: [closed] }, 0))!, 'a home’s one year is no one-off').toBe(false)
+  })
+
+  it('the cost that stays names the deleted sale, and no new sale can take its id', () => {
+    const left = deleteOneTime(COSTED, 0)
+    expect(idsInUse(left).has('sale')).toBe(true)
+    expect(linkedSaleIndex(left, left.purchases![0]!)).toBe(-1)
   })
 })
 
 describe('answered closed', () => {
+  it('typed, then answered closed on a sale that held none: not saved, and waiting in the form if he takes the answer back', () => {
+    const d: ScenarioDraft = { ...PLAN, oneTimeInflows: [{ ...SALE, year: Y }] }
+    const typed = { costBeforeReal: 24_000, costAfterReal: 14_000 }
+    expect('purchases' in save(d, { ...typed, arrivedBySave: true, amountReal: undefined, nextHomeReal: undefined })).toBe(false)
+    expect(save(d, { ...typed, arrivedBySave: false }).purchases).toHaveLength(2)
+  })
+
   it('the costs keep the sale’s year, and no loan moves with it', () => {
     const d: ScenarioDraft = { ...COSTED, loans: [loan()] }
     const closed = save(d, { year: Y, arrivedBySave: true, amountReal: undefined, nextHomeReal: undefined })
@@ -162,5 +182,8 @@ describe('the link', () => {
     const seed = purchaseFormFrom(before)
     const out = buildPurchase(COSTED, before, before.id, seed, { ...seed, amount: 25_000 })
     expect(out.ok && out.draft.purchases![0]).toEqual({ ...before, amount: 25_000 })
+    // Once it no longer comes every year it is no home's cost.
+    const once = buildPurchase(COSTED, before, before.id, seed, { ...seed, everyYears: 3 })
+    expect(once.ok && 'saleSide' in once.draft.purchases![0]!).toBe(false)
   })
 })

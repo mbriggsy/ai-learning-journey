@@ -1167,10 +1167,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleStateNoIncomeTax: slots.homeSaleStateNoIncomeTax('Florida'),
     homeSaleHousingLine: [
       slots.homeSaleHousingLine({ first: 2026, last: 2060, sold: 2031, closed: false, expenses: 'both' }),
-      slots.homeSaleHousingLine({ first: 2026, last: 2060, sold: 2031, closed: false, expenses: 'both', costs: { before: '24,000', after: '14,000' } }),
+      slots.homeSaleHousingLine({ first: 2026, last: 2060, sold: 2031, closed: false, expenses: 'both', costs: { before: '24,000', after: '14,000', ownPurchases: true } }),
       slots.homeSaleHousingLine({ first: 2026, last: 2060, sold: null, closed: false, expenses: 'retired', costs: { before: '24,000', after: '0' } }),
       slots.homeSaleHousingLine({ first: 2026, last: 2060, sold: 2026, closed: true, expenses: 'retired' }),
     ].join(' '),
+    homeSaleDeletePassed: slots.homeSaleDeletePassed(2026),
     homeSaleLoansMoved: slots.homeSaleLoansMoved(['Mortgage'], 2034),
     homeSaleLoansEndFirst: slots.homeSaleLoansEndFirst(['Mortgage'], 2060),
     homeSaleLoansFreed: [slots.homeSaleLoansFreed(['Mortgage']), slots.homeSaleLoansFreed(['Mortgage', 'Home equity loan'])].join(' '),
@@ -1792,7 +1793,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayOneTimeGiftLeftOut: slots.trayOneTimeGiftLeftOut('$250,000'),
     trayOneTimeGiftMoved: slots.trayOneTimeGiftMoved('$250,000', 2034, '$205,000'),
     trayOneTimeApplyMoves: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]),
-    trayOneTimeApplyDeletes: slots.trayOneTimeApplyDeletes(['Selling the house']),
+    trayOneTimeApplyDeletes: [slots.trayOneTimeApplyDeletes(['Selling the house']), slots.trayOneTimeApplyDeletes(['Selling the house'], true)].join(' '),
     probabilityDifferenceBetween: slots.probabilityDifferenceBetween('Move to Florida', '7 of 10', 'new what-if', '8 of 10'),
     probabilityDifferencePer100: (['full', 'floor'] as const)
       .flatMap((on) => ([[96, 93], [100, 0], [0, 100], [96, 96], [100, 100], [0, 0]] as const).map(([a, b]) => slots.probabilityDifferencePer100(on, 'your plan', a, 'new what-if', b)))

@@ -1293,7 +1293,7 @@ function halfPrice(src: RuleSource, pair: boolean, draft: ScenarioDraft, base: P
 
 /** What a price under a what-if's ring is a share of: the what-if's own spending where it changes the spending, else your
  *  plan's, which the two then share. */
-const priceBaseOf = (bundle: readonly WhatIfLeverV6[]): PriceBase => (bundle.some((l) => l.kind === 'spending') ? 'what-if' : 'plan')
+export const priceBaseOf = (bundle: readonly WhatIfLeverV6[]): PriceBase => (bundle.some((l) => l.kind === 'spending') ? 'what-if' : 'plan')
 
 /** Every unread cause this plan can reach. */
 const unreadCauses = (ctx: RuleWordsContext): UnreadCause[] => ['failed', ...(ctx.holdCanBeMissing ? (['hold'] as const) : []), ...(ctx.noSavings ? (['no-savings'] as const) : [])]

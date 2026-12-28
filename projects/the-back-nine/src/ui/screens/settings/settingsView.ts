@@ -194,8 +194,10 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
     m.workingCostLineKeys === undefined
       ? m.lineKeys
       : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in', pretaxPremiumsOf(d).some((x) => x > 0), d.enteredAccounts.some((a) => owesDeductedAnswer(a, isWorkingOwner(d, a.ownerIndex))) ? 'unanswered' : 'settled')
-  if (d.forOne === undefined) return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
-  return { seat: m.seat, name: id === 'working-year-tax' ? copy.settingsWorkingTaxNameOne : copy[m.nameKey], values, lines: keys.flatMap((k) => (k in FOR_ONE ? (FOR_ONE[k] ?? []) : [copy[k]])) }
+  // Someone living under 65 can pass before it, and nobody else can.
+  const early = id === 'longevity' && d.people.some((p) => (p.currentAge ?? 65) < 65)
+  if (d.forOne === undefined) return { seat: m.seat, name: copy[m.nameKey], values, lines: [...keys.map((k) => copy[k]), ...(early ? [d.people.length === 1 ? copy.settingsLongevityEarlyOne : copy.assumptionLongevityEarly] : [])] }
+  return { seat: m.seat, name: id === 'working-year-tax' ? copy.settingsWorkingTaxNameOne : copy[m.nameKey], values, lines: [...keys.flatMap((k) => (k in FOR_ONE ? (FOR_ONE[k] ?? []) : [copy[k]])), ...(early ? [copy.settingsLongevityEarlyOne] : [])] }
 }
 
 const personName = (d: ScenarioDraft, i: 0 | 1): string => tablePerson(d, i, 0, 0).possessive

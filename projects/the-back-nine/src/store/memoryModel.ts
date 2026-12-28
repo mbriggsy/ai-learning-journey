@@ -241,6 +241,9 @@ export interface ScenarioDraft
       // His own growth and inflation rates (schema version 48; ABSENT = B9's own, never filled in by B9). A USER FACT carried
       // via `...draft` at Save.
       | 'ownRates'
+      // What investing costs a year (schema version 50; ABSENT = not said, and nothing comes off). A USER FACT carried via `...draft`
+      // at Save.
+      | 'investingCostPct'
       // One of the two has passed (schema version 49; ABSENT = both are living). A USER FACT carried via `...draft` at Save.
       | 'passed'
       // The accounts he deleted, kept for Balance Sheet's History, and his notes on the plan (schema version 32; ABSENT =

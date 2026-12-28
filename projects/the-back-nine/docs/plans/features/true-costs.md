@@ -107,3 +107,19 @@ Unit 1's math and shape, its screens, unit 2, unit 3, docs, one fresh reader, pi
 | `borderline`, odds | 68.15% | 67.0% | 64.95% | 56.2% |
 
 `date` (quick search) goes from 2036 at the edge of the window to no date at 0.30%.
+
+## What the three blind readers fixed (each checked against the code; these lines win over the ones above)
+
+1. Both optional keys go into step 50 up front, so units 1 and 2 are one ready. If unit 1 ever ships alone, the IRA answer needs its own number.
+2. The IRA answer leaves with the kind, with the deposits, or with an owner who stops. `withoutDeposits` and `balancesToken` KEEP a key they don't
+   name, so it is added to what they strip.
+3. The save rule is in `ownRatesFields.ts`: a cost typed beside three blank rates must be saved.
+4. If he deducts part of the deposit, the help says to choose No (the cautious side). The seven "pre-tax IRA deposits" sentences stay: a deposit he
+   does not deduct is not pre-tax, so they are true in all three states. Settings' sentence speaks of the unanswered deposits, not of every one.
+5. The Roth line is conditional: an employee, and pay from this same job last year (never self-employment). It speaks of the plan's first year alone; a
+   dated change gets no line of its own. With a Roth 401(k) already in the plan it says to raise that deposit; else to add one, with a balance
+   of 0 and a mix.
+6. The Savings card's notes are one short sentence each, with no place named, because the card is also drawn in setup, on Blueprint and on paper.
+7. Net Worth's line is its own field of the view, blank in setup; `own-rates` dims no row. Settings' after-cost figures show two decimals, and its line on a
+   plan with no cost says which way the answer leans.
+8. The working seed is `daterising`, which has a confirmed date.

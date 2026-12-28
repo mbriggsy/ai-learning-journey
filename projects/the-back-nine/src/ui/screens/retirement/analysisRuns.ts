@@ -359,10 +359,15 @@ const roughStopOf = (p: RoughPlacement): RoughStopWords =>
     : { kind: 'meets', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, history: p.stopMeets, drop: p.stopVsDrop }
 
 /** The rough, strong and crash markets are scores against the run's average year, so his own growth moves them: said in
- *  their captions while either growth figure is his. Empty on every other plan. */
-export function ownGrowthNote(runs: readonly { readonly meta: Pick<TableMeta, 'ownMarket'> }[]): string {
-  const b9 = marketFor({})
-  return runs.some(({ meta: { ownMarket: m } }) => m !== undefined && (m.stock.mean !== b9.stock.mean || m.bond.mean !== b9.bond.mean)) ? ` ${copy.ownRatesMarketMoved}` : ''
+ *  their captions while either growth figure is his, or while his fund and adviser costs come off it. Empty on every other plan. */
+export function ownGrowthNote(runs: readonly { readonly meta: Pick<TableMeta, 'ownMarket' | 'investingCostPct'> }[]): string {
+  // Against B9's own market at the same cost, so a cost alone is never called a growth figure he entered.
+  const growth = runs.some(({ meta: { ownMarket: m, investingCostPct } }) => {
+    const b9 = marketFor(investingCostPct === undefined ? {} : { investingCostPct })
+    return m !== undefined && (m.stock.mean !== b9.stock.mean || m.bond.mean !== b9.bond.mean)
+  })
+  const costs = runs.some(({ meta }) => meta.investingCostPct !== undefined)
+  return `${growth ? ` ${copy.ownRatesMarketMoved}` : ''}${costs ? ` ${copy.ownCostsMarketMoved}` : ''}`
 }
 
 /**

@@ -74,7 +74,7 @@ export function marketCaption(market: MarketView, runs: readonly { readonly name
       return `${slots.workbenchStrongWhat({ ...y, ...SERIES, landsOn: first, stops })}${ownGrowthNote(runs)}`
     }
     case 'flat':
-      return slots.workbenchFlatWhat(cashReturnWords())
+      return slots.workbenchFlatWhat(cashReturnWords(), runs.some((r) => r.meta.investingCostPct !== undefined))
     case 'crash':
       return `${slots.workbenchCrashWhat({ year: first, history: worstStockYear().year, ...SERIES, pct: Math.round(-crashYearStockReturn(runs[0]?.meta.ownMarket ?? marketFor({})) * 100), working: working.length === 0 ? 'none' : working.length === runs.length ? 'all' : 'one' })}${ownGrowthNote(runs)}`
   }

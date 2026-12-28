@@ -27,14 +27,15 @@ import { blankBirthMonths } from '../../birthMonthWords'
 import { staticDisclosures } from '../../entryCopy'
 import { isRothLinePlan, owesBalance, rothStretches, type OneTimeInflow, type OneYearCost, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { ownRatesLineOf } from '../../ownRatesLine'
-import { holdsOwnRates, marketFor, withoutMinusZero } from '@intake/ownRates'
+import { afterCostsPct, ratesLineOf } from '../../ownRatesLine'
+import { owesDeductedAnswer } from '@intake/accountForm'
+import { holdsOwnRates, investingCostOf, marketBeforeCosts, marketFor, withoutMinusZero } from '@intake/ownRates'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
 import { spendsFromFirstStop, laterPremiumsMissing } from '@intake/laterStop'
 import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
-import { KIND_TO_BUCKET, draftPretaxTotal, isDateRoute, marketplaceDiscountApplies, nobodyOnMarketplace, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { isWorkingOwner, KIND_TO_BUCKET, draftPretaxTotal, isDateRoute, marketplaceDiscountApplies, nobodyOnMarketplace, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { liveMixPath } from '@intake/mixPath'
 import { storedPerson } from '@intake/planForOne'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
@@ -192,7 +193,7 @@ function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in', pretaxPremiumsOf(d).some((x) => x > 0))
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d), d.retirementAccountsHeld === true ? 'held' : 'free', laterPremiumsMissing(d) ? 'no-premiums' : spendsFromFirstStop(d), blankBirthMonths(d).length > 0 ? 'blank' : 'in', pretaxPremiumsOf(d).some((x) => x > 0), d.enteredAccounts.some((a) => owesDeductedAnswer(a, isWorkingOwner(d, a.ownerIndex))) ? 'unanswered' : 'settled')
   if (d.forOne === undefined) return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
   return { seat: m.seat, name: id === 'working-year-tax' ? copy.settingsWorkingTaxNameOne : copy[m.nameKey], values, lines: keys.flatMap((k) => (k in FOR_ONE ? (FOR_ONE[k] ?? []) : [copy[k]])) }
 }
@@ -354,19 +355,23 @@ export function settingsRows(
   }
 
   // ── Return assumptions: the plan's market (B9's, with any rate of his own over it), and the standing floor line (F8) ──
-  const mkt = marketFor(d)
+  // B9 shows each average before what investing costs, then after it: the one a run uses.
+  const mkt = marketBeforeCosts(d)
+  const costs = investingCostOf(d) !== undefined
+  const run = marketFor(d)
   const ownRates = holdsOwnRates(d)
   const market = disclosureRow(d, 'market', [
-    slots.assumptionMarketStocks(pct1(mkt.stock.mean), pct(mkt.stock.stdDev)),
-    slots.assumptionMarketBonds(pct1(mkt.bond.mean), pct(mkt.bond.stdDev)),
+    slots.assumptionMarketStocks(pct1(mkt.stock.mean), pct(mkt.stock.stdDev), costs ? afterCostsPct(run.stock.mean) : undefined),
+    slots.assumptionMarketBonds(pct1(mkt.bond.mean), pct(mkt.bond.stdDev), costs ? afterCostsPct(run.bond.mean) : undefined),
     slots.assumptionMarketCash(cashReturnWords()),
     d.ownRates?.inflationPct === undefined ? slots.assumptionMarketInflation(pct(mkt.inflation.mean)) : slots.assumptionMarketInflationOwn(pct(mkt.inflation.mean)),
+    slots.assumptionMarketCosts(d.investingCostPct === undefined ? null : pct(d.investingCostPct / 100), costs),
   ])
   const returns: SettingsRow[] = [
     {
       ...market,
       lines: [
-        ...(ownRates ? [ownRatesLineOf(d)!] : []),
+        ...(ownRates ? [ratesLineOf(d)!] : []),
         // B9's own source, said while either growth figure is still B9's.
         ...(d.ownRates?.stockPct === undefined
           ? d.ownRates?.bondPct === undefined
@@ -378,7 +383,7 @@ export function settingsRows(
         copy.assumptionMarketCashProvenance,
         copy.assumptionMarketFloorNote,
       ],
-      ...door(true, { kind: 'drawer', target: { kind: 'own-rates' }, label: ownRates ? copy.settingsOwnRatesChangeDoor : copy.settingsOwnRatesDoor } as const),
+      ...door(true, { kind: 'drawer', target: { kind: 'own-rates' }, label: ownRates || d.investingCostPct !== undefined ? copy.settingsOwnRatesChangeDoor : copy.settingsOwnRatesDoor } as const),
     },
   ]
 
@@ -481,7 +486,7 @@ export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committe
     tabsLabel: copy.settingsTabsLabel,
     tabs: SETTINGS_TABS.map((id) => ({ id, label: copy[TAB_LABEL[id]] })),
     tab,
-    heading: copy[tab === 'returns' && holdsOwnRates(draft) ? 'settingsHeadReturnsOwn' : TAB_HEAD[tab]],
+    heading: copy[tab === 'returns' && (holdsOwnRates(draft) || draft.investingCostPct !== undefined) ? 'settingsHeadReturnsOwn' : TAB_HEAD[tab]],
     rows,
     ...(tab === 'methodology' ? { footnote: copy.settingsNotShownHere, about: `${staticDisclosures.honestLimitsScope} ${staticDisclosures.honestLimitsValidate}` } : {}),
   }

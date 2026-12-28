@@ -234,9 +234,9 @@ export interface BalancesYear {
 }
 
 /** The accounts as the old rule compares them: an account's name is left out, and whether its deposits are shown by the
- *  month (neither re-enters a balance), and the dates themselves (this rule is for plans that have none). */
+ *  month or deducted on a tax return (none of them re-enters a balance), and the dates themselves (this rule is for plans that have none). */
 const balancesToken = (d: Pick<CurrentScenario, 'enteredAccounts'>): string =>
-  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, depositPeriod: _shown, balanceAsOf: _day, pastBalances: _past, ...account }) => account))
+  canonicalIdentityToken(d.enteredAccounts.map(({ name: _name, depositPeriod: _shown, depositDeducted: _deducted, balanceAsOf: _day, pastBalances: _past, ...account }) => account))
 
 export function balancesYearFor(
   persist: PersistState,

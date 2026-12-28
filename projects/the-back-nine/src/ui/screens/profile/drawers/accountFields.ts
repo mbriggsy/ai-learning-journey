@@ -35,7 +35,7 @@
  *
  * A Save with nothing changed writes nothing.
  */
-import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
+import { asksDeducted, buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
 import { liveMixPath } from '@intake/mixPath'
 import { isBankAccount } from '@intake/accountKinds'
 import { datedBalances, heldInEarlierMonth } from '@store/balanceDates'
@@ -198,11 +198,12 @@ export type AccountField =
   | 'match'
   | 'hsaEmployer'
   | 'steps'
+  | 'deducted'
   | YieldFormField
   | InheritedQuestionId
 
 /** What Savings asks of an account, new or already saved: one list, so a saved one never loses its basics (note 36). */
-const SAVINGS_FIELDS: readonly AccountField[] = ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer', 'steps']
+const SAVINGS_FIELDS: readonly AccountField[] = ['name', 'owner', 'kind', 'deposit', 'match', 'hsaEmployer', 'steps', 'deducted']
 
 /** The fields each facet shows (the rest of the record is the other card's). An inherited IRA's questions sit with its
  *  holdings: it takes no deposits, so Savings never opens it. Savings asks an account's name, owner and kind with its
@@ -212,7 +213,7 @@ export const FACET_FIELDS: Readonly<Record<AccountFacet, readonly AccountField[]
   deposits: SAVINGS_FIELDS,
   saving: SAVINGS_FIELDS,
   holdings: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, ...INHERITED_QUESTION_IDS],
-  all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', 'steps', ...INHERITED_QUESTION_IDS],
+  all: ['name', 'owner', 'kind', 'value', 'basis', 'mixHow', 'mix', 'ticker', 'tickerMix', 'holdings', ...YIELD_FORM_FIELDS, 'deposit', 'match', 'hsaEmployer', 'steps', 'deducted', ...INHERITED_QUESTION_IDS],
 }
 
 /** What a ticker the fund table doesn't know is: one company's stock, or a fund whose split the household gives. */
@@ -247,6 +248,8 @@ export interface AccountDrawerForm {
   readonly depositPeriod: SpendEntryPeriod
   /** The deposits from a later year on, as typed (`depositStepFields.ts`). */
   readonly steps: readonly DepositStepRow[]
+  /** Is a traditional IRA's deposit deducted on the tax return? `undefined` until he says ({@link asksDeductedOf}). */
+  readonly depositDeducted: boolean | undefined
   readonly mixHow: 'hand' | 'fund' | 'lines'
   /** The hand-typed legs (whole or decimal percents, as typed). */
   readonly legs: Legs
@@ -500,6 +503,7 @@ export function accountFormFromDraft(
     hsaEmployerAnnual: base.hsaEmployerAnnual,
     depositPeriod: base.depositPeriod,
     steps: depositStepRows(a),
+    depositDeducted: base.depositDeducted,
     mixHow: bank || a?.holdings !== undefined ? 'lines' : a?.ticker !== undefined ? 'fund' : 'hand',
     bank,
     legs: legsOf(a?.manualBlend),
@@ -610,24 +614,34 @@ function legsRefusal(legs: Legs): string | null {
 }
 
 /** An account's deposits, every key as stored. */
-function depositsAsStored(a: EnteredAccount): Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'depositPeriod' | 'depositSteps'> {
-  const { annualContribution, employerMatchAnnual, hsaEmployerAnnual, depositPeriod, depositSteps } = a
+function depositsAsStored(a: EnteredAccount): Pick<EnteredAccount, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'depositPeriod' | 'depositSteps' | 'depositDeducted'> {
+  const { annualContribution, employerMatchAnnual, hsaEmployerAnnual, depositPeriod, depositSteps, depositDeducted } = a
   return {
     ...(annualContribution !== undefined ? { annualContribution } : {}),
     ...(employerMatchAnnual !== undefined ? { employerMatchAnnual } : {}),
     ...(hsaEmployerAnnual !== undefined ? { hsaEmployerAnnual } : {}),
     ...(depositPeriod !== undefined ? { depositPeriod } : {}),
     ...(depositSteps !== undefined ? { depositSteps } : {}),
+    ...(depositDeducted !== undefined ? { depositDeducted } : {}),
   }
 }
 
 /** No deposits: what the form holds once an account of the one who passed is made the one left's. Theirs came from their pay. */
-export const NO_DEPOSITS: Pick<AccountDrawerForm, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'steps'> = {
+export const NO_DEPOSITS: Pick<AccountDrawerForm, 'annualContribution' | 'employerMatchAnnual' | 'hsaEmployerAnnual' | 'steps' | 'depositDeducted'> = {
   annualContribution: undefined,
   employerMatchAnnual: undefined,
   hsaEmployerAnnual: undefined,
   steps: [],
+  depositDeducted: undefined,
 }
+
+/** Does the drawer ask whether this deposit is deducted? `buildAccount`'s own rule ({@link asksDeducted}), read off the form as
+ *  typed: a dated change counts once its deposit is typed. */
+export const asksDeductedOf = (d: ScenarioDraft, form: AccountDrawerForm): boolean =>
+  asksDeducted(
+    { kind: form.kind, annualContribution: form.annualContribution, depositSteps: depositStepsOf(form) },
+    form.ownerIndex !== lateIn(d) && d.people[form.ownerIndex]?.workStatus === 'working',
+  )
 
 /** Save's one rule for the account drawer. `balanceMayWait`: an account still owing its balance saves without one, and the
  *  plan's still-needed list names it on Net Worth: on Savings, which shows no balance box (his sit-down's note 27), and on
@@ -675,6 +689,7 @@ export function buildAccountEdit(
     hsaEmployerAnnual: lates ? undefined : form.hsaEmployerAnnual,
     depositPeriod: form.depositPeriod,
     depositSteps: undefined,
+    depositDeducted: lates ? undefined : form.depositDeducted,
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
     allocationInvalid: hand?.kind === 'invalid',
     ticker: fund ? normalTicker(form.ticker) : undefined,

@@ -53,6 +53,8 @@ import { workingYearCostFigure, workingYearCostStaleness } from '@intake/working
 import { leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { laterLines } from '@intake/workingYearLines'
 import { showsAsZero } from '@intake/sanity'
+import { owesDeductedAnswer } from '@intake/accountForm'
+import { isPretaxAtWork, rothCatchUpOf } from '@intake/rothCatchUp'
 import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
 import { leftOverLineKey } from '../../assumptionRegistry'
@@ -161,7 +163,7 @@ export type DrawerTarget =
   /** Who gets what is left when the last of them passes (Family; Estate → Flowchart opens it too). */
   | { readonly kind: 'heirs' }
   /** His own growth and inflation: Settings → Return assumptions opens it, and no Profile page has a card for it. */
-  | { readonly kind: 'own-rates' }
+  | { readonly kind: 'own-rates'; readonly section?: 'costs' }
 
 /** Which drawing a card's band carries (the page maps each to its line icon). */
 export type CardIcon =
@@ -268,6 +270,9 @@ export interface NetWorthView {
   readonly add: AddMenuView | null
   /** The balances drawer's button; null on a read-only tab and with no accounts. */
   readonly balances: { readonly label: string; readonly target: DrawerTarget } | null
+  /** The accounts' one ask: what his funds and any adviser cost, while he has not said. Null on a read-only tab, with no accounts,
+   *  and in setup, where its drawer is never offered. */
+  readonly costsAsk: { readonly line: string; readonly link: string; readonly target: DrawerTarget } | null
   /** The balances as entered (in the aged year where one is given), then the stopgap line, word for word. */
   readonly notes: readonly string[]
 }
@@ -718,6 +723,24 @@ export function limitLines(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'o
   return a.kind === 'roth-ira' ? [line, copy.profileLimitRothIncome] : [line]
 }
 
+/** Under a pre-tax deposit at work: the part the law makes Roth, with the deposit on screen in place of the saved one. Null where
+ *  nothing must be. */
+export function rothCatchUpLineOf(d: ScenarioDraft, index: number | 'new', a: { readonly kind: AccountKind | undefined; readonly ownerIndex: number; readonly annualContribution: number | undefined }): string | null {
+  if (a.kind === undefined || !isPretaxAtWork(a.kind)) return null
+  const { annualContribution: _saved, ...rest }: Partial<EnteredAccount> = index === 'new' ? {} : (d.enteredAccounts[index] ?? {})
+  const typed: EnteredAccount = { ...rest, kind: a.kind, ownerIndex: a.ownerIndex, ...(a.annualContribution !== undefined ? { annualContribution: a.annualContribution } : {}) }
+  const enteredAccounts = index === 'new' ? [...d.enteredAccounts, typed] : d.enteredAccounts.map((x, i) => (i === index ? typed : x))
+  const owed = rothCatchUpOf({ ...d, enteredAccounts }, a.ownerIndex)
+  return owed === null ? null : slots.rothCatchUpLine(dollars(owed.part), dollars(owed.payOver), owed.holdsRoth)
+}
+
+/** A Savings card's one note: what B9 assumes of a deposit still to be answered for, or the part that may have to be Roth. */
+function depositNote(d: ScenarioDraft, a: EnteredAccount): string | null {
+  if (owesDeductedAnswer(a, working(d, a.ownerIndex))) return copy.depositDeductedNote
+  const owed = isPretaxAtWork(a.kind) && (a.annualContribution ?? 0) > 0 ? rothCatchUpOf(d, a.ownerIndex) : null
+  return owed === null ? null : slots.rothCatchUpNote(dollars(owed.part))
+}
+
 /** The same limit in a later year, at that year's age and in today's dollars, or null where there is none to say. */
 export function laterLimitLine(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>, year: number): string | null {
   const family = depositCeilingOf(a.kind)
@@ -756,12 +779,14 @@ export function savingsView(typed: ScenarioDraft, readOnly: boolean): CardsPageV
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
     rows.push(...depositChangeRows(a))
     rows.push({ label: slots.profileRowLimit(contributionLimitsFor(d.startCalendarYear).year), value: limitRowValue(d, a) })
+    const note = depositNote(d, a)
     cards.push({
       id: `account-${index}`,
       kind: accountKindWords(a),
       icon: a.kind === 'hsa' ? 'hsa' : 'savings',
       name: accountCardName(d, a),
       rows,
+      ...(note === null ? {} : { note }),
       target: { kind: 'account', index, facet: 'deposits' },
     })
   })
@@ -1328,6 +1353,7 @@ export function netWorthView(typed: ScenarioDraft, agedBalancesYear: number | un
     hasHome: kept !== undefined,
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
     balances: readOnly || (rows.length === 0 && !behind) ? null : { label: copy.profileNetWorthBalancesCta, target: { kind: 'balances' } },
+    costsAsk: readOnly || rows.length === 0 || d.investingCostPct !== undefined ? null : { line: copy.ownCostsAsk, link: copy.ownCostsAskLink, target: { kind: 'own-rates', section: 'costs' } },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
       ...(late !== null && d.enteredAccounts.some((a, index) => a.ownerIndex === late && !gone[index]!) ? [slots.netWorthLateAccounts(person(d, late).possessive)] : []),
@@ -1384,6 +1410,9 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     // A month belongs to Dashboard's page, not to a card.
     case 'past-month':
       return null
+    // Settings' row or Net Worth's line opens it: no card.
+    case 'own-rates':
+      return null
     // A new loan's card is named by its drawer at close (its id is minted there).
     case 'new-loan':
     case 'new-purchase':
@@ -1401,7 +1430,6 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'life-insurance':
     case 'mix-path':
     case 'tax-deductions':
-    case 'own-rates':
     case 'home-kept':
     case 'heirs':
       return target.kind

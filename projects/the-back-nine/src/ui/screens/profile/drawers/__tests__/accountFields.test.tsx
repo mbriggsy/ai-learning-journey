@@ -6,7 +6,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { annualAdditions415c2026, catchUpForAge, contributionLimitsFor, employerPlan2026, ira2026 } from '@engine/constants/contributions'
-import { blendOf, missingRequiredFacts } from '@intake/intakeMap'
+import { blendOf, buildDateInput, missingRequiredFacts } from '@intake/intakeMap'
 import { formatMoney } from '@intake/moneyFormat'
 import { annualAdditionsCeilingFor, contributionCeilingFor } from '@intake/sanity'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
@@ -1839,5 +1839,68 @@ describe('a bank account’s 1099 section (note 29): the interest and the Decemb
     expect(r.drawn()).toEqual(YIELD_BOXES)
     expect(r.box('interest')).toHaveValue('45')
     expect(r.box('decemberBalance')).toHaveValue('9,000')
+  })
+})
+
+describe('a traditional IRA’s deposit: does he deduct it?', () => {
+  const ira: EnteredAccount = { id: 'ira', ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 1_000 }
+  const open = (a: EnteredAccount) => renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, { ...at61, enteredAccounts: [a] })
+  const asked = () => screen.queryByRole('group', { name: copy.depositDeductedQuestion })
+  const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
+
+  it('asked once a deposit is typed, with nothing chosen and what B9 assumes; No is saved and says what it does', () => {
+    const { dialog, model } = open(ira)
+    expect(asked()).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountContributionLabel), '5,000')
+    const group = within(asked()!)
+    for (const r of group.getAllByRole('radio')) expect(r).not.toBeChecked()
+    expect(within(dialog).getByText(copy.depositDeductedUnsaid)).toBeInTheDocument()
+    fireEvent.click(group.getByRole('radio', { name: copy.profileNo }))
+    expect(within(dialog).getByText(copy.depositDeductedNo)).toBeInTheDocument()
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ annualContribution: 5_000, depositDeducted: false })
+  })
+
+  it('never asked of a deposit at work, a Roth IRA, or an account with no deposit', () => {
+    for (const a of [{ ...ira, kind: '401k' as const, annualContribution: 5_000 }, { ...ira, kind: 'roth-ira' as const, annualContribution: 5_000 }, { ...ira, annualContribution: 0 }]) {
+      cleanup()
+      open(a)
+      expect(asked(), a.kind).toBeNull()
+    }
+  })
+
+  it('an account of the one who passed keeps the answer through an edit, for Undo', () => {
+    const d: ScenarioDraft = { ...at61, passed: { personIndex: 0, year: at61.startCalendarYear, started: true }, enteredAccounts: [{ ...ira, annualContribution: 5_000, depositDeducted: false }] }
+    const seed = accountFormFromDraft(d, { index: 0 })
+    expect(builtAccount(buildAccountEdit(d, 0, seed, { ...seed, name: 'Old IRA' }), 0)).toMatchObject({ annualContribution: 5_000, depositDeducted: false })
+  })
+})
+
+describe('the catch-up that must be Roth', () => {
+  const plan = employerPlan2026.value
+  const all = plan.electiveDeferral + catchUpForAge(58, 'employerPlan', contributionLimitsFor(2026))
+  const high: ScenarioDraft = { ...date, people: [{ ...date.people[0], earnedIncomeReal: 200_000 }, date.people[1]!] }
+
+  it('said beside the deposit as it is typed, in the order the limit allows', () => {
+    const { dialog } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, high)
+    expect(dialog.querySelector('[data-deposit-roth-part]')).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountContributionLabel), String(all))
+    expect(dialog.querySelector('[data-deposit-roth-part]')).toHaveTextContent(
+      'B9 reads the yearly pay in your plan as last year’s pay at this job. If an employee earned over $150,000 there, about $8,000 of these pre-tax deposits must be Roth. To enter that, first lower this deposit by $8,000. Then add a Roth 401(k) under Profile → Net Worth, with a balance of $0, a mix and a deposit of $8,000.',
+    )
+  })
+
+  it('what it says to do works: the deposit lowered first, then a Roth 401(k) with $0, a mix and only a deposit, and nothing is still needed', () => {
+    const { model } = profileStore({ ...high, enteredAccounts: [{ ...high.enteredAccounts[0]!, annualContribution: all }] })
+    const roth = { valueToday: 0, legs: { stock: '60', bond: '40', cash: '0' }, annualContribution: 8_000 } as const
+    expect(saveNew(model, 'roth-401k', roth).saved, 'the limit covers both accounts').toBe(false)
+    const seed = accountFormFromDraft(model.getSnapshot().draft, { index: 0 })
+    expect(saveEdit(model, (d) => buildAccountEdit(d, 0, seed, { ...seed, annualContribution: plan.electiveDeferral }), ownAccountField(0)).saved).toBe(true)
+    expect(saveNew(model, 'roth-401k', roth).saved).toBe(true)
+    const after = model.getSnapshot().draft
+    expect(after.enteredAccounts.at(-1)).toMatchObject({ kind: 'roth-401k', valueToday: 0, annualContribution: 8_000 })
+    expect(missingRequiredFacts(after)).toEqual([])
+    const deposits = buildDateInput(after)!.params.overlay!.accumulation!.contributionsByPerson[0]!
+    expect([deposits.pretax![0], deposits.roth![0]]).toEqual([plan.electiveDeferral, 8_000])
   })
 })

@@ -7,7 +7,7 @@
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
 import type { AccountKind, DepositStep, EnteredAccount, HoldingV17, InheritedIraV7, SpendEntryPeriod, TickerClassification, YieldFormV12 } from '@shared/model'
-import { EMPLOYER_DEPOSIT_FIELD } from '@shared/depositSteps'
+import { asksDepositDeducted, EMPLOYER_DEPOSIT_FIELD, everOwnDeposit } from '@shared/depositSteps'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
@@ -28,6 +28,9 @@ export interface AccountFormState {
   /** The deposits from a later year on (schema version 45): carried through every rebuild, an edit that shows none of them
    *  included. {@link keptDepositSteps} says which of their figures the account's kind and owner keep. */
   depositSteps: readonly DepositStep[] | undefined
+  /** Does he deduct a traditional IRA's deposit on his tax return (schema version 50)? Carried through every rebuild;
+   *  {@link asksDeducted} says when it is kept. */
+  depositDeducted: boolean | undefined
   manualBlend: TickerClassification | undefined
   /** The account's one ticker, or the lines it holds: carried through every rebuild, so an edit that shows neither (a
    *  Savings deposit) keeps both. At most one of `manualBlend`, `ticker` and `holdings` is set (the codec's rule). */
@@ -49,6 +52,23 @@ export interface AccountFormState {
  *  form only while it holds, and the account drawer shows the form's section (and its eight fact stamps) only while it
  *  holds, so a kind changed away drops the section, its stamps and the saved figures together (KTD5). */
 export const takesYieldForm = (kind: AccountKind | undefined): boolean => kind === 'brokerage'
+
+/** Is "do you deduct it?" a question for this account? A traditional IRA of someone still working, with a deposit of their own today
+ *  or from a later year. ONE home for the question and for the answer's keep-and-drop, so a changed kind, a cleared deposit or
+ *  an owner who has stopped drops both together. */
+export const asksDeducted = (form: Pick<AccountFormState, 'kind' | 'annualContribution' | 'depositSteps'>, ownerWorking: boolean): boolean =>
+  ownerWorking &&
+  form.kind !== undefined &&
+  asksDepositDeducted(form.kind) &&
+  everOwnDeposit({
+    ...(form.annualContribution !== undefined ? { annualContribution: form.annualContribution } : {}),
+    ...(form.depositSteps !== undefined ? { depositSteps: form.depositSteps } : {}),
+  })
+
+/** Does a saved account's deposit still wait for that answer? B9 reads it as deducted until then. */
+export const owesDeductedAnswer = (a: EnteredAccount, ownerWorking: boolean): boolean =>
+  a.depositDeducted === undefined &&
+  asksDeducted({ kind: a.kind, annualContribution: a.annualContribution, depositSteps: a.depositSteps }, ownerWorking)
 
 /** The reason an account could not be built: each arm names the fact in plain text. */
 export type AccountBlock =
@@ -74,6 +94,7 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
     hsaEmployerAnnual: initial?.hsaEmployerAnnual,
     depositPeriod: initial?.depositPeriod ?? 'year',
     depositSteps: initial?.depositSteps,
+    depositDeducted: initial?.depositDeducted,
     manualBlend: initial?.manualBlend,
     ticker: initial?.ticker,
     holdings: initial?.holdings,
@@ -199,6 +220,7 @@ export function buildAccount(
       ...deposits,
       // How the deposits are shown rides only beside one, and by the year is the key ABSENT (schema version 20).
       ...(form.depositPeriod === 'month' && Object.keys(deposits).length > 0 ? { depositPeriod: 'month' as const } : {}),
+      ...(form.depositDeducted !== undefined && asksDeducted(form, ownerWorking) ? { depositDeducted: form.depositDeducted } : {}),
       ...(form.manualBlend !== undefined ? { manualBlend: form.manualBlend } : {}),
       ...(form.ticker !== undefined ? { ticker: form.ticker } : {}),
       ...(form.holdings !== undefined ? { holdings: form.holdings } : {}),

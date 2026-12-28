@@ -3053,7 +3053,7 @@ function pageWords(key: string): ((screen: string, dir: string) => void) | null 
     'stress-test': [slots.stressIntroWith(rule)],
     // A household that already claims sees the settled view, whose figures are benefits no rule moves: no line there
     // (U10's walk, D-W5), its first line instead.
-    'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [scopePlanLine(rule)],
+    'social-security': claimStrategies(DEV_SEEDS[key as keyof typeof DEV_SEEDS]).kind === 'all-claimed' ? [copy.claimsNoChoiceLeft] : [slots.claimsHereWithout(rule, 'full')],
     'health-care': [scopePlanLine(rule)],
     'cash-flows': [lead, COSTS_SPENDING, scopeReadTableLine(rule)],
   }

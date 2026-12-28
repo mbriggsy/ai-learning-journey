@@ -2951,6 +2951,10 @@ export const copy = {
     'B9 first counts the futures your money lasts in. It keeps each strategy within 1 of 400 futures of the highest count. Of those, the recommended strategy looks likely to do the most for your goal.',
   taxStratRule: 'B9 chose this strategy with one set of futures. To help your goal, B9 can pass over the strategy with the best odds. Your money then runs out in at most 1 more of every 400 futures.',
   taxStratCountsScope: 'The counts here come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
+  /** The same where a table under the card gives other counts (`slots.taxStratStyledTitle`). */
+  taxStratCountsScopeCard: 'The card’s counts come from a second set, so the gap can be a little wider. They can also differ a little from the counts on your other pages.',
+  taxStratStyledPick: 'This strategy',
+  taxStratStyledHead: 'Strategy',
   recRunnerUpWhy:
     'B9 ranks strategies on one set of futures and shows figures from another. The odds your money lasts come first, and your goal’s figure only breaks a tie. So a tiny difference in the odds can decide which one comes first.',
 
@@ -4917,6 +4921,9 @@ export const copy = {
   claimsSearchFewerBars: 'The odds on Summary use fewer futures, so they can differ a little from this table.',
   /** A plan dated on its essentials alone: the search ranks on full spending (D1), the page's odds are the essentials'. */
   claimsSearchFullSpending: 'This table counts futures with your full spending. The odds on Summary use the essentials alone.',
+  /** The same where Summary's odds are read with the plan's style, on full spending too. */
+  claimsSearchFullSpendingToo: 'This table counts futures with your full spending.',
+  claimsTableChoice: 'Choice',
   /** The closed row under the table at his window. */
   claimsSearchHow: 'How B9 compared these ages',
   claimsSearchTry: 'Try these ages',
@@ -6766,6 +6773,10 @@ const ENTERED_STOP_PLACES = {
   /** Guardrails' own pair. */
   charts: { stops: (s: StopTimes) => `In these charts, ${stopsIn(s)}`, has: (s: StopTimes) => `these charts have ${stoppingIn(s)}` },
   claims: { stops: (s: StopTimes) => `In all these figures, ${stopsIn(s)}`, has: (s: StopTimes) => `all these figures have ${stoppingIn(s)}` },
+  /** Social Security's Summary where its odds are read with the style: its dollars alone, read off the plan's table. */
+  totals: { stops: (s: StopTimes) => `In the lifetime totals, ${stopsIn(s)}`, has: (s: StopTimes) => `the lifetime totals have ${stoppingIn(s)}` },
+  /** Tax Strategies where a table on the page has a stop year of its own (the Winner card's counts with the style). */
+  others: { stops: (s: StopTimes) => `In every other figure here, ${stopsIn(s)}`, has: (s: StopTimes) => `every other figure here has ${stoppingIn(s)}` },
   /** The tray's Roth row, where it names the years a line plan converts in, read off the plan's table. */
   conversions: { stops: (s: StopTimes) => `These conversion years assume ${stopsIn(s)}`, has: (s: StopTimes) => `these conversion years assume ${stopsIn(s)}` },
 } as const
@@ -6785,6 +6796,8 @@ const enteredStopSentence = (place: EnteredStopPlace, at: StopTimes, stop: Enter
 /** A sentence of the plan as entered, its basis said first where the plan holds a style: "Without Guardrails, over the whole
  *  plan, …". Null: the sentence alone. */
 const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
+/** The same of a sentence whose counts are read with the style: "With Guardrails, …". */
+const openedOn = (rule: string | null, withStyle: boolean, sentence: string): string => (rule !== null && withStyle ? `With ${rule}, ${lowerFirst(sentence)}` : openedWithout(rule, sentence))
 /** How Stress Test names the plan its Baseline bar counts: null where the plan holds no spending style, else the style left
  *  out, and the track the count is read on. */
 export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack; readonly whatIf?: false } | StyledBaseline | StressedWhatIfName | null
@@ -12447,9 +12460,10 @@ export const slots = {
     }`,
   /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
    *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
-   *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
-  ruleScopeStrategies: (rule: string, where: string): string =>
-    `Every figure on this page uses ${SPENDS.full}, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
+   *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). `beside`: the
+   *  Winner card's table gives its counts with the style, so the line speaks of every other figure. */
+  ruleScopeStrategies: (rule: string, where: string, beside = false): string =>
+    `Every ${beside ? 'other ' : ''}figure on this page uses ${SPENDS.full}, without ${rule}. ${NEVER_RANKS_UNDER_A_RULE} ${where}`,
   /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
    *  holds; its own reading is its ring on Probability, once it is open there (`ring`), on either route (S21). Where your
    *  plan's only date is the essentials' own, every ring is read on the essentials without a style (S20), so the line
@@ -12983,6 +12997,13 @@ export const slots = {
     `Your money lasts in more futures${fig === null ? (goal === 'pay-less-tax' ? ', for about the same cost.' : ', with about the same left to your heirs.') : goal === 'pay-less-tax' ? `. It costs about $${fig} more${average ? ' on average' : ''}.` : `. It leaves about $${fig} less to your heirs${average ? ' on average' : ''}.`}`,
   taxStratCounts: (pick: string, today: string, futures: string): string =>
     `Your money lasts in ${pick} of ${futures} futures with this strategy, and in ${today} with your plan.`,
+  /** The card's counts (either sentence above, or with what follows it) beside the table of the same two sides with the style. */
+  taxStratCountsWithout: (rule: string, counts: string): string => `Without your ${rule}, ${lowerFirst(counts)}`,
+  /** THE TABLE under the Winner card, on a plan whose answer reads its spending style: its title, and the year its counts stop
+   *  work in while someone works (`found`: the date with the style, else the last year B9 tries). */
+  taxStratStyledTitle: (rule: string): string => `This strategy and your plan, with ${rule} and without it`,
+  taxStratStyledStop: (at: StopTimes, found: boolean): string => `In this table, ${stopsIn(at)}, ${found ? 'which is your date' : 'the last year B9 tries'}.${thenLastStop(at)}`,
+  taxStratStyledUnread: (rule: string): string => `B9 couldn’t work out this strategy’s count with ${rule}.`,
   /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
    *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
   taxStratHigherCount: (lasting: string, goal: 'pay-less-tax' | 'leave-more', worse: boolean | 'level'): string =>
@@ -13406,12 +13427,12 @@ export const slots = {
   claimsLifetimeTotal: (fig: string): string => `Over the rest of your lifetimes, that comes to about $${fig} in the steady market.`,
   claimsInSteady: (title: string): string => `${title}, in the steady market`,
   claimsAgeAxis: (possessive: string): string => `${possessive} age`,
-  claimsWorkStops: (at: StopTimes): string => `In all these figures, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
+  claimsWorkStops: (at: StopTimes, place: 'claims' | 'totals' | 'others' = 'claims'): string => `${ENTERED_STOP_PLACES[place].stops(at)}, which is your date.${thenLastStop(at)}`,
   /** No date on the full budget, where the essentials alone have one. `rule`: the style that does give the full budget a date. */
-  strategyNoFullDate: (place: 'claims' | 'figures', at: StopTimes, rule: string | null): string =>
+  strategyNoFullDate: (place: 'claims' | 'figures' | 'others', at: StopTimes, rule: string | null): string =>
     `With your full spending${rule === null ? '' : ` and without your ${rule}`}, B9 found no date for your plan through ${at.year}. So ${ENTERED_STOP_PLACES[place].has(at)}, the last year B9 tries.${thenLastStop(at)}`,
-  claimsWorkStopsNoDate: (at: StopTimes): string =>
-    `B9 found no date for your plan through ${at.year}. So in all these figures, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
+  claimsWorkStopsNoDate: (at: StopTimes, place: 'claims' | 'totals' | 'others' = 'claims'): string =>
+    `B9 found no date for your plan through ${at.year}. So ${lowerFirst(ENTERED_STOP_PLACES[place].stops(at))}, the last year B9 tries.${thenLastStop(at)}`,
   claimsMoreHero: (fig: string, dir: 'more' | 'less'): string => `~$${fig} ${dir}`,
   claimsMoreLine: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetimes in the steady market`,
   claimsSameLine: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetimes in the steady market`,
@@ -13428,11 +13449,28 @@ export const slots = {
   claimsRanOut: (label: string, year: number): string =>
     `With ${label[0]!.toLowerCase()}${label.slice(1)}, your money ran out in ${year} in the steady market. So B9 shows no lifetime total for it.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
-  /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out. */
-  claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null): string =>
-    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with those ages${rule === null ? '' : `, without ${rule}`}: ${odds}`,
+  /** `rule` (here and in the Summary's odds below): the style your plan holds, which these odds leave out, or are read with
+   *  (`withStyle`: the page then prints the table of what it costs). */
+  claimsBarPoint: (name: string, figure: string, odds: string, rule: string | null = null, withStyle = false): string =>
+    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with those ages${rule === null ? '' : `, ${withStyle ? 'with' : 'without'} ${rule}`}: ${odds}`,
   /** {@link copy.claimsOddsNote} on a plan that holds a spending style. */
   claimsOddsNoteWithout: (rule: string): string => `Under each bar: how many of 10 futures your money lasts in with those ages, without ${rule}.`,
+  /** The same where the odds are read with it. `at`: the year those counts stop work in, while someone works; `found`: it is the
+   *  date with the style, else the last year B9 tries. */
+  claimsOddsNoteWith: (rule: string, one: boolean, stop: { readonly at: StopTimes; readonly found: boolean } | null): string =>
+    `Under each bar: how many of 10 futures your money lasts in with ${one ? 'that age' : 'those ages'} and your ${rule}.${stop === null ? '' : ` In those counts, ${stopsIn(stop.at)}, ${stop.found ? 'which is your date' : 'the last year B9 tries'}.${thenLastStop(stop.at)}`}`,
+  /** Under Summary's bars there: what its dollars leave out. */
+  claimsTotalsWithout: (rule: string, track: SpendTrack): string => `The lifetime totals use ${SPENDS[track]}, without ${rule}.`,
+  /** A choice whose money ran out, there: that run leaves the style out, beside odds that don't. */
+  claimsRanOutWithout: (rule: string, label: string, year: number): string => openedWithout(rule, slots.claimsRanOut(label, year)),
+  /** THE TABLE under Summary's bars: each choice's count both ways, and what the style takes off spending there. */
+  claimsTableLabel: (rule: string): string => `Each choice with ${rule} and without it`,
+  claimsNotRanked: (rule: string): string => `B9 doesn’t rank these choices by their odds with ${rule}. A choice could win just by forcing more cuts.`,
+  /** Comparison and Every age, on a plan whose Summary reads the style: this tab's own scope, and where the odds with it are. */
+  claimsHereWithout: (rule: string, track: SpendTrack): string => `Every figure here ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
+  claimsHereWhere: (rule: string): string => `Summary shows the odds with ${rule}, and what it costs.`,
+  claimsSearchWhyWithout: (rule: string): string => `B9 leaves ${rule} out when it tries the ages. With it, a pair could win just by forcing more cuts.`,
+  claimsSearchWithoutHere: (rule: string): string => `The odds on Summary are with ${rule}, so they can differ from this table.`,
   claimsYearPoint: (axis: string, age: number, name: string, fig: string, hedged = true): string => `${axis} ${age}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   /** `partial`: a strategy's money ran out first and it has no lifetime total, so the claim narrows to the strategies
    *  with one (its total, had its rows reached the second death, could be the largest). */
@@ -13442,9 +13480,9 @@ export const slots = {
   },
   /** A count inside the two sentences below, with its noun; a reading with no count comes to them in its own words. */
   claimsOddsCounted: (count: string): string => `${count} futures`,
-  claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null): string =>
-    openedWithout(rule, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
-  claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null): string => openedWithout(rule, `Your plan’s odds with its own ages: ${planOdds}.`),
+  claimsSummaryOdds: (topOdds: string, planOdds: string, rule: string | null = null, withStyle = false): string =>
+    openedOn(rule, withStyle, `Your plan’s odds with those ages: ${topOdds}. With its own ages: ${planOdds}.`),
+  claimsSummaryOddsPlan: (planOdds: string, rule: string | null = null, withStyle = false): string => openedOn(rule, withStyle, `Your plan’s odds with its own ages: ${planOdds}.`),
   // --- The search over every starting age (`agesView.ts`). `pairs`: both people still have an age to choose. ---
   claimsSearchOffer: (n: number, pairs: boolean): string =>
     `B9 can try ${n} ${pairs ? 'pairs of starting ages' : 'starting ages'}. For each, it counts the futures your money lasts in.`,
@@ -13522,12 +13560,12 @@ export const slots = {
   claimsLifetimeTotalOne: (fig: string): string => `Over the rest of your life, your Social Security comes to about $${fig} in the steady market.`,
   claimsMoreLineOne: (a: string, b: string): string => `from ${a} than from ${b}, over your lifetime in the steady market`,
   claimsSameLineOne: (a: string, b: string): string => `from ${a} and from ${b}, over your lifetime in the steady market`,
-  claimsBarPointOne: (name: string, figure: string, odds: string, rule: string | null): string =>
-    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with that age${rule === null ? '' : `, without ${rule}`}: ${odds}`,
+  claimsBarPointOne: (name: string, figure: string, odds: string, rule: string | null, withStyle = false): string =>
+    `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with that age${rule === null ? '' : `, ${withStyle ? 'with' : 'without'} ${rule}`}: ${odds}`,
   claimsOddsNoteWithoutOne: (rule: string): string => `Under each bar: how many of 10 futures your money lasts in with that age, without ${rule}.`,
-  claimsSummaryOddsOne: (topOdds: string, planOdds: string, rule: string | null): string =>
-    openedWithout(rule, `Your plan’s odds with that age: ${topOdds}. With its own age: ${planOdds}.`),
-  claimsSummaryOddsPlanOne: (planOdds: string, rule: string | null): string => openedWithout(rule, `Your plan’s odds with its own age: ${planOdds}.`),
+  claimsSummaryOddsOne: (topOdds: string, planOdds: string, rule: string | null, withStyle = false): string =>
+    openedOn(rule, withStyle, `Your plan’s odds with that age: ${topOdds}. With its own age: ${planOdds}.`),
+  claimsSummaryOddsPlanOne: (planOdds: string, rule: string | null, withStyle = false): string => openedOn(rule, withStyle, `Your plan’s odds with its own age: ${planOdds}.`),
   claimsStepOwnOne: (age: number, year: number): string => `You apply for your own Social Security benefit at ${age}, in ${year}.`,
   claimsStepSurvivorOne: (whose: string, age: number, year: number): string => `You apply for the survivor benefit on ${whose} record at ${age}, in ${year}.`,
   settingsRecordOne: (whose: string): string => `Social Security on ${whose} record`,

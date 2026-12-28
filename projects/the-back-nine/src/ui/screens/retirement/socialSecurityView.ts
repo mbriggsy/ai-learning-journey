@@ -18,6 +18,11 @@
  * title and key-metric sentence names it, and a one-path figure is never read as the odds (plan 4.0). The odds under
  * each Summary bar are each strategy's own many-futures reading, through the one ring composer (`ringFace`).
  *
+ * READ WITH THE STYLE ({@link ClaimsNotesInput.styled}; 2026-12-28): where your plan's answer reads its spending style, so do
+ * Summary's odds, at the year that answer gives, and a table straight under the bars, always open, gives each choice's count
+ * with the style, without it, and what the style takes off spending. The dollars, the order and the leader stay as entered,
+ * in the plan's entered stop year, and the notes say so: a choice ranked under a style could win by forcing more cuts.
+ *
  * MONEY HAS A GRAIN (insight 146). The lifetime totals, their difference and the running totals the break-even compares
  * are each snapped to the grain they print at before they are compared or differenced, so "about the same" means equal
  * as printed, and a crossing is never decided on dollars the page cannot show.
@@ -42,12 +47,15 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import type { ReadWith } from '../../outcomeStates'
 import { ringFace } from '../../ringReading'
-import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
-import type { WhatIfReading } from '../../workbench/whatIfRun'
+import { answerOnEssentials, draftStopTimes, enteredStopWords, firstRetiredYear, stopTimesOf, tablePerson, type TableMeta, type TablePerson } from '../../workbench/tableRun'
+import type { StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
 import type { RunRows } from './cashFlowsView'
+import type { StyledReading } from './stressView'
+import { styleCells, type StyleTableView } from './styleTableView'
 
 // ── The strategies ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -336,14 +344,14 @@ export const ranOutBefore = (meta: TableMeta, rows: readonly LedgerYearRow[]): n
 }
 
 /** A many-futures reading as the odds under a bar ("7 of 10"), through the one ring composer. */
-export function oddsWords(reading: WhatIfReading, startCalendarYear: number): string {
-  const face = ringFace(reading, 'as-entered', startCalendarYear)
+export function oddsWords(reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith = 'as-entered'): string {
+  const face = ringFace(reading, readWith, startCalendarYear)
   return face.centre ?? face.caption
 }
 /** The same inside a sentence: a count carries its noun there, and a reading with no count keeps its own words. */
-const oddsSaid = (reading: WhatIfReading, startCalendarYear: number): string => {
-  const words = oddsWords(reading, startCalendarYear)
-  return ringFace(reading, 'as-entered', startCalendarYear).centre === undefined ? words : slots.claimsOddsCounted(words)
+const oddsSaid = (reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith): string => {
+  const words = oddsWords(reading, startCalendarYear, readWith)
+  return ringFace(reading, readWith, startCalendarYear).centre === undefined ? words : slots.claimsOddsCounted(words)
 }
 
 // ── The page's inputs ───────────────────────────────────────────────────────────────────────────────────────────
@@ -352,7 +360,8 @@ const oddsSaid = (reading: WhatIfReading, startCalendarYear: number): string => 
 export type ReadingState =
   /** `updating`: the reading is from before the latest change (an older answer's run, or the answer being worked out
    *  again), shown marked, never as current. */
-  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly updating: boolean }
+  /** `reading`: the count without a spending style, always; `styled`: the same run read both ways, where the page reads one. */
+  | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly styled?: StyledHalf; readonly updating: boolean }
   | { readonly kind: 'loading' }
   | { readonly kind: 'withheld'; readonly words: string }
 
@@ -370,11 +379,14 @@ export interface ClaimsNotesInput {
   readonly stateClause: string | null
   /** The plan's age in years (`yearsSincePlanBuilt`): every age and year here is the build year's. */
   readonly planClockYears: number
-  /** R23's line (gap 9's U9), where the plan holds a spending style: every strategy is your plan with spending as
-   *  entered (ranking claim ages under a rule rewards the one that forces more cuts). Null or absent with none. */
+  /** The scope line where the plan holds a spending style (ranking claim ages under a rule rewards the one that forces more
+   *  cuts): R23's for the page, or, where Summary reads the style, Comparison's own. Null or absent with none. */
   readonly ruleClause?: string | null
-  /** That style's name: the odds on the page are your plan's without it, and say so beside each count. Null with none. */
+  /** That style's name: the odds on Summary are your plan's without it, or with it where `styled`, and say so beside each
+   *  count. Null with none. */
   readonly rule: string | null
+  /** Your plan's answer read with that style (`hostReadingFor`): Summary's odds are then read with it too. */
+  readonly styled?: StyledReading
 }
 
 /** On a plan built in an earlier year, the one line that its ages and years are as of that year (the page speaks the
@@ -390,19 +402,21 @@ export function blankMonthLine(people: readonly ClaimPerson[]): string[] {
 }
 
 /** The sentence that says which year the page's runs stop work in, and whether that year is the plan's own date. */
-export function stopLine(meta: TableMeta): { readonly line: string; readonly isDate: boolean } | null {
+export function stopLine(meta: TableMeta, place: 'claims' | 'totals' = 'claims'): { readonly line: string; readonly isDate: boolean } | null {
   const at = stopTimesOf(meta)
   if (meta.route === 'spine' || at === undefined) return null
   // Every strategy stops in the plan's entered year: said by what it is where the plan's spending style puts the answer's
   // own date elsewhere.
   const stop = enteredStopWords(meta.enteredStop)
-  if (stop !== null) return { line: slots.enteredStop('claims', at, stop), isDate: false }
-  return meta.route === 'no-date' ? { line: slots.claimsWorkStopsNoDate(at), isDate: false } : { line: slots.claimsWorkStops(at), isDate: true }
+  if (stop !== null) return { line: slots.enteredStop(place, at, stop), isDate: false }
+  return meta.route === 'no-date' ? { line: slots.claimsWorkStopsNoDate(at, place), isDate: false } : { line: slots.claimsWorkStops(at, place), isDate: true }
 }
 
-export function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[]): string[] {
+/** `totals`: the style's name on a Summary whose odds are read with it, where these lines speak of its dollars alone. */
+export function runNotes(meta: TableMeta, planClockYears: number, people: readonly ClaimPerson[], totals: string | null = null): string[] {
   const out = [lifespansLine(meta.people, false), ...blankMonthLine(people)]
-  const stop = stopLine(meta)
+  if (totals !== null) out.push(slots.claimsTotalsWithout(totals, meta.track))
+  const stop = stopLine(meta, totals === null ? 'claims' : 'totals')
   if (stop !== null) {
     out.push(stop.line)
     // Pay can hold a benefit back only where some year here still has someone working: a plan can stop in its first.
@@ -410,7 +424,7 @@ export function runNotes(meta: TableMeta, planClockYears: number, people: readon
   }
   // A floor-keyed band: the steady rows (and every ran-out line and "No lifetime total" read from them) are the
   // essentials-only pass once work stops, said as Health Care and Cash Flows say it.
-  if (meta.track === 'floor') out.push(answerOnEssentials(meta) ? copy.claimsFloorTrack : copy.claimsFloorTrackAlone)
+  if (meta.track === 'floor' && totals === null) out.push(answerOnEssentials(meta) ? copy.claimsFloorTrack : copy.claimsFloorTrackAlone)
   out.push(...asOfLine(meta.startCalendarYear, planClockYears))
   return out
 }
@@ -616,6 +630,8 @@ export type ClaimsSummaryView =
       readonly heroLine: string
       readonly oddsLine: string
       readonly description: string
+      /** Each choice's count both ways and what the style takes off spending; absent where the odds read no style. */
+      readonly table?: StyleTableView
       /** Beside the key metric: what the odds under the bars are. */
       readonly side: readonly string[]
       /** As {@link ClaimsComparisonView}'s. */
@@ -625,7 +641,9 @@ export type ClaimsSummaryView =
     }
 
 export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView {
-  const { choices, rule } = input.notes
+  const { choices, rule, styled } = input.notes
+  const withStyle = styled !== undefined
+  const readWith: ReadWith = withStyle ? 'style' : 'as-entered'
   const fixedNotes = [...choices.fixed, ...choices.coincide]
   const one = choices.people.length === 1
   const strategies = choices.strategies
@@ -639,33 +657,61 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   const ready = got.ready
   const meta = ready.find((_, i) => strategies[i]!.id === 'plan')?.meta ?? ready[0]!.meta
   const ranOut: string[] = []
+  const readingOf = (id: StrategyId) => input.readings[id] as Extract<ReadingState, { kind: 'ready' }>
+  /** The reading a choice's odds print: with the style where the page reads one, or null where that pass of its run failed. */
+  const shownOf = (id: StrategyId): WhatIfReading | null => {
+    const r = readingOf(id)
+    return !withStyle ? r.reading : r.styled?.kind === 'read' ? r.styled.pair.ruled : null
+  }
   const bars = strategies.map((s, i): ClaimBar => {
     const r = ready[i]!
     const out = ranOutBefore(r.meta, r.rows)
-    if (out !== null) ranOut.push(slots.claimsRanOut(s.label, r.meta.startCalendarYear + out))
+    if (out !== null) ranOut.push(withStyle && rule !== null ? slots.claimsRanOutWithout(rule, s.label, r.meta.startCalendarYear + out) : slots.claimsRanOut(s.label, r.meta.startCalendarYear + out))
     // Each bar totals its OWN years through the steady market's second death: a strategy whose money ran out sets no
     // window for the rest (the runs that last share the same lifespans, so their windows agree).
     const total = out === null ? snapToGrain(lifetimeTotal(yearly(r.rows, lastIndexOf(r.meta, r.rows)))) : null
-    const reading = input.readings[s.id] as Extract<ReadingState, { kind: 'ready' }>
-    const odds = oddsWords(reading.reading, r.meta.startCalendarYear)
+    const reading = shownOf(s.id)
+    const odds = reading === null ? copy.stressTableNone : oddsWords(reading, r.meta.startCalendarYear, readWith)
     const figure = total === null ? copy.claimsNoTotal : slots.claimsFigure(formatDeltaDollar(total))
     const compactFigure = total === null ? copy.claimsNoTotal : slots.claimsFigure(compactDollars(total))
-    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: (one ? slots.claimsBarPointOne : slots.claimsBarPoint)(s.label, figure, odds, rule) }
+    return { id: s.id, name: s.label, total, figure, compactFigure, odds, role: s.id === 'plan' ? 'compared' : 'alternative', point: (one ? slots.claimsBarPointOne : slots.claimsBarPoint)(s.label, figure, odds, rule, withStyle) }
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
   // With the found pair among them the choices' own words are longer: who is fixed and which coincide run under the chart, at the
   // page's whole width, so Summary keeps its one frame.
   const under = strategies.some((s) => s.id === 'searched')
-  const notes = [...ranOut, ...(under && fixedNotes.length > 0 ? [fixedNotes.join(' ')] : []), ...runNotes(meta, input.notes.planClockYears, choices.people), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
-  const shownReadings = strategies.map((s) => input.readings[s.id] as Extract<ReadingState, { kind: 'ready' }>)
+  const notes = [...ranOut, ...(under && fixedNotes.length > 0 ? [fixedNotes.join(' ')] : []), ...runNotes(meta, input.notes.planClockYears, choices.people, withStyle ? rule : null), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null && !withStyle ? [input.notes.ruleClause] : [])]
+  const shownReadings = strategies.map((s) => readingOf(s.id))
   // On the essentials-only pass the odds under the bars are that pass's, said beside them as the ring says it.
-  const floorPass = shownReadings.some((r) => r.reading.kind === 'offset' && r.reading.track === 'floor')
+  const floorPass = !withStyle && shownReadings.some((r) => r.reading.kind === 'offset' && r.reading.track === 'floor')
   const top = totals.length === 0 ? null : Math.max(...totals)
   const leaders = top === null ? [] : bars.filter((b) => b.total === top)
   const planBar = bars.find((b) => b.id === 'plan')
   const leadPhrase = listWords(leaders.map((b) => strategies.find((s) => s.id === b.id)!.phrase))
-  const said = (b: ClaimBar) => oddsSaid((input.readings[b.id] as Extract<ReadingState, { kind: 'ready' }>).reading, meta.startCalendarYear)
+  const said = (b: ClaimBar): string | null => {
+    const reading = shownOf(b.id)
+    return reading === null ? null : oddsSaid(reading, meta.startCalendarYear, readWith)
+  }
+  const planSaid = planBar === undefined ? null : said(planBar)
+  const topSaid = leaders.length === 1 && leaders[0]!.id !== 'plan' ? said(leaders[0]!) : null
+  const start = meta.startCalendarYear
+  const stop = styled?.kind === 'working' ? { at: draftStopTimes(styled.draft, styled.stop.offsetYears), found: styled.stop.found } : null
+  const oddsNote =
+    rule === null ? (one ? copy.claimsOddsNoteOne : copy.claimsOddsNote) : withStyle ? slots.claimsOddsNoteWith(rule, one, stop) : (one ? slots.claimsOddsNoteWithoutOne : slots.claimsOddsNoteWithout)(rule)
+  const table: StyleTableView | undefined =
+    styled === undefined || rule === null
+      ? undefined
+      : {
+          label: slots.claimsTableLabel(rule),
+          heads: { row: copy.claimsTableChoice, with: slots.stressTableWith(rule), without: copy.stressTableWithout, cost: copy.stressTableCost },
+          rows: strategies.map((s) => {
+            const r = readingOf(s.id)
+            // A starting age changes no spending, so every choice's cuts are shares of your plan's.
+            return { id: s.id, name: s.label, detail: '', ...styleCells({ half: r.styled ?? null, entered: r.reading, waiting: false }, { draft: styled.draft, style: styled.style, base: 'plan', startCalendarYear: start }) }
+          }),
+          notes: [...strategies.filter((s) => shownOf(s.id) === null).map((s) => slots.stressBarUnread(s.label, rule)), slots.claimsNotRanked(rule)],
+        }
   return {
     kind: 'bars',
     title: slots.claimsInSteady(copy.claimsSummaryTitle),
@@ -676,13 +722,14 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
     // A bar with no lifetime total (its money ran out first) narrows the claim to the strategies with one.
     heroLine: top === null ? '' : slots.claimsSummaryLine(leadPhrase, leaders.length, totals.length < bars.length),
     oddsLine:
-      leaders.length === 1 && leaders[0]!.id !== 'plan' && planBar !== undefined
-        ? (one ? slots.claimsSummaryOddsOne : slots.claimsSummaryOdds)(said(leaders[0]!), said(planBar), rule)
-        : planBar !== undefined
-          ? (one ? slots.claimsSummaryOddsPlanOne : slots.claimsSummaryOddsPlan)(said(planBar), rule)
-          : '',
+      planSaid === null
+        ? ''
+        : topSaid !== null
+          ? (one ? slots.claimsSummaryOddsOne : slots.claimsSummaryOdds)(topSaid, planSaid, rule, withStyle)
+          : (one ? slots.claimsSummaryOddsPlanOne : slots.claimsSummaryOddsPlan)(planSaid, rule, withStyle),
+    ...(table !== undefined ? { table } : {}),
     description: one ? copy.claimsBarsDescriptionOne : copy.claimsBarsDescription,
-    side: [rule === null ? (one ? copy.claimsOddsNoteOne : copy.claimsOddsNote) : (one ? slots.claimsOddsNoteWithoutOne : slots.claimsOddsNoteWithout)(rule), ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
+    side: [oddsNote, ...(floorPass ? [copy.snapshotRingEssentialsNote] : [])],
     fixed: under ? [] : fixedNotes,
     notes,
     updating: ready.some((r) => r.updating) || shownReadings.some((r) => r.updating),

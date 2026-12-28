@@ -1329,7 +1329,7 @@ describe('read with your plan’s spending style: every bar, and the table under
   it('each bar stands at its count with the style; its row gives both counts and the cuts; no line says the style is left out', () => {
     const v = styledView([['social-security', both(headline(7), headline(5))], ['combined', both(headline(1), headline(0))]])
     expect(v.bars.map((b) => [b.id, b.detail, b.count, b.height])).toEqual([['baseline', 'with Guardrails', '9 of 10', 9], ['social-security', '20% less', '7 of 10', 7], ['combined', copy.stressCombinedSub, '1 of 10', 1]])
-    expect(v.table!.heads).toEqual({ stress: 'Stress', with: 'With Guardrails', without: 'Without it', cost: 'Less spending with it' })
+    expect(v.table!.heads).toEqual({ row: 'Stress', with: 'With Guardrails', without: 'Without it', cost: 'Less spending with it' })
     expect(v.table!.rows.map((r) => [r.id, r.with, r.without, r.cost])).toEqual([['baseline', '9 of 10', '7 of 10', CUTS], ['social-security', '7 of 10', '5 of 10', CUTS], ['combined', '1 of 10', '0 of 10', CUTS]])
     expect([v.intro, ...v.readsAt, ...v.notes].join(' ')).not.toMatch(/without Guardrails|R23/)
     expect(v.description).toContain('Every count is with your Guardrails. Your plan comes first')

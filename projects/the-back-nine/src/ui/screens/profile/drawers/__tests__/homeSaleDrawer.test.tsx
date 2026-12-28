@@ -378,6 +378,23 @@ describe('the read-back (R11)', () => {
     expect(loans()).toEqual(['If this sale paid off “Mortgage”, delete that loan under Profile → Net Worth. Your balances already count it as paid.'])
   })
 
+  it('a loan paid off in the sale’s year: the drawer, the card and Settings show what is left, and a sale too small says who pays the rest', () => {
+    // The textbook loan's balance after five years of payments, from a printed table: $279,163.07; four, $283,834.
+    const kept = (amountReal: number): ScenarioDraft => ({ ...withItems(HOMESALE, [sale({ amountReal })]), loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y + 4 }] })
+    const money = (d: ScenarioDraft) => {
+      cleanup()
+      return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-money]')[0]!
+    }
+    const said = money(kept(400_000))
+    const paid = Number(/what you owe on “Mortgage”: \$([\d,]+) in today’s dollars/.exec(said)![1]!.replaceAll(',', ''))
+    const deflator = nominalDeflator(Y, 4, 0)
+    expect(Math.abs(paid * deflator - 283_834)).toBeLessThan(40)
+    const left = formatMoney(400_000 - paid)
+    expect(said).toContain(`B9 adds $${left} to your taxable account at the end of ${Y + 4}`)
+    expect(incomeView(kept(400_000), false).cards.find((c) => c.id === 'one-time-0')!.rows).toEqual([{ label: copy.profileRowKept, value: slots.oneTimeComesIn(left, Y + 4) }])
+    expect(money(kept(100_000))).toBe(`This sale first pays $100,000 of what you owe on “Mortgage”, in today’s dollars. Your income and savings pay the rest. ${copy.homeSaleLoansTookAll}`)
+  })
+
   it('a next home dearer than the sale: whatever pays the rest, B9 counts none of it until it is entered', () => {
     const over = withItems(HOMESALE, [sale({ soldForReal: 700_000, amountReal: 0, nextHomeReal: 900_000 })])
     const dialog = open(profileStore(over).model, { kind: 'home-sale', index: 0 })
@@ -507,7 +524,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(MORTGAGE, Y + 4)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4))
     expect(words.keptHelp).toBe(
-      `Take off the price of your next home, and any other loan on this one. Don’t take off “Mortgage”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. B9 then pays it from your income and savings, before the sale’s money arrives. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
+      `Take off the price of your next home, and any other loan on this one. Don’t take off “Mortgage”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. B9 then pays it with this sale’s money. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
     )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
@@ -537,7 +554,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(noW, Y + 1)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Car loan'], ['Car loan'], Y + 1))
     expect(words.keptHelp).toBe(
-      `Take off the price of your next home, and any other loan on this one. Don’t take off “Car loan”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 1}. B9 then pays it from your income and savings, before the sale’s money arrives. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
+      `Take off the price of your next home, and any other loan on this one. Don’t take off “Car loan”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 1}. B9 then pays it with this sale’s money. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
     )
     expect(homeSaleLoanWords(DEV_SEEDS.dateloan, Y + 1).keptHelp, 'W carried: the same words').toBe(words.keptHelp)
   })

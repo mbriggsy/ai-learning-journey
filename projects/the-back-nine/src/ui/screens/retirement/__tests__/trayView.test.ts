@@ -1662,6 +1662,20 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     expect(open(homesale, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({ kind: 'open', words: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]) })
     expect(slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])).toBe('Applying moves “Selling the house” to 2034 in your plan.')
     expect(slots.trayOneTimeApplyMoves([{ name: 'A', year: 2031 }, { name: 'B', year: 2032 }, { name: 'C', year: 2033 }])).toBe('Applying moves “A” to 2031, “B” to 2032 and “C” to 2033 in your plan.')
+    // A sale with its housing costs and the loan it pays off: Apply says what else it writes.
+    const costed: ScenarioDraft = {
+      ...homesale,
+      purchases: [{ id: 'h', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2030, saleId: 'sale-home', saleSide: 'before' }],
+      loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2030 }],
+    }
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }])).toEqual({
+      kind: 'open',
+      words: `${slots.trayOneTimeApplyDeletes(['Selling the house'])} ${copy.homeSaleDeleteKeepsBefore} ${slots.homeSaleLoansFreed(['Mortgage'])}`,
+    })
+    expect(open(costed, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({
+      kind: 'open',
+      words: `${slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }])} ${slots.homeSaleLoansMoved(['Mortgage'], 2034)}`,
+    })
     // A confirmed working-year cost with a left-over credit, and a gift on it: a spending change and a leave-out.
     const saved = withItems(DEV_SEEDS.datesaved, [gift('g', 'Aunt Jo’s estate', 2030)])
     const spending: WhatIfLeverV6 =

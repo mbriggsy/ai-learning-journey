@@ -1221,7 +1221,7 @@ export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay
     cards.push({
       id: `purchase-${p.id}`,
       kind: copy.purchaseKind,
-      icon: 'purchase',
+      icon: linkedSaleIndex(d, p) === -1 ? 'purchase' : 'home-sale',
       name: p.name,
       rows: [{ label: copy.purchaseRowWhen, value: purchaseWords(p, d.startCalendarYear) }],
       ...(never !== null ? { note: never } : {}),

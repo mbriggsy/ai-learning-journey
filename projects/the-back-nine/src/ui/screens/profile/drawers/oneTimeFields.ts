@@ -154,8 +154,15 @@ export function oneTimeFlagWords(year: number | undefined, saveYear: number, bal
   return FLAG_WORDS.gift(year, saveYear, balancesNow)
 }
 
+/** A saved item the plan has moved past: B9 gives no answer until its year is in the plan, so nothing counts twice, and the only
+ *  two ways on are said. Null where its year is not behind the plan's first. */
+export const beforePlanWords = (kind: OneTimeInflow['kind'], year: number | undefined, first: number): string | null =>
+  year === undefined || year >= first ? null : kind === 'gift' ? slots.oneTimeBeforePlan(first, year) : slots.homeSaleBeforePlan(first, year)
+
 /** R15's words on a saved item's card (and its Blueprint tile), either kind: null when the rule doesn't flag it. */
-export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, balancesNow: boolean): string | null {
+export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, balancesNow: boolean, first: number): string | null {
+  const passed = beforePlanWords(item.kind, item.year, first)
+  if (passed !== null) return passed
   const flag = oneTimeFlagKind(item)
   return oneTimeFlagged(flag, item.year, saveYear) ? FLAG_WORDS[flag](item.year, saveYear, balancesNow) : null
 }

@@ -15,7 +15,7 @@ import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { asksWhose, buildOneTime, deleteOneTime, goneElsewhere, oneTimeContext, oneTimeFlagWords, oneTimeLeftToWords, oneTimeReadBack, storedGiftAt, type OneTimeField } from './oneTimeFields'
+import { asksWhose, beforePlanWords, buildOneTime, deleteOneTime, goneElsewhere, oneTimeContext, oneTimeFlagWords, oneTimeLeftToWords, oneTimeReadBack, storedGiftAt, type OneTimeField } from './oneTimeFields'
 import { commitEdit, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -54,7 +54,8 @@ export function OneTimeDrawer({
   // the save year draws R17's question instead, which asks exactly what that flag says, and refuses a yes.
   // One that went to someone else is in no total, so it can't be counted twice.
   const gone = goneElsewhere(opened, form)
-  const flag = !gone && form.year !== undefined && form.year < ctx.saveYear ? oneTimeFlagWords(form.year, ctx.saveYear, ctx.balancesNow) : null
+  const passed = stored === undefined || gone ? null : beforePlanWords('gift', form.year, ctx.range.first)
+  const flag = passed !== null ? passed : !gone && form.year !== undefined && form.year < ctx.saveYear ? oneTimeFlagWords(form.year, ctx.saveYear, ctx.balancesNow) : null
   const readBack = oneTimeReadBack(opened, form, ctx)
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   const late = lateIn(opened)
@@ -117,7 +118,7 @@ export function OneTimeDrawer({
             onCommit={(year) => set('year', { year })}
           />
         </Fact>
-        {asksArrivedBySave(form.year, ctx.saveYear) ? (
+        {passed === null && asksArrivedBySave(form.year, ctx.saveYear) ? (
           <ChoiceGroup<'yes' | 'no'>
             // Balances entered now (a plan never saved, or balances changed since its save): asked in the present tense.
             legend={ctx.balancesNow ? copy.oneTimeArrivedLegendNow : slots.oneTimeArrivedLegend(ctx.saveYear)}

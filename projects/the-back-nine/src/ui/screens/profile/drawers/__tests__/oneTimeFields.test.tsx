@@ -64,6 +64,17 @@ const box = (dialog: HTMLElement, label: string) => within(dialog).getByRole('te
 const pick = (dialog: HTMLElement, label: string) => act(() => fireEvent.click(within(dialog).getByRole('radio', { name: label })))
 const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
 
+describe('money dated before the plan’s first year (the January walk, 2026-12-28)', () => {
+  it('the card and the drawer say to delete it or give it a new year, and the drawer no longer asks whether it came in', () => {
+    const moved = withGifts({ ...RETIRED, startCalendarYear: Y + 1 }, [gift({ year: Y })])
+    const entered = { year: Y, enteredNow: false }
+    expect(incomeView(moved, false, entered).cards.find((c) => c.id === 'one-time-0')!.note).toBe(slots.oneTimeBeforePlan(Y + 1, Y))
+    const dialog = open(profileStore(moved).model, { kind: 'one-time', index: 0 }, entered)
+    expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.oneTimeBeforePlan(Y + 1, Y))
+    expect(within(dialog).queryByRole('group', { name: slots.oneTimeArrivedLegend(Y) })).toBeNull()
+  })
+})
+
 describe('the drawer: add, edit, delete (R1 to R3)', () => {
   it('adds a gift from Add income: the list gains the item as typed, both people’s, with a fresh id, and the card reads it back', () => {
     const { model, recompute } = profileStore(RETIRED)

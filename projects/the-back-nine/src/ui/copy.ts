@@ -9284,6 +9284,11 @@ export const slots = {
    *  year if never saved), or in it. */
   oneTimeFlagSaved: (saveYear: number): string =>
     `Your account balances are from ${saveYear}. If they already hold this money, B9 counts it twice until you delete it here.`,
+  /** A saved item dated before the plan's first year (the plan has moved past it), on its card and in its drawer. */
+  oneTimeBeforePlan: (first: number, year: number): string =>
+    `Your plan starts in ${first}, so B9 can’t count money from ${year}. If it has come in, delete it here. If it hasn’t, enter a new year.`,
+  homeSaleBeforePlan: (first: number, year: number): string =>
+    `Your plan starts in ${first}, so B9 can’t count a sale from ${year}. If it has closed, delete it here. B9 then leaves out any tax you still owe on it. If it hasn’t closed, enter a new year.`,
   // --- A home sale (gap 5's U11): its card, its drawer's read-back (R11) and its flags (R15). Every figure arrives
   //     pre-formatted: the read-back's from the engine's own `homeSaleTaxableGain`, the exclusion's from its constant. ---
   /** The card of a sale that had closed by the save (R17): it says the sale closed in its year, never "Adds $0". */
@@ -10986,7 +10991,7 @@ export const slots = {
   /** Two loans of one name, told apart by their order on Net Worth. */
   /** Balance Sheet's rows for today: a sale dated in a year that has passed. */
   netWorthTodayPassedSale: (sale: string, year: number): string =>
-    `The year of “${sale}” (${year}) has passed. First enter today’s balances. Then open the sale under Profile → Income, and say whether it closed. Until then B9 gives no net worth, because it can’t tell whether you still own the home.`,
+    `The year of “${sale}” (${year}) has passed. First enter today’s balances. Then open the sale under Profile → Income. If it has closed, delete it. If it hasn’t, enter a new year. Until then B9 gives no net worth, because it can’t tell whether you still own the home.`,
   /** Balance Sheet: two sales of a main home, the later taken as the home the first one buys. */
   netWorthTodayBoughtAfter: (home: string, before: string): string =>
     `This leaves out the home in “${home}”. B9 takes it as the one you buy after “${before}”. If you own both today, enter 0 for the next home in “${before}”.`,

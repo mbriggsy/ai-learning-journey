@@ -157,6 +157,17 @@ describe('cashCushionView — Dashboard → Cash Cushion', () => {
     expect(v.notes.some((n) => n.includes('at once'))).toBe(false)
   })
 
+  it('counts a home’s cost typed on its sale in the month, since it left his expenses; any other purchase is named, never counted', () => {
+    const car = { id: 'car', name: 'New car', year: YEAR, amount: 40_000 }
+    const home = { id: 'h', name: 'Costs of this home', year: YEAR, amount: 24_000, everyYears: 1, throughYear: YEAR + 5, saleId: 's', saleSide: 'before' } as const
+    const next = { id: 'n', name: 'Costs of the next home', year: YEAR + 6, amount: 14_000, everyYears: 1, saleId: 's', saleSide: 'after' } as const
+    const plain = cushion({ ...retired, loans: [] })
+    const v = cushion({ ...retired, loans: [], purchases: [car, home, next] })
+    expect(v.expenses.rows).toEqual([...plain.expenses.rows, { label: copy.cushionHomeLabel, figure: slots.cushionEachMonth('$2,000') }])
+    expect(v.notes).toContain(slots.cushionPurchase(YEAR, 'New car'))
+    expect(v.notes.join(' ')).not.toContain('Costs of')
+  })
+
   it('reads Expenses while you work where either of you works, and says what B9 knows of its premiums', () => {
     const working: ScenarioDraft = { ...DEV_SEEDS.date, loans: [], enteredAccounts: retired.enteredAccounts, tickerClassifications: {} }
     const month = Math.round(workingYearCostFigure(working.workingYearCost!) / 12)

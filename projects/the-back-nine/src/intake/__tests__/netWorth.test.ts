@@ -94,6 +94,13 @@ describe('net worth by year', () => {
     expect(at(after(9_000), [mortgage]).map((y) => y.total)).toEqual([356_168, 317_124, null])
     expect(at(after(9_000), [{ ...mortgage, payoffYear: 2027 }]).map((y) => y.loans[0])).toEqual([193_832, 0, 0])
     expect([loansUnpaidFrom(rows, after(9_000)), loansUnpaidFrom(rows, after(18_000)), loansUnpaidFrom(rows, null), loansUnpaidFrom([row(0, 5)], null)]).toEqual([2, null, 1, null])
+    // The money ran out in or before the sale's year, so the sale never paid its loan: not known from then on, never $0 beside
+    // a home still owned. Every payment before it was made.
+    const sells = plan(sale({ year: START + 2 }))
+    const loan = { ...mortgage, payoffYear: START + 2 }
+    const ran = netWorthYears(rows, after(18_000), [2], homesOf(sells, null, 1), [loan], START, 0)
+    expect(ran.map((y) => y.loans[0])).toEqual([193_832, expect.any(Number), null])
+    expect(ran[2]!.homesTotal, 'the home is still theirs').toBeGreaterThan(0)
     // Money shut until 59½ is still theirs: the run writes $0, and the year is blank here.
     const held = netWorthYears([row(0, 50_000), row(1, 0, { ranOut: true, heldAtRunOut: 400_000 })], after(0), [], homesOf(kept, null, 1), [], START, 0)
     expect([held[1]!.savings, held[1]!.total]).toEqual([null, null])

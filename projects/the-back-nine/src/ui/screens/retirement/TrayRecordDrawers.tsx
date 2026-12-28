@@ -304,7 +304,7 @@ export function TrayLoanDrawer({
   const [seed] = useState<LoanForm>(() => trayLoanFormFrom(editing, now, draft.people.length === 1))
   const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
-  const readBacks = loanReadBacks(loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
+  const readBacks = loanReadBacks(draft, loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
   return (
     <Drawer
       open={open}

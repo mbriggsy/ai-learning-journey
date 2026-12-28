@@ -15,6 +15,8 @@
  * compiled the run (insight 081): the composer never reads the live draft. A what-if's rows (U14, `whatIfRun.ts`) come
  * from the same core ({@link tableRequestsOn}), so the plan's rows and the what-if's are built by one piece of code.
  */
+import { priceFrameOf } from '@intake/ownRates'
+import { lumpAfterSale, salePaidLoans } from '@intake/saleCosts'
 import { purchasesToCome } from '@intake/budgetForm'
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
@@ -279,6 +281,9 @@ export interface TableMeta {
   readonly purchaseYears?: readonly number[]
   /** The run charges a purchase that can buy something to own: any but a home's yearly cost typed on its sale. */
   readonly buysThings?: true
+  /** The loans a home sale pays off, wholly or in part, by name: that money is in no year's loan payments and in no
+   *  one-time money. PRESENT only where a sale pays one. */
+  readonly loansPaidBySale?: readonly string[]
   /** What this run charges in each sim year for purchases that do not come every year (its own `oneOffPurchasesReal`): the
    *  year's note says why its spending jumps. PRESENT only where one is charged. */
   readonly oneOffPurchases?: readonly number[]
@@ -333,6 +338,8 @@ export interface OneTimeItemMeta {
   /** The home sold when care begins (always last) or a life insurance payout (right before it), where its year never comes in
    *  the steady and rough futures: nothing says it was missed. */
   readonly neverDue?: true
+  /** A sale that brings savings nothing: none was kept, or its loan took it all. No run-out can make it late. */
+  readonly bringsNone?: true
 }
 
 /** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none.
@@ -797,8 +804,9 @@ export function tableRequestsOn(
     draft !== leftOverDraft && answerKind === 'saved' && !LEFT_OVER_CARRIES[leftOverState] && workingYearLeftOverShownState(draft) !== leftOverState
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
   const roth = draft.rothConversion
+  const paidBySale = salePaidLoans(draft, priceFrameOf(draft))
   // A home sold when care begins comes last, as each future's list has it.
-  const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item): OneTimeItemMeta => ({ name: item.name, kind: item.kind })) : undefined
+  const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item, k): OneTimeItemMeta => ({ name: item.name, kind: item.kind, ...(params.overlay!.oneTimeInflows![k]?.cashReal === 0 ? { bringsNone: true as const } : {}) })) : undefined
   // A life insurance payout holds its place before it, in every future.
   const planned = params.lifeInsurance === undefined ? listed : [...(listed ?? []), { name: payoutName(draft, ages), kind: 'lifeInsurance' as const, ...(lifePayoutIn(params, ages) === undefined ? { neverDue: true as const } : {}) }]
   const oneTime = params.careHome?.homeSale !== undefined ? [...(planned ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : planned
@@ -843,7 +851,8 @@ export function tableRequestsOn(
       ...(planKeepsNone ? { leftOverPlanKeepsNone: true as const } : {}),
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
-      ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),
+      ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined && lumpAfterSale(l, 1, paidBySale) > 0) ? { loanPaidOffEarly: true as const } : {}),
+      ...(paidBySale.length > 0 ? { loansPaidBySale: [...new Set(paidBySale.map((p) => draft.loans!.find((l) => l.id === p.loanId)!.name))] } : {}),
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
       ...(purchasesToCome(draft).some((p) => p.saleSide === undefined) ? { buysThings: true as const } : {}),
       ...(params.oneOffPurchasesReal !== undefined ? { oneOffPurchases: params.oneOffPurchasesReal } : {}),

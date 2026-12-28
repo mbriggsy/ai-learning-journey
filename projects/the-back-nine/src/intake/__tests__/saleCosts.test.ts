@@ -3,6 +3,10 @@
  * figure here is counted by hand from the typed ones: 24,000 through the year of the sale, 14,000 from the year after.
  */
 import { describe, expect, it } from 'vitest'
+import { medicareCostTrend } from '@engine/constants'
+import { summarize } from '@engine/confidence'
+import { runEngine } from '@engine/engineProtocol'
+import { simulate } from '@engine/simulate'
 import type { LoanRecord, OneTimeHomeSale, PurchaseRecord, WhatIfLeverV6 } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -11,7 +15,7 @@ import { buildSale, deleteOneTime, oneTimeContext, saleDeleteNote } from '@ui/sc
 import { buildPurchase, purchaseFormFrom } from '@ui/screens/profile/drawers/purchaseFields'
 import { buildSpineParams } from '../intakeMap'
 import { homeSaleFormFrom, type HomeSaleForm } from '../oneTimeInflow'
-import { linkedSaleIndex, saleCostsOf } from '../saleCosts'
+import { linkedSaleIndex, saleCostsOf, salePaidLoans } from '../saleCosts'
 import { applyBundle, loansUnder } from '../whatIf'
 
 const Y = 2026
@@ -185,5 +189,79 @@ describe('the link', () => {
     // Once it no longer comes every year it is no home's cost.
     const once = buildPurchase(COSTED, before, before.id, seed, { ...seed, everyYears: 3 })
     expect(once.ok && 'saleSide' in once.draft.purchases![0]!).toBe(false)
+  })
+})
+
+/** The textbook loan's balance after five years of payments, January 2031: $279,163.07 in any printed amortization table
+ *  ($300,000 at 6% over 30 years), never the schedule's own walk. */
+const OWED_2031 = 279_163.07
+const prices = (year: number): number => (1 + medicareCostTrend.value.cpiNearTermAvg) ** (year - Y)
+
+describe('the sale pays off the loan', () => {
+  const loaned = (kept: number, loans: readonly LoanRecord[] = [loan()], over: Partial<ScenarioDraft> = {}): ScenarioDraft => ({ ...PLAN, ...over, oneTimeInflows: [{ ...SALE, amountReal: kept }], loans })
+  const cash = (d: ScenarioDraft) => buildSpineParams(d)!.overlay!.oneTimeInflows!.map((i) => i.cashReal)
+  const paidIn = (d: ScenarioDraft, year: number) => buildSpineParams(d)!.loanPaymentsReal![year - Y]!
+  const owed = OWED_2031 / prices(2031)
+
+  it('its last payment comes out of the money kept, dollar for dollar, and the year is charged none of it', () => {
+    const d = loaned(300_000)
+    expect(cash(d)[0]).toBeCloseTo(300_000 - owed, 0)
+    expect(paidIn(d, 2031)).toBe(0)
+    // Every other year's payments are the loan's own: 12 of $1,798.65 a year until then.
+    expect(paidIn(d, 2030) * prices(2030)).toBeCloseTo(21_583.8, 4)
+    expect(paidIn(d, 2032)).toBe(0)
+  })
+
+  it('kept money below the loan: all of it goes, and the year is charged the rest', () => {
+    const d = loaned(100_000)
+    expect(cash(d)).toEqual([0])
+    expect(paidIn(d, 2031)).toBeCloseTo(owed - 100_000, 0)
+  })
+
+  it('two loans, or two sales, in one year: each dollar is paid once', () => {
+    const two = loaned(400_000, [loan(), loan({ id: 'second', name: 'Second loan' })])
+    expect(cash(two)).toEqual([0])
+    expect(paidIn(two, 2031)).toBeCloseTo(2 * owed - 400_000, 0)
+    const cabin: OneTimeHomeSale = { ...SALE, id: 'cabin', amountReal: 250_000, mainHome: false }
+    const sales: ScenarioDraft = { ...loaned(100_000), oneTimeInflows: [{ ...SALE, amountReal: 100_000 }, cabin] }
+    expect(cash(sales)[0]).toBe(0)
+    expect(cash(sales)[1]).toBeCloseTo(350_000 - owed, 0)
+    expect(paidIn(sales, 2031)).toBe(0)
+  })
+
+  it('paid whole by two loans’ worth, Guardrails has no payoff to leave out; paid in part, only the rest', () => {
+    const styled = { spendingStyle: { style: 'guardrails', cutBeforeAge: 80, raiseBeforeAge: 95, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: true }, holdFigureReal: 40_000 } as unknown as Partial<ScenarioDraft>
+    const params = (d: ScenarioDraft) => buildSpineParams(d)!
+    const whole = params(loaned(600_000, [loan(), loan({ id: 'second', name: 'Second loan', interestRate: 0.0575, balance: 123_456.78 })], styled))
+    expect(whole.spendingRule, '[premise] the plan runs Guardrails').toBeDefined()
+    expect('loanPayoffsReal' in whole).toBe(false)
+    const part = params(loaned(100_000, [loan()], styled))
+    expect(part.loanPayoffsReal![5]).toBeCloseTo(owed - 100_000, 0)
+    expect(part.loanPayoffsReal![5]).toBeLessThanOrEqual(part.loanPaymentsReal![5]!)
+    expect(runEngine(part, 1).kind, 'the engine takes both').toBe('resolved')
+  })
+
+  it('takes no part: a loan paid off in another year, one with no early payoff, a closed sale', () => {
+    const closed: OneTimeHomeSale = { ...SALE, year: Y, closed: true, amountReal: 0 }
+    const { payoffYear: _none2, ...natural } = loan()
+    for (const d of [loaned(300_000, [loan({ payoffYear: 2030 })]), loaned(300_000, [natural]), { ...PLAN, oneTimeInflows: [closed], loans: [loan({ payoffYear: Y })] }] as ScenarioDraft[]) {
+      expect(salePaidLoans(d, 0)).toEqual([])
+      expect(cash(d)).toEqual(d.oneTimeInflows!.map((i) => i.amountReal))
+    }
+    expect(paidIn(loaned(300_000, [loan({ payoffYear: 2030 })]), 2030)).toBeGreaterThan(200_000)
+  })
+
+  it('a couple with less in savings than they owe gets through the sale’s year', () => {
+    const accounts = PLAN.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 420_000 } : a))
+    const spends = { enteredAccounts: accounts, annualSpendingReal: 48_000 } as Partial<ScenarioDraft>
+    const d = loaned(600_000, [loan()], spends)
+    const lasts = (x: ScenarioDraft): number => {
+      const p = buildSpineParams(x)!
+      const out = simulate(p, x.seed!)
+      if (out.infeasible) throw new Error(out.reason)
+      return summarize(out, p, x.seed!).distribution.survivalFraction
+    }
+    // The same debt paid the year before the sale is what the run did until now: from savings, taxed on the way out.
+    expect(lasts(d)).toBeGreaterThan(lasts({ ...d, loans: [loan({ payoffYear: 2030 })] }) + 0.2)
   })
 })

@@ -136,7 +136,7 @@ export function netWorthTab(
   const down = Math.max(0, ...years.map((y) => y.loansTotal ?? 0), ...totals.map((v) => -v))
   const known = years.filter((y) => y.total !== null)
   const [first, last] = [known[0], known.at(-1)]
-  const unpaidT = loansUnpaidFrom(rows, after, level)
+  const unpaidT = loansUnpaidFrom(rows, after, level, { homes, loans, startCalendarYear: start })
   const dollars = futureLines(meta, lastT, { balances: true, income: false, large: last === undefined ? null : buysToday(meta, last.t, last.total!) })
   const loanBlank = (from: (t: number) => boolean) => loans.filter((_, k) => years.some((y) => from(y.t) && y.loans[k] === null))
   const unread = loanBlank((t) => unpaidT === null || t < unpaidT)

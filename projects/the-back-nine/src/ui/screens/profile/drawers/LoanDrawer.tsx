@@ -55,7 +55,7 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
   const wasLates = late !== null && stored?.owner === (late === 0 ? 'first' : 'second')
   const readIn = loanBalanceReadIn(stored, form, now)
   const candidate = loanCandidate(form, stored, id, now, opened.startCalendarYear)
-  const readBacks = loanReadBacks(candidate, stored, now)
+  const readBacks = loanReadBacks(opened, candidate, stored, now)
   const leaveOut = loanLeaveOutWords(opened, form.monthlyPayment)
   // The statement check on screen (after each commit), and the one on screen when the latest press began.
   const statementCheck = loanStatementCheck(candidate)

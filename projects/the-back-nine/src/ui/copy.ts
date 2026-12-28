@@ -6788,8 +6788,9 @@ const openedWithout = (rule: string | null, sentence: string): string => (rule =
 /** How Stress Test names the plan its Baseline bar counts: null where the plan holds no spending style, else the style left
  *  out, and the track the count is read on. */
 export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack; readonly whatIf?: false } | StyledBaseline | StressedWhatIfName | null
-/** The same where the page's counts are read WITH the style: the plan is then your plan, and its bar says the style it holds. */
-export type StyledBaseline = { readonly rule: string; readonly track: 'full'; readonly withStyle: true; readonly whatIf?: false }
+/** The same where the page's counts are read WITH the style: the plan is then your plan, or the what-if the page stresses, and
+ *  its bar says the style it holds. */
+export type StyledBaseline = { readonly rule: string; readonly track: 'full'; readonly withStyle: true; readonly whatIf?: boolean }
 const readsStyle = (plan: BaselinePlan): plan is StyledBaseline => plan !== null && 'withStyle' in plan
 /** The same where the page stresses a what-if: the style ITS copy holds, or null. */
 export type StressedWhatIfName = { readonly whatIf: true; readonly rule: string | null; readonly track: SpendTrack }
@@ -13783,10 +13784,9 @@ export const slots = {
   /** The stop year's line on a what-if: the year it sets, or your plan's where B9 found no date for your plan (B9 searches
    *  none for a what-if, so the sentence says whose it is). */
   stressReadsAtLever: (caption: string): string => `Every bar shows your odds ${caption}, the year this what-if sets.`,
-  stressReadsAtNoDateWhatIf: (caption: string): string => `B9 found no date for your plan in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
-  /** The last note with a what-if that holds a spending style. `ring`: Probability's rings read a side's style. */
-  stressRuleScopeWhatIf: (rule: string, ring: boolean): string =>
-    `Every figure on this page is this what-if without ${rule}.${ring ? ` To see its count with ${rule}, open it on Probability.` : ''}`,
+  stressReadsAtNoDateWhatIf: (caption: string, rule: string | null = null): string => `B9 found no date for your plan${rule === null ? '' : ` with ${rule}`} in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
+  /** The last note with a what-if that holds a spending style its run was not read with. */
+  stressRuleScopeWhatIf: (rule: string): string => `Every figure on this page is this what-if without ${rule}.`,
   /** `both`, here and below: Health Care's two care bars. */
   stressReadsAt: (caption: string, both = false): string => `${both ? 'Both bars show' : 'Every bar shows'} your odds ${caption}, the year your answer uses.`,
   stressReadsAtNoDate: (caption: string, both = false): string => `B9 found no date in the years it tries. So ${both ? 'both bars show' : 'every bar shows'} your odds ${caption}, the last year B9 tries.`,
@@ -13798,7 +13798,7 @@ export const slots = {
    *  compared with that plan, never with a bare "your plan", which holds the style. */
   stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
   /** The page's intro where every bar is read with the plan's style. */
-  stressIntroWith: (rule: string): string => `${copy.stressIntro} Every bar uses your ${rule}.`,
+  stressIntroWith: (rule: string, whatIf = false): string => (whatIf ? `${STRESS_INTRO_HEAD}this what-if. Every bar uses its ${rule}.` : `${copy.stressIntro} Every bar uses your ${rule}.`),
   /** The stop year's line where the style has no date in the years B9 tries, but the plan without it has one. */
   stressReadsAtNoDateWith: (caption: string, rule: string): string => `B9 found no date with your ${rule} in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
   /** A bar whose own run could not be read with the style. Its row in the table still gives the count without it. */
@@ -13806,8 +13806,8 @@ export const slots = {
   stressBarUnreadWhy: (rule: string): string => `B9 couldn’t work out the count with ${rule}, so the bar shows none`,
   /** A bar above your plan's for no reason of its own: without the style it stands no higher than your plan does. The style can
    *  answer a stress with more cuts than your plan alone brings, and the savings those keep can carry more futures. */
-  stressAboveCuts: (names: readonly string[], rule: string): string =>
-    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than your plan. ${rule} can cut your spending more in a test, and then your money can last in more futures. The table shows those cuts.`,
+  stressAboveCuts: (names: readonly string[], rule: string, plan: BaselinePlan = null): string =>
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than ${baselineName(plan)}. ${rule} can cut your spending more in a test, and then your money can last in more futures. The table shows those cuts.`,
   /** THE TABLE under the chart: each bar's count both ways, and what the style takes off spending there. */
   stressTableLabel: (rule: string): string => `Each bar with ${rule} and without it`,
   stressTableWith: (rule: string): string => `With ${rule}`,
@@ -13834,7 +13834,7 @@ export const slots = {
     const first = baseline.drawn ? 'as an outlined bar' : `at ${baseline.count} futures, with no bar`
     const last = combined === null ? '' : combined.drawn ? ' Combined comes last, as a cross-hatched bar.' : ` Combined comes last, at ${combined.count} futures, with no bar.`
     const counts = baseline.drawn && (combined === null || combined.drawn) ? 'Each bar shows its count.' : 'The chart shows every count.'
-    return `${STRESS_DESCRIPTION_HEAD}${readsStyle(plan) ? `Every count is with your ${plan.rule}. ` : ''}${upperFirst(baselineName(plan))} comes first, ${first}.${last} ${counts}`
+    return `${STRESS_DESCRIPTION_HEAD}${readsStyle(plan) ? `Every count is with ${plan.whatIf === true ? 'this what-if’s' : 'your'} ${plan.rule}. ` : ''}${upperFirst(baselineName(plan))} comes first, ${first}.${last} ${counts}`
   },
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the

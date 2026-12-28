@@ -204,7 +204,8 @@ export function runDecumulation(
     // Aligned-length contract: a missing entry is the end of data, not a 0 year.
     if (rs === undefined || rb === undefined || w === undefined) break
 
-    // The rule's pass reads the year's return through the drop (KTD5, R5h), so it keeps the total before it.
+    // The rule's pass reads the year's return through the drop (KTD5, R5h), and starts
+    // its on-track line on the savings before a drop in its first year, so it keeps the total before it.
     const totalBeforeDrop = rulePass !== undefined ? totalValue(state) : 0
     if (stockShocks !== undefined) {
       const drop = stockDropAt(stockShocks, t)
@@ -213,7 +214,7 @@ export function runDecumulation(
     // Map gap 9 (KTD2): the rule's pass forms its own net here, after the drop and before `stepYear` reads it; without
     // one the net IS the literal read.
     const ruleOpening = rulePass !== undefined ? openingSavings(totalValue(state), undefined) : 0
-    const net = rulePass === undefined ? w : rulePassNet(rulePass, t, ruleOpening, w)
+    const net = rulePass === undefined ? w : rulePassNet(rulePass, t, ruleOpening, w, totalBeforeDrop)
     if (ruleRecord !== undefined) ruleRecord.dollars[t] = w
     const yearStockWeight = stockWeightByYear === undefined ? stockWeight : stockWeightByYear[t]!
     const step = stepYear(state, rs, rb, net, yearStockWeight, contributions?.[t] ?? 0)

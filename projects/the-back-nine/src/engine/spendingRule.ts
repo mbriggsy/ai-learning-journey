@@ -154,7 +154,8 @@ export interface RuleState {
   started: boolean
   /** The start year has settled, so the starting rate and the centre's scale are set. */
   anchored: boolean
-  /** The start year's opening savings (Floor and Ceiling's `S_start`). */
+  /** The start year's opening savings, before a market drop landing in it (Floor and Ceiling's `S_start`; the savings
+   *  Guardrails' starting share is a share of, {@link startShareSavings}). */
   startOpening: number
   /** The steady-market savings at the current year's opening (KTD4's `Smid`). */
   steadySavings: number
@@ -330,7 +331,9 @@ export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
  * (KTD9's figure, after any market drop).
  *
  * Before the start year it is 1. The start year opens at exactly 1 and takes its opening savings as both the start
- * savings and the steady-market savings. After that Guardrails carries the `m` its last settle left, and Floor and
+ * savings and the steady-market savings: `beforeDrop`, what they were before a market drop that lands in that very year
+ * (the opening savings themselves in any other). Taken after the drop, the steady path would start from the fallen
+ * savings and neither style would ever see the fall. It only sets that line: the start year still spends the plan. After that Guardrails carries the `m` its last settle left, and Floor and
  * Ceiling reads savings against the steady path:
  *
  *     m = min(S ÷ steadySavings, max(1, S ÷ S_start)), held between 1 − lower and 1 + upper
@@ -346,13 +349,13 @@ export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
  * and before the settle reads its test. The start year's steady savings are its opening savings, which exclude it
  * already. Absent (or 0) it subtracts nothing.
  */
-export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, t: number, opening: number, enteredExit = 0): number {
+export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, t: number, opening: number, enteredExit = 0, beforeDrop = opening): number {
   if (t < facts.startYear) return 1
-  if (!Number.isFinite(opening)) throw new Error('[spendingRule] openRuleYear: the opening savings are not a finite number')
+  if (!Number.isFinite(opening) || !Number.isFinite(beforeDrop)) throw new Error('[spendingRule] openRuleYear: the opening savings are not a finite number')
   if (!state.started) {
     state.started = true
-    state.startOpening = opening
-    state.steadySavings = opening
+    state.startOpening = beforeDrop
+    state.steadySavings = beforeDrop
     state.m = 1
     state.bound = 0
     return 1
@@ -416,6 +419,14 @@ export interface RuleSettleYear {
 /** A year's three terms are all finite numbers (the settle's own check: `NaN <= 0` would decide a cut in silence). */
 const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
   Number.isFinite(terms.netUnclamped) && Number.isFinite(terms.living) && Number.isFinite(terms.cuttable)
+
+/**
+ * The savings a year's own share is read over where that share SETS a starting share: in the start year, the savings
+ * before a market drop landing in it (the year's opening savings in a year with none), else the year's opening savings.
+ * Guardrails' test in that year already divides by the fallen savings, so a typed share scaled by a share of the fallen
+ * savings too would count the drop twice; and a level line read off them would call the drop part of the plan.
+ */
+const startShareSavings = (state: RuleState, facts: RuleFutureFacts, t: number, opening: number): number => (t === facts.startYear ? state.startOpening : opening)
 
 /**
  * The year's watched share without what one event costs in it: what Guardrails sets a starting share from. A car bought, a home
@@ -521,14 +532,15 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
     let due = 0
     if (!state.anchored) {
       state.anchored = true
+      const startRate = watchedRate(y.ruleDollars, startShareSavings(state, facts, y.t, y.opening))
       if (rule.startingRate === 'calculated') {
-        state.startingRate = shareBeforeOneOffs(state, y, rate)
+        state.startingRate = shareBeforeOneOffs(state, y, startRate)
         state.centreScale = 1
       } else {
         // The typed rate over the future's own start-year rate. Where that own rate is 0 the scale stays 1, and the
         // typed rate is the level line only.
         state.startingRate = rule.startingRate
-        const own = shareBeforeOneOffs(state, y, rate)
+        const own = shareBeforeOneOffs(state, y, startRate)
         state.centreScale = own > 0 ? rule.startingRate / own : 1
       }
       due = guardrailsDue(state, rule, facts, y, rate)
@@ -1239,7 +1251,8 @@ const AFTER_DEATH_YEARS = 3
 
 /**
  * CALL 1 in a loop: year `t`'s net on the rule's pass, formed after the year's market drop and before the first reader
- * of the net (KTD2). `opening` is the year's opening savings (KTD9's figure); `literalNet` is the loop's literal read
+ * of the net (KTD2). `opening` is the year's opening savings (KTD9's figure), `beforeDrop` the same figure before a market
+ * drop this year (only the start year reads it); `literalNet` is the loop's literal read
  * of the year's net, returned untouched before the start year. From the start year on the net is
  * `max(0, netUnclamped + ruleDelta(m, terms))` (KTD3). Records the year in the tally at the recorded figure (R5t,
  * {@link ruleRecordedDelta}), and counts the cut the last settle fired, if any, in this year, the one it lands in: a
@@ -1247,14 +1260,14 @@ const AFTER_DEATH_YEARS = 3
  * pass's inherited exit for the year leaves the steady-market savings at the open (`openRuleYear`). Terms that are
  * not finite numbers throw.
  */
-export function rulePassNet(pass: RulePass, t: number, opening: number, literalNet: number): number {
+export function rulePassNet(pass: RulePass, t: number, opening: number, literalNet: number, beforeDrop = opening): number {
   const { rule, facts, state, tally } = pass
   const terms = pass.terms[t]
   const enteredExit = pass.entered.exits[t]
   if (enteredExit === undefined) {
     throw new Error(`[spendingRule] rulePassNet: the entered record has no exit for year ${t} — a defect (the record covers the horizon)`)
   }
-  const m = openRuleYear(state, rule, facts, t, opening, enteredExit)
+  const m = openRuleYear(state, rule, facts, t, opening, enteredExit, beforeDrop)
   tally.opening[t] = opening
   tally.events[t] = 0
   if (t < facts.startYear) {
@@ -1381,7 +1394,7 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   if ((events & RULE_EVENT.heldAtEssentials) !== 0) tally.yearsAtEssentials++
   if ((events & RULE_EVENT.atLowerBound) !== 0) tally.yearsAtLowerBound++
   if ((events & RULE_EVENT.atUpperBound) !== 0) tally.yearsAtUpperBound++
-  if (pass.shareRun?.year === t) pass.shareRun.share = watchedRate(ruleDollars, opening)
+  if (pass.shareRun?.year === t) pass.shareRun.share = watchedRate(ruleDollars, startShareSavings(state, facts, t, opening))
 }
 
 /**

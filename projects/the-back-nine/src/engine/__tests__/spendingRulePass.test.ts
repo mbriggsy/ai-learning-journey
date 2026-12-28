@@ -28,6 +28,7 @@ import {
   rulePassNet,
   rulePassSettle,
   ruleYearReturn,
+  withSharesWithoutOneOffs,
   type RuleEnteredRecord,
   type RuleFutureFacts,
   type RuleFutureTally,
@@ -1364,6 +1365,100 @@ describe('F2: a market drop sized by hand either side of the cut trigger, throug
       const short = run(0.333)
       ;[1, 1, 1, 1, 0.9, 0.9].forEach((x, t) => expect(short.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
       expect({ cuts: short.cuts, year: short.lowestRatioYear }).toEqual({ cuts: [1, 1], year: [4, 4] })
+    })
+  }
+})
+
+describe('a market drop in the style’s first year counts as falling behind: the on-track line starts before the drop', () => {
+  // `plan` again (0% returns, so the steady growth is 1), the 40% stock drop now at the opening of year 0:
+  // 500,000 × 0.6 + 500,000 = 800,000, against an on-track line that starts at the 1,000,000 held before it.
+  //   GUARDRAILS, a calculated start (40,000 ÷ 1,000,000 = 4%):
+  //   year 0: 800,000, draws 40,000 (x = 1,000,000 ÷ 800,000 = 1.25 > 1.2: a cut, landing in year 1); steady → 960,000
+  //   year 1: 760,000, draws 36,000 (x = 0.9 × 960,000 ÷ 760,000 = 1.137: quiet); then 724,000 (1.144), 688,000 (1.151),
+  //   652,000 (1.160), 616,000 (1.169): one cut. (A line started after the drop reads x = 1 every year and never cuts.)
+  //   A TYPED 5%: the scale is 5% over the plan's own 4%, 1.25, so year 0's x is 1.25 ÷ 1.25 = 1, and year 5's 1 × 800,000 ÷
+  //   600,000 ÷ 1.25 = 1.067: no cut. (The own share read off the fallen 800,000 is 5% too: a scale of 1, and a cut.)
+  //   A TYPED 4% is the calculated start's own figure: the same one cut. (Off the fallen savings, year 1 cuts again.)
+  //   FLOOR AND CEILING on a 20% drop: 900,000. Year 0 spends the plan. Year 1: 860,000 ÷ 960,000 = 0.89583, held between
+  //   0.85 and 1.2: 40,000 × 0.89583 = 35,833.33. At 0% both sides then shrink alike, so every year reads 0.89583.
+  //   On the 40% drop year 1 reads 760,000 ÷ 960,000 = 0.79, held at the lower limit: 34,000.
+  const NOW = (drop: number) => ({ stockShocks: [{ year: 0, drop }] })
+  const guard = (startingRate: number | 'calculated'): SpendingRule => ({ ...GUARDRAILS, skipInflationAfterLoss: false, holdFigureReal: 20_000, startingRate })
+  for (const [label, over] of [
+    ['the spine', {}],
+    ['the tax loop (all Roth, no Medicare)', { overlay: ROTH_OVERLAY }],
+  ] as const) {
+    const ratios = (drop: number, spendingRule: SpendingRule) => read(dist(simulate(plan({ ...over, ...NOW(drop), spendingRule }), 4)).rule)
+    it(`${label}: Guardrails cuts once, the year after the drop; a typed start is scaled by the share drawn before it`, () => {
+      for (const start of ['calculated', 0.04] as const) {
+        const r = ratios(0.4, guard(start))
+        expect(r.cuts, String(start)).toEqual([1, 1])
+        ;[1, 0.9, 0.9, 0.9, 0.9, 0.9].forEach((x, t) => expect(r.medianRatioByYear[t], `${start} t=${t}`).toBeCloseTo(x, 12))
+      }
+      const typed = ratios(0.4, guard(0.05))
+      expect(typed.cuts).toEqual([0, 0])
+      expect(typed.medianRatioByYear).toEqual(fill(6, 1))
+    })
+    it(`${label}: Floor and Ceiling spends the plan in the drop's year and less from the next`, () => {
+      const mild = ratios(0.2, { ...FLOOR_AND_CEILING, holdFigureReal: 20_000 })
+      ;[1, ...fill(5, 860 / 960)].forEach((x, t) => expect(mild.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 10))
+      expect(mild.lowestRuleLiving[0]).toBeCloseTo(35_833.33, 2)
+      const deep = ratios(0.4, { ...FLOOR_AND_CEILING, holdFigureReal: 20_000 })
+      ;[1, 0.85, 0.85].forEach((x, t) => expect(deep.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+    })
+  }
+
+  // THE LATER START YEAR: work stops in year 2 and the drop lands then. Two years at 10,000 with nothing earned, from
+  // 1,020,000: year 2 opens 1,000,000, falls to 800,000, and the five rule years are the ones above.
+  // THE LEVEL LINE: a raise needs a share drawn under 0.8 × the starting share. Year 0 draws 40,000 of 800,000 and cuts;
+  // the savings then recover to 1,100,000: x = 0.9 × 960,000 ÷ 1,100,000 = 0.785, under 0.8, and 36,000 ÷ 1,100,000 =
+  // 3.27% is over 0.8 × 4% = 3.2%: no raise. (0.8 of the 5% read off the fallen savings is 4%: a raise.) At 1,200,000 the
+  // share is 3%: a raise, so the arm can fire.
+  const T: SpendingRuleYearTerms = { netUnclamped: 40_000, living: 40_000, cuttable: 20_000 }
+  const RULE: SpendingRule = { ...GUARDRAILS, skipInflationAfterLoss: false }
+  const dropLoops = [
+    ['runDecumulation', (total: number, rs: readonly number[], w: readonly number[], year: number, pass: RulePass) => runDecumulation({ stock: total / 2, bond: total / 2 }, rs, rs, w, 0.5, undefined, undefined, [{ year, drop: 0.4 }], { pass })],
+    [
+      'runTaxAwareDecumulation (all Roth, no Medicare)',
+      (total: number, rs: readonly number[], w: readonly number[], year: number, pass: RulePass) =>
+        runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: total }, rs, rs, w, 0.5, 'proportional', { taxEnabled: true, rmdEnabled: false, household: ROTH_ONLY }, { spendingRule: { pass }, stockShocks: [{ year, drop: 0.4 }] }),
+    ],
+  ] as const
+  for (const [name, loop] of dropLoops) {
+    it(`a drop in the year work stops, after two working years, through ${name}`, () => {
+      const W = [10_000, 10_000, ...fill(4, 40_000)]
+      const run = (rule: SpendingRule) => {
+        const p = passOf(rule, [undefined, undefined, T, T, T, T], { dollars: W, credits: fill(6, 0) }, { facts: { ...FACTS, startYear: 2 } })
+        loop(1_020_000, fill(6, 0), W, 2, p)
+        return p
+      }
+      const g = run(RULE)
+      ;[1_020_000, 1_010_000, 800_000, 760_000, 724_000, 688_000].forEach((x, t) => expect(g.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+      expect(g.tally.events).toEqual([0, 0, RULE_EVENT.cut, 0, 0, 0])
+      expect(g.state.startingRate).toBeCloseTo(0.04, 12)
+      ;[40_000, 36_000, 36_000, 36_000].forEach((x, i) => expect(g.tally.ruleLiving[2 + i]).toBeCloseTo(x, 6))
+      const f = run(FLOOR_AND_CEILING)
+      ;[40_000, 34_000].forEach((x, i) => expect(f.tally.ruleLiving[2 + i]).toBeCloseTo(x, 6))
+      expect(f.tally.events[2]).toBe(0)
+      expect(f.tally.events[3]).toBe(RULE_EVENT.atLowerBound)
+    })
+    it(`a car bought in the drop's year: the share worked out without it is read over the savings before the drop too, through ${name}`, () => {
+      // Year 0 needs 100,000, 60,000 of it the car. Without the car it draws 40,000: 4% of the 1,000,000, never 5% of 800,000.
+      const car = { ...T, netUnclamped: 100_000, oneOffs: 60_000 }
+      const W = [100_000, 40_000, 40_000]
+      const p = passOf(RULE, [car, T, T], { dollars: W, credits: fill(3, 0) })
+      const out = withSharesWithoutOneOffs(p, (short) => loop(1_000_000, fill(3, 0), W, 0, short), () => false)
+      expect(out.sharesWithoutOneOffs?.get(0)?.share).toBeCloseTo(0.04, 12)
+    })
+    it(`a raise is held to the share drawn before the drop, through ${name}`, () => {
+      const run = (recovered: number) => {
+        const p = passOf(RULE, fill(3, 0).map(() => T), { dollars: fill(3, 40_000), credits: fill(3, 0) })
+        loop(1_000_000, [recovered / 760_000 - 1, 0, 0], fill(3, 40_000), 0, p)
+        expect(p.tally.opening[1]).toBeCloseTo(recovered, 4)
+        return p.tally.events.slice(0, 2)
+      }
+      expect(run(1_100_000)).toEqual([RULE_EVENT.cut, 0])
+      expect(run(1_200_000)).toEqual([RULE_EVENT.cut, RULE_EVENT.raise])
     })
   }
 })

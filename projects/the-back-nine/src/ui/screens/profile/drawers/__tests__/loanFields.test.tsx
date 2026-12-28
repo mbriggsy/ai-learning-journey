@@ -5,6 +5,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { formatMoney } from '@intake/moneyFormat'
+import { spendLeaveOutFor } from '@intake/budgetForm'
+import { leaveOutItems } from '@intake/workingCostFace'
 import { workingYearCostFigure } from '@intake/workingYearQuote'
 import type { LoanRecord } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
@@ -15,6 +17,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { NetWorth } from '../../NetWorth'
 import { netWorthView, type DrawerTarget } from '../../profileView'
+import { monthLeaveOut } from '../pastMonthFields'
 import { buildLoan, loanFormFrom, loanPayoffFloor, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
 
 /**
@@ -155,6 +158,33 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
       const today = built({ ...over, balance: 296_945 })
       expect(today.ok && today.draft.loans![0]).toMatchObject({ ...over, balance: 296_945, balanceYear: Y + 1, balanceMonth: 1 })
     }
+  })
+
+  it('the same balance typed again on an old one is what is owed today: the new payment then saves', () => {
+    vi.setSystemTime(new Date(Y + 1, 0, 10, 12))
+    const { model } = profileStore({ ...MORTGAGE, startCalendarYear: Y + 1 })
+    const dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    type(box(dialog, copy.loanPaymentLabel), '1,900')
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanOldBalance(Y + 1))).toBeInTheDocument()
+    const b = box(dialog, copy.loanBalanceLabel)
+    act(() => b.focus())
+    fireEvent.change(b, { target: { value: '' } })
+    fireEvent.change(b, { target: { value: '300,000' } })
+    act(() => b.blur())
+    save(dialog)
+    // The payoff check asks for a second press.
+    if (loansOf(model)![0]!.balanceYear === Y) save(dialog)
+    expect(loansOf(model)![0]).toMatchObject({ balance: 300_000, balanceYear: Y + 1, balanceMonth: 1, monthlyPayment: 1_900 })
+  })
+
+  it('a loan that ended before the plan’s first year is in neither card’s list of what B9 adds; a past month’s list keeps it', () => {
+    const named = (startCalendarYear: number) => {
+      const d = { ...MORTGAGE, startCalendarYear, loans: [{ ...MORTGAGE.loans![0]!, name: 'Old car', payoffYear: Y }] }
+      return [spendLeaveOutFor(d, 'one').items, leaveOutItems(d, false), monthLeaveOut(d).items].map((items) => items.join(' ').includes('Old car'))
+    }
+    expect(named(Y)).toEqual([true, true, true])
+    expect(named(Y + 1)).toEqual([false, false, true])
   })
 
   it('Net Worth owes nothing on a loan that ended before the plan’s first year', () => {

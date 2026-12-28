@@ -115,6 +115,7 @@ export function LoanBoxes({
           invalidMessage={copy.profileInvalidMoney}
           readOnly={readOnly}
           {...err('balance')}
+          onEdit={() => set('balance', { balanceTyped: true })}
           onCommit={(balance) => set('balance', { balance })}
         />
       </Fact>

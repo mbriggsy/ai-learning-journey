@@ -8,6 +8,7 @@ import type { WorkingYearStateTaxReading } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
 import { anyPre65OrUnknown, hasOtherCover, ownCoverPerson } from './intakeMap'
+import { loanEndedBefore } from './loanSchedule'
 import { planCountsCare } from './longTermCare'
 import { purchasesAhead } from './purchases'
 import { enrolledUnder65 } from './marketplaceFigures'
@@ -63,7 +64,7 @@ const STATE_TAX_WORKED_OUT: Readonly<Record<WorkingYearStateTaxReading, boolean>
  *  works out, the savings, and the loans on Net Worth, by name, since each is charged beside this figure in every working
  *  year (gap 4's U13, KTD10). */
 export function leaveOutItems(d: ScenarioDraft, listed: boolean): readonly string[] {
-  const loans = (d.loans ?? []).map((l) => l.name)
+  const loans = (d.loans ?? []).filter((l) => !loanEndedBefore(l, d.startCalendarYear)).map((l) => l.name)
   return [
     listed ? copy.workingCostLeaveOutOwnBoxes : copy.workingCostLeaveOutPremiums,
     STATE_TAX_WORKED_OUT[workingYearStateTaxReading(d)] ? copy.workingCostLeaveOutState : copy.workingCostLeaveOut,

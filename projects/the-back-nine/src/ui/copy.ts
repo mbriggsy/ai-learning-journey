@@ -5455,7 +5455,7 @@ export const copy = {
   profileLivingWhenOne: 'Once you stop working.',
   profileWorkingWhenOne: 'Until you stop working.',
   ssLateRowStarted: 'Had started',
-  ssLateRowSurvivor: 'Your survivor benefit starts',
+  ssLateRowSurvivor: 'Start of your survivor benefit',
   ssLateEarliest: 'As early as it can',
   ssLateNote: 'B9 uses this record to work out your survivor benefit.',
   // Past Spending.
@@ -14086,8 +14086,8 @@ export const slots = {
   passedLossHalf: (figure: string): string => `B9 counts half of the past loss, about ${figure}. Enter the part that was yours.`,
   passedGivingNow: (figure: string): string => `One person’s share of the giving is about ${figure} a year. Enter what you give now.`,
   passedIn: (year: number): string => `Passed in ${year}`,
-  passedYearMoveFirst: (first: number, thisYear: number): string =>
-    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances under Profile → Net Worth.`,
+  passedYearMoveFirst: (first: number, thisYear: number, inSetup = false): string =>
+    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances ${inSetup ? 'on the step “Net Worth”' : 'under Profile → Net Worth'}.`,
   passedYearBeforeBirth: (label: string): string => `Enter a year after ${label} was born.`,
   passedStartedLegend: (mid: string): string => `Had ${mid} started Social Security?`,
   passedTooYoung: (label: string, reached: number): string => `${label} was ${reached} at most that year. A person’s own benefit starts at 62 or later.`,

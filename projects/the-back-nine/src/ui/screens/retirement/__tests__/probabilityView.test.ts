@@ -1701,7 +1701,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     }
     const base = readyView(G_READING, G_READING, { ...headlineExtras(G_RUN), rule: read(G_FACTS, headline(8)) })
     if (base.kind !== 'shown') throw new Error('[test] a shown view')
-    const withLane: WhatIfSlotView = { ...base, rule: { settings: { ...guardrailsAtDefaults(), startingRate: 0.04 } as unknown as SpendingRule, medicalApart: false, medicalBlank: true, lineEnds: [], holdsStocks: true, oneTimeYears: [], roughRefused: false, steady, rough: { kind: 'loading' } } }
+    const withLane: WhatIfSlotView = { ...base, rule: { settings: { ...guardrailsAtDefaults(), startingRate: 0.04 } as unknown as SpendingRule, medicalApart: false, medicalBlank: true, lineEnds: [], oneTimeYears: [], roughRefused: false, steady, rough: { kind: 'loading' } } }
     const v = view(TYPED, G_RUN, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: withLane } })
     expect(ruleRow(v.halves.alternative)!.notes[0]).toContain(`At the starting share you entered, Guardrails has a cut due in ${Y} whatever the market does. It can’t repair a plan that runs out in a steady market.`)
     expect(ruleRow(v.halves.alternative)!.notes[0]).not.toContain('reacts to the markets')

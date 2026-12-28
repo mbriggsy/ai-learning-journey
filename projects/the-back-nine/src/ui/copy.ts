@@ -5108,6 +5108,13 @@ export const copy = {
   stressWaiting: 'This page fills in once B9 works out your answer.',
   stressNoReading: 'Your answer shows no odds, so B9 has nothing to compare a stress with.',
   stressRunsWaiting: 'B9 is working this out…',
+  // The table under the chart, where the bars are read with a spending style. A count of none is never "no future", and the
+  // count stops at the year the money runs out.
+  stressTableStress: 'Stress',
+  stressTableWithout: 'Without it',
+  stressTableCost: 'Less spending with it',
+  stressTableNoCost: 'Fewer than 1 of 100 futures have a year below your plan before the money runs out.',
+  stressTableNone: 'Not worked out',
   /** A failed bar's why, without its name: the note's sentence after the name (`stressBarError`) and the bar's spoken count
    *  (the whole-file review: a failed bar was voiced as "Working out…" or "Not enough to read yet", a promise R11 bans). */
   stressBarErrorWhy: 'B9 couldn’t work out this stress, so it shows no count',
@@ -6751,14 +6758,17 @@ const enteredStopSentence = (place: EnteredStopPlace, at: StopTimes, stop: Enter
 const openedWithout = (rule: string | null, sentence: string): string => (rule === null ? sentence : `Without ${rule}, ${lowerFirst(sentence)}`)
 /** How Stress Test names the plan its Baseline bar counts: null where the plan holds no spending style, else the style left
  *  out, and the track the count is read on. */
-export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack; readonly whatIf?: false } | StressedWhatIfName | null
+export type BaselinePlan = { readonly rule: string; readonly track: SpendTrack; readonly whatIf?: false } | StyledBaseline | StressedWhatIfName | null
+/** The same where the page's counts are read WITH the style: the plan is then your plan, and its bar says the style it holds. */
+export type StyledBaseline = { readonly rule: string; readonly track: 'full'; readonly withStyle: true; readonly whatIf?: false }
+const readsStyle = (plan: BaselinePlan): plan is StyledBaseline => plan !== null && 'withStyle' in plan
 /** The same where the page stresses a what-if: the style ITS copy holds, or null. */
 export type StressedWhatIfName = { readonly whatIf: true; readonly rule: string | null; readonly track: SpendTrack }
 /** The same inside a sentence. One home: every line on that page which speaks of Baseline's count takes it here. "As
  *  entered" is never its name: the household entered the style too, so a reader takes it to hold one. */
 const baselineName = (plan: BaselinePlan): string => {
   const who = plan?.whatIf === true ? 'this what-if' : 'your plan'
-  return plan === null || plan.rule === null ? who : plan.track === 'floor' ? `${who} ${spendingOn('floor')}` : `${who} without ${plan.rule}`
+  return plan === null || plan.rule === null || readsStyle(plan) ? who : plan.track === 'floor' ? `${who} ${spendingOn('floor')}` : `${who} without ${plan.rule}`
 }
 const trackOfPair = (spends: SpendTrack | SpendPair): SpendTrack => (typeof spends === 'string' ? spends : spends[0].track)
 const apartOf = (spends: SpendTrack | SpendPair): string | null => (typeof spends === 'string' ? null : spendingApart(spends))
@@ -12168,6 +12178,8 @@ export const slots = {
   styledLeadUnread: (word: string, reading: string, rule: string): string => `${word}: your money lasts in ${reading} futures without your ${rule}, which isn’t worked out.`,
   /** What the style costs in spending (S2, S3). `base`: what its shares are shares of, under a what-if's ring. */
   styledPrice: (form: StyledPriceForm, seat: PriceSeat, base: PriceBase = 'plan'): string => `${seat === 'row' ? 'Less spending' : 'The cost is less spending'}: ${styledPriceWords(form, seat, base)}.`,
+  /** The same words with no opening, in a table whose column head says what they are (Stress Test's). */
+  styledCost: (form: StyledPriceForm): string => `${upperFirst(styledPriceWords(form, 'full'))}.`,
   /** The same price named by its stop year: at an earlier stop year that clears with the style (S8), and over Odds by stop
    *  year where the lead gives no date for the price to stand with (U10). */
   styledEarlierPrice: (year: number, form: StyledPriceForm, seat: PriceSeat): string => `Stopping in ${year} comes with less spending: ${styledPriceWords(form, seat)}.`,
@@ -13698,10 +13710,31 @@ export const slots = {
   /** After the stop line, where the style's date is another year than the one every bar reads. */
   stressNoBarAtDate: (rule: string): string => `No bar here tests stopping at your date with your ${rule}.`,
   /** Baseline's line under its name and in its spoken point. */
-  stressBaselinePlan: (plan: BaselinePlan): string => (plan === null || plan.rule === null ? 'no stress' : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
+  stressBaselinePlan: (plan: BaselinePlan): string => (plan === null || plan.rule === null ? 'no stress' : readsStyle(plan) ? `with ${plan.rule}` : plan.track === 'floor' ? SPENDS.floor : `without ${plan.rule}`),
   /** The page's intro and the chart's spoken description where the plan holds a spending style: the bars beside Baseline are
    *  compared with that plan, never with a bare "your plan", which holds the style. */
   stressIntroWithout: (plan: NonNullable<BaselinePlan>): string => `${STRESS_INTRO_HEAD}${baselineName(plan)}.`,
+  /** The page's intro where every bar is read with the plan's style. */
+  stressIntroWith: (rule: string): string => `${copy.stressIntro} Every bar uses your ${rule}.`,
+  /** The stop year's line where the style has no date in the years B9 tries, but the plan without it has one. */
+  stressReadsAtNoDateWith: (caption: string, rule: string): string => `B9 found no date with your ${rule} in the years it tries. So every bar shows your odds ${caption}, the last year B9 tries.`,
+  /** A bar whose own run could not be read with the style. Its row in the table still gives the count without it. */
+  stressBarUnread: (name: string, rule: string): string => `${name}: ${slots.stressBarUnreadWhy(rule)}.`,
+  stressBarUnreadWhy: (rule: string): string => `B9 couldn’t work out the count with ${rule}, so the bar shows none`,
+  /** A bar above your plan's for no reason of its own: without the style it stands no higher than your plan does. The style can
+   *  answer a stress with more cuts than your plan alone brings, and the savings those keep can carry more futures. */
+  stressAboveCuts: (names: readonly string[], rule: string): string =>
+    `${andList(names)} ${names.length === 1 ? 'shows' : 'show'} better odds than your plan. ${rule} can cut your spending more in a test, and then your money can last in more futures. The table shows those cuts.`,
+  /** THE TABLE under the chart: each bar's count both ways, and what the style takes off spending there. */
+  stressTableLabel: (rule: string): string => `Each bar with ${rule} and without it`,
+  stressTableWith: (rule: string): string => `With ${rule}`,
+  /** The stresses that lower what savings earn: the style's on-track line is drawn on those same returns
+   *  (`steadyGrowthFactor`), so it takes them as expected. Measured on five plans, 2026-12-28: against a line at the plan's own
+   *  returns, fewer futures reach the style's limit and fewer last. */
+  stressTableExpects: (names: readonly string[], rule: string): string => `In ${andList(names)}, savings earn less, and ${rule} expects that from the start. A surprise would bring more cuts.`,
+  /** A drop that lands while someone still works: the style starts later, from the savings left then. */
+  stressTableBeforeStyle: (names: readonly string[], rule: string): string =>
+    `${rule} starts once no one works, from the savings you have then. So ${andList(names)} ${names.length === 1 ? 'shows' : 'show'} in your odds more than in the cuts.`,
   /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s),
    *  its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
    *  there the description says so in its own words, with the bar's printed count (the U11 cold read, B35: "the
@@ -13717,7 +13750,7 @@ export const slots = {
     const first = baseline.drawn ? 'as an outlined bar' : `at ${baseline.count} futures, with no bar`
     const last = combined === null ? '' : combined.drawn ? ' Combined comes last, as a cross-hatched bar.' : ` Combined comes last, at ${combined.count} futures, with no bar.`
     const counts = baseline.drawn && (combined === null || combined.drawn) ? 'Each bar shows its count.' : 'The chart shows every count.'
-    return `${STRESS_DESCRIPTION_HEAD}${upperFirst(baselineName(plan))} comes first, ${first}.${last} ${counts}`
+    return `${STRESS_DESCRIPTION_HEAD}${readsStyle(plan) ? `Every count is with your ${plan.rule}. ` : ''}${upperFirst(baselineName(plan))} comes first, ${first}.${last} ${counts}`
   },
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
@@ -13741,10 +13774,12 @@ export const slots = {
    *  round. Then ", named roughly worst first" at the end sent a reader to the chart, whose bars keep the table's
    *  order; in front of the names the words can only mean the names that follow. All three readers then picked the
    *  first two or three, and guessed right that the last two together still read "9 of 10". */
-  stressSameCount: (names: readonly string[], count: string, ordered: boolean, plan: BaselinePlan = null): string =>
-    names.length === 1
-      ? `${andList(names)} keeps ${baselineName(plan)} at ${count} futures. It can still lower your odds.`
-      : `These keep ${baselineName(plan)} at ${count} futures${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can still lower your odds.`,
+  stressSameCount: (names: readonly string[], count: string, ordered: boolean, plan: BaselinePlan = null): string => {
+    const still = `still lower your odds${readsStyle(plan) ? ' or cut your spending more' : ''}.`
+    return names.length === 1
+      ? `${andList(names)} keeps ${baselineName(plan)} at ${count} futures. It can ${still}`
+      : `These keep ${baselineName(plan)} at ${count} futures${ordered ? ', roughly worst first' : ''}: ${andList(names)}. Each can ${still}`
+  },
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[], plan: BaselinePlan = null): string =>
     `${upperFirst(baselineName(plan))} is already at ${slots.xOfTen(0)} futures, so no stress can show fewer. ${andList(names)} ${names.length === 1 ? 'is' : 'are'} at ${slots.xOfTen(0)} futures too.`,
@@ -15047,15 +15082,6 @@ export const slots = {
    *  the check reads 100% where it starts whatever the working years left. `self`: whose draw. */
   rdRuleStopSavingsCheck: (rule: string, self: string, stopYear: number): string =>
     `${rule} starts from those savings, and the share of them ${self} draws in ${stopYear}, without one-time costs. So its bars leave out the markets of your working years.`,
-  /** The stopgap (the council's item 2, until the Tier 0 rule-reading entry builds the rule under every Stress Test bar):
-   *  Stress Test's drop at retirement runs on the plan as entered, its rule stripped (`stressRun.ts`' `stressRunFor` asks
-   *  `copyRunFor` with `keepRule` false, which runs `planAsEntered`), so no page shows the rule meeting that fall. Printed
-   *  only where that stress is offered (a stop after this year and some stocks, `src/intake/stress.ts`' `stressOffer`).
-   *  `track` `floor`: every stress reads the essentials-only pass there (`whatIfReading`), never the plan as entered; the
-   *  track of Stress Test's own run. `year`: Stress Test's stop year where it is not the year these charts start in (its
-   *  bars stay at the date without the style), so the year it names is that page's own. */
-  rdRuleStressStopgap: (rule: string, track: SpendTrack = 'full', stop: StopTimes | null = null): string =>
-    `${copy.shellPageStressTest}’s “${copy.stressDropAtRetirement}” tests a drop in ${stop === null ? 'the year you stop working' : stop.year}, ${spendingOn(track)}.${stop === null ? '' : ` That is the year ${stop.last === undefined ? 'you stop working' : 'the first of you stops working'} there.`} No page shows that test with ${rule} yet.`,
   /** The first death's year (a row with the reset flag). `checksAfter`: a tested year follows it in this future; where
    *  none does (the rule makes no more checks), the last sentence would promise a reading the chart never draws. */
   rdRuleRestart: (year: number, checksAfter: boolean): string =>

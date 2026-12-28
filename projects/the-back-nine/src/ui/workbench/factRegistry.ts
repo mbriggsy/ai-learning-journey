@@ -307,6 +307,8 @@ export const PURCHASE_FACTS: Record<keyof PurchaseRecord, FactDisposition> = {
   everyYears: shown(...PURCHASE_DRAWERS),
   throughYear: shown(...PURCHASE_DRAWERS),
   growthRate: shown(...PURCHASE_DRAWERS),
+  saleId: notAFact('The home sale whose drawer the cost was typed in; the tool links the two so the cost follows the sale.'),
+  saleSide: notAFact('Which of the sale’s two cost boxes it was typed in, this home’s or the next one’s.'),
 }
 
 const RECORDS = [

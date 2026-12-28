@@ -19,6 +19,7 @@
  *  - ROWS PAIR ONLY ON ONE ANSWER: the plan's rows and the what-if's carry the answer key they were asked under, and
  *    `composePaired` is called only when the two are equal (U14's report, its section 5).
  */
+import { saleEffects, saleLoans } from '@intake/saleCosts'
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import {
@@ -34,7 +35,7 @@ import {
   type KindBucket,
 } from '@intake/intakeMap'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
-import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, stockFall, type OneTimeShut, type StockFallRefusal, type WhatIfRefusal } from '@intake/whatIf'
+import { applyBundle, loansUnder, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, stockFall, type OneTimeShut, type StockFallRefusal, type WhatIfRefusal } from '@intake/whatIf'
 import { singleStockPositions } from '@intake/householdMix'
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
@@ -477,6 +478,7 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   if (!current) return { kind: 'waiting' }
   const deleted = leftOutNames(draft, bundle)
   const moved = movedItems(draft, bundle)
+  const sales = saleApplyWords(draft, bundle, balancesYear)
   const rules = bundle.find((l) => l.kind === 'aca-subsidy')
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
@@ -485,8 +487,8 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
     kind: 'open',
     ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
-    ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
-    ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
+    ...(deleted.length > 0 ? { deleteNote: [slots.trayOneTimeApplyDeletes(deleted, sales.keepsCost), ...(moved.length > 0 ? [] : sales.loans)].join(' ') } : {}),
+    ...(moved.length > 0 ? { moveNote: [slots.trayOneTimeApplyMoves(moved), ...sales.loans].join(' ') } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
 }
@@ -508,6 +510,23 @@ function movedItems(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): rea
     const lever = to.get(item.id)
     return lever === undefined || !oneTimeLeverChanges(item, lever) ? [] : [{ name: item.name, year: lever.year }]
   })
+}
+
+/** What Apply also writes for each home sale the bundle leaves out or moves: this home's cost that stays, and the loans whose
+ *  early payoff goes or moves (`saleCosts.ts`). */
+function saleApplyWords(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): { readonly keepsCost: boolean; readonly loans: readonly string[] } {
+  const loans = new Set<string>()
+  let keepsCost = false
+  const to = { loans: loansUnder(draft, bundle, balancesYear) ?? [] }
+  for (const l of bundle) {
+    const item = l.kind === 'one-time-inflow' ? (draft.oneTimeInflows ?? []).find((i) => i.id === l.itemId) : undefined
+    if (l.kind !== 'one-time-inflow' || item?.kind !== 'homeSale' || !oneTimeLeverChanges(item, l)) continue
+    const e = saleEffects(draft, to, item, l.op === 'move' ? l.year : null)
+    if (l.op === 'leave-out' && e.before) keepsCost = true
+    if (l.op === 'move' && e.loansMoved.length > 0) loans.add(slots.homeSaleLoansMoved(e.loansMoved, l.year))
+    if (e.loansFreed.length > 0) loans.add(l.op === 'move' ? slots.homeSaleLoansEndFirst(e.loansFreed, l.year) : slots.homeSaleLoansFreed(e.loansFreed))
+  }
+  return { keepsCost, loans: [...loans] }
 }
 
 /** The names of the one-time items a bundle leaves out, in the plan's list order. An id no item holds names nothing (the
@@ -677,8 +696,8 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   // That account's own required and taken columns (U17); income tax and the year's end total ride every set, and the end
   // total already counts each inherited ledger (U12's row total).
   'inherited-pace': (l) => [`inherited-required:${l.accountId}`, `inherited-taken:${l.accountId}`],
-  // The year's one-time money in (the one-time what-if plan's U4); income tax and the year's end total ride every set.
-  'one-time-inflow': () => ['other-inflows'],
+  // The year's one-time money in (the one-time what-if plan's U4), and the spending a home sale takes along; income tax and the year's end total ride every set.
+  'one-time-inflow': (l, d) => ['other-inflows', ...(saleMovesSpending(d, l.itemId) ? (['spending'] as const) : [])],
   // None of its own: the year table's lanes stay on the plan as entered for every side (the reacting-spending plan's KTD10
   // and R23; the rule's own year-by-year view is a deferred build), so a spending column would show no change the style
   // makes. Income tax and the year's end total ride every set.
@@ -699,6 +718,12 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'new-purchase': () => ['spending'],
   // What a set pre-tax figure takes past the year's need shows in no draw: the money moved to Taxable has its own column.
   'set-withdrawals': () => ['taken-taxable', 'taken-pretax', 'taken-roth', 'moved-to-taxable'],
+}
+
+/** Whether a home sale takes some of a year's spending along: its two yearly costs, or a loan it pays off. */
+function saleMovesSpending(d: ScenarioDraft, itemId: string): boolean {
+  const item = (d.oneTimeInflows ?? []).find((i) => i.id === itemId)
+  return item?.kind === 'homeSale' && ((d.purchases ?? []).some((p) => p.saleId === itemId) || saleLoans(d, itemId, item.year).length > 0)
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,

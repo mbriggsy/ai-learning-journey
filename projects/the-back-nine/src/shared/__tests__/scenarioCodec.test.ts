@@ -52,6 +52,7 @@ import {
   SAVED_AT_EPOCH_DAY_MIN,
   SCENARIO_V3_FIELDS,
   ROTH_CONVERSION_CHOICE_KINDS,
+  SALE_SIDES,
   SET_WITHDRAWAL_POTS,
   PASSED_CARDS,
   SET_WITHDRAWALS_CHOICE_KINDS,
@@ -667,6 +668,12 @@ const WITH_V49: CurrentScenario = { ...WITH_V48, passed: { personIndex: 1, year:
 /** Version 50: what investing costs a year, and a traditional IRA deposit he does not deduct (an account of its own: no plan above holds one). */
 const V50_IRA = { id: 'acct-v50', ownerIndex: 0, kind: 'traditional-ira', valueToday: 10_000, annualContribution: 7_000, depositDeducted: false } as const
 const WITH_V50: CurrentScenario = { ...WITH_V49, investingCostPct: 0.35, enteredAccounts: [...WITH_V49.enteredAccounts, V50_IRA] }
+/** Version 51: a home sale's two yearly costs, one of them of a sale no longer in the plan. Made up. */
+const SALE_COSTS: NonNullable<CurrentScenario['purchases']> = [
+  { id: 'cost-before', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2031, saleId: 'sale-51', saleSide: 'before' },
+  { id: 'cost-after', name: 'Costs of the next home', year: 2032, amount: 14_000, everyYears: 1, saleId: 'sale-gone', saleSide: 'after' },
+]
+const WITH_V51: CurrentScenario = { ...WITH_V50, purchases: [...(WITH_V50.purchases ?? []), ...SALE_COSTS] }
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1754,12 +1761,44 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     for (const v of [-1, null, '4000', 1e13]) expect(refusalOf(health('stoppedInvestmentIncome', v)), String(v)).toContain('health.stoppedInvestmentIncome')
   })
 
+  // The schema-v51 bump's own literal (a yearly cost typed on a home sale). Under a reverted constant (50) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 51: a plan labeled with the literal 51 decodes as version 51, a home sale’s yearly costs included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V51, 51))
+    expect(decoded.ok, 'a version-51 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(51)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V51)
+  })
+
+  it('a home sale’s cost carries its sale and its side together, and a side this build knows', () => {
+    const at = (WITH_V50.purchases ?? []).length
+    const cost = (edit: (p: Obj) => void) => mutated(WITH_V51, (o) => edit((o.purchases as Obj[])[at]!))
+    expect(refusalOf(cost((p) => { delete p.saleId }))).toContain(`purchases[${at}].saleId`)
+    expect(refusalOf(cost((p) => { delete p.saleSide }))).toContain(`purchases[${at}].saleSide`)
+    expect(refusalOf(cost((p) => { p.saleSide = 'during' }))).toContain(`purchases[${at}].saleSide`)
+    expect(refusalOf(cost((p) => { p.saleId = 7 }))).toContain(`purchases[${at}].saleId`)
+  })
+
+  it('a plan whose DISK label is 30 to 50 and that holds a home sale’s cost, in the plan or in a kept what-if, is refused as a writer bug naming it (insight 152)', () => {
+    const cost = SALE_COSTS[0]!
+    const { saleSide: _side, ...sale } = cost
+    const { saleId: _sale, ...side } = cost
+    for (const [one, field] of [[sale, 'saleId'], [side, 'saleSide']] as const) {
+      const inPlan = asVersion({ ...WITH_V30, purchases: [one] } as CurrentScenario, 50)
+      expect(refusalOf(inPlan)).toContain(`purchases[0].${field}: a plan saved as version 50`)
+      const kept = { ...WITH_V30, keptWhatIfs: [{ id: 'wi-51', name: 'One', levers: [{ kind: 'new-purchase', purchase: one }] }] } as CurrentScenario
+      expect(refusalOf(asVersion(kept, 50))).toContain(`keptWhatIfs[0].levers[0].purchase.${field}: a plan saved as version 50`)
+    }
+    expect(refusalOf(asVersion({ ...WITH_V30, purchases: [cost] }, 30))).toContain('purchases[0].saleId: a plan saved as version 30')
+  })
+
   // The schema-v50 bump's own literal (what investing costs, and a deposit not deducted). Under a reverted constant (49) every save fails its round trip.
   it('THE ABSOLUTE PIN AT 50: a plan labeled with the literal 50 decodes as version 50, both answers included', () => {
     const decoded = decodeScenario(asVersion(WITH_V50, 50))
     expect(decoded.ok, 'a version-50 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(50)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V50)
   })
@@ -2810,7 +2849,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -2884,6 +2923,8 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     RECOMMENDATION_GOALS: ['leave-more', 'pay-less-tax'],
     // The schema-v6 bump's three new vocabularies — recorded in the bump's own commit (rule (c)'s bump covers them).
     ROTH_CONVERSION_CHOICE_KINDS: ['none', 'plan'],
+    // A home sale's two yearly costs, joined at the schema-v50 bump, in the bump's own commit (§7.3 rule (b)).
+    SALE_SIDES: ['before', 'after'],
     SAVED_RECOMMENDATION_GRADES: ['just-do-it', 'coin-flip'],
     // The two vocabularies of the schema-v42 bump, recorded in the bump's own commit (rule (b)).
     SET_WITHDRAWAL_POTS: ['pretax', 'roth', 'taxable'],
@@ -2966,6 +3007,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     MEDICARE_EXTRAS_KINDS,
     RECOMMENDATION_GOALS,
     ROTH_CONVERSION_CHOICE_KINDS,
+    SALE_SIDES,
     SET_WITHDRAWAL_POTS,
     PASSED_CARDS,
     SET_WITHDRAWALS_CHOICE_KINDS,
@@ -5085,9 +5127,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V50)
+    const bytes = encodeScenario(WITH_V51)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V50, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V51, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

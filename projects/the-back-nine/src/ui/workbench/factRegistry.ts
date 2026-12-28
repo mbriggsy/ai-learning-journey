@@ -305,10 +305,13 @@ export const PURCHASE_FACTS: Record<keyof PurchaseRecord, FactDisposition> = {
   id: notAFact('A stable id the tool mints so a drawer can name the purchase; never something the household told it.'),
   name: shown(...PURCHASE_DRAWERS),
   year: shown(...PURCHASE_DRAWERS),
-  amount: shown(...PURCHASE_DRAWERS),
+  // The sale's two cost boxes save a purchase's amount too.
+  amount: shown(...PURCHASE_DRAWERS, ...SALE_DRAWERS),
   everyYears: shown(...PURCHASE_DRAWERS),
   throughYear: shown(...PURCHASE_DRAWERS),
   growthRate: shown(...PURCHASE_DRAWERS),
+  saleId: notAFact('The home sale whose drawer the cost was typed in; the tool links the two so the cost follows the sale.'),
+  saleSide: notAFact('Which of the sale’s two cost boxes it was typed in, this home’s or the next one’s.'),
 }
 
 const RECORDS = [

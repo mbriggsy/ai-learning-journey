@@ -13,7 +13,8 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, DepositStep, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, PreMedicareCoverKind, RetirementState, TickerClassification } from '@shared/model'
+import { linkedSaleIndex } from '@intake/saleCosts'
+import type { AccountKind, DepositStep, EnteredAccount, IncomeStream, IncomeType, LongTermCareKind, OneTimeInflow, OneTimeInflowKind, PreMedicareCoverKind, PurchaseRecord, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { startedWords } from '@intake/workingCostStarted'
@@ -1149,9 +1150,18 @@ function mixPathCard(d: ScenarioDraft): CardView {
   }
 }
 
+/** Where a purchase is edited: its own drawer, or the drawer of the home sale it was typed on. */
+export const purchaseTarget = (d: Pick<ScenarioDraft, 'oneTimeInflows'>, p: PurchaseRecord): DrawerTarget => {
+  const index = linkedSaleIndex(d, p)
+  return index === -1 ? { kind: 'purchase', id: p.id } : { kind: 'home-sale', index }
+}
+
 /** Goals' Add menu; Blueprint's Goals tab offers the same. */
 export const goalsAdd = (readOnly: boolean): AddMenuView | null =>
-  readOnly ? null : { label: copy.profileAddGoal, items: [{ id: 'purchase', label: copy.purchaseKind, target: { kind: 'new-purchase' } }] }
+  readOnly ? null : { label: copy.profileAddGoal, items: [
+    { id: 'purchase', label: copy.purchaseKind, target: { kind: 'new-purchase' } },
+    { id: 'home-sale', label: copy.homeSaleKind, target: { kind: 'new-home-sale' } },
+  ] }
 
 /** `todayEpochDay`: only the marketplace price list's due date reads it, so a caller that hands none gets the real day.
  *  `inSetup`: the first-run steps' own Goals ({@link extrasValue}). */
@@ -1247,16 +1257,21 @@ export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay
   })
   cards.push(careCard(d))
   cards.push(lifeCard(d))
+  // A home sale ahead is a goal too: the same card as Income's, opening the same drawer.
+  for (const [index, item] of (d.oneTimeInflows ?? []).entries()) {
+    if (item.kind !== 'homeSale' || item.closed === true) continue
+    cards.push({ id: `one-time-${index}`, kind: copy.homeSaleKind, icon: 'home-sale', name: item.name, rows: oneTimeCardRows(run, item), target: { kind: 'home-sale', index } })
+  }
   for (const p of d.purchases ?? []) {
     const never = purchaseNotCharged(d, p)
     cards.push({
       id: `purchase-${p.id}`,
       kind: copy.purchaseKind,
-      icon: 'purchase',
+      icon: linkedSaleIndex(d, p) === -1 ? 'purchase' : 'home-sale',
       name: p.name,
       rows: [{ label: copy.purchaseRowWhen, value: purchaseWords(p, d.startCalendarYear) }],
       ...(never !== null ? { note: never } : {}),
-      target: { kind: 'purchase', id: p.id },
+      target: purchaseTarget(d, p),
     })
   }
   if (isDateRoute(d)) cards.push(moneyPictureCard(d))

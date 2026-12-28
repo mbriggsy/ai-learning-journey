@@ -5346,7 +5346,9 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Direction.** None for what is entered. A loan the household can't enter yet lands in the nearest place: entered as today's, its payments start too early (harsh); as a Living expenses line, its end counts from the stop (the Tier 0 *A spending line can't end in a set calendar year…*).
 - **Prescription.** Each its own build, in this order: (1) the tray's loan lever (an extra amount a month, or an early payoff year, on the copy's loan; the walk already pays a lump in its payoff year; the kept what-if's saved shape gains the lever, judged under `docs/architecture.md` §7.3); (2) the yearly balances, returned by the walk and shown in a Cash Flows tab beside the accounts (display only); (3) a loan with a later start month and year (`LoanRecord` gains it, a schema step; the walk starts there).
 
-### A loan paid off by a home sale is drawn from savings before the sale's money arrives, and taxed as a withdrawal
+### ✅ CLOSED 2026-12-28 — A loan paid off by a home sale is drawn from savings before the sale's money arrives, and taxed as a withdrawal
+
+**✅ CLOSED 2026-12-28 (lane `downsize`): the sale's kept money pays the loan, in intake.** `salePaidLoans` (`src/intake/saleCosts.ts`) takes the payoff off the sale's cash and off the year's loan payments, once, before the engine runs. The record is `docs/plans/features/downsizing.md`. Measured on a made-up retired couple with a $300,000 loan and $600,000 kept (2,000 futures): with $420,000 saved, 17.9 in 100 lasted before and all of them after; with $700,000, 96.8 and all.
 
 `S`–`M` · **pilot** (an engine change) · filed 2026-12-09 (b9-56) by the loan half's review round 2 · **Tier 1** (the tier ladder's step 6: gloomy in every case)
 

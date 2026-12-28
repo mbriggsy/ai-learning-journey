@@ -5732,6 +5732,7 @@ export const copy = {
   trayOneTimeSaleCostsMove: 'Its housing costs move with the sale.',
   homeSaleDeleteKeepsCosts: 'The housing costs you entered here stay in your plan, as purchases.',
   homeSaleClosedNext: 'If you bought your next home, enter what it’s worth under Profile → Net Worth.',
+  homeSaleLoansTookAll: 'That takes all the money left, so B9 adds none to your savings. B9 still counts the tax on the gain.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
   /** Under the taxed figures, on a plan with a loss from past years to use. */
@@ -9362,6 +9363,11 @@ export const slots = {
    *  year's costs it does not pay: U9 found the sale's tax drawn from savings before the money lands). */
   homeSaleReadBackKept: (amount: string, year: number, nominal: string | null): string =>
     `B9 adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}. If your savings run out before then, B9 doesn’t count it. It can’t pay that year’s costs or the tax on this sale.`,
+  /** …before it, for each loan the sale pays off (`salePaidLoans`). `part`: the money kept does not cover all of it. */
+  homeSalePaysLoan: (loan: string, amount: string, part: boolean): string =>
+    part
+      ? `This sale first pays $${amount} of what you owe on “${loan}”, in today’s dollars. Your income and savings pay the rest.`
+      : `This sale first pays what you owe on “${loan}”: $${amount} in today’s dollars.`,
   /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
   homeSaleReadBackClosed: (year: number, now: boolean): string =>
     `${now ? 'This sale has closed, so your account balances already hold its money.' : 'This sale had closed when you entered your balances, so they already hold its money.'} B9 adds none, and still counts the tax on the gain, in ${year}.`,
@@ -9397,12 +9403,8 @@ export const slots = {
    *  must not take it off as well, or the payoff counts twice. `names` is every loan (never take it off); `payoffNames`
    *  the loans told to set their early payoff year to the sale year: every loan until the drawer has a year (`year`
    *  null), then only those still charging after it (round 2: a loan that ends at or before the sale gets only the
-   *  "Don't take off" part). The lump is charged before the sale's year-end credit (the register's Tier 1 sale-paid
-   *  loan entry), against the year's income first: in a working year it is the pay check's own loan line, netted against
-   *  pay with only a shortfall drawn from savings, and in a retired year savings pay what income does not (the W
-   *  withhold's review, 2026-12-09: "paid once, out of your savings" was false wherever income covers it). True of every
-   *  plan whose answer can show (b9-56's arm for a date-route run with no working-year cost left when that cost became a
-   *  missing fact: council wf_4e81f0de-84e). No loan: `homeSaleKeptHelp`, unchanged. Names via the list joiner.
+   *  "Don't take off" part). The sale's kept money pays the lump (`salePaidLoans`); what it can't
+   *  cover is charged against the year's income first, then savings, and the read-back says so ({@link homeSalePaysLoan}). No loan: `homeSaleKeptHelp`, unchanged. Names via the list joiner.
    *  PILOT-DRAFTED, shipped flagged for Briggsy's read. */
   /** In a sale's drawer, on a plan that holds a figure for a home with no sale: one home must not be in both. */
   homeSaleAlsoKept: (figure: string): string => `Your plan holds $${figure} for a home you don’t plan to sell. If it’s this home, delete that figure under Profile → Net Worth.`,
@@ -9423,7 +9425,7 @@ export const slots = {
       payoffNames.length === names.length
         ? names.length > 1 ? 'one of them is' : 'it’s'
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
-    return `${head} If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. B9 then pays it from your income and savings, before the sale’s money arrives. ${tail}`
+    return `${head} If ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}. B9 then pays it with this sale’s money. ${tail}`
   },
   /** Between Delete's two presses, for a sale whose year has passed with no answer that it closed. */
   homeSaleDeletePassed: (year: number): string => `B9 counts this home as sold in ${year}. Its costs end there, and any next home’s go on. If you haven’t sold it, enter a later year instead.`,
@@ -11088,6 +11090,9 @@ export const slots = {
   netWorthLoanBlank: (loan: string): string => `B9 doesn’t know what you owed on ${loan} before the date of the balance you entered. Net worth is blank until then.`,
   netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
+  /** Where a home sale pays a loan off: the money is in no column. */
+  cashFlowsSalePaysLoan: (loans: readonly string[]): string =>
+    `Your home sale pays what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */
   cashFlowsPairedRunOutSpending: (year: number, name: string, paid: boolean): string =>
@@ -14327,6 +14332,9 @@ export const slots = {
     `At $${payment} a month, you pay this off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance. Take them out.`,
   // The lump is charged against the year's income first, savings paying what income does not (`homeSaleKeptHelpLoans`).
   loanLumpReadBack: (year: number, lump: string): string => `In ${year}, you pay the last $${lump} at once. B9 takes it from that year’s income first, then your savings.`,
+  /** …where a home sale of that year pays it (`salePaidLoans`); `left`: the part its money does not cover. */
+  loanLumpBySale: (year: number, lump: string, sale: string, left: string | null): string =>
+    `In ${year}, you pay the last $${lump} at once. ${left === null ? `The money from “${sale}” pays it.` : `The money from “${sale}” pays all but $${left}. B9 takes that from the year’s income first, then your savings.`}`,
   /** KTD10: a working-year cost typed before the loan was entered never goes stale on its own, so both figures are named. */
   loanLeaveOutW: (w: string, yearly: string): string =>
     `Expenses while you work is $${w} a year. If that includes this payment, lower it by $${yearly} a year.`,

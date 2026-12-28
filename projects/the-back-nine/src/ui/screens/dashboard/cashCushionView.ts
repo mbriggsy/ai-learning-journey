@@ -34,6 +34,8 @@
  * gap are sums of the printed rows, so the page adds up as printed. The months the cash covers are cut to one decimal,
  * never rounded up: cash that covers 2.96 months prints "2.9", beside a gap that says it is short of 3.
  */
+import { lumpAfterSale, salePaidLoans } from '@intake/saleCosts'
+import { priceFrameOf } from '@intake/ownRates'
 import { budgetGoverns } from '@budget/budgetModel'
 import { medicalOwed } from '@budget/budgetToSpending'
 import { isBankAccount } from '@intake/accountKinds'
@@ -161,8 +163,10 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
   // A loan not yet borrowed is no part of a month now, nor is one paid off in the year it starts, which has no payments.
   const loans = Math.round(charging.reduce((s, l) => s + (loanOwedNow(l, now) && !(l.startsThen === true && l.payoffYear === l.balanceYear) ? l.monthlyPayment : 0), 0))
   // A loan paid off early this year: the plan charges the rest at once, which no month's expenses here hold.
+  const paidBySale = salePaidLoans(d, priceFrameOf(d))
   const lumps = charging.flatMap((l) => {
-    const lump = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined
+    const whole = l.payoffYear === year ? loanSchedule(l, year, year).payoffLump : undefined
+    const lump = whole === undefined ? undefined : lumpAfterSale(l, whole, paidBySale)
     return lump !== undefined && Math.round(lump) >= 1 ? [slots.cushionPayoffLump(year, money(lump), l.name)] : []
   })
   // A purchase paid this year is no month's expense either, except a home's cost typed on its sale: it left his expenses.

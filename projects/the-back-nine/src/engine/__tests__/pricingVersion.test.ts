@@ -236,8 +236,9 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'SOLVER 41 (2026-12-24) is the first kind again: a spousal check held back in December never takes the first year alone below ' +
         'zero — a SCORED change, so it bumped 40 → 41 AND appended ledger row v36 recording 41. ' +
         'SOLVER 42 (2026-12-24) is the first kind again: Medicare’s surcharge reads a working year’s pay less the deposits and premiums ' +
-        'the tax leaves out — a SCORED change on a plan with someone still working, so it bumped 41 → 42 AND appended ledger row v37 recording 42.',
-    ).toEqual({ solverCodeVersion: 42, newestRepriceVersion: 37, newestRepriceRow: 42, survivorLeanRow: 11 })
+        'the tax leaves out — a SCORED change on a plan with someone still working, so it bumped 41 → 42 AND appended ledger row v37 recording 42. ' +
+        'SOLVER 43 (2026-12-28) has no row: a loan a home sale pays off is a change no family names, scored on a plan that holds the pair, so it bumped 42 → 43 alone.',
+    ).toEqual({ solverCodeVersion: 43, newestRepriceVersion: 37, newestRepriceRow: 42, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {

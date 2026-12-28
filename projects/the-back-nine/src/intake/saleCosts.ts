@@ -105,29 +105,29 @@ export function withSaleMoved(d: ScenarioDraft, sale: Pick<OneTimeHomeSale, 'id'
 export const saleHappened = (d: Pick<ScenarioDraft, 'startCalendarYear'>, sale: Pick<OneTimeHomeSale, 'closed' | 'year'>): boolean =>
   sale.closed === true || sale.year < d.startCalendarYear
 
-/** The plan once a sale goes. A move that happened leaves both costs in their years, as purchases of their own, and every
- *  loan alone. One that never will: the next home's cost goes, and this home's goes on with no last year. That cost is never
- *  taken out: it left his expenses when he typed it here, so without it the plan would hold no home cost at all. Each loan
- *  the sale paid off goes back to its own payments. `d` still holds the sale, which the caller takes out. */
+/** The plan once a sale goes. A move that happened leaves both costs in their years and every loan alone. One that never
+ *  will: the next home's cost goes, and this home's goes on with no last year. That cost is never taken out: it left his
+ *  expenses when he typed it here, so without it the plan would hold no home cost at all. Each loan the sale paid off goes
+ *  back to its own payments. A cost that stays keeps the link, though its sale is gone: it is still a home's cost, so
+ *  Snapshot's month counts it and Guardrails never reads it as a one-off. `d` still holds the sale, which the caller takes
+ *  out. */
 export function withoutSale(d: ScenarioDraft, sale: Pick<OneTimeHomeSale, 'id' | 'year' | 'closed'>): ScenarioDraft {
-  const happened = saleHappened(d, sale)
-  const freed = happened ? d : withLoansChanged(d, saleLoans(d, sale.id, sale.year), payoffDropped)
+  if (saleHappened(d, sale)) return d
+  const freed = withLoansChanged(d, saleLoans(d, sale.id, sale.year), payoffDropped)
   if (!(d.purchases ?? []).some((p) => p.saleId === sale.id)) return freed
   return withPurchases(
     freed,
     d.purchases!.flatMap((p) => {
       if (p.saleId !== sale.id) return [p]
-      const { saleId: _sale, saleSide: side, ...own } = p
-      if (happened) return [own]
-      if (side === 'after') return []
-      const { throughYear: _through, ...on } = own
-      return [on]
+      const { throughYear: _through, ...on } = p
+      return p.saleSide === 'after' ? [] : [on]
     }),
   )
 }
 
-/** What a change to a sale did beside the sale itself, for the words that say so: which costs it held, and each loan whose
- *  early payoff moved or went. */
+/** What a change to a sale does beside the sale itself, for the words that say so: which costs it holds, and each loan it
+ *  pays off whose early payoff goes to the sale's new year, or is gone. `to` is the plan after the WHOLE change, so a loan
+ *  the same what-if gives another year is named by neither. `year`: the sale's new year, null where the sale goes. */
 export interface SaleEffects {
   readonly before: boolean
   readonly after: boolean
@@ -135,15 +135,13 @@ export interface SaleEffects {
   readonly loansFreed: readonly string[]
 }
 
-export function saleEffects(from: ScenarioDraft, to: Pick<ScenarioDraft, 'loans'>, saleId: string): SaleEffects {
-  const changed = (d: LoanRecord): LoanRecord | undefined => {
-    const now = (to.loans ?? []).find((l) => l.id === d.id)
-    return now !== undefined && now.payoffYear !== d.payoffYear ? now : undefined
+export function saleEffects(from: ScenarioDraft, to: Pick<ScenarioDraft, 'loans'>, sale: Pick<OneTimeHomeSale, 'id' | 'year'>, year: number | null): SaleEffects {
+  const paid = (from.loans ?? []).filter((l) => l.payoffYear === sale.year)
+  const now = (l: LoanRecord): LoanRecord | undefined => (to.loans ?? []).find((x) => x.id === l.id)
+  return {
+    before: recordOf(from, sale.id, 'before') !== undefined,
+    after: recordOf(from, sale.id, 'after') !== undefined,
+    loansMoved: paid.filter((l) => year !== null && year !== sale.year && now(l)?.payoffYear === year).map((l) => l.name),
+    loansFreed: paid.filter((l) => now(l) !== undefined && now(l)!.payoffYear === undefined).map((l) => l.name),
   }
-  const named = (gone: boolean): readonly string[] =>
-    (from.loans ?? []).flatMap((l) => {
-      const now = changed(l)
-      return now !== undefined && (now.payoffYear === undefined) === gone ? [l.name] : []
-    })
-  return { before: recordOf(from, saleId, 'before') !== undefined, after: recordOf(from, saleId, 'after') !== undefined, loansMoved: named(false), loansFreed: named(true) }
 }

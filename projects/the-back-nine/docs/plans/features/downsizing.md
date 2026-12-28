@@ -9,10 +9,10 @@ out of a what-if, takes the costs and the loan's early payoff along. Built from 
   through the year of the sale, whose money comes at that year's end. The next one's starts the year after. A side typed as $0 has no record and reopens as 0. One box beside a blank is refused.
 - **One helper a change** (`src/intake/saleCosts.ts`), for Profile's Save and Delete, the what-if's arm and Apply.
 - **No sale:** the next home's cost goes, and this home's goes on with no last year. It left his expenses when he typed it, so without it the plan would hold no home cost at all.
-- **A sale that happened** (closed, or its year is behind the plan): Delete leaves both costs in their years, as purchases of their own, and every loan alone.
+- **A sale that happened** (closed, or its year is behind the plan): Delete leaves both costs in their years, and every loan alone. A cost that stays keeps its link, so it still reads as a home’s cost.
 - **Loans.** A loan whose early payoff year is the sale's year is the sale's. It moves with the sale, waits while another open sale shares that year, loses its early payoff where its own payments
   end it first, and goes back to its own payments with no sale. The drawer, the tray and Delete each say so. A sale answered closed moves no loan: the drawer asks him to delete one it paid off.
-- **A cost whose sale is gone** reads as a purchase of its own. The codec never asks whether the sale exists.
+- **A cost whose sale is gone** opens in the purchase drawer. The codec never asks whether the sale exists.
 - **Snapshot's month of expenses** counts a cost typed on a sale. Any other purchase stays a note.
 
 ## The sale pays off the loan (next; solver version 43, no pricing row)

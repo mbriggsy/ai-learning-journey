@@ -169,7 +169,8 @@ export function buildPurchase(
   }
   if (form.change === 'rate' && !(positive(form.rate) && growthRateInRange(form.rate))) fields.growthRate = copy.errBudgetRateRange
   const typed = purchaseCandidate(form, id)
-  const purchase = typed === null || stored?.saleId === undefined || stored.saleSide === undefined ? typed : { ...typed, saleId: stored.saleId, saleSide: stored.saleSide }
+  // A home's cost whose sale is gone opens here. It stays one while it comes every year (`comesEveryYear` trusts the link).
+  const purchase = typed === null || typed.everyYears !== 1 || stored?.saleId === undefined || stored.saleSide === undefined ? typed : { ...typed, saleId: stored.saleId, saleSide: stored.saleSide }
   if (Object.keys(fields).length > 0 || purchase === null) return { ok: false, fields }
   const list = [...(d.purchases ?? [])]
   const at = list.findIndex((p) => p.id === id)

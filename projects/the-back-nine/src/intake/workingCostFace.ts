@@ -9,7 +9,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
 import { anyPre65OrUnknown, hasOtherCover, ownCoverPerson } from './intakeMap'
 import { planCountsCare } from './longTermCare'
-import { purchasesAhead } from './purchases'
+import { purchasesLeftOut } from './budgetForm'
 import { enrolledUnder65 } from './marketplaceFigures'
 import { stateTaxBelongsInW, workerNearMedicare, workingYearStateTaxReading } from './workingYearQuote'
 
@@ -72,7 +72,7 @@ export function leaveOutItems(d: ScenarioDraft, listed: boolean): readonly strin
     // Build 1: a care cost entered on Goals is charged beside this figure in a working care year, as it is beside the
     // retirement figure (`spendLeaveOutFor`), so both cards say to leave it out.
     ...(planCountsCare(d.longTermCareByPerson) ? [copy.spendLeaveOutCare] : []),
-    ...(purchasesAhead(d, d.startCalendarYear + 100).length > 0 ? [copy.spendLeaveOutPurchases] : []),
+    ...purchasesLeftOut(d),
   ]
 }
 

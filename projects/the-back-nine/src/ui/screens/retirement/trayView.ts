@@ -24,7 +24,7 @@
  * exception compares two counts the page prints: Recommended, where it reads lower than your plan with the household's
  * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
-import { applyBundle, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
+import { applyBundle, loansUnder, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
@@ -956,7 +956,7 @@ export function trayView(input: TrayInput): TrayView {
       label: offer.name,
       compared: String(offer.planYear),
       changed: held !== undefined,
-      notes: oneTimeNotes(draft, balancesYear, offer, held),
+      notes: oneTimeNotes(draft, balancesYear, offer, held, pending),
       control: { kind: 'one-time', offer, choices, value, year: held?.op === 'move' ? held.year : offer.planYear },
     })
   }
@@ -1066,7 +1066,7 @@ type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
  *  housing sentence only on a plan that has a cost to time, a spending line or a purchase that comes every year; a gift's, its amount, and moved, the way today's
  *  dollars lean (U5's card). A held change the arm refuses says nothing of what it would do: the footer's refusal line
  *  says why it isn't run. */
-function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined): string[] {
+function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined, bundle: readonly WhatIfLeverV6[]): string[] {
   const shut = offer.shut
   const narrowed =
     shut === undefined
@@ -1092,7 +1092,9 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
   // The costs typed on the sale go where it goes, and so does the payoff of a loan it pays.
-  const { before, after, loansMoved, loansFreed } = saleEffects(draft, copyOf.draft, offer.itemId)
+  // The loans are read after the whole what-if: it can give one another year of its own.
+  const sale = { id: offer.itemId, year: offer.planYear }
+  const { before, after, loansMoved, loansFreed } = saleEffects(draft, { loans: loansUnder(draft, bundle, balancesYear) ?? [] }, sale, held.op === 'move' ? held.year : null)
   const lines = draft.budget !== undefined
   const yearly = (draft.purchases ?? []).some(comesEveryYear)
   const housing =

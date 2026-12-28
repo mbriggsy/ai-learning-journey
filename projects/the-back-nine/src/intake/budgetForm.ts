@@ -345,6 +345,12 @@ export interface SpendLeaveOut {
 /** The purchases the plan still charges, from its first year to its last: what comes on top of a spending figure. */
 export const purchasesToCome = (draft: ScenarioDraft): readonly PurchaseRecord[] => purchasesAhead(draft, oneTimeYearRange(draft).last ?? draft.startCalendarYear + 100)
 
+/** The purchases both expense cards say to leave out, since the run adds them: his own, and a home's costs typed on its sale. */
+export function purchasesLeftOut(d: ScenarioDraft): readonly string[] {
+  const ahead = purchasesAhead(d, d.startCalendarYear + 100)
+  return [...(ahead.some((p) => p.saleSide === undefined) ? [copy.spendLeaveOutPurchases] : []), ...(ahead.some((p) => p.saleSide !== undefined) ? [copy.spendLeaveOutHome] : [])]
+}
+
 export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): SpendLeaveOut {
   const statePriced = spendStatePriced(draft)
   const loans = (draft.loans ?? []).map((l) => l.name)
@@ -358,7 +364,7 @@ export function spendLeaveOutFor(draft: ScenarioDraft, face: 'one' | 'budget'): 
       ...(loans.length > 0 ? [slots.spendLoansLeftOut(loans)] : []),
       // Build 1: a care cost entered on Goals is charged on top of this figure, so here it would be counted twice.
       ...(planCountsCare(draft.longTermCareByPerson) ? [copy.spendLeaveOutCare] : []),
-      ...(purchasesAhead(draft, draft.startCalendarYear + 100).length > 0 ? [copy.spendLeaveOutPurchases] : []),
+      ...purchasesLeftOut(draft),
     ],
     countHere: [copy.spendCountPartA, ...(statePriced ? [] : [copy.spendCountState])],
   }

@@ -1216,6 +1216,11 @@ export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay
   })
   cards.push(careCard(d))
   cards.push(lifeCard(d))
+  // A home sale ahead is a goal too: the same card as Income's, opening the same drawer.
+  for (const [index, item] of (d.oneTimeInflows ?? []).entries()) {
+    if (item.kind !== 'homeSale' || item.closed === true) continue
+    cards.push({ id: `one-time-${index}`, kind: copy.homeSaleKind, icon: 'home-sale', name: item.name, rows: oneTimeCardRows(run, item), target: { kind: 'home-sale', index } })
+  }
   for (const p of d.purchases ?? []) {
     const never = purchaseNotCharged(d, p)
     cards.push({

@@ -15,6 +15,7 @@
  * compiled the run (insight 081): the composer never reads the live draft. A what-if's rows (U14, `whatIfRun.ts`) come
  * from the same core ({@link tableRequestsOn}), so the plan's rows and the what-if's are built by one piece of code.
  */
+import { purchasesToCome } from '@intake/budgetForm'
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
@@ -274,6 +275,8 @@ export interface TableMeta {
   /** The sim years this run charges a purchase, ascending: from the run-out on no row says which years hold one, and Cash
    *  Flows' note reads it here. PRESENT only where a year is charged. */
   readonly purchaseYears?: readonly number[]
+  /** The run charges a purchase that can buy something to own: any but a home's yearly cost typed on its sale. */
+  readonly buysThings?: true
   /** What this run charges in each sim year for purchases that do not come every year (its own `oneOffPurchasesReal`): the
    *  year's note says why its spending jumps. PRESENT only where one is charged. */
   readonly oneOffPurchases?: readonly number[]
@@ -838,6 +841,7 @@ export function tableRequestsOn(
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
+      ...(purchasesToCome(draft).some((p) => p.saleSide === undefined) ? { buysThings: true as const } : {}),
       ...(params.oneOffPurchasesReal !== undefined ? { oneOffPurchases: params.oneOffPurchasesReal } : {}),
       ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendingFrom: params.overlay.accumulation.retirementSpending.fromYear } : {}),
       ...((params.oneOffPurchasesReal?.[0] ?? 0) > 0 ? { oneOffInFirstYear: true as const } : {}),

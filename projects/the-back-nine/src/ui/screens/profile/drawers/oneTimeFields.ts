@@ -45,6 +45,7 @@ import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import { askHomesAgain, saleGap } from '@intake/netWorth'
+import { comesEveryYear } from '@intake/purchases'
 import { saleCostsOf, saleEffects, saleHappened, withoutSale, withSaleCosts, withSaleMoved, type SaleCosts } from '@intake/saleCosts'
 import { careHomeSaleOf } from '@intake/longTermCare'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -287,7 +288,7 @@ export function buildSale(
   const built = buildHomeSale(form, ctx, id)
   if (!built.ok) return { ok: false, fields: refusedFields(built.refusals) }
   const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
-  const costs: SaleCosts = { before: form.costBeforeReal, after: form.costAfterReal }
+  const costs = saleCostsTyped(d, form, ctx, id)
   const same = stored !== undefined && canonicalIdentityToken(stored) === canonicalIdentityToken(built.item)
   if (same && canonicalIdentityToken(saleCostsOf(d, id)) === canonicalIdentityToken(costs)) return { ok: true, draft: d }
   const list = [...(d.oneTimeInflows ?? [])]
@@ -297,19 +298,32 @@ export function buildSale(
   return { ok: true, draft: askHomesAgain(d, withSaleCosts({ ...withoutLateCareSale(moved), oneTimeInflows: list }, built.item, costs, { before: copy.homeSaleCostBeforeName, after: copy.homeSaleCostAfterName })) }
 }
 
+/** Whether the drawer asks what each home costs a year: of an open sale, and of a closed one where the plan holds a cost. A
+ *  closed sale with none is not asked: his expenses already are the next home's. */
+export function asksSaleCosts(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): boolean {
+  return !homeSaleFormClosed(form, ctx) || saleCostsOf(d, id).before !== undefined
+}
+
+/** The costs Save writes: what is typed, where it is asked. A figure typed before “closed” hid its box waits in the form. */
+const saleCostsTyped = (d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): SaleCosts =>
+  asksSaleCosts(d, form, ctx, id) ? { before: form.costBeforeReal, after: form.costAfterReal } : { before: undefined, after: undefined }
+
 /** The plan with an open sale's costs and loans in its new year, the sale itself not yet rewritten. A sale answered closed
  *  moves no loan: it was paid then, or it was not, and the drawer asks. */
 function saleRedated(d: ScenarioDraft, stored: OneTimeInflow | undefined, next: { readonly year: number; readonly closed?: true }): ScenarioDraft {
-  return stored?.kind === 'homeSale' && stored.closed !== true && next.closed !== true && next.year !== stored.year ? withSaleMoved(d, stored, next.year) : d
+  return stored?.kind === 'homeSale' && next.closed !== true && next.year !== stored.year ? withSaleMoved(d, stored, next.year) : d
 }
 
 /** What Delete also does, said between its two presses; null where the sale alone goes. */
 export function saleDeleteNote(d: ScenarioDraft, index: number): string | null {
   const item = d.oneTimeInflows?.[index]
   if (item?.kind !== 'homeSale') return null
-  const e = saleEffects(d, deleteOneTime(d, index), item.id)
+  const e = saleEffects(d, deleteOneTime(d, index), item, null)
+  const held = e.before || e.after
+  // Its year is behind the plan and he never said it closed: the costs read as sold, so an unsold home would cost nothing.
+  if (saleHappened(d, item) && item.closed !== true) return held ? slots.homeSaleDeletePassed(item.year) : null
   const words = [
-    ...(saleHappened(d, item) ? (e.before || e.after ? [copy.homeSaleDeleteKeepsCosts] : []) : e.before ? [copy.homeSaleDeleteKeepsBefore] : []),
+    ...(item.closed === true ? (held ? [copy.homeSaleDeleteKeepsCosts] : []) : e.before ? [copy.homeSaleDeleteKeepsBefore] : []),
     ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansFreed(e.loansFreed)] : []),
   ]
   return words.length === 0 ? null : words.join(' ')
@@ -379,7 +393,8 @@ export interface HomeSaleReadBackLines {
 /** The loans as Save leaves them, and the line for each payoff it moves: a new year takes along the loans the sale pays off. */
 function loansOnSave(d: ScenarioDraft, stored: OneTimeInflow | undefined, year: number, closed: boolean): { readonly draft: ScenarioDraft; readonly lines: readonly string[] } {
   const after = saleRedated(d, stored, { year, ...(closed ? { closed: true as const } : {}) })
-  const e = saleEffects(d, after, stored?.id ?? '')
+  if (stored?.kind !== 'homeSale') return { draft: after, lines: [] }
+  const e = saleEffects(d, after, stored, year)
   return {
     draft: after,
     lines: [...(e.loansMoved.length > 0 ? [slots.homeSaleLoansMoved(e.loansMoved, year)] : []), ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansEndFirst(e.loansFreed, year)] : [])],
@@ -431,14 +446,15 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
   const closed = homeSaleFormClosed(form, ctx)
+  const typedCosts = saleCostsTyped(d, form, ctx, id)
   const housing = slots.homeSaleHousingLine({
     first: d.startCalendarYear,
     last: ctx.range.last,
     sold: year ?? null,
     closed,
     expenses: dateRoute ? 'both' : 'retired',
-    ...(form.costBeforeReal !== undefined && form.costAfterReal !== undefined && (form.costBeforeReal > 0 || form.costAfterReal > 0)
-      ? { costs: { before: formatMoney(Math.round(form.costBeforeReal)), after: formatMoney(Math.round(form.costAfterReal)) } }
+    ...(typedCosts.before !== undefined && typedCosts.after !== undefined && (typedCosts.before > 0 || typedCosts.after > 0)
+      ? { costs: { before: formatMoney(Math.round(typedCosts.before)), after: formatMoney(Math.round(typedCosts.after)), ownPurchases: (d.purchases ?? []).some((p) => p.saleSide === undefined && comesEveryYear(p)) } }
       : {}),
   })
   const saved = year === undefined ? { draft: d, lines: [] } : loansOnSave(d, d.oneTimeInflows?.find((i) => i.id === id), year, closed)

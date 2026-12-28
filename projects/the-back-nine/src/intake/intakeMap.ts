@@ -70,7 +70,7 @@ import { workingYearLedger, type WorkingYearDraftEvent } from '@engine/workingYe
 import { cashRealReturn } from '@engine/reference/methodology'
 import { findBlendRow, stockWeightForBlend } from '@engine/reference/tickerBlend'
 import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constants/health'
-import { acaRegimeReachable } from '@engine/acaRegime'
+import { planReachesDiscount } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import { anyDollar, asksDepositDeducted, depositsInYear, everDeposits } from '@shared/depositSteps'
 import { deductedDepositsOf } from '@engine/pretaxPremium'
@@ -1611,7 +1611,7 @@ export function stateTaxForRun(d: ScenarioDraft): RunStateTax {
  *  itself lives ONCE in `@engine/acaRegime` (the named-driver probe's inertness gate asks the same
  *  question, 2026-10-03) — never re-typed here. */
 function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
-  return acaRegimeReachable(o)
+  return planReachesDiscount(o)
 }
 
 /** The SPINE route's "did THIS run price the ACA discount?" — {@link acaPricedOverlayArm} over
@@ -1913,7 +1913,7 @@ export function noDiscountInRun(typed: ScenarioDraft, crownedOffsetYears: number
   const d = planForOne(typed)
   if (!hasOtherCover(d) && ownCoverPerson(d) === null) return false
   const o = buildControlPreviewParams(d, crownedOffsetYears)?.overlay
-  return o?.preMedicareCover !== undefined && !acaRegimeReachable(o)
+  return o?.preMedicareCover !== undefined && !planReachesDiscount(o)
 }
 
 /** Does the plan price this draft's state income tax, so the spending question leaves that tax out? DRAFT-keyed

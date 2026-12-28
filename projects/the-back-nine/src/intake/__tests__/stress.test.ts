@@ -170,7 +170,15 @@ describe('the health premiums stress: every premium the run charges, and nothing
     const before = JSON.stringify(params)
     const ran = run.editParams!(params)
     expect(JSON.stringify(params), 'the params handed in are never written').toBe(before)
-    expect([...new Set(diffPaths(params, ran).map((p) => p.replace(/\.\d+$/, '')))].sort()).toEqual(['medicarePremiumFactor', 'overlay.enrolledPremium', 'overlay.medicareExtrasMonthly', 'overlay.slcsp'])
+    expect([...new Set(diffPaths(params, ran).map((p) => p.replace(/\.\d+$/, '')))].sort()).toEqual([
+      'medicarePremiumFactor',
+      ...[0, 1].flatMap((i) => [`overlay.coverByFuture.parts.${i}.marketplaceBenchmark`, `overlay.coverByFuture.parts.${i}.marketplacePremium`]),
+      'overlay.enrolledPremium',
+      'overlay.medicareExtrasMonthly',
+      'overlay.slcsp',
+    ])
+    // A future with an early death is charged the raised price too.
+    params.overlay!.coverByFuture!.parts!.forEach((part, i) => part.marketplacePremium.forEach((x, t) => expect(ran.overlay!.coverByFuture!.parts![i]!.marketplacePremium[t]).toBeCloseTo(x * 1.2, 9)))
     expect(ran.medicarePremiumFactor).toBe(1.2)
     for (const k of ['enrolledPremium', 'slcsp', 'medicareExtrasMonthly'] as const) {
       expect(params.overlay![k]!.some((p) => p > 0), `[non-vacuity] ${k}`).toBe(true)

@@ -60,12 +60,12 @@ describe('the payout one future gets', () => {
     expect([2, 3].map((d) => pays(job, null, [d, 30], stopsAt(68, { laterPay: { fromAge: 66, payReal: 20_000 } })) !== undefined)).toEqual([true, false])
   })
 
-  it('a policy that ends at 65 pays in no future: the life tables hold no death before then', () => {
+  it('a policy that ends at 65 pays where its owner dies before then: from 50, next year at the earliest', () => {
     const young = [person({ currentAge: 50, birthYear: 1976 }), PEOPLE[1]!]
     const earliest = sampleDeathYearOffset({ sex: 'male', currentAge: 50 }, 0.999999999)
-    expect(50 + earliest).toBe(66)
-    expect(pays(policy({ ends: { age: 65 } }), null, [earliest, 60], young)).toBeUndefined()
-    expect(pays(policy({ ends: { age: 66 } }), null, [earliest, 60], young)?.year).toBe(START + earliest)
+    expect(50 + earliest).toBe(51)
+    expect(pays(policy({ ends: { age: 65 } }), null, [earliest, 60], young)?.year).toBe(START + 1)
+    expect(pays(policy({ ends: { age: 65 } }), null, [16, 60], young), 'they pass at 66').toBeUndefined()
   })
 })
 

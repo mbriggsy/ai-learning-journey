@@ -191,6 +191,25 @@ describe('Net Worth', () => {
     expect(v.investment.rows[0]!.detail).toMatch(/^Mix: the fund VTI \(/)
   })
 
+  it('asks what his funds and any adviser cost while he has not said: never once answered, view only, or with no accounts', () => {
+    const ask = (d: typeof retired, readOnly = false) => netWorthView(d, undefined, readOnly).costsAsk
+    expect(ask(retired)).toEqual({ line: copy.ownCostsAsk, link: copy.ownCostsAskLink, target: { kind: 'own-rates', section: 'costs' } })
+    expect([ask({ ...retired, investingCostPct: 0 }), ask({ ...retired, investingCostPct: 0.4 }), ask(retired, true), ask({ ...retired, enteredAccounts: [] })]).toEqual([null, null, null, null])
+    // Opened from its line, the drawer belongs to no row, so none is dimmed.
+    expect(cardIdOf({ kind: 'own-rates', section: 'costs' })).toBeNull()
+  })
+
+  it('a Savings card says what B9 assumes of an unanswered IRA deposit, and what part of a high earner’s may have to be Roth', () => {
+    const date = DEV_SEEDS.date
+    const [k401] = date.enteredAccounts
+    const notes = (accounts: readonly object[], pay = 150_000) =>
+      savingsView({ ...date, people: [{ ...date.people[0], earnedIncomeReal: pay }, date.people[1]!], enteredAccounts: accounts } as typeof date, false).cards.map((c) => c.note)
+    const ira = { id: 'i', ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 0, annualContribution: 5_000 }
+    expect(notes([k401!, ira, { ...ira, depositDeducted: false }])).toEqual([undefined, copy.depositDeductedNote, undefined])
+    expect(notes([{ ...k401!, annualContribution: 32_500 }], 150_001)).toEqual(['About $8,000 of the pre-tax deposits at work may have to be Roth.'])
+    expect(notes([{ ...k401!, annualContribution: 32_500 }])).toEqual([undefined])
+  })
+
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
     expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, or any account you haven’t added.'])

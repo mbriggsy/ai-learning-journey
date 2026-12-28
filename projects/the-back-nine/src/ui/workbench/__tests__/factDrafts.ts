@@ -37,6 +37,8 @@ export const FULL: ScenarioDraft = {
   enteredAccounts: [
     // A fund the table knows: its mix is the table's (a hand-entered mix on a ticker'd account is never read).
     { id: 'acct-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 900_000, annualContribution: 20_000, employerMatchAnnual: 8_000 },
+    // The worker's own traditional IRA, its deposit not deducted (schema version 50).
+    { id: 'acct-ira-alex', ownerIndex: 0, kind: 'traditional-ira', manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 }, valueToday: 20_000, annualContribution: 6_000, depositDeducted: false },
     // A ticker the table lacks, its mix answered by the household (`tickerClassifications`).
     { id: 'acct-ira', ownerIndex: 1, kind: 'traditional-ira', ticker: 'ZZQQX', valueToday: 150_000 },
     // Its 1099 figures (schema version 12; the yearly yield build's U5 asks them in the account drawer), every box answered.
@@ -209,6 +211,7 @@ export const FULL: ScenarioDraft = {
   socialSecurityCutPct: 15,
   // His own rates (schema version 48), every box filled.
   ownRates: { stockPct: 7.5, bondPct: 3.5, inflationPct: 2.5 },
+  investingCostPct: 0.35,
   // A loss carried over from past years (schema version 37), for the plan's own first year, so the box holds it.
   lossCarryover: { amount: 24_000, year: Y },
   // What they may deduct (schema version 42), every question answered, so the drawer draws each of them.

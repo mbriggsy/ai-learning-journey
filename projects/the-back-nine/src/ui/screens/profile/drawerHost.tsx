@@ -157,7 +157,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
     case 'heirs':
       return <HeirsDrawer {...props} />
     case 'own-rates':
-      return <OwnRatesDrawer {...props} />
+      return <OwnRatesDrawer {...(target.section !== undefined ? { section: target.section } : {})} {...props} />
   }
 }
 

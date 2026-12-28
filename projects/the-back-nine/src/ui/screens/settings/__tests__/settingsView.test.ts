@@ -355,6 +355,29 @@ describe('the doors: each editable row opens its one home', () => {
     expect(row({ ...RETIRED, ownRates: { stockPct: 7, bondPct: 4 } }, 'market').lines).not.toContain(copy.assumptionMarketProvenance)
   })
 
+  it('the market row says each average before and after what investing costs, and that a blank takes nothing off', () => {
+    const blank = row(RETIRED, 'market')
+    expect(blank.values.at(-1)).toBe('Your fund and adviser costs: not entered, so B9 takes nothing off. If you pay any, your answer can look better than it really is.')
+    expect(blank.values[0]).not.toContain('your costs')
+    // 1.05 x 0.9996 = 1.04958 and 1.01 x 0.9996 = 1.009596: a cost this small still shows.
+    const held = row({ ...RETIRED, investingCostPct: 0.04 }, 'market')
+    expect(held.values[0]).toMatch(/^Stocks: 5% a year on average, after inflation\. That is 4\.96% after your costs\./)
+    expect(held.values[1]).toMatch(/^Bonds: 1% a year on average, after inflation\. That is 0\.96% after your costs\./)
+    expect(held.values.at(-1)).toBe('Your fund and adviser costs: 0.04% a year. B9 takes this off stock and bond growth, not off cash.')
+    expect(held.door).toMatchObject({ label: copy.settingsOwnRatesChangeDoor })
+    expect(held.lines, 'B9’s own averages, so its source stays').toContain(copy.assumptionMarketProvenance)
+    // 1.01 x 0.99 = 0.9999.
+    expect(row({ ...RETIRED, investingCostPct: 1 }, 'market').values[1]).toContain('That is a loss of 0.01% after your costs.')
+    expect(row({ ...RETIRED, investingCostPct: 0 }, 'market').values.at(-1)).toBe('Your fund and adviser costs: 0% a year.')
+  })
+
+  it('what B9 assumes of an IRA deposit is said only while one still waits for its answer', () => {
+    const line = copy.assumptionWorkingYearCheckIraDeduction
+    const ira = (more: object) => ({ ...DEV_SEEDS.date, enteredAccounts: [...DEV_SEEDS.date.enteredAccounts, { id: 'i', ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 0, annualContribution: 5_000, ...more }] }) as typeof DEV_SEEDS.date
+    const said = (d: typeof DEV_SEEDS.date) => row(d, 'working-year-tax').lines.includes(line)
+    expect([DEV_SEEDS.date, ira({}), ira({ depositDeducted: true }), ira({ depositDeducted: false }), ira({ annualContribution: 0 })].map(said)).toEqual([false, true, false, false, false])
+  })
+
   it('disclosures carry no door: they are how the plan is figured, not a choice', () => {
     for (const seat of ['longevity', 'survivor-ss', 'outlive-order', 'conversion-tax', 'working-year-tax'] as const) {
       expect(row(SAVED, seat).door, seat).toBeUndefined()

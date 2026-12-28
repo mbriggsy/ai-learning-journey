@@ -10,7 +10,8 @@
  * kinds of record B9 holds, Investment, Home (one figure: a home with no sale in the plan) and Loans, each a button; the one shown is marked by a 4 px blue left edge, a
  * darker fill and `aria-current` (never colour alone). Right: the shown kind's strip ("Investment: $X", "Loans: ($Y)")
  * and its rows (an account: its name, treatment, owner and the day its balance was entered, mix and balance; a loan: its name, whose it is and the month
- * its balance was read, its last payment's year and its balance in parentheses), each opening its drawer. Under them,
+ * its balance was read, its last payment's year and its balance in parentheses), each opening its drawer. Under the accounts,
+ * one line asks what the funds and any adviser cost while he has not said (`costsAsk`). Under them,
  * the balances as entered and the stopgap line.
  *
  * WHICH KIND SHOWS (U7). Investment on open, unless the plan has no invested account and a loan (`opensOn`). A record
@@ -174,6 +175,19 @@ export function NetWorth({ headingRef, view, selected, onOpen, title = copy.shel
                 ))}
               </ul>
             )}
+            {view.costsAsk !== null && shown.id === 'investment' ? (
+              <p className="text-label text-stone-600" data-networth-costs-ask="">
+                {`${view.costsAsk.line} `}
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  className="min-h-6 cursor-pointer text-label text-blue-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink"
+                  onClick={() => onOpen(view.costsAsk!.target)}
+                >
+                  {view.costsAsk.link}
+                </button>
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="mt-6 flex flex-col gap-1" data-networth-notes="">

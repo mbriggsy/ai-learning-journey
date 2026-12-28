@@ -59,7 +59,7 @@ import { capitalLossSteady, homeSaleCommittedGainAllLiving, inheritedCommittedIn
 import { bothAliveYearBenefit, payInYear } from '@engine/benefitYear'
 import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import { discountRulesInYear } from '@engine/acaRegime'
-import { pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
+import { deductedDepositsOf, pretaxPremiumInYear, pretaxPremiumTermsOf, taxablePayOf } from '@engine/pretaxPremium'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { forcedPretax } from '@engine/setWithdrawals'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
@@ -185,7 +185,7 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
     personOffsetsFor(people).offsets.forEach((o, i) => {
       if (t >= o.retire) return
       const premium = premiums === undefined ? 0 : pretaxPremiumInYear(premiums, i, t, true)
-      const taxablePay = taxablePayOf(payInYear(o.earnedIncomeReal, t), accumulation.contributionsByPerson[i]?.pretax?.[t] ?? 0, premium)
+      const taxablePay = taxablePayOf(payInYear(o.earnedIncomeReal, t), deductedDepositsOf(accumulation.contributionsByPerson[i], t), premium)
       ongoingTaxable += taxablePay + (accumulation.workingYearInvestmentByPerson?.[i] ?? 0)
     })
   }

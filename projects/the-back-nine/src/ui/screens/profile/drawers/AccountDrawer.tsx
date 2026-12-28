@@ -37,8 +37,9 @@ import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, livingIn, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
-import { accountCardName, limitLines, treatmentIdOf } from '../profileView'
+import { accountCardName, limitLines, rothCatchUpLineOf, treatmentIdOf } from '../profileView'
 import {
+  asksDeductedOf,
   accountBalanceOf,
   accountBasisOf,
   accountFormFromDraft,
@@ -101,6 +102,10 @@ const PERIOD_ITEMS = [
   { value: 'month', label: copy.periodMonth },
   { value: 'year', label: copy.periodYear },
 ] as const satisfies readonly { value: SpendEntryPeriod; label: string }[]
+const DEDUCTED_ITEMS = [
+  { value: 'yes', label: copy.profileYes },
+  { value: 'no', label: copy.profileNo },
+] as const satisfies readonly { value: 'yes' | 'no'; label: string }[]
 const MIX_ITEMS = [
   { value: 'hand', label: copy.profileMixByHand },
   { value: 'fund', label: copy.profileMixByTicker },
@@ -124,6 +129,7 @@ const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> =>
   match: copy.accountMatchLabel,
   hsaEmployer: copy.accountHsaEmployerLabel,
   steps: copy.depositStepsLabel,
+  deducted: copy.depositDeductedQuestion,
   'yield.taxYear': copy.yieldFormTaxYearLabel,
   ...(Object.fromEntries(YIELD_BOXES.map((b) => [yieldField(b), yieldBoxLabel(b, taxYear)])) as Record<Exclude<YieldFormField, 'yield.taxYear'>, string>),
   // An inherited IRA's questions show on both facets that open it, so a refusal on one is never named from the top.
@@ -258,6 +264,7 @@ export function AccountDrawer({
   // The last Save's refusals of the later deposits, each on its own box, until one of them is edited.
   const stepErrors = check.fields.steps !== undefined ? depositStepErrors(opened, form) : {}
   const stepShort = useMemo(() => depositStepShortYears(opened, index, seed, form), [opened, index, seed, form])
+  const rothPart = rothCatchUpLineOf(opened, index, form)
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.
@@ -630,6 +637,25 @@ export function AccountDrawer({
                     ? slots.depositStepShortOne(stepShort.first, formatMoney(stepShort.worst))
                     : slots.depositStepShortMany(stepShort.first, stepShort.last, stepShort.count, formatMoney(stepShort.worst))}{' '}
                   {copy.depositStepShortWhy}
+                </p>
+              ) : null}
+              {/* Last of the section's controls, so a deposit typed on the press that leaves its box moves nothing below it. */}
+              {asksDeductedOf(opened, form) ? (
+                <Fact stamp="account.depositDeducted">
+                  <ChoiceGroup<'yes' | 'no'>
+                    legend={copy.depositDeductedQuestion}
+                    name="account-deposit-deducted"
+                    items={DEDUCTED_ITEMS}
+                    value={form.depositDeducted === undefined ? null : form.depositDeducted ? 'yes' : 'no'}
+                    description={form.depositDeducted === undefined ? copy.depositDeductedUnsaid : form.depositDeducted ? copy.depositDeductedYes : copy.depositDeductedNo}
+                    disabled={readOnly}
+                    onValueChange={(v) => set('deducted', { depositDeducted: v === 'yes' })}
+                  />
+                </Fact>
+              ) : null}
+              {rothPart !== null ? (
+                <p className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-roth-part="">
+                  {rothPart}
                 </p>
               ) : null}
               {/* A deposit joins the account's dollars as a whole, and the engine grows every dollar at the one household mix

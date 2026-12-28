@@ -20,6 +20,20 @@ export const EMPLOYER_DEPOSIT_FIELD: Readonly<Record<AccountKind, EmployerDeposi
   'inherited-ira': null,
 }
 
+/** The kinds whose deposit a tax return may or may not deduct, so the drawer asks (schema version 50): a traditional IRA's. A
+ *  pre-tax deposit at work is out of the wages themselves (26 U.S.C. §402(e)(3)), whatever the income. Exhaustive, as above. */
+const DEPOSIT_DEDUCTED_ASKED: Readonly<Record<AccountKind, boolean>> = {
+  '401k': false,
+  '403b': false,
+  'roth-401k': false,
+  'traditional-ira': true,
+  'roth-ira': false,
+  brokerage: false,
+  hsa: false,
+  'inherited-ira': false,
+}
+export const asksDepositDeducted = (kind: AccountKind): boolean => DEPOSIT_DEDUCTED_ASKED[kind]
+
 /** An account's three deposit figures in one year, each exactly as stored (`undefined`: none entered). */
 export interface YearDeposits {
   readonly annualContribution: number | undefined

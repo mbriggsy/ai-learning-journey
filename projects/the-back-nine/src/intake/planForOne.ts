@@ -85,7 +85,7 @@ function recordOf(late: PersonDraft, left: PersonDraft, passed: PassedRecordV49)
 
 /** An account of the late one's, now the one left's: nothing goes in any more. */
 function withoutDeposits(a: EnteredAccount): EnteredAccount {
-  const { annualContribution: _own, employerMatchAnnual: _match, hsaEmployerAnnual: _hsa, depositPeriod: _shown, depositSteps: _later, ...rest } = a
+  const { annualContribution: _own, employerMatchAnnual: _match, hsaEmployerAnnual: _hsa, depositPeriod: _shown, depositSteps: _later, depositDeducted: _deducted, ...rest } = a
   return rest
 }
 

@@ -24,7 +24,7 @@ import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { personOffsetsFor, priceShiftOfRun, steadyFuture } from '@engine/simulate'
 import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
-import { holdsOwnRates } from '@intake/ownRates'
+import { holdsOwnRates, investingCostOf } from '@intake/ownRates'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { careHomeSaleItem, careHomeStart } from '@engine/longTermCare'
 import { careHomeSaleOf, inCareHome, longTermCareParams } from '@intake/longTermCare'
@@ -188,8 +188,10 @@ export interface TableMeta {
   /** His own inflation as the run holds it (`SimulationParams.inflationRate`). PRESENT only on a run that carries one. Read
    *  through {@link priceFrameOfMeta}. */
   readonly inflationRate?: number
-  /** The market of a plan with rates of its own, for the words that quote it. PRESENT only there: every other run is in B9's. */
+  /** The market of a plan with rates or costs of its own, for the words that quote it. PRESENT only there: every other run is in B9's. */
   readonly ownMarket?: MarketAssumptions
+  /** What investing costs a year, in percent, already off `ownMarket`. PRESENT only above 0. */
+  readonly investingCostPct?: number
   readonly people: readonly TablePerson[]
   /** On a plan for the one of a couple who is left: the other one, as a sentence names them, and the year they passed. */
   readonly passed?: { readonly who: string; readonly possessive: string; readonly year: number }
@@ -801,6 +803,7 @@ export function tableRequestsOn(
   // A life insurance payout holds its place before it, in every future.
   const planned = params.lifeInsurance === undefined ? listed : [...(listed ?? []), { name: payoutName(draft, ages), kind: 'lifeInsurance' as const, ...(lifePayoutIn(params, ages) === undefined ? { neverDue: true as const } : {}) }]
   const oneTime = params.careHome?.homeSale !== undefined ? [...(planned ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : planned
+  const cost = investingCostOf(draft)
   const absences = (roth === undefined ? [] : [...new Set(rothStretches(roth).filter(isRothLinePlan).map((s) => s.line))]).map((line) => ({ line, years: lineYearAbsences(params, line) }))
   return {
     meta: {
@@ -814,7 +817,8 @@ export function tableRequestsOn(
       route: base.route,
       startCalendarYear: draft.startCalendarYear,
       ...(params.inflationRate !== undefined ? { inflationRate: params.inflationRate } : {}),
-      ...(holdsOwnRates(draft) ? { ownMarket: params.market } : {}),
+      ...(holdsOwnRates(draft) || cost !== undefined ? { ownMarket: params.market } : {}),
+      ...(cost !== undefined ? { investingCostPct: cost } : {}),
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge, params.overlay?.medicareMidFirstYear?.[i] === true)),
       ...(draft.forOne !== undefined ? { passed: { who: tablePerson(draft, 1, 0, 0).mid, possessive: tablePerson(draft, 1, 0, 0).possessive, year: draft.forOne.year } } : {}),
       ...(() => {

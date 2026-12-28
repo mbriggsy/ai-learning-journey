@@ -4,7 +4,7 @@
  *
  * These are INTAKE SANITY CEILINGS (R19) + the per-runway-year expansion rule —
  * NEVER a per-year engine formula: the user enters per-account contribution
- * amounts (which already reflect §603 Roth-catch-up routing etc.); the engine adds
+ * amounts, each in the account it goes into (§603's Roth catch-up is a line beside the deposit, `rothCatchUp.ts`); the engine adds
  * the employer match (→ pretax). D1's `intakeMap` expansion applies the age-band
  * ceiling PER RUNWAY YEAR (the §109 60–63 super catch-up EXPIRES at 64 — a flat
  * projection of a today-legal super amount would compound legally-impossible
@@ -46,6 +46,7 @@ const regularCatchUp2026 = 8_000
 export const employerPlan2026 = sourced<EmployerPlanLimits>(
   {
     electiveDeferral: 24_500,
+    rothCatchUpPayOver: 150_000,
     catchUpBands: [
       { fromAge: 50, toAge: 59, amount: regularCatchUp2026 },
       {
@@ -59,11 +60,11 @@ export const employerPlan2026 = sourced<EmployerPlanLimits>(
   },
   {
     citation:
-      'IRS Notice 2025-67 (n-25-67.pdf, read verbatim: deferral "increased from $23,500 to $24,500"; age-50 catch-up "increased from $7,500 to $8,000"; 60–63 catch-up "remains $11,250") + cross-verified vs Mercer / Milliman / Journal of Accountancy — zero disagreement',
+      'IRS Notice 2025-67 (n-25-67.pdf, read verbatim: deferral "increased from $23,500 to $24,500"; age-50 catch-up "increased from $7,500 to $8,000"; 60–63 catch-up "remains $11,250"; read again 2026-12-28: "The Roth catch-up wage threshold for 2025, which under section 414(v)(7)(A) is used to determine whether an individual’s catch-up contributions … for 2026 must be designated as Roth contributions, is increased from $145,000 to $150,000") + cross-verified vs Mercer / Milliman / Journal of Accountancy — zero disagreement',
     directionalUntilPinned: false,
     pinTo: 'IRS Notice 2025-67 (irs.gov/pub/irs-drop/n-25-67.pdf)',
-    legalBasis: 'IRC §402(g)(1) / §414(v)(2)(B)(i) / §414(v)(2)(E) (SECURE 2.0 §109)',
-    note: 'The same $24,500 applies to governmental 457(b) (§457(e)(15)). The $11,250 super amount is its OWN COLA-indexed figure — NEVER derive it as 150% × the current-year catch-up (150% × $8,000 = $12,000 is WRONG for 2026; the statutory base is 150% × the 2024 $7,500, indexed thereafter, and 2026 rounding left it flat). NOT MODELED (routing-only, captured at intake): SECURE 2.0 §603 — from 2026, prior-year FICA wages > $150,000 (the 2026 threshold, same notice) force ALL catch-up dollars to Roth; it changes WHICH bucket, which the user’s entered per-account amounts already reflect.',
+    legalBasis: 'IRC §402(g)(1) / §414(v)(2)(B)(i) / §414(v)(2)(E) (SECURE 2.0 §109) / §414(v)(7)(A) (SECURE 2.0 §603)',
+    note: 'The same $24,500 applies to governmental 457(b) (§457(e)(15)). The $11,250 super amount is its OWN COLA-indexed figure — NEVER derive it as 150% × the current-year catch-up (150% × $8,000 = $12,000 is WRONG for 2026; the statutory base is 150% × the 2024 $7,500, indexed thereafter, and 2026 rounding left it flat). SECURE 2.0 §603: from 2026, last year’s FICA wages from that employer over `rothCatchUpPayOver` force ALL catch-up dollars to Roth. No run moves a deposit for it: a line beside the deposit says which part (`src/intake/rothCatchUp.ts`).',
   },
 )
 
@@ -132,6 +133,7 @@ const regularCatchUp2027 = 8_500
 export const employerPlan2027 = sourced<EmployerPlanLimits>(
   {
     electiveDeferral: 25_500,
+    rothCatchUpPayOver: 155_000,
     catchUpBands: [
       { fromAge: 50, toAge: 59, amount: regularCatchUp2027 },
       { fromAge: 60, toAge: 63, amount: 11_750, legalBasis: 'SECURE 2.0 §109; IRC §414(v)(2)(E)' },
@@ -140,11 +142,11 @@ export const employerPlan2027 = sourced<EmployerPlanLimits>(
   },
   {
     citation:
-      'IRS Notice 2026-66 (I.R.B. 2026-48, 2026-11-23, p. 984; irs.gov/pub/irs-drop/n-26-66.pdf, read 2026-12-23: deferral "is increased from $24,500 to $25,500"; age-50 catch-up "increased from $8,000 to $8,500"; ages 60 to 63 "increases from $11,250 to $11,750"). Second path: §415(d) by hand from BLS’s CPI-U, third quarter 2026: $15,000 × 335.2793 / 196.8667 = $25,546, $5,000 the same way = $8,515, $11,250 × 335.2793 / 314.8790 = $11,979, each increase rounded down to $500',
+      'IRS Notice 2026-66 (I.R.B. 2026-48, 2026-11-23, p. 984; irs.gov/pub/irs-drop/n-26-66.pdf, read 2026-12-23: deferral "is increased from $24,500 to $25,500"; age-50 catch-up "increased from $8,000 to $8,500"; ages 60 to 63 "increases from $11,250 to $11,750"; read 2026-12-28: "The Roth catch-up wage threshold for 2026 … for 2027 … is increased from $150,000 to $155,000"). Second path: §415(d) by hand from BLS’s CPI-U, third quarter 2026: $15,000 × 335.2793 / 196.8667 = $25,546, $5,000 the same way = $8,515, $11,250 × 335.2793 / 314.8790 = $11,979, each increase rounded down to $500',
     directionalUntilPinned: false,
     pinTo: 'IRS Notice 2026-66 (irs.gov/pub/irs-drop/n-26-66.pdf)',
-    legalBasis: 'IRC §402(g)(1) / §414(v)(2)(B)(i) / §414(v)(2)(E) (SECURE 2.0 §109)',
-    note: 'The $11,750 is its OWN indexed figure from an $11,250 base, never 150% of the year’s regular catch-up (150% × $8,500 = $12,750 is WRONG for 2027). NOT MODELED, as in 2026: the Roth catch-up rule (2026 FICA wages over $155,000 force 2027’s catch-up dollars to Roth).',
+    legalBasis: 'IRC §402(g)(1) / §414(v)(2)(B)(i) / §414(v)(2)(E) (SECURE 2.0 §109) / §414(v)(7)(A) (SECURE 2.0 §603)',
+    note: 'The $11,750 is its OWN indexed figure from an $11,250 base, never 150% of the year’s regular catch-up (150% × $8,500 = $12,750 is WRONG for 2027). The Roth catch-up rule reads 2026’s FICA wages for 2027’s deposits, in words alone, as in 2026.',
   },
 )
 

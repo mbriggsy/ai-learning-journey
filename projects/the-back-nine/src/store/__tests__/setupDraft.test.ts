@@ -464,6 +464,15 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(47).kind).toBe('unreadable')
   })
 
+  it('a half-typed setup that holds a cost, or an IRA deposit not deducted, opens only under version 50', () => {
+    const ira = { id: 'acct-1', ownerIndex: 0, kind: 'traditional-ira', annualContribution: 1_000, depositDeducted: false }
+    for (const draft of [{ ...half, investingCostPct: 0 }, { ...half, enteredAccounts: [ira] }]) {
+      const read = (schemaVersion: number) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+      expect(read(50)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+      expect(read(49).kind).toBe('unreadable')
+    }
+  })
+
   it('a half-typed setup that holds a Social Security cut, notes and a deleted account opens as typed; each opens only from its own version', () => {
     const read = (schemaVersion: number, draft: unknown) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
     const cut = { ...half, socialSecurityCutPct: 20 }

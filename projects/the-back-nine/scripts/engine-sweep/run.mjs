@@ -20,8 +20,8 @@
  *    split of the sorted keys, merged into exactly the record one process writes (`--jobs=1` runs one).
  * 3. Compare (`compare.mjs`): the first printed line is the result line for the commit message.
  *
- * `<dir>` defaults to `<os temp>/b9-engine-sweep`, never inside the repo (Grep, `doc:reanchor` and the collectors
- * would see a second `src`). `--clean` removes the frozen copies and cached records, each junction first. Run it
+ * `<dir>` defaults to `<home>/.b9-engine-sweep`, never inside the repo (Grep, `doc:reanchor` and the collectors would
+ * see a second `src`) and never in the temp folder (Windows Storage Sense emptied the frozen copies there on 2026-12-27). `--clean` removes the frozen copies and cached records, each junction first. Run it
  * alone, never beside the suite, a fit run or a mutant run: the date keys run the full search, about a minute each,
  * so a side takes about half an hour. `--keys` is for a quick partial read, never a commit's proof.
  */
@@ -29,7 +29,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
+import { homedir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compareRecords } from './compare.mjs'
@@ -51,7 +51,7 @@ function git(args, cwd) {
 
 const repoRoot = resolve(git(['rev-parse', '--show-toplevel'], projectDir))
 const prefix = git(['rev-parse', '--show-prefix'], projectDir).replace(/\/$/, '')
-const dir = resolve(arg('dir') ?? join(tmpdir(), 'b9-engine-sweep'))
+const dir = resolve(arg('dir') ?? join(homedir(), '.b9-engine-sweep'))
 if (!relative(repoRoot, dir).startsWith('..')) fail(`--dir must be outside the repo (got ${dir})`)
 mkdirSync(dir, { recursive: true })
 

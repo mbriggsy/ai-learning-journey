@@ -26,8 +26,9 @@ export const setWithdrawalSaid = (d: ScenarioDraft, w: SetWithdrawal): string =>
 export const setSourceAccounts = (d: ScenarioDraft, w: Pick<SetWithdrawal, 'pot' | 'personIndex'>): readonly string[] =>
   d.enteredAccounts.filter((a) => KIND_TO_BUCKET[a.kind] === w.pot && (w.pot !== 'pretax' || a.ownerIndex === w.personIndex)).map((a) => enteredAccountName(d, a))
 
-/** What a set withdrawal's years do that its boxes don't say: the years B9 leaves out before 60, and its end at a death. */
+/** What a set withdrawal's years do that its boxes don't say: that they are over (the plan has moved past them), the years B9 leaves out before 60, and its end at a death. */
 export function setWithdrawalYearNotes(d: ScenarioDraft, w: SetWithdrawal): readonly string[] {
+  if (lastYearOf(w) < d.startCalendarYear) return [slots.setWithdrawalPassed(d.startCalendarYear)]
   const out = setWithdrawalLeftOut(d, w)
   const who = (i: number) => tablePerson(d, i, 0, 0)
   return [

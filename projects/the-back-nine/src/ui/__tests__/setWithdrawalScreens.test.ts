@@ -60,6 +60,11 @@ describe('the tray', () => {
     expect(setWithdrawalYearNotes(young, w)).toEqual([`B9 draws nothing for it in ${Y} and ${Y + 1}. Alex is not 60 yet then.`, 'It ends if Alex passes.'])
     expect(setWithdrawalYearNotes(PLAN, roth(Y, 5))).toEqual([])
   })
+  it('one whose years the plan has moved past says so, and never that it ends at a death', () => {
+    const pretax: SetWithdrawal = { pot: 'pretax', personIndex: 0, amountReal: 20_000, firstYear: Y - 2, years: 2 }
+    expect(setWithdrawalYearNotes(PLAN, pretax)).toEqual([slots.setWithdrawalPassed(Y)])
+    expect(setWithdrawalYearNotes(PLAN, { ...pretax, years: 3 }), 'a year left').toEqual(['It ends if Alex passes.'])
+  })
 })
 
 describe('the pages', () => {

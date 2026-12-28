@@ -162,6 +162,11 @@ describe('the strategies', () => {
     }
     expect(c.fixed).toHaveLength(1)
     expect(c.fixed[0]).toMatch(/^Sam has already started Social Security, with a benefit of about \$[\d,]+ a year\. So Sam’s age is the same in every choice\.$/)
+    // In the year the plan starts, today can be before the start: the words name the year.
+    const now = choicesOf(person(RETIRED, 1, { socialSecurityClaimAge: RETIRED.people[1]!.currentAge! }))
+    const first = RETIRED.startCalendarYear
+    expect(now.fixed[0]).toMatch(new RegExp(`^Sam starts Social Security in ${first}, your plan’s first year, with a benefit of about \\$[\\d,]+ a year\\. So Sam’s age`))
+    expect(claimsSteps(now.strategies[0]!, now.people, first, 0).steps[1]).toBe(`Sam starts Social Security in ${first}, your plan’s first year.`)
     // One chooser: the coinciding line speaks of her alone.
     expect(c.coincide).toEqual([slots.claimsCoincideOne('Alex', 'your plan’s own ages and starting at full retirement age', 67, 2)])
   })
@@ -205,7 +210,8 @@ describe('the strategies', () => {
     if (c.kind !== 'all-claimed') throw new Error(c.kind)
     const r = steadyRows(headlineAnswer(HEALTHSS), [])
     const v = claimsSettledView(c.people, ready(r), null, 0)
-    expect(v.lines[0]).toBe(copy.claimsNoChoiceLeft)
+    expect(v.lines[0], 'both start in the plan’s first year').toBe(slots.claimsNoChoiceLeftStarts(HEALTHSS.startCalendarYear))
+    expect(claimsSettledView(c.people.map((p) => ({ ...p, startsIn: null })), ready(r), null, 0).lines[0]).toBe(copy.claimsNoChoiceLeft)
     expect(v.lines.slice(1, 3).every((l) => /ha(s|ve) a benefit of about \$[\d,]+ a year\.$/.test(l))).toBe(true)
     const last = Math.max(...r.meta.people.map((p) => p.lastAge - p.currentAge))
     const sum = r.rows.slice(0, last + 1).reduce((a, x) => a + x.socialSecurity, 0)

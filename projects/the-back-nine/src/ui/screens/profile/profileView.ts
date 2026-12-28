@@ -549,7 +549,8 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
     }
     const p = d.people[i]!
     const claimYear = p.birthYear !== undefined && p.socialSecurityClaimAge !== undefined ? p.birthYear + p.socialSecurityClaimAge : undefined
-    const started = p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge >= p.socialSecurityClaimAge
+    // In the year it starts, "At 67, in 2027" says it all: each January it has not started yet.
+    const started = p.currentAge !== undefined && p.socialSecurityClaimAge !== undefined && p.currentAge > p.socialSecurityClaimAge
     cards.push({
       id: `ss-${i}`,
       kind: copy.profileKindSocialSecurity,

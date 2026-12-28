@@ -29,8 +29,10 @@ import { PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
 import { livingOf, undoPassed, withCard } from '@shared/passed'
 import { cardFigures, spendingSavedForOne } from '@intake/applyForOne'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
-import { asOfYear } from '@store/setupDraft'
-import type { MovedFigure } from './copy'
+import { asOfYear, depositChangesReachedBy, keptDepositsPassedBy, linesPassedBy } from '@store/setupDraft'
+import { lineDisplayName } from '@intake/budgetLines'
+import { slots, type MovedFigure } from './copy'
+import { enteredAccountName } from './workbench/tableRun'
 
 export type PlanMover = 'drawer' | 'pick-up'
 
@@ -93,4 +95,18 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
     'tax deductions': [d.taxDeductions?.propertyTax, d.taxDeductions?.giving].some((cost) => (cost?.amount ?? 0) > 0),
   }
   return (['balances', 'pay', 'spending', 'deposits', 'long-term care cost', 'home sale figures', 'home’s worth', 'purchases', 'past losses', 'tax deductions', 'set withdrawals'] as const).filter((f) => held[f])
+}
+
+/** What a move from `d` to `year` changes that he typed no change for, a sentence each: a cost that has ended and is still
+ *  counted, a dated deposit change now reached, a kept what-if that lost its own deposit. The line over the pages says them
+ *  (`IntakeApp`): a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. */
+export function movedChanges(d: ScenarioDraft, year: number): readonly string[] {
+  const passed = linesPassedBy(d, year).map(lineDisplayName)
+  const deposits = depositChangesReachedBy(d, year).map((a) => enteredAccountName(d, a))
+  const whatIfs = keptDepositsPassedBy(d, year)
+  return [
+    ...(passed.length > 0 ? [slots.balancesMovePassed(passed, year)] : []),
+    ...(deposits.length > 0 ? [slots.balancesMoveDeposits(deposits, year)] : []),
+    ...(whatIfs.length > 0 ? [slots.balancesMoveWhatIfs(whatIfs, year)] : []),
+  ]
 }

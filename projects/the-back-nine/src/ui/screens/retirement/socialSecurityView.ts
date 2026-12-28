@@ -93,6 +93,9 @@ export interface ClaimPerson {
   readonly birthYear: number
   /** Social Security already started (the engine's own test: claimed once the current age reaches the claim age). */
   readonly claimed: boolean
+  /** The plan's first year where {@link claimed} and the first check comes in that year, else null. Today can be before it (each
+   *  January, for whoever starts that year), so the words name the year and never say it has started. */
+  readonly startsIn: number | null
   /** A claim age to choose: not yet claimed, and a benefit to claim (their own, or a spouse's through theirs). */
   readonly chooser: boolean
   /** The yearly benefit in today's dollars this year, the engine's own amounts (`householdBenefits`): the own benefit,
@@ -166,7 +169,8 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
     const f = facts[i] ?? null
     const age = f?.age ?? 0
     // With the month in, a first check that comes next January has not started this year.
-    const claimed = f !== null && f.age >= f.claim && firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth)) <= 0
+    const firstCheck = f === null ? null : firstCheckYear(claimStart(f.claim - f.age, f.claim, f.birthMonth))
+    const claimed = f !== null && firstCheck !== null && f.age >= f.claim && firstCheck <= 0
     const other = facts[1 - i] ?? null
     const hasBenefit = f !== null && hasBenefitToStart(draft, i)
     const b = benefits[i]
@@ -180,6 +184,7 @@ export function claimPeople(draft: ScenarioDraft): readonly ClaimPerson[] {
       planAge: f?.claim ?? 0,
       birthYear: f?.birthYear ?? 0,
       claimed,
+      startsIn: claimed && firstCheck === 0 ? draft.startCalendarYear : null,
       chooser: known && !claimed && hasBenefit,
       benefit: b === undefined ? 0 : b.ownAnnual + (otherFiled ? b.spousalExcessAnnual : 0),
       // A worker's excess is charged to the family on that record (`earningsTest.ts`), so a spousal part can be held back too.
@@ -260,8 +265,8 @@ export function claimStrategies(draft: ScenarioDraft, found: readonly number[] |
   const fixedLine = (p: ClaimPerson): string => {
     const other = people[1 - p.index]
     if (!p.claimed) return slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you)
-    if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you)
-    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack, draft.socialSecurityCutPct !== undefined)
+    if (p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsFixedSpousalPending(capitalize(p.words.mid), p.words.you, p.words.possessive, other.words.mid, other.words.you, p.startsIn)
+    return slots.claimsFixed(capitalize(p.words.mid), p.words.you, p.words.possessive, formatDeltaDollar(p.benefit), p.heldBack, draft.socialSecurityCutPct !== undefined, p.startsIn)
   }
   const fixed = [...people.filter((p) => !p.chooser).map(fixedLine), ...(survivorLine !== null ? [survivorLine] : [])]
   return { kind: 'choices', people, strategies: kept, coincide, fixed }
@@ -692,6 +697,12 @@ export interface ClaimsSettledView {
   readonly notes: readonly string[]
 }
 
+/** Why nobody has a starting age left to choose: everyone has started, or starts in the plan's own first year. */
+function noChoiceLeft(people: readonly ClaimPerson[]): string {
+  const starts = people.find((p) => p.startsIn !== null)?.startsIn
+  return starts === undefined || starts === null ? copy.claimsNoChoiceLeft : slots.claimsNoChoiceLeftStarts(starts)
+}
+
 /** Everyone already claims: each one's benefit and the lifetime total, and that no claim choice is left (plan RC9). While
  *  the plan's rows are from before the latest change (`updating`), the re-figuring line says so beside the old figures.
  *  R23's line (`ruleClause`) rides only where the plan runs out in the steady market (U10's walk, D-W5): every other
@@ -707,9 +718,9 @@ export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows,
   )
   const lines =
     own === null
-      ? [copy.claimsNoChoiceLeft, ...each]
+      ? [noChoiceLeft(people), ...each]
       : [
-          ...(own.benefit > 0 ? [copy.claimsNoChoiceLeftOne, slots.claimsReceivesOne(formatDeltaDollar(own.benefit), own.heldBack, cut)] : [copy.claimsNoOwnBenefitOne]),
+          ...(own.benefit > 0 ? [own.startsIn === null ? copy.claimsNoChoiceLeftOne : slots.claimsNoChoiceLeftStartsOne(own.startsIn), slots.claimsReceivesOne(formatDeltaDollar(own.benefit), own.heldBack, cut)] : [copy.claimsNoOwnBenefitOne]),
           ...(survivorLine !== undefined ? [survivorLine] : []),
         ]
   if (plan.kind !== 'ready') return { lines: [...lines, plan.kind === 'withheld' ? plan.words : plan.kind === 'error' ? copy.claimsRunsError : copy.claimsRunsWaiting], notes: [] }
@@ -758,8 +769,8 @@ export function claimsSteps(strategy: ClaimStrategy, people: readonly ClaimPerso
     // Filed but paid nothing yet (`fixedLine`'s test): the spousal part waits on the other's filing, so never "already
     // started Social Security".
     const other = people[1 - p.index]
-    if (p.claimed && p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsStepSpousalPending(who, p.words.you, p.words.possessive, other.words.mid, other.words.you)
-    return p.claimed ? slots.claimsStepClaimed(who, p.words.you) : slots.claimsNoBenefit(who, p.words.you)
+    if (p.claimed && p.benefit === 0 && other !== undefined && !other.claimed) return slots.claimsStepSpousalPending(who, p.words.you, p.words.possessive, other.words.mid, other.words.you, p.startsIn)
+    return p.claimed ? slots.claimsStepClaimed(who, p.words.you, p.startsIn) : slots.claimsNoBenefit(who, p.words.you)
   })
   const asOf = asOfLine(startCalendarYear, planClockYears)[0]
   return { heading: slots.claimsStepsHeading(strategy.label), steps, note: copy.claimsStepsNote, ...(asOf !== undefined ? { asOf } : {}) }

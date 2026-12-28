@@ -78,24 +78,27 @@ export function purchaseNotCharged(d: ScenarioDraft, p: PurchaseRecord): string 
   return p.year < first || last === undefined ? slots.purchaseBeforePlan(first) : slots.purchaseAfterPlan(last)
 }
 
-/** What it costs and when, in one line: the card's value and the Blueprint tile's. */
+/** What it costs and when, in one line: the card's value and the Blueprint tile's. A repeat counts from its first payment the
+ *  plan still charges: a plan moved to a later year has some behind it. With none left, it says the years he entered. */
 export function purchaseWords(p: PurchaseRecord, buildYear: number): string {
   const amount = formatMoney(Math.round(p.amount))
   const n = p.everyYears
   let value: string
   let once = false
+  const from = n === undefined || p.year >= buildYear ? p.year : p.year + Math.ceil((buildYear - p.year) / n) * n
+  const first = p.throughYear !== undefined && from > p.throughYear ? p.year : from
   if (n === undefined) {
     value = slots.bpLineOnceIn(amount, p.year)
     once = true
-  } else if (p.throughYear === undefined) value = n === 1 ? slots.bpLineFrom(amount, p.year) : slots.bpLineEveryFrom(amount, n, p.year)
+  } else if (p.throughYear === undefined) value = n === 1 ? slots.bpLineFrom(amount, first) : slots.bpLineEveryFrom(amount, n, first)
   else {
-    const times = Math.floor((p.throughYear - p.year) / n) + 1
+    const times = Math.floor((p.throughYear - first) / n) + 1
     once = times === 1
     value = once
-      ? slots.bpLineOnceIn(amount, p.year)
+      ? slots.bpLineOnceIn(amount, first)
       : n === 1
         ? slots.bpLineSpan(amount, times, p.throughYear)
-        : slots.bpLineEveryTimes(amount, n, times, p.year + (times - 1) * n)
+        : slots.bpLineEveryTimes(amount, n, times, first + (times - 1) * n)
   }
   // One with nothing left to pay (the plan has moved past it) names no price path: its price in the new first year says nothing.
   if (p.growthRate === undefined || purchaseYears(p, buildYear, buildYear + 150).length === 0) return value

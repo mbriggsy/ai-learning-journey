@@ -70,6 +70,8 @@ describe.each([0, 1] as const)('a plan for the one left, person %i passed', (lat
     const lines = settled(marked(late, LEFT, LATE))
     expect(lines).toContain('Your own benefit is about $8,600 a year.')
     expect(lines).toContain('The survivor benefit on Sam’s record starts in 2026, at about $30,000 a year. From then on, B9 counts the larger of that and your own benefit.')
+    const later = claimStrategies(planForOne(marked(late, LEFT, LATE)), null, 2027)
+    expect(later.kind === 'all-claimed' && later.survivorLine).toContain('The survivor benefit on Sam’s record started in 2026, at about $30,000 a year.')
     // No benefit of their own: the page said nobody in the plan had one.
     const none = settled(marked(late, { ...LEFT, pia: 0 }, LATE))
     expect(none[0]).toBe('You have no Social Security benefit of your own, so there is no starting age to choose.')

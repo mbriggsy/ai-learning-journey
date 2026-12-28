@@ -95,6 +95,10 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
+  // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it.
+  if (status === 'retired' && p.birthYear !== undefined && p.retirementAge !== undefined && p.retirementAge > d.startCalendarYear - p.birthYear && p.retirementAge <= thisYear - p.birthYear) {
+    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear) } }
+  }
   return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }
 

@@ -168,6 +168,7 @@ import { scenarioFromDraft, currentEpochDay } from '../scenarioFromDraft'
 import { DEV_SEEDS, doctorWorkingYearsStaleVault } from '../devSeeds'
 import { copy, slots } from '../copy'
 import { readyToApplyUpdate } from '../updateGate'
+import { planForOne } from '@intake/planForOne'
 import { holdUnsavedBuffer } from '@intake/unsavedBuffer'
 import { validateDraft } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -700,6 +701,25 @@ describe('IntakeApp — the U13 re-entry gate (council 2026-07-09, constraints (
       expect(document.querySelector('[data-plan-moved]'), 'opening a plan is no move').toBeNull()
       act(() => appModel.update((d) => movedToYear({ ...d, enteredAccounts: d.enteredAccounts.map((a) => ({ ...a, balanceAsOf: currentEpochDay() })) }, year, 'drawer')))
       expect(document.querySelector('[data-plan-moved] p')?.textContent, 'his balances are the ones he just entered, so they are not named').toBe(slots.planMovedYear(year, figuresToCheck(appModel.getSnapshot().draft, false)))
+    } finally {
+      h.model = fresh
+    }
+  })
+
+  it('an account left to someone else keeps its old date after the move: no old-balances line, and no balance named to check', async () => {
+    const fresh = h.model
+    const today = currentEpochDay()
+    const year = epochDayToCalendarYear(today)
+    try {
+      const plan = fresh as CurrentScenario
+      const left = { id: 'inh', ownerIndex: 1, kind: 'inherited-ira', valueToday: 50_000, balanceAsOf: today - 400, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 }, inherited: { ownerBirthYear: 1938, ownerDeathYear: 2023, askedYear: year - 1, askedFigure: { kind: 'computed', decemberBalance: 50_000 }, takenInAskedYear: 0, earlierWithdrawals: [], pace: { kind: 'law-minimum' }, leftTo: 'someone-else' } } as unknown as CurrentScenario['enteredAccounts'][number]
+      h.model = { ...plan, startCalendarYear: year - 1, passed: { personIndex: 1, year: year - 1, started: false }, enteredAccounts: [...plan.enteredAccounts.map((a) => ({ ...a, balanceAsOf: today - 400 })), left] }
+      render(<IntakeApp hydrateFromVault />)
+      fireEvent.click(await screen.findByRole('button', { name: slots.reentryAffirmNewYear(year - 1) }))
+      expect(await screen.findByText('result stub'), 'every balance is old before the move').not.toHaveAttribute('data-aged', 'none')
+      act(() => appModel.update((d) => movedToYear({ ...d, enteredAccounts: d.enteredAccounts.map((a) => (a.id === 'inh' ? a : { ...a, balanceAsOf: today })) }, year, 'drawer')))
+      expect(screen.getByText('result stub')).toHaveAttribute('data-aged', 'none')
+      expect(document.querySelector('[data-plan-moved] p')?.textContent).toBe(slots.planMovedYear(year, figuresToCheck(planForOne(appModel.getSnapshot().draft), false)))
     } finally {
       h.model = fresh
     }

@@ -6,6 +6,8 @@
  * line names, `buildDateInput`'s own array) and the W line's monthly echo (the answer's yearly figure ÷ 12). The loan
  * line names its loans by each one's own schedule (gap 4's U12, `loanSchedule.ts`), which only says which loans it holds.
  */
+import { lumpAfterSale, salePaidLoans } from './saleCosts'
+import { priceFrameOf } from './ownRates'
 import { birthMonthAskFor } from '@ui/birthMonthWords'
 import { copy, slots, type CopyKey } from '@ui/copy'
 import type {
@@ -74,7 +76,9 @@ const loansChargedInYear0 = (d: ScenarioDraft): readonly LoanRecord[] =>
  *  year 0 in the one "on top of your figure" sentence. */
 function year0LoanDetails(d: ScenarioDraft): string[] {
   const charged = loansChargedInYear0(d)
-  const paidOff = charged.filter((l) => l.payoffYear === d.startCalendarYear)
+  const paid = salePaidLoans(d, priceFrameOf(d))
+  // One a home sale pays whole costs the year nothing.
+  const paidOff = charged.filter((l) => l.payoffYear === d.startCalendarYear && lumpAfterSale(l, 1, paid) > 0)
   const paying = charged.filter((l) => l.payoffYear !== d.startCalendarYear)
   return [
     ...paidOff.map((l) => slots.workingLedgerEventLoanPaidOff(l.name)),

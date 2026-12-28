@@ -314,7 +314,7 @@ export function estateView(input: EstateInput): EstateView {
 
   // ── Why a figure is not known, or leans ──
   const shown = [...(one === null ? [] : [{ t: t1, s: one }]), { t: t2, s: two }]
-  const unpaidT = loansUnpaidFrom(rows, after)
+  const unpaidT = loansUnpaidFrom(rows, after, undefined, { homes, loans, startCalendarYear: start })
   const blankLoans = shown.filter(({ s }) => s.loansOwed === null)
   const next = unansweredNext(t2)
   const saleName = (h: PlanHome): string => h.name ?? copy.careSaleName

@@ -17,6 +17,8 @@
  * A loan is named by its stable id everywhere (the drawer's door, its card, the list it edits), never by its place in
  * the list (insight 201). Deleting the last one takes the `loans` key with it: the field is absent, never an empty list.
  */
+import { priceFrameOf } from '@intake/ownRates'
+import { lumpAfterSale, salePaidLoans } from '@intake/saleCosts'
 import { oneTimeYearRange } from '@intake/intakeMap'
 import { loanProblems, loanSchedule, type LoanMonth } from '@intake/loanSchedule'
 import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
@@ -269,7 +271,20 @@ export function loanSaveHolds(stored: LoanRecord | undefined, saving: LoanRecord
  *  (round 2). An early payoff year past the natural payoff keeps the payoff month, which says why Save refuses it, and has
  *  no lump; nor does one below the floor Save refuses (`loanPayoffFloor`: the walk holds nothing before the read year, so
  *  a lump there would read "the $0 still owed"), nor one past the walk's century (refused too). */
-export function loanReadBacks(candidate: LoanRecord | null, stored: LoanRecord | undefined, now: LoanMonth): readonly string[] {
+/** How a loan's early payoff is paid, in the plan `d` once it holds `loan`: by a home sale of that year, by the year's income
+ *  and savings, or by both. */
+export function loanLumpWords(d: ScenarioDraft, loan: LoanRecord, lump: number): string {
+  const held = (d.loans ?? []).some((l) => l.id === loan.id)
+  const loans = held ? d.loans!.map((l) => (l.id === loan.id ? loan : l)) : [...(d.loans ?? []), loan]
+  const paid = salePaidLoans({ ...d, loans }, priceFrameOf(d))
+  const sale = d.oneTimeInflows?.find((i) => i.id === paid.find((p) => p.loanId === loan.id)?.saleId)
+  const figure = formatMoney(Math.round(lump))
+  if (sale === undefined) return slots.loanLumpReadBack(loan.payoffYear!, figure)
+  const left = lumpAfterSale(loan, lump, paid)
+  return slots.loanLumpBySale(loan.payoffYear!, figure, sale.name, left > 0 ? formatMoney(Math.round(left)) : null)
+}
+
+export function loanReadBacks(d: ScenarioDraft, candidate: LoanRecord | null, stored: LoanRecord | undefined, now: LoanMonth): readonly string[] {
   if (candidate === null) return []
   const s = loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
   const check = loanStatementCheck(candidate)
@@ -284,7 +299,7 @@ export function loanReadBacks(candidate: LoanRecord | null, stored: LoanRecord |
     candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now) &&
     !loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
   ) {
-    out.push(slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump))))
+    out.push(loanLumpWords(d, candidate, s.payoffLump))
   }
   return out
 }

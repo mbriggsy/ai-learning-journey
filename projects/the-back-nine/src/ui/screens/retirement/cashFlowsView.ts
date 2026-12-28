@@ -959,6 +959,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${meta.people.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
     ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
     ...(shown.has('ira-gift') || shown.has('ira-gift-spent') || shown.has('rmd-given') ? [copy.cashFlowsIraGiftNote] : []),
+    ...(meta.loansPaidBySale !== undefined && (shown.has('loan-payments') || shown.has('total-in')) ? [slots.cashFlowsSalePaysLoan(meta.loansPaidBySale)] : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${wordsOn(meta, 'cashFlowsLoanNote')} ${copy.cashFlowsLoanPaidOffEarlyNote}` : wordsOn(meta, 'cashFlowsLoanNote')] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

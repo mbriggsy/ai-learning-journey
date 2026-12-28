@@ -95,13 +95,17 @@ export function stressBarsOptions(input: StressBarsInput): Options {
     }),
   )
   return {
-    // On the phone the bars lie across (a row per bar) and the right edge holds a two-line count past the longest bar. At
+    // On the phone the bars lie across (a row per bar) and the right edge holds a two-line count past the longest bar. The
+    // value axis runs along the bottom there, so its title and the credit shared a row 324 px wide: 3 px apart, and under a
+    // styled plan's wider name column 1 px into each other (measured 2026-12-28 on Windows; past 2 px on CI's ubuntu). So
+    // the credit has a band of its own under the title, and the chart's height pays for it, never the rows. At
     // the laptop the top holds a two-line count over a bar at the ceiling (the plot's top step is about 12 px of it), and
     // the bottom holds the credit in a band of its own under the bars' names: the last bar's name and size move right as
     // bars are added, and from five bars on they ran into a credit drawn beside them (`health` at U2, measured
     // 2026-12-08: "every stress at once" 20 px into "Highcharts.com"). The band comes off the plot; the chart's height
-    // stays the one the page's frame was measured at.
-    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: styledBaseline ? PHONE_NAME_MARGIN_STYLED : PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 16 },
+    // stays the one the page's frame was measured at. At 16 px the last bar's lowest line stood on the credit (their boxes
+    // shared 1 px on most plans, measured 2026-12-28); 20 parts them by 3.
+    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: styledBaseline ? PHONE_NAME_MARGIN_STYLED : PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 24, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 20 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },

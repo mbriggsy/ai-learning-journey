@@ -9397,8 +9397,8 @@ export const slots = {
   /** …before it, for each loan the sale pays off (`salePaidLoans`). `part`: the money kept does not cover all of it. */
   homeSalePaysLoan: (loan: string, amount: string, part: boolean): string =>
     part
-      ? `This sale first pays $${amount} of what you owe on “${loan}”, in today’s dollars. Your income and savings pay the rest.`
-      : `This sale first pays what you owe on “${loan}”: $${amount} in today’s dollars.`,
+      ? `This sale first pays $${amount} of what you still owe on “${loan}”, in today’s dollars. Your income and savings pay the rest.`
+      : `This sale first pays what you still owe on “${loan}” after that year’s payments: $${amount} in today’s dollars.`,
   /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
   homeSaleReadBackClosed: (year: number, now: boolean): string =>
     `${now ? 'This sale has closed, so your account balances already hold its money.' : 'This sale had closed when you entered your balances, so they already hold its money.'} B9 adds none, and still counts the tax on the gain, in ${year}.`,
@@ -11433,7 +11433,7 @@ export const slots = {
    *  timed to the sale's year stays there, and the way it leans (U5's card: the old words asked the couple to recall their
    *  own setup and named no direction; a plan with neither has no cost to time, so it gets none). */
   trayOneTimeSaleHousing: (year: number, timed: 'lines' | 'purchases' | 'both'): string =>
-    `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of this home still ends in ${year}, this what-if can look better than it should. If a cost of the next home still starts then, it can look worse.`,
+    `${timed === 'lines' ? 'Your spending lines' : timed === 'purchases' ? 'The purchases you make every year' : 'Your spending lines, and the purchases you make every year,'} keep their own start and end years. If a cost of this home still ends in ${year}, this what-if can look better than it should. If a cost of the next home still starts after that, it can look worse.`,
   /** …with a one-off purchase in the sale's year, or a loan that starts with it: nothing says they are the move's, and this
    *  what-if still charges them. */
   trayOneTimeSaleStillPays: (year: number, buys: readonly string[], borrows: readonly string[]): string => {
@@ -14424,7 +14424,7 @@ export const slots = {
   loanLumpReadBack: (year: number, lump: string): string => `In ${year}, you pay the last $${lump} at once. B9 takes it from that year’s income first, then your savings.`,
   /** …where a home sale of that year pays it (`salePaidLoans`); `left`: the part its money does not cover. */
   loanLumpBySale: (year: number, lump: string, sale: string, left: string | null): string =>
-    `In ${year}, you pay the last $${lump} at once. ${left === null ? `The money from “${sale}” pays it.` : `The money from “${sale}” pays all but $${left}. B9 takes that from the year’s income first, then your savings.`}`,
+    `You make this loan’s payments through ${year}. Then you owe $${lump}. ${left === null ? `The money from “${sale}” pays it.` : `The money from “${sale}” pays all but $${left}. B9 takes that from the year’s income first, then your savings.`}`,
   /** KTD10: a working-year cost typed before the loan was entered never goes stale on its own, so both figures are named. */
   loanLeaveOutW: (w: string, yearly: string): string =>
     `Expenses while you work is $${w} a year. If that includes this payment, lower it by $${yearly} a year.`,

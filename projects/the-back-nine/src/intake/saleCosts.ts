@@ -184,6 +184,9 @@ export interface SalePaidLoan {
   readonly real: number
   /** What it leaves for that year's income and savings, in the loan's own dollars; 0 where the sale pays it all. */
   readonly leftOver: number
+  /** What was owed when the sale closed, and the year's own payments before that, both in the loan's own dollars. */
+  readonly owed: number
+  readonly payments: number
 }
 
 /** Under half a cent is float dust, never a debt. */
@@ -196,6 +199,9 @@ const HALF_CENT = 0.005
  * much less (`loanPaymentsRealFor`), so a dollar is paid once. A closed sale's money is in the balances already, and the
  * care card's sale has no year: neither pays one here. `priceShift` is the build's own, as every figure fixed in dollars
  * takes.
+ *
+ * THE SALE CLOSES AT ITS YEAR'S END, as its money comes, so the year's own payments are made first and the sale pays what is
+ * left after them. (An early payoff with no sale to pay it is paid at the year's start, with no payments: `loanSchedule`.)
  */
 export function salePaidLoans(d: Pick<ScenarioDraft, 'oneTimeInflows' | 'loans' | 'startCalendarYear'>, priceShift: PriceShift): readonly SalePaidLoan[] {
   const out: SalePaidLoan[] = []
@@ -207,15 +213,18 @@ export function salePaidLoans(d: Pick<ScenarioDraft, 'oneTimeInflows' | 'loans' 
       if (loan.payoffYear !== sale.year) continue
       const { payoffLump, lastChargeYear } = loanSchedule(loan, sale.year, sale.year)
       if (payoffLump === undefined || lastChargeYear !== sale.year) continue
+      const { payoffYear: _early, ...onItsPayments } = loan
+      const usual = loanSchedule(onItsPayments, sale.year, sale.year)
+      const left = usual.endBalanceByYear[0] ?? payoffLump
       const deflator = nominalDeflator(d.startCalendarYear, sale.year - d.startCalendarYear, priceShift)
-      const due = owed.get(loan.id) ?? payoffLump
+      const due = owed.get(loan.id) ?? left
       const real = Math.min(kept, due / deflator)
       if (real < HALF_CENT) continue
       kept -= real
       const rest = due - real * deflator
       const leftOver = rest < HALF_CENT ? 0 : rest
       owed.set(loan.id, leftOver)
-      out.push({ saleId: sale.id, loanId: loan.id, year: sale.year, real, leftOver })
+      out.push({ saleId: sale.id, loanId: loan.id, year: sale.year, real, leftOver, owed: left, payments: usual.byYear[0]! })
     }
   }
   return out
@@ -229,5 +238,12 @@ export function keptAfterLoans(sale: Pick<OneTimeHomeSale, 'id' | 'amountReal'>,
   return left < HALF_CENT ? 0 : left
 }
 
-/** What a loan's early payoff still charges its year, in the loan's own dollars, once a sale has paid its part. */
+/** What a loan's early payoff year still charges, in the loan's own dollars: its lump, or, where a sale pays it, that year's
+ *  payments and whatever the sale could not cover. */
+export function payoffYearCharge(loan: Pick<LoanRecord, 'id'>, lump: number, paid: readonly SalePaidLoan[]): number {
+  const last = paid.filter((p) => p.loanId === loan.id).at(-1)
+  return last === undefined ? lump : last.payments + last.leftOver
+}
+
+/** The part of that charge that is no usual payment: all of the lump, or what a sale left of it. */
 export const lumpAfterSale = (loan: Pick<LoanRecord, 'id'>, lump: number, paid: readonly SalePaidLoan[]): number => paid.filter((p) => p.loanId === loan.id).at(-1)?.leftOver ?? lump

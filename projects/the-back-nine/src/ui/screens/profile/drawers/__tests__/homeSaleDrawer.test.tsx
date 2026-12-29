@@ -434,20 +434,20 @@ describe('the read-back (R11)', () => {
   })
 
   it('a loan paid off in the sale’s year: the drawer, the card and Settings show what is left, and a sale too small says who pays the rest', () => {
-    // The textbook loan's balance after five years of payments, from a printed table: $279,163.07; four, $283,834.
+    // The textbook loan's balance after five years of payments, from a printed table: $279,163.07. The sale closes at its year's end, so five are made.
     const kept = (amountReal: number): ScenarioDraft => ({ ...withItems(HOMESALE, [sale({ amountReal })]), loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y + 4 }] })
     const money = (d: ScenarioDraft) => {
       cleanup()
       return texts(open(profileStore(d).model, { kind: 'home-sale', index: 0 }), '[data-home-sale-money]')[0]!
     }
     const said = money(kept(400_000))
-    const paid = Number(/what you owe on “Mortgage”: \$([\d,]+) in today’s dollars/.exec(said)![1]!.replaceAll(',', ''))
+    const paid = Number(/what you still owe on “Mortgage” after that year’s payments: \$([\d,]+) in today’s dollars/.exec(said)![1]!.replaceAll(',', ''))
     const deflator = nominalDeflator(Y, 4, 0)
-    expect(Math.abs(paid * deflator - 283_834)).toBeLessThan(40)
+    expect(Math.abs(paid * deflator - 279_163)).toBeLessThan(40)
     const left = formatMoney(400_000 - paid)
     expect(said).toContain(`B9 adds $${left} to your taxable account at the end of ${Y + 4}`)
     expect(incomeView(kept(400_000), false).cards.find((c) => c.id === 'one-time-0')!.rows).toEqual([{ label: copy.profileRowKept, value: slots.oneTimeComesIn(left, Y + 4) }])
-    expect(money(kept(100_000))).toBe(`This sale first pays $100,000 of what you owe on “Mortgage”, in today’s dollars. Your income and savings pay the rest. ${copy.homeSaleLoansTookAll}`)
+    expect(money(kept(100_000))).toBe(`This sale first pays $100,000 of what you still owe on “Mortgage”, in today’s dollars. Your income and savings pay the rest. ${copy.homeSaleLoansTookAll}`)
   })
 
   it('a next home dearer than the sale: whatever pays the rest, B9 counts none of it until it is entered', () => {

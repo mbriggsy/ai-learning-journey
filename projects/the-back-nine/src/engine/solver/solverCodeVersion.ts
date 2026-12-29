@@ -394,7 +394,7 @@
  * `ENGINE_PRICING_LEDGER` row v37 recording this version.
  *
  * VERSION 43 (2026-12-28): a loan whose early payoff falls in a home sale's year is paid from that sale's money, in intake
- * (`salePaidLoans`, `src/intake/saleCosts.ts`), where the run drew it from savings before the money came. A SCORED change on a
+ * (`salePaidLoans`, `src/intake/saleCosts.ts`), after that year's own payments, where the run drew it from savings before the money came. A SCORED change on a
  * plan that holds such a pair, for every candidate alike: the sale's year draws less, so its tax falls. No family names a
  * loan, so no `ENGINE_PRICING_LEDGER` row records it (`pricingVersion.ts`' list of such changes).
  */

@@ -1371,13 +1371,19 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     if (saleBase.kind === 'withheld') throw new Error(saleBase.reason)
     const saleMeta = tableRequestsOn(bySale, saleBase, bySale).meta
     expect('loanPaidOffEarly' in saleMeta).toBe(false)
-    expect(saleMeta.loansPaidBySale).toEqual([MORTGAGE.loans![0]!.name])
+    expect(saleMeta.loansPaidBySale).toEqual([{ name: MORTGAGE.loans![0]!.name, t: 10, part: false }])
     const sold = rowsOf(bySale)
     const of = (t: number): number => Number(drill(sold).rows[t]!.cells['loan-payments']!.text.replace(/[~,]/g, ''))
     expect(of(10)).toBeGreaterThan(of(9) * 0.95)
     expect(of(10), 'a payment fixed in dollars shrinks with prices').toBeLessThan(of(9))
     expect(drill(sold).rows[11]!.cells['loan-payments']!.text).toBe('')
-    expect(cashFlowsView(input({ plan: ready(sold, { ...META, loansPaidBySale: ['Mortgage'] }), drill: 'expenses' })).footnotes).toContain(slots.cashFlowsSalePaysLoan(['Mortgage']))
+    const notes = (rows: typeof sold, part = false) => cashFlowsView(input({ plan: ready(rows, { ...META, loansPaidBySale: [{ name: 'Mortgage', t: 10, part }] }), drill: 'expenses' })).footnotes
+    expect(notes(sold)).toContain(slots.cashFlowsSalePaysLoan(['Mortgage'], false))
+    expect(notes(sold, true)).toContain(slots.cashFlowsSalePaysLoan(['Mortgage'], true))
+    // The money ran out first, so the sale never counted: nobody paid that loan, and the page says so.
+    const outAt = sold.slice(0, 9).map((r, i) => (i === 8 ? { ...r, ranOut: true } : r))
+    expect(notes(outAt)).toContain(slots.cashFlowsSaleMissesLoan(['Mortgage']))
+    expect(notes(outAt)).not.toContain(slots.cashFlowsSalePaysLoan(['Mortgage'], false))
     const plainBase = buildTableBase(MORTGAGE, undefined, 'entered')
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)
     expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, MORTGAGE).meta, 'no early payoff: absent').toBe(false)

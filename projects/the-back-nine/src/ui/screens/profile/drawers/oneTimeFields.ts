@@ -477,7 +477,9 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
   const closed = homeSaleFormClosed(form, ctx)
   const typedCosts = saleCostsTyped(d, form, ctx, id)
-  const housing = slots.homeSaleHousingLine({
+  const holdsCosts = (c: SaleCosts): boolean => (c.before ?? 0) > 0 || (c.after ?? 0) > 0
+  const twice = holdsCosts(typedCosts) && (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.id !== id && i.closed !== true && holdsCosts(saleCostsOf(d, i.id)))
+  const line = slots.homeSaleHousingLine({
     first: d.startCalendarYear,
     last: ctx.range.last,
     sold: year ?? null,
@@ -487,6 +489,7 @@ export function homeSaleReadBackLines(typed: ScenarioDraft, form: HomeSaleForm, 
       ? { costs: { before: formatMoney(Math.round(typedCosts.before)), after: formatMoney(Math.round(typedCosts.after)), ownPurchases: (d.purchases ?? []).some((p) => comesEveryYear(p) && linkedSaleIndex(d, p) < 0 && p.saleId !== id) } }
       : {}),
   })
+  const housing = twice ? `${line} ${copy.homeSaleCostsTwice}` : line
   const saved = year === undefined ? { draft: d, lines: [] } : loansOnSave(d, d.oneTimeInflows?.find((i) => i.id === id), year, closed)
   // A year behind the plan is none it can close in: the loan box would refuse it as an early payoff year.
   const loanWords = homeSaleLoanWords(saved.draft, year, form.year !== undefined && form.year < d.startCalendarYear)

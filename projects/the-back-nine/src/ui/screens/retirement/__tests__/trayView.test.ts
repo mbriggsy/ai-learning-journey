@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import type { ConversionLine, LedgerLoopRow, OneTimeInflow, PurchaseRecord, RothConversionLinePlan, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
+import { saleKept } from '../../profile/drawers/oneTimeFields'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -1608,10 +1609,22 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     // The costs typed on the sale itself follow it, so no warning: what they do, and what the loan it pays off does.
     const linked = [{ ...home, saleId: 'sale-home', saleSide: 'before' }, { ...next, saleId: 'sale-home', saleSide: 'after' }] as const
     const costed: ScenarioDraft = { ...homesale, purchases: linked, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2030 }] }
-    expect(notes(costed, out)).toEqual([`${slots.trayOneTimeSaleLeftOut('$450,000')} This home’s yearly costs go on, and your next home’s never start. “Mortgage” goes back to its own payments, with no early payoff.`])
+    const net = `$${Math.round(saleKept(costed, costed.oneTimeInflows![0] as Extract<OneTimeInflow, { kind: "homeSale" }>)).toLocaleString('en-US')}`
+    expect(net, 'the loan came out of it').not.toBe('$450,000')
+    expect(notes(costed, out)).toEqual([`${slots.trayOneTimeSaleLeftOut(net)} This home’s yearly costs go on, and your next home’s never start. “Mortgage” goes back to its own payments, with no early payoff.`])
     expect(notes(costed, { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })).toEqual([
       `${slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000')} ${copy.trayOneTimeSaleCostsMove} The early payoff of “Mortgage” moves to 2034 too.`,
     ])
+    // The loan's boxes hold the year this what-if pays it off in, so the plan's own year can be typed as a change; the plan's stands beside.
+    const loanRow = (lever: WhatIfLeverV6) => {
+      const r = row(trayView(input(costed, { pending: [lever] })), `loan:${costed.loans![0]!.id}`)!
+      if (r.control.kind !== 'loan') throw new Error('[test setup] no loan row')
+      return r.control
+    }
+    const movedLoan = loanRow({ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 })
+    expect([movedLoan.loan.payoffYear, movedLoan.plan.payoffYear]).toEqual([2034, 2030])
+    expect(loanCommit(movedLoan.loan, { payoffYear: 2030 }, 2026, 2026)).toMatchObject({ kind: 'lever', lever: { payoffYear: 2030 } })
+    expect(loanRow(out).loan.payoffYear).toBeUndefined()
     const giftLeft = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }] })), GIFT)!
     expect(giftLeft.notes).toEqual([slots.trayOneTimeGiftLeftOut('$250,000')])
     expect(giftLeft.notes[0]).toBe('This what-if leaves out its $250,000.')

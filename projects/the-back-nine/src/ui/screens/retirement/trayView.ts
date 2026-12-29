@@ -25,6 +25,7 @@
  * spending style ({@link pickReadsLower}), since its ranking was made without it.
  */
 import { loanLumpWords } from '../profile/drawers/loanFields'
+import { saleKept } from '../profile/drawers/oneTimeFields'
 import { applyBundle, loansUnder, oneTimeLeverChanges, stockFall, type StockFallRefusal } from '@intake/whatIf'
 import { changeLoan, loanEndYear, loanSchedule, type LoanChange, type LoanChangeProblem } from '@intake/loanSchedule'
 import { formatMoneyCents } from '@intake/moneyFormat'
@@ -103,7 +104,8 @@ export type TrayControl =
   | { readonly kind: 'added-loan'; readonly loan: LoanRecord }
   | { readonly kind: 'added-purchase'; readonly purchase: PurchaseRecord }
   /** One of the plan's loans: its payment and its early payoff year, two boxes over the one lever (`change`: what it holds). */
-  | { readonly kind: 'loan'; readonly loan: LoanRecord; readonly change: LoanChange }
+  /** `loan`: as this what-if's home sales leave it, so the boxes hold what it runs. `plan`: the plan's own. */
+  | { readonly kind: 'loan'; readonly loan: LoanRecord; readonly plan: LoanRecord; readonly change: LoanChange }
   /** A kept what-if's change to a loan the plan no longer holds: only the way back. */
   | { readonly kind: 'loan-gone'; readonly change: LoanChange }
   | { readonly kind: 'claim'; readonly offer: ClaimOffer; readonly value: number; readonly min: number; readonly max: number }
@@ -1002,7 +1004,8 @@ export function trayView(input: TrayInput): TrayView {
     if (!shows(id)) continue
     const lever = find(pending, id)
     const change: LoanChange = lever?.kind === 'loan' ? { monthlyPayment: lever.monthlyPayment, payoffYear: lever.payoffYear } : {}
-    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(afterSales, afterSales.loans?.find((l) => l.id === loan.id) ?? loan, change, draft.startCalendarYear), control: { kind: 'loan', loan, change } })
+    const ran = afterSales.loans?.find((l) => l.id === loan.id) ?? loan
+    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(afterSales, ran, change, draft.startCalendarYear), control: { kind: 'loan', loan: ran, plan: loan, change } })
   }
   for (const l of pending) {
     if (l.kind === 'loan' && !(draft.loans ?? []).some((x) => x.id === l.loanId)) {
@@ -1085,6 +1088,9 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
   const copyOf = applyBundle(draft, [held], balancesYear)
   if (!copyOf.ok) return narrowed
   const amount = dollars(offer.amount)
+  // What the sale would have brought to savings, once it paid its loans: the figure its card shows.
+  const sold = draft.oneTimeInflows?.find((i) => i.id === offer.itemId)
+  const brought = sold?.kind === 'homeSale' ? dollars(Math.round(saleKept(draft, sold))) : amount
   if (offer.itemKind === 'gift') {
     if (held.op === 'leave-out') return [...narrowed, slots.trayOneTimeGiftLeftOut(amount)]
     // A set sum of the same face value, priced on the tool's one path for a figure that doesn't follow prices (KTD3), to
@@ -1094,7 +1100,7 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
     const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear, priceFrameOf(draft)) / unit) * unit
     return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
-  const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
+  const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(brought) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
   // The costs typed on the sale go where it goes, and so does the payoff of a loan it pays.
   // The loans are read after the whole what-if: it can give one another year of its own.
   const sale = { id: offer.itemId, year: offer.planYear }

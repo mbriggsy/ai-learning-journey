@@ -25,7 +25,7 @@ const part = (d: ScenarioDraft) => rothCatchUpOf(d, 0)?.part ?? null
 describe('the part that must be Roth', () => {
   const FULL = [{ annualContribution: 32_500 }]
   it('pay over the line, 50 by the year’s end, and pre-tax deposits past the base limit: the $8,000 past it', () => {
-    expect(rothCatchUpOf(plan(150_001, FULL), 0)).toEqual({ part: 8_000, payOver: 150_000, year: 2026, base: 24_500, over: 8_000, holdsRoth: false, steps: true })
+    expect(rothCatchUpOf(plan(150_001, FULL), 0)).toEqual({ part: 8_000, payOver: 150_000, year: 2026, base: employerPlan2026.value.electiveDeferral, over: 8_000, holdsRoth: false, steps: true })
     expect(part(plan(150_000, FULL)), 'the law says over').toBeNull()
     expect(part(plan(200_000, FULL, { age: 50 }))).toBe(8_000)
     expect(part(plan(200_000, FULL, { age: 49 }))).toBeNull()

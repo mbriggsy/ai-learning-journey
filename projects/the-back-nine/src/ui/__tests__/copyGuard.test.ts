@@ -2125,7 +2125,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     dateTradeoffWithout: [slots.dateTradeoffWithout('Guardrails', 1, 'around 2035', '8 of 10'), slots.dateTradeoffWithout('Floor and Ceiling', 2, 'around 2035', '7 of 10')].join(' '),
     probabilityBarAsEntered: [slots.probabilityBarAsEntered('Floor and Ceiling'), slots.probabilityBarAsEntered(null)].join(' '),
     ruleScopePlanWhere: [slots.ruleScopePlanWhere('Guardrails', true), slots.ruleScopePlanWhere('Floor and Ceiling', false)].join(' '),
-    ruleScopeUnreadWhere: [slots.ruleScopeUnreadWhere('Guardrails'), slots.ruleScopeUnreadWhere('Floor and Ceiling')].join(' '),
+    ruleScopeUnreadWhere: [slots.ruleScopeUnreadWhere('Guardrails', true), slots.ruleScopeUnreadWhere('Floor and Ceiling', false)].join(' '),
     ruleScopeCostsWhere: [
       slots.ruleScopeCostsWhere('Guardrails', { kind: 'reading', details: true, costs: true }),
       slots.ruleScopeCostsWhere('Floor and Ceiling', { kind: 'reading', details: false, costs: false }),
@@ -2326,7 +2326,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileStartsAt: slots.profileStartsAt(67, 2027),
     profilePaysSpan: [slots.profilePaysSpan(null, undefined), slots.profilePaysSpan(null, 70), slots.profilePaysSpan(66, undefined), slots.profilePaysSpan(66, 70)].join(' '),
     profilePaysThisYear: [slots.profilePaysThisYear(2026, false, undefined), slots.profilePaysThisYear(2026, false, 70), slots.profilePaysThisYear(2026, true, 62)].join(' '),
-    profileCountedThrough: slots.profileCountedThrough(2026, 62),
+    profileEndedBefore: slots.profileEndedBefore(62, 2026),
     profileEndedAt: slots.profileEndedAt(70),
     profileRises: slots.profileRises('2'),
     profileBirthYearFirst: slots.profileBirthYearFirst('Alex’s'),

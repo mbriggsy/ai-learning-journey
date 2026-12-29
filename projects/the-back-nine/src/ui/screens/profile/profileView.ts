@@ -416,9 +416,9 @@ export const incomeCardName = (d: ScenarioDraft, s: IncomeStream): string =>
   slots.workbenchFactOwned(person(d, s.ownerIndex).possessive, copy[INCOME_NOUN[s.type]].toLowerCase())
 
 /** The words for an income past its last paying age, or null. `currentAge` is the age reached in the plan's first year, so an end one
- *  year back can still be that person's age today: there the line says the last year B9 counts, never that it ended. */
+ *  year back can still be that person's age today: there the line says its last age and the year from which B9 counts none, never that it ended. */
 export const endedWords = (s: Pick<IncomeStream, 'endAge'>, age: number, planYear: number): string | null =>
-  s.endAge === undefined || s.endAge >= age ? null : s.endAge === age - 1 ? slots.profileCountedThrough(planYear - 1, s.endAge) : slots.profileEndedAt(s.endAge)
+  s.endAge === undefined || s.endAge >= age ? null : s.endAge === age - 1 ? slots.profileEndedBefore(s.endAge, planYear) : slots.profileEndedAt(s.endAge)
 
 /** When a stream pays, with its end (milestone 3's review, X8: the deleted facts page printed both): "Now, through age 70",
  *  "From age 66, for life", or that it is over once the owner is past its last paying age (never "Now" past the end).

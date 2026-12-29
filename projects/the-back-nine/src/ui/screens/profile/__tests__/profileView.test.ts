@@ -94,7 +94,7 @@ describe('Income', () => {
     expect(card({ startAge: age }).pays).toBe(`In ${year} and after, for life`)
     expect(card({ startAge: age, endAge: age + 4 }).pays).toBe(`In ${year} and after, through age ${age + 4}`)
     expect(card({ startAge: age, endAge: age }).pays).toBe(`In ${year}, through age ${age}`)
-    expect(card({ startAge: age - 6, endAge: age - 1 }).pays).toBe(`B9 counts it through ${year - 1} (age ${age - 1})`)
+    expect(card({ startAge: age - 6, endAge: age - 1 }).pays).toBe(`Through age ${age - 1}: B9 counts none from ${year}`)
     expect(card({ startAge: age }).raise).toBe(copy.incomeColaReal)
     expect(card({ startAge: age, colaMode: 'nominal-flat' }).raise).toBe(copy.incomeColaNominal)
     expect(card({ startAge: age, colaMode: 'fixed-pct', colaPct: 0.02 }).raise).toBe('Rises 2% a year')

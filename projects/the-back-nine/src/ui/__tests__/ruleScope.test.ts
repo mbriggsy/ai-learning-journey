@@ -60,7 +60,8 @@ const CHANGES_WHERE_G =
   'Retirement → Analysis shows what Guardrails does to your spending, under Probability and Retirement Details.'
 /** Cash Flows' plain-table reason, typed by hand. */
 const SPENDING_WHERE_G = 'Retirement → Analysis shows what Guardrails does to your spending, under Probability.'
-/** Where the style isn't worked out, Probability holds the reason, never a count. */
+/** Where the style's own run failed, Probability gives no cause, so no pointer; where something is missing, it says what. */
+const FAILED_G = 'Your plan with Guardrails isn’t worked out.'
 const UNREAD_WHERE_G = 'Your plan with Guardrails isn’t worked out. Retirement → Analysis says why, under Probability.'
 const TABLE_G = 'That’s because B9 can’t work out these figures with Guardrails yet.'
 
@@ -92,14 +93,14 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).
     expect(cashFlowsRuleScope(headlineAnswer(G_PLAN), { kind: 'plan' })).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. ${UNREAD_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. ${FAILED_G}`,
     )
   })
 
   it('U11 round 1, D5: all retired, the costs ride the pointer only where the headline run READ the rule; a pass that did not read (or no summary) takes the plain pointer, as the date route’s unread date does', () => {
     const lead = `Every figure on this page uses spending as entered, without Guardrails. ${WHY_G}`
-    expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${UNREAD_WHERE_G}`)
-    expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${UNREAD_WHERE_G}`)
+    expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${FAILED_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${FAILED_G}`)
     expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'read').toBe(`${lead} ${COSTS_WHERE_G}`)
   })
 
@@ -109,11 +110,11 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
   })
 
-  it('the pointer promises a count with the style only where Probability shows one: not worked out, for any cause and on every page, it says where the reason is', () => {
+  it('the pointer promises a count with the style only where Probability shows one: not worked out, it says so on every page, and where the reason is if there is one', () => {
     const lines = (a: ModelAnswer) => [planRuleScope(a), cashFlowsRuleScope(a, { kind: 'plan' }), strategiesRuleScope(a)]
     for (const s of [STYLED_ENTERED.hold, STYLED_ENTERED.failed, STYLED_ENTERED.noSavings, STYLED_ENTERED.dateFailed])
       for (const line of lines(s.answer)) {
-        expect(line, s.name).toContain(UNREAD_WHERE_G)
+        expect(line!.endsWith(s.expect.why === 'failed' ? FAILED_G : UNREAD_WHERE_G), `${s.name}: ${line}`).toBe(true)
         expect(line, s.name).not.toContain('shows your plan with')
       }
     for (const line of lines(STYLED_ENTERED.essentials.answer)) expect(line).not.toContain('says why')
@@ -138,7 +139,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       expect(cashFlowsRuleScope(read, { kind: 'plan' })).toBe(`Apart from the answer pinned at the top, every ${FIGURES} ${SPENDING_WHERE_G}`)
       expect(cashFlowsRuleScope(read, { kind: 'plan' }, true)).toBe(`Every ${FIGURES} ${SPENDING_WHERE_G}`)
     }
-    for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${UNREAD_WHERE_G}`)
+    for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${FAILED_G}`)
     // Recommended drawn: the pinned answer reads your plan and never the pick, worked out or not.
     const PICK =
       'figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Its ring on Retirement → Analysis → Probability shows the count with Guardrails, once it is open there. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
@@ -189,7 +190,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // same date (offset 5, `datencguardrails`') read the facts at the rule's date too, so the pointer carries the costs.
     expect(planRuleScope(answer({ kind: 'read', offset: 3 })), 'sooner').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'read', offset: 5 })), 'the same date').toBe(`${lead} ${COSTS_WHERE_G}`)
-    expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${UNREAD_WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${FAILED_G}`)
     expect(planRuleScope(answer({ kind: 'none' })), 'no date: the facts are read at the window’s last year').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(STYLED_ENTERED.essentials.answer), 'the essentials’ own date gives them no stop year').toContain(WHERE_G)
     // A date answer that found no dates (an input failure): no rule date and no costs.
@@ -249,7 +250,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
 
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${UNREAD_WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${FAILED_G}`,
     )
     expect(strategiesRuleScope(headlineAnswer(G_PLAN), true), 'over the Winner card’s table').toMatch(/^Every other figure on this page uses spending as entered, without Guardrails\. B9 leaves/)
   })
@@ -320,7 +321,8 @@ describe('Gap 9’s U9: no R23 line claims a direction', () => {
   const neutral: string[] = rules.flatMap((r) => [
     slots.ruleScopePlanWhere(r, true),
     slots.ruleScopePlanWhere(r, false),
-    slots.ruleScopeUnreadWhere(r),
+    slots.ruleScopeUnreadWhere(r, true),
+    slots.ruleScopeUnreadWhere(r, false),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),

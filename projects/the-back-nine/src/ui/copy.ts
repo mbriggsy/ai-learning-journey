@@ -5180,7 +5180,7 @@ export const copy = {
   /** The not-run note's own sentence for a blank out-of-pocket card (U7's Caddie walk): a missing figure, never a stress
    *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
   stressNotRunNoOop: 'B9 couldn’t test medical costs. It doesn’t know how much of your spending figure they are.',
-  stressRefusedNoMarketplace: 'Marketplace discount: B9 counts no marketplace cover in your plan, so there is no discount to change.',
+  stressRefusedNoMarketplace: 'Marketplace discount: no year of your plan can get one, so there is no discount to change.',
   stressRefusedNoMarketplaceCover: 'Marketplace discount: nobody in your plan has marketplace cover, so there is no discount to change.',
   stressRefusedCurrentLaw:
     'Marketplace discount: your plan is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
@@ -12493,8 +12493,9 @@ export const slots = {
    *  "Your plan with <style>", one name whether it was worked out or not. */
   ruleScopePlanWhere: (rule: string, details: boolean): string =>
     details ? `Retirement → Analysis shows your plan with ${rule}, under Probability and Retirement Details.` : `Retirement → Analysis shows your plan with ${rule}, under Probability.`,
-  /** The same pointer where the style isn't worked out: Probability shows no count with it there, only the reason. */
-  ruleScopeUnreadWhere: (rule: string): string => `Your plan with ${rule} isn’t worked out. Retirement → Analysis says why, under Probability.`,
+  /** The same place in the line where the style isn't worked out. `reason`: Probability says what is missing (no hold figure, no savings).
+   *  Where the style's own run failed it says only that, so nothing here sends him there for a why. */
+  ruleScopeUnreadWhere: (rule: string, reason: boolean): string => `Your plan with ${rule} isn’t worked out.${reason ? ' Retirement → Analysis says why, under Probability.' : ''}`,
   /** R23's pointer after its reason (U10's small read, O-W5): ONE pointer carries the costs the reason names and your
    *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
    *  date route wherever the answer is read with the style, whose facts Probability reads at that answer's stop year); where
@@ -14267,7 +14268,8 @@ export const slots = {
   /** An income starting at the age reached in the plan's first year (already paying, or from a birthday in it): `last`, its last year too. */
   profilePaysThisYear: (year: number, last: boolean, end: number | undefined): string => `In ${year}${last ? '' : ' and after'}, ${end === undefined ? 'for life' : `through age ${end}`}`,
   profileEndedAt: (age: number): string => `Ended at ${age}`,
-  profileCountedThrough: (year: number, age: number): string => `B9 counts it through ${year} (age ${age})`,
+  /** An income whose last age is the one before the age reached in the plan's first year (`year`): its owner may still be that age. */
+  profileEndedBefore: (age: number, year: number): string => `Through age ${age}: B9 counts none from ${year}`,
   profileRises: (pct: string): string => `Rises ${pct}% a year`,
   // "Paying now" is read as the person's age today, so it needs their birth year (milestone 3's review, X7).
   profileBirthYearFirst: (possessive: string): string => `B9 needs ${possessive} birth year first. Enter it on Family.`,

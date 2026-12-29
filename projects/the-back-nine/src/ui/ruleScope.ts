@@ -20,7 +20,7 @@ import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
 import { copy, slots, type RuleScopePlace, type SpendTrack } from './copy'
 import { readingCount } from './readingCount'
 import { headlineWords } from './headlineWords'
-import { unreadSentences } from './ruleFigures'
+import { unreadSentences, type UnreadCause } from './ruleFigures'
 import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
 import { headlineExtras, hostReadingFor, ringsReadStyles } from './workbench/whatIfRun'
 
@@ -36,17 +36,18 @@ const answerTrack = (answer: Resolved): SpendTrack =>
  *  its rule chart and Probability reads the rule. */
 const buildsRule = (answer: Resolved): boolean => spendingRuleBuildForRun(answer.draft)?.kind === 'rule'
 
-/** Whether your plan's style was not worked out, where Probability says why. Never a run the engine turned down: that one has no count
- *  with the style or without it, and Probability gives no reason beside it. */
-function notWorkedOut(answer: Resolved): boolean {
+/** Why your plan's style was not worked out, or null where it was. Null too for a run the engine turned down: that one has no count with
+ *  the style or without it, and Probability gives no reason beside it. */
+function unreadCause(answer: Resolved): UnreadCause | null {
   const r = hostReadingFor(answer)
-  return r.kind === 'entered' && r.why === 'unread' && readingCount(r.entered) !== null
+  return r.kind === 'entered' && r.why === 'unread' && readingCount(r.entered) !== null ? r.cause : null
 }
 
 /** Where your plan's rule reading is: Probability, and Retirement Details' rule chart where the plan's style builds a rule
- *  (so the pointer never names a chart the menu does not offer). Where the style isn't worked out, Probability holds the reason. */
+ *  (so the pointer never names a chart the menu does not offer). Where the style isn't worked out, it says that instead. */
 function planWhere(answer: Resolved, rule: string): string {
-  return notWorkedOut(answer) ? slots.ruleScopeUnreadWhere(rule) : slots.ruleScopePlanWhere(rule, buildsRule(answer))
+  const cause = unreadCause(answer)
+  return cause !== null ? slots.ruleScopeUnreadWhere(rule, cause !== 'failed') : slots.ruleScopePlanWhere(rule, buildsRule(answer))
 }
 
 /** The pointer after R23's reason (U10's small read, O-W5): your plan's reading on Retirement → Analysis, carrying the
@@ -70,7 +71,7 @@ export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
   if (a === null || rule === null) return null
-  return slots.ruleScopePlan(rule, why === true && !notWorkedOut(a) ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, answerTrack(a))
+  return slots.ruleScopePlan(rule, why === true && unreadCause(a) === null ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, answerTrack(a))
 }
 
 /** The same page's line where the page's own line above it already says the real reason no figure reads the style:

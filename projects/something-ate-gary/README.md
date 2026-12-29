@@ -2,28 +2,30 @@
 
 ![Something Ate Gary: a bargain-bin space station crew all pointing at each other, one of them a blob in Gary's wig](docs/big-bets/art/poster.jpg)
 
-**Status: a rough version you can play.** The rules, the rooms and the screens work. The cartoon ending, the voices and most of the art are still to come.
+**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. The cartoon ending, the voices and most of the art are still to come.
 
 Something on a cheap space station ate Gary. Now it's wearing one of the crew.
 
 A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. One night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened. (One day, as a cartoon.)
 
-The rules follow the one-night werewolf style of game. The name, words, art and cast are our own.
+It belongs to an old family of party games: secret sides, one night, one vote. The name, words, art and cast are our own.
 
 ## Start it
 
-You need a laptop on the home Wi-Fi with [Node](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io/installation). In this folder:
+You need a laptop on the home Wi-Fi with [Node](https://nodejs.org) 22.19 or newer and [pnpm](https://pnpm.io/installation). In this folder:
 
 ```
 pnpm install
 pnpm start
 ```
 
-The first line is only needed once. The second prints two addresses: one for the TV, one for the phones.
+The first line is only needed once. The second prints two addresses: one to open on the laptop, one for the phones.
 
-1. **TV:** plug the laptop into the TV and open the TV address in Chrome or Edge, full screen (F11). A TV's own web browser may be too old.
+**Plug the laptop in and set sleep to Never for the evening** (on Windows: Settings, System, Power). Nobody touches it during a game, so it would doze off and take the TV with it. The TV page also asks the laptop to stay awake, but don't count on that alone.
+
+1. **TV:** plug the laptop into the TV and open the `localhost` address in Chrome or Edge, full screen (F11). A TV's own web browser may be too old, but you can try: it needs the phone address with `/tv` on the end.
 2. **Phones:** scan the code on the TV. They must be on the same Wi-Fi as the laptop.
-3. The first person to join is the captain. Their phone starts the game.
+3. The first person to join is the captain. Their phone starts the game. If it falls asleep for more than 20 seconds, the next person takes over until it wakes.
 
 The first time, Windows may ask if **workerd** (the game's server) can use the network. **Tick both private and public networks, then Allow**, or no phone will get in: Windows often marks home Wi-Fi as public. It can ask again after an update, or if you move the folder. Stop the game with Ctrl+C. Rounds are saved: start it again, and the TV and phones carry on where they were.
 
@@ -35,7 +37,7 @@ Do this before the family sits down.
 2. Open the phone address in two tabs on the laptop: one normal, one private. Type the four letters from the TV and join with two more names. You now have three players.
 3. On the phone, tap **Start the round**. Hold the bar to see your card, and let go: the card must vanish at once. Nothing should get selected, and no menu should pop up.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
-5. Finish the round. The TV should show the votes, who went out, then who won.
+5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, who went out, then who won.
 
 ## If something is wrong
 

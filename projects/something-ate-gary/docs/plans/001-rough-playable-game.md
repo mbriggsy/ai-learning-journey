@@ -41,11 +41,13 @@ The server holds one phase at a time. Every phase has an end time, so nobody can
 | `dawn` (what you learned) | everyone connected tapped Got it, and at least 8 s passed | 45 s |
 | `talk` | the timer ends, or the captain calls the vote | 3, 5 or 7 min, set by the captain; 5 to start |
 | `vote` | every seat voted, and at least 5 s passed | 60 s; no vote counts as no vote |
-| `result` | the captain taps Next round, which goes straight to `deal` with whoever is connected, or Back to lobby. With fewer than 3 connected, Next round is off and says why | none |
+| `result` | the captain taps Next round, which goes straight to `deal` with everyone who is connected or played the last round (gone for 5 minutes at most), or Back to lobby. With fewer than 3 connected, Next round is off and says why | none |
 
-- **`night` and `vote` wait for sleeping phones.** They wait for every seat in the round, connected or not, up to the time limit. A seat is excused only after 20 s without a connection, counted from when it dropped or when the phase began, whichever is later. Otherwise a table whose phones dozed off during the talk would lose its votes. The TV says "Wake your phones" in the last 10 s of the talk and all through the vote.
-- **The captain** is the first connected player in join order, worked out fresh each time, so losing a phone never strands the table. The captain starts rounds, sets the talk time, calls the vote, and removes a player in the lobby or on the result screen.
-- **In a round or not.** The players in a round are fixed when it starts: everyone connected at that moment. Someone who joins later waits, watches the TV, and is dealt in next round. A player who drops out keeps their seat and card.
+- **Phases wait for sleeping phones.** In `night` and `vote`, a phone that was here at any time in the phase before gets the whole clock, so the time on the TV is the truth. One that was already gone gets 20 s. `deal` and `dawn` wait 20 s for a dropped phone. If nobody at all has acted, a phase runs to its limit. The TV says "Wake your phones" in the last 10 s of the talk and all through the vote.
+- **If the laptop slept or the server was down** and the clock ran out meanwhile, everyone gets a fresh one, once per phase.
+- **An answer ticked but not locked** is sent by the phone in the last second.
+- **The captain** is the first connected player in join order, and during a round always someone in that round. A captain whose phone drops keeps the job for 20 s, then it passes on, and comes back when they do. The captain starts rounds, sets the talk time, calls the vote, and removes a player in the lobby or on the result screen.
+- **In a round or not.** The players in a round are fixed when it starts. Someone who joins later waits, watches the TV, and is dealt in next round. A player who drops out keeps their seat and card.
 - An 11th person is told the station is full.
 
 ## What each screen may know
@@ -78,7 +80,7 @@ The player who was robbed or swapped is told nothing.
 **The phone itself must not tell.** Someone on the same couch can see it.
 - `deal`, `night`, `dawn` and `vote` use one layout for every card: same colors, brightness, sizes and button places.
 - **One night picker for all.** Every phone always shows all the other players and all three vats. The question itself ("Swap your card with a vat") is hidden until a finger holds it, like the card. The server sends each phone a question: its words and which picks count as an answer (one player, two players, one vat, two vats; the Psychic's allows one player or two vats).
-- **Everyone taps.** Cards with nothing to choose get a harmless question of the same shape, with one player, two players, one vat or two vats picked at random ("Which vat looks the least cursed?"). The server keeps that pick apart and hands the engine `{kind: 'none'}`, because the engine refuses anything else for those cards.
+- **Everyone taps.** Cards with nothing to choose get a harmless question of the same shape, picked from the shapes that cards in this round could really cause ("Which vat looks the least cursed?"). The server keeps that pick apart and hands the engine `{kind: 'none'}`, because the engine refuses anything else for those cards.
 - Secrets show only while a finger holds the panel down, and hide again on release. It works the same in `deal`, `night`, `dawn`, and under "What I know" in `talk` and `vote`.
 - No sound or buzz from a phone, ever.
 

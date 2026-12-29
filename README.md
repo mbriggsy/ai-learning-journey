@@ -49,7 +49,7 @@ The phrase I use with the agent: *"so fucking slick water beads off it."* Not me
 
 - **BURNED** — [`projects/burned/`](projects/burned/) — Jackbox-style spy card game in the style of *Archer*. React 19, TypeScript, Vite 8, Cloudflare Workers + Durable Objects via partyserver, Framer Motion with `LazyMotion` + `domMax`. 167 tests passing, product specification locked at v1.0, currently mid-rebuild of the CSS foundation against a newly-generated phase plan.
 
-- **Something Ate Gary** — [`projects/something-ate-gary/`](projects/something-ate-gary/) — hidden-role party game on a TV and phones: something ate Gary, and it's wearing one of the crew. Just started; nothing to play yet.
+- **Something Ate Gary** — [`projects/something-ate-gary/`](projects/something-ate-gary/) — hidden-role party game on a TV and phones: something ate Gary, and it's wearing one of the crew. A rough version is playable; its first real game night is next.
 
 ### Shipped complete
 

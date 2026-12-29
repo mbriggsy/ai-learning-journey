@@ -15,19 +15,20 @@ Let D be the year a pass runs out of money, and P a loan's early payoff year. Ev
    `loanOwed`. If it was made, nothing changes. If not, the year is charged the loan's own usual payments in place of the balance, and so is
    each later year, on the loan's own schedule, to its last payment or the plan's end.
 3. **P is D, no home sale pays the loan.** Year D stays as the run has it: it is the year the savings went to the loan. The payoff was made
-   only if the year paid its loans whole (the same arithmetic). If not, the usual payments go on from the year after. Where someone still
-   works in D, the spending in that arithmetic is what the working year costs, with its loans, care and purchases.
+   only if the year paid its loans whole (the same arithmetic). If not, the usual payments go on from the year after, until the rest is paid:
+   what the year paid above every loan's usual payments comes off the balance, with the interest it saves. Where someone still works in D, the spending in that arithmetic is what the working year costs, with its loans, care and purchases.
 4. **A home sale pays the loan in P, and P is D or later.** The engine drops a sale from the run-out year on, so its money reaches nobody and
-   pays nothing. The loan always goes back to its usual payments: from P on where P is after D, from the year after where P is D.
+   pays nothing. The loan always goes back to its usual payments: from P on where P is after D, from the year after where P is D. A part the
+   savings paid in D comes off it as in 3.
 5. **A working year after D** is priced by nobody. A payoff in one counts as not made.
 6. **Payoffs are taken in year order,** each against a year that already holds the payments of any missed before it. In one year, the
    sale's loans go first; the others are then one question: all made, or none.
 
-**Paid in part counts as not paid.** The part ends the loan no sooner in B9's count. Why: it is the careful side (the later living reads lower,
-never higher), it needs no second loan schedule for each future, and a lender keeps the monthly payment the same after a part payment. **What it
-costs, plainly:** where the payoff itself empties the savings (P is D), most of the balance can have been paid, and B9 still charges every
-usual payment to the loan's last year. A real loan would end sooner, by many years where most was paid. This is the common case of a large
-payoff, not a rare one: the report counts it. The app says so where the year shows.
+**A payoff paid in part.** After D it is never paid in part: a plan with no savings pays the usual payment and lives on the rest. In D itself the
+part is real money, and it comes off the loan. This spec first said a part paid counts as nothing, as the careful side. The measurement ruled it
+out: a large payoff often empties the savings itself (938 of 1,000 futures in one made-up plan), with most of the balance paid, and B9 would
+have charged 19 more years of payments on a loan with 5 left. The sum is exact but for the loan's last year, which reads low by under half a
+month's payment (the interest on the months it stops early).
 
 **What can't move:** the run-out year of any pass, so the odds, the date and every ranking. The new code runs after a pass has ended and
 changes only what the years after D are charged when they are READ.
@@ -38,9 +39,11 @@ dropped, never added to the next year, so the loan still ends on its own schedul
 
 ## The build
 
-1. `src/shared/model.ts`: `SimulationParams.loansPaidEarly?: readonly EarlyPayoff[]`, `EarlyPayoff = { at, chargedReal, usualReal, bySale? }`.
+1. `src/shared/model.ts`: `SimulationParams.loansPaidEarly?: readonly EarlyPayoff[]`, `EarlyPayoff = { at, chargedReal, usualReal, owedReal,
+   creditReal, bySale? }`.
    `at` is the sim year of the payoff; `chargedReal` is what `loanPaymentsReal[at]` holds for this loan; `usualReal[t]` is what the loan
-   charges in year `t` with no early payoff, 0 before `at`. Presence-keyed: no early payoff inside the run, no key.
+   charges in year `t` with no early payoff, 0 before `at`; `owedReal[t]` is what it then owes at the year's end, and `creditReal[t]` what
+   $1 more paid in `at` takes off that. Presence-keyed: no early payoff inside the run, no key.
    `LedgerYearAfterRunOut` gains `payoffMissed?: true`, on the payoff's year alone.
 2. `src/intake/intakeMap.ts`: `loansPaidEarlyFor(draft, horizonYears, priceShift)` builds the list from `loanSchedule`. `buildParams` writes it
    beside any spending style, and `planAsEntered` takes it off: the solver's fingerprint reads every key, so a plan with no style must not gain
@@ -66,8 +69,7 @@ dropped, never added to the next year, so the loan still ends on its own schedul
 | The price sentence beside the answer (Snapshot, Analysis, Blueprint, the style table) | "the middle future spends N% of what your plan spends" late in life | can move: it is the middle share above |
 
 **Sentences.** New, under Cash Flows' later rows and the income chart (`afterRunOutPayoffMissed`): "Your plan pays a loan off early in 2046, but
-the money can’t cover it. So the loan’s usual payments go on." In the run-out year itself it adds: "B9 does not count a part paid, so the years
-after can look worse than they would be." New, under Loan balances (`cashFlowsLoanBalancesMissed`): "The money can’t pay off “Mortgage” in
+the money can’t cover it. So the loan’s usual payments go on until it is paid." New, under Loan balances (`cashFlowsLoanBalancesMissed`): "The money can’t pay off “Mortgage” in
 2046. So B9 can’t tell what you still owe on it." Changed: `cashFlowsSaleMissesLoan` ends "So you still owe it.", in place of "B9 leaves out what
 you still owe on it. So Shortage can look too small."; `netWorthLoansUnpaid` and `estateLoansUnpaid` say "every loan payment or early payoff".
 `cashFlowsLoanPaidOffEarlyNote` stays: it speaks of a year a loan is paid off, and the new sentence says which one was not.

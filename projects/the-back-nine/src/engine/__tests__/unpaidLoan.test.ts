@@ -20,10 +20,23 @@ const flat = (v: number): number[] => new Array<number>(H).fill(v)
 const USUAL = [12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 6_000, 0]
 const owedAt = (P: number): number => 102_000 - 12_000 * P
 
+/** An interest-free loan's early payoff in year P: `usual` from there on, what each year leaves owed, and $1 paid on it worth $1. */
+const early = (P: number, chargedReal: number, usual: readonly number[], owed: number, bySale = false): EarlyPayoff => {
+  let left = owed
+  return {
+    at: P,
+    chargedReal,
+    usualReal: usual.map((x, t) => (t < P ? 0 : x)),
+    owedReal: usual.map((x, t) => (t < P ? 0 : (left -= x))),
+    creditReal: usual.map((_, t) => (t < P ? 0 : 1)),
+    ...(bySale ? { bySale: true as const } : {}),
+  }
+}
+
 /** The loan paid off early in year P, as intake hands it over: its charges, and the payoff beside them. */
 const paidEarly = (P: number): Required<Pick<SimulationParams, 'loanPaymentsReal' | 'loansPaidEarly'>> => ({
   loanPaymentsReal: USUAL.map((x, t) => (t < P ? x : t === P ? owedAt(P) : 0)),
-  loansPaidEarly: [{ at: P, chargedReal: owedAt(P), usualReal: USUAL.map((x, t) => (t < P ? 0 : x)) }],
+  loansPaidEarly: [early(P, owedAt(P), USUAL, owedAt(P))],
 })
 
 const person = (sex: PersonInputs['sex'], pia: number): PersonInputs => ({ sex, currentAge: 68, birthYear: 1950, retirementAge: 67, earnedIncomeReal: 0, pia, socialSecurityClaimAge: 66 })
@@ -82,10 +95,10 @@ describe('the year table: one person, $100,000 of savings, out of money in year 
     expect(table(p)).toEqual(table(withoutKey(p)))
   })
 
-  it('a payoff in the run-out year itself that the money can’t end: that year stays as it ran, and the payments go on after it', () => {
-    // $66,000 owed in year 3. The year has $4,000 and $30,000, all of it to the loan: a part paid is not paid.
+  it('a payoff in the run-out year itself that the money can’t end: that year stays as it ran, and the payments go on until the rest is paid', () => {
+    // $66,000 owed in year 3. The year has $4,000 and $30,000, all of it to the loan. The $32,000 left is $12,000 twice and $8,000.
     const p = one(100_000, paidEarly(3))
-    expect(said(table(p))).toEqual([[3, 66_000, 34_000, 0], ...[4, 5, 6, 7].map((t) => [t, 12_000, 12_000, 18_000]), [8, 6_000, 6_000, 24_000], [9, 0, 0, 30_000]])
+    expect(said(table(p))).toEqual([[3, 66_000, 34_000, 0], [4, 12_000, 12_000, 18_000], [5, 12_000, 12_000, 18_000], [6, 8_000, 8_000, 22_000], ...[7, 8, 9].map((t) => [t, 0, 0, 30_000])])
     expect(missedIn(table(p))).toEqual([3])
   })
 
@@ -102,29 +115,33 @@ describe('the year table: one person, $100,000 of savings, out of money in year 
 
   it('a home sale’s money that reaches nobody pays nothing, though the year’s income could: the payments go on', () => {
     // The sale was to pay the $6,000 left after year 7's own payments, so the series holds $12,000 there and nothing after.
-    const early: EarlyPayoff = { at: 7, chargedReal: 12_000, usualReal: USUAL.map((x, t) => (t < 7 ? 0 : x)), bySale: true }
-    const loans = { loanPaymentsReal: USUAL.map((x, t) => (t <= 7 ? x : 0)), loansPaidEarly: [early] }
+    const loans = { loanPaymentsReal: USUAL.map((x, t) => (t <= 7 ? x : 0)), loansPaidEarly: [early(7, 12_000, USUAL, 18_000, true)] }
     expect(said(table(one(100_000, loans))).slice(4)).toEqual([[7, 12_000, 12_000, 18_000], [8, 6_000, 6_000, 24_000], [9, 0, 0, 30_000]])
     // Out of money in the sale's own year: the run drops the sale there too. $228,000 leaves $4,000 for the $32,000 year 7 needs.
     expect(said(table(one(228_000, loans)))).toEqual([[7, 12_000, 12_000, 22_000], [8, 6_000, 6_000, 24_000], [9, 0, 0, 30_000]])
+    // A sale that was to leave $4,000 of the loan to the savings: they pay it in that year, so $2,000 is left for year 8.
+    const part = { loanPaymentsReal: USUAL.map((x, t) => (t < 7 ? x : t === 7 ? 16_000 : 0)), loansPaidEarly: [early(7, 16_000, USUAL, 18_000, true)] }
+    expect(said(table(one(228_000, part)))).toEqual([[7, 16_000, 16_000, 18_000], [8, 2_000, 2_000, 28_000], [9, 0, 0, 30_000]])
   })
 
   it('beside a sale’s loan, another payoff of the year is weighed with the sale’s back on its own payments', () => {
     // Year 7 owes the sale's loan $12,000 and a second loan's whole $15,000: $27,000 of $30,000, so the second is paid off.
-    const sale: EarlyPayoff = { at: 7, chargedReal: 12_000, usualReal: USUAL.map((x, t) => (t < 7 ? 0 : x)), bySale: true }
-    const second: EarlyPayoff = { at: 7, chargedReal: 15_000, usualReal: USUAL.map((_, t) => (t >= 7 ? 5_000 : 0)) }
+    const sale = early(7, 12_000, USUAL, 18_000, true)
+    const second = early(7, 15_000, flat(5_000), 15_000)
     const loans = { loanPaymentsReal: USUAL.map((x, t) => (t < 7 ? x : t === 7 ? 27_000 : 0)), loansPaidEarly: [second, sale] }
     expect(said(table(one(100_000, loans))).slice(4)).toEqual([[7, 27_000, 27_000, 3_000], [8, 6_000, 6_000, 24_000], [9, 0, 0, 30_000]])
+    // In the run-out year too: the second is paid whole out of the last savings, and none of that comes off the sale's loan.
+    expect(said(table(one(228_000, loans))).map((y) => y.slice(0, 3))).toEqual([[7, 27_000, 27_000], [8, 6_000, 6_000], [9, 0, 0]])
   })
 
   it('two payoffs in one year are one question, and one missed earlier counts against the next', () => {
     // A second loan: $14,000 left in year 7, $7,000 a year. $18,000 + $14,000 is over $30,000, so neither is paid off.
     const mortgage = paidEarly(7)
-    const second = { loanPaymentsReal: mortgage.loanPaymentsReal.map((x, t) => x + (t === 7 ? 14_000 : 0)), loansPaidEarly: [...mortgage.loansPaidEarly, { at: 7, chargedReal: 14_000, usualReal: USUAL.map((_, t) => (t === 7 || t === 8 ? 7_000 : 0)) }] }
+    const second = { loanPaymentsReal: mortgage.loanPaymentsReal.map((x, t) => x + (t === 7 ? 14_000 : 0)), loansPaidEarly: [...mortgage.loansPaidEarly, early(7, 14_000, USUAL.map((_, t) => (t === 7 || t === 8 ? 7_000 : 0)), 14_000)] }
     expect(said(table(one(100_000, second))).slice(4)).toEqual([[7, 19_000, 19_000, 11_000], [8, 13_000, 13_000, 17_000], [9, 0, 0, 30_000]])
     // The mortgage missed in year 5 owes $12,000 in year 7. A $20,000 loan due then fits $30,000 alone and not beside it.
     const first = paidEarly(5)
-    const later = { loanPaymentsReal: first.loanPaymentsReal.map((x, t) => x + (t === 7 ? 20_000 : 0)), loansPaidEarly: [{ at: 7, chargedReal: 20_000, usualReal: USUAL.map((_, t) => (t >= 7 ? 8_000 : 0)) }, ...first.loansPaidEarly] }
+    const later = { loanPaymentsReal: first.loanPaymentsReal.map((x, t) => x + (t === 7 ? 20_000 : 0)), loansPaidEarly: [early(7, 20_000, flat(8_000), 24_000), ...first.loansPaidEarly] }
     expect(said(table(one(100_000, later))).slice(4)).toEqual([[7, 20_000, 20_000, 10_000], [8, 14_000, 14_000, 16_000], [9, 8_000, 8_000, 22_000]])
     expect(missedIn(table(one(100_000, later)))).toEqual([5, 7])
   })
@@ -160,7 +177,7 @@ describe('a year someone still works', () => {
     const n = base.maxHorizonYears
     const usual = Array.from({ length: n }, (_, t) => (t < 9 ? 1_200 : 0))
     const P = 3
-    const loans = { loanPaymentsReal: usual.map((x, t) => (t < P ? x : t === P ? 6_000 : 0)), loansPaidEarly: [{ at: P, chargedReal: 6_000, usualReal: usual.map((x, t) => (t < P ? 0 : x)) }] }
+    const loans = { loanPaymentsReal: usual.map((x, t) => (t < P ? x : t === P ? 6_000 : 0)), loansPaidEarly: [early(P, 6_000, usual, 7_200)] }
     const p = { ...base, ...loans }
     const at = (x: SimulationParams) => run(x, { namedFuture: steadyFuture(x), ledgerRows: true })
     const d = at(p)
@@ -173,7 +190,7 @@ describe('a year someone still works', () => {
     // costs. $100 comes first and is paid; $1,000,000 can't be.
     const D = d.ledgerRows!.at(-1)!.t
     const inIt = (lump: number) =>
-      at({ ...base, loanPaymentsReal: usual.map((x, t) => (t < D ? x : t === D ? lump : 0)), loansPaidEarly: [{ at: D, chargedReal: lump, usualReal: usual.map((x, t) => (t < D ? 0 : x)) }] })
+      at({ ...base, loanPaymentsReal: usual.map((x, t) => (t < D ? x : t === D ? lump : 0)), loansPaidEarly: [early(D, lump, usual, 1_200 * (9 - D))] })
     for (const [lump, missed] of [[100, []], [1_000_000, [D]]] as const) {
       const x = inIt(lump)
       expect([x.ledgerRows!.at(-1)!.t, x.ledgerRows!.at(-1)!.workingYear !== undefined], '[test setup] still out in that working year').toEqual([D, true])
@@ -219,7 +236,7 @@ describe('the key is checked', () => {
     const [e] = p.loansPaidEarly!
     const why = (x: unknown) => validateParams({ ...p, loansPaidEarly: x } as SimulationParams)
     expect(validateParams(p)).toBeNull()
-    for (const bad of [[], {}, [{ ...e, at: H }], [{ ...e, at: 1.5 }], [{ ...e, chargedReal: 42_001 }], [{ ...e, chargedReal: Number.NaN }], [{ ...e, usualReal: USUAL.slice(1) }]]) expect(why(bad), JSON.stringify(bad)).toMatch(/loansPaidEarly/)
+    for (const bad of [[], {}, [{ ...e, at: H }], [{ ...e, at: 1.5 }], [{ ...e, chargedReal: 42_001 }], [{ ...e, chargedReal: Number.NaN }], [{ ...e, usualReal: USUAL.slice(1) }], [{ ...e, owedReal: undefined }], [{ ...e, creditReal: flat(-1) }]]) expect(why(bad), JSON.stringify(bad)).toMatch(/loansPaidEarly/)
     const { loanPaymentsReal: _loans, ...alone } = p
     expect(validateParams(alone)).toMatch(/beside loanPaymentsReal/)
   })

@@ -494,7 +494,7 @@ export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly Ledger
   return [
     copy.afterRunOutNote,
     ...(unpaid ? [copy.afterRunOutUnpaidNote] : []),
-    ...(missed.length > 0 ? [slots.afterRunOutPayoffMissed(missed.map((y) => meta.startCalendarYear + y.t), missed[0]!.t === last.t)] : []),
+    ...(missed.length > 0 ? [slots.afterRunOutPayoffMissed(missed.map((y) => meta.startCalendarYear + y.t))] : []),
     ...(lateMoney ? [copy.afterRunOutOneTimeNote] : []),
     ...(latePayout ? [copy.afterRunOutLifeNote] : []),
     ...(claims ? [meta.survivorBenefit !== undefined ? copy.afterRunOutClaimNoteOne : copy.afterRunOutClaimNote] : []),

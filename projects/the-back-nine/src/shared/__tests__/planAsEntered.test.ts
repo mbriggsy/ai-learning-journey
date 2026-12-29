@@ -46,7 +46,7 @@ describe('planAsEntered', () => {
   })
 
   it('takes the loan payoffs off with the rule, beside which alone intake writes them', () => {
-    const out = planAsEntered({ ...BASE, spendingRule: RULE, loanPaymentsReal: [9, 9, 9], loanPayoffsReal: [0, 9, 0], loansPaidEarly: [{ at: 1, chargedReal: 9, usualReal: [0, 3, 3] }] })
+    const out = planAsEntered({ ...BASE, spendingRule: RULE, loanPaymentsReal: [9, 9, 9], loanPayoffsReal: [0, 9, 0], loansPaidEarly: [{ at: 1, chargedReal: 9, usualReal: [0, 3, 3], owedReal: [0, 6, 3], creditReal: [0, 1, 1] }] })
     expect(out).toEqual({ ...BASE, loanPaymentsReal: [9, 9, 9] })
     expect('loanPayoffsReal' in out || 'loansPaidEarly' in out).toBe(false)
   })

@@ -2829,6 +2829,11 @@ export interface EarlyPayoff {
   readonly chargedReal: number
   /** What the loan charges in each sim year with no early payoff, on its own schedule: 0 before {@link at}. */
   readonly usualReal: readonly number[]
+  /** What it still owes at each sim year's end on those payments, from {@link at} on: 0 before it, and once it is paid. */
+  readonly owedReal: readonly number[]
+  /** What $1 more paid on it at the end of {@link at} takes off {@link owedReal} by each later year's end, its interest saved: 0
+   *  before {@link at}. */
+  readonly creditReal: readonly number[]
   /** A home sale pays it. The run drops a sale from the year the money runs out, so from then on nobody makes this payoff. */
   readonly bySale?: true
 }

@@ -119,6 +119,32 @@ describe('what a loan charges if nobody can make its early payoff (`loansPaidEar
     for (let t = 10; t <= 28; t++) close(p!.usualReal[t]!, YEARLY / oracleDeflator(2026 + t), `sim year ${t}`)
     expect(Math.abs(p!.usualReal[29]! - (YEARLY + 1.582572) / oracleDeflator(2055))).toBeLessThan(1e-5)
     for (let t = 30; t < H; t++) expect(p!.usualReal[t], `sim year ${t}`).toBe(0)
+    // What is owed at the end of 2036, after 132 of 360 payments, by the closed form, and in 2055 nothing.
+    const owedAfter = (n: number): number => 300_000 * 1.005 ** n - (1_798.65 * (1.005 ** n - 1)) / 0.005
+    expect(Math.abs(p!.owedReal[10]! - owedAfter(132) / oracleDeflator(2036))).toBeLessThan(1e-4)
+    expect([p!.owedReal[9], p!.owedReal[29], p!.creditReal[9], p!.creditReal[10]]).toEqual([0, 0, 0, 1])
+    // $1 more paid at the end of 2036 has saved two years of interest by the end of 2038: 1.005^24, over two years of prices.
+    close(p!.creditReal[12]!, 1.005 ** 24 / 1.024 ** 2, 'the credit two years on')
+  })
+
+  it('a part paid ends the loan when the balance it leaves is paid: the engine’s payments against the walk’s own from that balance', () => {
+    // $100,000 more at the end of 2036: the rest is walked month by month from January 2037, apart from the engine's sum.
+    const p = loansPaidEarlyFor(early(2036), H, 0).loansPaidEarly![0]!
+    let owed = 300_000
+    for (let m = 0; m < 132; m++) owed = owed * 1.005 - 1_798.65
+    owed -= 100_000
+    for (let t = 11; t < H; t++) {
+      let paid = 0
+      for (let m = 0; m < 12 && owed > 0; m++) {
+        const pay = Math.min(1_798.65, owed * 1.005)
+        owed = owed * 1.005 - pay
+        paid += pay
+      }
+      const engine = Math.max(0, p.usualReal[t]! - Math.max(0, (100_000 / oracleDeflator(2036)) * p.creditReal[t]! - p.owedReal[t]!))
+      // The last year alone differs, by the interest on the months it stops early: under 3% of a year's payments.
+      expect(Math.abs(engine - paid / oracleDeflator(2026 + t)), `${2026 + t}`).toBeLessThan(paid > 0 && owed <= 0 ? 0.03 * YEARLY : 0.02)
+    }
+    expect(owed).toBe(0)
   })
 
   it('a home sale that pays it: the year charges the loan’s own twelve payments, and the entry says a sale pays it', () => {

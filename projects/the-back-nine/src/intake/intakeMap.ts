@@ -1375,12 +1375,18 @@ export function loansPaidEarlyFor(d: Pick<ScenarioDraft, 'loans' | 'oneTimeInflo
     if (payoffLump === undefined || lastChargeYear === null || lastChargeYear < start || lastChargeYear >= start + horizonYears) return []
     const at = lastChargeYear - start
     const { payoffYear: _early, ...onItsPayments } = loan
-    const real = (nominal: number, t: number): number => nominal / nominalDeflator(start, t, priceShift)
+    const deflators = Array.from({ length: horizonYears }, (_, t) => nominalDeflator(start, t, priceShift))
+    const real = (nominal: number, t: number): number => nominal / deflators[t]!
+    const usual = loanSchedule(onItsPayments, start, start + horizonYears - 1)
+    const from = (series: (t: number) => number): number[] => deflators.map((_, t) => (t < at ? 0 : real(series(t), t)))
     return [
       {
         at,
         chargedReal: real(payoffYearCharge(loan, payoffLump, paidBySale), at),
-        usualReal: loanSchedule(onItsPayments, start, start + horizonYears - 1).byYear.map((x, t) => (t < at ? 0 : real(x, t))),
+        usualReal: from((t) => usual.byYear[t]!),
+        // Past the walk's century the balance is not known: never under what was owed at the payoff.
+        owedReal: from((t) => usual.endBalanceByYear[t] ?? payoffLump),
+        creditReal: from((t) => deflators[at]! * (1 + loan.interestRate / 12) ** (12 * (t - at))),
         ...(paidBySale.some((p) => p.loanId === loan.id) ? { bySale: true as const } : {}),
       },
     ]

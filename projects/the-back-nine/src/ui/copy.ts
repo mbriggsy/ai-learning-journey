@@ -11140,9 +11140,9 @@ export const slots = {
   netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment or early payoff, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
   /** Under the years after a run-out (`laterYearsNotes`), where a loan's early payoff in one of `years` could not be made.
-   *  `inRunOutYear`: one of them is the run-out year itself, whose money can have paid a part. */
-  afterRunOutPayoffMissed: (years: readonly number[], inRunOutYear: boolean): string =>
-    `Your plan pays a loan off early in ${andList(years.map(String))}, but the money can’t cover it. So the loan’s usual payments go on.${inRunOutYear ? ' B9 does not count a part paid, so the years after can look worse than they would be.' : ''}`,
+   *  In the run-out year itself the last savings can have paid a part, which the run takes off what is owed. */
+  afterRunOutPayoffMissed: (years: readonly number[]): string =>
+    `Your plan pays a loan off early in ${andList(years.map(String))}, but the money can’t cover it. So the loan’s usual payments go on until it is paid.`,
   /** Under Loan balances, where the run-out year can't make these loans' early payoffs: its cell is blank. */
   cashFlowsLoanBalancesMissed: (loans: readonly string[], year: number): string =>
     `The money can’t pay off ${andList(loans.map((n) => `“${n}”`))} in ${year}. So B9 can’t tell what you still owe on ${loans.length > 1 ? 'them' : 'it'}.`,

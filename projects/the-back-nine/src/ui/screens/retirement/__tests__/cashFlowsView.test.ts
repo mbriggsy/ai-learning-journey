@@ -1512,12 +1512,12 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     const oneOnly: ScenarioDraft = { ...sold, longTermCareByPerson: [0, 1].map((i) => (i === first ? care.longTermCareByPerson![0]! : { kind: 'none' as const })) }
     expect(metaOf(oneOnly).oneTime).toEqual([{ name: copy.careSaleName, kind: 'homeSale', neverDue: true }])
     const last = rowsOf(sold).at(-1)!
-    // An early payoff the money couldn't make is named by its year; the run-out year's own can have paid a part.
+    // An early payoff the money couldn't make is named by its year.
     const at = (t: number, more: object) => ({ t, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0, ...more })
     const missedIn = (first: object, later: object) => laterYearsNotes(meta, rowsOf(sold).slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r)), { years: [at(4, { kind: 'run-out', ...first }), at(5, { kind: 'retired', ...later })] } as unknown as LedgerAfterRunOut)
     const [m, start] = [{ payoffMissed: true }, meta.startCalendarYear]
-    expect(missedIn({}, m)).toContain(slots.afterRunOutPayoffMissed([start + 5], false))
-    expect(missedIn(m, {})).toContain(slots.afterRunOutPayoffMissed([start + 4], true))
+    expect(missedIn({}, m)).toContain(slots.afterRunOutPayoffMissed([start + 5]))
+    expect(missedIn(m, {})).toContain(slots.afterRunOutPayoffMissed([start + 4]))
     expect(missedIn({}, {}).join(' ')).not.toContain('pays a loan off early')
     const broke: LedgerYearRow[] = rowsOf(sold).slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r))
     const after = { years: [{ kind: 'run-out', t: 4 }, { kind: 'after', t: 5, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0 }] } as unknown as LedgerAfterRunOut

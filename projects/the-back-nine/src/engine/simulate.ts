@@ -1342,10 +1342,10 @@ interface LoansStillOwed {
  * The early payoffs a pass that ran out of money could not make (`docs/plans/features/unpaid-loan.md`), or undefined where it made them
  * all. The loans' charges are worked out before any future runs, so each payoff stands in them as made. From the run-out year on:
  *  - a home sale is dropped, so a payoff it was to make is never made;
- *  - any other is made only where its year pays its loans WHOLE ({@link paidFromRunOutOn}, the tables' own arithmetic). A part paid
- *    counts as not paid, which reads the later years low, never high. A year held to salary after the run-out is priced by nobody:
- *    not made.
- * A payoff not made goes back to the loan's own payments, in its own year too, but for the run-out year, which stays as it ran.
+ *  - any other is made only where its year pays its loans WHOLE ({@link paidFromRunOutOn}, the tables' own arithmetic). A year held to
+ *    salary after the run-out is priced by nobody: not made.
+ * A payoff not made goes back to the loan's own payments, in its own year too, but for the run-out year, which stays as it ran:
+ * what the last savings paid there above the year's usual payments comes off the loan, so its payments end that much sooner.
  * It reads a finished pass, so no run-out year can move. `asked`: the pass's spending each year; `moved`: the dollars a style moved the
  * run-out year's by.
  */
@@ -1354,27 +1354,45 @@ function loansStillOwed(payoffs: readonly EarlyPayoff[], years: readonly LoanYea
   if (first?.kind !== 'run-out') return undefined
   const add = new Array<number>(years.length).fill(0)
   const missed = new Set<number>()
-  const goesOn = (p: EarlyPayoff): void => {
+  const goesOn = (p: EarlyPayoff, paidOn: number): void => {
     missed.add(p.at)
-    for (let t = Math.max(p.at, first.t + 1); t < years.length; t++) add[t]! += p.usualReal[t]! - (t === p.at ? p.chargedReal : 0)
+    for (let t = Math.max(p.at, first.t + 1); t < years.length; t++) {
+      // The payments past the day the part paid ends the loan are never owed.
+      const over = Math.max(0, paidOn * p.creditReal[t]! - p.owedReal[t]!)
+      add[t]! += Math.max(0, p.usualReal[t]! - over) - (t === p.at ? p.chargedReal : 0)
+    }
   }
-  const paidWhole = (at: number): boolean => {
+  /** What a year owes and pays on its loans; nothing paid in one held to salary after the run-out. */
+  const loansIn = (at: number): { readonly loanOwed: number; readonly loanPaid: number } => {
     const y = years[at]!
     const entry = tail[at - first.t]!
-    if (entry.kind === 'working') return false
+    if (entry.kind === 'working') return { loanOwed: Infinity, loanPaid: 0 }
     const spending = asked(y) + (entry.kind === 'run-out' ? moved : add[at]!)
     const { acaNet, medicare, medicareExtras } = entry.kind === 'run-out' ? { acaNet: 0, medicare: 0, medicareExtras: 0 } : entry.premiums
     const gap = entry.kind === 'run-out' ? entry.shortfall - (entry.incomeLeft ?? 0) : spending + entry.tax.federal + entry.tax.state + acaNet + medicare + medicareExtras - y.income
-    const { loanOwed, loanPaid } = paidFromRunOutOn(spending, y.loan + (entry.kind === 'run-out' ? 0 : add[at]!), gap)
-    return toCents(loanOwed - loanPaid) <= 0
+    return paidFromRunOutOn(spending, y.loan + (entry.kind === 'run-out' ? 0 : add[at]!), gap)
   }
   const due = payoffs.filter((p) => p.at >= first.t && p.at < years.length)
   for (const at of [...new Set(due.map((p) => p.at))].sort((a, b) => a - b)) {
     const here = due.filter((p) => p.at === at)
-    // The sales' first: the year's other payoffs are weighed against what it really owes.
-    here.filter((p) => p.bySale === true).forEach(goesOn)
+    const sold = here.filter((p) => p.bySale === true)
     const own = here.filter((p) => p.bySale !== true)
-    if (own.length > 0 && !paidWhole(at)) own.forEach(goesOn)
+    if (at > first.t) {
+      // The sales' first: the year's other payoffs are weighed against what it really owes.
+      for (const p of sold) goesOn(p, 0)
+      const { loanOwed, loanPaid } = loansIn(at)
+      if (toCents(loanOwed - loanPaid) > 0) for (const p of own) goesOn(p, 0)
+      continue
+    }
+    const { loanOwed, loanPaid } = loansIn(at)
+    const missing = toCents(loanOwed - loanPaid) > 0 ? here : sold
+    // What it paid above every loan's usual payments, and above the payoffs it made, in list order.
+    let part = loanPaid - loanOwed + missing.reduce((sum, p) => sum + p.chargedReal - p.usualReal[at]!, 0)
+    for (const p of missing) {
+      const paidOn = Math.min(Math.max(0, part), p.owedReal[at]!)
+      part -= paidOn
+      goesOn(p, paidOn)
+    }
   }
   if (missed.size === 0) return undefined
   // A year left owing nothing owes exactly 0, never the float dust of a balance added and taken off.
@@ -2734,7 +2752,7 @@ export function validateParams(params: SimulationParams): string | null {
     for (const p of paidEarly as readonly EarlyPayoff[]) {
       if (!Number.isInteger(p.at) || p.at < 0 || p.at >= params.maxHorizonYears) return 'loansPaidEarly invalid (a payoff falls in a sim year of the run)'
       if (!finiteNonNeg(p.chargedReal) || toCents(p.chargedReal - loanSeries[p.at]!) > 0) return `loansPaidEarly invalid (the payoff in year ${p.at} is above that year's loan payments)`
-      for (let t = 0; t < params.maxHorizonYears; t++) if (!finiteNonNeg(p.usualReal?.[t] as number)) return `loansPaidEarly invalid (usualReal[${t}]: every sim year needs a finite dollar ≥ 0)`
+      for (let t = 0; t < params.maxHorizonYears; t++) if (![p.usualReal, p.owedReal, p.creditReal].every((xs) => finiteNonNeg(xs?.[t] as number))) return `loansPaidEarly invalid (year ${t}: every series needs a finite dollar ≥ 0 in every sim year)`
     }
   }
   // Out-of-pocket medical's growth, the loans' rule: absent, or a finite dollar ≥ 0 for every sim year (a hole would drop

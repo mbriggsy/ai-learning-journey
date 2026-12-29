@@ -313,6 +313,12 @@ export const brisket: Script = {
     "Corrupt. Somebody here is eating well tonight.",
     "I've thrown out better than that with gloves on.",
   ],
+  gone: [
+    "{T}'s off the menu.",
+    "That's {T} wrapped up. I'd have used the other knife.",
+    "No, {T} is not going in the third freezer. It's full.",
+    "So long, {T}. I'll put it down as shrinkage.",
+  ],
   nom: [
     "{T} for Commissioner. Don't make it a whole thing.",
     "I'm picking {T}. I pick fast, I pick once.",

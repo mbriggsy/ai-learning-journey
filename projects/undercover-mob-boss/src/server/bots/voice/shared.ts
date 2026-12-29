@@ -86,6 +86,7 @@ export const shared: Script = {
   needleSilent: ["{T}, we're still waiting to hear about round {r}."],
   good: ["Virtuous. Good.", "That's a virtuous one.", "We needed that.", "One for the city.", "Finally, some good news."],
   bad: ["Corrupt. That's not good.", "That one's corrupt.", "The mob will like that.", "That's bad news for the city.", "Somebody here wanted that."],
+  gone: ["Goodbye, {T}.", "That's {T} gone.", "We're one short, then. So long, {T}.", "Well. That happened."],
   nom: ["I nominate {T}.", "{T} for Commissioner.", "I'm picking {T}.", "Let's try {T}.", "I've made my pick."],
   nomVirtuous: ["{T}. Round {r} was virtuous, so let's do it again."],
   nomChecked: ["{T} was checked and called a citizen, so I'm picking {T}."],

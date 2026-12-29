@@ -95,7 +95,8 @@ export function playGame(setup: Setup): Result {
       if (spoke.size >= limit) break;
       if (spoke.has(w.speakerId)) continue;
       spoke.add(w.speakerId);
-      if (!w.claim || w.act === 'claim') continue;
+      // A confession takes a claim back; nobody hears it as a new one.
+      if (!w.claim || w.act === 'claim' || w.act === 'confess') continue;
       const said: SaidClaim = { round: state.round, speakerId: w.speakerId, claim: w.claim };
       record = addClaim(record, said);
       if (moment.kind !== 'heard') hear({ kind: 'heard', said }, 1);

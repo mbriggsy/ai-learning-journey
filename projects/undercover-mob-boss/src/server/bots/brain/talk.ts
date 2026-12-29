@@ -300,16 +300,73 @@ function executed(t: Table, victim: number): Voiced[] {
   const r = [...t.view.record.rounds].reverse().find((x) => x.power === 'execution' && x.powerTargetId === t.ids[victim]);
   const shooter = t.ids.indexOf(r?.mayorId ?? '');
   if (victim < 0 || shooter === t.me) return [];
-  if (suspicion(t, victim) > usual(t)) return [{ act: 'react-good', target: victim, urgency: 0.35 }];
-  const blame = shooter >= 0 && suspicion(t, shooter) > usual(t) ? goFor(t, shooter, 0.4) : null;
-  return [blame ?? { act: 'react-bad', target: victim, urgency: 0.35 }];
+  // Somebody at this table was just shot: that comes first. Blame can follow.
+  if (suspicion(t, victim) > usual(t)) return [{ act: 'react-good', target: victim, urgency: 0.9 }];
+  const sendOff: Voiced = { act: 'react-bad', target: victim, urgency: 0.9 };
+  return only(sendOff, shooter >= 0 && suspicion(t, shooter) > usual(t) ? goFor(t, shooter, 0.4) : null);
 }
 
 function afterwards(t: Table, persona: Persona): Voiced[] {
   const role = t.view.state.players.find((p) => p.id === t.view.meId);
+  // The voice has lines for the end of the night that suit either side.
   const wasMob = role && 'role' in role ? role.role !== 'citizen' : t.role !== CITIZEN;
   const wasBoss = role && 'role' in role ? role.role === 'mob-boss' : false;
   const weight = 0.4 + 0.3 * persona.chatty;
-  if (wasMob) return [{ act: 'confess', urgency: wasBoss ? 0.95 : weight + 0.1 }];
-  return [{ act: t.view.state.winner === 'citizens' ? 'react-good' : 'react-bad', urgency: weight }];
+  if (wasMob) return [{ act: 'confess', ...(bestLie(t) ?? {}), urgency: wasBoss ? 0.95 : weight + 0.1 }];
+  return [{ act: 'confess', reason: grudge(t), urgency: weight }];
+}
+
+/** I was innocent, and somebody pointed at me. People first: they enjoy being reminded. */
+function grudge(t: Table): Reason | null {
+  const { record, meId, state } = t.view;
+  const at = record.claims.filter((c) => c.claim.kind === 'accuse' && c.claim.targetId === meId);
+  const isAI = (id: string) => state.players.some((p) => p.id === id && p.isAI);
+  const last = at.filter((c) => !isAI(c.speakerId)).at(-1) ?? at.at(-1);
+  return last ? { kind: 'accused-by', round: last.round, playerId: last.speakerId, targetId: meId } : null;
+}
+
+/** The lie of mine worth owning up to now that every role is face up. Null if I got by on the truth. */
+function bestLie(t: Table): Pick<Voiced, 'target' | 'claim'> | null {
+  const { record, own, meId, state } = t.view;
+  const corrupt = (cards: readonly string[]): number => cards.filter((c) => c === 'bad').length;
+  const isMob = (id: string): boolean | null => {
+    const p = state.players.find((x) => x.id === id);
+    return p && 'role' in p ? p.role !== 'citizen' : null;
+  };
+  /** How good the story is, or 0 if it was true (or I can't tell). */
+  const worth = ({ round, claim }: SaidClaim): number => {
+    switch (claim.kind) {
+      case 'checked': {
+        const check = own.checks.find((c) => c.targetId === claim.targetId);
+        return check && check.result !== claim.says ? 4 : 0;
+      }
+      case 'drew': {
+        const hand = own.hands.find((h) => h.round === round && h.as === 'mayor');
+        if (!hand?.discarded) return 0;
+        const saw = corrupt(hand.saw);
+        return saw !== claim.corrupt || saw - corrupt([hand.discarded]) !== claim.gave ? 3 : 0;
+      }
+      case 'handed': {
+        const hand = own.hands.find((h) => h.round === round && h.as === 'commissioner');
+        return hand && corrupt(hand.saw) !== claim.corrupt ? 3 : 0;
+      }
+      case 'peeked': {
+        const peek = own.peeks.find((p) => p.round === round);
+        return peek && corrupt(peek.cards) !== claim.corrupt ? 2 : 0;
+      }
+      case 'accuse': return isMob(claim.targetId) === false ? 1 : 0;
+      case 'vouch': return isMob(claim.targetId) === true ? 1 : 0;
+      default: return 0;
+    }
+  };
+  let best: { said: SaidClaim; worth: number } | null = null;
+  for (const said of record.claims) {
+    if (said.speakerId !== meId) continue;
+    const w = worth(said);
+    // The latest of the best: it's the one people remember.
+    if (w > 0 && w >= (best?.worth ?? 0)) best = { said, worth: w };
+  }
+  if (!best) return null;
+  const { claim } = best.said;
+  return { claim, target: 'targetId' in claim ? t.ids.indexOf(claim.targetId) : undefined };
 }

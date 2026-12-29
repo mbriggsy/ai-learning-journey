@@ -436,7 +436,7 @@ describe('humanLine', () => {
 
   it('says plainly what was tapped', () => {
     expect(line({ kind: 'drew', corrupt: 3, gave: 2 })).toBe('I drew three corrupt and handed over two corrupt.');
-    expect(line({ kind: 'drew', corrupt: 2, gave: 2 })).toBe('I drew two corrupt and handed over two corrupt.');
+    expect(line({ kind: 'drew', corrupt: 2, gave: 2 })).toBe('I drew two corrupt and one virtuous, and I held back the virtuous one.');
     expect(line({ kind: 'drew', corrupt: 2, gave: 1 })).toBe('I drew two corrupt and handed over one of each.');
     expect(line({ kind: 'drew', corrupt: 1, gave: 1 })).toBe('I drew one corrupt and handed over one of each.');
     expect(line({ kind: 'drew', corrupt: 1, gave: 0 })).toBe('I drew one corrupt and handed over two virtuous.');

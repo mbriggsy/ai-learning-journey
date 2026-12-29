@@ -87,8 +87,9 @@ export function readSituation(intent: SpeechIntent, record: TableRecord): Situat
       case 'nominate': return [support('nom'), ['nom']];
       case 'back': return [nameOf(opponent()) ? ['back', 'backAgainst'] : ['back']];
       case 'needle': return [jab(), ['needle']];
-      case 'react-good': return [['good']];
-      case 'react-bad': return [['bad']];
+      // A reaction to somebody is to their execution. Otherwise it's to a policy.
+      case 'react-good': return [[slots.T ? 'gone' : 'good']];
+      case 'react-bad': return [[slots.T ? 'gone' : 'bad']];
       case 'last-words': return [['last']];
       case 'confess': return [confession(), ['conGrumble']];
     }

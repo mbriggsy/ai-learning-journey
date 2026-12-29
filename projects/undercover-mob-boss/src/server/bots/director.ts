@@ -45,6 +45,8 @@ export interface DirectorParts {
   voice: Voice;
   clock: Clock;
   random: () => number;
+  /** Lines this table heard in its last games. A joke isn't told twice in one evening if it can be helped. */
+  heardBefore?: readonly string[];
 }
 
 interface Bot {
@@ -75,10 +77,10 @@ interface Argument {
   /** What everyone may comment on. Null: only the claim just heard. */
   moment: TalkMoment | null;
   heard: SaidClaim | null;
-  /** The last accusation the accused has already replied to. */
-  answered: SaidClaim | null;
   left: number;
   spoke: Map<string, number>;
+  /** Someone has already groaned or cheered. Once is a reaction, twice is a queue. */
+  reacted: boolean;
 }
 
 /** A pending move. No timer: waiting for the talk to finish. */
@@ -102,10 +104,14 @@ export class Director {
   private news: { prev: HostState | null; next: HostState } | null = null;
 
   private readonly lines: TalkLine[] = [];
-  private readonly said = new Set<string>();
+  private readonly said: Set<string>;
   private nextAskId = 1;
   private exchanges: Exchange[] = [];
   private argument: Argument | null = null;
+  /** Fingers people pointed at bots that the bot hasn't answered yet, oldest first. */
+  private owed: SaidClaim[] = [];
+  /** Accusations the accused has already replied to. */
+  private readonly answered = new WeakSet<SaidClaim>();
   /** Who volunteered a line lately, so one bot can't own the evening. */
   private readonly volunteers: string[] = [];
   private readonly humanLines = new Map<string, { round: number; count: number; at: number }>();
@@ -115,6 +121,7 @@ export class Director {
   private stopped = false;
 
   constructor(private readonly parts: DirectorParts) {
+    this.said = new Set(parts.heardBefore);
     this.timers = new Timers(parts.clock);
     this.floor = new Floor(this.timers, () => this.settle());
     for (const [id, persona] of parts.seats) {
@@ -176,12 +183,24 @@ export class Director {
     this.moves.clear();
   }
 
+  /** Everything the bots have said this game. */
+  get spoken(): string[] {
+    return this.lines.filter((l) => l.isAI).map((l) => l.text);
+  }
+
   talkFor(playerId: string | null): TableTalkState {
+    const { gameKey } = this.parts;
+    if (playerId === null) {
+      const asking = this.exchanges.flatMap((e) => e.questions)
+        .filter((q) => q.status === 'open' && !this.bots.has(q.playerId))
+        .map((q) => ({ playerId: q.playerId, kind: q.ask.kind, round: q.ask.round }));
+      return { gameKey, lines: this.lines, asks: [], canSpeak: false, asking };
+    }
     return {
-      gameKey: this.parts.gameKey,
+      gameKey,
       lines: this.lines,
-      asks: playerId === null ? [] : this.openQuestions(playerId).map((q) => q.ask),
-      canSpeak: playerId !== null && this.canSpeak(playerId),
+      asks: this.openQuestions(playerId).map((q) => q.ask),
+      canSpeak: this.canSpeak(playerId),
     };
   }
 
@@ -232,6 +251,7 @@ export class Director {
       if (prev.phase === 'game-over') return;
       this.exchanges.forEach((e) => this.dropTimers(e));
       this.exchanges = [];
+      this.owed = [];
       this.windDown();
       this.timers.after(PACE.beforeConfess, () => this.argue({ kind: 'game-over' }, 3));
       return;
@@ -329,9 +349,29 @@ export class Director {
           return words ? this.sayForBot(words) : null;
         },
       });
-    } else if (this.chance(0.6)) {
-      this.argue({ kind: 'executed', targetId }, 1);
+    } else {
+      this.floor.add({
+        beat: PACE.beforePowerTalk,
+        say: () => this.sendOff(targetId),
+        done: () => {
+          if (this.table?.phase === 'game-over' || !this.chance(0.6)) return;
+          this.argue({ kind: 'executed', targetId }, 1);
+          if (this.argument) this.argument.reacted = true;
+        },
+      });
     }
+  }
+
+  /** A person at this table was just shot. Somebody has to say something about it. */
+  private sendOff(targetId: string): number | null {
+    if (this.table?.phase === 'game-over') return null;
+    for (const id of shuffled([...this.bots.keys()], this.parts.random)) {
+      const words = this.think(id, { kind: 'executed', targetId }).find((w) => isReaction(w) && w.targetId === targetId);
+      if (!words) continue;
+      this.volunteers.push(id);
+      return this.sayForBot(words);
+    }
+    return null;
   }
 
   // ── Questions and answers ────────────────────────────────────────
@@ -347,10 +387,11 @@ export class Director {
 
   private open(exchange: Exchange, wait: number): void {
     this.exchanges.push(exchange);
+    const askFor = exchange.questions[0].ask.kind === 'checked' ? PACE.askForCheck : PACE.askFor;
     exchange.timers.push(this.timers.after(wait, () => {
       exchange.timers.push(
         this.timers.after(PACE.askNextAfter, () => this.askNext(exchange)),
-        this.timers.after(PACE.askFor, () => this.timeUp(exchange)),
+        this.timers.after(askFor, () => this.timeUp(exchange)),
       );
       this.askNext(exchange);
     }));
@@ -440,7 +481,7 @@ export class Director {
       this.argument.left = Math.max(this.argument.left, lines);
       return;
     }
-    this.argument = { moment, heard, answered: null, left: lines, spoke: new Map() };
+    this.argument = { moment, heard, left: lines, spoke: new Map(), reacted: false };
     this.nextVoice();
   }
 
@@ -448,30 +489,39 @@ export class Director {
   private argueAbout(said: SaidClaim): void {
     if (this.table?.phase === 'game-over') return;
     const target = 'targetId' in said.claim ? said.claim.targetId : null;
-    this.argue(null, target !== null && this.bots.has(target) && this.chance(0.4) ? 2 : 1, said);
+    const aBot = target !== null && this.bots.has(target);
+    this.argue(null, Math.max(1, this.owed.length) + (aBot && this.chance(0.4) ? 1 : 0), said);
   }
 
   private nextVoice(): void {
     const argument = this.argument;
     if (!argument) return;
+    let reply = false;
     this.floor.add({
       idle: true,
       say: () => {
-        if (this.argument !== argument || argument.left <= 0) return null;
+        if (this.argument !== argument || (argument.left <= 0 && this.owed.length === 0)) return null;
         const words = this.choose(argument);
         if (!words) {
           argument.left = 0;
           return null;
         }
-        if (argument.heard && accusedIn(argument.heard.claim) === words.speakerId) argument.answered = argument.heard;
-        argument.spoke.set(words.speakerId, (argument.spoke.get(words.speakerId) ?? 0) + 1);
+        for (const said of [argument.heard, ...this.owed]) {
+          if (said && accusedIn(said.claim) === words.speakerId) this.answered.add(said);
+        }
+        // Answering a person isn't taking a turn: what this one had to say about the cards can still follow.
+        const stillOwed = this.owed.filter((said) => words.act !== 'defend-self' || accusedIn(said.claim) !== words.speakerId);
+        reply = stillOwed.length < this.owed.length;
+        this.owed = stillOwed;
+        if (!reply) argument.spoke.set(words.speakerId, (argument.spoke.get(words.speakerId) ?? 0) + 1);
+        argument.reacted ||= isReaction(words);
         this.volunteers.push(words.speakerId);
         return this.sayForBot(words);
       },
       done: () => {
         if (this.argument !== argument) return;
-        argument.left--;
-        if (argument.left > 0) {
+        if (!reply) argument.left--;
+        if (argument.left > 0 || (reply && this.owed.length > 0)) {
           this.nextVoice();
         } else {
           this.argument = null;
@@ -483,29 +533,40 @@ export class Director {
 
   /** The most pressing thing any bot wants to say, with the quieter ones given their turn. */
   private choose(argument: Argument): SpeechIntent | null {
-    const { heard, moment, spoke } = argument;
+    const { moment, spoke } = argument;
+    // A person who points at a bot gets an answer from that bot, whatever else
+    // it would rather do, and even if someone else has spoken since.
+    this.owed = this.owed.filter((said) => this.isAlive(accusedIn(said.claim)));
+    const owed = this.owed[0] ?? null;
+    const heard = owed ?? argument.heard;
     const accused = heard ? accusedIn(heard.claim) : null;
-    // A person who points at a bot gets an answer from that bot, whatever else it would rather do.
-    const mustAnswer = heard !== null && !this.bots.has(heard.speakerId);
+    const mustAnswer = owed !== null;
     const first = spoke.size === 0;
     const recent = this.volunteers.slice(-8);
     let best: { words: SpeechIntent; score: number } | null = null;
 
     for (const id of this.bots.keys()) {
-      const answering = id === accused && argument.answered !== heard;
+      const answered = id === accused && heard !== null && this.answered.has(heard) && !mustAnswer;
+      const answering = id === accused && !answered;
       // One line each, and one more to answer a new accusation.
-      if ((spoke.get(id) ?? 0) > (answering ? 1 : 0)) continue;
+      if (!(answering && mustAnswer) && (spoke.get(id) ?? 0) > (answering ? 1 : 0)) continue;
 
       const wanted: SpeechIntent[] = [];
-      if (heard && heard.speakerId !== id) wanted.push(...this.think(id, { kind: 'heard', said: heard }));
+      if (heard && heard.speakerId !== id && !answered) wanted.push(...this.think(id, { kind: 'heard', said: heard }));
       if (moment) wanted.push(...this.think(id, moment));
-      if (moment?.kind === 'claims-in') wanted.push(...this.think(id, { kind: 'policy-enacted', round: moment.round }));
-      if (answering && mustAnswer && wanted.length === 0) {
+      // "Finally, some good news" means nothing once the next vote is on.
+      if (moment?.kind === 'claims-in' && this.table?.phase !== 'election') wanted.push(...this.think(id, { kind: 'policy-enacted', round: moment.round }));
+      if (answering && mustAnswer && !wanted.some((w) => w.act === 'defend-self')) {
         wanted.push({ act: 'defend-self', speakerId: id, targetId: heard!.speakerId, claim: null, reason: null, urgency: 1 });
+      }
+      // A person stuck up for this one. It says so, unless someone has something better.
+      if (heard?.claim.kind === 'vouch' && heard.claim.targetId === id && !this.bots.has(heard.speakerId)) {
+        wanted.push({ act: 'back', speakerId: id, targetId: heard.speakerId, claim: null, reason: null, urgency: 0.35 });
       }
 
       for (const words of wanted) {
-        const forced = answering && mustAnswer;
+        const forced = answering && mustAnswer && words.act === 'defend-self';
+        if (argument.reacted && isReaction(words)) continue;
         if (!forced && words.urgency < (first || answering ? WORTH_SAYING.first : WORTH_SAYING.later)) continue;
         const score =
           words.urgency +
@@ -524,6 +585,7 @@ export class Director {
     this.argument = null;
     this.floor.dropIdle();
     for (const exchange of this.exchanges) exchange.lines = Math.min(exchange.lines, 1);
+    if (this.owed.length > 0) this.argue(null, this.owed.length);
   }
 
   // ── Speaking ─────────────────────────────────────────────────────
@@ -577,6 +639,8 @@ export class Director {
       if (claim.kind === 'accuse' || claim.kind === 'vouch' || claim.kind === 'checked') {
         if (this.argument) this.argument.heard = said;
         for (const e of this.exchanges) if (e.round === round) e.heard = said;
+        const accused = accusedIn(claim);
+        if (!isAI && accused !== null && this.bots.has(accused)) this.owed.push(said);
       }
     }
     if (!text) return null;
@@ -585,6 +649,10 @@ export class Director {
     this.said.add(text);
     this.parts.stage.talkChanged();
     return holdMs;
+  }
+
+  private isAlive(playerId: string | null): boolean {
+    return this.table?.players.some((p) => p.id === playerId && p.isAlive) ?? false;
   }
 
   private canSpeak(playerId: string): boolean {
@@ -714,11 +782,15 @@ export class Director {
 
 /** What a bot's words assert, for the record. */
 function claimIn(words: SpeechIntent): Claim | null {
+  // The game is over and this takes an old claim back. It isn't a new one.
+  if (words.act === 'confess') return null;
   if (words.claim) return words.claim;
   if (words.act === 'accuse' && words.targetId) return { kind: 'accuse', targetId: words.targetId };
   if (words.act === 'vouch' && words.targetId) return { kind: 'vouch', targetId: words.targetId };
   return null;
 }
+
+const isReaction = (words: SpeechIntent): boolean => words.act === 'react-good' || words.act === 'react-bad';
 
 function accusedIn(claim: Claim): string | null {
   if (claim.kind === 'accuse') return claim.targetId;

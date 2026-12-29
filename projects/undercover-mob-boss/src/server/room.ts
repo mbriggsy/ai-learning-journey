@@ -37,6 +37,8 @@ export interface RoomParts {
 const MAX_PLAYERS = 10;
 const INACTIVITY_TIMEOUT_MS = 15 * 60_000; // 15 minutes
 const IDLE_TIMEOUT_MS = 30 * 60_000; // 30 minutes — room GC when empty
+/** About two games of table talk. */
+const LINES_REMEMBERED = 80;
 
 // Display state durations (ms) — how long the host overlay shows before auto-advancing
 const DISPLAY_DELAY_MS: Record<string, number> = {
@@ -65,6 +67,8 @@ export default class UMBRoom implements Party.Server {
   /** Runs the AI players through one game. */
   private director: Director | null = null;
   private gameKey = '';
+  /** What the AI players said in the last couple of games, so "play again" doesn't replay the jokes. */
+  private heardLately: string[] = [];
   /** The last table talk each connection got, so it is only sent when it changes. */
   private talkSent = new WeakMap<Party.Connection, string>();
 
@@ -546,7 +550,7 @@ export default class UMBRoom implements Party.Server {
     this.playerSessions = newSessions;
     this.broadcastState();
     if (this.director) {
-      this.director = null;
+      this.dismissDirector();
       this.clearTalk();
     }
   }
@@ -598,10 +602,17 @@ export default class UMBRoom implements Party.Server {
     this.playerNames.delete(last);
   }
 
-  /** A new game: the same faces, with no memory of the last one. */
-  private dealInAIPlayers(): void {
-    this.withDirector((director) => director.stop());
+  private dismissDirector(): void {
+    this.withDirector((director) => {
+      director.stop();
+      this.heardLately = [...this.heardLately, ...director.spoken].slice(-LINES_REMEMBERED);
+    });
     this.director = null;
+  }
+
+  /** A new game: the same faces, with no memory of the last one but the jokes they've told. */
+  private dealInAIPlayers(): void {
+    this.dismissDirector();
     if (this.aiSeats.size === 0) return;
 
     this.gameKey = crypto.randomUUID();
@@ -612,6 +623,7 @@ export default class UMBRoom implements Party.Server {
       voice: this.parts.voice,
       clock: this.parts.clock,
       random: this.parts.random,
+      heardBefore: this.heardLately,
       stage: {
         table: () => this.gameState && projectStateForHost(this.gameState, this.getConnectionStatus(), this.aiIds()),
         look: (playerId) => this.gameState && {
@@ -698,7 +710,8 @@ export default class UMBRoom implements Party.Server {
       const meta = conn.state;
       if (!meta) continue;
       const talk = this.director.talkFor(meta.isHost ? null : meta.playerId);
-      const gist = [talk.gameKey, talk.lines.length, talk.canSpeak, ...talk.asks.map((a) => a.id)].join('|');
+      const gist = [talk.gameKey, talk.lines.length, talk.canSpeak, ...talk.asks.map((a) => a.id),
+        ...(talk.asking ?? []).map((a) => `${a.playerId}:${a.kind}:${a.round}`)].join('|');
       if (this.talkSent.get(conn) === gist) continue;
       this.talkSent.set(conn, gist);
       this.send(conn, { type: 'table-talk', payload: talk });

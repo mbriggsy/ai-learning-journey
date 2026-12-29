@@ -63,6 +63,8 @@ export interface TableTalkState {
   asks: TalkAsk[];
   /** May THIS player point a finger or vouch right now? Always false for the TV. */
   canSpeak: boolean;
+  /** People the table is waiting to hear from. Only the TV gets this. */
+  asking?: { playerId: string; kind: AskKind; round: number }[];
 }
 
 /** What a government may claim, given only the policy everyone saw enacted. */

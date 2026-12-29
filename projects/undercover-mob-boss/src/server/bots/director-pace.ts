@@ -17,6 +17,8 @@ export const PACE = {
   askNextAfter: 8000,
   /** How long a question stays open. No answer is an answer. */
   askFor: 20_000,
+  /** After an investigation the Mayor has a file to open, read and burn first. */
+  askForCheck: 35_000,
   betweenLines: 350,
   beforeConfess: 5000,
   /** Between two fingers pointed by the same person. */

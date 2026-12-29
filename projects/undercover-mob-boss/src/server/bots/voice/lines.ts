@@ -30,6 +30,8 @@ export type PoolKey =
   | 'back' | 'backAgainst'
   | 'needle' | 'needleCorrupt' | 'needleApproved' | 'needleSilent'
   | 'good' | 'bad'
+  // {T} has just been executed. The same words whether the speaker is glad or sorry.
+  | 'gone'
   | 'nom' | 'nomVirtuous' | 'nomChecked' | 'nomCleared' | 'nomCorrupt'
   | 'last'
   // After the game. con<claim>: owning up to that claim. The last two fit either side.

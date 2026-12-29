@@ -313,6 +313,12 @@ export const velvet: Script = {
     "That policy's as crooked as my bandleader, and he's in jail.",
     "Somebody here is humming along to that, and I'd like to know who.",
   ],
+  gone: [
+    "Goodnight, {T}. I've lost husbands with less fuss.",
+    "I'll sing something for {T}. Not all of it, darling, it's late.",
+    "Thank you, {T}. I look wonderful in black.",
+    "There goes {T}, before the second act. I've had audiences like that.",
+  ],
   nom: [
     "I'm asking {T} to dance. Vote yes or hold my coat.",
     "{T} for Commissioner. I've picked worse partners in worse light.",

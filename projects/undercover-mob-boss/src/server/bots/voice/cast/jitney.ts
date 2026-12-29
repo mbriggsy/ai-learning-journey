@@ -313,6 +313,12 @@ export const jitney: Script = {
     "Corrupt, terrific, and I bet somebody here's getting a cut of the fare.",
     "You hear that noise? That's the axle.",
   ],
+  gone: [
+    "{T}'s out, and {T} never paid me for the ride over, I'm just saying.",
+    "One less for the ride home. {T} had the good seat, so who wants it?",
+    "Whoa, whoa, {T}! Okay. Okay, somebody else is telling the family.",
+    "I'll drive {T}. Flat rate, no chatter, best fare I've had all night.",
+  ],
   nom: [
     "I'm taking {T}. Get in, watch the coat, let's go.",
     "{T} for Commissioner. Vote yes, I'm double-parked.",

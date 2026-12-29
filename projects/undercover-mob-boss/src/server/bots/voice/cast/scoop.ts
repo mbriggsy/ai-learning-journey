@@ -112,13 +112,13 @@ export const scoop: Script = {
   ],
   accCorrupt: [
     "Round {r}, corrupt, and who's in the photo? {T}!",
-    "{T} CAUGHT IN CORRUPT ROUND {r}. I wrote it already, it's got a drawing.",
+    "CAUGHT IN CORRUPT ROUND {r}: {T}! I wrote it already, it's got a drawing.",
     "Round {r} went corrupt with {T} in office. Your response, {T}, in one word or less?",
     "I've got a corrupt policy in round {r} and I've got {T} at the scene. That's page one.",
     "Follow the ink, folks. Round {r}, corrupt, {T}.",
   ],
   accCorruptMayor: [
-    "MAYOR {T}'S CORRUPT ROUND {r}. The Mayor gets the biggest letters.",
+    "CORRUPT ROUND {r}, MAYOR BLAMED: it's {T}. The Mayor gets the biggest letters.",
     "{T} was Mayor for corrupt round {r}. I don't make the news, I just yell it.",
   ],
   accCorruptComm: [
@@ -133,13 +133,13 @@ export const scoop: Script = {
     "KID STUCK WITH TWO CORRUPT in round {r}. Police want {T}, I want {T} too.",
   ],
   accGaveOne: [
-    "I gave {T} one of each in round {r}. VIRTUOUS CARD VANISHES, {T} QUESTIONED!",
+    "I gave {T} one of each in round {r}. VIRTUOUS CARD VANISHES, and I'm asking {T}!",
     "Round {r}, {T} had a virtuous card, I know, I delivered it. I deliver for a living.",
     "{T} picks corrupt in round {r}, with a good one in hand! I handed it over myself!",
     "{T} got one of each from me in round {r} and ran the corrupt one! Who edits {T}?",
   ],
   accClash: [
-    "Round {r}: {M} says {gave} corrupt, {C} says {got}. My headline says {T} LIED.",
+    "Round {r}: {M} says {gave} corrupt, {C} says {got}. Page one: {T} lied.",
     "Two quotes on round {r}, and they don't match. I'm running {O}'s and roasting {T}'s.",
     "{M} and {C} at odds over round {r}! This paper is backing {O}, not {T}.",
     "TWO TALES OF ROUND {r}! One's true, one's {T}'s!",
@@ -155,7 +155,7 @@ export const scoop: Script = {
   accCheckedMob: [
     "{B} checked {T}, and it's MOB! Why isn't anybody running?",
     "Confirmed by {B}: {T} is mob. I only need one source on a good day.",
-    "{T} UNMASKED BY {B}! It's mob! I've got chills and a deadline!",
+    "UNMASKED: {T}! It's mob, {B} looked! I've got chills and a deadline!",
     "It's official, {T} is mob, {B} saw it! Somebody hold my bag!",
     "{B} says {T} is mob! Any last words for the readers, {T}?",
   ],
@@ -169,7 +169,7 @@ export const scoop: Script = {
     "I'm not printing {T}'s check. I print anything, so think about that.",
   ],
   accApproved: [
-    "{T} VOTED FOR CORRUPT ROUND {r}. I've got the count, I've got the quote, I've got gum.",
+    "WHO VOTED FOR CORRUPT ROUND {r}? {T}! I've got the count, and I've got gum.",
     "Round {r} was corrupt, and {T} voted yes. Speak into the hat, {T}.",
     "Who let corrupt round {r} through? {T} did, with a vote, in public!",
     "{T}, you endorsed round {r}. Corrupt! Even my paper doesn't endorse that!",
@@ -184,13 +184,13 @@ export const scoop: Script = {
     "Round {r}: {T} brings back {N}, scandal and all. Corrupt sells, but gee, {T}.",
   ],
   accSilent: [
-    "{T} REFUSES TO COMMENT on round {r}. You know what we do with that? Print it.",
+    "NO COMMENT on round {r}, says {T}. You know what we do with that? Print it.",
     "I asked {T} about round {r}. Nothing! That's the best quote I've had all night.",
     "Round {r}, and {T} slammed the door on the press! That's my foot in it!",
   ],
   accPointed: [
     "{T} blamed {X} in round {r}. Who's {T} covering for? Read on!",
-    "Round {r}: {T} BLAMES {X}. I smell a second story under the first one.",
+    "BLAME GAME IN ROUND {r}: {T} on {X}. I smell a second story under the first one.",
   ],
   accPointedMe: [
     "{T} accused me in round {r}! Me! I'm supposed to write it, not be in it!",
@@ -257,7 +257,7 @@ export const scoop: Script = {
   ],
   vouchChecked: [
     "{B} checked {T}: citizen. That's confirmed, so quit yelling, that's my job.",
-    "{T} CLEARED BY {B}! Citizen! It's a small headline, but it's a nice one!",
+    "CLEARED: {T}, by {B}! Citizen! It's a small headline, but it's a nice one!",
   ],
   vouchIChecked: [
     "I investigated {T} personally. Citizen! I had to throw out a great headline.",
@@ -273,14 +273,14 @@ export const scoop: Script = {
     "I'm printing {T}'s side. It's better, and it's shorter.",
   ],
   backAgainst: [
-    "{T} VERSUS {O}! This paper's got its money on {T}!",
+    "FEUD ROCKS CITY: {T} and {O}! This paper's got its money on {T}!",
     "{T} right, {O} wrong! That's it, that's the whole front page!",
   ],
   needle: [
     "{T}, any truth to the rumor I'm about to start?",
     "{T}, I'm writing a profile. Would you say you're 'shifty' or 'evasive'?",
     "How do you spell your name, {T}? It's for the arrest story, if there is one.",
-    "{T} MYSTERY DEEPENS. I haven't got a story yet, but I've got the title.",
+    "MYSTERY DEEPENS: who is {T}? I haven't got a story yet, but I've got the title.",
     "I've got a file on {T}. It's mostly doodles, but they're suspicious doodles.",
     "{T}, look over here a second. No reason, I just need a photo that looks guilty.",
   ],
@@ -313,6 +313,12 @@ export const scoop: Script = {
     "Oh boy. Oh, that's going above the fold.",
     "Corrupt! One of you's getting a very mean headline!",
   ],
+  gone: [
+    "{T}, gone at this very table! Oh gee, I'm sorry, it just came out!",
+    "I'm doing the obituary. Did {T} have any hobbies, besides this?",
+    "EXTRA! No more {T}! I'd ask for a quote, but, you know.",
+    "Page one for {T}. It's what {T} would've wanted, I'm pretty sure.",
+  ],
   nom: [
     "I'm picking {T}! You heard it here first, 'cause I'm the one saying it!",
     "BREAKING: {T} for Commissioner! Details never!",
@@ -321,21 +327,21 @@ export const scoop: Script = {
     "{T}, you're on the front page. Fix your collar.",
   ],
   nomVirtuous: [
-    "{T} RETURNS! Round {r} was virtuous, and the public loves a sequel!",
+    "BACK IN OFFICE: {T}! Round {r} was virtuous, and the public loves a sequel!",
     "I'm running {T} again. Round {r} was virtuous, best issue we ever sold.",
     "By popular demand, it's {T}! Virtuous in round {r}, and still available!",
     "{T}! Round {r} was virtuous, and I want the exclusive on the next one!",
   ],
   nomChecked: [
     "{T} was checked, and it said citizen! That's a fact, and I barely use those!",
-    "CITIZEN {T} FOR COMMISSIONER! Checked, and I didn't make up a word!",
+    "CITIZEN FOR COMMISSIONER: {T}! Checked, and I didn't make up a word!",
   ],
   nomCleared: [
     "PROVEN NOT THE BOSS: {T} for Commissioner! It's not a slogan, it's just true!",
     "It's {T}! Not the Boss! That's the closest thing to a fact in this whole town!",
   ],
   nomCorrupt: [
-    "{T}'S COMEBACK! Sure, round {r} was corrupt, but everybody loves a comeback!",
+    "COMEBACK OF THE YEAR: {T}! Sure, round {r} was corrupt, but everybody loves a comeback!",
   ],
   last: [
     "Tell my editor I finally got the front page!",

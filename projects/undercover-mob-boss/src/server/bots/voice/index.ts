@@ -97,6 +97,8 @@ const humanLine: Voice['humanLine'] = (claim: Claim, _speakerName: string, recor
     : '';
   switch (claim.kind) {
     case 'drew': {
+      // The confession worth hearing: there was a virtuous card, and it never left their hand.
+      if (claim.corrupt === 2 && claim.gave === 2) return 'I drew two corrupt and one virtuous, and I held back the virtuous one.';
       const drew = claim.corrupt === 0 ? 'no corrupt cards' : `${numberWord(claim.corrupt)} corrupt`;
       const gave = ['two virtuous', 'one of each', 'two corrupt'][claim.gave];
       return `I drew ${drew} and handed over ${gave}.`;

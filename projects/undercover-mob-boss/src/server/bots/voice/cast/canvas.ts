@@ -313,6 +313,12 @@ export const canvas: Script = {
     "That one hurt, and I'm an expert.",
     "Throw in the towel, somebody. Not that one, I need that one.",
   ],
+  gone: [
+    "{T} went down like I do. Only I get up, mostly.",
+    "I counted ten for {T}. I counted slow, too.",
+    "Aw, {T}. I just learned your name.",
+    "Is {T} okay? Somebody tell me {T}'s okay.",
+  ],
   nom: [
     "I want {T}. {T}'s got a good stance.",
     "I'm picking {T}. I went eeny meeny, but I meant it.",

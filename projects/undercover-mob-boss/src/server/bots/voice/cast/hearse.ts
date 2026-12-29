@@ -18,7 +18,7 @@ export const hearse: Script = {
   drew21: [
     "Two corrupt, one virtuous. I buried a corrupt one and passed one of each.",
     "I drew two corrupt and passed one of each. It was a dignified transfer.",
-    "Two corrupt were drawn, and one of each was passed. I have nothing to embalm.",
+    "Two corrupt were drawn, and one of each was passed. The rest I leave to the living.",
     "I had two corrupt, and {C} received one of each. May they rest.",
   ],
   drew21bad: [
@@ -312,6 +312,12 @@ export const hearse: Script = {
     "The city is looking pale. I do have a tint for that.",
     "Corrupt. It is what the city would not have wanted.",
     "I will get my coat. I am always getting my coat.",
+  ],
+  gone: [
+    "I measured {T} on the way in. I like to be ready.",
+    "{T} looks very natural. I have hardly started.",
+    "Do come and see {T}. We open at nine, and there will be ham.",
+    "A quiet word for {T}. And a small invoice.",
   ],
   nom: [
     "I nominate {T}. I will walk in front, slowly.",

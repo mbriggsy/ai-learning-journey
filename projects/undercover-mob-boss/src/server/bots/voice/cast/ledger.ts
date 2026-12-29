@@ -313,6 +313,12 @@ export const ledger: Script = {
     "I see. I'd like everyone's whereabouts, please.",
     "That's a debit.",
   ],
+  gone: [
+    "I've moved {T} to the closed accounts.",
+    "{T} leaves one hat and one unpaid tab. I've itemized both.",
+    "That's one fewer for coffee. {T} took two sugars, so we're ahead.",
+    "For the minutes: {T}, until just now.",
+  ],
   nom: [
     "I nominate {T}. The alternatives were costlier.",
     "{T}, for Commissioner. I've run the numbers, and they shrugged.",

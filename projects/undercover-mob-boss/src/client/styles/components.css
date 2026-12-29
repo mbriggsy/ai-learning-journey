@@ -169,6 +169,12 @@
    vote buttons never shift under a thumb when something appears in it. */
 .has-talk .screen-content { padding-bottom: 64px; }
 
+/* Three fanned cards run off both sides of a phone at full size. */
+@media (max-width: 460px) {
+  .has-talk .policy-hand:has(> .policy-card:nth-child(3)) { gap: 8px; padding: 20px 8px; }
+  .has-talk .policy-hand:has(> .policy-card:nth-child(3)) .policy-card { width: 28vw; }
+}
+
 /* The longest instructions push the role envelope off a narrow phone. */
 @media (max-width: 400px) {
   .has-talk .top-bar__instruction {

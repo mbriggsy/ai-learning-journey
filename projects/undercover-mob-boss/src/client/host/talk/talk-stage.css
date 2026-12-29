@@ -98,6 +98,21 @@
   border-left: 1px solid rgba(201, 168, 76, 0.3);
 }
 
+/* The table is waiting on this one */
+.talk-record__statement--thinking .talk-record__word:last-child {
+  color: var(--noir-gold);
+  animation: talk-thinking 1.8s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-record__statement--thinking .talk-record__word:last-child { animation: none; }
+}
+
+@keyframes talk-thinking {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
 .talk-record__office {
   font-family: var(--font-display);
   font-size: clamp(0.65rem, 0.72vw, 0.85rem);

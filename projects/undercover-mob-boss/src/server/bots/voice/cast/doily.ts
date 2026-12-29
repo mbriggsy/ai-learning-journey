@@ -313,6 +313,12 @@ export const doily: Script = {
     "Well, somebody's not getting pudding.",
     "Corrupt, and in front of company.",
   ],
+  gone: [
+    "Oh, {T}. And I'd just changed the sheets.",
+    "That's {T}'s room free, dears. It's only slightly damp.",
+    "I'll wrap up {T}'s slice. No sense wasting it.",
+    "Mind the rug, dears. {T} was never any trouble until now.",
+  ],
   nom: [
     "I'd like {T}, dear. Sit up straight, everyone's looking.",
     "{T} for Commissioner. I've made up my mind and the spare bed.",

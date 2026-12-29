@@ -57,7 +57,7 @@ export function createTalkStage(onSpeaker: (speakerId: string | null, aboutId: s
   }
 
   function updateRecord(): void {
-    const record = talk && state && state.phase !== 'game-over' ? onRecord(talk.lines, governments) : null;
+    const record = talk && state && state.phase !== 'game-over' ? onRecord(talk.lines, governments, talk.asking) : null;
     const key = JSON.stringify(record);
     if (key === recordKey) return;
     recordKey = key;
@@ -118,8 +118,13 @@ function createSpeech(line: TalkLine, state: HostState): HTMLElement {
   }
 
   const size = line.text.length <= LINE_LENGTHS.short ? 'short' : line.text.length <= LINE_LENGTHS.medium ? 'medium' : 'long';
-  make('p', `talk-speech__line talk-speech__line--${size}`, body, `\u201C${line.text.replaceAll("'", '\u2019')}\u201D`);
+  make('p', `talk-speech__line talk-speech__line--${size}`, body, `\u201C${curly(line.text)}\u201D`);
   return speech;
+}
+
+/** Typeset quotes: 'a quoted bit' gets a pair, and every other mark is an apostrophe. */
+function curly(text: string): string {
+  return text.replace(/(^|\s)'([^']+)'(?=[\s.,!?]|$)/g, '$1\u2018$2\u2019').replaceAll("'", '\u2019');
 }
 
 function verbFor(claim: Claim | null): string {
@@ -142,7 +147,7 @@ function titleOf(player: PublicPlayer | RevealedPlayer, state: HostState): { tex
 
 // ── The record ─────────────────────────────────────────────────────
 
-function createStatement({ speakerId, office, claims }: Statement, players: PublicPlayer[]): HTMLElement {
+function createStatement({ speakerId, office, claims, thinking }: Statement, players: PublicPlayer[]): HTMLElement {
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? '';
   const el = make('span', 'talk-record__statement');
   if (office) make('span', `talk-record__office talk-record__office--${office}`, el, office === 'mayor' ? 'Mayor' : 'Commissioner');
@@ -165,6 +170,10 @@ function createStatement({ speakerId, office, claims }: Statement, players: Publ
         el.append(word('wouldn\u2019t say'));
         break;
     }
+  }
+  if (thinking) {
+    el.classList.add('talk-record__statement--thinking');
+    el.append(word('is choosing their words\u2026', claims.length > 0));
   }
   return el;
 }

@@ -313,6 +313,12 @@ export const gauze: Script = {
     "Corrupt. I'd like to say I'm shocked, but I used that up in March.",
     "Well, that's infected.",
   ],
+  gone: [
+    "{T}'s gone. I'd like that chair now, if {T}'s done with it.",
+    "That's {T}, then. I'm not doing the paperwork.",
+    "I can't do anything for {T}. I've got an aspirin, but it's mine.",
+    "Nobody move {T}. It buys me ten minutes off my feet.",
+  ],
   nom: [
     "I'm nominating {T}. I need someone with steady hands and no plans.",
     "{T} for Commissioner. Please vote quickly, my feet hurt.",

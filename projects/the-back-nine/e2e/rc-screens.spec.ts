@@ -27,6 +27,8 @@ import {
   refiguringLog,
   rewalkSeedTo,
   saveLivingDrawer,
+  DEV_SEEDS,
+  GATE_YEAR,
   SETTLED_RESULT,
   settleLayout,
   test,
@@ -42,7 +44,7 @@ import { headlineReadingFor, type HeadlineReading } from '../src/ui/workbench/wh
 import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../src/ui/__tests__/styledAnswers'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
-import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
+import { DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
 import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/intake/intakeMap'
 import { formatPercent } from '../src/intake/moneyFormat'
@@ -1542,10 +1544,10 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     const f = await dateRuleFrame(page)
     console.log(`[u7-date-frame] datencguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
-    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['same', ruleDateCaption(SEED_BUILD_YEAR, copy.spendStyleGuardrails, 'about 1 of 100')])
+    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['same', ruleDateCaption(GATE_YEAR, copy.spendStyleGuardrails, 'about 1 of 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     // One date both ways, so the two years agree on this seed.
-    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([SEED_BUILD_YEAR, SEED_BUILD_YEAR])
+    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([GATE_YEAR, GATE_YEAR])
     assertDatedHeadline(f, 'datencguardrails', {
       lead: 'Your date is today, by B9’s math, with your Guardrails or without it.',
       price: 'The cost is less spending: typically 85% of plan in 2051. About 10 of 100 have a year at 60% or less. Stopping in 2026 without Guardrails: about 9 of 10 futures.',
@@ -1568,7 +1570,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     // The facts, after the caveat in the frame, reached by scroll and headed with the rule's date.
     const heading = page.locator('[data-rule-facts-group] h2').first()
     // Headed with the rule's date and that date's own odds (pass 4), in the entered line's words.
-    expect(ruleDateHeadings(SEED_BUILD_YEAR), 'the facts heading').toContain(await heading.innerText())
+    expect(ruleDateHeadings(GATE_YEAR), 'the facts heading').toContain(await heading.innerText())
     await heading.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100))
     await expect(heading).toBeInViewport()
     await trayHandle(page).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200))
@@ -4957,7 +4959,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     console.log(`[rc9-search] ${plant}: ${Math.round((Date.now() - searched) / 1000)} s`)
     const banner = page.locator('[data-stale-banner]')
     await expect(banner.getByText(copy.stalenessHeroNote), 'the rules banner').toBeInViewport({ ratio: 1 })
-    await expect(banner.getByText(slots.staleAgedBalances(SEED_BUILD_YEAR)), 'the balances banner').toBeInViewport({ ratio: 1 })
+    await expect(banner.getByText(slots.staleAgedBalances(GATE_YEAR)), 'the balances banner').toBeInViewport({ ratio: 1 })
     if (plant === 'yeartwostops') {
       await expect(banner.getByText(/^Each stop year here is when the first of you stops working/), 'the two stops’ line').toBeInViewport({ ratio: 1 })
       await expect(page.locator('[data-claims-ages-table] thead th'), 'three pairs of ages, side by side').toHaveCount(3)
@@ -6547,7 +6549,7 @@ for (const size of RC12_SIZES) {
       const row = page.locator('main.result [data-profile-card="loan-loan-mortgage"]')
       await expect(row).toBeVisible()
       await expect(row).toContainText('($300,000)')
-      await expect(row).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      await expect(row).toContainText(slots.loanRowLastPayment(GATE_YEAR + 29))
       await noSidewaysScroll(page, 'mortgage net-worth loans')
       if (!size.phone) {
         const bottom = await row.evaluate((el) => el.getBoundingClientRect().bottom)
@@ -6556,7 +6558,7 @@ for (const size of RC12_SIZES) {
       await row.click()
       await assertDrawerFits(page, 'mortgage loan', size.phone)
       const dialog = page.getByRole('dialog')
-      await expect(dialog.locator('[data-loan-readback]').first()).toContainText(`December ${SEED_BUILD_YEAR + 29}`)
+      await expect(dialog.locator('[data-loan-readback]').first()).toContainText(`December ${GATE_YEAR + 29}`)
       const last = dialog.locator('[data-loan-unknowable]').last()
       await last.scrollIntoViewIfNeeded()
       await expect(last, 'the last line under the fields is reachable inside the drawer').toBeInViewport()
@@ -6613,7 +6615,7 @@ for (const size of RC12_SIZES) {
       // closed form, $300,000 at 0.5% a month paying $2,298.65 is paid off with its 212th payment, 211 months after the
       // read month (the pinned page day's month, never before the build year's January).
       const pinned = new Date(pinnedDay(page) * 86_400_000)
-      const read = pinned.getUTCFullYear() < SEED_BUILD_YEAR ? { y: SEED_BUILD_YEAR, m: 0 } : { y: pinned.getUTCFullYear(), m: pinned.getUTCMonth() }
+      const read = pinned.getUTCFullYear() < GATE_YEAR ? { y: GATE_YEAR, m: 0 } : { y: pinned.getUTCFullYear(), m: pinned.getUTCMonth() }
       const payoff = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(read.y, read.m + 211, 1))
       const note = dialog.locator('[data-profile-drawer-note] p')
       await expect(note).toHaveText([copy.loanSaveCheckPrompt, slots.loanPayoffReadBack('2,298.65', payoff)])
@@ -7247,7 +7249,7 @@ for (const size of RC12_SIZES) {
       await assertDrawerFits(page, who, size.phone)
       const dialog = page.getByRole('dialog')
       const year = dialog.getByRole('textbox', { name: copy.oneTimeYearFieldLabel })
-      await year.fill(String(SEED_BUILD_YEAR))
+      await year.fill(String(GATE_YEAR))
       await year.press('Tab')
       // A plan never saved: its balances are this session's, so R17 asks in the present tense (the gift half's review, round 1).
       await expect(dialog.getByRole('group', { name: copy.oneTimeArrivedLegendNow }), 'R17 on a plan never saved, its first year').toBeVisible()
@@ -7275,14 +7277,14 @@ for (const size of RC12_SIZES) {
       await page.getByRole('menuitem', { name: copy.oneTimeKind }).click()
       const add = page.getByRole('dialog')
       await add.getByRole('textbox', { name: copy.oneTimeNameLabel }).fill('Gift from Dad')
-      await add.getByRole('textbox', { name: copy.oneTimeYearFieldLabel }).fill(String(SEED_BUILD_YEAR + 6))
+      await add.getByRole('textbox', { name: copy.oneTimeYearFieldLabel }).fill(String(GATE_YEAR + 6))
       await add.getByRole('textbox', { name: copy.oneTimeAmountLabel }).fill('40000')
       await add.getByRole('textbox', { name: copy.oneTimeAmountLabel }).press('Tab')
       await add.getByText(copy.blueprintBothOfYou, { exact: true }).click()
       await add.getByRole('button', { name: copy.profileDrawerSave }).click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       const second = page.locator('main.result [data-profile-card="one-time-1"]')
-      await expect(second).toContainText(slots.oneTimeComesIn('40,000', SEED_BUILD_YEAR + 6))
+      await expect(second).toContainText(slots.oneTimeComesIn('40,000', GATE_YEAR + 6))
       await settleLayout(page)
       for (const id of ['one-time-0', 'one-time-1']) {
         const card = await oneTimeLayout(page.locator(`main.result [data-profile-card="${id}"]`))
@@ -7368,7 +7370,7 @@ for (const size of RC12_SIZES) {
       await toMaps(page)
       await page.locator('[data-maps-thumb] input').focus()
       for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
-      await expect(page.locator('[data-maps-thumb] input'), `${who}: the scrubber on the inheritance's year`).toHaveAttribute('aria-valuetext', new RegExp(`^${SEED_BUILD_YEAR + 4}: `))
+      await expect(page.locator('[data-maps-thumb] input'), `${who}: the scrubber on the inheritance's year`).toHaveAttribute('aria-valuetext', new RegExp(`^${GATE_YEAR + 4}: `))
       await expect(page.locator('[data-cash-flows-notes]'), `${who}: the map says where the money goes`).toContainText(copy.mapsOneTimeKept)
       if (!size.phone) {
         await mapsDrawn(page, who)
@@ -7439,13 +7441,13 @@ for (const size of RC12_SIZES) {
       expect(frame.footerBottom, `${who}: Save and Cancel inside the window`).toBeLessThanOrEqual(frame.vh + 0.5)
       // The plan's first year is the save year of a plan never saved: R17 asks in the present tense; closed, no kept question.
       const year = dialog.getByRole('textbox', { name: copy.homeSaleYearFieldLabel })
-      await year.fill(String(SEED_BUILD_YEAR))
+      await year.fill(String(GATE_YEAR))
       await year.press('Tab')
       const closedGroup = dialog.getByRole('group', { name: copy.homeSaleClosedLegendNow })
       await expect(closedGroup).toBeVisible()
       await closedGroup.getByText(copy.homeSaleClosedYesNow, { exact: true }).click()
       await expect(dialog.getByRole('textbox', { name: copy.homeSaleKeptLabel })).toHaveCount(0)
-      await expect(dialog.locator('[data-home-sale-money]')).toHaveText(slots.homeSaleReadBackClosed(SEED_BUILD_YEAR, true))
+      await expect(dialog.locator('[data-home-sale-money]')).toHaveText(slots.homeSaleReadBackClosed(GATE_YEAR, true))
       await settleLayout(page)
       const closed = await oneTimeLayout(body)
       expect(closed.outside, `${who} closed: a line or box outside the drawer's body`).toEqual([])
@@ -7473,7 +7475,7 @@ for (const size of RC12_SIZES) {
       await toMaps(page)
       await page.locator('[data-maps-thumb] input').focus()
       for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
-      await expect(page.locator('[data-maps-thumb] input'), `${who}: the scrubber on the sale's year`).toHaveAttribute('aria-valuetext', new RegExp(`^${SEED_BUILD_YEAR + 4}: `))
+      await expect(page.locator('[data-maps-thumb] input'), `${who}: the scrubber on the sale's year`).toHaveAttribute('aria-valuetext', new RegExp(`^${GATE_YEAR + 4}: `))
       await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.mapsOneTimeKeptSale)
       await expect(page.locator('[data-cash-flows-notes]')).toContainText('of a home sale’s gain counts as this year’s income')
       if (!size.phone) {
@@ -7654,7 +7656,7 @@ for (const size of RC12_SIZES) {
       expect(groups.at(-1), `${who}: the Loans group after the kinds`).toBe('loans')
       const loan = page.locator('[data-balance-tab="details"] [data-balance-loan]')
       await expect(loan).toHaveCount(1)
-      await expect(loan).toContainText(slots.loanRowMeta(copy.blueprintBothOfYou, `January ${SEED_BUILD_YEAR}`))
+      await expect(loan).toContainText(slots.loanRowMeta(copy.blueprintBothOfYou, `January ${GATE_YEAR}`))
       expect(await brokenWords(page.locator('[data-balance-tab="details"] [data-balance-group="loans"]')), `${who}: the Details loan words broken`).toEqual([])
       await assertNoNetWorth(page, `${who} Details`)
       await noSidewaysScroll(page, `${who} Details`)
@@ -7673,7 +7675,7 @@ for (const size of RC12_SIZES) {
       await expect(shared).toContainText(copy.blueprintBothOfYou)
       await expect(shared.locator('[data-profile-card="loan-loan-mortgage"]')).toHaveCount(1)
       await expect(tiles).toContainText('($300,000)')
-      await expect(tiles).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      await expect(tiles).toContainText(slots.loanRowLastPayment(GATE_YEAR + 29))
       expect(await brokenWords(tiles), `${who}: the loan tile's words broken`).toEqual([])
       if (!size.phone) {
         // Centred under both people, never under one column (a lone joint tile in the left cell read as Alex's): its centre
@@ -7700,9 +7702,9 @@ for (const size of RC12_SIZES) {
       await page.getByRole('tab', { name: copy.shellPageGoals, exact: true }).click()
       await expect(page.locator('[data-blueprint-tab="goals"]')).toBeAttached()
       await settleLayout(page)
-      const payoff = page.locator(`[data-bp-group="year-${SEED_BUILD_YEAR + 29}"] [data-profile-card="bp-loan-loan-mortgage"]`)
+      const payoff = page.locator(`[data-bp-group="year-${GATE_YEAR + 29}"] [data-profile-card="bp-loan-loan-mortgage"]`)
       await expect(payoff, `${who}: the last payment's tile under its year`).toHaveCount(1)
-      await expect(payoff).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      await expect(payoff).toContainText(slots.loanRowLastPayment(GATE_YEAR + 29))
       await noSidewaysScroll(page, `${who} goals`)
     })
 
@@ -7743,7 +7745,7 @@ for (const size of RC12_SIZES) {
       await enterConfidence(page, 'dateloan', COLD_DATE_FINAL_MS)
       const note = page.locator('[data-confidence] [data-fan-track]')
       await expect(note).toHaveCount(1)
-      await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(SEED_BUILD_YEAR + 4))
+      await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(GATE_YEAR + 4))
       expect(await brokenWords(note), `${who}: the note's words broken`).toEqual([])
       if (!size.phone) {
         const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-card], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
@@ -8872,7 +8874,7 @@ async function plantCare(page: Page): Promise<void> {
   await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
     const res = await route.fetch()
     const body = await res.text()
-    const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, longTermCareByPerson: [{ kind: 'none' }, { kind: 'home', yearlyCost: 60_000, years: 4 }] }\n`
+    const line = `\n;{ const s = seedsBuiltIn(GATE_YEAR); s.retired = { ...s.retired, longTermCareByPerson: [{ kind: 'none' }, { kind: 'home', yearlyCost: 60_000, years: 4 }] } }\n`
     const at = body.lastIndexOf('//# sourceMappingURL')
     await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
   })
@@ -8885,7 +8887,7 @@ async function plantNetWorth(page: Page, times: number): Promise<void> {
   await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
     const res = await route.fetch()
     const body = await res.text()
-    const line = `\n;DEV_SEEDS.retired = { ...DEV_SEEDS.retired, annualSpendingReal: DEV_SEEDS.retired.annualSpendingReal * ${times}, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] }\n`
+    const line = `\n;{ const s = seedsBuiltIn(GATE_YEAR); s.retired = { ...s.retired, annualSpendingReal: s.retired.annualSpendingReal * ${times}, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: GATE_YEAR, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] } }\n`
     const at = body.lastIndexOf('//# sourceMappingURL')
     await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
   })
@@ -11814,7 +11816,7 @@ async function plantCeilingStyle(page: Page, from: string): Promise<void> {
   await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
     const res = await route.fetch()
     const body = await res.text()
-    const line = `\n;{ const d = DEV_SEEDS.atceiling; DEV_SEEDS.atceiling = { ...d, spendingStyle: DEV_SEEDS.${from}.spendingStyle, holdFigureReal: Math.round(0.6 * d.annualSpendingReal) } }\n`
+    const line = `\n;{ const s = seedsBuiltIn(GATE_YEAR); const d = s.atceiling; s.atceiling = { ...d, spendingStyle: s.${from}.spendingStyle, holdFigureReal: Math.round(0.6 * d.annualSpendingReal) } }\n`
     const at = body.lastIndexOf('//# sourceMappingURL')
     await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
   })

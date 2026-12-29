@@ -11,17 +11,17 @@ import { candidateConversionToken } from '@engine/solver/candidates'
 import { SOLVER_CODE_VERSION } from '@engine/solver/solverCodeVersion'
 import { FIRST_UNAMBIGUOUS_SAVE_DAY } from '@engine/pricingVersion'
 import { validateSavedRecommendation } from '@shared/scenarioCodec'
-import { AGED_PLANTS, DEV_SEEDS, GATE_DAY, RECORDED_BUDGET_GUARDRAILS_SOLVE, doctorRecordedSolveHolds } from '../devSeeds'
+import { AGED_PLANTS, GATE_DAY, GATE_YEAR, seedsBuiltIn, RECORDED_BUDGET_GUARDRAILS_SOLVE, doctorRecordedSolveHolds } from '../devSeeds'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 
 const RECORDED = RECORDED_BUDGET_GUARDRAILS_SOLVE
 const RE_RECORD = 'Re-record it alone, from the project folder: node scripts/record-dev-solve.mjs'
 
-/** The plant, built as `plantDevVault` builds it: the base seed's save, doctored on the gate's day. */
+/** The plant, built as `plantDevVault` builds it: the save of the base seed built in the gate's year, doctored on the gate's day. */
 function planted() {
   const plant = AGED_PLANTS.recbudgetguardrails
   if (plant === undefined) throw new Error('[test setup] recbudgetguardrails is not registered')
-  const built = scenarioFromDraft(DEV_SEEDS[plant.base])
+  const built = scenarioFromDraft(seedsBuiltIn(GATE_YEAR)[plant.base])
   if (!built.ready) throw new Error(`[test setup] ${plant.base} must be save-ready`)
   const save = { ...built.scenario, savedAt: Math.max(built.scenario.savedAt ?? FIRST_UNAMBIGUOUS_SAVE_DAY, FIRST_UNAMBIGUOUS_SAVE_DAY) }
   const scenario = plant.doctor(save, GATE_DAY)
@@ -41,6 +41,10 @@ describe('the recorded solve behind ?vault=recbudgetguardrails', () => {
 
   it('was solved by this build’s solver', () => {
     expect(RECORDED.solverCodeVersion, `the solver version moved since the recording, so its pick may have. ${RE_RECORD}`).toBe(SOLVER_CODE_VERSION)
+  })
+
+  it('was solved on the household the browser shows, built in the gate’s year', () => {
+    expect(RECORDED.buildYear, `a pricing row of a new year moved the seeds the browser shows, so the solver’s pick may have moved. ${RE_RECORD}`).toBe(GATE_YEAR)
   })
 
   it('is the run of the plant’s own household: the plant’s fingerprint is the solved run’s', () => {

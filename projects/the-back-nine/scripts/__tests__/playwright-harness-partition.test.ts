@@ -165,8 +165,8 @@ function collectUncached(config: string): Map<string, Set<string>> {
  *  and not the held instruments (on demand, never a gate). */
 const CALENDAR_CONFIGS = ['playwright.fit.config.ts', 'playwright.fit-rv.config.ts', 'playwright.caddie.config.ts']
 
-/** Why `src` fails the gate's calendar, or null when it takes `test` from `./reviewSurface` and nothing
- *  of `test` from `@playwright/test`. A namespace or default import of `@playwright/test` fails too: it
+/** Why `src` fails the gate's calendar, or null when it takes `test` from `./reviewSurface`, nothing of `test` from
+ *  `@playwright/test`, and no seed from `devSeeds.ts` itself (the unit tests' 2026, not the year the page shows). A namespace or default import of `@playwright/test` fails too: it
  *  could reach the unpinned `test` by another name. */
 function calendarFault(src: string): string | null {
   let fromSurface = false
@@ -183,6 +183,10 @@ function calendarFault(src: string): string | null {
         return 'a namespace or default import of @playwright/test'
       }
       if (named.includes('test')) return '`test` taken from @playwright/test'
+    }
+    if (from.endsWith('/ui/devSeeds')) {
+      const own = named.find((n) => ['DEV_SEEDS', 'SEED_BUILD_YEAR', 'resolveDevSeed'].includes(n))
+      if (own !== undefined) return `\`${own}\` taken from src/ui/devSeeds.ts, which is 2026's: reviewSurface.ts has the gate's own year`
     }
     if (from === './reviewSurface' && named.includes('test')) fromSurface = true
   }
@@ -315,7 +319,7 @@ describe('the Playwright harnesses partition e2e/ — one owner per spec, no ins
         .map(([file, fault]) => `  ${file}: ${fault}`)
       expect(
         faults,
-        "spec(s) that would view the app on the WALL clock: take `test` from './reviewSurface', whose " +
+        "spec(s) off the gate's calendar: take `test`, `DEV_SEEDS` and `GATE_YEAR` from './reviewSurface', whose " +
           'fixture pins every page to the gate\'s calendar (from 2027-01-01 an unpinned frame renders every ' +
           'plant as a plan built last year):\n' + faults.join('\n'),
       ).toEqual([])

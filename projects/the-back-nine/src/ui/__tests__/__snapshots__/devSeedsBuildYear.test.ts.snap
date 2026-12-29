@@ -1,0 +1,161 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`2026’s households never move > atceiling 1`] = `"73833deadaea94e8"`;
+
+exports[`2026’s households never move > birthmonth 1`] = `"886e58a1294fed00"`;
+
+exports[`2026’s households never move > birthmonthhealth 1`] = `"667fb93c7a143568"`;
+
+exports[`2026’s households never move > borderline 1`] = `"5adf03165c7d4130"`;
+
+exports[`2026’s households never move > buckets 1`] = `"cfb12fe2d47a8c6c"`;
+
+exports[`2026’s households never move > budget 1`] = `"1ec9683ff22ea51e"`;
+
+exports[`2026’s households never move > budgetguardrails 1`] = `"abbbfe6ecee70fcc"`;
+
+exports[`2026’s households never move > date 1`] = `"1e06d2823c18416c"`;
+
+exports[`2026’s households never move > date65 1`] = `"db37763eae1d77a0"`;
+
+exports[`2026’s households never move > dateborder 1`] = `"369728d78d231fa1"`;
+
+exports[`2026’s households never move > datecoststale 1`] = `"6c5378576991c068"`;
+
+exports[`2026’s households never move > datefixed 1`] = `"2292f27ca3f3f517"`;
+
+exports[`2026’s households never move > datefloorceiling 1`] = `"363d71393793c964"`;
+
+exports[`2026’s households never move > dateguardrails 1`] = `"6220a4084ecb88f1"`;
+
+exports[`2026’s households never move > datehsas 1`] = `"f89f087c2d0b94b3"`;
+
+exports[`2026’s households never move > dateinherit 1`] = `"2bdc37a5d022ed14"`;
+
+exports[`2026’s households never move > datelateleftover 1`] = `"e5d0c58494ab4e21"`;
+
+exports[`2026’s households never move > dateloan 1`] = `"912bd156c14ac44c"`;
+
+exports[`2026’s households never move > datemixed 1`] = `"b31b00b4e0418441"`;
+
+exports[`2026’s households never move > datenc 1`] = `"b8eac86bbb442408"`;
+
+exports[`2026’s households never move > datencguardrails 1`] = `"3748226d2f7efb58"`;
+
+exports[`2026’s households never move > daterepeat 1`] = `"23256c04516fd05e"`;
+
+exports[`2026’s households never move > daterising 1`] = `"f93932a1c3f824f8"`;
+
+exports[`2026’s households never move > datesaved 1`] = `"1e06d2823c18416c"`;
+
+exports[`2026’s households never move > datesavedfourbuckets 1`] = `"16b19e2c65d1d60f"`;
+
+exports[`2026’s households never move > datesavedmoved 1`] = `"5c2c84799eb9e1ae"`;
+
+exports[`2026’s households never move > datesavedrisen 1`] = `"6c17fa505ca9dd78"`;
+
+exports[`2026’s households never move > datesavedrisenlater 1`] = `"b38ffb6dfc3e2974"`;
+
+exports[`2026’s households never move > datesavedrisenshort 1`] = `"547b904640def721"`;
+
+exports[`2026’s households never move > datesavedstale 1`] = `"6c5378576991c068"`;
+
+exports[`2026’s households never move > datesavedtyped 1`] = `"6c17fa505ca9dd78"`;
+
+exports[`2026’s households never move > datesavedtypedcrowned 1`] = `"99d00be2254e2a4f"`;
+
+exports[`2026’s households never move > datesavedtypedmoved 1`] = `"b38ffb6dfc3e2974"`;
+
+exports[`2026’s households never move > datesavedtypednearline 1`] = `"b4166d98344abbae"`;
+
+exports[`2026’s households never move > datesavedtypedpension 1`] = `"d96a517e13417433"`;
+
+exports[`2026’s households never move > datesavedtypedsticky 1`] = `"cc494d2eba809919"`;
+
+exports[`2026’s households never move > dateshort 1`] = `"4773ff32cbca4e65"`;
+
+exports[`2026’s households never move > datesolo 1`] = `"baa235935ae6e262"`;
+
+exports[`2026’s households never move > datesplit 1`] = `"376344bbe00c4219"`;
+
+exports[`2026’s households never move > datetwostops 1`] = `"075b27f8dd08a98c"`;
+
+exports[`2026’s households never move > dip 1`] = `"db8593d6256d048a"`;
+
+exports[`2026’s households never move > dipkept 1`] = `"8e0ef739d9a31bd6"`;
+
+exports[`2026’s households never move > elsewhere 1`] = `"0f05f5b5aac01f81"`;
+
+exports[`2026’s households never move > failing 1`] = `"1b60622cdfebdd5f"`;
+
+exports[`2026’s households never move > failingentered 1`] = `"d1230afe98ccd912"`;
+
+exports[`2026’s households never move > failingtypical 1`] = `"3259bf6ac0945bc0"`;
+
+exports[`2026’s households never move > failingwidest 1`] = `"a2d56a567bfdf9b9"`;
+
+exports[`2026’s households never move > fl 1`] = `"aff64401b446034e"`;
+
+exports[`2026’s households never move > floorceiling 1`] = `"a138618b60adab0f"`;
+
+exports[`2026’s households never move > health 1`] = `"a7b7a81185a67455"`;
+
+exports[`2026’s households never move > healthcobra 1`] = `"70c31bf0a393291a"`;
+
+exports[`2026’s households never move > healthgap 1`] = `"2316383447858a4a"`;
+
+exports[`2026’s households never move > healthline 1`] = `"0a5773a1eac9ce37"`;
+
+exports[`2026’s households never move > healthnc 1`] = `"68bf0089030d15c6"`;
+
+exports[`2026’s households never move > healthss 1`] = `"c977ee7c529da0ed"`;
+
+exports[`2026’s households never move > homesale 1`] = `"6035343780b19e8d"`;
+
+exports[`2026’s households never move > inherited 1`] = `"4d39ae6eb4115615"`;
+
+exports[`2026’s households never move > mortgage 1`] = `"5857c6bec3a0e44a"`;
+
+exports[`2026’s households never move > moved65 1`] = `"fce5e763522a59aa"`;
+
+exports[`2026’s households never move > nc 1`] = `"92085b0319a0a80a"`;
+
+exports[`2026’s households never move > ncloss 1`] = `"9b1d086ffe766743"`;
+
+exports[`2026’s households never move > offtracktypical 1`] = `"975c6d169643affe"`;
+
+exports[`2026’s households never move > order 1`] = `"df3c716a581547b0"`;
+
+exports[`2026’s households never move > pa 1`] = `"930539faac44b27e"`;
+
+exports[`2026’s households never move > pabudgetone 1`] = `"3288751aa01fb561"`;
+
+exports[`2026’s households never move > pafailingone 1`] = `"5e934ab50434873b"`;
+
+exports[`2026’s households never move > pafailingtypical 1`] = `"c594ed93e394b1a4"`;
+
+exports[`2026’s households never move > paofftrackone 1`] = `"4d05b5b69588373a"`;
+
+exports[`2026’s households never move > paone 1`] = `"240c6e96259efcf7"`;
+
+exports[`2026’s households never move > passed 1`] = `"6dbe3291afb47edf"`;
+
+exports[`2026’s households never move > pasurplustypical 1`] = `"464e8a068f6e07bc"`;
+
+exports[`2026’s households never move > patypical 1`] = `"27fd01994cea4d22"`;
+
+exports[`2026’s households never move > retired 1`] = `"448a1026f00340ac"`;
+
+exports[`2026’s households never move > retiredkept 1`] = `"a9a652528584facb"`;
+
+exports[`2026’s households never move > steer 1`] = `"77c56641dabea6aa"`;
+
+exports[`2026’s households never move > surplus 1`] = `"be71e673b35034cb"`;
+
+exports[`2026’s households never move > surplustypical 1`] = `"9cd8949303672d8f"`;
+
+exports[`2026’s households never move > surpluswidest 1`] = `"c29f7c99af60dae6"`;
+
+exports[`2026’s households never move > surpluswidestrelief 1`] = `"86ab0a8b3f1059ef"`;
+
+exports[`2026’s households never move > tablewidest 1`] = `"1bdaeed26b688cb4"`;

@@ -18,6 +18,7 @@
  */
 export const BUDGET_GUARDRAILS_SOLVE = {
   "household": "budgetguardrails",
+  "buildYear": 2026,
   "goal": "leave-more",
   "solverCodeVersion": 43,
   "rankedIds": [

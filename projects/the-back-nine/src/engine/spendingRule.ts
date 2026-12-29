@@ -166,8 +166,8 @@ export interface RuleState {
   centreScale: number
   /** Guardrails' `s`, RightCapital's level line: the own start-year rate or the typed one, set again at a death. */
   startingRate: number
-  /** The share the rule started (or restarted) from and its year, where a cost one event brings keeps it from being that
-   *  year's watched rate, with what it leaves out. An observation, for the ledger; absent otherwise. */
+  /** The share the rule started (or restarted) from and its year, where a cost one event brings, or a fall today, keeps it
+   *  from being that year's watched rate, with what it leaves out. An observation, for the ledger; absent otherwise. */
   startingShare?: ShareWithoutOneOffs & { readonly year: number }
   /** Floor and Ceiling: where the current year's `m` stood against its bounds (−1 lower, 1 upper, 0 between). */
   bound: -1 | 0 | 1
@@ -332,7 +332,7 @@ export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
  *
  * Before the start year it is 1. The start year opens at exactly 1 and takes its opening savings as both the start
  * savings and the steady-market savings: `beforeDrop`, what they were before a market drop that lands in that very year
- * (the opening savings themselves in any other). Taken after the drop, the steady path would start from the fallen
+ * or a stock that fell today took from it ({@link rulePassNet}; the opening savings themselves in any other). Taken after the drop, the steady path would start from the fallen
  * savings and neither style would ever see the fall. It only sets that line: the start year still spends the plan. After that Guardrails carries the `m` its last settle left, and Floor and
  * Ceiling reads savings against the steady path:
  *
@@ -536,6 +536,8 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
       if (rule.startingRate === 'calculated') {
         state.startingRate = shareBeforeOneOffs(state, y, startRate)
         state.centreScale = 1
+        // An observation: the share is of the savings before the fall, so it is not the year's watched rate.
+        if (lostToday(rule, y.t) !== undefined) state.startingShare ??= { year: y.t, share: startRate, without: [] }
       } else {
         // The typed rate over the future's own start-year rate. Where that own rate is 0 the scale stays 1, and the
         // typed rate is the level line only.
@@ -1245,6 +1247,9 @@ export type RuleLoop =
   | { readonly record: RuleEnteredRecord; readonly pass?: never }
   | { readonly pass: RulePass; readonly record?: never }
 
+/** What the savings lost today, read in the plan's first year alone ({@link SpendingRule}'s `lostTodayReal`). */
+const lostToday = (rule: SpendingRule, t: number): number | undefined => (t === 0 ? rule.lostTodayReal : undefined)
+
 /** The years a cut that lands is counted apart (R13's fact 4): the first-death year `d` itself and the three after it,
  *  `d` to `d + 3`. A cut landing in `d` was fired at `d − 1` and shrinks the restart's scale (the council, 2026-12-11). */
 const AFTER_DEATH_YEARS = 3
@@ -1262,12 +1267,13 @@ const AFTER_DEATH_YEARS = 3
  */
 export function rulePassNet(pass: RulePass, t: number, opening: number, literalNet: number, beforeDrop = opening): number {
   const { rule, facts, state, tally } = pass
+  const lost = lostToday(rule, t)
   const terms = pass.terms[t]
   const enteredExit = pass.entered.exits[t]
   if (enteredExit === undefined) {
     throw new Error(`[spendingRule] rulePassNet: the entered record has no exit for year ${t} — a defect (the record covers the horizon)`)
   }
-  const m = openRuleYear(state, rule, facts, t, opening, enteredExit, beforeDrop)
+  const m = openRuleYear(state, rule, facts, t, opening, enteredExit, lost === undefined ? beforeDrop : beforeDrop + lost)
   tally.opening[t] = opening
   tally.events[t] = 0
   if (t < facts.startYear) {
@@ -1368,7 +1374,11 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
     if (pass.skip === undefined || priceRate === undefined) {
       throw new Error(`[spendingRule] rulePassSettle: the skip needs the year’s two inflation figures (year ${t}) — a defect`)
     }
-    skipFactor = ruleSkipFactor(rule, realReturn, pass.skip.zeroNominalReal, priceRate)
+    // A fall today is compounded into the first year's return, as a market drop is ({@link ruleYearReturn}): the savings left,
+    // over the savings before it, times the year's own growth.
+    const lost = lostToday(rule, t)
+    const yearReturn = lost === undefined || realReturn === undefined ? realReturn : (1 - lost / state.startOpening) * (1 + realReturn) - 1
+    skipFactor = ruleSkipFactor(rule, yearReturn, pass.skip.zeroNominalReal, priceRate)
   }
   // The landing year's terms (R5n's gate). The terms cover the future's own horizon, so only its last year has none.
   const nextTerms = pass.terms[t + 1]

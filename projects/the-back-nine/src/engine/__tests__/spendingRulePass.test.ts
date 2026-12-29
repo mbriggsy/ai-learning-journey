@@ -1369,6 +1369,72 @@ describe('F2: a market drop sized by hand either side of the cut trigger, throug
   }
 })
 
+describe('savings lost today, before the first year opens (`lostTodayReal`, a what-if’s stock fall): the same line as a market drop’s', () => {
+  // `plan` at 0% returns, opening on what the fall left, no drop in the run. The line starts from the savings before it.
+  //   GUARDRAILS, 1,000,000 less 200,000: year 0 opens 800,000 and draws 40,000; x = 1,000,000 ÷ 800,000 = 1.25 > 1.2, a cut
+  //   into year 1; the line → 960,000. Year 1: 760,000, draws 36,000 (0.9 × 960,000 ÷ 760,000 = 1.137, quiet), and quiet on
+  //   to year 5. Told nothing, x = 800,000 ÷ 800,000 = 1 in year 0 and in every year: no cut.
+  //   A TYPED 5%: the plan's own share is 40,000 of the 1,000,000, 4%, so the scale is 1.25 and year 0's x is 1: no cut.
+  //   FLOOR AND CEILING, 1,000,000 less 100,000: year 1 is 860,000 ÷ 960,000 = 0.89583 of the plan, and so each year after.
+  //   Less 200,000: 760,000 ÷ 960,000 = 0.79, held at the lower limit, 0.85.
+  const guard = (startingRate: number | 'calculated'): SpendingRule => ({ ...GUARDRAILS, skipInflationAfterLoss: false, holdFigureReal: 20_000, startingRate })
+  const FC: SpendingRule = { ...FLOOR_AND_CEILING, holdFigureReal: 20_000 }
+  for (const [label, overlay] of [
+    ['the spine', (_left: number) => ({})],
+    ['the tax loop (all Roth, no Medicare)', (left: number) => ({ overlay: { ...ROTH_OVERLAY, buckets: { taxable: 0, pretax: 0, roth: left } } as OverlayParams })],
+  ] as const) {
+    const run = (lost: number, rule: SpendingRule, told = true) =>
+      read(dist(simulate(plan({ ...overlay(1_000_000 - lost), initialPortfolio: 1_000_000 - lost, stockShocks: undefined, spendingRule: told ? { ...rule, lostTodayReal: lost } : rule }), 4)).rule)
+    it(`${label}: Guardrails cuts once, the year after the fall; told nothing of the fall it never does`, () => {
+      const r = run(200_000, guard('calculated'))
+      expect(r.cuts).toEqual([1, 1])
+      ;[1, 0.9, 0.9, 0.9, 0.9, 0.9].forEach((x, t) => expect(r.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+      expect(run(200_000, guard('calculated'), false).medianRatioByYear).toEqual(fill(6, 1))
+      expect(run(200_000, guard(0.05)).medianRatioByYear, 'a typed 5%').toEqual(fill(6, 1))
+    })
+    it(`${label}: Floor and Ceiling spends less from the year after the fall`, () => {
+      ;[1, ...fill(5, 860 / 960)].forEach((x, t) => expect(run(100_000, FC).medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 10))
+      ;[1, 0.85, 0.85].forEach((x, t) => expect(run(200_000, FC).medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+    })
+  }
+
+  // THE SKIP, at 3% inflation: a nominal 0 is a real 1 ÷ 1.03 − 1 = −2.913%. A year that grows by 0 after a 4% fall is −4%,
+  // under it: the raise for inflation is skipped into year 1. After a 2% fall it is −2%: none.
+  // THE START YEAR: a style that starts in year 2 never reads a fall today.
+  const T: SpendingRuleYearTerms = { netUnclamped: 40_000, living: 40_000, cuttable: 20_000 }
+  for (const [name, loop] of loops) {
+    it(`the fall is in the first year's return for the skip, and a later start never reads it, through ${name}`, () => {
+      const skips = (lost: number) => {
+        const p = passOf({ ...GUARDRAILS, lostTodayReal: lost }, fill(3, 0).map(() => T), { dollars: fill(3, 40_000), credits: fill(3, 0) }, { skip: { zeroNominalReal: LINE_AT_3, priceRates: fill(3, 0.0241) } })
+        loop(1_000_000 - lost, fill(3, 0), fill(3, 40_000), { pass: p })
+        expect(p.state.startOpening).toBeCloseTo(1_000_000, 6)
+        return [p.tally.events[0], p.tally.ruleLiving[1]!] as const
+      }
+      expect(skips(40_000)[0]).toBe(RULE_EVENT.skip)
+      expect(skips(40_000)[1]).toBeCloseTo(40_000 / 1.0241, 6)
+      expect(skips(20_000)).toEqual([0, 40_000])
+      const W = [10_000, 10_000, 40_000, 40_000]
+      const late = passOf({ ...FLOOR_AND_CEILING, lostTodayReal: 200_000 }, [undefined, undefined, T, T], { dollars: W, credits: fill(4, 0) }, { facts: { ...FACTS, startYear: 2 } })
+      loop(820_000, fill(4, 0), W, { pass: late })
+      expect([late.state.startOpening, late.tally.ruleLiving[3]]).toEqual([800_000, 40_000])
+    })
+  }
+
+  it('the year table names the share of the savings before the fall as the one the rule starts from', () => {
+    const p = passOf({ ...GUARDRAILS, skipInflationAfterLoss: false, lostTodayReal: 200_000 }, fill(2, 0).map(() => T), { dollars: fill(2, 40_000), credits: fill(2, 0) })
+    spineLoop(800_000, [0, 0], [40_000, 40_000], { pass: p })
+    // 40,000 is 5% of the 800,000 left and 4% of the 1,000,000 before.
+    expect(ruleLedgerYear(p, 0, 40_000)).toMatchObject({ watchedRate: 0.05, startingShare: 0.04, startingShareWithout: [] })
+    expect(ruleLedgerYear(p, 1, 36_000)).not.toHaveProperty('startingShare')
+  })
+
+  it('a fall that is not a dollar figure above 0 is refused by name', () => {
+    for (const lostTodayReal of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(simulate(plan({ stockShocks: undefined, spendingRule: { ...guard('calculated'), lostTodayReal } }), 4), String(lostTodayReal)).toMatchObject({ indeterminate: true, reason: expect.stringContaining('lostTodayReal') })
+    }
+  })
+})
+
 describe('a market drop in the style’s first year counts as falling behind: the on-track line starts before the drop', () => {
   // `plan` again (0% returns, so the steady growth is 1), the 40% stock drop now at the opening of year 0:
   // 500,000 × 0.6 + 500,000 = 800,000, against an on-track line that starts at the 1,000,000 held before it.

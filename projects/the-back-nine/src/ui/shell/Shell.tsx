@@ -206,7 +206,7 @@ import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '..
 import { pickDatesOf, pickDateWords } from '../pickDates'
 import { workingPickLines } from '../workingPickLines'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
-import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, stressRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { cashFlowsRuleScope, enteredRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -2052,7 +2052,8 @@ export default function Shell({
       // The run's own draft: its entered accounts are the ones its marketplace and Medicare incomes read (KTD11).
       estimate: yieldEstimateFlags(committedAnswer.draft, readOnly),
       conversionCounter,
-      ruleClause: planRuleScope(committedAnswer),
+      // While someone works the page reads the style with the answer; all retired it never does.
+      ruleClause: committedAnswer.kind === 'date' ? enteredRuleScope(committedAnswer) : planRuleScope(committedAnswer),
     })
   }, [onHealth, committedAnswer, run, results.steady, ruleResults.steady, snapshot.refiguring, todayEpochDay, answerAnchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
@@ -2138,7 +2139,7 @@ export default function Shell({
       enteredStop: run.kind === 'run' ? (run.meta.enteredStop ?? null) : null,
       rule: stressRule,
       ...(stressOn === undefined
-        ? { ruleClause: stressRuleScope(stressAnswer) }
+        ? { ruleClause: enteredRuleScope(stressAnswer) }
         : {
             ruleClause: stressRule === null ? null : slots.stressRuleScopeWhatIf(stressRule, ringsReadStyles(stressAnswer)),
             whatIf: { setsStop: stressOn.bundle.some((l) => l.kind === 'stop-year'), loading: stress.unstressed?.kind !== 'ready' || stress.unstressed.updating },

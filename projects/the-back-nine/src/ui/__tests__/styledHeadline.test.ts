@@ -533,7 +533,7 @@ describe('still working, the answer as entered: the style not worked out, or the
     expect([h.pinned.lead, h.pinned.second, h.pinned.spoken, h.reserve.leads]).toEqual([LEAD, LINE, `${LEAD} ${LINE}`, [LEAD]])
     expect([h.card.price, h.card.row, h.card.unread, h.pinned.price, h.intro.price, h.intro.where]).toEqual([null, null, null, null, null, undefined])
     expect(h.card.ruleClause).toBe(
-      'Every figure on this page is without Guardrails. That’s because a count with Guardrails needs its costs beside it: the cuts to your spending, and the futures that run out. With Guardrails, your plan has no date either. See Retirement → Analysis → Probability.',
+      'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.',
     )
     expect(h.cashFlows?.startsWith('Every figure on this page is without Guardrails. That’s because ')).toBe(true)
   })

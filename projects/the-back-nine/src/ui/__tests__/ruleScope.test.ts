@@ -8,7 +8,7 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
-import { cashFlowsRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
+import { cashFlowsRuleScope, enteredRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from './styledAnswers'
 
@@ -192,7 +192,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     )
     const places = [
       ...([true, false] as const).flatMap((details) => ([true, false] as const).map((costs) => ({ kind: 'reading' as const, details, costs }))),
-      ...(['neither', 'unread'] as const).map((date) => ({ kind: 'date' as const, date })),
+      { kind: 'date' as const },
     ]
     for (const r of ['Guardrails', 'Floor and Ceiling']) {
       for (const place of places) {
@@ -212,8 +212,8 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     const answer = (track: 'floor' | 'lifestyle', draft: ScenarioDraft = DEV_SEEDS.dateguardrails) =>
       ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', floor, lifestyle: noDate, windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track }, rule: { kind: 'read', style: 'guardrails', track: noDate, facts: {} } } as unknown as DateSearchOutcome }) as unknown as ModelAnswer
     const a = answer('floor')
-    const NEITHER = 'With Guardrails, your plan has no date either. See Retirement → Analysis → Probability.'
-    expect(snapshotRuleScope(a)).toBe(`Every figure on this page is without Guardrails. ${WHY_G} ${NEITHER}`)
+    const NEITHER = 'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'
+    expect([snapshotRuleScope(a), enteredRuleScope(a)]).toEqual([NEITHER, NEITHER])
     // The style not worked out there: no second reason under the real one, and still never "with spending as entered".
     const unread = { ...a, outcome: { ...(a as { outcome: object }).outcome, rule: { kind: 'unread', style: 'guardrails' } } } as unknown as ModelAnswer
     expect(snapshotRuleScope(unread)).toBe('Every figure on this page is without Guardrails. Your plan’s date with Guardrails isn’t worked out. See Retirement → Analysis → Probability.')
@@ -341,7 +341,7 @@ describe('Gap 9’s U9: no R23 line claims a direction', () => {
       slots.analysisStylePair('New what-if', 'your plan', w),
     ),
     // Snapshot's two forms while someone works and no ring reads the style: why there is no date with it, no direction.
-    ...(['neither', 'unread'] as const).map((date) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'date', date }), true)),
+    slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'date' }), true),
   ])
 
   it('no line says how many more futures run out: the main answer does, with both its counts', () => {

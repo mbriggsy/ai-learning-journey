@@ -266,7 +266,7 @@ export interface StressViewInput {
   readonly last?: LastStopper
   /** The spending style the plan holds, by name: every count leaves it out unless `styled` is there. Null with none. */
   readonly rule: string | null
-  /** Where the plan holds a spending style and `styled` is absent: that every count is without it, and why (`stressRuleScope`;
+  /** Where the plan holds a spending style and `styled` is absent: that every count is without it, and why (`enteredRuleScope`;
    *  a what-if's own, `stressRuleScopeWhatIf`). Null or absent with none. */
   readonly ruleClause?: string | null
   /** The page stresses a what-if: `plan` is then the what-if's own run with no stress, and `rule`, `last` and `ruleClause`

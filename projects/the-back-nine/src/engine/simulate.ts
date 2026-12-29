@@ -2726,7 +2726,7 @@ export function validateParams(params: SimulationParams): string | null {
  *    on a run with no overlay (its size is the price index's rate for the year's calendar year, and only the overlay
  *    carries the plan's build year);
  *  - a plan with no budget and no hold figure (nothing says what a cut may take: `cashTermsForYear` would throw);
- *  - a hold figure or held medical that is not a finite dollar ≥ 0;
+ *  - a hold figure or held medical that is not a finite dollar ≥ 0, or a fall today that is not one above 0;
  *  - the test-only plant (`_spendingRulePlant`) in any other shape.
  */
 function spendingRuleRefusal(params: SimulationParams): string | null {
@@ -2770,6 +2770,7 @@ function spendingRuleRefusal(params: SimulationParams): string | null {
   const dollar = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= ENGINE_MAX_DOLLAR
   if (r.holdFigureReal !== undefined && !dollar(r.holdFigureReal)) return 'spendingRule holdFigureReal must be a finite dollar ≥ 0'
   if (r.heldMedicalReal !== undefined && !dollar(r.heldMedicalReal)) return 'spendingRule heldMedicalReal must be a finite dollar ≥ 0'
+  if (r.lostTodayReal !== undefined && !(dollar(r.lostTodayReal) && (r.lostTodayReal as number) > 0)) return 'spendingRule lostTodayReal must be a finite dollar above 0 (absent where nothing fell)'
   if (params.budget === undefined && r.holdFigureReal === undefined)
     return 'spendingRule on a plan with no budget needs its hold figure (holdFigureReal): without it nothing says what a cut may take'
   return null

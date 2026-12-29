@@ -57,7 +57,7 @@ function planPlace(answer: Resolved): RuleScopePlace {
  *  `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and readings is not the
  *  plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer carries the costs
  *  (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the page takes
- *  {@link planRuleScopeAlone} instead; Stress Test takes {@link stressRuleScope}. */
+ *  {@link planRuleScopeAlone} instead; a page that reads the style with the answer takes {@link enteredRuleScope}. */
 export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
@@ -85,16 +85,18 @@ export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): stri
   return slots.ruleScopePlanAlone(rule, dateAlone ? 'full' : answerTrack(a))
 }
 
-/** Stress Test on your plan, where its bars read no style. The page prices every count it reads with one (the table under its
- *  chart), so {@link planRuleScope}'s reason, that such a count needs its costs beside it, is false of it: the line gives why
- *  this answer reads none. The style wasn't worked out, in its cause's own words, or only the essentials have a date. */
-export function stressRuleScope(answer: ModelAnswer): string | null {
+/** The line on a page that reads the style wherever your plan's answer does (Stress Test, Snapshot, the plan on paper, and
+ *  Health Care while someone works), where this answer reads none. {@link planRuleScope}'s reason, that a count with a style
+ *  needs its costs beside it, is false there: those pages give the costs. So the line says why this answer reads none: the
+ *  style wasn't worked out, in its cause's own words, or only the essentials have a date. Social Security and the tax pages
+ *  never read a style, so their reason stays {@link planRuleScope}'s. */
+export function enteredRuleScope(answer: ModelAnswer): string | null {
   const alone = planRuleScopeAlone(answer)
   const reading = hostReadingFor(answer)
   if (alone === null || reading.kind !== 'entered') return alone
   const rule = styleName(reading.style)
   // The cause's last sentence is about the ring Probability prints it under.
-  const why = reading.why === 'essentials' ? slots.stressOnlyEssentialsDated(rule, lastYearTried(reading.draft.startCalendarYear, reading.windowYears)) : unreadSentences(reading.cause, rule, copy.probabilityRuleSelfPlan).slice(0, -1).join(' ')
+  const why = reading.why === 'essentials' ? slots.ruleScopeOnlyEssentialsDated(rule, lastYearTried(reading.draft.startCalendarYear, reading.windowYears)) : unreadSentences(reading.cause, rule, copy.probabilityRuleSelfPlan).slice(0, -1).join(' ')
   return `${alone} ${why}`
 }
 
@@ -102,7 +104,7 @@ export function stressRuleScope(answer: ModelAnswer): string | null {
  *  other figure, and where the composer owes no price it says where what the style does is read. While someone works and
  *  the answer reads the style, the dials read it too, and the fan names itself, so there is no line (S13). With the style
  *  not worked out the ring is as entered too, under the reason, so the line gives no second one. Still working on the
- *  essentials' own date, why there is no date with the style, at Probability. No clock is read: the date's kind and
+ *  essentials' own date, that reason ({@link enteredRuleScope}). No clock is read: the date's kind and
  *  whether a price is owed are the same on any. */
 export function snapshotRuleScope(answer: ModelAnswer): string | null {
   const a = resolved(answer)
@@ -119,8 +121,9 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
   if (a.kind !== 'date') return words.kind === 'today' ? planRuleScope(a) : slots.ruleScopeSnapshot(rule, 'unread')
   const unread = reading.kind === 'entered' && reading.why === 'unread'
   if (unread && answerTrack(a) === 'full') return slots.ruleScopeSnapshot(rule, 'unread')
-  // Left: the essentials' own date, or a style not worked out on a plan dated on the essentials alone; else no reading.
-  const place: RuleScopePlace = reading.kind === 'entered' ? { kind: 'date', date: unread ? 'unread' : 'neither' } : { kind: 'reading', details: buildsRule(a), costs: false }
+  if (reading.kind === 'entered' && !unread) return enteredRuleScope(a)
+  // Left: a style not worked out on a plan dated on the essentials alone; else no reading.
+  const place: RuleScopePlace = unread ? { kind: 'date' } : { kind: 'reading', details: buildsRule(a), costs: false }
   return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), !unread, false, answerTrack(a))
 }
 

@@ -7065,11 +7065,11 @@ const pinnedRuleEvery = (pinnedRule: boolean): string => (pinnedRule ? 'Apart fr
 
 /** Where R23's line after its reason points (U10's small read, O-W5; {@link slots.ruleScopeCostsWhere}): your plan's
  *  reading on Retirement → Analysis (under Probability, and Retirement Details where the plan's style builds a rule), with
- *  `costs` where the rule's costs are read there; or, on Snapshot while someone works and no ring reads the style, why
- *  there is no date with it: the essentials' own date is the only one (`neither`), or the style is not worked out. */
+ *  `costs` where the rule's costs are read there; or, on Snapshot while someone works and the style is not worked out, that
+ *  there is no date with it. */
 export type RuleScopePlace =
   | { readonly kind: 'reading'; readonly details: boolean; readonly costs: boolean }
-  | { readonly kind: 'date'; readonly date: 'neither' | 'unread' }
+  | { readonly kind: 'date' }
 
 /** Why Cash Flows' year table leaves a spending rule out (U10's second read, C-W7 fork (b)): the plan's own reason for a
  *  table, the register's Tier 0 entry *Cash Flows' year table and the Analysis tabs' charts draw a plan that holds a
@@ -11328,8 +11328,9 @@ export const slots = {
   trayStockLost: (lost: string): string => `This takes ${lost} off your savings today.`,
   trayStockNeedsBasis: (ticker: string): string => `To try a fall, first enter what you paid for ${ticker}. That is its cost basis, under Profile → Net Worth.`,
   trayStockEmpties: (ticker: string): string => `${ticker} is all your savings. B9 can’t look for a date to stop working with nothing saved. So you can’t try a fall to zero.`,
-  /** All retired with a rule that starts today (U21): it takes the savings after the fall as its normal. */
-  trayStockRuleStarts: (rule: string): string => `${rule} starts from your savings after the fall. So it makes no cut for the fall itself.`,
+  /** All retired with a rule that starts today: its line starts from the savings before the fall (`lostTodayReal`,
+   *  `src/shared/model.ts`), as Stress Test's market drop now has it. */
+  trayStockRuleSees: (rule: string): string => `${rule} compares your savings with what they were before the fall. So it can cut your spending for it.`,
   trayPaceEvenTo: (lastYear: number): string => `Even amounts through ${lastYear}`,
   /** The year box's accessible name: the account's name rides with it (two accounts' boxes read apart). */
   trayPaceYearOf: (account: string): string => `${account}: last year`,
@@ -12240,6 +12241,9 @@ export const slots = {
    *  plan's cause, which it is not on every plan (state 05's run-outs come after the cuts stop at 80), so it moves into fact
    *  3 as its closing sentence ({@link probabilityRuleSteady}). */
   probabilityRuleReactsShort: (rule: string): string => `${rule} reacts to the markets.`,
+  /** The clause on a side whose what-if has a stock fall today: the style sees the fall whatever the markets do, so the
+   *  steady-market half above is not true of it (a cut can come in a steady market too). */
+  probabilityRuleReactsFall: (rule: string): string => `${rule} reacts to the markets, and to the stock’s fall today.`,
   /** The facts block's heading: the rule and its date, and (pass 4, the Caddie's re-read: every seat asked whether the
    *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
    *  date, in the words every date's odds take (`dateOddsText`). */
@@ -12419,9 +12423,7 @@ export const slots = {
         ? `Retirement → Analysis shows those costs, and your plan with ${rule}, under ${place.details ? 'Probability and Retirement Details' : 'Probability'}.`
         : slots.ruleScopePlanWhere(rule, place.details)
     }
-    return place.date === 'neither'
-      ? `With ${rule}, your plan has no date either. See Retirement → Analysis → Probability.`
-      : `Your plan’s date with ${rule} isn’t worked out. See Retirement → Analysis → Probability.`
+    return `Your plan’s date with ${rule} isn’t worked out. See Retirement → Analysis → Probability.`
   },
   /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security,
    *  Health Care, Tax → Calibration, Blueprint → Goals; while someone works and the answer reads the style, not Snapshot,
@@ -12448,7 +12450,7 @@ export const slots = {
   ruleScopePlanReason: (rule: string, where: string): string => `Why without ${rule}? ${upperFirst(ruleScopeReason(rule))}. ${where}`,
   /** The same line's scope alone, nothing after it, on a page whose own line above says the real reason no figure reads the
    *  style (Blueprint → Goals' date line, which says the date with the style isn't worked out or that the style has none), or
-   *  that gives the real one straight after it (Stress Test, `stressRuleScope`): R23's "because" would be a second, false reason under the real one, as
+   *  that gives the real one straight after it (`enteredRuleScope`): R23's "because" would be a second, false reason under the real one, as
    *  the headline ruling took off Snapshot with the style not worked out (`docs/decisions/spending-rule-council-headline.md`),
    *  and the pointer after it a third line on the one fact. `track` as {@link ruleScopePlan}'s. */
   ruleScopePlanAlone: (rule: string, track: SpendTrack): string => `Every figure on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}.`,
@@ -13846,9 +13848,9 @@ export const slots = {
    *  cuts beside the count can't lower it, so the row alone gave the wrong reason. "After", never "because", as
    *  {@link slots.probabilityRuleLowerRaises} says it. No "above your plan": Medical costs can raise the plan's own figure. */
   stressTableLower: (rule: string): string => `Where the odds are lower with ${rule}, some futures run out of money after it raises your spending.`,
-  /** Why every bar is without the style where the plan's only date is the essentials' own: the style was read, and neither it
-   *  nor the plan without it finds a date on the whole of the spending. */
-  stressOnlyEssentialsDated: (rule: string, lastYear: number): string =>
+  /** Why a page that reads the style with the answer has every figure without it where the plan's only date is the essentials'
+   *  own: the style was read, and neither it nor the plan without it finds a date on the whole of the spending. */
+  ruleScopeOnlyEssentialsDated: (rule: string, lastYear: number): string =>
     `That’s because only the essentials have a date. For all your spending, B9 found none through ${lastYear}, with ${rule} or without it.`,
   /** The chart's spoken description: what Baseline is (`plan`: {@link baselineName}'s),
    *  its outline first and Combined's cross-hatch last, each as the chart draws it. A count of 0 draws no bar, so
@@ -15351,13 +15353,13 @@ export const slots = {
     years: readonly { readonly year: number; readonly pct: string; readonly value: number }[],
     level: string,
     part: string,
-    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string; readonly without?: readonly OneYearCost[] } | { readonly kind: 'typed'; readonly pct: string },
+    anchor: { readonly kind: 'start' | 'restart'; readonly pct: string; readonly year: number; readonly self: string; readonly without?: readonly OneYearCost[]; readonly beforeFall?: boolean } | { readonly kind: 'typed'; readonly pct: string },
   ): string => {
     const from =
       anchor.kind === 'typed'
         ? `the ${anchor.pct}% you entered as the starting share`
         : `the ${anchor.pct}% ${anchor.self} drew in ${anchor.year}, ${anchor.kind === 'start' ? `its first year with ${copy.spendStyleGuardrails}` : `when B9 started ${copy.spendStyleGuardrails} again`}`
-    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind === 'typed' ? '' : leavesOut(`The ${anchor.pct}%`, anchor.without ?? [], 'past')}`
+    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind === 'typed' ? '' : `${leavesOut(`The ${anchor.pct}%`, anchor.without ?? [], 'past')}${anchor.beforeFall === true ? ` The ${anchor.pct}% is of your savings before the stock fell.` : ''}`}`
     if (years.length <= 3) return `${head} You drew ${andList(years.map((y) => `${y.pct}% in ${y.year}`))}.`
     const low = years.reduce((m, y) => (y.value < m.value ? y : m))
     const high = years.reduce((m, y) => (y.value > m.value ? y : m))

@@ -34,9 +34,9 @@ The one-frame composites plan's U1 (b9-5, closed in the register on 2026-11-20):
   is UTC noon of a local-calendar epoch-day, because the laptop reads Eastern time and CI reads UTC, and noon UTC is the
   same calendar day in both (a midnight pin reads as the day before on the laptop). `setFixedTime` fixes `Date` only,
   so timers and animation frames keep running.
-- `GATE_DAY` is read from the source (`FIRST_UNAMBIGUOUS_SAVE_DAY`), never typed. `devSeeds.test.ts` binds
-  `SEED_BUILD_YEAR` to its calendar year, so rolling the seeds' year is a named job (the register's *The seeds' build
-  year is 2026…*, Tier 4), never a silent date bump. `scripts/__tests__/playwright-harness-partition.test.ts` reds any
+- `GATE_DAY` is read from the source (`FIRST_UNAMBIGUOUS_SAVE_DAY`), never typed. Since 2026-12-29 each seed is a
+  function of its build year (`seedsBuiltIn`): the browser shows the ones built in `GATE_DAY`'s own year, and the unit
+  tests, whose figures are worked by hand on 2026's tables, stay on 2026. `scripts/__tests__/playwright-harness-partition.test.ts` reds any
   collected spec that takes `test` from `@playwright/test`.
 - An aged frame is an explicit plant viewed later: `AgedPlant.viewDay` (`RETURN_DAY` for a yearly return), re-pinned by
   `pinPlantDay`. Viewing an unchanged plan a calendar year after its save gives the aged band, the aged-balances clause

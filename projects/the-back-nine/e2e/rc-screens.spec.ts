@@ -28,6 +28,7 @@ import {
   rewalkSeedTo,
   saveLivingDrawer,
   DEV_SEEDS,
+  GATE_DAY,
   GATE_YEAR,
   SETTLED_RESULT,
   settleLayout,
@@ -1550,7 +1551,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([GATE_YEAR, GATE_YEAR])
     assertDatedHeadline(f, 'datencguardrails', {
       lead: 'Your date is today, by B9’s math, with your Guardrails or without it.',
-      price: 'The cost is less spending: typically 85% of plan in 2051. About 10 of 100 have a year at 60% or less. Stopping in 2026 without Guardrails: about 9 of 10 futures.',
+      price: `The cost is less spending: typically 85% of plan in ${GATE_YEAR + 25}. About 10 of 100 have a year at 60% or less. Stopping in ${GATE_YEAR} without Guardrails: about 9 of 10 futures.`,
       row: 'Without Guardrails: 9 of 10',
     })
     expect(f.prices, 'the price stands with the date, never twice').toEqual([])
@@ -1621,13 +1622,13 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
     // The ring stops in the style's year, and the lead names the entered one.
-    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([2033, 2035])
+    expect([await ringStopYear(page), await enteredStopYear(page)]).toEqual([GATE_YEAR + 7, GATE_YEAR + 9])
     assertDatedHeadline(f, 'dateguardrails', {
-      lead: 'Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.',
-      price: 'The cost is less spending: typically 87% of plan in 2058. About 26 of 100 fall to your Essential lines, typically for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      lead: `Your date is about 7 years out, around ${GATE_YEAR + 7}, with your Guardrails. Without it, around ${GATE_YEAR + 9}.`,
+      price: `The cost is less spending: typically 87% of plan in ${GATE_YEAR + 32}. About 26 of 100 fall to your Essential lines, typically for 11 years. Stopping in ${GATE_YEAR + 7} without Guardrails: about 8 of 10 futures.`,
       row: 'Without Guardrails: 8 of 10',
     })
-    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(2033, copy.spendStyleGuardrails, 'about 14 of 100')])
+    expect([f.state, f.caption], 'the caption: the run-outs, whose they are, and no price').toEqual(['sooner', ruleDateCaption(GATE_YEAR + 7, copy.spendStyleGuardrails, 'about 14 of 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.block, 'the rule’s block inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.caption_, 'its caption inside the first frame').toBeLessThanOrEqual(REAL.height)
@@ -1639,7 +1640,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     // two counts. The comparing tabs' charts draw both sides without a rule, so they say no difference shows there, and
     // where your plan's date with the rule is.
     await tryStyle(page, copy.spendStyleNone, 'These differ only in how spending reacts to the markets. Your plan shows 9 of 10 with Guardrails. New what-if shows 8 of 10 without it.')
-    await expect(page.locator('[data-ring-half="alternative"]'), 'the same year, without the rule').toContainText('if you stop in 2033')
+    await expect(page.locator('[data-ring-half="alternative"]'), 'the same year, without the rule').toContainText(`if you stop in ${GATE_YEAR + 7}`)
     await page.evaluate(() => window.scrollTo(0, 0))
     const dropped = await dateRuleFrame(page)
     console.log(`[u8-style-off] dateguardrails: ${JSON.stringify({ halves: dropped.halves, rows: dropped.rows, prices: dropped.prices })}`)
@@ -1656,16 +1657,16 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     console.log(`[u13-date-frame] datefloorceiling: ${JSON.stringify({ ...f, metricsText: undefined })}`)
     expect(f.scrollY, 'no scroll at load').toBe(0)
     assertDatedHeadline(f, 'datefloorceiling', {
-      lead: 'Your date is about 8 years out, around 2034, with your Floor and Ceiling. Without it, around 2035.',
-      price: 'The cost is less spending: about 84 of 100 take a cut, 61 of them to 85% of plan, typically for 9 years. Stopping in 2034 without Floor and Ceiling: about 8 of 10 futures.',
+      lead: `Your date is about 8 years out, around ${GATE_YEAR + 8}, with your Floor and Ceiling. Without it, around ${GATE_YEAR + 9}.`,
+      price: `The cost is less spending: about 84 of 100 take a cut, 61 of them to 85% of plan, typically for 9 years. Stopping in ${GATE_YEAR + 8} without Floor and Ceiling: about 8 of 10 futures.`,
       row: 'Without Floor and Ceiling: 8 of 10',
     })
-    expect([f.state, f.caption]).toEqual(['sooner', ruleDateCaption(2034, copy.spendStyleFloorCeiling, 'about 12 of 100')])
+    expect([f.state, f.caption]).toEqual(['sooner', ruleDateCaption(GATE_YEAR + 8, copy.spendStyleFloorCeiling, 'about 12 of 100')])
     expect(f.blockFirst, 'the block opens the column').toBe(true)
     expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
     expect(f.block, 'the block inside the first frame').toBeLessThanOrEqual(REAL.height)
     await noSidewaysScroll(page, 'datefloorceiling REAL Probability, styled')
-    await tryStyle(page, copy.spendStyleGuardrails, 'These differ only in how spending reacts to the markets. Both show 9 of 10, each with its own spending style. 2034 is your date with your Floor and Ceiling. The date with Guardrails isn’t worked out.')
+    await tryStyle(page, copy.spendStyleGuardrails, `These differ only in how spending reacts to the markets. Both show 9 of 10, each with its own spending style. ${GATE_YEAR + 8} is your date with your Floor and Ceiling. The date with Guardrails isn’t worked out.`)
     await page.evaluate(() => window.scrollTo(0, 0))
     const landed = await dateRuleFrame(page)
     console.log(`[u13-date-landed] datefloorceiling: ${JSON.stringify({ halves: landed.halves, block: landed.block, rows: landed.rows, prices: landed.prices })}`)
@@ -1685,8 +1686,8 @@ test.describe(`U11 round 2 · Confidence on a still-working styled plan at his w
   // It sits beside the U7 date arms on purpose: the fit cache (`src/store/fitEngineCache.ts`) then serves both seeds'
   // final answers from those arms in the same third.
   for (const { seed, year } of [
-    { seed: 'datencguardrails', year: 2026 },
-    { seed: 'dateguardrails', year: 2035 },
+    { seed: 'datencguardrails', year: GATE_YEAR },
+    { seed: 'dateguardrails', year: GATE_YEAR + 9 },
   ] as const) {
     test(`?seed=${seed}: still working, the fan's note opens on its basis and its year, once on the page, the key-metric column at the wider share; both charts and the metrics in one frame`, async ({ page }) => {
       test.setTimeout(STYLED_DATE_FINAL_MS + 90_000)
@@ -2250,7 +2251,7 @@ for (const size of ONE_TIME_SIZES) {
       const row = tray(page).locator('[data-tray-row="one-time-inflow:sale-home"]')
       await row.scrollIntoViewIfNeeded()
       await expect(row, `${who}: the row names the sale and compares its year`).toContainText('Selling the house')
-      await expect(row).toContainText('2030')
+      await expect(row).toContainText(`${GATE_YEAR + 4}`)
       await assertTrayWhole(page, `${who}, as planned`, size.phone)
       const choose = async (name: string) => {
         await row.getByRole('combobox').click()
@@ -2264,14 +2265,14 @@ for (const size of ONE_TIME_SIZES) {
       await expect(box, `${who}: the year row opened`).toBeVisible()
       // While a move is chosen the row's lines ride under the year box, the item's last row.
       const yearRow = tray(page).locator('[data-tray-row="one-time-inflow:sale-home:year"]')
-      await box.fill('2028')
+      await box.fill(`${GATE_YEAR + 2}`)
       await box.press('Enter')
-      await expect(yearRow.getByRole('alert')).toHaveText(slots.trayOneTimeSaleYearRange(2031, 2080, 2030))
+      await expect(yearRow.getByRole('alert')).toHaveText(slots.trayOneTimeSaleYearRange(GATE_YEAR + 5, GATE_YEAR + 54, GATE_YEAR + 4))
       await assertTrayWhole(page, `${who}, a refused year`, size.phone)
-      await box.fill('2034')
+      await box.fill(`${GATE_YEAR + 8}`)
       await box.press('Enter')
       await expect(yearRow.getByRole('alert')).toHaveCount(0)
-      await expect(yearRow).toContainText(slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000'))
+      await expect(yearRow).toContainText(slots.trayOneTimeSaleMoved(GATE_YEAR + 8, GATE_YEAR + 4, true, '$450,000'))
       await assertTrayWhole(page, `${who}, moved`, size.phone)
       await assertSheetTapsReach(tray(page), who, 4)
     })
@@ -3146,8 +3147,8 @@ test.describe(`gap 6 · U8 · Calibration at his window (${REAL.width}×${REAL.h
     const before = await page.locator('[data-calibration-income]').textContent()
     await page.locator('[data-maps-thumb] input').focus()
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
-    await expect(page.locator('[data-maps-thumb] input'), 'the scrubber three years on').toHaveAttribute('aria-valuetext', /^2031: /)
-    await expect(page.locator('[data-calibration-income]')).toHaveText(/^Income for Medicare in 2031: .* It sets the 2033 bill\.$/)
+    await expect(page.locator('[data-maps-thumb] input'), 'the scrubber three years on').toHaveAttribute('aria-valuetext', new RegExp(`^${GATE_YEAR + 5}: `))
+    await expect(page.locator('[data-calibration-income]')).toHaveText(new RegExp(`^Income for Medicare in ${GATE_YEAR + 5}: .* It sets the ${GATE_YEAR + 7} bill\\.$`))
     expect(await page.locator('[data-calibration-income]').textContent()).not.toBe(before)
     await noSidewaysScroll(page, 'health REAL Calibration')
   })
@@ -3230,7 +3231,7 @@ test.describe(`tax by year · Tax Estimate at his window (${REAL.width}×${REAL.
     const first = await page.locator('[data-tax-part="total"]').textContent()
     await page.locator('[data-maps-thumb] input').focus()
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
-    await expect(page.locator('[data-tax-year="2031"]')).toBeVisible()
+    await expect(page.locator(`[data-tax-year="${GATE_YEAR + 5}"]`)).toBeVisible()
     expect(await page.locator('[data-tax-part="total"]').textContent()).not.toBe(first)
     for (const name of [copy.taxEstimateChartBracket, copy.taxEstimateChartGains]) {
       await page.locator('[data-tax-estimate] h2').first().getByRole('button').click()
@@ -3240,7 +3241,7 @@ test.describe(`tax by year · Tax Estimate at his window (${REAL.width}×${REAL.
     }
     // The 1040: the year chosen on Estimate stays; the slider and the form's first lines are in the first frame.
     await page.getByRole('tab', { name: copy.taxEstimateTabDetails, exact: true }).click()
-    await expect(page.locator('[data-form-1040="2031"]')).toBeVisible()
+    await expect(page.locator(`[data-form-1040="${GATE_YEAR + 5}"]`)).toBeVisible()
     await page.evaluate(() => window.scrollTo(0, 0))
     for (const sel of ['[data-maps-scrubber]', '[data-form-line="1a"]', '[data-form-line="4b, 5b"]']) expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
     await noSidewaysScroll(page, 'healthnc REAL the 1040')
@@ -3905,11 +3906,11 @@ test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×
         const bottom = f.getBoundingClientRect().bottom
         return [...f.querySelectorAll('tbody tr')].filter((r) => r.getBoundingClientRect().top >= top - 1 && r.getBoundingClientRect().bottom <= bottom + 1).map((r) => Number(r.firstElementChild!.textContent))
       })
-    await expect.poll(async () => (await shown())[0]).toBe(2026)
+    await expect.poll(async () => (await shown())[0]).toBe(GATE_YEAR)
     const before = await shown()
     await frame.focus()
     await page.keyboard.press('PageDown')
-    await expect.poll(async () => (await shown())[0]).toBeGreaterThan(2030)
+    await expect.poll(async () => (await shown())[0]).toBeGreaterThan(GATE_YEAR + 4)
     await page.waitForTimeout(600)
     expect((await shown())[0], `after ${before.at(-1)}, the next years`).toBeLessThanOrEqual(before.at(-1)! + 1)
     await page.setViewportSize(REAL)
@@ -4987,17 +4988,17 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
   })
 
   // A later year's banner and note, and a spending style's lines, on one page.
-  test('?vault=floorceiling opened in 2027: the ages B9 found, one frame to the handle', async ({ page }) => {
+  test(`?vault=floorceiling opened in ${GATE_YEAR + 1}: the ages B9 found, one frame to the handle`, async ({ page }) => {
     test.setTimeout(COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 300_000)
-    await pinDay(page, Date.UTC(2027, 0, 15) / 86_400_000)
+    await pinDay(page, Date.UTC(GATE_YEAR + 1, 0, 15) / 86_400_000)
     await page.goto('/?vault=floorceiling')
     await page.getByRole('button', { name: 'Open my plan' }).click({ timeout: 30_000 })
-    await page.getByRole('button', { name: slots.reentryAffirmNewYear(2026), exact: true }).click({ timeout: 30_000 })
+    await page.getByRole('button', { name: slots.reentryAffirmNewYear(GATE_YEAR), exact: true }).click({ timeout: 30_000 })
     await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
     await showPage(page, CLAIMS_PAGE)
     await claimsChartDrawn(page, 'claims-annual')
     await searchEveryAge(page)
-    await assertAgesFrame(page, 'floorceiling in 2027')
+    await assertAgesFrame(page, `floorceiling in ${GATE_YEAR + 1}`)
   })
 
   // One still working beside one whose Social Security has started, on savings no date is found for: the page's longest notes.
@@ -5042,10 +5043,10 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
   test('the same couple on a plan opened a year later: each tab one frame to the handle', async ({ page }) => {
     test.setTimeout(2 * COLD_DATE_FINAL_MS + AGES_SEARCH_MS + 600_000)
     // No balance is entered alone in a later year, so this is the seed whose savings are already too low for a date.
-    await pinDay(page, Date.UTC(2027, 0, 15) / 86_400_000)
+    await pinDay(page, Date.UTC(GATE_YEAR + 1, 0, 15) / 86_400_000)
     await page.goto('/?vault=dateborder')
     await page.getByRole('button', { name: 'Open my plan' }).click({ timeout: 30_000 })
-    await page.getByRole('button', { name: slots.reentryAffirmNewYear(2026), exact: true }).click({ timeout: 30_000 })
+    await page.getByRole('button', { name: slots.reentryAffirmNewYear(GATE_YEAR), exact: true }).click({ timeout: 30_000 })
     await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: COLD_DATE_FINAL_MS })
     await startedCouple(page)
     await everyTab(page, 'a started couple, a year later')
@@ -5055,7 +5056,7 @@ test.describe(`RC9 · Social Security at his window (${REAL.width}×${REAL.heigh
     test.setTimeout(FINAL_TIER_MS + 120_000)
     await enterClaims(page, 'healthss')
     await expect(page.locator('[data-claims-page="settled"]')).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('[data-claims-settled]').first()).toHaveText(slots.claimsNoChoiceLeftStarts(2026))
+    await expect(page.locator('[data-claims-settled]').first()).toHaveText(slots.claimsNoChoiceLeftStarts(GATE_YEAR))
     await expect(page.locator('[data-claims-settled]').last()).toHaveText(/^Over the rest of your lifetimes, that comes to about \$[\d,]+ in the steady market\.$/, { timeout: 60_000 })
     await expect(page.getByRole('tab')).toHaveCount(0)
     await expect(page.getByRole('button', { name: copy.trayHandle })).toHaveCount(0)
@@ -5265,7 +5266,7 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       if (route === 'retired') {
         const conversion = page.locator('[data-health-fact-card="conversion"]')
         await expect(conversion, `${seed}: the conversion card never priced the block`).toContainText('on ~$80,000 converted', { timeout: 60_000 })
-        await expect(conversion).toContainText('Your plan converts about $80,000 in all from 2026 to 2029')
+        await expect(conversion).toContainText(`Your plan converts about $80,000 in all from ${GATE_YEAR} to ${GATE_YEAR + 3}`)
         await expect(conversion).toContainText('takes that year over the discount’s limit')
       }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
@@ -7018,7 +7019,7 @@ for (const size of RC12_SIZES) {
       await rate.press('Tab')
       await expect(row.getByText(slots.budgetRepeatYears([0, 5], false, false), { exact: true })).toBeVisible()
       await expect(row.getByRole('textbox', { name: copy.budgetAmountLabelEach })).toBeVisible()
-      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(/^That’s faster than prices rise in your plan\. In 2036, one would cost about \$[\d,]+ in today’s dollars\.$/)
+      await expect(row.locator('[data-budget-rate-readback]')).toHaveText(new RegExp(`^That’s faster than prices rise in your plan\\. In ${GATE_YEAR + 10}, one would cost about \\$[\\d,]+ in today’s dollars\\.$`))
       // Under "Goes up by" the note's first sentence alone (b9-56: a loan's payment never rises, so no loan advice).
       await expect(row.locator('[data-budget-end-note]')).toHaveText(copy.budgetDateRouteEndNoteRate)
       await row.locator('[data-budget-end-note]').scrollIntoViewIfNeeded()
@@ -8672,7 +8673,7 @@ for (const size of RC12_SIZES) {
   })
 }
 
-const epochDay = (month: number, day: number): number => Date.UTC(2026, month - 1, day) / 86_400_000
+const epochDay = (month: number, day: number): number => Date.UTC(GATE_YEAR, month - 1, day) / 86_400_000
 
 // Dashboard → Past Spending, by the real path: twelve months typed in their drawers on a day after the last one ended. The
 // year's figures are worked by hand: `?seed=budget` holds $65,600 (its lines 59,600, medical 6,000), and each month here is
@@ -8693,7 +8694,7 @@ for (const size of RC12_SIZES) {
       const answer = page.locator('[data-past-answer]')
       await expect(answer).toContainText(copy.pastSpendNothing)
       await noSidewaysScroll(page, `${who}, nothing typed`)
-      const months = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01', '2025-12']
+      const months = [...['11', '10', '09', '08', '07', '06', '05', '04', '03', '02', '01'].map((m) => `${GATE_YEAR}-${m}`), `${GATE_YEAR - 1}-12`]
       const dialog = page.getByRole('dialog')
       for (const [i, month] of months.entries()) {
         await page.locator(`[data-past-month="${month}"] button`).click()
@@ -8714,7 +8715,7 @@ for (const size of RC12_SIZES) {
           await expect(page.locator('[data-past-difference]'), `${who}: three months compare nothing`).toHaveCount(0)
         }
       }
-      await expect(answer).toContainText(slots.pastSpendLead('$17,200', 'December 2025', 'November 2026'))
+      await expect(answer).toContainText(slots.pastSpendLead('$17,200', `December ${GATE_YEAR - 1}`, `November ${GATE_YEAR}`))
       await expect(answer).toContainText(slots.pastSpendAgainst('less', '$48,400', '$65,600', false))
       await expect(page.locator('[data-past-section="own"]')).toContainText('$1,000')
       await expect(page.locator('[data-past-row="total"]')).toContainText('$48,400 less')
@@ -8770,7 +8771,7 @@ for (const size of RC12_SIZES) {
       await enterBalance(page, 'buckets', size.phone)
       await enter(epochDay(3, 10), { 0: '400000', 1: '300000', 2: '100000' })
       await history()
-      await expect(page.locator('[data-history-only]')).toHaveText(slots.balanceHistoryOnly('March 10, 2026', '$800,000', true))
+      await expect(page.locator('[data-history-only]')).toHaveText(slots.balanceHistoryOnly(`March 10, ${GATE_YEAR}`, '$800,000', true))
       await expect(page.locator(HISTORY_CHART)).toHaveCount(0)
 
       await enter(epochDay(6, 20), { 0: '450000' })
@@ -8788,7 +8789,7 @@ for (const size of RC12_SIZES) {
       const shown = await rows()
       expect(shown.map((r) => r.match(/[\u2212+]?\$[\d,]+/g)?.filter((f) => f !== '$100,000')), `${who}: the table`).toEqual([['$840,000', '\u2212$10,000'], ['$850,000', '+$50,000'], ['$800,000']])
       expect(shown[0], `${who}: the deleted account named on its row`).toContain('which held $100,000')
-      expect(hcTextFailures(await hcAudit(page, HISTORY_CHART, '[data-history-chart]'), await hcFloorPx(page), { texts: ['Mar 2026', 'Aug 2026', '$840,000'], counts: { 'data-label': 1 } }), `${who}: the chart’s text`).toEqual([])
+      expect(hcTextFailures(await hcAudit(page, HISTORY_CHART, '[data-history-chart]'), await hcFloorPx(page), { texts: [`Mar ${GATE_YEAR}`, `Aug ${GATE_YEAR}`, '$840,000'], counts: { 'data-label': 1 } }), `${who}: the chart’s text`).toEqual([])
       expect(hcMarkFailures(await hcMarks(page, HISTORY_CHART, '[data-history-chart]')), `${who}: the chart’s marks`).toEqual([])
       await assertChartTextApart(page, HISTORY_CHART, who)
       expect(await page.locator('[data-history-table]').evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth), `${who}: the table inside its panel`).toBe(true)
@@ -8887,7 +8888,7 @@ async function plantNetWorth(page: Page, times: number): Promise<void> {
   await page.route(/\/src\/ui\/devSeeds\.ts/, async (route) => {
     const res = await route.fetch()
     const body = await res.text()
-    const line = `\n;{ const s = seedsBuiltIn(GATE_YEAR); s.retired = { ...s.retired, annualSpendingReal: s.retired.annualSpendingReal * ${times}, homeKept: { worthReal: 500_000, asOf: 20_810 }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: GATE_YEAR, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] } }\n`
+    const line = `\n;{ const s = seedsBuiltIn(GATE_YEAR); s.retired = { ...s.retired, annualSpendingReal: s.retired.annualSpendingReal * ${times}, homeKept: { worthReal: 500_000, asOf: ${GATE_DAY - 2} }, loans: [{ id: 'm', name: 'Mortgage', owner: 'both', balance: 200_000, balanceYear: GATE_YEAR, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_500 }] } }\n`
     const at = body.lastIndexOf('//# sourceMappingURL')
     await route.fulfill({ response: res, body: at < 0 ? body + line : body.slice(0, at) + line })
   })
@@ -9782,7 +9783,7 @@ for (const size of [
             if (s.date) expect(f.lead?.text, `${who}: a still-working plan's lead names the date the pair is drawn at`).toMatch(STILL_WORKING_PAIR)
             // Through the real shell, the style's own year (the headline plan's KTD6): `dateguardrails` starts in 2033, its
             // date with Guardrails, never 2035, the date without it.
-            if (s.seed === 'dateguardrails') expect(f.lead?.text, `${who}: the charts start in the style's date`).toContain('Both charts start in 2033, your date with your Guardrails.')
+            if (s.seed === 'dateguardrails') expect(f.lead?.text, `${who}: the charts start in the style's date`).toContain(`Both charts start in ${GATE_YEAR + 7}, your date with your Guardrails.`)
             // On a plan still working when history's first year lands (`dateguardrails`, stopping in 2035), the rough lead
             // says where its drop falls against the charts' start (section B of U10's fix round 2); a stop this year
             // (`datencguardrails`) and the steady future say nothing of it.
@@ -10394,7 +10395,7 @@ const RISEN_LINE = [
   copy.workingCostStaleEitherWayUpdate,
   ...risenNow('90,000'),
   slots.workingCostStaleLabelIf('90,000'),
-  slots.workingCostStaleLeftOverIfCapped('10,985', 2026, '90,000', false),
+  slots.workingCostStaleLeftOverIfCapped('10,985', GATE_YEAR, '90,000', false),
   slots.workingCostStaleEachDollar('90,000', '10,985'),
   // The extra a lower figure counts: the stored $16,985 less year 0's $10,985 at the quote (U11 walk 7's R6 (a)).
   slots.workingCostStaleLowerAddsMore('90,000', '10,985', '6,000', '16,985'),
@@ -10406,7 +10407,7 @@ const RISEN_SHORT_LINE = [
   slots.workingCostStaleShortUntilUpdated('84,000'),
   ...savedNow('105,000', slots.workingCostStaleLeftOverNoneNow('16,985', '84,000')),
   slots.workingCostStaleLabelIf('105,000'),
-  slots.workingCostStaleLeftOverIfFirstShortRun(2026, 2032, RISEN_SHORT_RUN, '105,000', '84,000', '16,985', true),
+  slots.workingCostStaleLeftOverIfFirstShortRun(GATE_YEAR, GATE_YEAR + 6, RISEN_SHORT_RUN, '105,000', '84,000', '16,985', true),
   copy.workingCostStaleLowerCounts,
   ...staleSurvivorWords('105,000', '78,750', '15,750'),
 ].join(' ')
@@ -10416,10 +10417,10 @@ const RISEN_LATER_LINE = [
   copy.workingCostStaleEitherWayUpdate,
   ...risenNow('105,000'),
   slots.workingCostStaleLabelIf('105,000'),
-  slots.workingCostStaleLeftOverIfCapped('5,985', 2026, '105,000', true),
-  slots.workingCostStaleLeftOverGainYears(2026, 2028, 2033),
+  slots.workingCostStaleLeftOverIfCapped('5,985', GATE_YEAR, '105,000', true),
+  slots.workingCostStaleLeftOverGainYears(GATE_YEAR, GATE_YEAR + 2, GATE_YEAR + 7),
   slots.workingCostStaleEachDollar('105,000', '5,985'),
-  slots.workingCostStaleShortLaterYears(2029, 2032, RISEN_SHORT_RUN, '84,000', true),
+  slots.workingCostStaleShortLaterYears(GATE_YEAR + 3, GATE_YEAR + 6, RISEN_SHORT_RUN, '84,000', true),
   slots.workingCostStaleLowerCountsMore('16,985'),
   ...staleSurvivorWords('105,000', '78,750', '15,750'),
 ].join(' ')
@@ -10564,9 +10565,9 @@ interface TypedBelowRunShape {
  *  and no moved note of its own is drawn. Then the lean, the cap sentence ($5,985) and the scoped lead; the survivor part
  *  ($63,000 and $78,750; $15,750) follows the runs' list as its own paragraph (KD7). */
 const TYPED_MOVED_RUNS: readonly TypedBelowRunShape[] = [
-  { label: tbLabel('2026 through 2028'), paras: 2 },
-  { label: tbLabel('2029 through 2032'), paras: 3 },
-  { label: tbLabel('2033 through 2035'), paras: 2 },
+  { label: tbLabel(`${GATE_YEAR} through ${GATE_YEAR + 2}`), paras: 2 },
+  { label: tbLabel(`${GATE_YEAR + 3} through ${GATE_YEAR + 6}`), paras: 3 },
+  { label: tbLabel(`${GATE_YEAR + 7} through ${GATE_YEAR + 9}`), paras: 2 },
 ]
 const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
   [
@@ -10575,14 +10576,14 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
     tbLean(noun, '105,000'),
     tbCap('5,985'),
     TB_LEAD,
-    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', '$11,000 a year less in your savings', true),
+    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, '$5,985 a year', '$11,000 a year less in your savings', true),
     tmShortRun(
       noun,
-      '2029 through 2032',
+      `${GATE_YEAR + 3} through ${GATE_YEAR + 6}`,
       'at most $4,032 short',
       '$21,000 a year less in your savings',
     ),
-    tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),
+    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, '$5,985 a year', '$11,000 a year less in your savings', false),
     SURVIVOR_TM,
   ].join(' ')
 /** The rebuild's five-run household on `datesavedtypedpension` (`datesavedrisenlater` plus Sam's $9,000 pension at 64
@@ -10593,11 +10594,11 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
  *  is (year 0 $26,985 at the typed figure), so the same `middle` on both hosts and no moved note on the gate; the
  *  survivor scope and the survivor part as on TM (the same W pair). */
 const TYPED_PENSION_RUNS: readonly TypedBelowRunShape[] = [
-  { label: tbLabel('2026 through 2028'), paras: 2 },
-  { label: tbLabel('2029'), paras: 3 },
-  { label: tbLabel('2030 through 2031'), paras: 2 },
-  { label: tbLabel('2032'), paras: 3 },
-  { label: tbLabel('2033 through 2035'), paras: 2 },
+  { label: tbLabel(`${GATE_YEAR} through ${GATE_YEAR + 2}`), paras: 2 },
+  { label: tbLabel(`${GATE_YEAR + 3}`), paras: 3 },
+  { label: tbLabel(`${GATE_YEAR + 4} through ${GATE_YEAR + 5}`), paras: 2 },
+  { label: tbLabel(`${GATE_YEAR + 6}`), paras: 3 },
+  { label: tbLabel(`${GATE_YEAR + 7} through ${GATE_YEAR + 9}`), paras: 2 },
 ]
 const typedPensionLine = (noun: TypedBelowNoun, middle: string | null): string =>
   [
@@ -10606,11 +10607,11 @@ const typedPensionLine = (noun: TypedBelowNoun, middle: string | null): string =
     tbLean(noun, '105,000'),
     tbCap('5,985'),
     TB_LEAD,
-    tmCreditRun(noun, '2026 through 2028', '$5,985 a year', '$11,000 a year less in your savings', true),
-    tmShortYear(noun, 2029, '3,983', '$16,985', '20,968'),
-    tmCreditRun(noun, '2030 through 2031', '$3,299 a year', 'at most $13,997 a year less in your savings', false),
-    tmShortYear(noun, 2032, '3,771', '$16,985', '20,756'),
-    tmCreditRun(noun, '2033 through 2035', '$5,985 a year', '$11,000 a year less in your savings', false),
+    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, '$5,985 a year', '$11,000 a year less in your savings', true),
+    tmShortYear(noun, GATE_YEAR + 3, '3,983', '$16,985', '20,968'),
+    tmCreditRun(noun, `${GATE_YEAR + 4} through ${GATE_YEAR + 5}`, '$3,299 a year', 'at most $13,997 a year less in your savings', false),
+    tmShortYear(noun, GATE_YEAR + 6, '3,771', '$16,985', '20,756'),
+    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, '$5,985 a year', '$11,000 a year less in your savings', false),
     SURVIVOR_TM,
   ].join(' ')
 /** The moved clause the typed-below line carries on TM and the pension household, on the Result and on the gate (no rules
@@ -11553,22 +11554,22 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(bar('compared'), 'your plan now holds the pick').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
-  test('?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at 2033 with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date without it on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line', async ({ page }) => {
+  test(`?seed=dateguardrails: Snapshot’s ring reads the date with the rule, its price over the ring, and its dials the style’s own rows at ${GATE_YEAR + 7} with no line on the page’s figures (S13); Odds by stop year marks the style’s date as yours and the date without it on the plan without it; Blueprint → Goals’ stop tile carries the style’s date, its odds and its price, and no line`, async ({ page }) => {
     test.setTimeout(COLD_DATE_FINAL_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails', COLD_DATE_FINAL_MS)
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')
-    await expect(dials.first(), 'the withdrawal rate is the style’s, at 2033').toContainText('~6.1%', { timeout: 60_000 })
-    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: 2033 }, 'Guardrails'))
-    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: 2033 }, 'Guardrails'))
+    await expect(dials.first(), `the withdrawal rate is the style’s, at ${GATE_YEAR + 7}`).toContainText('~6.1%', { timeout: 60_000 })
+    await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: GATE_YEAR + 7 }, 'Guardrails'))
+    await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: GATE_YEAR + 7 }, 'Guardrails'))
     const card = page.locator('[data-ring-card]')
-    await expect(card.locator('[data-ring-lead]')).toHaveText('Your date is about 7 years out, around 2033, with your Guardrails. Without it, around 2035.')
+    await expect(card.locator('[data-ring-lead]')).toHaveText(`Your date is about 7 years out, around ${GATE_YEAR + 7}, with your Guardrails. Without it, around ${GATE_YEAR + 9}.`)
     await assertRuleLineShown(page, card.locator('[data-ring-price]'), 'dateguardrails Snapshot, the price')
     await expect(card.locator('[data-ring-price]')).toHaveText(
-      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      `The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in ${GATE_YEAR + 7} without Guardrails: about 8 of 10 futures.`,
     )
-    await expect(card.locator('[data-ring-reading]')).toContainText('if you stop in 2033')
+    await expect(card.locator('[data-ring-reading]')).toContainText(`if you stop in ${GATE_YEAR + 7}`)
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
     await toProbability(page, 'dateguardrails')
@@ -11585,13 +11586,13 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
     await page.getByRole('tab', { name: copy.shellPageGoals }).click()
     await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
-    const LEAD = 'Your date is about 7 years out, around 2033, with your Guardrails (about 9 of 10 futures). Without it, around 2035.'
+    const LEAD = `Your date is about 7 years out, around ${GATE_YEAR + 7}, with your Guardrails (about 9 of 10 futures). Without it, around ${GATE_YEAR + 9}.`
     await expect(page.locator('[data-profile-card^="retirement-"] [data-bp-value]')).toHaveText([LEAD, LEAD])
     const price = page.locator('[data-bp-price]')
     await expect(price).toHaveCount(1)
     await assertRuleLineShown(page, price, 'dateguardrails Blueprint → Goals, the price')
     await expect(price).toHaveText(
-      'The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in 2033 without Guardrails: about 8 of 10 futures.',
+      `The cost is less spending: the middle future spends 87% of your plan when Alex is 90. About 26 of 100 futures fall to your Essential lines, the middle one for 11 years. Stopping in ${GATE_YEAR + 7} without Guardrails: about 8 of 10 futures.`,
     )
     expect(await price.evaluate((e) => getComputedStyle(e).fontWeight), 'regular weight').toBe('400')
     await expect(page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page' })).toHaveCount(0)
@@ -11644,7 +11645,7 @@ async function oddsKeyPlace(page: Page, note: string) {
 test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=dateguardrails: three series, each named; one bar says “Your date”, at 2033; every word and mark audited; the ceiling years level with a 9; the key under the plot; each of the style’s bars says its year and its own year’s price in the like-for-like form, every one in the open list under the chart; the tooltip wraps inside the chart, appears with no motion and stays open on contact; a focused bar wears the 2 px blue-ink ring', async ({ page }) => {
+  test(`?seed=dateguardrails: three series, each named; one bar says “Your date”, at ${GATE_YEAR + 7}; every word and mark audited; the ceiling years level with a 9; the key under the plot; each of the style’s bars says its year and its own year’s price in the like-for-like form, every one in the open list under the chart; the tooltip wraps inside the chart, appears with no motion and stays open on contact; a focused bar wears the 2 px blue-ink ring`, async ({ page }) => {
     test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     const leadPrice = (await page.locator('[data-intro-price] > span:not([aria-hidden="true"])').first().innerText()).trim()
@@ -11682,12 +11683,12 @@ test.describe(`U10 · both curves on Odds by stop year at his window (${REAL.wid
     // of them. The lead keeps its first form, which no bar repeats. 2033's figures off the engine's own per-future arrays (the
     // probe, b9-126-u11 builder-F3): 13,332 of 16,000 below the plan (83.3), 4,260 at the essentials (26.6), 11 years (re-measured 2026-12-19).
     const words = await styleBarWords(page)
-    expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${2026 + i}`))
+    expect(words.map((w) => /Stopping in (\d{4}) with Guardrails: /.exec(w)?.[1])).toEqual(Array.from({ length: 11 }, (_, i) => `${GATE_YEAR + i}`))
     const leadOwn = leadPrice.split(' Stopping in ')[0]!
     expect(leadOwn, '[test setup] the lead’s price').toMatch(/^The cost is less spending: typically /)
     expect(words.filter((w) => w.includes(leadOwn)), 'the lead’s first form is on no bar').toEqual([])
-    const price = 'Stopping in 2033 comes with less spending: about 83 of 100 have a year below plan. 26 of them fall to your Essential lines, typically for 11 years.'
-    const dateWords = words.find((w) => w.includes('Stopping in 2033 with'))!
+    const price = `Stopping in ${GATE_YEAR + 7} comes with less spending: about 83 of 100 have a year below plan. 26 of them fall to your Essential lines, typically for 11 years.`
+    const dateWords = words.find((w) => w.includes(`Stopping in ${GATE_YEAR + 7} with`))!
     expect(dateWords).toContain('your date')
     expect(dateWords.endsWith(` ${price}`), 'the date’s bar ends on its own year’s price').toBe(true)
     // Every bar's price, the same words, in the always-open list under the chart, in year order (council P's Q3(c)).

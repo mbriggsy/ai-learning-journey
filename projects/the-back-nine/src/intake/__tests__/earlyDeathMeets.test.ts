@@ -6,42 +6,15 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { survivalToYear } from '@engine/longevity'
-import { buildDraws, personOffsetsFor, ruleSurvivorPlanByYear, simulate, steadyFuture, type SimOutput } from '@engine/simulate'
-import type { OverlayParams, PersonInputs, SimulationParams, SpendingRule } from '@shared/model'
+import { buildDraws, personOffsetsFor, ruleSurvivorPlanByYear, simulate } from '@engine/simulate'
+import type { SimulationParams, SpendingRule } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { planForOne } from '@intake/planForOne'
 import { writeConfirmedWorkingYearCost } from '@intake/workingYearQuote'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { movedToYear } from '@ui/planMove'
-
-const LATE = 32
-/** The score that ends this life `offset` years from now: halfway between the odds of reaching that year and the year before it. */
-const scoreFor = (p: Pick<PersonInputs, 'sex' | 'currentAge'>, offset: number): number => (survivalToYear(p, offset - 1) + survivalToYear(p, offset)) / 2
-const dist = (o: SimOutput) => {
-  if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
-  return o.distribution
-}
-/** The year table of one future in the steady market, stopping `stop` years from now, with these deaths. */
-function rowsOf(params: SimulationParams, deaths: readonly number[]) {
-  const future = { ...steadyFuture(params), longevityU: params.people.map((p, i) => scoreFor(p, deaths[i]!)) }
-  const rows = dist(simulate(params, 7, { namedFuture: future, ledgerRows: true, healthReadout: true })).ledgerRows!
-  deaths.forEach((d, i) => expect(rows.findIndex((r) => !r.alive[i]!), `[premise] person ${i} is gone from year ${d}`).toBe(d < rows.length ? d : -1))
-  return rows
-}
-const paramsAt = (d: ScenarioDraft, stop: number): SimulationParams => buildCandidateParams(buildDateInput(d)!, stop, 1)
-const yearsOf = (d: ScenarioDraft, stop: number, deaths: readonly number[]) => rowsOf(paramsAt(d, stop), deaths)
-
-/** `daterepeat`'s couple, both 57, with only Alex at work, and the $40,000 car every 8 years from the first year nobody works. */
-const onePayCar: ScenarioDraft = (() => {
-  const d = DEV_SEEDS.daterepeat as ScenarioDraft
-  return writeConfirmedWorkingYearCost({
-    ...d,
-    people: [d.people[0], { ...d.people[1]!, workStatus: 'retired', retirementAge: 57, earnedIncomeReal: 0 }],
-    health: { ...d.health, employerPlanCoversRetiredMember: true },
-    budget: d.budget!.map((l) => (l.id === 'line-car' ? { ...l, everyYears: 8 } : l)),
-  })
-})()
+import { dist, FLOOR_AND_CEILING, flatCouple, GUARDRAILS, LATE, onePayCar, paramsAt, rowsOf, sharesOf, yearsOf } from './earlyDeathRuns'
 
 it('a cost that comes every 8 years counts from the last worker’s death, and is charged once, not in every year until the planned stop', () => {
   // Alex dies in year 2, six years before the planned stop. The car is a transport line, so one person pays 75% of it: $30,000.
@@ -66,34 +39,12 @@ describe('a death in the first year of a spending style, with a market drop in t
   //   GUARDRAILS: the start share is 40,000 ÷ 1,000,000 = 4%, over the savings before the drop. Year 2 draws 40,000, and
   //   (40,000 ÷ 800,000) ÷ 4% = 1.25 is past 1.2: a cut, so 36,000 from year 3. Then 0.9 × 960,000 ÷ 760,000 = 1.137: no second cut.
   //   FLOOR AND CEILING: year 2 spends the plan; year 3 is 760,000 ÷ 960,000 = 0.79, held at the lower limit, 85%: 34,000.
-  const person = (over: Partial<PersonInputs>): PersonInputs => ({ sex: 'female', currentAge: 55, birthYear: 1971, retirementAge: 60, earnedIncomeReal: 90_000, pia: 0, socialSecurityClaimAge: 67, ...over })
-  const params = (spendingRule: SpendingRule): SimulationParams => ({
-    initialPortfolio: 1_000_000,
-    annualSpendingReal: 40_000,
-    stockWeight: 0.5,
-    people: [person({}), person({ sex: 'male', currentAge: 57, birthYear: 1969, retirementAge: 57, earnedIncomeReal: 0 })],
-    survivorSpendingRatio: 1,
-    drawdownPolicy: 'proportional',
-    market: { stock: { mean: 0, stdDev: 0 }, bond: { mean: 0, stdDev: 0 }, inflation: { mean: 0, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true },
-    paths: 1,
-    maxHorizonYears: 8,
-    longevityMode: 'sampled',
-    stockShocks: [{ year: 2, drop: 0.4 }],
-    overlay: { taxEnabled: true, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, filing: 'mfj', accumulation: { contributionsByPerson: [{}, {}] } } as unknown as OverlayParams,
-    spendingRule: { ...spendingRule, holdFigureReal: 20_000 },
-  })
-  const shares = (rule: SpendingRule): readonly number[] => {
-    const p = params(rule)
-    const future = { ...steadyFuture(p), longevityU: [scoreFor(p.people[0]!, 2), scoreFor(p.people[1]!, 30)] }
-    const reading = dist(simulate(p, 7, { namedFuture: future })).rule
-    if (reading === undefined || 'unread' in reading) throw new Error('[test] the run reads its style')
-    return reading.medianRatioByYear.map((x) => (x === null ? -1 : Math.round(x * 1e6) / 1e6))
-  }
+  const params = (rule: SpendingRule): SimulationParams => flatCouple(rule, 1_000_000, 60, { stockShocks: [{ year: 2, drop: 0.4 }] })
   it.each<[string, SpendingRule, readonly number[]]>([
-    ['Guardrails', { style: 'guardrails', cutBeforeAge: 80, raiseBeforeAge: 80, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: false, startingRate: 'calculated' }, [1, 0.9, 0.9]],
-    ['Floor and Ceiling', { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }, [1, 0.85, 0.85]],
+    ['Guardrails', GUARDRAILS, [1, 0.9, 0.9]],
+    ['Floor and Ceiling', FLOOR_AND_CEILING, [1, 0.85, 0.85]],
   ])('%s starts at the death, on the savings before the drop', (_name, rule, expected) => {
-    expect(shares(rule).slice(2, 5)).toEqual(expected)
+    expect(sharesOf(params(rule), [2, 30]).slice(2, 5)).toEqual(expected)
   })
 })
 
@@ -118,8 +69,8 @@ describe('a sale, a purchase and a loan after an early death', () => {
     const gain = (deaths: readonly number[]): number => yearsOf(d, 5, deaths)[3]!.homeSaleTaxedGain!
     // Person 0 gone from year 3 filed jointly for year 2, so the one left has the couple's exclusion for one more year (26 U.S.C. §121(b)(4)).
     expect(gain([3, LATE])).toBeCloseTo(gain([LATE, LATE]), 6)
-    // $250,000 of 2029's dollars, with prices up 2.41% and then 2.4% twice: ÷ (1.0241 × 1.024 × 1.024) = $232,805.
-    expect((gain([2, LATE]) - gain([LATE, LATE])) / 1_000).toBeCloseTo(232.805, 0)
+    // $250,000 of 2029's dollars, with prices up 2.41% a year in each of the three: ÷ 1.0241³ = 1.074056, so $232,762.44.
+    expect(gain([2, LATE]) - gain([LATE, LATE])).toBeCloseTo(232_762.44, 1)
   })
 
   it('a purchase and a loan payment stay whole for the one left, and each is charged in its own calendar year', () => {

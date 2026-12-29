@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import type { HostState, RevealedPlayer } from '../../../shared/protocol';
 import { send } from '../../connection';
 import { emitTimingEvent } from '../animations/timing-hooks';
+import { createPortrait } from '../components/portraits';
 
 let root: HTMLElement | null = null;
 let winnerEl: HTMLElement | null = null;
@@ -29,8 +30,12 @@ function getRoleBadgeClass(role: string): string {
 }
 
 export function mount(container: HTMLElement, state: HostState): void {
+  // With gangsters at the table the roles go up as a wall of faces, short enough
+  // to leave the foot of the screen for their confessions.
+  const withFaces = state.players.some((p) => p.isAI);
+
   root = document.createElement('div');
-  root.className = 'host-screen';
+  root.className = withFaces ? 'host-screen game-over--faces' : 'host-screen';
 
   emitTimingEvent('game-over-reveal');
 
@@ -65,9 +70,15 @@ export function mount(container: HTMLElement, state: HostState): void {
   rolesSection.appendChild(rolesHeader);
 
   rolesListEl = document.createElement('div');
-  rolesListEl.style.display = 'grid';
-  rolesListEl.style.gridTemplateColumns = '1fr 1fr';
-  rolesListEl.style.gap = '4px 48px';
+  if (withFaces) {
+    rolesSection.className = 'game-over__wall-section';
+    rolesListEl.className = 'game-over__wall';
+    rolesListEl.style.setProperty('--per-row', String(state.players.length > 7 ? 5 : state.players.length));
+  } else {
+    rolesListEl.style.display = 'grid';
+    rolesListEl.style.gridTemplateColumns = '1fr 1fr';
+    rolesListEl.style.gap = '4px 48px';
+  }
   rolesSection.appendChild(rolesListEl);
 
   root.appendChild(rolesSection);
@@ -80,6 +91,13 @@ export function mount(container: HTMLElement, state: HostState): void {
   statsEl.style.marginTop = 'var(--space-sm)';
   statsEl.style.textAlign = 'center';
   root.appendChild(statsEl);
+
+  let buttons = root;
+  if (withFaces) {
+    buttons = document.createElement('div');
+    buttons.className = 'game-over__buttons';
+    root.appendChild(buttons);
+  }
 
   // "Read the Gazette" button — opens the full newspaper
   const gazetteBtn = document.createElement('button');
@@ -98,7 +116,7 @@ export function mount(container: HTMLElement, state: HostState): void {
     const { mountGazette } = await gazettePromise;
     if (root) mountGazette(root, state);
   });
-  root.appendChild(gazetteBtn);
+  buttons.appendChild(gazetteBtn);
 
   // Play Again button (fallback — gazette has its own)
   const playAgainBtn = document.createElement('button');
@@ -110,7 +128,7 @@ export function mount(container: HTMLElement, state: HostState): void {
   playAgainBtn.addEventListener('click', () => {
     send({ type: 'reset-to-lobby', payload: {} });
   });
-  root.appendChild(playAgainBtn);
+  buttons.appendChild(playAgainBtn);
 
   container.appendChild(root);
   update(state);
@@ -155,8 +173,15 @@ export function update(state: HostState): void {
     for (const player of state.players) {
       const revealed = player as RevealedPlayer;
       const cell = document.createElement('div');
-      cell.style.padding = '6px 12px';
-      cell.style.borderBottom = '1px solid var(--noir-smoke)';
+      if (rolesListEl.classList.contains('game-over__wall')) {
+        cell.className = 'game-over__suspect';
+        if (!player.isAlive) cell.classList.add('game-over__suspect--dead');
+        if (revealed.role && revealed.role !== 'citizen') cell.classList.add('game-over__suspect--mob');
+        cell.appendChild(createPortrait(player, 'face'));
+      } else {
+        cell.style.padding = '6px 12px';
+        cell.style.borderBottom = '1px solid var(--noir-smoke)';
+      }
 
       const nameEl = document.createElement('div');
       nameEl.style.fontSize = '1.25rem';

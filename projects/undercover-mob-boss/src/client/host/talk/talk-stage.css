@@ -1,0 +1,451 @@
+/* ── Table talk ──────────────────────────────────────────────────────
+   Everything here is off unless gangsters are at the table: the app root
+   gets .host-root--talk, the talk takes the foot of the screen, and the
+   board and every overlay make room for it. */
+
+.host-root--talk {
+  --talk-h: clamp(196px, 29vh, 340px);
+  --bar-h: clamp(102px, 12.5vh, 130px);
+  --talk-record-h: clamp(38px, 5vh, 54px);
+}
+
+.talk-stage {
+  display: none;
+}
+
+.host-root--talk .talk-stage {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--talk-h);
+  z-index: 540; /* over the overlays */
+  pointer-events: none;
+}
+
+/* The street goes dark when someone speaks */
+.talk-stage::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--talk-h) * -0.12) 0 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(8, 8, 10, 0.88) 26%,
+    rgba(8, 8, 10, 0.97) 100%
+  );
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+
+.talk-stage--speaking::before {
+  opacity: 1;
+}
+
+/* ── On the record ───────────────────────────────────────────────── */
+
+/* Centred, until it would run under the speaker's portrait. Then it gives way. */
+.talk-record-row {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+}
+
+.talk-record-row::before,
+.talk-record-row::after {
+  content: '';
+  flex: 1 1 0;
+  min-width: 14px;
+}
+
+.talk-record-row::before {
+  min-width: calc(var(--talk-h) * 0.92 + clamp(12px, 2.4vw, 56px));
+}
+
+.talk-record {
+  height: var(--talk-record-h);
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.7vw, 34px);
+  padding: 0 clamp(14px, 1.5vw, 28px);
+  background: rgba(12, 12, 15, 0.92);
+  border: 1px solid rgba(201, 168, 76, 0.22);
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: opacity 300ms ease-out;
+}
+
+.talk-record--empty {
+  opacity: 0;
+}
+
+.talk-record__title {
+  font-family: var(--font-display);
+  font-size: clamp(0.75rem, 0.95vw, 1.1rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--noir-gold);
+}
+
+.talk-record__statement {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.55vw, 11px);
+  padding-left: clamp(14px, 1.7vw, 34px);
+  border-left: 1px solid rgba(201, 168, 76, 0.3);
+}
+
+.talk-record__office {
+  font-family: var(--font-display);
+  font-size: clamp(0.65rem, 0.72vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--noir-gold);
+}
+
+.talk-record__office--commissioner {
+  color: var(--noir-silver);
+}
+
+.talk-record__name {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.2vw, 1.4rem);
+  font-weight: 700;
+  color: var(--noir-cream);
+}
+
+.talk-record__word {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+  font-style: italic;
+  color: var(--noir-parchment);
+}
+
+/* A second statement from the same person */
+.talk-record__cards + .talk-record__word--more {
+  margin-left: clamp(6px, 0.7vw, 14px);
+}
+
+/* No room for titles: the name takes the office's colour instead */
+@media (max-width: 1100px) {
+  .talk-record__office { display: none; }
+  .talk-record__name--mayor { color: var(--noir-gold); }
+  .talk-record__name--commissioner { color: var(--noir-silver); }
+}
+
+.talk-record__cards {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.talk-record__card {
+  width: clamp(13px, 1.05vw, 20px);
+  aspect-ratio: 5 / 7;
+  border-radius: 2px;
+}
+
+.talk-record__card--good {
+  background: linear-gradient(160deg, #e3c66b, #b89438);
+}
+
+.talk-record__card--bad {
+  /* A stripe, so it isn't told apart by colour alone */
+  background: linear-gradient(135deg, #c42020 42%, #45090d 42% 58%, #c42020 58%);
+}
+
+/* ── The line ────────────────────────────────────────────────────── */
+
+.talk-speech {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(16px, 2vw, 44px);
+  padding: 0 clamp(72px, 6vw, 120px) 0 clamp(12px, 2.4vw, 56px);
+}
+
+.talk-speech .portrait--bust {
+  position: relative;
+  z-index: 2;
+  height: 112%;
+  aspect-ratio: 240 / 256;
+}
+
+/* Feet of the drawing melt into the dark */
+.talk-speech .portrait--bust svg {
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+
+.talk-speech .portrait--bust.portrait--person {
+  height: 58%;
+  aspect-ratio: 1;
+  margin: 0 calc(var(--talk-h) * 0.1) calc(var(--talk-h) * 0.1);
+  align-self: flex-end;
+}
+
+.portrait__smoke {
+  animation: talk-smoke 5s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+}
+
+@keyframes talk-smoke {
+  from { transform: skewX(-3deg); opacity: 0.75; }
+  to   { transform: skewX(5deg); opacity: 1; }
+}
+
+.talk-speech__body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: calc(100% - var(--talk-record-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2px, 0.6vh, 10px);
+  padding-bottom: 1vh;
+}
+
+.talk-speech__who {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 16px);
+}
+
+.talk-speech__name,
+.talk-speech__about {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: var(--noir-gold);
+  font-size: clamp(1.35rem, 3.4vh, 2.5rem);
+}
+
+.talk-speech__about {
+  color: var(--noir-cream);
+}
+
+.talk-speech__title {
+  font-family: var(--font-display);
+  font-size: clamp(0.7rem, 1.6vh, 1.1rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  padding: 3px 10px;
+  border-radius: 3px;
+  color: var(--noir-black);
+}
+
+.talk-speech__title--mayor { background: linear-gradient(135deg, var(--noir-gold-light), var(--noir-gold-dark)); }
+.talk-speech__title--commissioner { background: var(--noir-silver); }
+.talk-speech__title--citizen { color: var(--noir-gold); border: 1px solid rgba(201, 168, 76, 0.6); }
+.talk-speech__title--mob { color: var(--noir-cream); background: #8b1a1a; }
+
+.talk-speech__verb {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: clamp(1.1rem, 2.6vh, 1.9rem);
+  color: var(--noir-parchment);
+}
+
+.talk-speech .portrait--face {
+  width: clamp(32px, 5vh, 54px);
+}
+
+.talk-speech__line {
+  font-family: var(--font-body);
+  font-weight: 600;
+  line-height: 1.08;
+  color: #f6efe0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+  text-wrap: balance;
+}
+
+.talk-speech__line--short  { font-size: clamp(1.9rem, min(4.2vw, 7vh), 5rem); }
+.talk-speech__line--medium { font-size: clamp(1.7rem, min(3vw, 5.6vh), 3.8rem); }
+.talk-speech__line--long   { font-size: clamp(1.45rem, min(2.5vw, 4.4vh), 3rem); }
+
+/* ── Making room ─────────────────────────────────────────────────── */
+
+.host-root--talk .game-board {
+  padding-top: calc(var(--bar-h) + 8px);
+  padding-bottom: calc(var(--talk-h) + 12px);
+}
+
+.host-root--talk .board-tracks {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  gap: var(--space-md);
+}
+
+.host-root--talk .policy-track__warning {
+  letter-spacing: 0.03em;
+}
+
+.host-root--talk .election-tracker {
+  align-self: center;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+}
+
+.host-root--talk .election-tracker__label {
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+.host-root--talk .policy-slot {
+  width: min(5.3vw, 9.6vh);
+  height: auto;
+  aspect-ratio: 84 / 116;
+}
+
+.host-root--talk .policy-track__slots {
+  gap: clamp(5px, 0.6vw, 12px);
+}
+
+.host-root--talk .election-reveal-overlay,
+.host-root--talk .policy-enacted-overlay,
+.host-root--talk .auto-enact-overlay,
+.host-root--talk .host-overlay:has(.power-overlay),
+.host-root--talk .game-over-overlay:not(.gazette-scroll-host) {
+  padding-bottom: var(--talk-h);
+}
+
+/* The newspaper is read instead of the talk, not under it */
+.host-root--talk:has(.gazette-scroll-host) .talk-stage {
+  display: none;
+}
+
+/* The status bar's usual place is taken */
+.host-root--talk .session-status-bar {
+  top: 0;
+  bottom: auto;
+  height: var(--bar-h);
+  border-top: none;
+  border-bottom: 1px solid var(--glass-border-bright);
+  font-size: var(--text-lg);
+}
+
+.host-root--talk .mute-btn {
+  right: 20px;
+  bottom: 20px;
+  z-index: 550;
+}
+
+.host-root--talk .veto-overlay .host-overlay__content {
+  padding-block: var(--space-xs);
+}
+
+/* Vote cards shrink before they'd run into the talk */
+.host-root--talk .election-results__grid {
+  --vote-card-w: min(clamp(76px, 10.4vw, 160px), 15vh);
+  gap: 14px clamp(10px, 1.6vw, 32px);
+}
+
+/* Two rows of votes on a short screen */
+@media (max-height: 760px) {
+  .host-root--talk .election-results__grid {
+    --vote-card-w: 12vh;
+    row-gap: 8px;
+  }
+
+  .host-root--talk .vote-card__result {
+    letter-spacing: 0.02em;
+  }
+}
+
+.host-root--talk .policy-reveal {
+  width: min(clamp(120px, 18vw, 200px), 30vh);
+}
+
+.host-root--talk .power-overlay__art {
+  width: auto;
+  max-width: 90vw;
+  height: 34vh;
+}
+
+.host-root--talk .power-entrance {
+  gap: var(--space-xs) !important;
+}
+
+/* ── The player strip, with faces ────────────────────────────────── */
+
+.host-root--talk .player-strip {
+  overflow: visible;
+}
+
+.player-strip__item--face {
+  justify-content: flex-start;
+  padding-top: clamp(6px, 0.9vh, 10px);
+  padding-bottom: clamp(4px, 0.6vh, 8px);
+}
+
+.player-strip__item--face .portrait--face {
+  width: clamp(44px, 7.4vh, 84px);
+  margin-bottom: 6px;
+}
+
+.player-strip__item--face .player-strip__name {
+  font-size: clamp(0.8rem, 1.15vw, 1.25rem);
+}
+
+/* The office is pinned to the portrait, so nobody's face jumps when it changes */
+.player-strip__item--face .player-strip__badge {
+  position: absolute;
+  top: calc(clamp(6px, 0.9vh, 10px) + clamp(44px, 7.4vh, 84px) - 1.1em);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.player-strip__item--gangster .player-strip__status--connected {
+  display: none; /* they never lose their connection */
+}
+
+.player-strip__item--face .player-strip__coffin {
+  position: absolute;
+  top: clamp(6px, 0.9vh, 10px);
+  height: clamp(44px, 7.4vh, 84px);
+  display: grid;
+  place-items: center;
+  font-size: clamp(32px, 5.4vh, 62px);
+  opacity: 0.95;
+  text-shadow: 0 0 12px #000;
+}
+
+.player-strip__item--face .player-strip__investigated {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+}
+
+.player-strip__item--face.player-strip__item--dead .portrait {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.player-strip__item--speaking {
+  border-color: var(--glow, var(--noir-gold));
+  box-shadow: 0 0 22px -2px var(--glow, var(--noir-gold));
+}
+
+.player-strip__item--speaking .portrait--face {
+  box-shadow: 0 0 0 3px var(--glow, var(--noir-gold)), 0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+.player-strip__item--about .portrait--face {
+  box-shadow: 0 0 0 3px var(--noir-cream), 0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* The coffin stands where the initial was */
+.player-strip__item--dead .portrait__initial {
+  visibility: hidden;
+}

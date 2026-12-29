@@ -12,7 +12,9 @@
 import type { GameState, GameEvent, Player, GovernmentRecord, InvestigationRecord } from '../shared/types';
 import type { HostState, PlayerState, PublicPlayer, RevealedPlayer, PrivateData, SanitizedGameEvent } from '../shared/protocol';
 
-function projectPlayer(player: Player, connected: boolean): PublicPlayer {
+const NO_AI: ReadonlySet<string> = new Set();
+
+function projectPlayer(player: Player, connected: boolean, isAI: boolean): PublicPlayer {
   return {
     id: player.id,
     name: player.name,
@@ -22,14 +24,16 @@ function projectPlayer(player: Player, connected: boolean): PublicPlayer {
     wasLastMayor: player.wasLastMayor,
     wasLastCommissioner: player.wasLastCommissioner,
     isConnected: connected,
+    // Absent, not false, for people: an all-human table's messages must not change.
+    ...(isAI ? { isAI: true as const } : {}),
     // OMITTED: role, knownAllies
   };
 }
 
 /** Roles revealed ONLY at game-over */
-function projectPlayerGameOver(player: Player, connected: boolean): RevealedPlayer {
+function projectPlayerGameOver(player: Player, connected: boolean, isAI: boolean): RevealedPlayer {
   return {
-    ...projectPlayer(player, connected),
+    ...projectPlayer(player, connected, isAI),
     role: player.role,
   };
 }
@@ -54,6 +58,7 @@ function sanitizeEvents(events: GameEvent[]): SanitizedGameEvent[] {
 export function projectStateForHost(
   state: GameState,
   connectionStatus: Map<string, boolean>,
+  aiIds: ReadonlySet<string> = NO_AI,
 ): HostState {
   const isGameOver = state.phase === 'game-over';
 
@@ -63,8 +68,8 @@ export function projectStateForHost(
     round: state.round,
     players: state.players.map((p) =>
       isGameOver
-        ? projectPlayerGameOver(p, connectionStatus.get(p.id) ?? false)
-        : projectPlayer(p, connectionStatus.get(p.id) ?? false),
+        ? projectPlayerGameOver(p, connectionStatus.get(p.id) ?? false, aiIds.has(p.id))
+        : projectPlayer(p, connectionStatus.get(p.id) ?? false, aiIds.has(p.id)),
     ),
     nominatedCommissionerId: state.nominatedCommissionerId,
     goodPoliciesEnacted: state.goodPoliciesEnacted,
@@ -97,8 +102,9 @@ export function projectStateForPlayer(
   state: GameState,
   playerId: string,
   connectionStatus: Map<string, boolean>,
+  aiIds: ReadonlySet<string> = NO_AI,
 ): PlayerState {
-  const hostState = projectStateForHost(state, connectionStatus);
+  const hostState = projectStateForHost(state, connectionStatus, aiIds);
   const player = state.players.find((p) => p.id === playerId);
 
   return {

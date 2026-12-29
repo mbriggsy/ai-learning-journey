@@ -160,3 +160,264 @@
   position: relative;
   z-index: 1;
 }
+
+/* ── Table Talk — answering the table, pointing a finger ───────────
+   Only at tables with AI players. Everything is the same gold and cream
+   whatever is at stake: a neighbour can see this screen. */
+
+/* The strip is kept free on every in-game screen, empty or not, so the
+   vote buttons never shift under a thumb when something appears in it. */
+.has-talk .screen-content { padding-bottom: 64px; }
+
+/* The longest instructions push the role envelope off a narrow phone. */
+@media (max-width: 400px) {
+  .has-talk .top-bar__instruction {
+    min-width: 0;
+    margin: 0 8px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
+.table-talk__strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 30;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 8px;
+  pointer-events: none;
+}
+
+.table-talk__strip > button {
+  pointer-events: auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--noir-cream);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: talk-strip-in 300ms ease-out;
+}
+
+.table-talk__point {
+  padding: 0 20px;
+  font-size: 0.8rem;
+  background: rgba(10, 10, 12, 0.6);
+  border: 1px solid var(--glass-border-gold);
+  border-radius: 999px;
+}
+
+.table-talk__waiting {
+  width: 100%;
+  max-width: 340px;
+  font-size: 0.9rem;
+  background: var(--noir-charcoal);
+  border: 1px solid var(--noir-gold);
+  border-radius: 10px;
+  box-shadow: 0 0 16px rgba(201, 168, 76, 0.25);
+}
+
+.table-talk__strip > button:active { background: var(--noir-slate); }
+
+@keyframes talk-strip-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+.table-talk__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(10, 10, 12, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  /* Stays in the way until the sheet has gone, so a late tap hits nothing. */
+  transition: opacity 280ms ease-out, visibility 0s 280ms;
+}
+
+.table-talk__sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40; /* under the top bar (50): the role envelope stays in reach */
+  max-width: 480px;
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px));
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(180deg, var(--noir-charcoal), var(--noir-black));
+  border-top: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+  transform: translateY(105%);
+  visibility: hidden;
+  transition: transform 280ms cubic-bezier(0.4, 0, 1, 1), visibility 0s 280ms;
+}
+
+.table-talk--open .table-talk__scrim {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 280ms ease-out;
+}
+
+.table-talk--open .table-talk__sheet {
+  transform: none;
+  visibility: visible;
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.table-talk__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.table-talk__kicker {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--noir-gold);
+}
+
+.table-talk__question {
+  grid-column: 1 / -1;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: var(--noir-cream);
+}
+
+.table-talk__away {
+  margin: -8px -8px -8px 0;
+  padding: 0 8px;
+  background: none;
+  border: none;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--noir-cream);
+  text-decoration: underline;
+  text-decoration-color: var(--noir-muted);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Readable from where the owner sits, not from the next chair. */
+.table-talk__saw {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #a39c8e;
+}
+
+.table-talk__truth {
+  font-size: 0.6rem;
+  color: #a39c8e;
+}
+
+.table-talk__options,
+.table-talk__people {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  gap: 8px;
+}
+
+.table-talk__options { display: flex; flex-direction: column; }
+.table-talk__people { display: grid; grid-template-columns: 1fr 1fr; }
+
+.table-talk__option,
+.table-talk__person,
+.table-talk__verdict {
+  flex-shrink: 0;
+  background: rgba(42, 42, 48, 0.6);
+  border: 1px solid rgba(232, 224, 208, 0.14);
+  border-radius: 10px;
+  color: var(--noir-cream);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 150ms, background 150ms;
+}
+
+.table-talk__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-variant-numeric: lining-nums; /* this face's old-style 1 reads as an I */
+}
+
+.table-talk__option-say,
+.table-talk__option-then { display: block; line-height: 1.25; }
+.table-talk__option-say { font-size: 1.1rem; font-weight: 600; }
+.table-talk__option-then { font-size: 1rem; font-style: italic; opacity: 0.85; }
+
+.table-talk__option--silent {
+  min-height: 44px;
+  background: none;
+  border-style: dashed;
+}
+
+.table-talk__person {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.table-talk__option--chosen {
+  border-color: var(--noir-gold);
+  background: rgba(201, 168, 76, 0.14);
+}
+
+.table-talk__say {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 12px 16px;
+}
+
+.table-talk__verdicts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.table-talk__verdict {
+  min-height: 56px;
+  padding: 8px;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--noir-gold);
+  border-color: rgba(201, 168, 76, 0.5);
+}
+
+.table-talk__verdict:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.table-talk__verdict:active { background: rgba(201, 168, 76, 0.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .table-talk__sheet,
+  .table-talk--open .table-talk__sheet,
+  .table-talk__scrim { transition-duration: 1ms; }
+  .table-talk__strip > button { animation: none; }
+}

@@ -6,6 +6,7 @@ let codeEl: HTMLElement | null = null;
 let listEl: HTMLElement | null = null;
 let flavorEl: HTMLElement | null = null;
 let rosterLabel: HTMLElement | null = null;
+let headcountEl: HTMLElement | null = null;
 let tl: gsap.core.Timeline | null = null;
 
 function clearChildren(el: HTMLElement): void {
@@ -17,6 +18,22 @@ function el(tag: string, cls: string, text?: string): HTMLElement {
   e.className = cls;
   if (text) e.textContent = text;
   return e;
+}
+
+/** A fedora marks an AI player. People keep their connection light. */
+function hat(): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'ploby__hat');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'AI gangster');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('fill', 'currentColor');
+  // Crown with a pinch, a gap for the band, then the brim.
+  path.setAttribute('d', 'M7 12.5 8 6.6C8.2 5.4 9.4 4.7 10.5 5.2L12 5.9l1.5-.7c1.1-.5 2.3.2 2.5 1.4l1 5.9ZM6.8 14h10.4l.2 1.3c1.9-.3 3.4-.8 4.4-1.4.5-.3 1 .2.8.7-.9 2.4-5.2 4.1-10.6 4.1S2.3 17 1.4 14.6c-.2-.5.3-1 .8-.7 1 .6 2.5 1.1 4.4 1.4Z');
+  svg.appendChild(path);
+  return svg;
 }
 
 export function mount(container: HTMLElement, state: AppState): void {
@@ -126,6 +143,22 @@ export function update(state: AppState): void {
     rosterLabel.textContent = `Assembling the Crew \u00B7 ${players.length}/10`;
   }
 
+  // At a table with AI players, say who's who
+  const gangsters = players.filter((p) => p.isAI).length;
+  if (gangsters > 0) {
+    if (!headcountEl) {
+      headcountEl = el('div', 'ploby__headcount');
+      headcountEl.dataset.testId = 'lobby-headcount';
+      rosterLabel?.after(headcountEl);
+    }
+    const people = players.length - gangsters;
+    headcountEl.textContent =
+      `${people} ${people === 1 ? 'person' : 'people'}, ${gangsters} AI gangster${gangsters === 1 ? '' : 's'}`;
+  } else {
+    headcountEl?.remove();
+    headcountEl = null;
+  }
+
   // Rebuild player chips
   const prevCount = listEl.children.length;
   clearChildren(listEl);
@@ -141,7 +174,7 @@ export function update(state: AppState): void {
     name.className = 'ploby__name';
     name.textContent = p.name ?? p.id;
 
-    li.appendChild(dot);
+    li.appendChild(p.isAI ? hat() : dot);
     li.appendChild(name);
     listEl.appendChild(li);
   }
@@ -162,4 +195,5 @@ export function unmount(): void {
   listEl = null;
   flavorEl = null;
   rosterLabel = null;
+  headcountEl = null;
 }

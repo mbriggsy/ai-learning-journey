@@ -5,8 +5,12 @@ import { startNudgeTimer, stopNudgeTimer, type NudgeLevel } from '../nudge';
 import { updateTopBar } from '../components/top-bar';
 import { mountRolePeek, unmountRolePeek, isRolePeekMounted } from '../components/role-peek';
 import { showInvestigatedAlert } from '../components/investigated-alert';
-import { safeSetSession } from '../safe-storage';
+import { safeGetSession, safeSetSession } from '../safe-storage';
 import { disconnect } from '../connection';
+import type { PolicyType } from '../../shared/types';
+import type { TableTalkState } from '../../shared/table-talk';
+import { emptyMemory, hasAIPlayers, parseMemory, remember, rememberDiscard, type TalkMemory } from './table-talk';
+import { reserveTalkSpace, takeSayRefusal, updateTableTalk } from '../components/table-talk';
 
 export interface AppState {
   serverState: PlayerState | null;
@@ -17,6 +21,9 @@ export interface AppState {
   sessionToken: string | null;
   nudgeLevel: NudgeLevel;
   isRolePeekOpen: boolean;
+  /** Null at a table with no AI players: the server never sends it there. */
+  talk: TableTalkState | null;
+  talkMemory: TalkMemory;
 }
 
 interface ViewModule {
@@ -34,6 +41,8 @@ let state: AppState = {
   sessionToken: null,
   nudgeLevel: 0,
   isRolePeekOpen: false,
+  talk: null,
+  talkMemory: emptyMemory(),
 };
 
 let currentScreenId: ScreenId | null = null;
@@ -54,6 +63,46 @@ export function setContainer(el: HTMLElement): void {
 
 export function getState(): AppState {
   return state;
+}
+
+// ── Table talk memory ────────────────────────────────────────────
+
+const TALK_MEMORY_KEY = 'umb-talk-memory';
+
+function saveTalkMemory(memory: TalkMemory): void {
+  state = { ...state, talkMemory: memory };
+  safeSetSession(TALK_MEMORY_KEY, JSON.stringify(memory));
+}
+
+/** Note the private cards on screen now. Only at a table with AI players. */
+function noteWhatISaw(): void {
+  const { serverState, privateData, talkMemory } = state;
+  if (!serverState || !privateData || !hasAIPlayers(serverState.players)) return;
+  // First note since the page loaded: pick up what was written before a reload.
+  const base = talkMemory.gameKey === null ? parseMemory(safeGetSession(TALK_MEMORY_KEY)) : talkMemory;
+  saveTalkMemory(remember(base, serverState.round, privateData));
+}
+
+/** Called by the Mayor's hand: the server never tells anyone which card went. */
+export function noteDiscard(discarded: PolicyType): void {
+  if (!state.serverState || !hasAIPlayers(state.serverState.players)) return;
+  saveTalkMemory(rememberDiscard(state.talkMemory, state.serverState.round, discarded));
+}
+
+function receiveTalk(talk: TableTalkState): void {
+  // No game: the server is wiping the last one off the screen.
+  if (!talk.gameKey) {
+    updateState({ talk: null });
+    return;
+  }
+  if (state.talkMemory.gameKey !== talk.gameKey) {
+    const saved = state.talkMemory.gameKey === null ? parseMemory(safeGetSession(TALK_MEMORY_KEY)) : state.talkMemory;
+    // Notes from another game are worthless. Notes with no key were made moments ago in this one.
+    const mine = saved.gameKey === talk.gameKey || saved.gameKey === null;
+    saveTalkMemory({ ...(mine ? saved : emptyMemory()), gameKey: talk.gameKey });
+    if (!mine) noteWhatISaw();
+  }
+  updateState({ talk });
 }
 
 export function updateState(partial: Partial<AppState>): void {
@@ -130,6 +179,7 @@ function render(): void {
 
       currentScreenId = targetScreen;
       views.get(targetScreen)?.mount(screenContainer!, state);
+      reserveTalkSpace(state.talk, targetScreen);
       // Wait one frame so the browser paints at opacity 0, then transition in
       requestAnimationFrame(() => {
         screenContainer!.style.opacity = '1';
@@ -137,7 +187,10 @@ function render(): void {
     }, 550);
   } else {
     views.get(currentScreenId)?.update(state);
+    reserveTalkSpace(state.talk, targetScreen);
   }
+
+  updateTableTalk(state, targetScreen);
 
   // Role peek overlay
   if (state.isRolePeekOpen && !isRolePeekMounted()) {
@@ -161,7 +214,8 @@ export function handleServerMessage(msg: ServerMessage): void {
 
       if (isLobbyState(payload)) {
         // Lobby state — store separately, clear game state
-        updateState({ lobbyState: payload, serverState: null, privateData: null });
+        if (safeGetSession(TALK_MEMORY_KEY)) saveTalkMemory(emptyMemory());
+        updateState({ lobbyState: payload, serverState: null, privateData: null, talk: null });
       } else if (isPlayerState(payload)) {
         // Game state — nudge timer + store
         const wasMyTurn = state.serverState?.isMyTurn ?? false;
@@ -187,6 +241,10 @@ export function handleServerMessage(msg: ServerMessage): void {
         showInvestigatedAlert(msg.payload.wasInvestigated.byPlayerName);
       }
       updateState({ privateData: msg.payload });
+      noteWhatISaw();
+      break;
+    case 'table-talk':
+      receiveTalk(msg.payload);
       break;
     case 'error': {
       console.warn(`[server error] ${msg.payload.code}: ${msg.payload.message}`);
@@ -194,6 +252,8 @@ export function handleServerMessage(msg: ServerMessage): void {
       if (msg.payload.code === 'KICKED' || msg.payload.code === 'SESSION_REPLACED') {
         disconnect();
       }
+      // Too late to say it: the table moved on. Not worth a red box.
+      if (takeSayRefusal(msg.payload.code)) break;
       // Show visible error toast to player
       showErrorToast(msg.payload.message);
       // If name-entry form is still mounted, re-enable it so the player can retry

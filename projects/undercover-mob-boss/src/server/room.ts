@@ -5,6 +5,12 @@ import type { ClientGameAction, GameAction, GameState } from '../shared/types';
 import type { ClientMessage, ServerMessage, ErrorCode, LobbyState } from '../shared/protocol';
 import { decodeClientMessage } from '../shared/protocol';
 import { buildScenario, SCENARIO_IDS, type ScenarioId } from './test-scenarios';
+import { Director, type MoveResult } from './bots/director';
+import { shuffled } from './bots/director-fallback';
+import { realClock, type Clock } from './bots/director-timers';
+import { brain } from './bots/brain';
+import { voice } from './bots/voice';
+import type { Brain, Persona, Voice } from './bots/types';
 
 // Room code is derived from the PartyKit room ID (set by the client).
 // No separate generated code — this ensures the displayed code always
@@ -17,6 +23,18 @@ interface ConnectionState {
   isHost: boolean;
 }
 
+/** Who the actor is, for `checkAuthorization`. A bot has this and no connection. */
+type Actor = Pick<ConnectionState, 'playerId'>;
+
+/** Replaceable in tests: the AI players' parts, the clock and the dice. */
+export interface RoomParts {
+  brain: Brain;
+  voice: Voice;
+  clock: Clock;
+  random: () => number;
+}
+
+const MAX_PLAYERS = 10;
 const INACTIVITY_TIMEOUT_MS = 15 * 60_000; // 15 minutes
 const IDLE_TIMEOUT_MS = 30 * 60_000; // 30 minutes — room GC when empty
 
@@ -36,11 +54,22 @@ export default class UMBRoom implements Party.Server {
   private playerNames = new Map<string, string>(); // playerId → name
   private hostPlayerId: string | null = null;
   private lastActionTime = 0;
-  private displayTimer: ReturnType<typeof setTimeout> | null = null;
+  private displayTimer: unknown = null;
   private disconnectTimes = new Map<string, number>(); // playerId → Date.now() at disconnect
   private readonly isProduction: boolean;
 
-  constructor(readonly room: Party.Room) {
+  // ── AI players. All of this is empty at an all-human table.
+  private readonly parts: RoomParts;
+  /** playerId → who's sitting there, in the order they were dealt in. Outlives a game. */
+  private readonly aiSeats = new Map<string, Persona>();
+  /** Runs the AI players through one game. */
+  private director: Director | null = null;
+  private gameKey = '';
+  /** The last table talk each connection got, so it is only sent when it changes. */
+  private talkSent = new WeakMap<Party.Connection, string>();
+
+  constructor(readonly room: Party.Room, parts: Partial<RoomParts> = {}) {
+    this.parts = { brain, voice, clock: realClock, random: () => Math.random(), ...parts };
     this.roomCode = room.id.toUpperCase();
     // In production (Cloudflare), set UMB_PRODUCTION=true to disable dev features.
     // Locally (partykit dev), env var is unset so dev features work.
@@ -56,14 +85,24 @@ export default class UMBRoom implements Party.Server {
     if (meta) {
       // Track disconnect time for grace period (H5)
       if (meta.playerId) {
-        this.disconnectTimes.set(meta.playerId, Date.now());
+        this.disconnectTimes.set(meta.playerId, this.parts.clock.now());
       }
       this.broadcastState();
 
       // If no connections remain, schedule self-destruct
       if (![...this.room.getConnections()].length) {
-        this.room.storage.setAlarm(Date.now() + IDLE_TIMEOUT_MS);
+        this.room.storage.setAlarm(this.parts.clock.now() + IDLE_TIMEOUT_MS);
       }
+      this.withDirector((director) => {
+        const anyoneLeft = [...this.room.getConnections<ConnectionState>()].some((c) => c.state && c.id !== conn.id);
+        if (anyoneLeft) {
+          director.connectionsChanged();
+        } else {
+          // Nobody is watching. The game waits where it is.
+          this.clearDisplayTimer();
+          director.pause();
+        }
+      });
     }
   }
 
@@ -107,6 +146,12 @@ export default class UMBRoom implements Party.Server {
       case 'spawn-test-players':
         this.handleSpawnTestPlayers(sender, msg.payload.count);
         break;
+      case 'set-ai-players':
+        this.handleSetAIPlayers(sender, msg.payload?.count);
+        break;
+      case 'say':
+        this.handleSay(sender, msg.payload?.claim, msg.payload?.askId);
+        break;
     }
   }
 
@@ -119,12 +164,10 @@ export default class UMBRoom implements Party.Server {
 
     // Inactivity timeout — end game if no actions for 15 minutes
     if (this.gameState && this.gameState.phase !== 'lobby' && this.gameState.phase !== 'game-over') {
-      const elapsed = Date.now() - this.lastActionTime;
+      const elapsed = this.parts.clock.now() - this.lastActionTime;
       if (elapsed >= INACTIVITY_TIMEOUT_MS) {
-        if (this.displayTimer !== null) {
-          clearTimeout(this.displayTimer);
-          this.displayTimer = null;
-        }
+        this.clearDisplayTimer();
+        this.withDirector((director) => director.stop());
         this.gameState = {
           ...this.gameState,
           phase: 'game-over',
@@ -133,6 +176,7 @@ export default class UMBRoom implements Party.Server {
           winReason: 'Game abandoned due to inactivity',
         };
         this.broadcastState();
+        this.broadcastTalk();
         return;
       }
     }
@@ -166,6 +210,7 @@ export default class UMBRoom implements Party.Server {
       this.send(conn, { type: 'joined', payload: { playerId, sessionToken } });
       this.broadcastState();
       this.broadcastPrivateData();
+      this.welcomeBack(conn);
       return;
     }
 
@@ -183,6 +228,11 @@ export default class UMBRoom implements Party.Server {
     );
     if (existingEntry) {
       const [existingId] = existingEntry;
+      // An AI player's chair is taken, even though nobody is connected to it.
+      if (this.aiSeats.has(existingId)) {
+        this.sendError(conn, 'NAME_TAKEN', `Name "${trimmed}" is already taken`);
+        return;
+      }
       const isConnected = [...this.room.getConnections<ConnectionState>()].some(
         (c) => c.state?.playerId === existingId && c.id !== conn.id,
       );
@@ -194,7 +244,7 @@ export default class UMBRoom implements Party.Server {
       // H5: Grace period — block takeover if player disconnected recently
       const disconnectTime = this.disconnectTimes.get(existingId);
       const gracePeriod = this.isProduction ? 30_000 : 0; // 30s prod, 0 dev/test
-      if (disconnectTime && Date.now() - disconnectTime < gracePeriod) {
+      if (disconnectTime && this.parts.clock.now() - disconnectTime < gracePeriod) {
         this.sendError(conn, 'NAME_TAKEN', 'Player recently disconnected — try again in a moment');
         return;
       }
@@ -209,6 +259,7 @@ export default class UMBRoom implements Party.Server {
       this.send(conn, { type: 'joined', payload: { playerId: existingId, sessionToken: newToken } });
       this.broadcastState();
       this.broadcastPrivateData();
+      this.welcomeBack(conn);
       return;
     }
 
@@ -218,8 +269,9 @@ export default class UMBRoom implements Party.Server {
       return;
     }
 
-    const playerCount = this.hostPlayerId ? this.playerNames.size - 1 : this.playerNames.size;
-    if (playerCount >= 10) {
+    // A person at a full table takes an AI player's chair.
+    if (this.seatCount() >= MAX_PLAYERS) this.removeLastAIPlayer();
+    if (this.seatCount() >= MAX_PLAYERS) {
       this.sendError(conn, 'ROOM_FULL', 'Room is full (max 10 players)');
       return;
     }
@@ -265,21 +317,28 @@ export default class UMBRoom implements Party.Server {
 
     try {
       this.gameState = dispatch(this.gameState, authorizedAction);
-      this.lastActionTime = Date.now();
+      this.lastActionTime = this.parts.clock.now();
       this.scheduleInactivityCheck();
-      this.broadcastState();
-      this.broadcastPrivateData();
-      this.scheduleDisplayAdvance();
+      this.tellEveryone(meta.playerId, authorizedAction);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Unknown error';
       this.sendError(sender, 'INVALID_ACTION', msg);
     }
   }
 
+  /** After every dispatch: the AI players take it in, everyone sees it, and the next step is set up. */
+  private tellEveryone(actorId: string | null, action: GameAction | null): void {
+    this.withDirector((director) => director.observe(actorId, action));
+    this.broadcastState();
+    this.broadcastPrivateData();
+    this.scheduleDisplayAdvance();
+    this.withDirector((director) => director.proceed());
+  }
+
   // ── Authorization ────────────────────────────────────────────────
 
   private checkAuthorization(
-    meta: ConnectionState,
+    meta: Actor,
     action: GameAction & { playerId: string },
   ): { code: ErrorCode; message: string } | null {
     if (!this.gameState) return { code: 'INVALID_ACTION', message: 'No game' };
@@ -327,10 +386,7 @@ export default class UMBRoom implements Party.Server {
    */
   private scheduleDisplayAdvance(): void {
     // Always clear any pending timer first
-    if (this.displayTimer !== null) {
-      clearTimeout(this.displayTimer);
-      this.displayTimer = null;
-    }
+    this.clearDisplayTimer();
 
     if (!this.gameState) return;
     const subPhase = this.gameState.subPhase;
@@ -338,7 +394,7 @@ export default class UMBRoom implements Party.Server {
 
     const delay = DISPLAY_DELAY_MS[subPhase] ?? 3000;
 
-    this.displayTimer = setTimeout(() => {
+    this.displayTimer = this.parts.clock.setTimeout(() => {
       this.displayTimer = null;
       if (!this.gameState) return;
       // Verify we're still in the same display subPhase (guard against race conditions)
@@ -346,21 +402,27 @@ export default class UMBRoom implements Party.Server {
 
       try {
         this.gameState = dispatch(this.gameState, { type: 'advance-display' });
-        this.broadcastState();
-        this.broadcastPrivateData();
-        // Recursively schedule if the new state is also a display subPhase
+        // Schedules again if the new state is also a display subPhase
         // (e.g., auto-enact after election-result when tracker hits 3)
-        this.scheduleDisplayAdvance();
-      } catch {
-        // Should not happen — but don't crash the room
+        this.tellEveryone(null, null);
+      } catch (err) {
+        // Should not happen. Don't crash the room, but don't hide it either:
+        // a table stuck on a display screen starts here.
+        console.error(`[room] could not advance from ${subPhase}:`, err);
       }
     }, delay);
+  }
+
+  private clearDisplayTimer(): void {
+    if (this.displayTimer === null) return;
+    this.parts.clock.clearTimeout(this.displayTimer);
+    this.displayTimer = null;
   }
 
   // ── Inactivity Management ────────────────────────────────────────
 
   private scheduleInactivityCheck(): void {
-    this.room.storage.setAlarm(Date.now() + INACTIVITY_TIMEOUT_MS);
+    this.room.storage.setAlarm(this.parts.clock.now() + INACTIVITY_TIMEOUT_MS);
   }
 
   // ── Start Game ───────────────────────────────────────────────────
@@ -382,9 +444,13 @@ export default class UMBRoom implements Party.Server {
       this.sendError(sender, 'INVALID_ACTION', 'Need at least 5 players');
       return;
     }
+    if (this.aiSeats.size > 0 && playerEntries.every(([id]) => this.aiSeats.has(id))) {
+      this.sendError(sender, 'INVALID_ACTION', 'Need at least 1 person to play against');
+      return;
+    }
 
     const names = playerEntries.map(([, name]) => name);
-    this.gameState = createGame(names);
+    this.gameState = createGame(names, this.parts.random);
 
     // Map the game state player IDs to the real player IDs
     // createGame generates player-0, player-1, etc. — remap to actual UUIDs
@@ -401,10 +467,12 @@ export default class UMBRoom implements Party.Server {
       })),
     };
 
-    this.lastActionTime = Date.now();
+    this.lastActionTime = this.parts.clock.now();
     this.scheduleInactivityCheck();
+    this.dealInAIPlayers();
     this.broadcastState();
     this.broadcastPrivateData();
+    this.withDirector((director) => director.proceed());
   }
 
   // ── Kick ─────────────────────────────────────────────────────────
@@ -422,6 +490,7 @@ export default class UMBRoom implements Party.Server {
       }
     }
     this.playerNames.delete(targetPlayerId);
+    this.aiSeats.delete(targetPlayerId);
 
     // Send KICKED error before closing so client shows "You were kicked" instead of "Reconnecting..."
     for (const conn of this.room.getConnections<ConnectionState>()) {
@@ -446,10 +515,8 @@ export default class UMBRoom implements Party.Server {
     this.gameState = null;
 
     // Clear any pending display timer
-    if (this.displayTimer !== null) {
-      clearTimeout(this.displayTimer);
-      this.displayTimer = null;
-    }
+    this.clearDisplayTimer();
+    this.withDirector((director) => director.stop());
 
     // Clear stale disconnect timestamps — all remaining players are fresh in the lobby
     this.disconnectTimes.clear();
@@ -460,7 +527,8 @@ export default class UMBRoom implements Party.Server {
       if (conn.state?.playerId) connectedPlayerIds.add(conn.state.playerId);
     }
     for (const [playerId] of this.playerNames) {
-      if (playerId !== this.hostPlayerId && !connectedPlayerIds.has(playerId)) {
+      // AI players have no connection and stay for the next game.
+      if (playerId !== this.hostPlayerId && !connectedPlayerIds.has(playerId) && !this.aiSeats.has(playerId)) {
         this.playerNames.delete(playerId);
       }
     }
@@ -477,6 +545,173 @@ export default class UMBRoom implements Party.Server {
     }
     this.playerSessions = newSessions;
     this.broadcastState();
+    if (this.director) {
+      this.director = null;
+      this.clearTalk();
+    }
+  }
+
+  // ── AI Players ───────────────────────────────────────────────────
+
+  /** Chairs taken, by people and AI players. The host is the board, not a player. */
+  private seatCount(): number {
+    return this.hostPlayerId ? this.playerNames.size - 1 : this.playerNames.size;
+  }
+
+  private handleSetAIPlayers(sender: Party.Connection<ConnectionState>, count: unknown): void {
+    if (!sender.state?.isHost) {
+      this.sendError(sender, 'INVALID_ACTION', 'Only host can deal in AI players');
+      return;
+    }
+    if (this.gameState) {
+      this.sendError(sender, 'WRONG_PHASE', 'AI players can only join or leave in the lobby');
+      return;
+    }
+    if (typeof count !== 'number' || !Number.isInteger(count)) {
+      this.sendError(sender, 'INVALID_ACTION', 'Invalid number of AI players');
+      return;
+    }
+
+    const people = this.seatCount() - this.aiSeats.size;
+    const wanted = Math.min(Math.max(count, 0), MAX_PLAYERS - people);
+    while (this.aiSeats.size > wanted) this.removeLastAIPlayer();
+
+    // Shuffled, so every room gets its own crowd.
+    const taken = new Set([...this.playerNames.values()].map((n) => n.toLowerCase()));
+    for (const persona of shuffled(this.parts.voice.cast, this.parts.random)) {
+      if (this.aiSeats.size >= wanted) break;
+      if (taken.has(persona.name.toLowerCase())) continue;
+      taken.add(persona.name.toLowerCase());
+      // No session token: there is nothing to reconnect to, or to steal.
+      const playerId = crypto.randomUUID();
+      this.playerNames.set(playerId, persona.name);
+      this.aiSeats.set(playerId, persona);
+    }
+
+    this.broadcastState();
+  }
+
+  private removeLastAIPlayer(): void {
+    const last = [...this.aiSeats.keys()].at(-1);
+    if (last === undefined) return;
+    this.aiSeats.delete(last);
+    this.playerNames.delete(last);
+  }
+
+  /** A new game: the same faces, with no memory of the last one. */
+  private dealInAIPlayers(): void {
+    this.withDirector((director) => director.stop());
+    this.director = null;
+    if (this.aiSeats.size === 0) return;
+
+    this.gameKey = crypto.randomUUID();
+    this.director = new Director({
+      gameKey: this.gameKey,
+      seats: new Map(this.aiSeats),
+      brain: this.parts.brain,
+      voice: this.parts.voice,
+      clock: this.parts.clock,
+      random: this.parts.random,
+      stage: {
+        table: () => this.gameState && projectStateForHost(this.gameState, this.getConnectionStatus(), this.aiIds()),
+        look: (playerId) => this.gameState && {
+          state: projectStateForPlayer(this.gameState, playerId, this.getConnectionStatus(), this.aiIds()),
+          priv: getPrivateData(this.gameState, playerId) ?? {},
+        },
+        token: (playerId) => this.turnToken(playerId),
+        act: (playerId, token, action) => this.moveFor(playerId, token, action),
+        talkChanged: () => this.broadcastTalk(),
+      },
+    });
+    this.withDirector((director) => director.observe(null, null));
+  }
+
+  /** Names one player's turn at one point in one game. Any change to the turn changes it. */
+  private turnToken(playerId: string): string {
+    const s = this.gameState;
+    return s
+      ? [this.gameKey, s.round, s.phase, s.subPhase, s.electionTracker, s.vetoProposed, playerId].join('|')
+      : '';
+  }
+
+  /**
+   * The one door for moves that don't come from a phone. Same checks as a phone's
+   * message. Doesn't count as activity: AI players can't keep an abandoned game alive.
+   */
+  private moveFor(playerId: string, token: string, action: GameAction): MoveResult {
+    if (!this.gameState || token !== this.turnToken(playerId)) return 'stale';
+    const authorized = { ...action, playerId } as GameAction & { playerId: string };
+    if (this.checkAuthorization({ playerId }, authorized)) return 'illegal';
+    try {
+      this.gameState = dispatch(this.gameState, authorized);
+    } catch {
+      return 'illegal'; // the rules engine said no and changed nothing
+    }
+    this.tellEveryone(playerId, authorized);
+    return 'done';
+  }
+
+  private handleSay(sender: Party.Connection<ConnectionState>, claim: unknown, askId: unknown): void {
+    const meta = sender.state;
+    if (!meta) return;
+    this.withDirector((director) => {
+      const refused = meta.isHost ? 'Only players can speak' : director.say(meta.playerId, claim, askId);
+      if (refused) {
+        this.sendError(sender, 'INVALID_ACTION', refused);
+        return;
+      }
+      // Talking is playing.
+      this.lastActionTime = this.parts.clock.now();
+      this.scheduleInactivityCheck();
+    });
+  }
+
+  /** Someone is back: pick up where the table left off, and catch them up on the talk. */
+  private welcomeBack(conn: Party.Connection<ConnectionState>): void {
+    this.withDirector((director) => {
+      if (this.displayTimer === null) this.scheduleDisplayAdvance();
+      director.resume();
+      director.connectionsChanged();
+      this.talkSent.delete(conn);
+      this.broadcastTalk();
+    });
+  }
+
+  /** AI trouble is logged. It must never surface as an error to the person who moved. */
+  private withDirector(use: (director: Director) => void): void {
+    if (!this.director) return;
+    try {
+      use(this.director);
+    } catch (err) {
+      console.error('[room] AI players failed:', err);
+    }
+  }
+
+  private aiIds(): ReadonlySet<string> {
+    return new Set(this.aiSeats.keys());
+  }
+
+  /** Never sent at a table without AI players. */
+  private broadcastTalk(): void {
+    if (!this.director) return;
+    for (const conn of this.room.getConnections<ConnectionState>()) {
+      const meta = conn.state;
+      if (!meta) continue;
+      const talk = this.director.talkFor(meta.isHost ? null : meta.playerId);
+      const gist = [talk.gameKey, talk.lines.length, talk.canSpeak, ...talk.asks.map((a) => a.id)].join('|');
+      if (this.talkSent.get(conn) === gist) continue;
+      this.talkSent.set(conn, gist);
+      this.send(conn, { type: 'table-talk', payload: talk });
+    }
+  }
+
+  /** Back in the lobby: take the last game's lines and questions off every screen. */
+  private clearTalk(): void {
+    this.talkSent = new WeakMap();
+    for (const conn of this.room.getConnections<ConnectionState>()) {
+      if (!conn.state) continue;
+      this.send(conn, { type: 'table-talk', payload: { gameKey: '', lines: [], asks: [], canSpeak: false } });
+    }
   }
 
   // ── Spawn Test Players (DEV ONLY) ────────────────────────────────
@@ -552,10 +787,12 @@ export default class UMBRoom implements Party.Server {
     const realIds = playerEntries.map(([id]) => id);
 
     this.gameState = buildScenario(scenarioName as ScenarioId, names, realIds);
-    this.lastActionTime = Date.now();
+    this.lastActionTime = this.parts.clock.now();
     this.scheduleInactivityCheck();
+    this.dealInAIPlayers();
     this.broadcastState();
     this.broadcastPrivateData();
+    this.withDirector((director) => director.proceed());
   }
 
   // ── Broadcasting ─────────────────────────────────────────────────
@@ -563,6 +800,7 @@ export default class UMBRoom implements Party.Server {
   private broadcastState(): void {
     try {
       const connectionStatus = this.getConnectionStatus();
+      const aiIds = this.aiIds();
 
       for (const conn of this.room.getConnections<ConnectionState>()) {
         const meta = conn.state;
@@ -570,12 +808,12 @@ export default class UMBRoom implements Party.Server {
 
         if (meta.isHost) {
           const hostState = this.gameState
-            ? projectStateForHost(this.gameState, connectionStatus)
+            ? projectStateForHost(this.gameState, connectionStatus, aiIds)
             : this.getLobbyState();
           this.send(conn, { type: 'state-update', payload: hostState });
         } else {
           const playerState = this.gameState
-            ? projectStateForPlayer(this.gameState, meta.playerId, connectionStatus)
+            ? projectStateForPlayer(this.gameState, meta.playerId, connectionStatus, aiIds)
             : this.getLobbyState();
           this.send(conn, { type: 'state-update', payload: playerState });
         }
@@ -614,14 +852,14 @@ export default class UMBRoom implements Party.Server {
 
     if (this.gameState) {
       for (const p of this.gameState.players) {
-        status.set(p.id, connectedIds.has(p.id));
+        status.set(p.id, connectedIds.has(p.id) || this.aiSeats.has(p.id));
       }
     }
     return status;
   }
 
   private getLobbyState(): LobbyState {
-    const players: { id: string; name: string; isConnected: boolean }[] = [];
+    const players: LobbyState['players'] = [];
     const connectedIds = new Set<string>();
 
     for (const conn of this.room.getConnections<ConnectionState>()) {
@@ -630,7 +868,12 @@ export default class UMBRoom implements Party.Server {
 
     for (const [playerId, name] of this.playerNames) {
       if (playerId === this.hostPlayerId) continue; // Host is observer, not player
-      players.push({ id: playerId, name, isConnected: connectedIds.has(playerId) });
+      const persona = this.aiSeats.get(playerId);
+      players.push(
+        persona
+          ? { id: playerId, name, isConnected: true, isAI: true, tagline: persona.tagline }
+          : { id: playerId, name, isConnected: connectedIds.has(playerId) },
+      );
     }
 
     return {

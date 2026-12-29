@@ -1,9 +1,12 @@
 import type { AppState } from '../state/store';
 import { createMiniBoard, updateMiniBoard, destroyMiniBoard } from '../components/mini-board';
+import { latestLine } from '../state/table-talk';
 
 let root: HTMLElement | null = null;
 let messageEl: HTMLElement | null = null;
 let miniBoardEl: HTMLElement | null = null;
+let contentEl: HTMLElement | null = null;
+let lastLineEl: HTMLElement | null = null;
 
 const MESSAGES: Record<string, string> = {
   'nomination-pending': 'The Mayor weighs the options. A Commissioner must be chosen. The city watches.',
@@ -46,6 +49,7 @@ export function mount(container: HTMLElement, state: AppState): void {
     content.appendChild(miniBoardEl);
   }
 
+  contentEl = content;
   root.appendChild(content);
   container.appendChild(root);
 
@@ -63,6 +67,27 @@ export function update(state: AppState): void {
   if (miniBoardEl) {
     updateMiniBoard(state.serverState);
   }
+
+  updateLastLine(state);
+}
+
+/** The last thing said at the table, for anyone who missed it on the TV. */
+function updateLastLine(state: AppState): void {
+  const line = latestLine(state.talk, state.serverState?.players ?? []);
+  if (lastLineEl?.dataset.lineId === (line ? String(line.id) : undefined)) return;
+  lastLineEl?.remove();
+  lastLineEl = null;
+  if (!line || !contentEl) return;
+
+  lastLineEl = document.createElement('p');
+  lastLineEl.className = 'waiting__last-line';
+  lastLineEl.dataset.testId = 'waiting-last-line';
+  lastLineEl.dataset.lineId = String(line.id);
+  const who = document.createElement('span');
+  who.className = 'waiting__last-line-who';
+  who.textContent = line.who;
+  lastLineEl.append(who, line.text);
+  contentEl.appendChild(lastLineEl);
 }
 
 export function unmount(): void {
@@ -70,5 +95,7 @@ export function unmount(): void {
   root = null;
   messageEl = null;
   miniBoardEl = null;
+  contentEl = null;
+  lastLineEl = null;
   destroyMiniBoard();
 }

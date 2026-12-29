@@ -60,7 +60,7 @@ export function update(state: HostState): void {
   if (!revealDone && cardsContainer.children.length === 0) {
     const alivePlayers = state.players.filter((p) => p.isAlive);
     const cols = gridColumns(alivePlayers.length);
-    cardsContainer.style.gridTemplateColumns = `repeat(${cols}, clamp(100px, 12vw, 160px))`;
+    cardsContainer.style.gridTemplateColumns = `repeat(${cols}, var(--vote-card-w, clamp(100px, 12vw, 160px)))`;
     const cardElements: HTMLElement[] = [];
 
     for (const player of alivePlayers) {

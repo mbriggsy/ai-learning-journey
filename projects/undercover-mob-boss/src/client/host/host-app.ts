@@ -2,6 +2,7 @@ import './styles/host-base.css';
 import './styles/board.css';
 import './styles/animations.css';
 import './styles/overlays.css';
+import './styles/portraits.css';
 
 import { gsap } from 'gsap';
 import type { HostState, LobbyState, ServerMessage } from '../../shared/protocol';
@@ -25,6 +26,7 @@ import * as autoEnactOverlay from './screens/auto-enact';
 import * as executivePowerOverlay from './screens/executive-power';
 import * as gameOverOverlay from './screens/game-over';
 import { createOverlay, removeOverlay, type SimpleOverlayId } from './components/overlays';
+import { createTalkStage, type TalkStage } from './talk/talk-stage';
 
 // ── Module Interfaces ───────────────────────────────────────────
 
@@ -73,6 +75,7 @@ let currentScreenId: HostScreenId | null = null;
 let screenContainer: HTMLElement | null = null;
 let overlayContainer: HTMLElement | null = null;
 let statusBanner: HTMLElement | null = null;
+let talkStage: TalkStage | null = null;
 let activeOverlays: Set<HostOverlayId> = new Set();
 let activeOverlayWrappers: Map<HostOverlayId, HTMLElement> = new Map();
 
@@ -176,6 +179,7 @@ function handleServerMessage(msg: ServerMessage): void {
       hideStatus();
       hostState = msg.payload;
       onHostStateUpdate(hostState);
+      syncTalkStage(hostState);
       const nextView = getHostView(hostState);
 
       // Screen transitions (only lobby ↔ game-board)
@@ -198,6 +202,9 @@ function handleServerMessage(msg: ServerMessage): void {
       currentView = nextView;
       break;
     }
+    case 'table-talk':
+      talkStage?.receive(msg.payload);
+      break;
     case 'error':
       console.warn(`[host error] ${msg.payload.code}: ${msg.payload.message}`);
       showStatus(`Error: ${msg.payload.message}`, 'error');
@@ -209,6 +216,14 @@ function handleServerMessage(msg: ServerMessage): void {
     case 'pong':
       break;
   }
+}
+
+/** The layout makes room for the talk only while gangsters are playing. */
+function syncTalkStage(state: HostState | LobbyState): void {
+  const gangsters = state.players.some((p) => p.isAI);
+  document.getElementById('host-app')?.classList.toggle('host-root--talk', gangsters && !isLobbyState(state));
+  if (isLobbyState(state)) talkStage?.clear();
+  else if (gangsters) talkStage?.setState(state);
 }
 
 // ── Connection Status ───────────────────────────────────────────
@@ -312,6 +327,9 @@ function init(): void {
   overlayContainer = document.createElement('div');
   overlayContainer.id = 'host-overlays';
   appEl.appendChild(overlayContainer);
+
+  talkStage = createTalkStage(gameBoardScreen.setSpeaker);
+  appEl.appendChild(talkStage.el);
 
   // Mute button (floating, always visible)
   appEl.appendChild(createMuteButton());

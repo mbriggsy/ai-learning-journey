@@ -2,6 +2,8 @@ import { gsap } from 'gsap';
 import type { HostState, LobbyState } from '../../../shared/protocol';
 import { isLobbyState } from '../../../shared/protocol';
 import { send } from '../../connection';
+import { createPortrait } from '../components/portraits';
+import { createGangsterOffer, offerFor } from '../components/gangster-offer';
 import QRCode from 'qrcode';
 
 // Test scenario IDs — must match server's SCENARIO_IDS
@@ -26,8 +28,10 @@ let root: HTMLElement | null = null;
 let codeEl: HTMLElement | null = null;
 let qrOverlay: HTMLElement | null = null;
 let playerListEl: HTMLElement | null = null;
+let gangsterListEl: HTMLElement | null = null;
 let playerCountEl: HTMLElement | null = null;
 let startBtn: HTMLElement | null = null;
+let offer: ReturnType<typeof createGangsterOffer> | null = null;
 let sealTween: gsap.core.Tween | null = null;
 let readyPulse: gsap.core.Tween | null = null;
 
@@ -130,6 +134,11 @@ export function mount(container: HTMLElement, state: HostState | LobbyState): vo
   playerCountEl = el('div', 'lobby__roster-label', roster);
   playerCountEl.dataset.testId = 'host-player-count';
   playerListEl = el('div', 'lobby__player-grid', roster);
+  gangsterListEl = el('div', 'lobby__player-grid lobby__gangster-grid', roster);
+
+  // Fill the empty chairs with AI gangsters
+  offer = createGangsterOffer((count) => send({ type: 'set-ai-players', payload: { count } }));
+  main.appendChild(offer.el);
 
   // ── Start button (footer) ────────────────────────────────────
   const footer = el('div', 'lobby__footer', root);
@@ -313,6 +322,10 @@ export function update(state: HostState | LobbyState): void {
 
   const players = state.players ?? [];
   const count = players.length;
+  const gangsters = players.filter((p) => p.isAI).length;
+  const people = count - gangsters;
+  offer?.update(people, gangsters);
+  root.dataset.offer = offerFor(people, gangsters).mode;
 
   if (playerCountEl) {
     playerCountEl.textContent = count > 0
@@ -325,6 +338,7 @@ export function update(state: HostState | LobbyState): void {
     clearChildren(playerListEl);
 
     for (const p of players) {
+      if (p.isAI) continue;
       const chip = document.createElement('div');
       chip.className = 'lobby__player-chip';
 
@@ -334,20 +348,12 @@ export function update(state: HostState | LobbyState): void {
       const name = el('span', 'lobby__player-name', chip);
       name.textContent = p.name;
 
-      const kickBtn = document.createElement('button');
-      kickBtn.className = 'lobby__kick-btn';
-      kickBtn.textContent = '\u00d7';
-      kickBtn.title = `Kick ${p.name}`;
-      kickBtn.dataset.testId = 'host-kick-btn';
-      kickBtn.addEventListener('click', () => {
-        send({ type: 'kick', payload: { targetPlayerId: p.id } });
-      });
-      chip.appendChild(kickBtn);
+      chip.appendChild(createKickButton(p));
 
       playerListEl.appendChild(chip);
     }
 
-    if (count > prevCount && prevCount > 0) {
+    if (people > prevCount && prevCount > 0) {
       const newChips = Array.from(playerListEl.children).slice(prevCount);
       gsap.fromTo(newChips,
         { opacity: 0, scale: 0.8, y: 10 },
@@ -355,6 +361,8 @@ export function update(state: HostState | LobbyState): void {
       );
     }
   }
+
+  if (gangsterListEl) renderGangsters(gangsterListEl, isLobbyState(state) ? state.players.filter((p) => p.isAI) : []);
 
   if (startBtn) {
     const ready = count >= MIN_PLAYERS;
@@ -377,6 +385,53 @@ export function update(state: HostState | LobbyState): void {
   }
 }
 
+function createKickButton(p: { id: string; name: string }): HTMLElement {
+  const kickBtn = document.createElement('button');
+  kickBtn.className = 'lobby__kick-btn';
+  kickBtn.textContent = '\u00d7';
+  kickBtn.title = `Kick ${p.name}`;
+  kickBtn.dataset.testId = 'host-kick-btn';
+  kickBtn.addEventListener('click', () => {
+    send({ type: 'kick', payload: { targetPlayerId: p.id } });
+  });
+  return kickBtn;
+}
+
+/** Chips already on the table stay put; only new ones are dealt in. */
+function renderGangsters(list: HTMLElement, gangsters: LobbyState['players']): void {
+  const seated = new Map(Array.from(list.children, (chip) => [(chip as HTMLElement).dataset.playerId, chip as HTMLElement]));
+  const dealt: HTMLElement[] = [];
+  const chips = gangsters.map((p) => {
+    const existing = seated.get(p.id);
+    if (existing) return existing;
+    const chip = createGangsterChip(p);
+    dealt.push(chip);
+    return chip;
+  });
+  list.replaceChildren(...chips);
+
+  // Even rows: 5 sit as 3 and 2, 8 as 4 and 4, 9 as three threes.
+  const n = gangsters.length;
+  list.style.setProperty('--per-row', String(n <= 4 ? Math.max(n, 1) : n % 3 === 0 || n === 5 ? 3 : 4));
+
+  if (dealt.length > 0) {
+    gsap.from(dealt, { opacity: 0, y: -50, rotation: -7, duration: 0.45, stagger: 0.09, ease: 'back.out(1.3)', clearProps: 'all' });
+  }
+}
+
+function createGangsterChip(p: LobbyState['players'][number]): HTMLElement {
+  const chip = document.createElement('div');
+  chip.className = 'lobby__player-chip lobby__player-chip--gangster';
+  chip.dataset.testId = 'host-gangster-chip';
+  chip.dataset.playerId = p.id;
+  chip.appendChild(createPortrait(p, 'face'));
+  const words = el('span', 'lobby__player-words', chip);
+  el('span', 'lobby__player-name', words).textContent = p.name;
+  if (p.tagline) el('span', 'lobby__player-tagline', words).textContent = p.tagline;
+  chip.appendChild(createKickButton(p));
+  return chip;
+}
+
 // ── Unmount ──────────────────────────────────────────────────────
 
 export function unmount(): void {
@@ -389,6 +444,8 @@ export function unmount(): void {
   codeEl = null;
   qrOverlay = null;
   playerListEl = null;
+  gangsterListEl = null;
   playerCountEl = null;
   startBtn = null;
+  offer = null;
 }

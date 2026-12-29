@@ -1,0 +1,352 @@
+/* ── Faces ───────────────────────────────────────────────────────── */
+
+.portrait {
+  display: block;
+  flex-shrink: 0;
+}
+
+.portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.portrait--face {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #0d0c10;
+  box-shadow:
+    0 0 0 1.5px var(--glow, rgba(201, 168, 76, 0.45)),
+    0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* A person: their initial, engraved */
+.portrait--person {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 60% 35%, #34343b 0%, #17171b 70%);
+}
+
+.portrait__initial {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 50cqw;
+  line-height: 1;
+  color: var(--noir-cream);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.portrait--bust.portrait--person {
+  align-self: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px rgba(201, 168, 76, 0.55),
+    0 0 0 8px #0d0c10,
+    0 0 0 9px rgba(201, 168, 76, 0.3),
+    0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+/* ── Lobby: the offer ────────────────────────────────────────────── */
+
+.lobby__offer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 1.6vw, 28px);
+}
+
+.lobby__offer--none {
+  display: none;
+}
+
+.lobby__offer-faces {
+  display: flex;
+}
+
+.lobby__offer-faces .portrait {
+  width: clamp(44px, 6.4vh, 72px);
+}
+
+.lobby__offer-faces .portrait + .portrait {
+  margin-left: -10px;
+}
+
+.lobby__offer-words {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.lobby__offer-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--noir-cream);
+  letter-spacing: 0.04em;
+}
+
+.lobby__offer-note {
+  font-family: var(--font-body);
+  font-style: italic;
+  color: var(--noir-parchment);
+}
+
+.lobby__offer-stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  border-radius: 4px;
+  background: rgba(10, 10, 12, 0.6);
+}
+
+.lobby__offer-seats {
+  min-width: 5.2em;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-base);
+  color: var(--noir-cream);
+}
+
+.lobby__offer-step {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--noir-gold);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lobby__offer-step:hover:not(:disabled) { background: rgba(201, 168, 76, 0.14); }
+.lobby__offer-step:disabled { opacity: 0.25; cursor: default; }
+
+.lobby__offer-deal {
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The obvious next step */
+.lobby__offer--main {
+  padding: clamp(10px, 1.6vh, 18px) clamp(16px, 1.6vw, 28px);
+  background: linear-gradient(135deg, rgba(30, 28, 30, 0.94), rgba(14, 14, 17, 0.96));
+  border: 1px solid rgba(201, 168, 76, 0.55);
+  border-radius: 8px;
+  box-shadow: 0 0 44px rgba(201, 168, 76, 0.14), 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.lobby__offer--main .lobby__offer-headline { font-size: clamp(1.1rem, 1.7vw, 1.75rem); }
+.lobby__offer--main .lobby__offer-note { font-size: clamp(1rem, 1.3vw, 1.35rem); }
+
+.lobby__offer--main .lobby__offer-deal {
+  padding: 0 clamp(18px, 1.8vw, 32px);
+  min-height: clamp(48px, 6vh, 60px);
+  border: 1px solid rgba(201, 168, 76, 0.4);
+  background: linear-gradient(180deg, #d4b04e 0%, #c9a84c 45%, #b89438 55%, #8b6914 100%);
+  color: var(--noir-black);
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
+  font-weight: 900;
+}
+
+.lobby__offer--main .lobby__offer-deal:active { transform: scale(0.97); }
+
+/* Enough people already: an aside. Gangsters in: the controls. */
+.lobby__offer--quiet .lobby__offer-faces,
+.lobby__offer--quiet .lobby__offer-stepper,
+.lobby__offer--quiet .lobby__offer-note,
+.lobby__offer--dealt .lobby__offer-faces,
+.lobby__offer--dealt .lobby__offer-words {
+  display: none;
+}
+
+/* Out of the way and out of the flow: an all-human lobby keeps its layout */
+.lobby__offer--quiet {
+  position: fixed;
+  left: 48px;
+  bottom: 64px;
+  z-index: 5;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  opacity: 0.75;
+}
+
+.lobby__offer--quiet .lobby__offer-headline {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-style: italic;
+  font-size: var(--text-base);
+  color: var(--noir-muted);
+}
+
+.lobby__offer--quiet .lobby__offer-deal,
+.lobby__offer--dealt .lobby__offer-deal {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--noir-gold);
+  font-size: var(--text-sm);
+}
+
+.lobby__offer--dealt .lobby__offer-deal { color: var(--noir-muted); }
+.lobby__offer--dealt .lobby__offer-deal:hover { color: var(--noir-cream); }
+
+/* ── Lobby: gangster chips ───────────────────────────────────────── */
+
+.lobby__gangster-grid:empty {
+  display: none;
+}
+
+.lobby__gangster-grid {
+  --chip-w: min(360px, 28vw, 86vw / var(--per-row));
+  max-width: calc(var(--per-row) * var(--chip-w) + (var(--per-row) - 1) * var(--space-sm));
+}
+
+.lobby__player-chip--gangster {
+  position: relative;
+  width: var(--chip-w);
+  gap: 12px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 40px 8px 8px 40px;
+  border-color: rgba(154, 165, 180, 0.22);
+  background: linear-gradient(90deg, #111114, #1c1a1e);
+  font-style: normal;
+}
+
+.lobby__player-chip--gangster .lobby__kick-btn {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  min-width: 36px;
+}
+
+.lobby__player-chip--gangster .portrait {
+  width: clamp(44px, 6.2vh, 64px);
+}
+
+.lobby__player-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.1;
+}
+
+.lobby__player-chip--gangster .lobby__player-name {
+  font-weight: 700;
+  font-size: clamp(1rem, 1.25vw, 1.3rem);
+}
+
+.lobby__player-tagline {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+  letter-spacing: 0;
+  color: var(--noir-parchment);
+}
+
+/* The title gives up its second row to make space for the crew */
+.lobby[data-offer='dealt'] .lobby__main {
+  max-width: min(1560px, 95vw);
+}
+
+.lobby[data-offer='dealt'] .lobby__title {
+  font-size: clamp(2rem, 5.4vw, 5rem);
+}
+
+.lobby[data-offer='dealt'] .lobby__divider {
+  display: none;
+}
+
+.lobby[data-offer='dealt'] .lobby__code-pill {
+  padding: 10px var(--space-lg);
+}
+
+.lobby[data-offer='dealt'] .lobby__roster-label {
+  color: rgba(201, 168, 76, 0.75);
+}
+
+@media (max-height: 800px) {
+  .lobby[data-offer='main'] .lobby__main { max-width: 95vw; }
+  .lobby[data-offer='main'] .lobby__divider { display: none; }
+  .lobby[data-offer='dealt'] .lobby__main { gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+  .lobby[data-offer='dealt'] .lobby__tagline { display: none; }
+  .lobby[data-offer='dealt'] .lobby__title-block { margin-bottom: 0; }
+  .lobby[data-offer='dealt'] .lobby__footer { padding-bottom: 28px; }
+  .lobby[data-offer='main'] .lobby__title { font-size: clamp(2rem, 5.6vw, 5rem); }
+}
+
+/* ── Game over: the wall ─────────────────────────────────────────── */
+
+.game-over__wall-section {
+  width: min(1500px, 94vw) !important;
+  max-width: none !important;
+}
+
+.game-over__wall {
+  display: grid;
+  grid-template-columns: repeat(var(--per-row), minmax(0, clamp(110px, 11vw, 190px)));
+  justify-content: center;
+  gap: clamp(8px, 1.4vh, 18px) clamp(8px, 1vw, 20px);
+}
+
+.game-over__suspect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.game-over__suspect .portrait {
+  width: clamp(48px, 9.4vh, 120px);
+  margin-bottom: 6px;
+}
+
+.game-over__suspect--dead .portrait {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.game-over__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.game-over__buttons > * {
+  margin-top: 0 !important;
+  /* The button's own transform transition stops the entrance short of its mark */
+  transition: none;
+}
+
+.game-over__suspect .host-text-blood {
+  color: var(--noir-blood-bright);
+}
+
+.game-over__suspect--mob .portrait {
+  box-shadow: 0 0 0 3px var(--noir-blood-bright), 0 0 26px rgba(208, 64, 64, 0.55);
+}
+
+/* Inline sizes on this screen are set for a laptop. These are for the couch. */
+.game-over--faces .host-screen__title {
+  font-size: clamp(2.2rem, 5.6vh, 3.8rem) !important;
+}
+
+.game-over__suspect > div:nth-of-type(1) {
+  font-size: clamp(1.05rem, 2.5vh, 1.7rem) !important;
+}
+
+.game-over__suspect > div:nth-of-type(2) {
+  font-size: clamp(1rem, 2.1vh, 1.45rem) !important;
+}

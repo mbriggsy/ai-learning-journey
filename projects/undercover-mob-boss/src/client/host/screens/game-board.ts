@@ -3,7 +3,8 @@ import type { HostState, LobbyState, PublicPlayer } from '../../../shared/protoc
 import { isLobbyState } from '../../../shared/protocol';
 import { createPolicyTrack, updatePolicyTrack } from '../components/policy-track';
 import { createElectionTracker, updateElectionTracker } from '../components/election-tracker';
-import { createPlayerStrip, updatePlayerStrip } from '../components/player-strip';
+import { createPlayerStrip, updatePlayerStrip, markSpeaker } from '../components/player-strip';
+import { getWaitingLabel } from '../components/waiting-label';
 import { send } from '../../connection';
 
 let root: HTMLElement | null = null;
@@ -15,6 +16,8 @@ let roundEl: HTMLElement | null = null;
 let statusEl: HTMLElement | null = null;
 let waitingEl: HTMLElement | null = null;
 let entranceTl: gsap.core.Timeline | null = null;
+let speakerId: string | null = null;
+let aboutId: string | null = null;
 
 function getPhaseLabel(state: HostState): string {
   if (state.subPhase === 'nomination-pending') return 'Nomination';
@@ -27,21 +30,6 @@ function getPhaseLabel(state: HostState): string {
   if (state.subPhase === 'policy-peek-viewing') return 'Policy Peek';
   if (state.phase === 'role-reveal') return 'Role Reveal';
   return '';
-}
-
-const MAX_VISIBLE_WAITING = 4;
-
-function getWaitingLabel(state: HostState): string {
-  if (!state.waitingOnPlayerIds?.length) return '';
-  const names = state.waitingOnPlayerIds
-    .map((id) => state.players.find((p) => p.id === id)?.name)
-    .filter(Boolean) as string[];
-  if (!names.length) return '';
-  if (names.length <= MAX_VISIBLE_WAITING) {
-    return `Waiting on ${names.join(', ')}`;
-  }
-  const visible = names.slice(0, MAX_VISIBLE_WAITING);
-  return `Waiting on ${visible.join(', ')} +${names.length - MAX_VISIBLE_WAITING} more`;
 }
 
 export function mount(container: HTMLElement, state: HostState | LobbyState): void {
@@ -191,7 +179,15 @@ export function update(state: HostState | LobbyState): void {
       waitingOnPlayerIds: state.waitingOnPlayerIds ?? [],
       investigatedPlayerIds: getInvestigatedPlayerIds(state),
     });
+    markSpeaker(stripEl, speakerId, aboutId);
   }
+}
+
+/** Light up whoever is talking, and whoever they're talking about. */
+export function setSpeaker(speaker: string | null, about: string | null): void {
+  speakerId = speaker;
+  aboutId = about;
+  if (stripEl) markSpeaker(stripEl, speakerId, aboutId);
 }
 
 export function unmount(): void {

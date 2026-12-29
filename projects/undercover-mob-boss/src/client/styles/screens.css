@@ -241,6 +241,24 @@
   white-space: nowrap;
 }
 
+/* AI players: a gold fedora where a person has a connection light. */
+.ploby__hat {
+  width: 16px;
+  height: 16px;
+  margin: -4px 0 -4px -2px;
+  color: var(--noir-gold);
+  flex-shrink: 0;
+}
+
+.ploby__headcount {
+  margin-top: -8px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--noir-cream);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
 /* ── How to Play ──────────────────────────────────────────────── */
 
 .ploby__htp {
@@ -687,6 +705,33 @@
   padding: 12px 20px;
   border-radius: 8px;
   white-space: pre-line;
+}
+
+/* The last thing said at the table. Only at tables with AI players. */
+.waiting__last-line {
+  max-width: 340px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-variant-numeric: lining-nums;
+  line-height: 1.35;
+  text-wrap: balance;
+  color: var(--noir-cream);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  animation: last-line-in 400ms ease-out;
+}
+
+.waiting__last-line-who {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--noir-gold);
+}
+
+@keyframes last-line-in {
+  from { opacity: 0; }
 }
 
 /* ── Mini Board — Noir Intelligence Dossier ────────────────────── */

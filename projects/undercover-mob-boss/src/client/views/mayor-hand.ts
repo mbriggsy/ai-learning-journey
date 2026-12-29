@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import type { AppState } from '../state/store';
+import { noteDiscard } from '../state/store';
 import { sendAction } from '../connection';
 import { hapticTap } from '../haptics';
 import { setTopBarInstruction } from '../components/top-bar';
@@ -81,6 +82,7 @@ export function mount(container: HTMLElement, state: AppState): void {
     });
 
     const idx = selectedIndex;
+    noteDiscard(cards[idx].type);
 
     // Fade out button
     gsap.to(confirmBtn, { opacity: 0, y: 10, duration: 0.3, ease: 'power2.in' });

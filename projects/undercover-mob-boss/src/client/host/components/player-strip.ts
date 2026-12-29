@@ -1,4 +1,5 @@
 import type { PublicPlayer } from '../../../shared/protocol';
+import { createPortrait, glowFor } from './portraits';
 
 /**
  * Horizontal player strip showing all players with role icons and status.
@@ -29,8 +30,17 @@ export function updatePlayerStrip(
   renderPlayers(stripEl, players, opts);
 }
 
+export function markSpeaker(stripEl: HTMLElement, speakerId: string | null, aboutId: string | null): void {
+  for (const item of stripEl.querySelectorAll<HTMLElement>('.player-strip__item')) {
+    item.classList.toggle('player-strip__item--speaking', item.dataset.playerId === speakerId);
+    item.classList.toggle('player-strip__item--about', item.dataset.playerId === aboutId && aboutId !== speakerId);
+  }
+}
+
 function renderPlayers(container: HTMLElement, players: PublicPlayer[], opts: StripOptions): void {
   clearChildren(container);
+  // Faces only at a table with gangsters. An all-human strip stays as it was.
+  const withFaces = players.some((p) => p.isAI);
 
   const waitingSet = new Set(opts.waitingOnPlayerIds ?? []);
   const investigatedSet = new Set(opts.investigatedPlayerIds ?? []);
@@ -55,6 +65,15 @@ function renderPlayers(container: HTMLElement, players: PublicPlayer[], opts: St
 
     if (waitingSet.has(player.id) && player.isAlive) {
       item.classList.add('player-strip__item--waiting');
+    }
+
+    if (withFaces) {
+      item.classList.add('player-strip__item--face');
+      if (player.isAI) {
+        item.classList.add('player-strip__item--gangster');
+        item.style.setProperty('--glow', glowFor(player.name));
+      }
+      item.appendChild(createPortrait(player, 'face'));
     }
 
     // Status dot

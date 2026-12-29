@@ -82,11 +82,13 @@ alongside, not after. Each one's record is in [features/](features/README.md).
 | Ordered | 47 | 45 are built (2026-12-24). Two are off: *The alternative minimum tax*, measured and left out on his word (2026-12-25), and *More kinds of investments*, by his answer |
 | Started on his general go | 1 | *Your spending style in the stress tests* (2026-12-28, under his go to keep building while he is away; he has not ordered it by name). Built whole: Stress Test on your plan and on a what-if, Social Security's odds, and the counts under the Winner card ([the record](features/stress-style.md)) |
 | Started on his general go | 1 | *Downsizing or moving* (2026-12-28; he has not ordered it by name). What each home costs a year is typed on the home sale and follows it, and the sale pays off its loan ([record](features/downsizing.md)) |
+| Marked No, built since, and he kept it | 1 | *Fund and adviser fees* (built 2026-12-28 while he was away, since a blank answer read a little too good; "Cool on the cost thingy", 2026-12-29). Blank changes nothing |
+| Marked No, ordered since | 1 | *Pay that changes* (2026-12-29: "I guess having the pay cut feature wouldn't hurt"). Being built; it goes live in January, after early deaths |
 | Later | 12 | each waits until he orders it |
-| No | 18 | not built |
+| No | 16 | not built |
 
 ## After version 1
 
 Built only if he misses them: the rest of the plan's own years after a run-out (what is left of U15b, and U16 to U18, in
-[its plan](features/after-run-out-phase-b-build-spec.md)), a raise, a cut or part-time years before the main job ends, and the
+[its plan](features/after-run-out-phase-b-build-spec.md)), and the
 10% charge before 59½ (its plan is written).

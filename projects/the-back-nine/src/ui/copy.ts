@@ -11426,13 +11426,13 @@ export const slots = {
   /** A main-home sale beside another (R13): no change. */
   trayOneTimeMainHomesNote: (name: string, other: string): string =>
     `Your plan has another main-home sale, “${other}”. Each sale’s tax depends on the other’s year. So you can’t change “${name}” here. Change either one under Profile → Income.`,
-  /** A home sale's row, left out (R3), with what it keeps in dollars (`kept`: formatted, the household's own figure). */
+  /** A home sale's row, left out (R3), with what it keeps in dollars (`kept`: formatted, once its loans are paid, as its card shows). */
   trayOneTimeSaleLeftOut: (kept: string): string => `This what-if leaves out the ${kept} you keep and the sale’s tax.`,
   /** A home sale's row, moved (R3). Only a sale answered as the main home assumes the household lives there until then. */
   trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean, kept: string): string =>
     mainHome
-      ? `B9 assumes you live there as your main home until ${newYear}. If you move out years earlier, B9 can count too little tax. B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars, likely low for a later sale.`
-      : `B9 taxes the sale in ${newYear}. The ${kept} you keep is still your figure for ${year}, in today’s dollars, likely low for a later sale.`,
+      ? `B9 assumes you live there as your main home until ${newYear}. If you move out years earlier, B9 can count too little tax. B9 taxes the sale in ${newYear}. The ${kept} you entered is still your figure for ${year}, in today’s dollars, likely low for a later sale.`
+      : `B9 taxes the sale in ${newYear}. The ${kept} you entered is still your figure for ${year}, in today’s dollars, likely low for a later sale.`,
   /** A home sale's row, left out or moved, on a plan with spending lines or a purchase that comes every year (R3): a cost
    *  timed to the sale's year stays there, and the way it leans (U5's card: the old words asked the couple to recall their
    *  own setup and named no direction; a plan with neither has no cost to time, so it gets none). */

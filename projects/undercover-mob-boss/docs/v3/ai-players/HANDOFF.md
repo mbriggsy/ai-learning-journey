@@ -10,7 +10,7 @@
 - Branch `claude/big-bets-resume-c3ai8h`. Nothing merges to `main`, which deploys the live game, without Briggsy's yes. The v1 and v2 specs are not edited.
 - The live game now runs on his own Cloudflare account, from `main`. That move is merged here. The preview is a separate worker, `undercover-mob-boss-gangsters` (`wrangler.gangsters.jsonc`), deployed by `.github/workflows/preview-mob-boss-gangsters.yml` for a commit with `[preview]` in its message. Never deploy this branch with plain `wrangler deploy`: that is the live game.
 - **Voices and paid services are parked** until he has played it. The casting is done: nine ElevenLabs voices picked, a reel sent to him, no verdict yet.
-- A push with `[preview]` replaces the running copy and ends any game being played on it. Never push one while the family is playing.
+- A push with `[preview]` replaces the running copy and ends any game being played on it, up to 5 minutes later. Never push one while the family is playing.
 
 **The exam is done** and its fixes are in: see SPEC.md.
 

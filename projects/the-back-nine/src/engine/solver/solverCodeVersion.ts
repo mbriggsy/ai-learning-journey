@@ -392,5 +392,9 @@
  * that year's tax already leaves out (`simulate.medicareIncomeOverride`). A SCORED pricing change on a plan with someone still
  * working: a candidate's first Medicare bills can fall a step, and the draws, the tax and the odds with them. It appends
  * `ENGINE_PRICING_LEDGER` row v37 recording this version.
+ *
+ * VERSION 43 (deaths before 65): a death can fall before 65, and a future where one does prices its own cover before Medicare
+ * (`longevity.sampleDeathYearOffset`, `OverlayParams.coverByFuture`). A SCORED pricing change on a plan with someone under 65: every
+ * candidate's futures end at other years. It appends `ENGINE_PRICING_LEDGER` row v38 recording this version.
  */
-export const SOLVER_CODE_VERSION = 42
+export const SOLVER_CODE_VERSION = 43

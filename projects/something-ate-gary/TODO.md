@@ -3,16 +3,13 @@
 ## START HERE
 **Briggsy has played it alone, once, and likes it so far (2026-12-29).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His two asks from that round are built and pushed there: a pause on the captain's clock, and a night screen that keeps the vats in view (`docs/plans/002-pause-and-vats.md` on the branch).
 
-**Two copies run on the laptop, each in its own window:**
-- `C:/wt/gary`, port 8787: the version before the pause. Phones on the home Wi-Fi can reach this one. He may have its page open, so don't stop it without his yes.
-- `C:/wt/gary-dev`, port 8788: the new version, for this laptop only.
+**The new version runs on the laptop** from `C:/wt/gary` on port 8787, in its own window, and phones on the home Wi-Fi can reach it. Build in `C:/wt/gary-dev`, so his game never restarts under him. To show him a build next to his game, run `pnpm start 8788` there with `GARY_STATE` set to a folder, then `pnpm solo 4 8788`. To move it over, on his yes: stop his copy, then in `C:/wt/gary` run `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, `pnpm install` and `pnpm start`, and open a fresh `pnpm solo`.
 
 Next, in order:
-1. **On his yes, move the new version to 8787:** Ctrl+C the "Something Ate Gary" window (not the NEW one), then in `C:/wt/gary`: `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, and in the project folder `pnpm install` and `pnpm start`. Then stop the 8788 copy. `C:/wt/gary-dev` stays as the place to build, so his game never restarts under him.
-2. **Fix what else his solo rounds turn up.** `pnpm solo` opens the TV and four phones on one page.
-3. **The two-minute check with one real phone** (`README.md` on the branch). No real phone or real TV has touched it yet. Try holding the bar with one thumb and tapping a vat with the other: it works in Chrome, and nobody has seen it on an iPhone.
-4. **Stop, and let the family play it.** At least three players. Watch for where people laugh, and where they reach for their phones out of boredom. Two spots to watch: the night for a player with nothing to do, and three-player rounds where nobody was a Monster.
-5. **If it's fun:** write the real plan and lock the spec before building the good-looking version. The rough code must not quietly become the real one. If it isn't fun, find out why before building anything.
+1. **Fix what else his solo rounds turn up.** `pnpm solo` opens the TV and four phones on one page.
+2. **The two-minute check with one real phone** (`README.md` on the branch). No real phone or real TV has touched it yet. Try holding the bar with one thumb and tapping a vat with the other: it works in Chrome, and nobody has seen it on an iPhone.
+3. **Stop, and let the family play it.** At least three players. Watch for where people laugh, and where they reach for their phones out of boredom. Two spots to watch: the night for a player with nothing to do, and three-player rounds where nobody was a Monster.
+4. **If it's fun:** write the real plan and lock the spec before building the good-looking version. The rough code must not quietly become the real one. If it isn't fun, find out why before building anything.
 
 **Landmines:**
 - Start the game in its own window, never as a Claude background task: those get stopped when memory runs low, and that would end the game. A window opened from a tool ignores Ctrl+C unless the launcher clears that flag first (`SetConsoleCtrlHandler(0, false)`).

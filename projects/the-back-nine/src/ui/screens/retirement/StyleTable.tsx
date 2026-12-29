@@ -1,6 +1,8 @@
 /** src/ui/screens/retirement/StyleTable.tsx: draws `styleTableView.ts`'s table, and decides nothing. `hook`: whose page it is on. */
 import { cn } from '../../kit/cn'
-import type { StyleTableView } from './styleTableView'
+import type { FactTable, StyleTableView } from './styleTableView'
+
+const CELL = 'border-b border-stone-300 px-2 py-1 text-left align-top'
 
 /** Each row's count with the plan's spending style, without it, and what the style takes off spending there: always open, so no
  *  count with a style stands without its cost. A table at his window; on the phone a block a row, each figure named. */
@@ -40,7 +42,7 @@ export function StyleTable({ table, wide, hook }: { readonly table: StyleTableVi
       </section>
     )
   }
-  const cell = 'border-b border-stone-300 px-2 py-1 text-left align-top'
+  const cell = CELL
   return (
     <div className="mt-2 flex flex-col gap-1" {...at('table')}>
       <table aria-label={table.label} className="w-full border-collapse text-label text-stone-900 tabular-nums">
@@ -68,5 +70,43 @@ export function StyleTable({ table, wide, hook }: { readonly table: StyleTableVi
       </table>
       {notes}
     </div>
+  )
+}
+
+/** A fact's figures in pairs, in the same dress. One table at every width: it stands in half of a column beside another
+ *  side's, as narrow as the phone, so its words wrap and nothing scrolls sideways. */
+export function PairTable({ table }: { readonly table: FactTable }) {
+  const [title, ...heads] = table.heads
+  const width = heads.length === 1 ? 'w-1/3' : 'w-[30%]'
+  return (
+    <table aria-label={title} className="mt-1 mb-2 w-full table-fixed border-collapse text-label text-stone-900 tabular-nums" data-fact-table={table.id}>
+      <thead>
+        <tr>
+          <th scope="col" className={cn(CELL, 'pl-0 align-bottom font-semibold')}>
+            {title}
+          </th>
+          {heads.map((h) => (
+            <th key={h} scope="col" className={cn(CELL, 'align-bottom font-semibold', width)}>
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((r) => (
+          <tr key={r.id} data-fact-row={r.id}>
+            <th scope="row" className={cn(CELL, 'pl-0', r.strong === true ? 'font-semibold' : 'font-regular')}>
+              {r.name}
+              {r.detail !== undefined ? <span className="block font-regular text-stone-600">{r.detail}</span> : null}
+            </th>
+            {r.cells.map((c, i) => (
+              <td key={heads[i]} className={cn(CELL, r.strong === true && 'font-semibold')}>
+                {c}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

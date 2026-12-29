@@ -1,15 +1,5 @@
 # Downsizing or moving
 
-> **WHAT IS LEFT (cloud session, 2026-12-28; delete this block when done).** `ready/downsize-1` landed. `ready/downsize-2` holds the housing costs. The loan half below is built on branch `wt-downsize-u3`,
-> on top of it, with its own tests passing. Before `ready/downsize-3`:
-> 1. Rebase on main once `ready/downsize-2` has landed. Solver 43 and the saved shape are numbered against main as it was: renumber if either is taken.
-> 2. `node scripts/record-dev-solve.mjs`, alone; a good diff is the date and `solverCodeVersion`.
-> 3. One fresh reader of the loan half. Ask it for: a dollar paid twice or never, a page that still says savings pay the loan, and a what-if that moves the sale and changes the loan.
-> 4. The unit files it reaches, the whole suite in shards, lint, the e2e typecheck, build, the fit arms `-g homesale` and `-g mortgage`, `pnpm doc:reanchor <main> --apply` and `pnpm verify:doc-stats`.
-> 5. Pictures at 1440x731@2 and 390x844 on `?seed=homesale` with a mortgage added and its early payoff in the sale's year: the sale's drawer, the loan's drawer, Cash Flows, Net Worth in a future that
->    runs out first.
-> 6. Squash the `wip` commits. Every `intakeMap` commit says `engine identity: predicts none`: no seed holds a sale and a payoff in one year.
-
 **What it does.** One drawer holds a move: the home sale's. Beside the price, the money left to invest and the next home, it takes what each home costs a year. Moving the sale, or leaving it
 out of a what-if, takes the costs and the loan's early payoff along. Built from the tower's brief for lane `downsize`, 2026-12-28.
 
@@ -23,7 +13,7 @@ out of a what-if, takes the costs and the loan's early payoff along. Built from 
 - **Loans.** A loan whose early payoff year is the sale's year is the sale's. It moves with the sale, waits while another open sale shares that year, loses its early payoff where its own payments
   end it first, and goes back to its own payments with no sale. The drawer, the tray and Delete each say so. A sale answered closed moves no loan: the drawer asks him to delete one it paid off.
 - **A cost whose sale is gone** opens in the purchase drawer. The codec never asks whether the sale exists.
-- **Snapshot's month of expenses** counts a cost typed on a sale. Any other purchase stays a note.
+- **Snapshot's month of expenses** counts a cost typed on a sale, and any other purchase that comes every year. One paid once is a note with its price.
 
 ## The sale pays off the loan (built; solver version 43, no pricing row)
 
@@ -36,6 +26,27 @@ It fixes an answer that was too careful, never too good. Intake only: the yearly
   loan figures leave that payoff out.
 - **Every page that names the payoff reads the helper:** Guardrails' one-year costs, Snapshot, Cash Flows' notes, the money picture, the late-money line, the sale's and the loan's drawers, and the
   tray. "Kept to invest" shows what is left after the loan.
+
+## What the sale can't take along, and a sale the plan has moved past (built)
+
+- **Entered apart from the sale:** a one-off purchase in the sale's year, a loan that starts with it, spending lines and yearly purchases with their own years (`saleLeavesBehind`). Nothing says they
+  are the move's, so B9 leaves them alone and says so: the tray names each and which way it leans, and Apply, Delete and a new year in the drawer say they stay.
+- **A sale whose year is behind the plan:** its drawer says only its two ways on. Delete's note says where the next home goes and which loan the sale may have paid.
+- **A loan whose early payoff year the plan has passed** is charged nothing, so the move asks whether it was paid. The setup that moves by itself, and the sale's drawer, say B9 counts it as paid.
+
+**The four choices, side by side** (2026-12-28; futures of 100 where the money lasts; 2,000 futures). A made-up couple: a $700,000 home sold in 2031, a $400,000 next home, $300,000 owed at 6%,
+yearly costs of $24,000, then $14,000. Before, the costs were yearly purchases; now they are typed on the sale. "By hand" enters that life with no sale lever at all.
+
+| Couple | Choice | The build before, and the main before this | Now | By hand |
+|---|---|---|---|---|
+| Retired, $1,680,000 saved | Sell in 2031 | 78.1 | 81.7 | |
+| | Sell in 2034 | 76.6 | 76.9 | 76.9 |
+| | Don't sell | 50.8 | 41.9 | 41.9 |
+| | Delete the sale | 50.8 | 41.9 | 41.9 |
+| Working to 2031, $1,540,000 saved | Sell in 2031 | 66.5 | 68.4 | |
+| | Sell in 2034 | 65.3 | 65.1 | 65.1 |
+| | Don't sell | 51.0 | 44.6 | 44.6 |
+| | Delete the sale | 51.0 | 44.6 | 44.6 |
 
 ## Left out, on purpose
 

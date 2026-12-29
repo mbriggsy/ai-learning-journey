@@ -5,8 +5,7 @@ import type { FromScreen, ToScreen } from '../server/messages'
 export type LinkState = 'connecting' | 'open' | 'lost' | 'stopped'
 
 /** The server pings every 10 s. Quiet for longer than this means the socket is dead, whatever it claims. */
-const QUIET_IS_STALE = 13_000
-const QUIET_IS_DEAD = 25_000
+const TOO_QUIET = 15_000
 
 export class Link {
   state: LinkState = 'connecting'
@@ -46,8 +45,8 @@ export class Link {
       this.set('connecting')
     })
     this.watchdog = setInterval(() => {
-      if (this.state === 'open' && Date.now() - this.heardAt > QUIET_IS_DEAD) this.again()
-    }, 5_000)
+      if (this.state === 'open' && Date.now() - this.heardAt > TOO_QUIET) this.again()
+    }, 3_000)
     document.addEventListener('visibilitychange', this.wake)
     window.addEventListener('pageshow', this.wake)
     window.addEventListener('online', this.wake)
@@ -78,7 +77,7 @@ export class Link {
   /** iPhones drop the socket while asleep and never say so. */
   private wake = (): void => {
     if (document.visibilityState !== 'visible' || this.state === 'stopped') return
-    if (this.state === 'lost' || this.socket.readyState !== WebSocket.OPEN || Date.now() - this.heardAt > QUIET_IS_STALE) this.again()
+    if (this.state === 'lost' || this.socket.readyState !== WebSocket.OPEN || Date.now() - this.heardAt > TOO_QUIET) this.again()
   }
 
   private stop(state: 'lost' | 'stopped'): void {

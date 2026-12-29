@@ -135,6 +135,7 @@ img.panel { object-fit: cover; }
 .story h2 { font-size: 2rem; }
 .story ol { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; counter-reset: n; }
 .story li { counter-increment: n; display: grid; grid-template-columns: 2.4rem 1fr; align-items: baseline; font-size: 1.6rem; line-height: 1.12; }
+.story .short li { font-size: 1.9rem; }
 .many .story li { font-size: 1.45rem; }
 .many .story .long li { font-size: 1.32rem; }
 .story li::before { content: counter(n); font-family: var(--big); font-size: 1.2em; line-height: 1; color: var(--slime); }
@@ -158,9 +159,10 @@ img.panel { object-fit: cover; }
 .swapped { background: var(--pink); }
 .star { background: var(--mustard); }
 .vat-row { padding: 0.7rem 0.9rem; background: var(--mint); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
-.vat-row > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; }
+.vat-row > div { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); align-items: center; }
 .vat-row > div > b { display: grid; justify-items: start; gap: 0.3rem; font-size: 1.4rem; }
 .vat-row .tag { font-size: 1rem; }
+.vat-row .swap { gap: 0.1rem; }
 .vat-row .swap .face { width: 3.5rem; }
 .vat-row .swap i { font-size: 1.1rem; min-height: 0; }
 .vat-row .swap .to { margin-top: 0.9rem; }

@@ -198,7 +198,7 @@ class Table {
   /** The lobby again: the captain removes someone, and a second tab takes over a seat. */
   async tidyUp() {
     this.captain.tap('back-to-lobby')
-    await this.tv.untilPhase('lobby')
+    for (const s of this.everyone) await s.untilPhase('lobby')
     const last = this.phones.at(-1)
     this.captain.tap('remove', { id: last.view.you.id })
     await last.until('the bad news', (s) => s.log.some((m) => m.type === 'not-joined' && m.removed))

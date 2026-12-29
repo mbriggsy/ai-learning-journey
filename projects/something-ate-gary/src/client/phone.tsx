@@ -65,7 +65,7 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
       }
     }
     setState('connecting')
-    const l = new Link(code, { type: 'phone', token: tokenFor(code) }, 12, hear, setState)
+    const l = new Link(code, { type: 'phone', token: tokenFor(code) }, 20, hear, setState)
     link.current = l
     return () => l.close()
   }, [code, tab])

@@ -134,7 +134,7 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .then-now figure { display: grid; justify-items: center; gap: 0.3rem; min-width: 0; }
 .then-now .face { width: min(24vw, 6.5rem); }
 .then-now strong { line-height: 1.1; min-height: 2.2em; display: grid; place-items: center; }
-.then-now .side { background: var(--cream); color: var(--ink); font-size: 1rem; }
+.then-now .side { background: var(--cream); color: var(--ink); font-size: 1rem; padding-inline: 0.35em 0.45em; }
 .arrow { grid-column: 1 / -1; padding: 0.45rem; font-family: var(--big); font-size: 1.25rem; background: var(--mustard); color: var(--ink); }
 .win-art { width: 100%; height: 34vh; flex: none; object-fit: cover; object-position: 50% 30%; border: var(--line) solid var(--ink); border-radius: 1rem; }
 

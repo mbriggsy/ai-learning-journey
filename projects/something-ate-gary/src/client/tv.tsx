@@ -286,7 +286,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
       </section>
       <section className="story panel">
         <h2>What really happened in the night</h2>
-        {r.events.length ? <ol className={r.events.length > 5 ? 'long' : ''}>{r.events.map((e, i) => <li key={i}>{eventText(e, name)}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
+        {r.events.length ? <ol className={r.events.length > 5 ? 'long' : r.events.length < 4 ? 'short' : ''}>{r.events.map((e, i) => <li key={i}>{eventText(e, name)}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
       </section>
       <ul className="cards" style={columns(r.seats.length, 5)}>
         {r.seats.map((s) => (

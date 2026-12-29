@@ -3573,11 +3573,17 @@ export const copy = {
   probabilityRuleAfterAlone: 'Once one of you is on your own',
   probabilityRuleAfterOne: 'For you',
   probabilityRuleAfterHalf: 'Half of those years spend',
-  probabilityRuleAfterFutures: 'Futures with such a year',
+  probabilityRuleAfterFutures: 'Futures with a year like this',
+  /** Under that name where both columns stand: their counts overlap, so they can add to more than the futures that run out. */
+  probabilityRuleAfterFuturesBoth: 'A future can be in both columns',
+  /** Under the essentials' name where the medical is held apart: neither figure has it. */
+  probabilityRuleAfterMedical: 'Medical costs left out',
+  /** After the sentence that sets the years' spending against the essentials, on the same plan. */
+  probabilityRuleAfterMedicalApart: 'Medical costs are left out of both.',
   /** How many futures have a year that left nothing for living, then the share of the years: the years alone say how long it
    *  lasts, not how likely it is. */
   probabilityRuleAfterNothingFutures: 'Futures with a year of nothing to spend',
-  probabilityRuleAfterNothingYears: 'Years with nothing to spend',
+  probabilityRuleAfterNothingYears: 'Of those years, nothing to spend',
   /** Its second table's figures. */
   probabilityRuleChangesFutures: 'Futures',
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */
@@ -12155,12 +12161,14 @@ export const slots = {
    *  carries it ({@link probabilityRuleFactRunOutsSplit}); null in the caption and where the heading prints no count. */
   probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string, last: { readonly share: string; readonly heading: string } | null = null): string =>
     `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'run' : 'runs'} out of money with ${rule}${last === null ? '' : `. So ${last.share} last: the heading’s ${last.heading}`}.`,
-  /** Fact 3, right after {@link copy.probabilityRuleAfterRunOutHead}: a year after a run-out spends less than the essentials.
-   *  Said in words above the table that holds both figures, since two figures a few rows apart leave the reader to subtract
-   *  (the U8 walk's panel, [2], [6], [10], [18]). "At least half": the figure behind it is a median. `who`: whose years, null
-   *  where it holds of every base the table shows. */
-  probabilityRuleAfterRunOutUnder: (who: 'couple' | 'alone' | null, essentials: string): string =>
-    `${who === null ? 'At' : `${who === 'couple' ? copy.probabilityRuleAfterCouple : copy.probabilityRuleAfterAlone}, at`} least half of those years spend less than ${essentials}.`,
+  /** Fact 3, right after {@link copy.probabilityRuleAfterRunOutHead}: what at least half of the years after a run-out spend,
+   *  where that is nothing (`essentials` null) or less than the essentials. Said in words above the table that holds the
+   *  figures, since two figures a few rows apart leave the reader to subtract (the U8 walk's panel, [2], [6], [10], [18]).
+   *  `who`: whose years, null where it holds of every column of the table. */
+  probabilityRuleAfterRunOutHalf: (who: 'couple' | 'alone' | null, essentials: string | null): string => {
+    const spends = essentials === null ? 'spend nothing' : `spend less than ${essentials}`
+    return who === null ? `At least half of the years after that ${spends}.` : `For ${who === 'couple' ? 'the two of you' : 'one of you'}, half of those years ${spends}.`
+  },
   /** What half the years after a run-out paid for living, or less: the median, said as what it is. Null: at least half paid
    *  nothing. The row's name is {@link copy.probabilityRuleAfterHalf}. */
   probabilityRuleAfterPaid: (paid: string | null): string => (paid === null ? 'nothing (at least half of them)' : `~$${paid} or less`),
@@ -12168,7 +12176,7 @@ export const slots = {
   probabilityRuleAfterEssentials: (low: string, high: string): string => (low === high ? `$${low}` : `$${low} to $${high}, depending on the year`),
   /** What the side's own plan has for those years. "Sets", never "spends": in most of them the plan without the style is out
    *  of money too, and the table's last row says in how many. */
-  probabilityRuleAfterPlan: (self: string): string => `${upperFirst(self)} sets`,
+  probabilityRuleAfterPlan: (self: string): string => `Spending ${self} sets`,
   probabilityRuleAfterDollars: (dollars: string): string => `~$${dollars}`,
   /** A share of a base's YEARS, never of futures, so it keeps "in 100". Its row names the years. */
   probabilityRuleYearsShare: (s: RuleYearsShare): string =>
@@ -12176,7 +12184,7 @@ export const slots = {
   /** In how many of those years the same future's money had run out without the style too. `date`: the date route's pairing
    *  year (the plan without the style is read at that stop year, never at the date as entered). */
   probabilityRuleAfterEnteredOut: (rule: string, date: number | null): string =>
-    date === null ? `Years out of money without ${rule} too` : `Years out of money too, stopping in ${date} without ${rule}`,
+    `Of those years, also out of money ${date === null ? '' : `stopping in ${date} `}without ${rule}`,
   /** Fact 3's second table, the two counts that say what the style changes (the second sitting, wf_bb695dec-cde, items 1b and
    *  1c): both always, since the lost count alone reads as net harm and the saved one alone as rosy. `date`: the date route's
    *  pairing year, the style's own date; null on the retired route. */
@@ -12194,7 +12202,7 @@ export const slots = {
    *  2026-12-19's price rate). */
   probabilityRuleSavedCause: (self: string, cause: 'cut' | 'cut-or-skip'): string =>
     cause === 'cut' ? `After it cut spending below ${self}` : `After a cut or a skipped raise took spending below ${self}`,
-  /** The steady-market half of the rails' carry, moved into fact 3's first paragraph wherever the side's caption
+  /** The steady-market half of the rails' carry, moved into fact 3 as its closing sentence, under its tables, wherever the side's caption
    *  leads with a run-out count and closes on {@link slots.probabilityRuleReactsShort} (the ran-out caption council: next to
    *  a run-out count the clause read as this plan's cause). */
   probabilityRuleSteady: (rule: string): string => `${rule} can’t repair a plan that runs out in a steady market.`,
@@ -12242,8 +12250,8 @@ export const slots = {
   probabilityRuleFactSurvivorNone: (when: string, care = false): string => `No figure. No future has one of you on your own ${when}.${careNotStopped(care)}`,
   /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
    *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */
-  probabilityRuleFactSurvivorLimit: (lowest: string, alone: string, both: string, self: string): string =>
-    `The lowest it can take spending for one of you then is $${lowest} a year. ${upperFirst(self)} sets $${alone} a year for one of you and $${both} for the two of you.`,
+  probabilityRuleFactSurvivorLimit: (rule: string, lowest: string, alone: string, both: string, self: string): string =>
+    `The lowest ${rule} can take spending for one of you is $${lowest} a year. ${upperFirst(self)} sets $${alone} a year for one of you and $${both} for the two of you.`,
   /** The survivor share named as B9's default for the costs that step down, and only as that (never the survivor's share
    *  of the couple's spending, which a budget moves). `isDefault`: the plan holds B9's figure. */
   probabilityRuleFactSurvivorShare: (share: string, defaultShare: string, isDefault: boolean, self: string): string =>

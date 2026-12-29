@@ -185,6 +185,7 @@ function FactBody({ fact }: { readonly fact: RuleFact }) {
       {fact.tables.map((t) => (
         <PairTable key={t.id} table={t} />
       ))}
+      {fact.close !== undefined ? <p>{fact.close}</p> : null}
     </>
   )
 }

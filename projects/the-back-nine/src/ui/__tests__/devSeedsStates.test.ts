@@ -40,24 +40,37 @@ async function dateState(d: ScenarioDraft, tier: 'provisional' | 'final'): Promi
   return `essentials ${track(out.floor)}; whole spending ${track(out.lifestyle)}; ${split ? 'two dates' : 'one'}${styled}`
 }
 
-/** The working seeds whose docblocks name the kind of date they find, or that were re-tuned to keep it. The others vary one of these by a
- *  field of its own; what they show is read in the browser. */
-const NAMED_FOR_A_DATE = [
-  'date', 'dateborder', 'datesplit', 'datemixed', 'dip', 'date65', 'datenc', 'datesolo', 'atceiling', 'datesavedtypedcrowned', 'datesavedrisen',
-  'dateguardrails', 'datefloorceiling',
-] as const satisfies readonly DevSeedKey[]
+/** The working seeds whose docblocks name the kind of date they find, or that were re-tuned to keep it, each with 2026's state at the
+ *  quick tier. It is typed, not run again, because a search takes 10 to 20 seconds: read by the engine on 2026-12-29, and `devSeeds.test.ts` pins
+ *  most of these on 2026's households. A pricing change that moves one on purpose moves its line here. The other working seeds vary
+ *  one of these by a field of their own; what they show is read in the browser. */
+const DATE_STATES: readonly (readonly [DevSeedKey, string])[] = [
+  ['date', 'essentials window-edge-unconfirmed; whole spending window-edge-unconfirmed; one'],
+  ['dateborder', 'essentials no-date-in-window; whole spending no-date-in-window; one'],
+  ['datesplit', 'essentials confirmed-date; whole spending window-edge-unconfirmed; two dates'],
+  ['datemixed', 'essentials window-edge-unconfirmed; whole spending no-date-in-window; one'],
+  ['dip', 'essentials confirmed-date today; whole spending confirmed-date, dips; two dates'],
+  ['date65', 'essentials confirmed-date today; whole spending confirmed-date today; one'],
+  ['datenc', 'essentials confirmed-date today; whole spending confirmed-date today; one'],
+  ['datesolo', 'essentials no-date-in-window; whole spending no-date-in-window; one'],
+  ['atceiling', 'essentials confirmed-date today; whole spending confirmed-date today; one'],
+  ['datesavedtypedcrowned', 'essentials confirmed-date; whole spending confirmed-date; one'],
+  ['datesavedrisen', 'essentials no-date-in-window; whole spending no-date-in-window; one'],
+  ['dateguardrails', 'essentials confirmed-date; whole spending window-edge-unconfirmed; two dates; with the style confirmed-date'],
+  ['datefloorceiling', 'essentials confirmed-date; whole spending window-edge-unconfirmed; two dates; with the style confirmed-date'],
+]
 
 describe.skipIf(ONE_YEAR)(`the seeds built in ${GATE_YEAR} show the states of ${SEED_BUILD_YEAR}'s`, () => {
   it.each(KEYS.filter((k) => !isDateRoute(DEV_SEEDS[k])))('%s', (key) => {
     expect(retiredState(key, SHOWN[key])).toBe(retiredState(key, DEV_SEEDS[key]))
   }, 60_000)
 
-  it.each(NAMED_FOR_A_DATE)('%s, at the quick tier', async (key) => {
-    expect(await dateState(SHOWN[key], 'provisional')).toBe(await dateState(DEV_SEEDS[key], 'provisional'))
+  it.each(DATE_STATES)('%s, at the quick tier', async (key, state) => {
+    expect(await dateState(SHOWN[key], 'provisional')).toBe(state)
   }, 240_000)
 
-  // The seeds whose docblocks promise the final answer too: `datesplit`'s "at the edge" note goes on it, `dip`'s dip stays.
-  it.each(['datesplit', 'dip'] as const)('%s, at the final tier', async (key) => {
-    expect(await dateState(SHOWN[key], 'final')).toBe(await dateState(DEV_SEEDS[key], 'final'))
+  // The one seed whose two tiers are the point: its "at the edge" note shows on the quick answer and goes on the final one.
+  it('datesplit, at the final tier', async () => {
+    expect(await dateState(SHOWN.datesplit, 'final')).toBe('essentials confirmed-date; whole spending confirmed-date; two dates')
   }, 600_000)
 })

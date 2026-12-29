@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // First: the clock is a day in the seeds' own year before any module that reads it loads.
-import '@ui/__tests__/pinSeedClock'
+import { pinDay, pinSeedDay } from '@ui/__tests__/pinSeedClock'
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
@@ -496,6 +496,30 @@ describe('Next always moves; Complete checks for wrong figures', () => {
       cleanup()
       mount(freshModel({ ...DEV_SEEDS.retired, startCalendarYear: first, enteredAccounts: [] }), { startAt: 'net-worth', balancesYear: { year: first, enteredNow: false } })
       expect(screen.queryByRole('button', { name: copy.profileNetWorthBalancesCta }) !== null, String(first)).toBe(shown)
+    }
+  })
+
+  it('a stop age reached since the plan’s first year moves a setup never saved, and never a saved plan walked again', async () => {
+    pinDay(Date.UTC(2027, 0, 4) / 86_400_000)
+    try {
+      const d = DEV_SEEDS.retired
+      const reached = 2027 - d.people[0].birthYear!
+      const stopAt = async (balancesYear?: BalancesYear) => {
+        const model = freshModel(d)
+        mount(model, { startAt: 'family', ...(balancesYear !== undefined ? { balancesYear } : {}) })
+        await open('person-0')
+        type(copy.stopAgeLabel, String(reached))
+        act(() => fireEvent.click(within(dialog()).getByRole('button', { name: copy.profileDrawerSave })))
+        return model.getSnapshot().draft
+      }
+      const saved = await stopAt({ year: 2026, enteredNow: false })
+      expect([saved.startCalendarYear, saved.people[0].retirementAge]).toEqual([2026, d.people[0].retirementAge])
+      expect(within(dialog()).getByText(slots.passedYearMoveFirst(2026, 2027, true))).toBeInTheDocument()
+      cleanup()
+      const never = await stopAt()
+      expect([never.startCalendarYear, never.people[0].retirementAge]).toEqual([2027, reached])
+    } finally {
+      pinSeedDay()
     }
   })
 

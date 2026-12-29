@@ -42,6 +42,8 @@ export function personFormFrom(d: ScenarioDraft, i: 0 | 1): PersonForm {
 
 const changed = <F>(form: F, seed: F, k: keyof F): boolean => form[k] !== seed[k]
 
+export type PersonPlace = 'profile' | 'first-setup' | 'setup-again'
+
 /** One person's edit, written as the walk writes it: the name trimmed (the field's own commit); `currentAge` derived
  *  ONCE from the birth year (the names step's whole-year convention); a move to working clears the stop age and re-opens
  *  the pay question and the investment income while working (milestone 3's review, X5: a retired person's slot holds the
@@ -57,7 +59,8 @@ export function buildPerson(
   seed: PersonForm,
   form: PersonForm,
   thisYear: number = d.startCalendarYear,
-  inSetup = false,
+  /** Where the drawer opened: over Profile, in the first-run setup (a plan never saved), or in a saved plan's setup walked again. */
+  place: PersonPlace = 'profile',
 ): { readonly ok: true; readonly draft: ScenarioDraft; readonly base?: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PersonField> } {
   let p: PersonDraft = { ...d.people[i]! }
   if (changed(form, seed, 'name')) p = { ...p, name: form.name }
@@ -97,11 +100,16 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
-  // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it. A setup left
-  // open over New Year has no drawer that takes the same balances again, so this Save moves it, as its pick-up would.
+  // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it. A plan
+  // never saved has no drawer that takes the same balances again, so this Save moves it, as its pick-up would, and then makes the edit: a
+  // line counted from the stop must move by the plan as it stood. A SAVED plan never moves here, its balances being last year's.
   if (status === 'retired' && p.birthYear !== undefined && p.retirementAge !== undefined && p.retirementAge > d.startCalendarYear - p.birthYear && p.retirementAge <= thisYear - p.birthYear) {
-    if (inSetup) return { ok: true, draft: movedToYear(next, thisYear, 'pick-up'), base: movedToYear(d, thisYear, 'pick-up') }
-    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear) } }
+    if (place === 'first-setup') {
+      const base = movedToYear(d, thisYear, 'pick-up')
+      const built = buildPerson(base, i, seed, form, thisYear)
+      return built.ok ? { ...built, base } : built
+    }
+    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear, place === 'setup-again') } }
   }
   return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }

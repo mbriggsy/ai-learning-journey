@@ -19,7 +19,8 @@ import { Button, ChartTitle, cn, LoadingVeil, Ring, Select } from '../../kit'
 import { copy, slots } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
-import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, ReadingRow, RightPick, RuleDateView, RuleFactsGroup } from './probabilityView'
+import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, ReadingRow, RightPick, RuleDateView, RuleFact, RuleFactsGroup } from './probabilityView'
+import { PairTable } from './StyleTable'
 import { ChartBoundary } from '../ChartBoundary'
 
 const BalanceBar = lazy(() => import('@viz/charts/BalanceBar').then((m) => ({ default: m.BalanceBar })))
@@ -174,6 +175,20 @@ function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captio
   )
 }
 
+/** A fact's words, a paragraph an idea, then its figures that come in pairs. */
+function FactBody({ fact }: { readonly fact: RuleFact }) {
+  return (
+    <>
+      {fact.paras.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      {fact.tables.map((t) => (
+        <PairTable key={t.id} table={t} />
+      ))}
+    </>
+  )
+}
+
 /** One side's four facts (gap 9's U7): a section headed by the side, the rule and the count, the facts as a description
  *  list, fading with the row while its run is in flight, its widest forms held hidden under it. */
 function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
@@ -204,7 +219,9 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
             {group.facts.map((f) => (
               <div key={f.label} className="flex flex-col gap-0.5" data-rule-fact="">
                 <dt className="text-label font-semibold text-stone-900">{f.label}</dt>
-                <dd className="text-label text-stone-600">{f.text}</dd>
+                <dd className="flex flex-col gap-1 text-label text-stone-600">
+                  <FactBody fact={f} />
+                </dd>
               </div>
             ))}
           </dl>
@@ -221,7 +238,9 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
           {r.facts.map((f) => (
             <div key={f.label} className="flex flex-col gap-0.5">
               <p className="text-label font-semibold">{f.label}</p>
-              <p className="text-label">{f.text}</p>
+              <div className="flex flex-col gap-1 text-label">
+                <FactBody fact={f} />
+              </div>
             </div>
           ))}
         </div>

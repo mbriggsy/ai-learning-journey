@@ -32,6 +32,23 @@ export interface StyleTableRow extends StyleCells {
   readonly detail: string
 }
 
+/** Figures that come in pairs, under a fact's sentences on Probability: a column each (while you are both living, once one of
+ *  you is on your own), a row a figure. The first head names what the rows are, and the table. */
+export interface FactTable {
+  readonly id: string
+  readonly heads: readonly string[]
+  readonly rows: readonly FactTableRow[]
+}
+export interface FactTableRow {
+  readonly id: string
+  readonly name: string
+  readonly detail?: string
+  /** One a column, under every head but the first. */
+  readonly cells: readonly string[]
+  /** The row the others are read against. */
+  readonly strong?: boolean
+}
+
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
 export function barOf(reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith = 'as-entered'): { readonly count: string; readonly height: number | null } {
   const face = ringFace(reading, readWith, startCalendarYear)

@@ -133,7 +133,9 @@ const payingAt = (s: IncomeStream, age: number): boolean => s.startAge <= age &&
 /** What a birth year moved from one known year to another would shift, in the household's words, before Save (milestone
  *  3's review, round 2; the drawer's notice, never blocking): the Social Security claim's calendar year (the typed claim
  *  AGE stays), and each of this person's income streams whose "paying now" reading flips at the new age (one that would
- *  start later, start now, stop, or pay again). Nothing is rewritten; empty where nothing moves. */
+ *  start later, start now, stop, or pay again). An age here is the one reached in the plan's first year, which can still be a birthday
+ *  ahead: a start at it, or an end one year back, names the year, never "now" or "ended" (as the Income card does, `endedWords`).
+ *  Nothing is rewritten; empty where nothing moves. */
 export function birthYearMoves(d: ScenarioDraft, i: 0 | 1, seed: PersonForm, form: PersonForm): readonly string[] {
   const was = seed.birthYear
   const now = form.birthYear
@@ -154,9 +156,11 @@ export function birthYearMoves(d: ScenarioDraft, i: 0 | 1, seed: PersonForm, for
     if (before === payingAt(s, newAge)) continue
     const name = incomeCardName(after, s)
     if (before) {
-      lines.push(s.startAge > newAge ? slots.profileMoveStartsLater(name, now + s.startAge) : slots.profileMoveEnded(name, s.endAge!))
+      lines.push(s.startAge > newAge ? slots.profileMoveStartsLater(name, now + s.startAge) : s.endAge === newAge - 1 ? slots.profileMoveEndedBefore(name, s.endAge, d.startCalendarYear) : slots.profileMoveEnded(name, s.endAge!))
     } else {
-      lines.push(s.startAge > oldAge ? slots.profileMovePaysNow(name, was + s.startAge) : slots.profileMovePaysAgain(name, s.endAge!))
+      const thisYear = s.startAge === newAge
+      if (s.startAge > oldAge) lines.push(thisYear ? slots.profileMoveStartsSooner(name, now + s.startAge, was + s.startAge) : slots.profileMovePaysNow(name, was + s.startAge))
+      else lines.push(thisYear ? slots.profileMovePaysThisYear(name, d.startCalendarYear, s.endAge === newAge, s.endAge!) : slots.profileMovePaysAgain(name, s.endAge!))
     }
   }
   return lines

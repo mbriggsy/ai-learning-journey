@@ -1001,7 +1001,7 @@ const LOAN_CHANGE_WORDS: { readonly [K in LoanChangeProblem['kind']]: (name: str
 /** A refusal in words, by name (exhaustive over U14's refusals and the runner's). */
 export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarYear: number): string {
   if (r.kind === 'stop-year-outside-window') return slots.workbenchRailRefusedStopWindow(startCalendarYear, startCalendarYear + DATE_OFFSET_WINDOW_TOP)
-  if (r.kind === 'deposits-over-limit') return r.year === undefined ? copy.workbenchRailRefusedOverLimit : slots.workbenchRailRefusedOverLimitIn(r.year)
+  if (r.kind === 'deposits-over-limit') return slots.workbenchRailRefusedOverLimitIn(r.year ?? String(startCalendarYear))
   if (r.kind === 'one-time-sale-closed') return slots.workbenchRailRefusedOneTimeClosed(r.name)
   if (r.kind === 'one-time-unsettled') return ONE_TIME_UNSETTLED_WORDS[r.itemKind](r.name, r.year, r.balancesYear)
   if (r.kind === 'one-time-main-homes') return slots.workbenchRailRefusedOneTimeMainHomes(r.name, r.otherName)

@@ -55,7 +55,7 @@ import { lifespansLine } from '../../workbench/yearTableChrome'
 import { compactDollars } from '../tax/summaryView'
 import type { RunRows } from './cashFlowsView'
 import type { StyledReading } from './stressView'
-import { styleCells, type StyleTableView } from './styleTableView'
+import { lowerNote, styleCells, type StyleTableView } from './styleTableView'
 
 // ── The strategies ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -740,7 +740,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
             // A starting age changes no spending, so every choice's cuts are shares of your plan's.
             return { id: s.id, name: s.label, detail: '', ...styleCells({ half: r.styled ?? null, entered: r.reading, waiting: false }, { draft: styled.draft, style: styled.style, base: 'plan', startCalendarYear: start }) }
           }),
-          notes: [...strategies.filter((s) => shownOf(s.id) === null).map((s) => slots.stressBarUnread(s.label, rule)), slots.claimsNotRanked(rule)],
+          notes: [...strategies.filter((s) => shownOf(s.id) === null).map((s) => slots.stressBarUnread(s.label, rule)), ...lowerNote(strategies.flatMap((s) => { const half = readingOf(s.id).styled; return half?.kind === 'read' ? [half.pair] : [] }), rule, start), slots.claimsNotRanked(rule)],
         }
   return {
     kind: 'bars',

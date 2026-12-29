@@ -632,6 +632,15 @@ describe('the lifetime totals and the Summary', () => {
     expect(v.notes).toContain('The lifetime totals use spending as entered, without Guardrails.')
     expect(v.notes).not.toContain('COMPARISON')
     expect(plain.table).toBeUndefined()
+    // A count the style lowers: the table says why, as Stress Test's does, only where every such row's lost futures had risen above the plan.
+    const WHY = 'Where the odds are lower with Guardrails, some futures run out of money after it raises your spending.'
+    const under = (above: number) => {
+      const lower: ReadingState = { kind: 'ready', reading: count(9), styled: { kind: 'read', pair: { ruled: count(7), entered: count(9), facts: { ...read.facts, lostFuturesAbovePlan: above } } }, updating: false }
+      const s = claimsSummaryView({ notes, rows, readings: { plan: both(9, 7), earliest: both(9, 5), seventy: lower } })
+      return s.kind === 'bars' ? s.table!.notes : []
+    }
+    expect(under(3)).toEqual([WHY, 'B9 doesn’t rank these choices by their odds with Guardrails. A choice could win just by forcing more cuts.'])
+    expect(under(0)).toEqual(['B9 doesn’t rank these choices by their odds with Guardrails. A choice could win just by forcing more cuts.'])
     // One run came back and its pass with the style failed: its dollars stand, its count with the style does not.
     const failed = claimsSummaryView({ notes, rows, readings: { plan: both(9, 7), earliest: both(9, 5), seventy: { kind: 'ready', reading: count(8), styled: { kind: 'unread', style: 'guardrails' }, updating: false } } })
     if (failed.kind !== 'bars') throw new Error(failed.kind)

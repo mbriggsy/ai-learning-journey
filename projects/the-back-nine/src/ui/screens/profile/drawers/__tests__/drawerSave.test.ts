@@ -289,9 +289,16 @@ describe('the person drawer writes as the walk’s work step writes', () => {
       // A year older (66): the pension would pay now; the rental (last paying at 65) would have ended.
       expect(birthYearMoves(withStreams, 1, seed, { ...seed, birthYear: 1960 })).toEqual([
         slots.profileMoveClaimYear('Sam’s Social Security', 1960 + 67, 1961 + 67, 67),
-        slots.profileMovePaysNow('Sam’s pension', 1961 + 66),
-        slots.profileMoveEnded('Sam’s rental', 65),
+        // 66 and 65 are ages of the plan's first year: Sam can still be 65 today, so neither line says "now" or "ended".
+        'With this birth year, Sam’s pension starts in 2026, not 2027.',
+        'With this birth year, Sam’s rental pays through age 65. B9 counts none from 2026.',
       ])
+      // Two years older (67): both are past at any date of that year.
+      expect(birthYearMoves(withStreams, 1, seed, { ...seed, birthYear: 1959 }).slice(1)).toEqual([slots.profileMovePaysNow('Sam’s pension', 1961 + 66), slots.profileMoveEnded('Sam’s rental', 65)])
+      // Ten years younger (55): the one paid from 55 to 64 starts at that year's birthday, and one of a single year ends there too.
+      expect(birthYearMoves(withStreams, 1, seed, { ...seed, birthYear: 1971 })).toContain('With this birth year, Sam’s other pays in 2026 and after, through age 64.')
+      const one = { ...withStreams, incomeStreams: [{ ...withStreams.incomeStreams[3]!, startAge: 55, endAge: 55 }] }
+      expect(birthYearMoves(one, 1, seed, { ...seed, birthYear: 1971 })).toContain('With this birth year, Sam’s other pays in 2026, through age 55.')
     })
 
     it('no notice when nothing moves: the same year, an unknown year on either side, or no claim age and no flip', () => {

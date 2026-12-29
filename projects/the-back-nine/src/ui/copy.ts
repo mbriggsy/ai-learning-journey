@@ -570,7 +570,6 @@ export const copy = {
   incomeAmountHelpRental:
     'Enter the rent left after repairs, insurance and property tax. If it has a loan, enter the loan on Net Worth. Don’t take it off here: B9 counts its payments.',
   incomeTimingLegend: 'When does it pay?',
-  incomeTimingNow: 'It pays now',
   incomeTimingLater: 'It starts later',
   incomeStartAgeLabel: 'Age it starts',
   incomeStartAgeHelp: 'Use the age of the person who gets it.',
@@ -626,7 +625,7 @@ export const copy = {
   errIncomeAnnuityKindRequired: 'Choose the kind of annuity.',
   errIncomeExclusionRequired: 'Enter the tax-free part of the annuity, as a percent.',
   // The end age under the age it starts (milestone 3's review, X8): a stream paying now starts at the owner's age today.
-  errIncomeEndBeforeStart: 'It can’t stop before it starts. Enter a later age. If it pays now, enter their age today or later.',
+  errIncomeEndBeforeStart: 'It can’t stop before it starts. Enter a later age. If it pays now, enter the age they reach in your plan’s first year, or a later one.',
   // An inheritance or gift's form (gap 5's U3; `buildOneTimeInflow` in `src/intake/oneTimeInflow.ts`, the one decision
   // tree), in the drawer's field order. The year's range rides a slot (`slots.errOneTimeYearRange`). Shipped flagged for
   // Briggsy's later read (his 2026-11-22 rulings: the words ship).
@@ -4528,8 +4527,6 @@ export const copy = {
   workbenchRailRefusedTakesNoDeposits: 'B9 can’t run this what-if. It sets deposits for an account that takes none.',
   workbenchRailRefusedPaceNotInherited: 'B9 can’t run this what-if. The account it changes is no longer an inherited IRA.',
   workbenchRailRefusedPaceYear: 'B9 can’t run this what-if. Its last year for the inherited IRA has passed, or is later than the law allows.',
-  workbenchRailRefusedOverLimit:
-    'These deposits, added up, go over the law’s yearly limit, so B9 would count only part of them. Lower one to try this what-if.',
   workbenchRailRefusedPersonGone: 'B9 can’t run this what-if. It changes Social Security for someone no longer in your plan.',
   workbenchRailRefusedClaimed: 'This what-if changes Social Security that starts by your plan’s first year, so B9 can’t run it.',
   workbenchRailRefusedClaimPast: 'This what-if starts Social Security at an age already passed, so B9 can’t run it.',
@@ -11152,7 +11149,7 @@ export const slots = {
   cashFlowsSaleMissesLoan: (loans: readonly string[]): string =>
     `In this future, the money runs out before your home sale can pay ${andList(loans.map((n) => `“${n}”`))}. So you still owe ${loans.length > 1 ? 'them' : 'it'}.`,
   cashFlowsSalePaysLoan: (loans: readonly string[], part: boolean): string =>
-    `Your home sale pays ${part ? 'part of ' : ''}what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
+    `Your home sale first pays ${part ? 'part of ' : ''}what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */
   cashFlowsPairedRunOutSpending: (year: number, name: string, paid: boolean): string =>
@@ -14276,6 +14273,9 @@ export const slots = {
     start === null ? (end === undefined ? 'Now, for life' : `Now, through age ${end}`) : end === undefined ? `From age ${start}, for life` : `From age ${start} through age ${end}`,
   /** An income starting at the age reached in the plan's first year (already paying, or from a birthday in it): `last`, its last year too. */
   profilePaysThisYear: (year: number, last: boolean, end: number | undefined): string => `In ${year}${last ? '' : ' and after'}, ${end === undefined ? 'for life' : `through age ${end}`}`,
+  /** The income drawer's first choice of when it pays. It is stored as the age reached in the plan's first year, the same as a start at
+   *  that year's birthday, so its words hold for both. */
+  incomeTimingNow: (year: number): string => `It pays now, or starts in ${year}`,
   profileEndedAt: (age: number): string => `Ended at ${age}`,
   /** An income whose last age is the one before the age reached in the plan's first year (`year`): its owner may still be that age. */
   profileEndedBefore: (age: number, year: number): string => `Through age ${age}: B9 counts none from ${year}`,
@@ -14368,6 +14368,10 @@ export const slots = {
     `With this birth year, ${midSentence(thing)} starts in ${year}, not ${was}. The start age stays ${age}. If you want ${was}, change the start age on Income.`,
   profileMoveStartsLater: (thing: string, year: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}. It doesn’t pay now.`,
   profileMovePaysNow: (thing: string, was: number): string => `With this birth year, ${midSentence(thing)} pays now. It doesn’t wait until ${was}.`,
+  profileMoveStartsSooner: (thing: string, year: number, was: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}, not ${was}.`,
+  profileMovePaysThisYear: (thing: string, year: number, last: boolean, end: number): string =>
+    `With this birth year, ${midSentence(thing)} pays in ${year}${last ? '' : ' and after'}, through age ${end}.`,
+  profileMoveEndedBefore: (thing: string, age: number, year: number): string => `With this birth year, ${midSentence(thing)} pays through age ${age}. B9 counts none from ${year}.`,
   profileMoveEnded: (thing: string, endAge: number): string => `With this birth year, ${midSentence(thing)} ended at age ${endAge}. It doesn’t pay now.`,
   profileMovePaysAgain: (thing: string, endAge: number): string => `With this birth year, ${midSentence(thing)} pays now, through age ${endAge}.`,
   // An unanswered work status, where deposits would be (milestone 3's review, round 2): never read as "stopped".

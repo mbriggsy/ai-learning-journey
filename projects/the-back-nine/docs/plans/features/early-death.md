@@ -14,6 +14,21 @@ $1,360,000 saved, $96,000 a year to spend, 16,000 futures, three seeds of random
 | 9 years | 88.2, 88.4, 88.6 | 87.5, 87.4, 87.6 |
 | 10 years | 90.5, 90.5, 90.5 | 89.6, 89.3, 89.5 |
 
+Again on the tree it lands on (solver 43 before, 44 after). The first couple's accounts and benefits were not written down, so this one is: one stopped at
+56, one working at 60 on $150,000; $1,160,000 in a 401(k) with $22,500 and a $7,500 match going in, $200,000 in a Roth; Social Security $42,000 and $18,000
+at 67; `date`'s health plan; $96,000 a year, 75% alone; plan built in 2026.
+
+| Stop in | Before | After |
+|---|---|---|
+| now | 32.7, 32.3, 33.2 | 35.7, 35.4, 36.0 |
+| 2 years | 52.5, 51.4, 52.1 | 54.7, 54.0, 54.6 |
+| 4 years | 67.5, 67.8, 67.8 | 69.1, 69.4, 69.3 |
+| 6 years | 79.1, 79.3, 79.6 | 79.7, 79.8, 80.1 |
+| 7 years | 83.6, 83.7, 83.7 | 83.8, 83.9, 83.8 |
+| 8 years | 86.1, 86.6, 86.3 | 86.1, 86.3, 86.2 |
+| 9 years | 88.4, 88.7, 88.6 | 88.3, 88.3, 88.1 |
+| 10 years | 90.1, 90.3, 90.3 | 89.7, 89.7, 89.7 |
+
 Two people of 65 or older who no longer work keep their answer to the byte. With one still at work it can move: a late worker's pay leaves Medicare's
 income, and a budget's years start at the worker's death. The first is small. The second is not where a cost comes every few years: made up, 70 and 67,
 a $40,000 car every 8 years, 92.7 to 96.1 of 100.

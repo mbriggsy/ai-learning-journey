@@ -184,8 +184,10 @@
  *   · 50 → 51 (a yearly cost typed on a home sale: `saleId` and `saleSide` on a purchase), LABEL ONLY: it refuses first a
  *     plan whose disk label is 3 to 50 and that carries either, in the plan or in a kept what-if's purchase (a writer bug,
  *     named), then relabels to its LITERAL successor, 51, and reads version 50 forever.
+ *   · 51 → 52 (a person's pay from a later year on, `paySteps`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 51
+ *     and that carries one (a writer bug, named), then relabels to its LITERAL successor, 52, and reads version 51 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 51 carry, plus the fields versions 5 to 51 added).
+ *     field GENERATION, which versions 4 to 52 carry, plus the fields versions 5 to 52 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -570,11 +572,32 @@ function checkPersonV3(v: unknown, path: string): void {
     throw new Corrupt(`${path}.retirementAge: a still-working person carries no retirement age`)
   }
   needFinite(v, 'earnedIncomeReal', path)
+  if (v.paySteps !== undefined) {
+    if (v.workStatus !== 'working') throw new Corrupt(`${path}.paySteps: only someone still working has pay that changes`)
+    checkPaySteps(v.paySteps, `${path}.paySteps`)
+  }
   needFinite(v, 'pia', path) // the live SS field (v3) — never socialSecurityReal
   needFinite(v, 'socialSecurityClaimAge', path)
   needString(v, 'name', path)
   needMonthOrAbsent(v, 'payPeriod', path)
   needMonthOrAbsent(v, 'workInvestPeriod', path)
+}
+
+/** A person's pay from a later year on (schema version 52): at least one change, their calendar years rising, each a whole figure
+ *  above $0 (a year with no pay is a stop, which B9 finds). Never judged against the plan's first year or a stop, for
+ *  {@link checkDepositSteps}'s reason. */
+function checkPaySteps(v: unknown, path: string): void {
+  if (!Array.isArray(v) || v.length === 0) throw new Corrupt(`${path}: expected at least one change (leave the list out instead)`)
+  let before = -Infinity
+  v.forEach((step: unknown, i) => {
+    const at = `${path}[${i}]`
+    needObject(step, at)
+    needInteger(step, 'fromYear', at)
+    if (!((step.fromYear as number) > before)) throw new Corrupt(`${at}.fromYear: the changes must be in order of year, no two the same`)
+    before = step.fromYear as number
+    needDollar(step, 'payReal', at)
+    if (step.payReal === 0) throw new Corrupt(`${at}.payReal: a change of pay is above $0`)
+  })
 }
 
 /** How a yearly figure is shown (schema version 23): by the month, or absent for by the year. Display only. */
@@ -3082,6 +3105,14 @@ function versionFiftyOneFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 52 writes (a person's pay from a later year on), or `undefined`. No kept what-if holds
+ *  one. Read BEFORE any field is checked, so every access is guarded. */
+function versionFiftyTwoFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.people)) return undefined
+  const i = o.people.findIndex((p: unknown) => isObj(p) && p.paySteps !== undefined)
+  return i === -1 ? undefined : `people[${i}].paySteps`
+}
+
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
  *  in the browser ({@link climbSetupDraft}) both climb them, so a change to the saved shape carries both forward and can't
  *  reach one without the other. Moves `parsed` in place; a label outside the ladder comes back as it was. */
@@ -3795,6 +3826,20 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     }
     parsed.schemaVersion = 51
     version = 51
+  }
+  // 51 → 52, LABEL ONLY (a person's pay from a later year on): version 52 adds one optional list to a person, so a version-51 plan
+  // is a version-52 plan whose pay never changes. Refused first where a plan labeled 3 to 51 carries one. The bump is owed by
+  // §7.3's rule (a): a version-51 copy pays today's figure in every working year, with nothing on screen to say so. The LITERAL
+  // successor again. Read forever.
+  if (version === 51) {
+    const newer = versionFiftyTwoFieldIn(parsed)
+    if (newer !== undefined) {
+      throw new Corrupt(
+        `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+      )
+    }
+    parsed.schemaVersion = 52
+    version = 52
   }
   return { version, stepDrops }
 }

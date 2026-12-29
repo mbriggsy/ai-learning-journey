@@ -674,6 +674,10 @@ const SALE_COSTS: NonNullable<CurrentScenario['purchases']> = [
   { id: 'cost-after', name: 'Costs of the next home', year: 2032, amount: 14_000, everyYears: 1, saleId: 'sale-gone', saleSide: 'after' },
 ]
 const WITH_V51: CurrentScenario = { ...WITH_V50, purchases: [...(WITH_V50.purchases ?? []), ...SALE_COSTS] }
+/** Version 52: pay that goes up, then down, for the one still working. Made up. */
+const V52_PAY = [{ fromYear: 2028, payReal: 95_000 }, { fromYear: 2030, payReal: 40_000 }] as const
+const withPay = (plan: CurrentScenario, paySteps: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, paySteps } as typeof p) : p)) })
+const WITH_V52: CurrentScenario = withPay(WITH_V51, V52_PAY)
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1766,9 +1770,49 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     const decoded = decodeScenario(asVersion(WITH_V51, 51))
     expect(decoded.ok, 'a version-51 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(51)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V51)
+  })
+
+  // The schema-v52 bump's own literal (pay from a later year on). Under a reverted constant (51) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 52: a plan labeled with the literal 52 decodes as version 52, changes of pay included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V52, 52))
+    expect(decoded.ok, 'a version-52 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(52)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V52)
+  })
+
+  it('changes of pay: at least one, their years rising, each above $0, and only for someone still working', () => {
+    const at = 'people[1].paySteps'
+    for (const [steps, words] of [
+      [[], `${at}: expected at least one change`],
+      [{}, `${at}: expected at least one change`],
+      [null, `${at}: expected at least one change`],
+      [[{ fromYear: 2030.5, payReal: 1 }], `${at}[0].fromYear`],
+      [[{ fromYear: 2030, payReal: 1 }, { fromYear: 2030, payReal: 2 }], `${at}[1].fromYear: the changes must be in order`],
+      [[{ fromYear: 2031, payReal: 1 }, { fromYear: 2030, payReal: 2 }], `${at}[1].fromYear: the changes must be in order`],
+      [[{ fromYear: 2030 }], `${at}[0].payReal`],
+      [[{ fromYear: 2030, payReal: null }], `${at}[0].payReal`],
+      [[{ fromYear: 2030, payReal: -1 }], `${at}[0].payReal`],
+      [[{ fromYear: 2030, payReal: 0 }], `${at}[0].payReal: a change of pay is above $0`],
+    ] as const) {
+      expect(refusalOf(mutated(WITH_V51, (o) => { (o.people as Obj[])[1]!.paySteps = steps })), JSON.stringify(steps)).toContain(words)
+    }
+    expect(refusalOf(mutated(WITH_V51, (o) => { (o.people as Obj[])[0]!.paySteps = V52_PAY }))).toContain('people[0].paySteps: only someone still working')
+    expect(decodeScenario(encodeScenario(withPay(WITH_V51, [{ fromYear: 1999, payReal: 5 }]))).ok, 'a year already past still opens').toBe(true)
+  })
+
+  it('a plan whose DISK label is 23, 45 or 51 and that holds a change of pay is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[51, WITH_V51], [45, WITH_V45], [23, WITH_V23]] as const) {
+      expect(decodeScenario(asVersion(withPay(plan, V52_PAY), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `people[1].paySteps: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
   })
 
   it('a home sale’s cost carries its sale and its side together, and a side this build knows', () => {
@@ -2849,7 +2893,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -5127,9 +5171,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V51)
+    const bytes = encodeScenario(WITH_V52)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V51, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V52, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

@@ -1,4 +1,5 @@
 import type { ClientGameAction, GameEvent, Phase, SubPhase, PolicyType, PolicyCard, PolicyHistoryEntry, ExecutivePower, WinReason, GovernmentRecord, InvestigationRecord } from './types';
+import type { Claim, TableTalkState } from './table-talk';
 
 /**
  * Events broadcast to clients with sensitive fields stripped.
@@ -21,7 +22,11 @@ export type ClientMessage =
   | { type: 'start-game'; payload: Record<string, never> }
   | { type: 'reset-to-lobby'; payload: Record<string, never> }
   | { type: 'load-scenario'; payload: { scenario: string } }
-  | { type: 'spawn-test-players'; payload: { count?: number } };
+  | { type: 'spawn-test-players'; payload: { count?: number } }
+  /** Host only, lobby only: make the number of AI players exactly `count`. */
+  | { type: 'set-ai-players'; payload: { count: number } }
+  /** Table talk. `askId` answers a question; without it, only 'accuse' and 'vouch' are allowed. */
+  | { type: 'say'; payload: { claim: Claim; askId?: string } };
 
 // ── Server → Client Messages ───────────────────────────────────────
 
@@ -31,6 +36,8 @@ export type ServerMessage =
   | { type: 'joined'; payload: { playerId: string; sessionToken: string } }
   | { type: 'error'; payload: { code: ErrorCode; message: string } }
   | { type: 'pong'; payload: Record<string, never> }
+  /** Sent only at tables with AI players. */
+  | { type: 'table-talk'; payload: TableTalkState }
   | { type: 'room-closed'; payload: Record<string, never> };
 
 export type ErrorCode =
@@ -57,6 +64,8 @@ export interface PublicPlayer {
   wasLastMayor: boolean;
   wasLastCommissioner: boolean;
   isConnected: boolean;
+  /** Present, and true, only for AI players. */
+  isAI?: true;
 }
 
 /** Public player with role revealed (game-over only) */
@@ -117,7 +126,7 @@ export interface LobbyState {
   phase: 'lobby';
   subPhase: null;
   roomCode: string;
-  players: { id: string; name: string; isConnected: boolean }[];
+  players: { id: string; name: string; isConnected: boolean; isAI?: true; tagline?: string }[];
   playerCount: number;
 }
 

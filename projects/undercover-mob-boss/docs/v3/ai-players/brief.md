@@ -35,7 +35,7 @@ The talking. A computer can score votes and cards. It can't easily score whether
 ## What we already know
 - With random play, citizens win about 23% (300-game stress test).
 - One quick trial (real rules, 5-8 players): rule-based citizens won 75-92% against a mob that never bluffed. After 45 seconds of practice per table size, the mob cut that to 47-62%, on 2,400 fresh games each.
-- Its limits: citizens never adapted, nobody spoke, only four mob habits were tuned, 9 and 10 players were not run. The script is beside this file: `trial-bots.ts.txt`.
+- Its limits: citizens never adapted, nobody spoke, only four mob habits were tuned, 9 and 10 players were not run. The script was never saved.
 - On Secret Hitler, the game this adapts, rule-based bots reportedly matched expert votes 86.7% of the time, one language model 59.7% (arXiv 2605.22826; paper not read).
 
 ## What Claude needs from the owner

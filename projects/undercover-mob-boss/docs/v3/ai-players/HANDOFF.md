@@ -1,11 +1,6 @@
-# AI players for Mob Boss: where we stopped
+# AI players for Mob Boss: where it stands
 
-**Status:** paused 2026-12-22, before any game code was written. Resume Wednesday morning, 2026-12-23, on Briggsy's word.
-
-- **The job:** [brief.md](brief.md).
-- **First version:** two people play a full game with bots that nominate, vote, pass cards and bluff, with simple written accusations. No voices yet: voices come after he says the bones are fun, with a cost per game first.
-- **Rules of the road:** all work on this branch (`claude/big-bets-kz06fr`). The live game and the all-human game do not change. Nothing merges to `main`, which deploys the live game, without his yes.
-- **Still his call:** v1 and v2 specs are locked and leave AI players out. He has heard that this job opens them. Confirm his yes when he resumes.
-- **The trial:** [trial-bots.ts.txt](trial-bots.ts.txt) is throwaway code. It ran from a copy of this project's root, with `src/` and `tests/` beside it. Treat its numbers as a lead: the citizens never adapted, nobody spoke, and 9 and 10 players were not run.
-
-**Next step:** `/brief` on Mob Boss rooms, projection and lobby, then a plan for the first version.
+- **The job:** [brief.md](brief.md). **What is being built:** [SPEC.md](SPEC.md).
+- **2026-12-28:** resumed on Briggsy's word, on branch `claude/big-bets-resume-c3ai8h`. The v1 and v2 specs are not edited.
+- **Rules of the road:** the live game and the all-human game do not change. Nothing merges to `main`, which deploys the live game, without his yes.
+- **The trial bots are gone.** The December 22 note said they were saved beside this file. They never were: the repo's root `.gitignore` drops every `*.txt`. Their numbers are in the brief; treat them as a lead.

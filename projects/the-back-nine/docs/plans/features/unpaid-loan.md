@@ -27,8 +27,9 @@ Let D be the year a pass runs out of money, and P a loan's early payoff year. Ev
 **A payoff paid in part.** After D it is never paid in part: a plan with no savings pays the usual payment and lives on the rest. In D itself the
 part is real money, and it comes off the loan. This spec first said a part paid counts as nothing, as the careful side. The measurement ruled it
 out: a large payoff often empties the savings itself (938 of 1,000 futures in one made-up plan), with most of the balance paid, and B9 would
-have charged 19 more years of payments on a loan with 5 left. The sum is exact but for the loan's last year, which reads low by under half a
-month's payment (the interest on the months it stops early).
+have charged 19 more years of payments on a loan with 5 left. The sum is exact but for the loan's
+last year, which reads low by the interest on the months it stops early: under half a month's payment up to about 10% interest, and about 1.5
+payments at 30%, the highest rate B9 takes.
 
 **What can't move:** the run-out year of any pass, so the odds, the date and every ranking. The new code runs after a pass has ended and
 changes only what the years after D are charged when they are READ.
@@ -39,12 +40,12 @@ dropped, never added to the next year, so the loan still ends on its own schedul
 
 ## The build
 
-1. `src/shared/model.ts`: `SimulationParams.loansPaidEarly?: readonly EarlyPayoff[]`, `EarlyPayoff = { at, chargedReal, usualReal, owedReal,
+1. `src/shared/model.ts`: `SimulationParams.loansPaidEarly?: readonly EarlyPayoff[]`, `EarlyPayoff = { loanId, at, chargedReal, usualReal, owedReal,
    creditReal, bySale? }`.
    `at` is the sim year of the payoff; `chargedReal` is what `loanPaymentsReal[at]` holds for this loan; `usualReal[t]` is what the loan
    charges in year `t` with no early payoff, 0 before `at`; `owedReal[t]` is what it then owes at the year's end, and `creditReal[t]` what
    $1 more paid in `at` takes off that. Presence-keyed: no early payoff inside the run, no key.
-   `LedgerYearAfterRunOut` gains `payoffMissed?: true`, on the payoff's year alone.
+   `LedgerYearAfterRunOut` gains `payoffsMissed?`, the ids of the loans whose payoff was missed, on the payoff's year alone.
 2. `src/intake/intakeMap.ts`: `loansPaidEarlyFor(draft, horizonYears, priceShift)` builds the list from `loanSchedule`. `buildParams` writes it
    beside any spending style, and `planAsEntered` takes it off: the solver's fingerprint reads every key, so a plan with no style must not gain
    one. `tableRequestsOn` (`src/ui/workbench/tableRun.ts`) puts it back on the as-entered table's params, in the frame those params were
@@ -68,11 +69,12 @@ dropped, never added to the next year, so the loan still ends on its own schedul
 | Cash Flows -> Accounts -> Loan balances | the last row is the run-out year | where that year missed the payoff, its cell goes blank, not $0 |
 | The price sentence beside the answer (Snapshot, Analysis, Blueprint, the style table) | "the middle future spends N% of what your plan spends" late in life | can move: it is the middle share above |
 
-**Sentences.** New, under Cash Flows' later rows and the income chart (`afterRunOutPayoffMissed`): "Your plan pays a loan off early in 2046, but
-the money can’t cover it. So the loan’s usual payments go on until it is paid." New, under Loan balances (`cashFlowsLoanBalancesMissed`): "The money can’t pay off “Mortgage” in
-2046. So B9 can’t tell what you still owe on it." Changed: `cashFlowsSaleMissesLoan` ends "So you still owe it.", in place of "B9 leaves out what
-you still owe on it. So Shortage can look too small."; `netWorthLoansUnpaid` and `estateLoansUnpaid` say "every loan payment or early payoff".
-`cashFlowsLoanPaidOffEarlyNote` stays: it speaks of a year a loan is paid off, and the new sentence says which one was not.
+**Sentences.** New, under Cash Flows' later rows and the income chart (`afterRunOutPayoffMissed`): "In this future, your money runs out before the
+early loan payoff in 2046 is made. So the loan’s usual payments go on until it is paid." It never says the money could not cover it: a sale's
+payoff, or one in a working year, is not weighed against income. Where the run-out year itself missed one, `afterRunOutUnpaidOtherNote` stands in
+for `afterRunOutUnpaidNote`, since the rest of that payoff is carried. New, under Loan balances (`cashFlowsLoanBalancesMissed`): "In 2046, your
+money runs out before the early payoff of “Mortgage” is made. So B9 can’t tell what you still owe on it." Changed: `cashFlowsSaleMissesLoan` ends
+"So you still owe it."; `netWorthLoansUnpaid` and `estateLoansUnpaid` say "every loan payment or early payoff".
 
 **Versions:** no saved shape. No pricing row: the ledger's families are tax, state tax, Medicare, marketplace, deposits, spending as entered,
 Social Security and cash, and none names a loan or a reading after a run-out (its header lists such changes; this joins them). No solver

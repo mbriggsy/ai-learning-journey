@@ -199,7 +199,7 @@ export function loansUnpaidFrom(
   const last = rows.at(-1)
   if (last?.ranOut !== true) return null
   if (after === null || !('years' in after)) return last.t
-  const short = after.years.find((y) => y.kind === 'working' || y.payoffMissed === true || y.loanOwed - y.loanPaid >= level(y.t))?.t
+  const short = after.years.find((y) => y.kind === 'working' || y.payoffsMissed !== undefined || y.loanOwed - y.loanPaid >= level(y.t))?.t
   const unsold = (plan?.homes ?? []).flatMap((h) => (h.leftOutT !== undefined && plan!.loans.some((l) => l.payoffYear === plan!.startCalendarYear + h.leftOutT!) ? [h.leftOutT] : []))
   const first = Math.min(short ?? Infinity, ...unsold)
   return Number.isFinite(first) ? first : null

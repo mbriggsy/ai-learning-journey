@@ -1181,7 +1181,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSalePaysLoan: [slots.homeSalePaysLoan('Mortgage', '250,000', false), slots.homeSalePaysLoan('Mortgage', '250,000', true)].join(' '),
     loanLumpBySale: [slots.loanLumpBySale(2031, '279,163', 'Selling the house', null), slots.loanLumpBySale(2031, '279,163', 'Selling the house', '9,000')].join(' '),
     cashFlowsSalePaysLoan: [slots.cashFlowsSalePaysLoan(['Mortgage'], false), slots.cashFlowsSalePaysLoan(['Mortgage'], true)].join(' '),
-    afterRunOutPayoffMissed: [slots.afterRunOutPayoffMissed([2046]), slots.afterRunOutPayoffMissed([2046, 2048])].join(' '),
+    afterRunOutPayoffMissed: [slots.afterRunOutPayoffMissed([2046], 1), slots.afterRunOutPayoffMissed([2046, 2048], 2)].join(' '),
     cashFlowsLoanBalancesMissed: [slots.cashFlowsLoanBalancesMissed(['Mortgage'], 2046), slots.cashFlowsLoanBalancesMissed(['Mortgage', 'Second loan'], 2046)].join(' '),
     cashFlowsSaleMissesLoan: [slots.cashFlowsSaleMissesLoan(['Mortgage']), slots.cashFlowsSaleMissesLoan(['Mortgage', 'Second loan'])].join(' '),
     homeSaleDeletePassed: slots.homeSaleDeletePassed(2026),

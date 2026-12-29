@@ -1381,6 +1381,7 @@ export function loansPaidEarlyFor(d: Pick<ScenarioDraft, 'loans' | 'oneTimeInflo
     const from = (series: (t: number) => number): number[] => deflators.map((_, t) => (t < at ? 0 : real(series(t), t)))
     return [
       {
+        loanId: loan.id,
         at,
         chargedReal: real(payoffYearCharge(loan, payoffLump, paidBySale), at),
         usualReal: from((t) => usual.byYear[t]!),

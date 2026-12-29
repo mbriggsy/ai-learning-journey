@@ -21,9 +21,10 @@ const USUAL = [12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 12_000, 6
 const owedAt = (P: number): number => 102_000 - 12_000 * P
 
 /** An interest-free loan's early payoff in year P: `usual` from there on, what each year leaves owed, and $1 paid on it worth $1. */
-const early = (P: number, chargedReal: number, usual: readonly number[], owed: number, bySale = false): EarlyPayoff => {
+const early = (P: number, chargedReal: number, usual: readonly number[], owed: number, bySale = false, loanId = 'loan'): EarlyPayoff => {
   let left = owed
   return {
+    loanId,
     at: P,
     chargedReal,
     usualReal: usual.map((x, t) => (t < P ? 0 : x)),
@@ -74,7 +75,7 @@ const yearsOf = (d: Distribution): readonly LedgerYearAfterRunOut[] => {
 /** Each later year as [year, loan owed, loan paid, what is left of the spending paid for living]. */
 const said = (d: Distribution): readonly (readonly number[])[] =>
   yearsOf(d).map((y) => (y.kind === 'working' ? [y.t] : [y.t, y.loanOwed, y.loanPaid, y.spendingPaid - y.loanPaid]))
-const missedIn = (d: Distribution): readonly number[] => yearsOf(d).flatMap((y) => (y.payoffMissed === true ? [y.t] : []))
+const missedIn = (d: Distribution): readonly number[] => yearsOf(d).flatMap((y) => (y.payoffsMissed !== undefined ? [y.t] : []))
 const withoutKey = (p: SimulationParams): SimulationParams => {
   const { loansPaidEarly: _early, ...rest } = p
   return rest
@@ -127,9 +128,10 @@ describe('the year table: one person, $100,000 of savings, out of money in year 
   it('beside a sale’s loan, another payoff of the year is weighed with the sale’s back on its own payments', () => {
     // Year 7 owes the sale's loan $12,000 and a second loan's whole $15,000: $27,000 of $30,000, so the second is paid off.
     const sale = early(7, 12_000, USUAL, 18_000, true)
-    const second = early(7, 15_000, flat(5_000), 15_000)
+    const second = early(7, 15_000, flat(5_000), 15_000, false, 'second')
     const loans = { loanPaymentsReal: USUAL.map((x, t) => (t < 7 ? x : t === 7 ? 27_000 : 0)), loansPaidEarly: [second, sale] }
     expect(said(table(one(100_000, loans))).slice(4)).toEqual([[7, 27_000, 27_000, 3_000], [8, 6_000, 6_000, 24_000], [9, 0, 0, 30_000]])
+    expect(yearsOf(table(one(228_000, loans)))[0]!.payoffsMissed, 'by name').toEqual(['loan'])
     // In the run-out year too: the second is paid whole out of the last savings, and none of that comes off the sale's loan.
     expect(said(table(one(228_000, loans))).map((y) => y.slice(0, 3))).toEqual([[7, 27_000, 27_000], [8, 6_000, 6_000], [9, 0, 0]])
   })

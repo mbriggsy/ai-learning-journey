@@ -168,7 +168,7 @@ const PAID = {
   shortBy: 'dollars',
   unpaidBills: 'dollars',
   incomeLeft: 'dollars',
-  payoffMissed: 'keep',
+  payoffsMissed: 'keep',
 } as const
 
 /** The years from a run-out on, by kind. */
@@ -185,7 +185,7 @@ const LATER = {
     premiums: PREMIUMS,
     careCost: 'dollars',
   },
-  working: { kind: 'keep', t: 'keep', alive: 'keep', payoffMissed: 'keep', payByPerson: 'dollars', otherIncomeByPerson: OTHER_INCOME, socialSecurity: 'dollars', hsaLeft: 'dollars' },
+  working: { kind: 'keep', t: 'keep', alive: 'keep', payoffsMissed: 'keep', payByPerson: 'dollars', otherIncomeByPerson: OTHER_INCOME, socialSecurity: 'dollars', hsaLeft: 'dollars' },
 } as const satisfies { readonly [K in LedgerYearAfterRunOut['kind']]: FieldSort<Extract<LedgerYearAfterRunOut, { readonly kind: K }>> }
 
 /** One year of the range of futures. */

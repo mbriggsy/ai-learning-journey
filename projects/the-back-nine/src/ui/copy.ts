@@ -4323,6 +4323,8 @@ export const copy = {
    *  year's note says how much of its Shortage care brings (`cashFlowsCareShortage`). */
   cashFlowsCareAfterRunOutNote: 'From the year your money runs out, a long-term care cost sits inside Spending and Shortage.',
   afterRunOutUnpaidNote: 'B9 does not add unpaid bills or loan payments to the next year, so a later year can need more.',
+  /** The same after {@link slots.afterRunOutPayoffMissed} for the run-out year, whose unpaid balance the later years do hold. */
+  afterRunOutUnpaidOtherNote: 'B9 does not add other unpaid bills or loan payments to the next year. So a later year can need more.',
   afterRunOutOneTimeNote: 'From the year your money runs out, B9 leaves out an inheritance, a gift or home sale money.',
   afterRunOutLifeNote: 'From the year your money runs out, B9 leaves out a life insurance payout.',
   afterRunOutClaimNote: 'Social Security starts at the ages you entered. It does not start sooner because your money ran out.',
@@ -11140,12 +11142,12 @@ export const slots = {
   netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment or early payoff, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
   /** Under the years after a run-out (`laterYearsNotes`), where a loan's early payoff in one of `years` could not be made.
-   *  In the run-out year itself the last savings can have paid a part, which the run takes off what is owed. */
-  afterRunOutPayoffMissed: (years: readonly number[]): string =>
-    `Your plan pays a loan off early in ${andList(years.map(String))}, but the money can’t cover it. So the loan’s usual payments go on until it is paid.`,
+   *  `loans`: how many. It never says the money could not cover one: a home sale's or a working year's is not weighed. */
+  afterRunOutPayoffMissed: (years: readonly number[], loans: number): string =>
+    `In this future, your money runs out before the early loan ${loans > 1 ? 'payoffs' : 'payoff'} in ${andList(years.map(String))} ${loans > 1 ? 'are' : 'is'} made. So the ${loans > 1 ? 'loans’ usual payments go on until they are' : 'loan’s usual payments go on until it is'} paid.`,
   /** Under Loan balances, where the run-out year can't make these loans' early payoffs: its cell is blank. */
   cashFlowsLoanBalancesMissed: (loans: readonly string[], year: number): string =>
-    `The money can’t pay off ${andList(loans.map((n) => `“${n}”`))} in ${year}. So B9 can’t tell what you still owe on ${loans.length > 1 ? 'them' : 'it'}.`,
+    `In ${year}, your money runs out before the early payoff of ${andList(loans.map((n) => `“${n}”`))} is made. So B9 can’t tell what you still owe on ${loans.length > 1 ? 'them' : 'it'}.`,
   /** Where a home sale pays a loan off: the money is in no column. */
   cashFlowsSaleMissesLoan: (loans: readonly string[]): string =>
     `In this future, the money runs out before your home sale can pay ${andList(loans.map((n) => `“${n}”`))}. So you still owe ${loans.length > 1 ? 'them' : 'it'}.`,

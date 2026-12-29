@@ -1427,8 +1427,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
 
   // The balances come off the loans, not the rows, so each takes its own year's level here: the schedule's own dollars again.
   // A payoff the run-out year couldn't make leaves its loan's last balance not known, never the schedule's $0.
-  const missedAt = after !== null && 'years' in after && after.years[0]?.payoffMissed === true ? after.years[0].t : null
-  const missedLoans = missedAt === null ? [] : runLoans.filter((l) => l.payoffYear === meta.startCalendarYear + missedAt)
+  const ranOutYear = after !== null && 'years' in after ? after.years[0] : undefined
+  const missedAt = ranOutYear?.payoffsMissed === undefined ? null : ranOutYear.t
+  const missedLoans = runLoans.filter((l) => ranOutYear?.payoffsMissed?.includes(l.id) === true)
   const isMissed = (id: string): boolean => missedLoans.some((l) => l.id === id)
   const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1, priceFrameOfMeta(meta)).map((b) =>
     inEachYearsDollars(meta) || isMissed(b.id) ? { ...b, endByT: b.endByT.map((v, t) => (v === null || (t === missedAt && isMissed(b.id)) ? null : v * levelAt(meta, t))) } : b,

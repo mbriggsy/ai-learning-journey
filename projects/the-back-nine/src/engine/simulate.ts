@@ -1334,8 +1334,8 @@ const loanYearOf = (cash: ReturnType<typeof cashTermsForYear>): LoanYear => {
 interface LoansStillOwed {
   /** The dollars to add to each sim year's loans, spending and need: below 0 where a balance nobody paid comes off its year. */
   readonly add: readonly number[]
-  /** The years of the payoffs nobody made. */
-  readonly missed: ReadonlySet<number>
+  /** The loans whose payoffs nobody made, by the payoff's year. */
+  readonly missed: ReadonlyMap<number, readonly string[]>
 }
 
 /**
@@ -1353,9 +1353,9 @@ function loansStillOwed(payoffs: readonly EarlyPayoff[], years: readonly LoanYea
   const first = tail[0]
   if (first?.kind !== 'run-out') return undefined
   const add = new Array<number>(years.length).fill(0)
-  const missed = new Set<number>()
+  const missed = new Map<number, readonly string[]>()
   const goesOn = (p: EarlyPayoff, paidOn: number): void => {
-    missed.add(p.at)
+    missed.set(p.at, [...(missed.get(p.at) ?? []), p.loanId])
     for (let t = Math.max(p.at, first.t + 1); t < years.length; t++) {
       // The payments past the day the part paid ends the loan are never owed.
       const over = Math.max(0, paidOn * p.creditReal[t]! - p.owedReal[t]!)
@@ -1428,7 +1428,8 @@ function ledgerYearsAfterRunOut(
     const more = owed?.add[t] ?? 0
     const cash = more === 0 ? run : { ...run, loan: run.loan + more, spendFull: run.spendFull + more, spendFloor: run.spendFloor + more }
     const paid = ledgerYearAfterRunOut(lastRow, entry, cash, floor ? cash.spendFloor : cash.spendFull, deathOffsets.map((d) => t < d))
-    const year = owed?.missed.has(t) === true ? { ...paid, payoffMissed: true as const } : paid
+    const payoffsMissed = owed?.missed.get(t)
+    const year = payoffsMissed !== undefined ? { ...paid, payoffsMissed } : paid
     if (!everyNumberFinite(year)) throw new Error(`[simulate] year ${t} from the table's run-out on holds a figure that is not finite — a defect`)
     return year
   })

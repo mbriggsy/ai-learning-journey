@@ -472,7 +472,7 @@ export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly Ledger
   const hsaLeft = first.kind === 'run-out' || (first.kind === 'working' && later.length > 0) ? (first.hsaLeft ?? 0) : 0
   const hsa = formatDeltaDollar(hsaLeft) !== '0' ? [slots.afterRunOutHsaNote(formatDeltaDollar(hsaLeft * levelAt(shownMeta, first.t)))] : []
   if (later.length === 0) return hsa
-  const missed = [first, ...later].filter((y) => y.payoffMissed === true)
+  const missed = [first, ...later].filter((y) => y.payoffsMissed !== undefined)
   const unpaid = [first, ...later].some((y) => y.kind !== 'working' && (y.unpaidBills >= 1 || y.loanOwed - y.loanPaid >= 1))
   // An item no row before the run-out took in: it is dated in that year or later, and no later year holds it.
   const late = (meta.oneTime ?? []).filter((item, k) => item.neverDue !== true && item.bringsNone !== true && (item.takenT !== undefined ? item.takenT >= last.t : !rows.some((r) => !r.ranOut && (r.oneTimeInByItem?.[k] ?? 0) > 0)))
@@ -493,8 +493,9 @@ export function laterYearsNotes(shownMeta: TableMeta, shownRows: readonly Ledger
   })
   return [
     copy.afterRunOutNote,
-    ...(unpaid ? [copy.afterRunOutUnpaidNote] : []),
-    ...(missed.length > 0 ? [slots.afterRunOutPayoffMissed(missed.map((y) => meta.startCalendarYear + y.t))] : []),
+    ...(unpaid && first.payoffsMissed === undefined ? [copy.afterRunOutUnpaidNote] : []),
+    ...(missed.length > 0 ? [slots.afterRunOutPayoffMissed(missed.map((y) => meta.startCalendarYear + y.t), new Set(missed.flatMap((y) => y.payoffsMissed!)).size)] : []),
+    ...(unpaid && first.payoffsMissed !== undefined ? [copy.afterRunOutUnpaidOtherNote] : []),
     ...(lateMoney ? [copy.afterRunOutOneTimeNote] : []),
     ...(latePayout ? [copy.afterRunOutLifeNote] : []),
     ...(claims ? [meta.survivorBenefit !== undefined ? copy.afterRunOutClaimNoteOne : copy.afterRunOutClaimNote] : []),

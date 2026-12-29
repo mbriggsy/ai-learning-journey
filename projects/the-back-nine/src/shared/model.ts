@@ -1862,7 +1862,8 @@ export interface LedgerYearPaid {
 /** On a year after the run-out list that holds a loan's early payoff nobody could make: from there the loan's own usual
  *  payments go on, inside each later year's {@link LedgerYearPaid.loanOwed}. */
 interface MissedPayoffYear {
-  readonly payoffMissed?: true
+  /** The loans' ids. */
+  readonly payoffsMissed?: readonly string[]
 }
 
 /** The year the money ran out, where no one is held to salary. Its income, tax and premiums are on the last ledger row,
@@ -2823,6 +2824,8 @@ export interface SimulationParams {
 
 /** One loan's early payoff, in the engine's real dollars ({@link SimulationParams.loansPaidEarly}). */
 export interface EarlyPayoff {
+  /** The loan's own id. */
+  readonly loanId: string
   /** The payoff's sim year. */
   readonly at: number
   /** What {@link SimulationParams.loanPaymentsReal} holds for this loan in that year. */

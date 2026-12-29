@@ -950,10 +950,6 @@ const wideDriftWhen = (ctx: RuleWordsContext): string => longest([driftWhen(ctx,
  *  hold it. */
 const medicalHeldApart = (ctx: RuleWordsContext): boolean => !ctx.essentialsPlural && ctx.medical
 
-/** The plan's words for the essentials R9's figures read, past any medical the hold covers (`ruleFloorOf`'s words, off the
- *  plan's frame: a what-if cannot touch the budget's presence, the hold figure or the medical). */
-const floorWordsOf = (ctx: RuleWordsContext): string => (medicalHeldApart(ctx) ? copy.probabilityRuleEssentialsHoldPastMedical : ctx.essentials)
-
 /** One base of fact 3's figure (the year after a run-out's U6, R9) as its column prints it, every figure from the engine's
  *  block (`SpendingRuleFacts.afterRunOut`). */
 interface AfterRunOutWords {

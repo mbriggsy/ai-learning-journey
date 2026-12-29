@@ -7,7 +7,7 @@ import type { PublicView, RoundResult } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, CardBack, Clock, Drip, Face, Name, PlayerTag, secondsLeft, SideTag, sideOf, useNow } from './parts'
-import { both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import { anyMovers, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -29,7 +29,22 @@ function phoneOrigin(laptop: string | null): string {
   return local && laptop ? `http://${laptop}${location.port ? `:${location.port}` : ''}` : location.origin
 }
 
+/** Nobody touches the laptop during a game, so it would doze off. Browsers only allow this on localhost or https. */
+function useStayAwake() {
+  useEffect(() => {
+    let lock: { release(): Promise<void> } | null = null
+    const ask = () => {
+      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return
+      navigator.wakeLock.request('screen').then((l) => { lock = l }, () => { /* low battery, or not allowed: the README covers it */ })
+    }
+    ask()
+    document.addEventListener('visibilitychange', ask) // the browser drops it whenever the page is hidden
+    return () => { document.removeEventListener('visibilitychange', ask); void lock?.release().catch(() => {}) }
+  }, [])
+}
+
 function App() {
+  useStayAwake()
   const [state, setState] = useState<LinkState>('connecting')
   const [view, setView] = useState<PublicView | null>(null)
   const [laptop, setLaptop] = useState<string | null>(null)
@@ -99,12 +114,14 @@ function MixList({ view }: { view: PublicView }) {
         {view.mix!.map((c) => (
           <li key={c.role}>
             <Face role={c.role} />
-            <div><strong>{cardName(c.role)}{c.count > 1 && <span className="times"> ×{c.count}</span>}</strong><p>{CARD[c.role].power}</p></div>
-            <SideTag side={sideOf(c.role)} />
+            <div>
+              <span className="mix-name"><strong>{cardName(c.role)}{c.count > 1 && <span className="times"> ×{c.count}</span>}</strong><SideTag side={sideOf(c.role)} /></span>
+              <p>{CARD[c.role].power}</p>
+            </div>
           </li>
         ))}
       </ul>
-      <p className="mix-foot">One each. The last three are in the vats, and nobody has them.</p>
+      <p className="mix-foot">Everyone was dealt one of these, face down. The three left over are in the vats.</p>
     </section>
   )
 }
@@ -169,13 +186,13 @@ function DawnScreen({ view, offset }: Props) {
     <div className="tv dawn split">
       <div className="lead">
         <Clock endsAt={view.endsAt} offset={offset} />
-        <h1>Morning. You may be someone else.</h1>
+        <h1>{anyMovers(view) ? 'Morning. You may be someone else.' : 'Morning. You are who you were.'}</h1>
         <p>Your phone knows what you learned. Hold the bar to read it.</p>
         <p><b>Your side is the card you hold now,</b> not the one you were dealt.</p>
         <Crew view={view} />
       </div>
       <div className="side-stack">
-        <img className="panel" src="/art/dawn.webp" alt="" />
+        <img className="panel" src={anyMovers(view) ? '/art/dawn.webp' : '/art/win-nobody.webp'} alt="" />
         <section className="movers panel">
           <h2>{movers.length ? 'What can move cards in this round' : 'Nothing in this round moves cards'}</h2>
           <ul>{movers.map((r) => <li key={r}><Face role={r} /><div><strong>{cardName(r)}</strong><p>{CARD[r].power}</p></div></li>)}</ul>
@@ -212,7 +229,8 @@ function VoteScreen({ view, offset }: Props) {
         <Clock endsAt={view.endsAt} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> One vote each, and it can’t be you.</p>
-        <p>Most votes goes out. A tie takes everyone in it. If nobody gets two votes, nobody goes.</p>
+        <p>Most votes goes out, and so does everyone tied. If nobody gets two votes, nobody goes.</p>
+        <p><b>Think no Monster is here?</b> Then the crew win if nobody goes. Spread your votes.</p>
         <Crew view={view} />
       </div>
       <img className="panel vote-art" src="/art/vote.webp" alt="" />
@@ -239,14 +257,14 @@ function Votes({ r }: { r: RoundResult }) {
   const got = r.seats.map((s, seat) => ({ s, from: r.seats.filter((v) => v.vote === seat) }))
   return (
     <div className="tv vote votes">
-      <h1>The votes</h1>
+      <div className="judge"><img className="panel" src="/art/vote.webp" alt="" /><h1>The votes</h1></div>
       <ul className={r.seats.length > 6 ? 'many' : ''} style={columns(r.seats.length, 3)}>
         {got.map(({ s, from }) => (
-          <li key={s.id} className="panel">
+          <li key={s.id} className={`panel ${s.out ? 'leader' : ''}`}>
             <Who s={s} />
-            <strong className="count">{from.length}</strong>
+            <span className="count-line"><strong className="count">{from.length}</strong>{s.out && <b className="tag">Out</b>}</span>
             {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
-            <span className="voters">{from.length ? from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < 5 && <Name>{v.name}</Name>}</span>) : 'Not a single vote'}</span>
+            <span className="voters">{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < (r.seats.length > 6 ? 3 : 4) && <Name>{v.name}</Name>}</span>)}</span>
           </li>
         ))}
       </ul>
@@ -277,9 +295,11 @@ function Out({ r }: { r: RoundResult }) {
 function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const name = (seat: number) => r.seats[seat]?.name ?? namer(view)(seat)
   const captain = view.players.find((p) => p.id === view.captain)
-  const many = r.seats.length > 5
+  const many = r.seats.length > 4
   const story = r.events.map((e) => eventText(e, name))
   const length = story.join('').length
+  const awake = view.players.filter((p) => p.connected).length
+  const short = MIN_PLAYERS - awake
   return (
     <div className={`tv ending ${many ? 'many' : ''}`}>
       <section className="win panel">
@@ -290,13 +310,13 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
         <h2>What really happened in the night</h2>
         {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
       </section>
-      <ul className="cards" style={columns(r.seats.length, 5)}>
+      <ul className="cards" style={columns(r.seats.length, 4)}>
         {r.seats.map((s) => (
           <li key={s.id} className={`panel ${s.won ? 'won' : ''}`}>
             <Who s={s} />
             <Swap from={s.dealt} to={s.final} />
             <span className="tags">
-              {s.dealt !== s.final && <b className="tag swapped">Swapped</b>}
+              {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Swapped ×2'}</b>}
               {s.out && <b className="tag">Out</b>}
               {s.won && <b className="tag star">★ Won</b>}
             </span>
@@ -304,9 +324,16 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
         ))}
       </ul>
       <section className="vat-row panel">
-        {r.vats.dealt.map((c, i) => <div key={i}><b>{vat(i)}{c !== r.vats.final[i] && <span className="tag swapped">Swapped</span>}</b><Swap from={c} to={r.vats.final[i]!} /></div>)}
+        {r.vats.dealt.map((c, i) => (
+          <div key={i}>
+            <b>{vat(i)}{r.vats.moved[i] === 'swapped' && <span className="tag swapped">Swapped</span>}</b>
+            {r.vats.moved[i] === 'swapped' ? <Swap from={c} to={r.vats.final[i]!} /> : <span className="still"><Face role={c} /><i>{bare(c)}</i></span>}
+          </div>
+        ))}
       </section>
-      <p className="next">{captain ? `${captain.name} can start the next round.` : 'Somebody wake a phone to go on.'}</p>
+      <p className="next">
+        {short > 0 ? `${short} more needed for another round.` : captain ? `${captain.name} can start the next round.` : ''} {asleepText(view.players)}
+      </p>
     </div>
   )
 }
@@ -314,9 +341,9 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
 function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final'] }) {
   return (
     <span className="swap">
-      <span><Face role={from} /><i>{cardName(from).replace('The ', '')}</i></span>
+      <span><Face role={from} /><i>{bare(from)}</i></span>
       <span className="to" aria-label="then">▶</span>
-      <span><Face role={to} /><i>{cardName(to).replace('The ', '')}</i></span>
+      <span><Face role={to} /><i>{bare(to)}</i></span>
     </span>
   )
 }

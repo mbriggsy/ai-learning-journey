@@ -37,6 +37,9 @@ img.panel { object-fit: cover; }
 .lead { display: flex; flex-direction: column; gap: 1.4rem; min-height: 0; }
 .lead > p { font-size: 2rem; max-width: 42rem; line-height: 1.3; }
 
+.lead:has(.crew.many) { gap: 1.1rem; }
+.lead:has(.crew.many) > p { font-size: 1.75rem; line-height: 1.24; }
+
 /* --- Players --- */
 .crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; margin-top: auto; font-size: 1.7rem; }
 .crew.many { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 1.5rem; gap: 0.25rem 0.8rem; }
@@ -63,10 +66,11 @@ img.panel { object-fit: cover; }
 /* --- Cards in this round --- */
 .mix { padding: 1.4rem 1.6rem 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; align-self: stretch; min-height: 0; }
 .mix ul { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
-.mix li { display: grid; grid-template-columns: 4.3rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
-.mix .face, .movers .face { width: 4.3rem; }
+.mix li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); align-items: center; gap: 1rem; }
+.mix-name { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.mix .face, .movers .face { width: 4.2rem; }
 .mix strong, .movers strong { font-family: var(--big); font-weight: 400; font-size: 1.9rem; line-height: 1.05; }
-.mix li p, .movers li p { font-size: 1.35rem; line-height: 1.2; }
+.mix li p, .movers li p { font-size: 1.45rem; line-height: 1.2; }
 .mix .side { font-size: 1.3rem; }
 .times { color: var(--slime); }
 .mix-foot { font-size: 1.35rem; border-top: 0.15rem solid var(--ink); padding-top: 0.7rem; }
@@ -104,17 +108,24 @@ img.panel { object-fit: cover; }
 .talk .crew { margin-top: 0; }
 .vote-art { width: 100%; height: 100%; object-position: 45% 50%; }
 
-.votes { display: flex; flex-direction: column; gap: 1.6rem; }
-.votes ul { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.6rem; }
-.votes li { padding: 1rem 1.2rem; display: flex; flex-direction: column; justify-content: center; gap: 0.7rem; min-height: 0; }
+.votes { display: grid; grid-template-columns: 22rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.2rem 2rem; }
+.votes > p { grid-column: 1 / -1; }
+.judge { display: flex; flex-direction: column; gap: 1.6rem; min-height: 0; }
+.judge img { width: 100%; flex: 1; min-height: 0; object-position: 58% 20%; }
+.votes ul { min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.4rem; }
+.votes li { padding: 0.9rem 1rem; display: flex; flex-direction: column; justify-content: center; gap: 0.7rem; min-height: 0; background: #cfc3b0; }
+.votes li.leader { background: var(--mustard); }
 .votes .player { font-size: 2.2rem; }
-.count { font-family: var(--big); font-weight: 400; font-size: 8.4rem; line-height: 0.85; }
-.voters { display: flex; flex-wrap: wrap; align-content: start; gap: 0.4rem 1.2rem; font-size: 1.6rem; line-height: 1.2; min-height: 5.8rem; }
-.voter { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
-.votes .many .player { font-size: 1.6rem; min-height: 2.8rem; }
-.votes .many li { justify-content: flex-start; padding: 0.8rem 1rem; gap: 0.5rem; }
-.votes .many .count { font-size: 5.4rem; }
-.votes .many .voters { font-size: 1.35rem; gap: 0.2rem 0.6rem; min-height: 0; }
+.count-line { display: flex; align-items: center; gap: 1rem; }
+.count-line .tag { font-size: 2rem; background: var(--ink); color: var(--cream); }
+.count { font-family: var(--big); font-weight: 400; font-size: 7rem; line-height: 0.85; }
+.voters { display: flex; flex-wrap: wrap; align-content: start; gap: 0.4rem 1.2rem; font-size: 1.55rem; line-height: 1.2; min-height: 5.8rem; }
+.voter { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; max-width: 100%; }
+.votes .many li { justify-content: flex-start; gap: 0.6rem; }
+.votes .many .player { display: grid; gap: 0.3rem; font-size: 1.6rem; }
+.votes .many .player .name { white-space: nowrap; }
+.votes .many .count { font-size: 5.6rem; }
+.votes .many .voters { font-size: 1.45rem; gap: 0.25rem 0.5rem; min-height: 0; }
 
 .out { display: grid; align-content: center; justify-items: center; gap: 2.6rem; text-align: center; }
 .out h1 { font-size: 7rem; }
@@ -136,11 +147,17 @@ img.panel { object-fit: cover; }
 .out .many .side { font-size: 1.4rem; }
 
 /* --- The ending --- */
-.ending { position: relative; display: grid; grid-template-columns: 34rem minmax(0, 1fr) 18rem; grid-template-rows: 25rem minmax(0, 1fr) auto; gap: 1.3rem 1.5rem; padding: 3.1rem 2.4rem 1.1rem; }
+.ending { position: relative; display: grid; grid-template-columns: 34rem minmax(0, 1fr) 18.8rem; grid-template-rows: 25rem minmax(0, 1fr) auto; gap: 1.3rem 1.5rem; padding: 3.1rem 2.4rem 1.1rem; }
 .ending.many { grid-template-rows: 20.8rem minmax(0, 1fr) auto; }
 .win { display: flex; flex-direction: column; overflow: hidden; background: var(--ink); color: var(--cream); min-height: 0; }
 .win img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 28%; }
 .win div { padding: 0.9rem 1.2rem 1rem; }
+/* A shallower row: put the words beside the picture, so nobody loses their chin. */
+.many .win { flex-direction: row; }
+.many .win img { flex: 0 0 15rem; width: 15rem; height: 100%; object-position: 50% 50%; }
+.many .win div { align-self: center; }
+.many .win h1 { font-size: 2.8rem; }
+.many .win p { font-size: 1.3rem; }
 .win h1 { font-size: 3.4rem; color: var(--mustard); }
 .win p { font-size: 1.45rem; line-height: 1.2; margin-top: 0.4rem; }
 .story { grid-column: 2 / span 2; padding: 1rem 1.5rem; min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; }
@@ -156,29 +173,35 @@ img.panel { object-fit: cover; }
 .cards li { padding: 0.7rem 0.7rem; display: flex; flex-direction: column; justify-content: space-evenly; min-height: 0; background: #cfc3b0; }
 .cards li.won { background: var(--cream); }
 .cards .player { font-size: 1.9rem; }
-.many .cards li { padding: 0.35rem 0.6rem; justify-content: space-between; }
-.many .cards .player { font-size: 1.4rem; min-height: 2.5rem; }
+.many .cards li { padding: 0.35rem 0.5rem 0.45rem; justify-content: space-between; }
+.many .cards .player { font-size: 1.4rem; }
+.many .cards .badge { font-size: 1.25rem; }
+.many .cards .name { white-space: nowrap; }
 .swap { display: flex; align-items: start; justify-content: center; gap: 0.4rem; }
 .swap > span:not(.to) { flex: 0 1 8rem; display: grid; justify-items: center; gap: 0.2rem; text-align: center; min-width: 0; }
 .swap i { font-style: normal; font-size: 1.45rem; line-height: 1.02; font-weight: 700; min-height: 2.04em; }
 .swap .face { width: 6.4rem; border-radius: 0.5rem; border-width: 0.2rem; }
 .swap .to { font-size: 1.4rem; margin-top: 2.2rem; }
-.many .swap i { font-size: 1.15rem; }
+.many .swap i { font-size: 1.12rem; }
 .many .swap .face { width: 4.2rem; }
 .many .swap .to { margin-top: 1.3rem; }
 .tags { display: flex; gap: 0.3rem; justify-content: center; min-height: 2rem; font-size: 1.4rem; }
 .many .tags { font-size: 1.12rem; min-height: 1.65rem; }
-.many .tags:has(:nth-child(3)) { font-size: 0.95rem; gap: 0.15rem; }
+.tags:has(:nth-child(3)) { font-size: 1.15rem; }
+.many .tags:has(:nth-child(3)) { font-size: 0.86rem; gap: 0.15rem; }
 .tag { padding: 0.08em 0.4em; border-radius: 0.4rem; border: 0.13rem solid var(--ink); line-height: 1.2; white-space: nowrap; }
 .swapped { background: var(--pink); }
 .star { background: var(--mustard); }
 .vat-row { padding: 0.7rem 0.5rem 0.7rem 0.9rem; background: var(--mint); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
 .vat-row > div { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: center; }
 .vat-row > div > b { display: grid; justify-items: start; gap: 0.3rem; font-size: 1.4rem; }
-.vat-row .tag { font-size: 0.95rem; }
+.vat-row .tag { font-size: 1.05rem; padding-inline: 0.25em; }
 .vat-row .swap { gap: 0.1rem; }
 .vat-row .swap .face { width: 3.5rem; }
 .vat-row .swap i { font-size: 1.1rem; min-height: 0; }
+.still { display: flex; align-items: center; gap: 0.6rem; }
+.still .face { width: 4.2rem; border-radius: 0.5rem; border-width: 0.2rem; }
+.still i { font-style: normal; font-weight: 700; font-size: 1.4rem; line-height: 1.05; }
 .vat-row .swap .to { margin-top: 0.9rem; }
 .ending .next { grid-column: 1 / -1; font-size: 1.5rem; line-height: 1.2; }
 

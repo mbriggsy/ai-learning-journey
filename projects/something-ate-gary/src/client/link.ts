@@ -6,6 +6,8 @@ export type LinkState = 'connecting' | 'open' | 'lost' | 'stopped'
 
 /** The server pings every 10 s. Quiet for longer than this means the socket is dead, whatever it claims. */
 const TOO_QUIET = 15_000
+/** Every tap gets an answer, so silence after one says so much sooner. */
+const NO_ANSWER = 3_000
 
 export class Link {
   state: LinkState = 'connecting'
@@ -24,7 +26,7 @@ export class Link {
     this.socket = new PartySocket({
       host: location.host, party: 'gary-room', room: code,
       protocol: location.protocol === 'https:' ? 'wss' : 'ws',
-      minReconnectionDelay: 400, maxReconnectionDelay: 5_000, connectionTimeout: 6_000,
+      minReconnectionDelay: 400, maxReconnectionDelay: 10_000, connectionTimeout: 6_000,
     })
     this.socket.addEventListener('open', () => {
       this.heardAt = Date.now()
@@ -35,14 +37,14 @@ export class Link {
       this.failures = 0
       const m = JSON.parse(e.data as string) as ToScreen
       if (m.type === 'ping') return this.socket.send('{"type":"pong"}')
-      if (m.type === 'replaced') return this.stop('stopped')
+      if (m.type === 'replaced') return this.stop()
       this.set('open')
       this.onMessage(m)
     })
     this.socket.addEventListener('close', () => {
-      if (this.state === 'lost' || this.state === 'stopped') return
-      if (++this.failures > this.tries) return this.stop('lost')
-      this.set('connecting')
+      if (this.state === 'stopped') return
+      // "Lost" is said out loud, with a button, but we keep trying every ten seconds behind it.
+      this.set(++this.failures > this.tries ? 'lost' : 'connecting')
     })
     this.watchdog = setInterval(() => {
       if (this.state === 'open' && Date.now() - this.heardAt > TOO_QUIET) this.again()
@@ -55,7 +57,9 @@ export class Link {
   /** False if the tap could not be sent. The screen only ever shows what the server confirmed. */
   send(m: FromScreen): boolean {
     if (this.state !== 'open') return false
+    const at = Date.now()
     this.socket.send(JSON.stringify(m))
+    setTimeout(() => { if (this.state === 'open' && this.heardAt < at) this.again() }, NO_ANSWER)
     return true
   }
 
@@ -80,8 +84,8 @@ export class Link {
     if (this.state === 'lost' || this.socket.readyState !== WebSocket.OPEN || Date.now() - this.heardAt > TOO_QUIET) this.again()
   }
 
-  private stop(state: 'lost' | 'stopped'): void {
-    this.set(state)
+  private stop(): void {
+    this.set('stopped')
     this.socket.close()
   }
 

@@ -1,14 +1,14 @@
 import { StrictMode, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CARD, MIN_PLAYERS } from '../game/roles'
-import type { Pick } from '../game/questions'
+import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, CardBack, Clock, Drip, Face, Name, PlayerTag, preload, SideTag, sideOf, useNow } from './parts'
-import { cardName, cardNow, learnedText, namer, vat, WINNER, whyText } from './words'
+import { anyMovers, asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -52,10 +52,14 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
   const [offset, setOffset] = useState(0)
   const [problem, setProblem] = useState<{ text: string } | null>(null)
   const [tab, setTab] = useState(0)
+  /** A tap is on its way and the answer is taking long enough to notice. */
+  const [sent, setSent] = useState(0)
+  const [slow, setSlow] = useState(false)
   const link = useRef<Link | null>(null)
 
   useEffect(() => {
     const hear = (m: ToScreen) => {
+      setSent(0)
       switch (m.type) {
         case 'no-room': setWhere('no-room'); break
         case 'not-joined': setView(null); setRemoved(m.removed); setWhere('not-joined'); break
@@ -77,7 +81,14 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
   }, [problem])
   useEffect(() => setProblem(null), [view?.phaseNo])
 
-  const send: Send = (m) => { if (!link.current?.send(m)) setProblem({ text: 'Still finding the station. Try that again in a second.' }) }
+  useEffect(() => {
+    setSlow(false)
+    if (!sent || state !== 'open') return
+    const t = setTimeout(() => setSlow(true), 400)
+    return () => clearTimeout(t)
+  }, [sent, state])
+
+  const send: Send = (m) => { if (link.current?.send(m)) setSent(Date.now()); else setProblem({ text: 'Still finding the station. Try that again in a second.' }) }
 
   if (state === 'stopped') {
     return <Notice title="Your seat moved" text="This seat is open in another tab, so this one has stopped." button="Use this tab" tap={() => setTab(tab + 1)} />
@@ -90,7 +101,7 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
   if (!view) return <Notice title="One moment" text="Finding the station." />
   return (
     <>
-      <Game view={view} offset={offset} send={send} problem={problem?.text} />
+      <Game view={view} offset={offset} send={send} problem={problem?.text} sending={slow} />
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
@@ -117,7 +128,8 @@ function CodeForm({ enter, wrong }: { enter: (code: string) => void; wrong?: str
         <label htmlFor="code">Four letters on the TV</label>
         <input id="code" className="code-input" value={text} maxLength={4} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
           onChange={(e) => setText(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} />
-        {wrong && <p className="problem" role="alert">No room called {wrong}. Check the TV.</p>}
+        {text.length === 4 && !ok ? <p className="problem" role="alert">One of those can’t be right. Codes never use A, E, I, O, U or Y. Check the TV.</p>
+          : wrong && <p className="problem" role="alert">No room called {wrong}. Check the TV.</p>}
       </div>
       <footer><button className="go" disabled={!ok}>Find the room</button></footer>
     </form>
@@ -225,28 +237,32 @@ function CardFace({ view }: { view: PhoneView }) {
 const WHAT_I_KNOW = ['You were dealt', 'In the night', 'Your card now']
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
-  const now = cardNow(view.mix, view.you)
+  const now = nowText(view)
   return (
     <div className="know">
-      <section className="know-card">
-        <Face role={role} />
-        <div><h3>{WHAT_I_KNOW[0]}</h3><strong>{cardName(role)}</strong><SideTag side={sideOf(role)} /></div>
-      </section>
+      <section className="know-dealt"><Face role={role} /><div><h3>{WHAT_I_KNOW[0]}</h3><b>{cardName(role)}</b></div></section>
       <section><h3>{WHAT_I_KNOW[1]}</h3><p>{learnedText(view.you, namer(view))}</p></section>
-      <section><h3>{WHAT_I_KNOW[2]}</h3><strong>{now.headline}</strong><p>{now.detail}</p></section>
+      <section>
+        <h3>{WHAT_I_KNOW[2]}</h3>
+        {now.role
+          ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(now.role)} /></div></div>
+          : <strong>{now.headline}</strong>}
+        <p>{now.detail}</p>
+        <p>{now.role && <b>To win: </b>}{now.goal}</p>
+      </section>
     </div>
   )
 }
 
 // --- The game -----------------------------------------------------------------------------------
 
-interface PhaseProps { view: PhoneView; send: Send; problem?: string | undefined }
+interface PhaseProps { view: PhoneView; send: Send; offset: number; sending: boolean; problem?: string | undefined }
 
-function Game({ view, offset, send, problem }: PhaseProps & { offset: number }) {
+function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const me = view.players.find((p) => p.id === view.you.id)
   const now = useNow(offset, view.phase === 'result')
   const watchTv = view.phase === 'result' && now < view.startedAt + BEATS.ending
-  const props = { view, send, problem }
+  const props = { view, send, problem, offset, sending }
   return (
     <div className={`phone ${view.phase}`} key={view.phaseNo}>
       <header>
@@ -267,11 +283,16 @@ function Game({ view, offset, send, problem }: PhaseProps & { offset: number }) 
 }
 
 /** The big button. Once the server has heard, it says so; nothing on it ever depends on the card. */
-function Go({ children, done, disabled, onClick, problem }: { children: ReactNode; done?: boolean; disabled?: boolean; onClick: () => void; problem?: string | undefined }) {
+function Go({ children, done, disabled, sure, onClick, problem, sending, note }: {
+  children: ReactNode; done?: boolean; disabled?: boolean; sure?: string; onClick: () => void; problem?: string | undefined; sending: boolean; note?: string | null
+}) {
+  const words = done ? 'Done. Waiting for the rest.' : sending ? 'Sending…' : children
   return (
     <footer>
       {problem && !done && <p className="problem" role="alert">{problem}</p>}
-      <button type="button" className="go" disabled={done || disabled} onClick={onClick}>{done ? 'Done. Waiting for the rest.' : children}</button>
+      {note && <p className="aside">{note}</p>}
+      {sure && !disabled ? <Sure className="go" sure={sure} onClick={onClick}>{words}</Sure>
+        : <button type="button" className="go" disabled={done || disabled} onClick={onClick}>{words}</button>}
     </footer>
   )
 }
@@ -287,7 +308,19 @@ function Sure({ children, sure, onClick, className = 'small' }: { children: Reac
   return <button type="button" className={`${className} ${asked ? 'asked' : ''}`} onClick={() => { if (asked) onClick(); setAsked(!asked) }}>{asked ? sure : children}</button>
 }
 
-function TalkLength({ view, send }: PhaseProps) {
+/** Someone who ticked an answer and never locked it meant it. Send it just before the clock runs out. */
+function useLastSecond({ view, offset }: PhaseProps, lock: () => void) {
+  const latest = useRef(lock)
+  latest.current = lock
+  const { endsAt } = view
+  useEffect(() => {
+    if (endsAt === null) return
+    const t = setTimeout(() => latest.current(), Math.max(0, endsAt - (Date.now() + offset) - 1200))
+    return () => clearTimeout(t)
+  }, [endsAt, offset])
+}
+
+function TalkLength({ view, send }: { view: PhoneView; send: Send }) {
   return (
     <fieldset className="lengths">
       <legend>Minutes to talk</legend>
@@ -298,7 +331,7 @@ function TalkLength({ view, send }: PhaseProps) {
   )
 }
 
-function CrewList({ view, send, canRemove }: PhaseProps & { canRemove: boolean }) {
+function CrewList({ view, send, canRemove }: { view: PhoneView; send: Send; canRemove: boolean }) {
   return (
     <ul className="crew-list">
       {view.players.map((p) => (
@@ -318,7 +351,7 @@ const shortOf = (view: PhoneView): string | null => {
   return missing > 0 ? `${missing} more ${missing === 1 ? 'person' : 'people'} needed` : null
 }
 
-function Lobby({ view, send, problem }: PhaseProps) {
+function Lobby({ view, send, problem, sending }: PhaseProps) {
   const captain = view.captain === view.you.id
   const short = shortOf(view)
   return (
@@ -330,13 +363,15 @@ function Lobby({ view, send, problem }: PhaseProps) {
         <CrewList view={view} send={send} canRemove={captain} />
         <h2>How this works</h2>
         <ol className="how">
-          <li>Everyone gets a secret card. Some are Monsters.</li>
-          <li>At night, some people swap cards. Yours may change while you sleep.</li>
+          <li>Everyone gets a secret card. Three spare cards go in the vats. Some cards are Monsters.</li>
+          <li>At night, some people may swap cards. Yours may change while you sleep.</li>
           <li>Talk. Lie if it helps.</li>
-          <li>Vote someone out of the airlock. Your card at the end decides your side.</li>
+          <li>Vote. Whoever gets the most votes goes out of the airlock.</li>
+          <li>If a Monster goes out, the crew win. If every Monster is in a vat, the crew win by throwing out nobody.</li>
+          <li>The card you hold at the end decides your side.</li>
         </ol>
       </main>
-      {captain && <Go disabled={!!short} problem={problem} onClick={() => send({ type: 'start', phaseNo: view.phaseNo })}>{short ?? 'Start the round'}</Go>}
+      {captain && <Go disabled={!!short} problem={problem} sending={sending} note={asleepText(view.players)} onClick={() => send({ type: 'start', phaseNo: view.phaseNo })}>{short ?? 'Start the round'}</Go>}
     </>
   )
 }
@@ -352,14 +387,14 @@ function Waiting({ view }: PhaseProps) {
   )
 }
 
-function DealPhase({ view, send, problem }: PhaseProps) {
+function DealPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
       <h1>Look at your card</h1>
       <Peek label="Hold to see your card" wholeArea secret={() => <CardFace view={view} />}>
         <div className="cover back"><CardBack /></div>
       </Peek>
-      <Go done={view.you.done} problem={problem} onClick={() => send({ type: 'ready', phaseNo: view.phaseNo })}>I have seen it</Go>
+      <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'ready', phaseNo: view.phaseNo })}>I have seen it</Go>
     </>
   )
 }
@@ -372,10 +407,10 @@ function PlayerButtons({ view, chosen, tap }: { view: PhoneView; chosen: number[
   ))
 }
 
-/** Up to two of a kind. Tapping the other kind starts over. The same for every card, whatever it was asked. */
-function toggle(pick: Pick | null, kind: Pick['kind'], n: number): Pick | null {
+/** As many as the question can need: past that, a new tap replaces the oldest. Tapping the other kind starts over. */
+function toggle(pick: Pick | null, kind: Pick['kind'], n: number, question: Question): Pick | null {
   const old = pick?.kind !== kind ? [] : pick.kind === 'seats' ? pick.seats : pick.vats
-  const list = old.includes(n) ? old.filter((x) => x !== n) : [...old, n].slice(-2)
+  const list = old.includes(n) ? old.filter((x) => x !== n) : [...old, n].slice(-mostOf(question, kind))
   if (list.length === 0) return null
   return kind === 'seats' ? { kind, seats: list } : { kind, vats: list }
 }
@@ -388,14 +423,19 @@ function Locked({ art, children }: { art: string; children: ReactNode }) {
   return <div className="locked"><img src={`/art/${art}.webp`} alt="" /><p>{children}</p></div>
 }
 
-function NightPhase({ view, send, problem }: PhaseProps) {
+function NightPhase(props: PhaseProps) {
+  const { view, send, problem, sending } = props
   const [pick, setPick] = useState<Pick | null>(null)
   const { you } = view
   const locked = you.done
+  const question = you.question!
+  const lock = () => { if (pick) send({ type: 'choose', phaseNo: view.phaseNo, pick }) }
+  const players = view.players.filter((p) => p.seat !== null).length
+  useLastSecond(props, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
   const secret = () => (
     <div className="question">
       <span className="question-who"><Face role={you.dealt!} />You were dealt {cardName(you.dealt!)}</span>
-      <p>{you.question!.text}</p>
+      <p>{question.text}</p>
       {you.pick && <p className="aside">Your answer: {pickText(you.pick, view)}.</p>}
     </div>
   )
@@ -408,33 +448,33 @@ function NightPhase({ view, send, problem }: PhaseProps) {
             <p className="choices-label">Read your question, then tap your answer.</p>
             <div className="vats">
               {[0, 1, 2].map((v) => (
-                <button key={v} type="button" className="choice vat" aria-pressed={pick?.kind === 'vats' && pick.vats.includes(v)} onClick={() => setPick(toggle(pick, 'vats', v))}>{vat(v)}</button>
+                <button key={v} type="button" className="choice vat" aria-pressed={pick?.kind === 'vats' && pick.vats.includes(v)} onClick={() => setPick(toggle(pick, 'vats', v, question))}>{vat(v)}</button>
               ))}
             </div>
             <div className="people">
-              <PlayerButtons view={view} chosen={pick?.kind === 'seats' ? pick.seats : []} tap={(s) => setPick(toggle(pick, 'seats', s))} />
+              <PlayerButtons view={view} chosen={pick?.kind === 'seats' ? pick.seats : []} tap={(s) => setPick(toggle(pick, 'seats', s, question))} />
             </div>
           </div>
         )}
       </Peek>
-      <Go done={locked} disabled={!pick} problem={problem} onClick={() => pick && send({ type: 'choose', phaseNo: view.phaseNo, pick })}>Lock it in</Go>
+      <Go done={locked} disabled={!pick} problem={problem} sending={sending} onClick={lock}>Lock it in</Go>
     </>
   )
 }
 
-function DawnPhase({ view, send, problem }: PhaseProps) {
+function DawnPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
-      <h1>You may have changed</h1>
+      <h1>{anyMovers(view) ? 'Cards may have moved' : 'No cards moved'}</h1>
       <Peek label="Hold to see what you know" wholeArea secret={() => <WhatIKnow view={view} />}>
         <Cover lines={WHAT_I_KNOW} />
       </Peek>
-      <Go done={view.you.done} problem={problem} onClick={() => send({ type: 'got-it', phaseNo: view.phaseNo })}>Got it</Go>
+      <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'got-it', phaseNo: view.phaseNo })}>Got it</Go>
     </>
   )
 }
 
-function TalkPhase({ view, send }: PhaseProps) {
+function TalkPhase({ view, send, sending }: PhaseProps) {
   return (
     <>
       <h1>Talk. Find the Monster.</h1>
@@ -448,18 +488,19 @@ function TalkPhase({ view, send }: PhaseProps) {
           <p className="aside">Three of these are in the vats.</p>
         </div>
       </Peek>
-      <footer>
-        {view.captain === view.you.id
-          ? <Sure className="go" sure="Tap again to vote now" onClick={() => send({ type: 'call-vote', phaseNo: view.phaseNo })}>Call the vote</Sure>
-          : <p className="aside">Voting opens when the clock runs out, or when {captainName(view)} says so.</p>}
-      </footer>
+      {view.captain === view.you.id
+        ? <Go sure="Tap again to vote now" sending={sending} onClick={() => send({ type: 'call-vote', phaseNo: view.phaseNo })}>Call the vote</Go>
+        : <footer><p className="aside">Voting opens when the clock runs out, or when {captainName(view)} says so.</p></footer>}
     </>
   )
 }
 
-function VotePhase({ view, send, problem }: PhaseProps) {
+function VotePhase(props: PhaseProps) {
+  const { view, send, problem, sending } = props
   const [seat, setSeat] = useState<number | null>(null)
   const { you } = view
+  const lock = () => { if (seat !== null) send({ type: 'vote', phaseNo: view.phaseNo, seat }) }
+  useLastSecond(props, () => { if (!you.done) lock() })
   return (
     <>
       <h1>{you.done ? 'Vote locked' : 'Who goes out?'}</h1>
@@ -470,7 +511,7 @@ function VotePhase({ view, send, problem }: PhaseProps) {
           </div></div>
         )}
       </Peek>
-      <Go done={you.done} disabled={seat === null} problem={problem} onClick={() => seat !== null && send({ type: 'vote', phaseNo: view.phaseNo, seat })}>Lock my vote</Go>
+      <Go done={you.done} disabled={seat === null} problem={problem} sending={sending} onClick={lock}>Lock my vote</Go>
     </>
   )
 }
@@ -479,7 +520,7 @@ function WatchTv() {
   return <main className="middle"><img src="/art/talk.webp" alt="" /><h1>Look at the TV</h1><p>The votes are being read out.</p></main>
 }
 
-function ResultPhase({ view, send, problem }: PhaseProps) {
+function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   const r = view.result!
   const me = r.seats.find((s) => s.id === view.you.id)
   const captain = view.captain === view.you.id
@@ -492,7 +533,7 @@ function ResultPhase({ view, send, problem }: PhaseProps) {
         <p>{me && <b>{WINNER[r.winner]}. </b>}{whyText(r)}</p>
         {me && (
           <div className="then-now">
-            <span className="arrow">{me.dealt === me.final ? 'Your card never moved' : 'Your card was swapped'}</span>
+            <span className="arrow">{movedText(me.moved, me.dealt, me.final)}</span>
             <figure><figcaption>Dealt</figcaption><Face role={me.dealt} /><strong>{cardName(me.dealt)}</strong><SideTag side={sideOf(me.dealt)} /></figure>
             <figure><figcaption>At the end</figcaption><Face role={me.final} /><strong>{cardName(me.final)}</strong><SideTag side={sideOf(me.final)} /></figure>
           </div>
@@ -505,7 +546,7 @@ function ResultPhase({ view, send, problem }: PhaseProps) {
           </>
         ) : <p className="aside">{captainName(view)} starts the next round. The TV shows what really happened.</p>}
       </main>
-      {captain && <Go disabled={!!short} problem={problem} onClick={() => send({ type: 'next', phaseNo: view.phaseNo })}>{short ?? 'Next round'}</Go>}
+      {captain && <Go disabled={!!short} problem={problem} sending={sending} sure="Tap again to deal" note={asleepText(view.players)} onClick={() => send({ type: 'next', phaseNo: view.phaseNo })}>{short ?? 'Next round'}</Go>}
     </>
   )
 }

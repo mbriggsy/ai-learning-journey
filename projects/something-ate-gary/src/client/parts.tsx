@@ -1,5 +1,5 @@
 // Pieces both screens use.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SIDE, type Role, type Side } from '../game/roles'
 import type { PublicPlayer } from '../server/views'
 
@@ -29,13 +29,30 @@ export function Badge({ n }: { n: number }) {
   return <span className={`badge badge-${n}`}>{n}</span>
 }
 
-/** Long names get smaller type instead of being cut off. */
-export const nameSize = (name: string): string => {
-  const wide = [...name].reduce((w, c) => w + (/[mwMW@]/.test(c) ? 1.5 : /[A-Z]/.test(c) ? 1.15 : /[iljtf1 .']/.test(c) ? 0.6 : 1), 0)
-  return wide > 13 ? 'name name-xl' : wide > 9 ? 'name name-l' : 'name'
-}
+/** Shrinks to keep each word whole, down to 62% of its size. Only a word too long even then breaks. */
 export function Name({ children }: { children: string }) {
-  return <span className={nameSize(children)}>{children}</span>
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current!
+    const words = document.createRange()
+    // Compared in fractions: a word too long by a hair rounds to "fits", then loses its last letter.
+    const tooWide = () => {
+      words.selectNodeContents(el)
+      return words.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05
+    }
+    const fit = () => {
+      el.style.fontSize = ''
+      el.style.overflowWrap = 'normal'
+      for (let size = 100; tooWide() && size > 62; size -= 4) el.style.fontSize = `${size - 4}%`
+      el.style.overflowWrap = ''
+    }
+    fit()
+    let on = true
+    void document.fonts.ready.then(() => { if (on) fit() })
+    window.addEventListener('resize', fit)
+    return () => { on = false; window.removeEventListener('resize', fit) }
+  }, [children])
+  return <span ref={ref} className="name">{children}</span>
 }
 
 export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {

@@ -82,9 +82,13 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .know strong { display: block; font-family: var(--big); font-weight: 400; font-size: 1.5rem; line-height: 1.05; }
 .know p { font-size: clamp(1rem, 4.4vw, 1.2rem); line-height: 1.25; overflow-wrap: anywhere; }
 .know section + section { border-top: 0.12rem solid var(--ink); padding-top: 0.5rem; }
-.know-card { display: flex; align-items: center; gap: 0.8rem; }
-.know-card .face { width: clamp(4rem, 22vw, 6rem); }
-.know-card .side { margin-top: 0.3rem; font-size: 1rem; }
+.know p + p { margin-top: 0.35rem; }
+.know-dealt { display: flex; align-items: center; gap: 0.7rem; line-height: 1.2; }
+.know-dealt .face { width: 3rem; }
+.know-dealt b { font-size: 1.1rem; }
+.know-now { display: flex; align-items: center; gap: 0.8rem; margin: 0.35rem 0 0.4rem; }
+.know-now .face { width: clamp(4rem, 22vw, 6rem); }
+.know-now .side { margin-top: 0.3rem; font-size: 1rem; }
 
 .question { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
 .question p { font-size: clamp(1.3rem, 6.6vw, 1.8rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
@@ -98,14 +102,13 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .middle img, .notice img { width: 100%; max-height: 40vh; object-fit: cover; border: var(--line) solid var(--ink); border-radius: 1rem; }
 
 /* --- Picking --- */
-.choices { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.15rem 0.1rem 0.4rem; }
+.choices { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.15rem 0.1rem 1.6rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent); }
 .choices-label { font-size: 1rem; opacity: 0.85; }
 .vats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
 .choice { display: flex; align-items: center; gap: 0.45rem; min-height: clamp(3.1rem, 8.2vh, 4.4rem); padding: 0.25rem 0.5rem; text-align: left; font-size: 1.15rem; }
-.choice .name-l { font-size: 1.05rem; } .choice .name-xl { font-size: 1rem; }
 .choice .badge { font-size: 1rem; }
-.vat { justify-content: center; min-height: clamp(3.1rem, 11vh, 6.5rem); font-weight: 700; background: var(--mint); border-radius: 1.4rem 1.4rem 0.6rem 0.6rem; }
+.vat { justify-content: center; gap: 0.25rem; white-space: nowrap; min-height: clamp(3.1rem, 11vh, 6.5rem); font-weight: 700; background: var(--mint); border-radius: 1.4rem 1.4rem 0.6rem 0.6rem; }
 .choice[aria-pressed='true'] { background: var(--ink); color: var(--cream); border-color: var(--cream); box-shadow: 0 0 0 0.15rem var(--ink); }
 .choice[aria-pressed='true']::after { content: '✓'; margin-left: auto; font-weight: 700; }
 .vat[aria-pressed='true']::after { margin-left: 0; }
@@ -119,7 +122,6 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .crew-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 3.1rem; padding: 0.15rem 0; border-top: 0.1rem solid; border-color: color-mix(in srgb, currentColor 30%, transparent); }
 .crew-list .player { font-size: 1.15rem; }
 .crew-list .player .note { font-size: 1rem; }
-.name-l, .name-xl { font-size: 1rem; }
 .how { display: grid; gap: 0.5rem; counter-reset: n; }
 .how li { counter-increment: n; display: grid; grid-template-columns: 1.6rem 1fr; }
 .how li::before { content: counter(n); font-family: var(--big); font-size: 1.25rem; line-height: 1.1; color: var(--mustard); }
@@ -160,9 +162,23 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
   .know strong { font-size: 1.3rem; }
   .know h3 { font-size: 0.95rem; }
   .know section + section { padding-top: 0.25rem; }
-  .know-card .face { width: 3.6rem; }
-  .know-card strong { display: inline-block; margin-right: 0.5rem; }
-  .know-card .side { margin-top: 0; }
+  .know p + p { margin-top: 0.15rem; }
+  .know-dealt .face { width: 2.2rem; }
+  .know-dealt h3, .know-dealt b { display: inline; margin-right: 0.35rem; font-size: 1rem; }
+  .know-now { margin: 0.15rem 0; gap: 0.6rem; }
+  .know-now .face { width: 3.2rem; }
+  .know-now .side { margin-top: 0.1rem; }
+}
+
+/* Shorter still, like an old phone with the browser's bars showing. */
+@media (max-height: 500px) {
+  /* A held card may cover everything but the two buttons. */
+  .secret { position: fixed; inset: 0.6rem 0.6rem calc(7.7rem + env(safe-area-inset-bottom)); }
+  .card-face .face { width: 4.6rem; }
+  .card-face h2 { font-size: 1.5rem; }
+  .know p { font-size: 0.94rem; line-height: 1.1; }
+  .know strong { font-size: 1.15rem; }
+  .know-now .face { width: 2.4rem; }
 }
 
 /* A phone on its side: let the whole page scroll rather than squash. */

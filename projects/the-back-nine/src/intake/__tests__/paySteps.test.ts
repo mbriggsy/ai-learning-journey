@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { simulate } from '@engine/simulate'
+import { simulate, steadyFuture } from '@engine/simulate'
 import { payAsOfYear, payInCalendarYear } from '@shared/paySteps'
 import type { EnteredAccount, LedgerYearRow, PayStep } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -113,6 +113,18 @@ describe('a working year’s tax and cash, by hand', () => {
     expect(eventsIn(tight, 2028).map((e) => e.code)).toEqual(['payUp', 'stillShort'])
   })
 
+  it('a raise that costs more than it brings is the reason itself, never “prices”: it takes one more month’s check from two benefits', () => {
+    // The earnings test holds back $1 for each $2, a month's checks at a time and split between them (20 CFR 404.439), so a small raise can lose more.
+    const s = DEV_SEEDS.dateshort!
+    const early = (paySteps?: readonly PayStep[]): ScenarioDraft => ({
+      ...paid({ ...s, people: [{ ...s.people[0], birthYear: 1964, currentAge: 62, socialSecurityClaimAge: 62, pia: 38_400 }, { ...s.people[1]!, pia: 18_000 }] }, 48_000, paySteps),
+    })
+    const raised = early([{ fromYear: 2028, payReal: 48_960 }])
+    expect([2027, 2028].map((y) => cashIn(raised, y) > 0), 'the premise: 2028 is short, and only with the raise').toEqual([true, false])
+    expect(cashIn(early(), 2028)).toBeGreaterThan(0)
+    expect(eventsIn(raised, 2028).map((e) => e.code)).toEqual(['earningsTestStep', 'payUp'])
+  })
+
   it('deposits don’t follow the pay: a cut under them leaves the year paying both', () => {
     // 5,000 of pay, 382.50 of payroll tax, 6,000 deposited, 25,000 of expenses.
     expect(cashIn(paid(small, 36_000, [{ fromYear: 2028, payReal: 5_000 }]), 2028)).toBeCloseTo(-26_382.5, 6)
@@ -181,6 +193,21 @@ describe('what else reads the year’s pay', () => {
     const over: ScenarioDraft = { ...PLAN, enteredAccounts: [{ ...PLAN.enteredAccounts[0]!, annualContribution: 30_000 }] }
     expect(rothCatchUpOf(paid(over, 100_000, [{ fromYear: 2027, payReal: 400_000 }]), 0)).toBeNull()
     expect(rothCatchUpOf(paid(over, 400_000, [{ fromYear: 2027, payReal: 100_000 }]), 0), 'the control').not.toBeNull()
+  })
+
+  it('a Roth conversion is taxed on top of the year’s own pay: 10,000 costs 1,200 beside 80,000 of pay and 2,200 beside 200,000', () => {
+    // Less 20,000 deposited and the $32,200 deduction, 27,800 and 147,800 are taxed: 12% then 22% on all of the 10,000. Roth
+    // money pays the tax, so no draw adds income of its own.
+    const taxOf = (payReal: number, converted: number): number => {
+      const d = paid({ ...PLAN, workingYearCost: { kind: 'entered', amountReal: 20_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } }, 150_000, [{ fromYear: 2028, payReal }])
+      const params = buildCandidateParams(buildDateInput(d)!, 5, 1)
+      const run: typeof params = { ...params, drawdownPolicy: 'custom', drawdownOrder: ['roth', 'taxable', 'pretax'], overlay: { ...params.overlay!, ...(converted > 0 ? { conversions: [0, 0, converted] } : {}) } }
+      const rows = simulate(run, 7, { namedFuture: { ...steadyFuture(run), longevityU: [0, 0] }, ledgerRows: true })
+      if (rows.indeterminate || rows.infeasible) throw new Error(rows.reason)
+      return rows.distribution.ledgerRows![2]!.taxPaid
+    }
+    expect(taxOf(80_000, 10_000) - taxOf(80_000, 0)).toBeCloseTo(1_200, 6)
+    expect(taxOf(200_000, 10_000) - taxOf(200_000, 0)).toBeCloseTo(2_200, 6)
   })
 
   it('a what-if that moves the stop keeps the changes', () => {

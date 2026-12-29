@@ -246,7 +246,8 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * from. Every other one, by the law's own direction on this no-death working timeline, raises the bottom line
  * or sits outside it: a benefit that starts adds to what is paid (an excess can hold back at most the new
  * benefit, but for the dollar floors of a month 404.439 splits — under $2 — and the tax on it is under the
- * benefit); a raise in pay brings more than its taxes and the $1 in $2 the test can hold back for it; a release or a credit pays more; the larger deduction at 65
+ * benefit); a raise in pay brings more than its taxes and the $1 in $2 the test holds back for it, but
+ * where a month's split between two benefits loses part of what was held (that year is read on its own figures, below); a release or a credit pays more; the larger deduction at 65
  * only lowers a tax; a deposit that steps or goes down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
  * payment) takes a line of money out away. A cut in pay, an income's end, the senior bonus's end and the state and local cap's drop can lower it, and so can a
@@ -608,8 +609,11 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     // a run of short years it anchors never borrows a reason that only helped (the b9-9 review).
     // A one-off purchase explains its own year only: a year short without it says so too, and the year after one is judged on the
     // year before as it was without it, so a car never answers for the short years that follow.
+    // A raise is a reason only where the test held back more for it, and that and its taxes took more than it brought.
+    const afterItsTaxes = (l: WorkingYearCashLines): number => l.pay + l.socialSecurity - l.payroll.total - l.taxOnOutsideIncome
+    const raiseCostMore = toCents(heldBack(t)) > toCents(heldBack(t - 1)) && toCents(afterItsTaxes(year.lines)) < toCents(afterItsTaxes(prior.lines)) && events.some((e) => e.code === 'payUp')
     const shortAnyway = beforeOneOffs(year.lines) < 0
-    if (shortAnyway && !events.some((e) => (e.code !== 'purchase' || e.everyYear === true) && CAN_LOWER_THE_BOTTOM_LINE[e.code])) {
+    if (shortAnyway && !raiseCostMore && !events.some((e) => (e.code !== 'purchase' || e.everyYear === true) && CAN_LOWER_THE_BOTTOM_LINE[e.code])) {
       events.push({ code: beforeOneOffs(prior.lines) < 0 ? 'stillShort' : 'erosion' })
     }
     if (events.length === 0) continue

@@ -2920,7 +2920,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     )
     // One base typically left nothing beside one under its essentials: each said by name, the harsher never as the milder.
     expect(f3({ couple: both.couple!, alone: { ...both.alone!, livingPaid: 0, yearsWithNothing: 400, futuresWithNothing: 90 } })).toContain(
-      `${AFTER_HEAD} For the two of you, half of those years spend less than ${HOLD}. For one of you, half of those years spend nothing. The years`,
+      `${AFTER_HEAD} For the two of you, half of those years spend less than ${HOLD}. For one of you, at least half of those years spend nothing. The years`,
     )
     // A median under $50 that is not nothing: its whole dollars.
     expect(f3({ couple: { ...both.couple!, livingPaid: 31.4, yearsWithNothing: 3, futuresWithNothing: 1 } })).toContain('spend: ~$31 or less')

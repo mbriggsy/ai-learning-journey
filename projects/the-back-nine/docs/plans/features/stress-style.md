@@ -18,7 +18,9 @@ table that is always open (`styleTableView.ts`, `StyleTable.tsx`). A count with 
 - **Tax Strategies, under the Winner card.** This strategy and your plan, off Probability's own reading of the pick (`pickBesidePlan`). The
   ranking, the dollars and the card's own counts stay as entered, and the card says which counts those are.
 
-Where the style is not read, or only the essentials have a date, each page stays as it was, with its old words.
+Where the style is not read, each page's figures stay as entered. Stress Test and Social Security's Summary then say why this plan's
+answer reads none: it wasn't worked out, or only the essentials have a date. Comparison and Every age read none in any state, so that is never
+their reason (`claimsRuleScopes`).
 
 ## Rules that hold
 

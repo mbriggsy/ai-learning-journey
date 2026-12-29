@@ -11608,21 +11608,23 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
         const { draft } = ((await import(path)) as typeof import('../src/ui/appModel')).appModel.getSnapshot()
         return { policy: draft.drawdownPolicy, conversion: draft.rothConversion ?? null }
       }, '/src/ui/appModel.ts')
-    // The page's own witness: the facts under each ring (its heading aside), read from that side's own futures.
-    const factsOf = async (side: 'alternative' | 'compared'): Promise<string> =>
-      ((await page.locator(`[data-rule-facts-group="${side}"]`).textContent()) ?? '').replace(/^.*?, with Guardrails: /, '')
+    // The page's own witness: every count in the facts as shown on that side, read from its own futures (their words name the side).
+    const factsOf = async (side: 'alternative' | 'compared' | 'both'): Promise<string> =>
+      ((await page.locator(`[data-rule-facts-group="${side}"]`).innerText({ timeout: 5_000 }).catch(() => '')).match(/\d+ of 100/g) ?? []).join(', ')
     const picked = await bar('alternative').textContent()
     const { policy, conversion } = RECORDED_BUDGET_GUARDRAILS_SOLVE.winner
     expect(await planHolds(), '[test setup] your plan does not hold the pick yet').not.toEqual({ policy, conversion })
     const pickedFacts = await factsOf('alternative')
-    expect(await factsOf('compared'), '[test setup] the pick’s facts differ from your plan’s').not.toBe(pickedFacts)
+    expect(pickedFacts, '[test setup] the pick’s facts give counts').toMatch(/of 100, /)
+    expect(await factsOf('compared'), '[test setup] and they differ from your plan’s').not.toBe(pickedFacts)
     await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
     const apply = page.locator('#b9-action-items').getByRole('button', { name: copy.workbenchRailApply, exact: true })
     await expect(apply, 'Apply is open once the run has landed').toHaveAttribute('aria-disabled', 'false')
     await apply.click()
     await expect(page.locator('[data-tray-words]')).toHaveText(copy.workbenchRailApplyDoneRec)
     await expect.poll(planHolds, { message: 'your plan now holds the pick, its order and its Roth plan' }).toEqual({ policy, conversion })
-    await expect.poll(() => factsOf('compared'), { message: 'and the page reads it: your plan’s facts are the pick’s', timeout: FINAL_TIER_MS }).toBe(pickedFacts)
+    // With nothing beside your plan, its facts stand alone, once for both sides.
+    await expect.poll(() => factsOf('both'), { message: 'and the page reads it: your plan’s facts are the pick’s', timeout: FINAL_TIER_MS }).toBe(pickedFacts)
     await expect(bar('compared'), 'and its bar reads what the pick’s read').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 

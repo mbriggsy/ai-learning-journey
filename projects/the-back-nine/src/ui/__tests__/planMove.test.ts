@@ -420,7 +420,7 @@ describe('what a kept setup’s move does that no figure of his shows', () => {
     const [loan] = DEV_SEEDS.mortgage.loans!
     const d: ScenarioDraft = { ...DEV_SEEDS.mortgage, loans: [{ ...loan!, payoffYear: 2026 }] }
     const now = move(d)
-    const ask = 'Did you pay off “Mortgage” in 2026? B9 counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.'
+    const ask = 'Did you pay off “Mortgage” in 2026? B9 counts it as paid. If you still owe it, enter a new year to pay it off early on Net Worth.'
     expect(movedChanges(d, now)).toContain(ask)
     // What it says to do works, on the balance he read in 2026.
     const january = { year: 2027, month: 1 }
@@ -434,6 +434,30 @@ describe('what a kept setup’s move does that no figure of his shows', () => {
       const e: ScenarioDraft = { ...d, loans: [quiet] }
       expect(movedChanges(e, move(e)).filter((l) => l.includes('Mortgage')), JSON.stringify(quiet)).toEqual([])
     }
+  })
+
+  it('a purchase of a year the move passes is asked about, however many years on, until he moves it', () => {
+    const car: PurchaseRecord = { id: 'car', name: 'New car', year: 2026, amount: 40_000 }
+    const d: ScenarioDraft = { ...DEV_SEEDS.retired, purchases: [car] }
+    const ask = 'Did you pay for “New car” in 2026? B9 does not charge it. If you have not paid yet, change its year on Goals.'
+    for (const year of [2027, 2028]) expect(movedChanges(d, movedToYear(d, year, 'pick-up')), String(year)).toEqual([ask])
+    expect(movedChanges(d, { ...move(d), purchases: [{ ...car, year: 2027 }] })).toEqual([])
+    expect(movedChanges({ ...d, purchases: [{ ...car, year: 2027 }] }, move({ ...d, purchases: [{ ...car, year: 2027 }] }))).toEqual([])
+  })
+
+  it('two loans of one name say it once', () => {
+    const loan = { ...DEV_SEEDS.mortgage.loans![0]!, name: 'Car loan', payoffYear: 2026 }
+    const d: ScenarioDraft = { ...DEV_SEEDS.mortgage, loans: [loan, { ...loan, id: 'loan-2' }] }
+    expect(movedChanges(d, move(d)).filter((l) => l.includes('Car loan'))).toHaveLength(1)
+  })
+
+  it('a deposit change now reached is not said of someone who has stopped working', () => {
+    const [first, ...rest] = DEV_SEEDS.date.enteredAccounts
+    const d: ScenarioDraft = { ...DEV_SEEDS.date, enteredAccounts: [{ ...first!, depositSteps: [{ fromYear: 2027, annualContribution: 25_000 }] }, ...rest] }
+    const now = move(d)
+    const said = (x: ScenarioDraft) => movedChanges(d, x).filter((l) => l.startsWith('A change you entered'))
+    expect(said(now)).toHaveLength(1)
+    expect(said({ ...now, people: now.people.map((p, k) => (k === first!.ownerIndex ? { ...p, workStatus: 'retired', earnedIncomeReal: 0 } : p)) as unknown as ScenarioDraft['people'] })).toEqual([])
   })
 
   it('health prices he entered for 2026: B9 runs its own for 2027, worked out from them', () => {

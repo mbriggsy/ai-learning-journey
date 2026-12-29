@@ -9,11 +9,11 @@ import { rereadIn, shownIn } from '@intake/entryPeriod'
 import { carriesWorkingYearCost, oneTimeYearRange, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
 import { laterStopFor } from '@intake/laterStop'
-import { isEmployerPlanKind, showsAsZero } from '@intake/sanity'
+import { depositCeilingOf, isEmployerPlanKind, showsAsZero } from '@intake/sanity'
 import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { depositsInYear, everDeposits } from '@shared/depositSteps'
 import { payInCalendarYear } from '@shared/paySteps'
-import type { AccountKind, PayStep, SpendEntryPeriod } from '@shared/model'
+import type { PayStep, SpendEntryPeriod } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { runsOn } from '../forOne'
@@ -77,8 +77,6 @@ export function payStepsOf(rows: readonly PayStepRow[]): readonly PayStep[] | un
 export const payStepsReread = (rows: readonly PayStepRow[], from: SpendEntryPeriod, to: SpendEntryPeriod): readonly PayStepRow[] =>
   rows.map((r) => ({ ...r, payReal: r.payReal === undefined ? undefined : rereadIn(r.payReal, from, to) }))
 
-const IRAS: ReadonlySet<AccountKind> = new Set(['traditional-ira', 'roth-ira'])
-
 /** The first year, from the first change on, in which person `i`'s own deposits are more than that year's pay. `ira`: where the
  *  household's IRA deposits are more than all its pay, which the law holds a couple's to together (26 U.S.C. §219(b)(1)(B), (c)).
  *  `atWork`: where the plan at work's are over that person's own, the employer's match with them: the law holds those to the pay, a catch-up deposit apart (26 U.S.C.
@@ -100,7 +98,7 @@ export function depositsOverPay(d: ScenarioDraft, i: number): { readonly year: n
     const match = sum(goesIn.filter((g) => g.work).map((g) => g.employerMatchAnnual))
     if (atWork > pay || Math.min(atWork, base) + match > pay) return { year, over: 'work', match: match > 0 }
     const workers = d.people.flatMap((p, k) => (p.workStatus === 'working' && d.passed?.personIndex !== k ? [k] : []))
-    const iras = sum(d.enteredAccounts.filter((a) => IRAS.has(a.kind) && workers.includes(a.ownerIndex)).map((a) => depositsInYear(a, year).annualContribution))
+    const iras = sum(d.enteredAccounts.filter((a) => depositCeilingOf(a.kind) === 'ira' && workers.includes(a.ownerIndex)).map((a) => depositsInYear(a, year).annualContribution))
     if (iras > sum(workers.map((k) => payInCalendarYear(d.people[k]!, year)))) return { year, over: 'ira', match: false }
     if (sum(goesIn.map((g) => g.annualContribution)) > pay) return { year, over: 'all', match: false }
   }

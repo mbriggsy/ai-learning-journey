@@ -66,6 +66,7 @@ Project-local `.env` (see `.env.example`) holds only `STITCH_API_KEY`, and `VITE
 ## Landmines
 - **The server moved on 2026-12-28.** Hosted PartyKit shut down on 2026-10-23 and took the live game with it for two months. Vercel still holds the old `VITE_PARTYKIT_HOST`; the code ignores that name on purpose.
 - **`room.ts` must never import partyserver for real** (types only, through `party.ts`): it can't load in Node, so every room test would break.
+- **A deploy ends the games being played.** Cloudflare restarts every running room on the new code up to 5 minutes after a deploy, and a restarted room forgets its game. A room opened in the first minute can still be on the old code and die 5 minutes in. Never deploy while the family is playing, and give it 5 minutes before a game.
 - **Keep sleep mode off** (`hibernate`): the game lives in memory, so a room that slept would forget it.
 - **Asset cache version** — `ART_VERSION = 4` in `role-reveal.ts` and `role-peek.ts`. Bump when role art changes.
 - **Asset SW cache** — now `NetworkFirst` (asset-cache-v3). Always fetches fresh, cache is offline fallback only.

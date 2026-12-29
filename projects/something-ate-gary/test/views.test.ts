@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { NightEvent } from '../src/game/engine'
+import { choiceNeeded, deal, type NightEvent } from '../src/game/engine'
+import { MIXES } from '../src/game/mixes'
+import { questionFor } from '../src/game/questions'
 import { ROLES, type Role } from '../src/game/roles'
 import type { Room } from '../src/game/round'
 import { parseMessage } from '../src/server/messages'
-import { learned, phoneView, publicView } from '../src/server/views'
+import { learned, phoneView, publicView, whatMoved } from '../src/server/views'
 import { Table } from './helpers'
 import { mulberry } from './rng'
 
@@ -146,18 +148,34 @@ describe('the event table, row by row', () => {
 })
 
 describe('questions', () => {
-  it('come in the same shapes whether they matter or not', () => {
-    const real = new Set<string>(), harmless = new Set<string>()
-    for (let seed = 1; seed <= 600; seed++) {
-      const { round } = new Table(3 + (seed % 8), seed).to('night').room
-      const lone = round!.dealt.seats.filter((r) => r === 'monster').length === 1
-      round!.dealt.seats.forEach((role, i) => {
-        const power = ['psychic', 'thief', 'tech', 'chief'].includes(role) || (role === 'monster' && lone)
-        ;(power ? real : harmless).add(round!.questions[i]!.takes.join())
-      })
+  // Written apart from the code: which card can make a phone tap each shape.
+  const cause: Record<string, Role[]> = { 'one-player,two-vats': ['psychic'], 'one-player': ['thief'], 'two-players': ['tech'], 'one-vat': ['monster', 'chief'] }
+  it('never tap in a shape that no card in this round could cause, in any mix we deal', () => {
+    for (const options of Object.values(MIXES)) for (const { cards } of options) {
+      const n = cards.length - 3
+      const real = new Set<string>(), harmless = new Set<string>()
+      const rng = mulberry(n * 31 + cards.join().length)
+      for (let i = 0; i < 400; i++) {
+        const dealt = deal(cards, n, rng)
+        for (let seat = 0; seat < n; seat++) {
+          const shape = questionFor(dealt, seat, rng).takes.join()
+          ;(choiceNeeded(dealt, seat) === 'none' ? harmless : real).add(shape)
+          expect(cause[shape]!.some((role) => cards.includes(role)), `${shape} in ${cards.join()}`).toBe(true)
+        }
+      }
+      // And nobody who really acts stands out: every shape a real question has, a sleeper can have too.
+      expect([...harmless].sort()).toEqual([...real].sort())
     }
-    for (const shape of real) expect(harmless).toContain(shape)
-    expect(harmless).toContain('two-vats')
+  })
+})
+
+describe('what the result says moved', () => {
+  it('follows the cards, not their names', () => {
+    const steal: NightEvent = { type: 'thief-steals', seat: 0, target: 1, got: 'monster', gave: 'thief' }
+    const swap = (a: number, b: number): NightEvent => ({ type: 'tech-swaps', seat: 2, targets: [a, b], cards: ['monster', 'monster'] })
+    expect(whatMoved([swap(0, 1)], 4, 3)).toEqual({ seats: ['swapped', 'swapped', 'stayed', 'stayed'], vats: ['stayed', 'stayed', 'stayed'] })
+    expect(whatMoved([steal, swap(0, 1)], 4, 3).seats).toEqual(['came-back', 'came-back', 'stayed', 'stayed'])
+    expect(whatMoved([{ type: 'chief-swaps', seat: 3, vat: 1, got: 'crew', gave: 'chief' }], 4, 3)).toEqual({ seats: ['stayed', 'stayed', 'stayed', 'swapped'], vats: ['stayed', 'swapped', 'stayed'] })
   })
 })
 

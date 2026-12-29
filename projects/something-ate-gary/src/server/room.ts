@@ -32,13 +32,18 @@ export class GaryRoom extends Server<Env> {
   private room: Room | null = null
   private screens = new Map<Connection, Screen>()
   private pings: ReturnType<typeof setInterval> | null = null
+  /** When we last knew we were running. A long gap means the laptop slept. */
+  private beat = Date.now()
   /** One thing at a time, so a save can't land out of order. */
   private queue: Promise<void> = Promise.resolve()
 
   override async onStart(): Promise<void> {
-    this.room = (await this.ctx.storage.get<Room>('room')) ?? null
+    const saved = await this.ctx.storage.get<Room>('room')
     // Fresh start, so no socket is open. Everyone counts as gone from now; their phones come back by themselves.
-    if (!this.room) return
+    if (!saved) return
+    this.room = { ...newRoom(this.name, Date.now()), ...saved } // a room saved by an older version may lack a field
+    // The time the server was off doesn't count against anyone.
+    this.room = step(this.room, { type: 'was-away' }, this.outside()).room
     const gone = this.room.players.filter(isConnected)
     for (const p of gone) this.room = step(this.room, { type: 'disconnect', id: p.id }, this.outside()).room
     await this.save(this.room)
@@ -46,7 +51,9 @@ export class GaryRoom extends Server<Env> {
 
   override onConnect(connection: Connection): void {
     this.screens.set(connection, { kind: 'new', token: null, player: null, heardAt: Date.now() })
-    this.pings ??= setInterval(() => this.ping(), PING_EVERY)
+    if (this.pings) return
+    this.beat = Date.now()
+    this.pings = setInterval(() => this.enqueue(() => this.ping()), PING_EVERY)
   }
 
   override onMessage(connection: Connection, raw: unknown): void {
@@ -122,6 +129,11 @@ export class GaryRoom extends Server<Env> {
 
   /** Step the round, save it, then tell the screens. Returns false if the round said no. */
   private async apply(event: Event, from?: Connection): Promise<boolean> {
+    await this.noticeNap()
+    return this.run(event, from)
+  }
+
+  private async run(event: Event, from?: Connection): Promise<boolean> {
     const before = this.room
     if (!before) return false
     const { room, problem } = step(before, event, this.outside())
@@ -166,8 +178,20 @@ export class GaryRoom extends Server<Env> {
     try { connection.send(JSON.stringify(message)) } catch { /* closing */ }
   }
 
+  /** The laptop slept: nobody could tap, and nobody's silence means anything. Start fair again. */
+  private async noticeNap(): Promise<void> {
+    const now = Date.now()
+    const due = this.room && nextDeadline(this.room)
+    const slept = (this.pings !== null && now - this.beat > SILENT_FOR) || (due !== null && now - due > PING_EVERY)
+    this.beat = now
+    if (!slept) return
+    for (const screen of this.screens.values()) screen.heardAt = now
+    await this.run({ type: 'was-away' })
+  }
+
   /** A sleeping iPhone goes quiet without saying so, so silence counts as gone. */
-  private ping(): void {
+  private async ping(): Promise<void> {
+    await this.noticeNap()
     for (const [connection, screen] of [...this.screens]) {
       if (Date.now() - screen.heardAt > SILENT_FOR) {
         close(connection)

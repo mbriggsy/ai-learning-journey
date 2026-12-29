@@ -19,11 +19,11 @@ const chosenIp = args.find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a)) ?? process.env
 const VIRTUAL = /docker|veth|^br-|bridge|vmnet|vmware|virtualbox|vbox|vethernet|wsl|hyper-v|tailscale|zerotier|^tun|^tap|^wg|utun|vpn|nord|wireguard|bluetooth|loopback|llw|awdl/i
 const HOME = [/^192\.168\./, /^10\./, /^172\.(1[6-9]|2\d|3[01])\./]
 
-/** Home-looking addresses first, Wi-Fi before cable. */
+/** Wi-Fi first, whatever its numbers, then addresses that look like a home. */
 function addresses() {
   const rank = ({ name, address }) => {
     const home = HOME.findIndex((r) => r.test(address))
-    return (home < 0 ? 9 : home) * 2 + (/wi-?fi|wlan|^wl|^en0$/i.test(name) ? 0 : 1)
+    return (/wi-?fi|wlan|^wl|^en0$/i.test(name) ? 0 : 10) + (home < 0 ? 9 : home)
   }
   return Object.entries(networkInterfaces())
     .flatMap(([name, list]) => (list ?? []).map((a) => ({ ...a, name })))
@@ -64,7 +64,9 @@ const server = spawn(process.execPath, [
   cwd: root,
   stdio: ['ignore', 'inherit', 'inherit'],
   // Quiet: no usage reports, no banner, and no trip to the internet. The game runs without one.
-  env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CLOUDFLARE_CF_FETCH_ENABLED: 'false' },
+  env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CLOUDFLARE_CF_FETCH_ENABLED: 'false',
+    // Wrangler's own debug page would be open to the whole Wi-Fi, and one bad query there freezes the game.
+    X_LOCAL_EXPLORER: 'false' },
 })
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => server.kill('SIGTERM'))
 server.on('exit', (code) => process.exit(code ?? 0))
@@ -75,6 +77,6 @@ const isUp = async () => {
 while (!(await isUp())) await new Promise((r) => setTimeout(r, 200))
 
 const phones = `http://${ip ?? 'localhost'}:${port}`
-console.log(`\n  On the TV:  ${phones}/tv\n  On phones:  ${phones}   (or scan the code on the TV)\n`)
+console.log(`\n  On this laptop, plugged into the TV:  http://localhost:${port}/tv\n  On phones:                            ${phones}   (or scan the code on the TV)\n`)
 if (!ip) console.log('  No Wi-Fi address found, so phones can’t join yet. Is this laptop on the Wi-Fi?\n')
 else if (!chosenIp && found.length > 1) console.log(`  If phones can’t connect, stop with Ctrl+C and try: pnpm start ${found[1]}\n`)

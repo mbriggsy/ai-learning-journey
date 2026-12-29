@@ -20,8 +20,12 @@ export const LIMITS = {
   dawn: { min: 8 * S, max: 45 * S },
   vote: { min: 5 * S, max: 60 * S },
 } as const
-/** How long we hold the game for a phone that went to sleep. */
+/** How long we hold the game, and the captain's job, for a phone that went to sleep. */
 export const EXCUSE_AFTER = 20 * S
+/** Gone longer than this, a player is left out of the next deal, and gives up a full station's place or a wanted name. */
+export const GONE_AFTER = 5 * 60 * S
+/** Time everyone gets back when the laptop itself was away and the clock ran out behind their backs. */
+const TALK_AGAIN = 60 * S
 
 export interface Player {
   id: string
@@ -47,6 +51,8 @@ export interface Round {
   verdict: Verdict | null
   /** Who has finished this phase. Secret: the order people finish in is a clue. */
   done: boolean[]
+  /** When the phase before this one began. Whoever was still here then gets this phase's whole clock. */
+  lastPhaseAt: number
 }
 
 export interface Room {
@@ -58,7 +64,12 @@ export interface Room {
   endsAt: number | null
   talkMinutes: TalkMinutes
   players: Player[]
+  captain: string | null
   round: Round | null
+  /** Who was dealt in last time, kept through the lobby, so a phone asleep between rounds still gets a card. */
+  lastPlayed: string[]
+  /** The phase whose clock was started again after the laptop was away. Once each, or an empty room would never end. */
+  restarted: number
   lastMix: { players: number; index: number } | null
 }
 
@@ -72,6 +83,8 @@ export type Event =
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
   | { type: 'tick' }
+  /** The laptop slept, or the server was down, so nobody could play while the clock ran. */
+  | { type: 'was-away' }
 
 export interface Outside { now: number; rng: Rng; mixes: Readonly<Record<number, readonly Mix[]>> }
 /** `problem` is a sentence for the one phone that asked. Late taps have none: they are just ignored. */
@@ -80,33 +93,59 @@ export interface Result { room: Room; problem?: string }
 export function newRoom(code: string, now: number): Room {
   return {
     code, phase: 'lobby', phaseNo: 1, startedAt: now, endsAt: null, talkMinutes: 5,
-    players: [], round: null, lastMix: null,
+    players: [], captain: null, round: null, lastPlayed: [], restarted: 0, lastMix: null,
   }
 }
 
 export const isConnected = (p: Player): boolean => p.droppedAt === null
-export const captainOf = (room: Room): string | null => room.players.find(isConnected)?.id ?? null
+const goneFor = (p: Player, now: number): number => (p.droppedAt === null ? 0 : now - p.droppedAt)
 export const seatOf = (room: Room, id: string): number | null => {
   const i = room.round?.seats.findIndex((s) => s.id === id) ?? -1
   return i < 0 ? null : i
 }
 
-/** Trim, squeeze spaces, drop invisible characters. */
-export const cleanName = (raw: string): string =>
-  raw.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()
+/**
+ * The captain is the first connected player in join order, and during a round someone who is in it. A captain whose
+ * phone drops keeps the job for a while, so it doesn't jump to whoever is awake each time a screen goes dark.
+ */
+function chooseCaptain(room: Room, now: number): string | null {
+  const seated = room.round ? room.players.filter((p) => seatOf(room, p.id) !== null) : room.players
+  const choose = (from: Player[]): string | null => {
+    const first = from.findIndex(isConnected)
+    const holder = from.findIndex((p) => p.id === room.captain)
+    if (holder >= 0 && (first < 0 || holder < first) && goneFor(from[holder]!, now) < EXCUSE_AFTER) return room.captain
+    return from[first]?.id ?? null
+  }
+  // Between rounds, with nobody from the last one here, anyone may take over.
+  return choose(seated) ?? (room.phase === 'result' ? choose(room.players) : null)
+}
 
-export function nameProblem(room: Room, name: string): string | null {
-  const length = [...name].length
-  if (length < 1) return 'A name is required. Any name.'
-  if (length > 12) return 'Too long. 12 letters at most.'
-  const key = name.toLocaleLowerCase('en')
-  if (room.players.some((p) => p.name.toLocaleLowerCase('en') === key)) return 'Someone here already has that name.'
+/** Trim, squeeze spaces, drop invisible characters and letters that show as a blank. */
+export const cleanName = (raw: string): string =>
+  raw.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}\u115f\u1160\u2800\u3164\uffa0]/gu, '').replace(/\s+/g, ' ').trim()
+
+/** Names that look the same are the same: capitals and invisible marks don't count. */
+const sameName = (a: string, b: string): boolean => {
+  const key = (s: string) => s.replace(/\p{Default_Ignorable_Code_Point}/gu, '').toLocaleLowerCase('en')
+  return key(a) === key(b)
+}
+
+function nameProblem(name: string): string | null {
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) return 'A name is required. Any name.'
+  if ([...name].length > 12) return 'Too long. 12 letters at most.'
   return null
 }
 
 /** The next moment the room must wake up by itself, or null when it is waiting for a person. */
 export function nextDeadline(room: Room): number | null {
-  if (room.endsAt === null) return null
+  const captain = room.players.find((p) => p.id === room.captain)
+  const handOver = captain?.droppedAt != null ? captain.droppedAt + EXCUSE_AFTER : Infinity
+  const due = Math.min(phaseDeadline(room), handOver)
+  return due === Infinity ? null : due
+}
+
+function phaseDeadline(room: Room): number {
+  if (room.endsAt === null) return Infinity
   const { round, phase } = room
   if (!round || phase === 'talk' || phase === 'lobby' || phase === 'result') return room.endsAt
   // Nobody has done anything yet: the phones may all be asleep, or the server just restarted. Wait it out.
@@ -117,8 +156,10 @@ export function nextDeadline(room: Room): number | null {
     const player = room.players.find((p) => p.id === seat.id)
     if (!player) return
     if (player.droppedAt === null) { all = Infinity; return }
-    // Night and vote also give a phone that dozed off earlier its 20 seconds to wake up.
-    const from = phase === 'night' || phase === 'vote' ? Math.max(player.droppedAt, room.startedAt) : player.droppedAt
+    // A pick or a vote is worth waiting for: the clock on the TV is the truth for anyone who was here the phase before.
+    const choosing = phase === 'night' || phase === 'vote'
+    if (choosing && player.droppedAt >= round.lastPhaseAt) { all = Infinity; return }
+    const from = phase === 'dawn' ? player.droppedAt : Math.max(player.droppedAt, room.startedAt)
     all = Math.max(all, from + EXCUSE_AFTER)
   })
   return Math.min(room.endsAt, all)
@@ -129,23 +170,34 @@ export function step(before: Room, event: Event, out: Outside): Result {
   const problem = apply(room, event, out)
   if (problem) return { room: before, problem }
   // Move on as far as the clock says. Each new phase starts now, so this ends.
-  for (let due = nextDeadline(room); due !== null && out.now >= due; due = nextDeadline(room)) advance(room, out)
+  while (out.now >= phaseDeadline(room)) advance(room, out)
+  room.captain = chooseCaptain(room, out.now)
   return { room }
 }
 
 function apply(room: Room, e: Event, out: Outside): string | void {
   if ('phaseNo' in e && e.phaseNo !== room.phaseNo) return
   if ('by' in e && !room.players.some((p) => p.id === e.by)) return
-  const captain = 'by' in e && captainOf(room) === e.by
+  const captain = 'by' in e && room.captain === e.by
   const between = room.phase === 'lobby' || room.phase === 'result'
 
   switch (e.type) {
     case 'join': {
       if (room.players.some((p) => p.id === e.id || p.token === e.token)) return
-      if (room.players.length >= MAX_PLAYERS) return 'The station is full. Ten people is the limit.'
       const name = cleanName(e.name)
-      const problem = nameProblem(room, name)
+      const problem = nameProblem(name)
       if (problem) return problem
+      // Between rounds no card is at stake, so someone long gone makes way for a person who is here.
+      const longGone = room.players.filter((p) => between && goneFor(p, out.now) > GONE_AFTER)
+      const leave = (gone: Player) => { room.players = room.players.filter((p) => p !== gone) }
+      const same = room.players.find((p) => sameName(p.name, name))
+      if (same && !longGone.includes(same)) return 'Someone here already has that name.'
+      if (same) leave(same)
+      if (room.players.length >= MAX_PLAYERS) {
+        const oldest = longGone.sort((a, b) => a.droppedAt! - b.droppedAt!)[0]
+        if (!oldest) return 'The station is full. Ten people is the limit.'
+        leave(oldest)
+      }
       let badge = 1
       while (room.players.some((p) => p.badge === badge)) badge++
       room.players.push({ id: e.id, token: e.token, name, badge, droppedAt: null })
@@ -207,24 +259,38 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       round.done[seat] = true
       return
     }
+    case 'was-away':
+      if (room.endsAt !== null && room.endsAt - out.now < EXCUSE_AFTER && room.restarted !== room.phaseNo) {
+        room.restarted = room.phaseNo
+        room.endsAt = out.now + (room.phase === 'talk' ? TALK_AGAIN : phaseLength(room))
+      }
+      return
     case 'tick':
       return
   }
 }
 
+const phaseLength = (room: Room): number =>
+  room.phase === 'talk' ? room.talkMinutes * 60 * S : room.phase === 'lobby' || room.phase === 'result' ? 0 : LIMITS[room.phase].max
+
 function enter(room: Room, phase: Phase, now: number): void {
+  if (room.round) {
+    room.round.done = room.round.seats.map(() => false)
+    room.round.lastPhaseAt = room.startedAt
+  }
   room.phase = phase
   room.phaseNo++
   room.startedAt = now
-  room.endsAt = phase === 'lobby' || phase === 'result' ? null
-    : now + (phase === 'talk' ? room.talkMinutes * 60 * S : LIMITS[phase].max)
-  if (room.round) room.round.done = room.round.seats.map(() => false)
+  room.endsAt = phase === 'lobby' || phase === 'result' ? null : now + phaseLength(room)
 }
 
 function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
-  const here = room.players.filter(isConnected)
+  const awake = room.players.filter(isConnected).length
+  if (awake < MIN_PLAYERS) return `It takes ${MIN_PLAYERS} people. The station counts ${awake}.`
+  // Phones doze off while people laugh at the result. Whoever just played gets a card, asleep or not.
+  const here = room.players.filter((p) => isConnected(p) || (room.lastPlayed.includes(p.id) && goneFor(p, now) <= GONE_AFTER))
   const n = here.length
-  if (n < MIN_PLAYERS) return `It takes ${MIN_PLAYERS} people. The station counts ${n}.`
+  room.lastPlayed = here.map((p) => p.id)
   const options = mixes[n] ?? []
   const last = room.lastMix?.players === n ? room.lastMix.index : -1
   const choices = options.map((_, i) => i).filter((i) => i !== last || options.length === 1)
@@ -237,12 +303,13 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
   room.round = {
     seats: here.map(({ id, name, badge }) => ({ id, name, badge })),
     mix, dealt,
-    questions: here.map((_, i) => questionFor(choiceNeeded(dealt, i), rng)),
+    questions: here.map((_, i) => questionFor(dealt, i, rng)),
     picks: here.map(() => null),
     night: null,
     votes: here.map(() => null),
     verdict: null,
     done: [],
+    lastPhaseAt: now,
   }
   enter(room, 'deal', now)
 }

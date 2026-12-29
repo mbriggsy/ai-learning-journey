@@ -1,9 +1,10 @@
 // What each phone is asked in the night, and what counts as an answer.
 //
-// Every card gets a question, so every phone taps. Cards with no power get a harmless one of the
-// same shapes, and the server never lets that pick near the rules. Someone watching the taps learns nothing.
-import { VATS } from './roles'
-import type { ChoiceNeeded, NightChoice, Rng } from './engine'
+// Every card gets a question, so every phone taps. Cards with nothing to choose get a harmless one, and the
+// server never lets that pick near the rules. It must look like a question some card in THIS round could be
+// asking: with no Swap Tech in the round, a phone that taps two players would be telling the table it sleeps.
+import { VATS, type Role } from './roles'
+import { choiceNeeded, type ChoiceNeeded, type Deal, type NightChoice, type Rng } from './engine'
 
 /** What a player taps: one or two players, or one or two vats. */
 export type Pick = { kind: 'seats'; seats: number[] } | { kind: 'vats'; vats: number[] }
@@ -18,26 +19,42 @@ const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
   'swap-vat': { text: 'Which vat will you swap your card with? Pick one vat.', takes: ['one-vat'] },
 }
 
-const HARMLESS: Question[] = [
-  { text: 'Nothing for you to do. Who snores the loudest? Pick one player.', takes: ['one-player'] },
-  { text: 'Nothing for you to do. Who would eat the last sandwich? Pick one player.', takes: ['one-player'] },
-  { text: 'Nothing for you to do. Who has never read the safety manual? Pick one player.', takes: ['one-player'] },
-  { text: 'Nothing for you to do. Which two should never share a bunk? Pick two players.', takes: ['two-players'] },
-  { text: 'Nothing for you to do. Which two are bad at secrets? Pick two players.', takes: ['two-players'] },
-  { text: 'Nothing for you to do. Which vat looks the least cursed? Pick one vat.', takes: ['one-vat'] },
-  { text: 'Nothing for you to do. Which vat smells of soup? Pick one vat.', takes: ['one-vat'] },
-  { text: 'Nothing for you to do. Which two vats need a wash? Pick two vats.', takes: ['two-vats'] },
-  { text: 'Nothing for you to do. What is the creepiest? Pick one player, or two vats.', takes: ['one-player', 'two-vats'] },
-]
-
-export function questionFor(needed: ChoiceNeeded, rng: Rng): Question {
-  if (needed !== 'none') return REAL[needed]
-  // Shape first, then the words, so no shape is rarer than another.
-  const shapes = [...new Set(HARMLESS.map((q) => q.takes.join()))]
-  const shape = shapes[Math.floor(rng() * shapes.length)]!
-  const fits = HARMLESS.filter((q) => q.takes.join() === shape)
-  return fits[Math.floor(rng() * fits.length)]!
+/** What the card says before a harmless question. Some cards do learn something, but only at dawn. */
+const INTRO: Partial<Record<Role, string>> = {
+  monster: 'You will see the other Monsters at dawn. For now:',
+  superfan: 'You will see the Monsters at dawn. For now:',
+  guard: 'You will see your card again at dawn. For now:',
 }
+const NOTHING = 'Nothing for you to do. So:'
+
+/** Harmless questions that tap just like a real one. */
+const HARMLESS: Record<Exclude<ChoiceNeeded, 'none'>, string[]> = {
+  'psychic': ['what is the creepiest? Pick one player, or two vats.', 'what needs a wash? Pick one player, or two vats.'],
+  'steal': ['who snores the loudest? Pick one player.', 'who would eat the last sandwich? Pick one player.', 'who never read the safety manual? Pick one player.'],
+  'swap-two': ['which two should never share a bunk? Pick two players.', 'which two are bad at secrets? Pick two players.'],
+  'look-vat': ['which vat looks the least cursed? Pick one vat.', 'which vat smells of soup? Pick one vat.'],
+  'swap-vat': ['which vat is humming? Pick one vat.', 'which vat would you name Kevin? Pick one vat.'],
+}
+
+/** Which card asks each question. A Monster only asks when it is the only one dealt, which any round allows. */
+const ASKED_BY: Record<Exclude<ChoiceNeeded, 'none'>, Role> = {
+  'psychic': 'psychic', 'steal': 'thief', 'swap-two': 'tech', 'look-vat': 'monster', 'swap-vat': 'chief',
+}
+
+export function questionFor(dealt: Deal, seat: number, rng: Rng): Question {
+  const needed = choiceNeeded(dealt, seat)
+  if (needed !== 'none') return REAL[needed]
+  const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!
+  // One turn per card in the round, so one vat comes up twice as often when a Monster and the Chief could both ask it.
+  const mix = [...dealt.seats, ...dealt.vats]
+  const possible = (Object.keys(REAL) as (keyof typeof REAL)[]).filter((q) => mix.includes(ASKED_BY[q]))
+  const like = possible.length ? pick(possible) : 'look-vat'
+  return { text: `${INTRO[dealt.seats[seat]!] ?? NOTHING} ${pick(HARMLESS[like])}`, takes: REAL[like].takes }
+}
+
+/** How many of a kind this question can need. Past that, a new tap replaces the oldest. */
+export const mostOf = (q: Question, kind: Pick['kind']): 1 | 2 =>
+  q.takes.includes(kind === 'seats' ? 'two-players' : 'two-vats') ? 2 : 1
 
 export function shapeOf(pick: Pick): Shape | null {
   const n = pick.kind === 'seats' ? pick.seats.length : pick.vats.length

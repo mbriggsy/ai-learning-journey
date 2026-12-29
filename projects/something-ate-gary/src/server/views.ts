@@ -3,7 +3,7 @@
 import type { NightEvent, Verdict } from '../game/engine'
 import type { Pick, Question } from '../game/questions'
 import { ROLES, type Role } from '../game/roles'
-import { captainOf, isConnected, seatOf, type Phase, type Room, type TalkMinutes } from '../game/round'
+import { isConnected, seatOf, type Phase, type Room, type TalkMinutes } from '../game/round'
 
 export interface PublicPlayer {
   id: string
@@ -14,9 +14,12 @@ export interface PublicPlayer {
   seat: number | null
 }
 
+/** What happened to the card a player was dealt: a swap for another Monster is still a swap. */
+export type Moved = 'stayed' | 'swapped' | 'came-back'
+
 export interface RoundResult {
-  seats: { id: string; name: string; badge: number; dealt: Role; final: Role; vote: number | null; out: boolean; won: boolean }[]
-  vats: { dealt: Role[]; final: Role[] }
+  seats: { id: string; name: string; badge: number; dealt: Role; final: Role; moved: Moved; vote: number | null; out: boolean; won: boolean }[]
+  vats: { dealt: Role[]; final: Role[]; moved: Moved[] }
   events: NightEvent[]
   winner: Verdict['winner']
   why: Verdict['why']
@@ -78,7 +81,7 @@ export function publicView(room: Room): PublicView {
     players: room.players.map((p) => ({
       id: p.id, name: p.name, badge: p.badge, connected: isConnected(p), seat: seatOf(room, p.id),
     })),
-    captain: captainOf(room),
+    captain: room.captain,
     mix: room.round && ROLES.flatMap((role) => {
       const count = room.round!.mix.filter((r) => r === role).length
       return count ? [{ role, count }] : []
@@ -91,17 +94,35 @@ function resultOf(room: Room): RoundResult | null {
   const round = room.round
   if (room.phase !== 'result' || !round?.night || !round.verdict) return null
   const { night, verdict } = round
+  const moved = whatMoved(night.events, round.seats.length, night.dealt.vats.length)
   return {
     seats: round.seats.map((s, i) => ({
       id: s.id, name: s.name, badge: s.badge,
-      dealt: night.dealt.seats[i]!, final: night.final.seats[i]!,
+      dealt: night.dealt.seats[i]!, final: night.final.seats[i]!, moved: moved.seats[i]!,
       vote: round.votes[i]!, out: verdict.out.includes(i), won: verdict.winners.includes(i),
     })),
-    vats: { dealt: night.dealt.vats, final: night.final.vats },
+    vats: { dealt: night.dealt.vats, final: night.final.vats, moved: moved.vats },
     events: night.events,
     winner: verdict.winner,
     why: verdict.why,
   }
+}
+
+/** Follow the cards themselves, not their names. */
+export function whatMoved(events: readonly NightEvent[], players: number, vatCount: number): { seats: Moved[]; vats: Moved[] } {
+  const cards = Array.from({ length: players + vatCount }, (_, i) => i)
+  const touched = new Set<number>()
+  const swap = (a: number, b: number) => {
+    ;[cards[a], cards[b]] = [cards[b]!, cards[a]!]
+    touched.add(a).add(b)
+  }
+  for (const e of events) {
+    if (e.type === 'thief-steals') swap(e.seat, e.target)
+    if (e.type === 'tech-swaps') swap(...e.targets)
+    if (e.type === 'chief-swaps') swap(e.seat, players + e.vat)
+  }
+  const moved = cards.map((card, i): Moved => (card !== i ? 'swapped' : touched.has(i) ? 'came-back' : 'stayed'))
+  return { seats: moved.slice(0, players), vats: moved.slice(players) }
 }
 
 const AFTER_NIGHT: readonly Phase[] = ['dawn', 'talk', 'vote', 'result']

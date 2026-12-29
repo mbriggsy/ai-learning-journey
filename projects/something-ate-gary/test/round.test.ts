@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captainOf, EXCUSE_AFTER, LIMITS, nextDeadline } from '../src/game/round'
+import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline } from '../src/game/round'
 import { Table } from './helpers'
 
 describe('a whole round', () => {
@@ -108,25 +108,26 @@ describe('taps that must not count', () => {
 })
 
 describe('phones that go away', () => {
-  it('holds the night for a dropped phone for 20 seconds, then carries on', () => {
+  it('gives a phone that was here in the deal the whole night, and one that was not 20 seconds', () => {
     const t = new Table(4).to('night')
     t.do({ type: 'disconnect', id: 'p3' }, 5_000)
-    const dropped = t.now
     for (const i of [0, 1, 2]) t.do({ type: 'choose', by: `p${i}`, phaseNo: t.room.phaseNo, pick: t.goodPick(i) })
-    expect(nextDeadline(t.room)).toBe(dropped + EXCUSE_AFTER)
-    t.do({ type: 'connect', id: 'p3' }, 1_000)
-    expect(nextDeadline(t.room)).toBe(t.room.endsAt) // it's back: wait for it
-    expect(t.wait().room.phase).toBe('dawn')
+    t.now = t.room.startedAt + EXCUSE_AFTER + 5_000
+    t.do({ type: 'tick' })
+    expect(t.room.phase).toBe('night') // the clock still shows time, and it is the truth
+    t.to('vote')
+    for (const i of [0, 1, 2]) t.do({ type: 'vote', by: `p${i}`, phaseNo: t.room.phaseNo, seat: 3 })
+    expect(nextDeadline(t.room)).toBe(t.room.startedAt + EXCUSE_AFTER) // gone since before the talk
   })
-  it('gives phones that dozed off in the talk 20 seconds from the start of the vote', () => {
+  it('keeps the vote open to the end for phones that dozed off in the talk', () => {
     const t = new Table(5).to('talk')
     for (const i of [0, 1, 2, 3, 4]) t.do({ type: 'disconnect', id: `p${i}` }, 10_000)
-    t.wait()
+    t.now = t.room.endsAt!
+    t.do({ type: 'tick' })
     expect(t.room.phase).toBe('vote')
-    expect(nextDeadline(t.room)).toBe(t.room.endsAt) // all asleep: the vote stays open to the limit
     t.do({ type: 'connect', id: 'p2' }, 3_000)
     t.do({ type: 'vote', by: 'p2', phaseNo: t.room.phaseNo, seat: 1 })
-    expect(nextDeadline(t.room)).toBe(t.room.startedAt + EXCUSE_AFTER)
+    expect(nextDeadline(t.room)).toBe(t.room.endsAt)
     t.wait()
     expect(t.room.round!.votes).toEqual([null, null, 1, null, null])
   })
@@ -141,23 +142,61 @@ describe('phones that go away', () => {
       expect(nextDeadline(t.room)).toBe(t.room.endsAt)
     }
   })
-  it('keeps a dropped player’s seat and card, and leaves them out of the next deal', () => {
-    const t = new Table(4).to('talk')
-    t.do({ type: 'disconnect', id: 'p1' }).to('result')
-    expect(t.room.round!.seats.map((s) => s.id)).toEqual(['p0', 'p1', 'p2', 'p3'])
+  it('deals in a phone that dozed off after playing, for five minutes, and never someone removed', () => {
+    const t = new Table(6).to('result')
+    t.do({ type: 'disconnect', id: 'p1' }).do({ type: 'disconnect', id: 'p2' }, GONE_AFTER - 30_000).do({ type: 'disconnect', id: 'p5' })
+    t.do({ type: 'remove', by: 'p0', phaseNo: t.room.phaseNo, id: 'p5' })
+    t.now += 40_000 // p1 has now been gone too long, p2 has not
     t.tap('next')
-    expect(t.room.round!.seats.map((s) => s.id)).toEqual(['p0', 'p2', 'p3'])
-  })
-  it('passes the captain to the next connected player, and back', () => {
-    const t = new Table(4)
-    t.do({ type: 'disconnect', id: 'p0' })
-    expect(captainOf(t.room)).toBe('p1')
-    t.tap('start', 'p1')
+    expect(t.seats.map((s) => s.id)).toEqual(['p0', 'p2', 'p3', 'p4'])
     expect(t.room.phase).toBe('deal')
+    for (const i of [0, 3, 4]) t.tap('ready', `p${i}`)
+    expect(nextDeadline(t.room)).toBe(t.room.startedAt + EXCUSE_AFTER) // time to wake up
+    // The same after a stop in the lobby.
+    const u = new Table(4).to('result').tap('back-to-lobby').do({ type: 'disconnect', id: 'p3' }).tap('start')
+    expect(u.seats).toHaveLength(4)
+  })
+  it('gives everyone their time back, once, when the laptop slept through the end of the clock', () => {
+    const t = new Table(4).to('vote')
+    t.do({ type: 'vote', by: 'p0', phaseNo: t.room.phaseNo, seat: 1 })
+    t.do({ type: 'was-away' }, 65_000)
+    expect(t.room.phase).toBe('vote')
+    expect(t.room.endsAt).toBe(t.now + LIMITS.vote.max)
+    t.do({ type: 'was-away' }, 65_000)
+    expect(t.room.phase).toBe('result')
+    const u = new Table(4).to('talk')
+    const ends = u.room.endsAt
+    expect(u.do({ type: 'was-away' }, 100_000).room.endsAt).toBe(ends) // plenty left: nothing to give back
+  })
+  it('lets the captain’s phone sleep for 20 seconds before the job passes on, and gives it back', () => {
+    const t = new Table(4).to('talk')
+    t.do({ type: 'disconnect', id: 'p0' })
+    expect(t.room.captain).toBe('p0')
+    expect(nextDeadline(t.room)).toBe(t.now + EXCUSE_AFTER)
+    t.tap('call-vote', 'p1')
+    expect(t.room.phase).toBe('talk')
+    t.wait()
+    expect(t.room.captain).toBe('p1')
     t.do({ type: 'connect', id: 'p0' })
-    expect(captainOf(t.room)).toBe('p0')
+    expect(t.room.captain).toBe('p0')
     for (const i of [0, 1, 2, 3]) t.do({ type: 'disconnect', id: `p${i}` })
-    expect(captainOf(t.room)).toBeNull()
+    t.wait()
+    expect(t.room.captain).toBeNull()
+    expect(nextDeadline(t.room)).toBe(t.room.endsAt) // and nothing keeps waking the room up
+  })
+  it('never makes someone without a seat the captain during a round', () => {
+    const t = new Table(4).do({ type: 'disconnect', id: 'p0' }).do({ type: 'tick' }, EXCUSE_AFTER).tap('start', 'p1')
+    expect(t.seats).toHaveLength(3)
+    t.do({ type: 'connect', id: 'p0' })
+    expect(t.room.captain).toBe('p1')
+    t.to('talk').tap('call-vote', 'p1')
+    expect(t.room.phase).toBe('vote')
+    t.to('result')
+    expect(t.room.captain).toBe('p1')
+    // Everyone who played has left: the next round still needs somebody to start it.
+    for (const i of [1, 2, 3]) t.do({ type: 'disconnect', id: `p${i}` })
+    t.do({ type: 'tick' }, EXCUSE_AFTER)
+    expect(t.room.captain).toBe('p0')
   })
 })
 
@@ -179,6 +218,28 @@ describe('coming and going', () => {
     expect(join('Thirteen char')).toMatch(/Too long/)
     expect(join('  Aunt   Pat ')).toBeUndefined()
     expect(u.room.players[2]).toMatchObject({ name: 'Aunt Pat', badge: 3 })
+  })
+  it('tells apart names that only look different, and refuses names nobody can see', () => {
+    const t = new Table(2).do({ type: 'join', id: 'g', token: 'tg', name: 'Grandma' })
+    const join = (name: string) => t.do({ type: 'join', id: 'x', token: 'tx', name }).problem
+    expect(join('Grandma\ufe0f')).toMatch(/already/)
+    for (const blank of ['\u3164', '\u2800', '\ufe0f', '\u115f \u1160']) expect(join(blank)).toMatch(/required/)
+    expect(join('Pat \u2764\ufe0f')).toBeUndefined()
+    expect(t.room.players.at(-1)!.name).toBe('Pat \u2764\ufe0f')
+  })
+  it('makes room in an old room for people who are really here, but not during a round', () => {
+    const t = new Table(10)
+    for (let i = 0; i < 10; i++) t.do({ type: 'disconnect', id: `p${i}` }, 1000)
+    const join = (id: string, name: string) => t.do({ type: 'join', id, token: `t${id}`, name }).problem
+    expect(join('a', 'Player 4')).toMatch(/already/)
+    t.now += GONE_AFTER
+    expect(join('a', 'Player 4')).toBeUndefined()
+    expect(join('b', 'New')).toBeUndefined()
+    expect(t.room.players.map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p5', 'p6', 'p7', 'p8', 'p9', 'a', 'b'])
+    expect(t.room.captain).toBe('a')
+    const u = new Table(10).to('talk').do({ type: 'disconnect', id: 'p9' })
+    u.do({ type: 'join', id: 'z', token: 'tz', name: 'Late' }, 299_000)
+    expect(u.problem).toMatch(/full/)
   })
   it('will not start with two, and removing someone after a round leaves the result whole', () => {
     const two = new Table(2).tap('start')

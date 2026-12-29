@@ -510,7 +510,7 @@ export const copy = {
   payStepRaiseSpent: 'The extra pay counts as spent, unless it covers a short year. To save it, raise a deposit from the same year.',
   payStepRaiseSaved: 'Your plan saves money left over from pay, up to your first year’s amount each year. To save more, raise a deposit from the same year.',
   payStepKeepsLead: 'These stay as you entered them when this pay changes:',
-  payStepKeepsDeposits: 'Deposits, and any employer match. To change them, open the account under Profile → Net Worth.',
+  payStepKeepsDeposits: 'Deposits, and any employer match. To change them, open the account under Profile → Savings.',
   payStepKeepsCover: 'Health cover from work. If the hours drop, that cover can end before B9 ends it.',
   payStepKeepsSocialSecurity: 'The Social Security benefit. Lower pay before it starts can make the real one lower.',
   payStepKeepsStateTax: 'Any state tax on pay that you counted in Expenses while you work.',

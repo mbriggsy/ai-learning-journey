@@ -52,5 +52,5 @@ a $40,000 car every 8 years, 92.7 to 96.1 of 100.
 - Long-term care is charged beside pay in the last years of an early death, as its drawer says.
 
 ## The price of it
-Ledger row 38, family `lifespans`, solver version 43. A saved plan with someone under 65 hears "your lifespans"; a couple of 65 or older with one at work gets
-the nameless line. The row's day is a stand-in, 2026-12-30: the promote's own day replaces it, in one push with the seeds' build-year roll.
+Ledger row 38, family `lifespans`, solver version 44. A saved plan with someone under 65 hears "your lifespans"; a couple of 65 or older with one at work gets
+the nameless line. The row's day is a stand-in, 2027-01-06: the promote's own day replaces it.

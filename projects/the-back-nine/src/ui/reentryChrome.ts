@@ -35,6 +35,7 @@ const PRICING_FAMILY_PHRASE: Readonly<Record<PricingFamily, CopyKey>> = {
   spending: 'stalenessPricingSpending',
   socialSecurity: 'stalenessPricingSocialSecurity',
   cash: 'stalenessPricingCash',
+  lifespans: 'stalenessPricingLifespans',
   medicare: 'stalenessPricingMedicare',
 }
 
@@ -54,6 +55,7 @@ const PRICING_FAMILY_SHORT: Readonly<Record<PricingFamily, CopyKey>> = {
   spending: 'stalenessMethodSpending',
   socialSecurity: 'stalenessMethodSocialSecurity',
   cash: 'stalenessMethodCash',
+  lifespans: 'stalenessMethodLifespans',
   medicare: 'stalenessMethodMedicare',
 }
 

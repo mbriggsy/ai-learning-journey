@@ -2491,6 +2491,8 @@ export const copy = {
   stalenessPricingSpending: 'your spending if one of you is on your own',
   // The `cash` family (ledger v33): the savings held in cash earn a cash return.
   stalenessPricingCash: 'what your cash earns',
+  // The `lifespans` family (ledger v38): a death can come before 65.
+  stalenessPricingLifespans: 'your lifespans',
   stalenessPricingMedicare: 'your Medicare costs',
   // The short names: "They touch …" is true for a method that changed and for a figure that only follows one.
   stalenessMethodTax: 'federal tax',
@@ -2498,8 +2500,9 @@ export const copy = {
   stalenessMethodContributions: 'deposit limits',
   stalenessMethodSocialSecurity: 'Social Security',
   stalenessMethodCash: 'cash growth',
+  stalenessMethodLifespans: 'lifespans',
   stalenessMethodAca: 'marketplace cover',
-  stalenessMethodSpending: 'the one left’s spending',
+  stalenessMethodSpending: 'one person’s spending',
   stalenessMethodMedicare: 'Medicare',
   stalenessPricingMedicareLevels: 'This can include the income B9 counts for Medicare’s income surcharge, and the levels where it starts.',
   // The nameless twin — a method change the household may or may not have crossed (saved ON its ship

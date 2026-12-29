@@ -146,7 +146,11 @@ describe('the first year nobody works, worked by hand without the purchase', () 
     { name: 'a mortgage paid off in its first year', plan: payingOff(RETIRED), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['loanPayoff'] },
     // The other loan's 21,583.80 of payments stays in, as in "a loan in the year" above.
     { name: 'one loan paid off beside another still paying', plan: { ...RETIRED, loans: [...DEV_SEEDS.mortgage.loans!, { ...payingOff(RETIRED).loans![0]!, id: 'second', balance: 90_000 }] }, savings: RETIRED_SAVINGS, drawn: 100_897.4 / 0.88, without: ['loanPayoff'] },
-    { name: 'a sale, a payoff and a purchase in one year', plan: buying(payingOff(selling(RETIRED)), 40_000), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['purchase', 'homeSale', 'loanPayoff'] },
+    // Nothing is kept from the sale, so savings pay the loan off.
+    { name: 'a sale, a payoff and a purchase in one year', plan: buying(payingOff(selling(RETIRED, YEAR, { amountReal: 0 })), 40_000), savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['purchase', 'homeSale', 'loanPayoff'] },
+    // The money kept pays the loan off, after the year's 21,583.80 of payments: those stay in, as in "a loan in the year" above.
+    { name: 'the same three, the sale paying the loan off', plan: buying(payingOff(selling(RETIRED, YEAR, { amountReal: 400_000 })), 40_000), savings: RETIRED_SAVINGS, drawn: 100_897.4 / 0.88, without: ['purchase', 'homeSale'] },
+    { name: 'the same three, the sale paying part of the loan', plan: buying(payingOff(selling(RETIRED)), 40_000), savings: RETIRED_SAVINGS, drawn: 100_897.4 / 0.88, without: ['purchase', 'homeSale', 'loanPayoff'] },
     { name: 'a sale beside a gift, which joins savings at the year’s end', plan: { ...selling(RETIRED), oneTimeInflows: [GIFT, ...selling(RETIRED).oneTimeInflows!] }, savings: RETIRED_SAVINGS, drawn: 79_313.6 / 0.88, without: ['homeSale'] },
   ]
   it.each(events)('$name', ({ plan, savings, drawn, without }) => {

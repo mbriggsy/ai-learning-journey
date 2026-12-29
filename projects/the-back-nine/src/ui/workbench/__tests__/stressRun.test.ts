@@ -4,6 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { productionMarket } from '@engine/reference/methodology'
 import { buildTableBase } from '@intake/intakeMap'
+import { withSaleCosts } from '@intake/saleCosts'
 import { applyBundle } from '@intake/whatIf'
 import { applyStress, applyStresses, planFacts, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
@@ -663,6 +664,40 @@ describe('a what-if in which a stock falls today, stressed', () => {
       const lands = ask.kind === 'combined' || (ask.kind === 'one' && ask.choice.id === 'drop-now')
       expect(params.stockShocks, said).toEqual(lands ? [{ year: 0, drop: 0.2 }] : undefined)
       expect(params.initialPortfolio, said).toBe(planParams(answer).initialPortfolio - 80_000)
+    }
+  })
+
+  // The same plan with a home sale in its fourth year: $24,000 a year for this home, $14,000 for the next, and a loan the sale pays.
+  const Y = held.startCalendarYear
+  const selling = ((): ScenarioDraft => {
+    const sale = { id: 'sale-1', kind: 'homeSale', name: 'Selling the house', year: Y + 3, amountReal: 400_000, soldForReal: 1_100_000, paidDollars: 250_000, mainHome: true } as const
+    return withSaleCosts(
+      { ...held, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y + 3 }], oneTimeInflows: [sale] },
+      sale,
+      { before: 24_000, after: 14_000 },
+      { before: 'This home', after: 'The next home' },
+    )
+  })()
+  const FALL = { kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' } as const
+  it.each([
+    ['left out', { kind: 'one-time-inflow', itemId: 'sale-1', op: 'leave-out' }, { saleYear: null, dear: 7, paidInYear: null }],
+    ['moved two years on', { kind: 'one-time-inflow', itemId: 'sale-1', op: 'move', year: Y + 5 }, { saleYear: Y + 5, dear: 6, paidInYear: 5 }],
+  ] as const)('a home sale %s beside the fall: every bar has the sale’s own change, its loan and housing costs in their years, and the dollars lost', (_what, lever, want) => {
+    for (const bundle of [[lever, FALL], [FALL, lever]] as const) {
+      const at: StressedWhatIf = { bundle, balancesYear: Y }
+      for (const ask of [{ kind: 'unstressed', on: at }, { kind: 'one', choice: DN, on: at }] as const satisfies readonly StressAsk[]) {
+        const { params } = runOf(stressRunFor(spine(selling), SEED, ask)).many
+        expect(params.spendingRule).toMatchObject({ style: 'guardrails', lostTodayReal: 80_000 })
+        expect(params.overlay?.oneTimeInflows?.map((i) => i.year) ?? []).toEqual(want.saleYear === null ? [] : [want.saleYear])
+        // The dear home is paid for through the year it sells, and for good where it never does.
+        expect(params.purchasesReal!.slice(0, 7)).toEqual(Array.from({ length: 7 }, (_, t) => (t < want.dear ? 24_000 : 14_000)))
+        // The loan's payments go on until the sale pays it, and nothing is charged after.
+        const paying = params.loanPaymentsReal!.slice(0, 7).map((x) => x > 0)
+        expect(paying).toEqual(Array.from({ length: 7 }, (_, t) => want.paidInYear === null || t <= want.paidInYear))
+      }
+      // The bar with no stress is the run Probability's ring makes of the same what-if.
+      const ring = whatIfRunFor(spine(selling), SEED, bundle, Y, true)
+      expect(runOf(stressRunFor(spine(selling), SEED, { kind: 'unstressed', on: at })).many.params).toEqual(ring.kind === 'run' ? ring.many.params : ring)
     }
   })
 })

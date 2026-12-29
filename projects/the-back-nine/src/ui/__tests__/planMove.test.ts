@@ -8,8 +8,9 @@ import { buildDateInput, buildSpineParams, missingRequiredFacts } from '@intake/
 import { countedLoss } from '@intake/lossCarryover'
 import { missingFactLines } from '@intake/missingFacts'
 import { writeIrmaaSeed } from '@intake/steps'
+import { withSaleCosts, withSaleMoved } from '@intake/saleCosts'
 import { applyBundle } from '@intake/whatIf'
-import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord, type PurchaseRecord } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, type BudgetLineItem, type LoanRecord, type OneTimeHomeSale, type PurchaseRecord } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
@@ -18,6 +19,7 @@ import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
 import { figuresToCheck, movedChanges, movedToYear, type PlanMover } from '../planMove'
 import { buildLoan, loanFormFrom } from '../screens/profile/drawers/loanFields'
+import { deleteOneTime } from '../screens/profile/drawers/oneTimeFields'
 import { agedBalancesYearFor, oldBalancesOf } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { refusalWords } from '../workbench/railChrome'
@@ -443,6 +445,44 @@ describe('what a kept setup’s move does that no figure of his shows', () => {
     for (const year of [2027, 2028]) expect(movedChanges(d, movedToYear(d, year, 'pick-up')), String(year)).toEqual([ask])
     expect(movedChanges(d, { ...move(d), purchases: [{ ...car, year: 2027 }] })).toEqual([])
     expect(movedChanges({ ...d, purchases: [{ ...car, year: 2027 }] }, move({ ...d, purchases: [{ ...car, year: 2027 }] }))).toEqual([])
+  })
+
+  // Housing costs of $24,000 and $14,000 a year on the sale, and the mortgage it pays off.
+  const SELLING = (saleYear: number): ScenarioDraft => {
+    const sale = { id: 'sale-1', kind: 'homeSale', name: 'Selling the house', year: saleYear, amountReal: 400_000, soldForReal: 1_100_000, paidDollars: 250_000, mainHome: true } as const
+    const plan: ScenarioDraft = { ...DEV_SEEDS.mortgage, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: saleYear }], oneTimeInflows: [sale] }
+    return withSaleCosts(plan, sale, { before: 24_000, after: 14_000 }, { before: 'This home', after: 'The next home' })
+  }
+  const known = (d: ScenarioDraft): ScenarioDraft => ({ ...d, health: { ...d.health, irmaaMagiSeed: [80_000, 80_000] } })
+  const charged = (d: ScenarioDraft) => {
+    const p = buildSpineParams(known(d))
+    if (p === null) throw new Error('[test setup] the plan must run')
+    return { housing: p.purchasesReal!.slice(0, 3), loanPaid: p.loanPaymentsReal!.slice(0, 3).map((x) => x > 0), sale: p.overlay?.oneTimeInflows?.map((i) => i.year) ?? [] }
+  }
+
+  it('a home sale in 2027 with its housing costs and its loan: the moved plan charges each year once, by either mover, and asks nothing', () => {
+    const d = SELLING(2027)
+    expect(charged(d)).toEqual({ housing: [24_000, 24_000, 14_000], loanPaid: [true, true, false], sale: [2027] })
+    for (const by of MOVERS) {
+      const now = movedToYear(d, 2027, by)
+      expect(charged(now), by).toEqual({ housing: [24_000, 14_000, 14_000], loanPaid: [true, false, false], sale: [2027] })
+      expect(movedChanges(d, now).filter((l) => /Mortgage|home/.test(l)), by).toEqual([])
+    }
+  })
+
+  it('a home sale in 2026 the move passes: the plan waits for a new year or a delete; its loan is asked about once, its yearly housing costs never', () => {
+    const d = SELLING(2026)
+    const now = move(d)
+    const ask = 'Did you pay off “Mortgage” in 2026? B9 counts it as paid. If you still owe it, enter a new year to pay it off early on Net Worth.'
+    expect(missingRequiredFacts(known(now))).toEqual([{ labelKey: 'oneTimeSaleYearLabel', kind: 'absent', oneTimeIndex: 0 }])
+    expect(movedChanges(d, now).filter((l) => /Mortgage|home/.test(l))).toEqual([ask])
+    // It hasn't closed: a new year takes its loan and its costs along, and the question goes.
+    const later = withSaleMoved(now, now.oneTimeInflows![0]! as OneTimeHomeSale, 2028)
+    const redated: ScenarioDraft = { ...later, oneTimeInflows: [{ ...now.oneTimeInflows![0]!, year: 2028 }] }
+    expect(charged(redated)).toEqual({ housing: [24_000, 24_000, 14_000], loanPaid: [true, true, false], sale: [2028] })
+    expect(movedChanges(d, redated)).not.toContain(ask)
+    // It has: deleted, the next home's cost goes on and the loan stays paid.
+    expect(charged(deleteOneTime(now, 0))).toEqual({ housing: [14_000, 14_000, 14_000], loanPaid: [false, false, false], sale: [] })
   })
 
   it('two loans of one name say it once', () => {

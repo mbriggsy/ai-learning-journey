@@ -233,6 +233,17 @@ describe('the money of the one who has died', () => {
   })
 })
 
+it('what the one left converts from the late one’s money is their own Roth money, shut until they turn 60', () => {
+  // Alex, 52, has no pre-tax money; Sam, 61, dies next year and leaves $600,000. $50,000 a year is converted. Alex turns 60 in year 8.
+  const p: SimulationParams = { ...paramsOf({ ages: [52, 61], hold: { rothOwners: [false, false] }, taxable: 20_000, pretax: [0, 600_000], overlay: { buckets: { taxable: 20_000, pretax: 600_000, roth: 0 }, conversions: [0, 50_000, 50_000, 50_000, 50_000, 50_000] } }), initialPortfolio: 620_000, longevityMode: 'sampled', maxHorizonYears: 12 }
+  const rows = dist(simulate({ ...p, paths: 1 }, 7, { namedFuture: { ...steadyFuture(p), longevityU: [0.01, 0.999999] }, ledgerRows: true })).ledgerRows!
+  expect(rows[1]!.conversion, '[non-vacuity] it converts').toBeGreaterThan(40_000)
+  expect(rows.slice(1, 8).map((r) => [r.draw.roth, r.ranOut])).toEqual(new Array(7).fill([0, false]))
+  expect(rows[7]!.start.roth).toBeGreaterThan(200_000)
+  expect(rows.slice(1, 8).some((r) => r.rolledOver), 'still in Sam’s name').toBe(false)
+  expect(rows[8]!.rolledOver).toBe(true)
+})
+
 describe('what is refused', () => {
   it('a hold with no per-owner split', () => {
     const p = paramsOf({ hold: HOLD })

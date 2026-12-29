@@ -59,10 +59,19 @@ describe('one future\u2019s own cover', () => {
     expect(lists.preMedicareCover?.[1]?.marketplace.slice(0, 6)).toEqual([10_000, 10_000, 10_000, 10_000, 10_000, 0])
   })
 
-  it('two futures the lists cannot tell apart share a key, and only those', () => {
+  it('two futures the lists cannot tell apart share a key, and a key gives back its own future’s lists', () => {
     expect(deathsThatMatter(mixed, [30, 35])).toEqual(deathsThatMatter(mixed, [never, never]))
     for (let a = 1; a < YEARS; a++)
       for (let b = 1; b < YEARS; b++) expect(streamsForFuture(mixed, deathsThatMatter(mixed, [a, b])), `${a},${b}`).toEqual(streamsForFuture(mixed, [a, b]))
+  })
+
+  it('a plan that costs $0 still has a birthday year, so a death before it is told apart from one after', () => {
+    const free = { ...mixed, parts: [{ marketplacePremium: until65(58, 0), marketplaceBenchmark: until65(58, 0) }, mixed.parts![1]!], people: mixed.people.map((p) => ({ ...p, retireOffset: 0, coverOffset: 0 })) }
+    // 58 today: 65 in year 7, so gone from year 7 has no birthday year and gone from year 8 has.
+    expect(deathsThatMatter(free, [2, 3])).not.toEqual(deathsThatMatter(free, [never, 3]))
+    expect(deathsThatMatter(free, [7, never])).not.toEqual(deathsThatMatter(free, [8, never]))
+    expect(deathsThatMatter(free, [8, never])).toEqual(deathsThatMatter(free, [never, never]))
+    expect(streamsForFuture(free, [7, never])).toBeDefined()
   })
 
   it('a birthday year counts nobody who has died', () => {

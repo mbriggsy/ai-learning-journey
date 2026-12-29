@@ -1508,6 +1508,13 @@ function setWithdrawalRows(
   return rows
 }
 
+/** Whose Roth money a conversion from person `i`'s pre-tax money makes. To convert what the late one left, the one left first has to own
+ *  it, so it is then their own, and it waits with theirs (26 U.S.C. §§402(c)(9), 408(d)(3)(C)(ii)). */
+const convertedOwner = (i: number, alive: readonly boolean[] | null): number => {
+  const left = alive === null || alive[i] === true ? -1 : alive.indexOf(true)
+  return left < 0 ? i : left
+}
+
 /** What the 59½ hold keeps shut in sim year `t` (the separate-stops build's D6), or undefined when it holds nothing, so a
  *  year with no one under the line takes the path of a run with no hold. `owners`: whose pre-tax money is shut, a living
  *  person under the line. `roth`: the whole Roth pot, while any living owner of it is under the line. Someone who has died shuts nothing:
@@ -4783,7 +4790,7 @@ export function runTaxAwareDecumulation(
       if (heldThisYear === undefined || holdLedger === null || holdRmd === null) return pool
       const { drawPretax } = splitPerPersonPretax(holdLedger, holdRmd, c, 0)
       const open = drawPretax.reduce((sum, dp, i) => (heldThisYear.owners[i] === true ? sum : sum + dp), 0)
-      const convertsHeld = drawPretax.some((dp, i) => heldThisYear.owners[i] === true && dp < holdLedger[i]!)
+      const convertsHeld = drawPretax.some((dp, i) => heldThisYear.owners[convertedOwner(i, alive)] === true && dp < holdLedger[i]!)
       return { taxable: pool.taxable, pretax: Math.min(pool.pretax, open), roth: heldThisYear.roth || convertsHeld ? 0 : pool.roth, hsa: pool.hsa }
     }
 
@@ -5405,7 +5412,8 @@ export function runTaxAwareDecumulation(
               ...(ledgerTaxParts !== undefined ? { taxParts: ledgerTaxParts } : {}),
               filing: regime.filing,
               alive: aliveNow,
-              rolledOver: aliveNow.includes(false) && aliveNow.includes(true),
+              // Under the 59½ hold the late one's money can still be in their own name.
+              rolledOver: aliveNow.includes(false) && aliveNow.includes(true) && pretaxLedger?.some((x, i) => !aliveNow[i] && x > 0) !== true,
               ...(ledgerWorkingYear ? { workingYear: ledgerWorkingYear } : {}),
               earlyPretaxDraw,
               ranOut,
@@ -5630,7 +5638,7 @@ export function runTaxAwareDecumulation(
         // aggregate pre-tax IS the ledger sum — kept exactly reconciled (no parallel-ledger drift).
         if (rothOwnersNow !== undefined && conversion > 0) {
           const { drawPretax } = splitPerPersonPretax(pretaxLedger, perRmd, conversion, 0)
-          for (let i = 0; i < drawPretax.length; i++) if (drawPretax[i]! < pretaxLedger[i]!) rothOwnersNow[i] = true
+          for (let i = 0; i < drawPretax.length; i++) if (drawPretax[i]! < pretaxLedger[i]!) rothOwnersNow[convertedOwner(i, alive)] = true
         }
         forcedExcess = advancePerPersonLedger(pretaxLedger, perRmd, conversion, alloc.pretax, scale, heldThisYear?.owners)
         // C2 §2c: credit each person's pretax contribution (incl. match) to THEIR OWN ledger slot,

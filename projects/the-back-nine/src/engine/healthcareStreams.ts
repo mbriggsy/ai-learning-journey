@@ -299,9 +299,16 @@ function pricesEnd(part: PersonCoverInput | undefined): number {
 /** The lists one future reads where its deaths change them. A list the candidate does not carry is absent here too. */
 export type FutureStreams = Pick<BuiltHealthStreams, 'enrolledPremium' | 'slcsp' | 'oopMedical' | 'preMedicareCover' | 'irmaaMagiOverride'>
 
+/** The first year from which person `i`'s death changes no list and no part year. A plan that costs $0 still has a birthday year
+ *  (`turning65.partYearsFor`), so where cover before Medicare is priced nobody's is before the year after they turn 65. */
+function lastsUntil({ people, parts }: CoverByFuture, i: number): number {
+  const p = people[i]!
+  return Math.max(0, p.retireOffset, p.coverOffset, pricesEnd(parts?.[i]), parts === undefined ? 0 : 66 - p.currentAge)
+}
+
 /** Each person's death as these lists can tell it: capped at the last year it could matter, so futures share their answers. */
 export function deathsThatMatter(inputs: CoverByFuture, deathOffsets: readonly number[]): readonly number[] {
-  return inputs.people.map((p, i) => Math.min(deathOffsets[i]!, Math.max(0, p.retireOffset, p.coverOffset, pricesEnd(inputs.parts?.[i]))))
+  return inputs.people.map((_, i) => Math.min(deathOffsets[i]!, lastsUntil(inputs, i)))
 }
 
 /**
@@ -314,7 +321,7 @@ export function deathsThatMatter(inputs: CoverByFuture, deathOffsets: readonly n
  */
 export function streamsForFuture(inputs: CoverByFuture, deathOffsets: readonly number[]): FutureStreams | undefined {
   const { people, parts, entered } = inputs
-  if (people.every((p, i) => deathOffsets[i]! >= Math.max(p.retireOffset, p.coverOffset, pricesEnd(parts?.[i])))) return undefined
+  if (people.every((_, i) => deathOffsets[i]! >= lastsUntil(inputs, i))) return undefined
   const cut = people.map((p, i) => ({ ...p, retireOffset: Math.min(p.retireOffset, deathOffsets[i]!), coverOffset: Math.min(p.coverOffset, deathOffsets[i]!) }))
   const living = parts?.map((part, i): PersonCoverInput => {
     const alive = (xs: readonly number[]): readonly number[] => xs.map((x, t) => (t < deathOffsets[i]! ? x : 0))

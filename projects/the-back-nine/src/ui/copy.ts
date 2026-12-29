@@ -361,7 +361,7 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'If a plan at work covers you both, B9 adds no health premiums for the one who stopped. That ends when the other one stops working, or when their own Medicare starts. From then on, B9 adds their health premiums to your plan. Enter what the plan at work costs under “Expenses while you work”. If they have their own cover, B9 adds its premium from now on.',
+    'If a plan at work covers you both, B9 adds no health premiums for the one who stopped. That ends when the other one stops working or passes, or when their own Medicare starts. From then on, B9 adds their health premiums to your plan. Enter what the plan at work costs under “Expenses while you work”. If they have their own cover, B9 adds its premium from now on.',
   // Their own cover is charged by B9 while the other works (2026-12-24), so a premium already inside the working year's cost
   // would count twice. B9 never subtracts it: whether the figure holds it is not known.
   healthOwnCheckWorkingCost: 'B9 adds their premium itself. Check that “Expenses while you work” doesn’t count it too.',
@@ -3271,7 +3271,7 @@ export const copy = {
   /** 1.10, row 1's last line: the legend for the two rows that say how B9 reads each rule (no direction: at his window
    *  they sit beside this row, U10's walk, A-W9). */
   settingsSpendRuleLegend:
-    'Two rows say how B9 works out each style where RightCapital’s pages don’t, or where B9 differs. Their “of 100” figures come from B9’s own 20 test plans, never from your plan. They can differ a little today, because B9 has since lowered its yearly price rise and begun to count deaths before 65. Money that lasts in more futures is not always better, because deeper cuts do that too.',
+    'Two rows say how B9 works out each style where RightCapital’s pages don’t, or where B9 differs. Their “of 100” figures come from B9’s own 20 test plans, never from your plan. They can differ a little today. B9 has since lowered its yearly price rise and begun to count deaths before 65. Money that lasts in more futures is not always better, because deeper cuts do that too.',
   /** 2.3 (R5e). */
   settingsSpendRuleGuardrailsByYear:
     'Guardrails works from what you entered for each year, so your spending steps when your plan’s spending does.',

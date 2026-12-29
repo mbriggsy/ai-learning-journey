@@ -283,7 +283,7 @@ async function clicks() {
     }
 
     await all('dawn')
-    for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-card strong'), cards[i])
+    for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-dealt b'), cards[i])
     await Promise.all(phones.map(go))
 
     await all('talk')
@@ -293,7 +293,7 @@ async function clicks() {
     phones[2] = await context.newPage()
     await phones[2].goto(`${server.url}/?room=${code}`)
     await phones[2].waitForSelector('.talk')
-    assert.equal(await holds(phones[2], '.know-card strong'), cards[2])
+    assert.equal(await holds(phones[2], '.know-dealt b'), cards[2])
     await tv.reload()
     await tv.waitForSelector('.talk')
     await go(captain)

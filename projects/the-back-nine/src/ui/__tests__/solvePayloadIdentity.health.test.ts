@@ -26,7 +26,7 @@
  * RE-DERIVED 2026-12-23 (cash earns a cash return, before the 2027 figures): 96 no longer flips. Swept 112 to 224:
  * 112 reads `sampling-noise-near-tie`; 128, 144, 160, 176, 192, 208 and 224 all flip. The arm moves to 144, inside that run.
  *
- * RE-DERIVED 2026-12-29 (deaths before 65, SOLVER_CODE_VERSION 43): 144 no longer flips. Swept 96 to 224: 96, 112, 128, 144 and 176 read
+ * RE-DERIVED 2026-12-29 (deaths before 65, SOLVER_CODE_VERSION 44): 144 no longer flips. Swept 96 to 224: 96, 112, 128, 144 and 176 read
  * `sampling-noise-near-tie`; 160, 192, 208 and 224 flip. The arm moves to 208, inside that last run.
  *
  * THE CAP, RE-DECLARED 2026-12-07 (b9-cloud-27): 180 s → 300 s, because the arm's real cost grew, measured. Alone

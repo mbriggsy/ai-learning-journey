@@ -260,7 +260,7 @@ function Out({ r }: { r: RoundResult }) {
   return (
     <div className="tv out">
       <h1>{out.length ? 'Out of the airlock' : 'Nobody goes out'}</h1>
-      {out.length === 0 ? <p>Nobody got two votes. The airlock is disappointed.</p> : (
+      {out.length === 0 ? <><img className="panel" src="/art/win-nobody.webp" alt="" /><p>Nobody got two votes. The airlock is disappointed.</p></> : (
         <ul className={out.length > 2 ? 'many' : ''}>
           {out.map((s) => (
             <li key={s.id} className="panel">
@@ -278,6 +278,8 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const name = (seat: number) => r.seats[seat]?.name ?? namer(view)(seat)
   const captain = view.players.find((p) => p.id === view.captain)
   const many = r.seats.length > 5
+  const story = r.events.map((e) => eventText(e, name))
+  const length = story.join('').length
   return (
     <div className={`tv ending ${many ? 'many' : ''}`}>
       <section className="win panel">
@@ -286,7 +288,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
       </section>
       <section className="story panel">
         <h2>What really happened in the night</h2>
-        {r.events.length ? <ol className={r.events.length > 5 ? 'long' : r.events.length < 4 ? 'short' : ''}>{r.events.map((e, i) => <li key={i}>{eventText(e, name)}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
+        {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
       </section>
       <ul className="cards" style={columns(r.seats.length, 5)}>
         {r.seats.map((s) => (

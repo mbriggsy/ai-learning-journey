@@ -127,8 +127,9 @@ async function table(browser, label, names) {
       if (await page.locator('.locked').count()) break
       for (const b of await page.locator('.choice[aria-pressed=true]').all()) await b.click().catch(() => {})
       for (const t of taps) await page.click(t)
+      await page.waitForSelector('.problem', { state: 'detached' }) // the last refusal has gone, so the next one is new
       await go(page)
-      await sleep(250)
+      await page.waitForSelector('.locked, .problem')
       if (page === last && await page.locator('.problem').count()) await shoot(last, PHONE, `phone-${label}-3-night-wrong`)
     }
   }
@@ -218,10 +219,51 @@ async function longest(browser) {
   await page.close()
 }
 
+/** The same for the TV: every card acts, everyone's card moves, everyone votes for one person, or half the table is thrown out. */
+async function longestTv(browser) {
+  const dealt = ['monster', 'monster', 'monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew']
+  const final = [...dealt.slice(1), dealt[0]]
+  const events = [
+    { type: 'monsters-meet', seats: [0, 1, 2] }, { type: 'superfan-sees', seat: 3, monsters: [0, 1, 6] },
+    { type: 'psychic-vats', seat: 4, vats: [0, 2], saw: ['thief', 'guard'] }, { type: 'thief-steals', seat: 0, target: 1, got: 'superfan', gave: 'thief' },
+    { type: 'tech-swaps', seat: 6, targets: [0, 1], cards: ['thief', 'guard'] }, { type: 'chief-swaps', seat: 1, vat: 2, got: 'crew', gave: 'guard' },
+    { type: 'guard-checks', seat: 6, saw: 'thief' },
+  ]
+  const page = await browser.newPage({ viewport: TV[0] })
+  let wire
+  await page.routeWebSocket(/parties/, (ws) => ws.onMessage(() => { wire = ws }))
+  await page.goto(`${server.url}/tv?room=${roomCode()}`)
+  while (!wire) await sleep(50)
+  const show = async (selector, sinceStart, vote, isOut) => {
+    const now = Date.now()
+    wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
+      code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, talkMinutes: 5, captain: 'p0', mix: [],
+      players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
+      result: {
+        seats: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], vote: vote(i), out: isOut(i), won: true })),
+        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'thief', 'crew'] }, events, winner: 'superfan', why: 'no-monster-crew-out',
+      },
+    } }))
+    await page.waitForSelector(selector)
+  }
+  await show('.votes', 0, (i) => (i === 9 ? null : 9), () => false)
+  await shoot(page, TV, 'tv-long-votes-one')
+  await show('.votes', 0, (i) => (i < 5 ? 0 : i < 8 ? 1 : null), () => false)
+  await shoot(page, TV, 'tv-long-votes-silent')
+  for (const n of [0, 2, 5]) {
+    await show('.out', 8000, () => null, (i) => i < n)
+    await sleep(300)
+    await shoot(page, TV, `tv-long-out-${n}`)
+  }
+  await show('.ending', 60_000, () => null, () => true)
+  await shoot(page, TV, 'tv-long-ending')
+  await page.close()
+}
+
 const browser = await chromium.launch(chrome())
 try {
   await server.start()
-  await Promise.all([table(browser, 'four', SHORT), table(browser, 'wide', WIDE), longest(browser)])
+  await Promise.all([table(browser, 'four', SHORT), table(browser, 'wide', WIDE), longest(browser), longestTv(browser)])
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {
   await browser.close()

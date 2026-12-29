@@ -101,7 +101,7 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
 function Notice({ title, text, button, tap }: { title: string; text: string; button?: string; tap?: () => void }) {
   return (
     <div className="phone lobby door">
-      <div className="door-body"><h1>{title}</h1><p>{text}</p></div>
+      <div className="door-body notice"><img src="/art/win-nobody.webp" alt="" /><h1>{title}</h1><p>{text}</p></div>
       {button && <footer><button className="go" onClick={tap}>{button}</button></footer>}
     </div>
   )
@@ -511,4 +511,5 @@ function ResultPhase({ view, send, problem }: PhaseProps) {
 }
 
 preload()
+new Image().src = '/art/win-nobody.webp' // for the screen that says the connection is gone
 createRoot(document.getElementById('app')!).render(<StrictMode><App /><div className="slime-top"><Drip /></div></StrictMode>)

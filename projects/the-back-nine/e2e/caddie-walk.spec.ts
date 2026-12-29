@@ -1,11 +1,10 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gateAffirmName, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
+import { test, DEV_SEEDS, GATE_YEAR, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gateAffirmName, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
-import { DEV_SEEDS, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import type { ScenarioDraft } from '../src/store/memoryModel'
 import { isDateRoute } from '../src/intake/intakeMap'
 import { formatMoney } from '../src/intake/moneyFormat'
@@ -618,7 +617,7 @@ async function walkHomeSale(page: Page, outDir: string): Promise<void> {
   await page.waitForTimeout(300)
   await captureState(page, path.join(outDir, 'drawer-home-sale-readback'))
   const year = dialog.getByRole('textbox', { name: copy.homeSaleYearFieldLabel })
-  await year.fill(String(SEED_BUILD_YEAR))
+  await year.fill(String(GATE_YEAR))
   await year.press('Tab')
   const closed = dialog.getByRole('group', { name: copy.homeSaleClosedLegendNow })
   await expect(closed, 'moved to the first year, the drawer never asked whether the sale has closed').toBeVisible()
@@ -660,7 +659,7 @@ async function walkHomeSale(page: Page, outDir: string): Promise<void> {
   const thumb = page.locator('[data-maps-thumb] input')
   await thumb.focus()
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
-  await expect(thumb, 'Maps: the scrubber never reached the sale year').toHaveAttribute('aria-valuetext', new RegExp(`^${SEED_BUILD_YEAR + 4}: `))
+  await expect(thumb, 'Maps: the scrubber never reached the sale year').toHaveAttribute('aria-valuetext', new RegExp(`^${GATE_YEAR + 4}: `))
   await thumb.blur()
   await page.waitForTimeout(900) // the map's morph to the new year
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -775,9 +774,9 @@ async function walkOneTimeTray(page: Page, outDir: string, item: OneTimeWalk): P
   await yearRow.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
   await captureState(page, path.join(outDir, 'tray-refused-year'))
-  await box.fill(String(SEED_BUILD_YEAR + 8))
+  await box.fill(String(GATE_YEAR + 8))
   await box.press('Enter')
-  await expect(yearRow.getByRole('alert'), `${SEED_BUILD_YEAR + 8}: the move year was refused`).toHaveCount(0)
+  await expect(yearRow.getByRole('alert'), `${GATE_YEAR + 8}: the move year was refused`).toHaveCount(0)
   await refresh('moved')
   await yearRow.scrollIntoViewIfNeeded()
   await captureState(page, path.join(outDir, 'tray-moved'))
@@ -2586,7 +2585,7 @@ async function walkWorkingLevers(page: Page, target: string, outDir: string, sty
   const was = Number(await stop.inputValue())
   const first = Number(await range.getAttribute('min'))
   const last = Number(await range.getAttribute('max'))
-  expect(first, '[walk setup] the stop year window opens this year or later').toBeGreaterThanOrEqual(SEED_BUILD_YEAR)
+  expect(first, '[walk setup] the stop year window opens this year or later').toBeGreaterThanOrEqual(GATE_YEAR)
   expect(last, '[walk setup] the stop year window holds more than one year').toBeGreaterThan(first)
   expect(was, '[walk setup] the stop year reads a year inside its window').toBeGreaterThanOrEqual(first)
   expect(was, '[walk setup] the stop year reads a year inside its window').toBeLessThanOrEqual(last)
@@ -2844,7 +2843,7 @@ async function walkStopYearPair(page: Page, outDir: string): Promise<void> {
   const stop = stopBoxes(trayOf(page)).first()
   await stop.scrollIntoViewIfNeeded()
   const was = Number(await stop.inputValue())
-  expect(was, '[walk setup] the stop year reads').toBeGreaterThan(SEED_BUILD_YEAR)
+  expect(was, '[walk setup] the stop year reads').toBeGreaterThan(GATE_YEAR)
   await stopEveryoneIn(trayOf(page), was + 2)
   await refreshTray(page, 'the stop year two years later', async () => {
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
@@ -2937,10 +2936,10 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   homesale: async (page, outDir) => {
     await walkHomeSale(page, outDir)
     // The one-time what-if plan's U5: the tray's "One-time money" row on the sale.
-    await walkOneTimeTray(page, outDir, { id: 'sale-home', name: 'Selling the house', refusedYear: SEED_BUILD_YEAR + 2 })
+    await walkOneTimeTray(page, outDir, { id: 'sale-home', name: 'Selling the house', refusedYear: GATE_YEAR + 2 })
   },
   // The one-time what-if plan's U5: the same row on a gift, on the date route.
-  dateinherit: (page, outDir) => walkOneTimeTray(page, outDir, { id: 'gift-estate', name: 'Aunt Jo’s estate', refusedYear: SEED_BUILD_YEAR }),
+  dateinherit: (page, outDir) => walkOneTimeTray(page, outDir, { id: 'gift-estate', name: 'Aunt Jo’s estate', refusedYear: GATE_YEAR }),
   // The surtax build's U6: the Roth row's omissions note on a state-priced all-65+ household (it now composes none)
   // and on a pre-65 household on marketplace cover (its narrowed list).
   nc: walkRothNote,

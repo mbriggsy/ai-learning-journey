@@ -2,7 +2,7 @@
  * THE RECORDED SOLVE behind `?vault=recbudgetguardrails` (`doctorRecordedSolveHolds`, `src/ui/devSeeds.ts`). GENERATED:
  * never edit it by hand; re-record it.
  *
- * HOW IT WAS MADE (2026-12-24, solver version 42): `node scripts/record-dev-solve.mjs` ran one real full-precision
+ * HOW IT WAS MADE (2026-12-29, solver version 42): `node scripts/record-dev-solve.mjs` ran one real full-precision
  * solve of the `budgetguardrails` household on "Leave more behind" through the app's own solve path: the dev server's
  * `?seed=budgetguardrails`, Tax → Tax Strategies, the goal, Find, the engine worker pool, the Winner card. It kept the
  * fields the saved record keeps (the winner's levers, the grade, the two verdict flags, the goal, the solver version),
@@ -10,14 +10,16 @@
  * fingerprint. No figure the run computed is kept (no dollars, odds or scores; the number in a candidate's id is its
  * yearly Roth conversion, a lever), and neither is its named driver: a saved record keeps none of them.
  *
- * RE-RECORD when `src/ui/__tests__/devSeedsRecordedSolve.test.ts` says the solver version or the household's run
- * moved (a solver version bump, or any change to what `budgetguardrails` asks the solver). From the project folder,
- * alone, nothing heavy beside it (about a minute on a 20-thread laptop):
+ * RE-RECORD when `src/ui/__tests__/devSeedsRecordedSolve.test.ts` says the solver version, the household's run or the
+ * gate's year moved (a solver version bump, any change to what `budgetguardrails` asks the solver, or the first pricing
+ * row of a new year: `buildYear` is the year the browser's seeds were built in). From the project folder, alone,
+ * nothing heavy beside it (about a minute on a 20-thread laptop):
  *     node scripts/record-dev-solve.mjs
  * It rewrites this file whole.
  */
 export const BUDGET_GUARDRAILS_SOLVE = {
   "household": "budgetguardrails",
+  "buildYear": 2026,
   "goal": "leave-more",
   "solverCodeVersion": 42,
   "rankedIds": [

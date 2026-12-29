@@ -941,8 +941,8 @@ export default function IntakeApp({
   useEffect(() => {
     if (!(import.meta.env.DEV && seed != null)) return
     let cancelled = false
-    void import('./devSeeds').then(async ({ resolveDevSeed }) => {
-      const draft = resolveDevSeed(seed)
+    void import('./devSeeds').then(async ({ resolveDevSeed, GATE_YEAR }) => {
+      const draft = resolveDevSeed(seed, GATE_YEAR)
       if (draft === null || cancelled) return
       firstYearSeen.current = draft.startCalendarYear
       appModel.update(() => draft)

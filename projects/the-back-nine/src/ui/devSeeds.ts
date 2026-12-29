@@ -73,23 +73,28 @@ const ANSWERED_NO_OOP = 0
 
 /**
  * THE FIT GATE'S CALENDAR (the one-frame composites plan, KTD1 + KTD2,
- * `docs/plans/features/one-frame-composites-build-spec.md`). Every seed below is a plan built in
- * `SEED_BUILD_YEAR`. Every fit harness pins the page's clock to `GATE_DAY`, or to the view day a plant
- * declares (`AgedPlant.viewDay`: `RETURN_DAY` for a yearly return), so a frame the gate certifies never
- * moves with the wall clock. Before the pin, from 2027-01-01 every plant would render as a plan built
- * last year, and the saved-record arms' standing line would drop from 707 to 754.5 px with no code
- * change (measured under a pinned page clock, b9-4, 2026-11-20).
+ * `docs/plans/features/one-frame-composites-build-spec.md`). A seed is a function of its build year
+ * ({@link seedsBuiltIn}), and two years are in use:
+ *  · {@link GATE_YEAR}, `GATE_DAY`'s own: what the browser shows (`?seed=`, `?vault=`, every fit harness).
+ *    It moves by itself when an engine-pricing row ships in a later year.
+ *  · {@link SEED_BUILD_YEAR}, 2026: what the unit tests and `engine:identity` read. Their figures are
+ *    worked by hand on 2026's tables, so this year stays.
+ * Neither follows the wall clock.
  *
- * `devSeeds.test.ts` binds `SEED_BUILD_YEAR` to `GATE_DAY`'s calendar year. The day an engine-pricing
- * ledger row ships in a later year, `GATE_DAY` moves into that year and the binding test goes red:
- * rolling the seeds' build year is then a named job (the register's build-year-roll entry), never a
- * date bump.
+ * Every fit harness pins the page's clock to `GATE_DAY`, or to the view day a plant declares
+ * (`AgedPlant.viewDay`: `RETURN_DAY` for a yearly return), so a frame the gate certifies never moves with
+ * the wall clock. Before the pin, from 2027-01-01 every plant would render as a plan built last year, and
+ * the saved-record arms' standing line would drop from 707 to 754.5 px with no code change (measured
+ * under a pinned page clock, b9-4, 2026-11-20).
  */
 export const SEED_BUILD_YEAR = 2026
 /** The day a fresh plant is viewed and saved on: the first day a save is unambiguously this build's
  *  (`FIRST_UNAMBIGUOUS_SAVE_DAY`, read, never typed). A LOCAL-calendar epoch-day, `currentEpochDay`'s
  *  unit, so a harness pins it at UTC noon (the same calendar day in every timezone the gate runs in). */
 export const GATE_DAY: number = FIRST_UNAMBIGUOUS_SAVE_DAY
+/** The calendar year of `GATE_DAY`: the build year of every seed a browser shows, so no page is viewed in a year its
+ *  plan was not built in. The harnesses hold each page to it (`e2e/reviewSurface.ts`). */
+export const GATE_YEAR: number = new Date(GATE_DAY * 86_400_000).getUTCFullYear()
 /** A yearly return: the same calendar date one year after `GATE_DAY` (a 29 February rolls to 1 March).
  *  Rolled, never counted: a fixed 365 days can land in the same calendar year (2028-01-01 + 365 is
  *  2028-12-31). */
@@ -122,6 +127,16 @@ export const SPENDING_CEILING_PER_MONTH = 100_000
  *  the seeds, their tests and the fit gate. */
 export { NAME_CEILING } from '@shared/nameBounds'
 
+/**
+ * EVERY SEED, BUILT IN `buildYear`: the same people at the same ages (their birth years move with it), the same dated
+ * facts the same number of years ahead. So inside this function a calendar year is always written from `buildYear`,
+ * never typed; where a docblock names a year, it is 2026's build it describes. `devSeeds.test.ts` proves both halves for
+ * every seed: 2026's household is the one it always was, and a later year's differs from it in its calendar years alone.
+ *
+ * A seed that shows another state in a later year is re-tuned HERE for that year, by its own docblock's rule, beside the
+ * 2026 figure it keeps. (The body isn't indented, so a seed's history still reads line by line.)
+ */
+function buildSeeds(buildYear: number) {
 /**
  * The all-retired, on-track couple Briggsy drove live (2026-06-28) — the SPINE
  * route (both `retired` ⇒ the confidence statement + spine band). 66/65, a single
@@ -161,7 +176,7 @@ const retiredOnTrack: PairDraft = {
     {
       name: 'Alex',
       sex: 'male',
-      birthYear: 1960,
+      birthYear: buildYear - 66,
       currentAge: 66,
       workStatus: 'retired',
       retirementAge: 65,
@@ -172,7 +187,7 @@ const retiredOnTrack: PairDraft = {
     {
       name: 'Sam',
       sex: 'female',
-      birthYear: 1961,
+      birthYear: buildYear - 65,
       currentAge: 65,
       workStatus: 'retired',
       retirementAge: 63,
@@ -202,7 +217,7 @@ const retiredOnTrack: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -220,7 +235,7 @@ const stillWorking: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1968,
+      birthYear: buildYear - 58,
       currentAge: 58,
       workStatus: 'working',
       earnedIncomeReal: 150_000,
@@ -230,7 +245,7 @@ const stillWorking: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1966,
+      birthYear: buildYear - 60,
       currentAge: 60,
       workStatus: 'retired',
       retirementAge: 58,
@@ -274,7 +289,7 @@ const stillWorking: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -303,7 +318,7 @@ const retiredBorderline: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1958,
+      birthYear: buildYear - 68,
       currentAge: 68,
       workStatus: 'retired',
       retirementAge: 64,
@@ -314,7 +329,7 @@ const retiredBorderline: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1956,
+      birthYear: buildYear - 70,
       currentAge: 70,
       workStatus: 'retired',
       retirementAge: 66,
@@ -347,7 +362,7 @@ const retiredBorderline: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -374,7 +389,7 @@ const stillWorkingBorderline: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1968,
+      birthYear: buildYear - 58,
       currentAge: 58,
       workStatus: 'working',
       earnedIncomeReal: 95_000,
@@ -384,7 +399,7 @@ const stillWorkingBorderline: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1967,
+      birthYear: buildYear - 59,
       currentAge: 59,
       workStatus: 'working',
       earnedIncomeReal: 85_000,
@@ -424,7 +439,7 @@ const stillWorkingBorderline: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -445,7 +460,7 @@ const retiredFailing: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1954,
+      birthYear: buildYear - 72,
       currentAge: 72,
       workStatus: 'retired',
       retirementAge: 66,
@@ -456,7 +471,7 @@ const retiredFailing: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1953,
+      birthYear: buildYear - 73,
       currentAge: 73,
       workStatus: 'retired',
       retirementAge: 65,
@@ -482,7 +497,7 @@ const retiredFailing: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -740,11 +755,11 @@ const dateMixedSeed: PairDraft = {
 const dateDipSeed: PairDraft = {
   people: [
     {
-      name: 'Alex', sex: 'female', birthYear: 1969, currentAge: 57,
+      name: 'Alex', sex: 'female', birthYear: buildYear - 57, currentAge: 57,
       workStatus: 'working', earnedIncomeReal: 75_000, pia: 26_000, socialSecurityClaimAge: 62,
     },
     {
-      name: 'Sam', sex: 'male', birthYear: 1969, currentAge: 57,
+      name: 'Sam', sex: 'male', birthYear: buildYear - 57, currentAge: 57,
       workStatus: 'working', earnedIncomeReal: 35_000, pia: 20_000, socialSecurityClaimAge: 62,
     },
   ],
@@ -772,7 +787,7 @@ const dateDipSeed: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -828,7 +843,7 @@ const dateRisingSeed: PairDraft = {
  */
 const dateInheritSeed: PairDraft = {
   ...dateDipSeed,
-  oneTimeInflows: [{ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: SEED_BUILD_YEAR + 4, amountReal: 250_000 }],
+  oneTimeInflows: [{ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: buildYear + 4, amountReal: 250_000 }],
 }
 
 /**
@@ -850,7 +865,7 @@ const dateLoanSeed: PairDraft = {
       name: 'Car loan',
       owner: 'both',
       balance: 30_000,
-      balanceYear: SEED_BUILD_YEAR,
+      balanceYear: buildYear,
       balanceMonth: 1,
       interestRate: 0.06,
       monthlyPayment: 579.98,
@@ -883,7 +898,7 @@ const customOrderSeed: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1959,
+      birthYear: buildYear - 67,
       currentAge: 67,
       workStatus: 'retired',
       retirementAge: 65,
@@ -894,7 +909,7 @@ const customOrderSeed: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1960,
+      birthYear: buildYear - 66,
       currentAge: 66,
       workStatus: 'retired',
       retirementAge: 64,
@@ -938,7 +953,7 @@ const customOrderSeed: PairDraft = {
   drawdownPolicy: 'custom',
   drawdownOrder: ['roth', 'pretax', 'taxable'],
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -971,7 +986,7 @@ const retiredHealth: PairDraft = {
     {
       name: 'Alex',
       sex: 'male',
-      birthYear: 1965,
+      birthYear: buildYear - 61,
       currentAge: 61,
       workStatus: 'retired',
       retirementAge: 60,
@@ -982,7 +997,7 @@ const retiredHealth: PairDraft = {
     {
       name: 'Sam',
       sex: 'female',
-      birthYear: 1967,
+      birthYear: buildYear - 59,
       currentAge: 59,
       workStatus: 'retired',
       retirementAge: 58,
@@ -1028,7 +1043,7 @@ const retiredHealth: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -1052,7 +1067,7 @@ const stillWorkingAllMedicare: PairDraft = {
     {
       name: 'Alex',
       sex: 'male',
-      birthYear: 1960,
+      birthYear: buildYear - 66,
       currentAge: 66,
       workStatus: 'working',
       earnedIncomeReal: 120_000,
@@ -1062,7 +1077,7 @@ const stillWorkingAllMedicare: PairDraft = {
     {
       name: 'Sam',
       sex: 'female',
-      birthYear: 1961,
+      birthYear: buildYear - 65,
       currentAge: 65,
       workStatus: 'retired',
       retirementAge: 63,
@@ -1099,7 +1114,7 @@ const stillWorkingAllMedicare: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -1212,9 +1227,9 @@ const twoInheritedWitness: PairDraft = {
       valueToday: 190_000,
       manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 },
       inherited: {
-        ownerBirthYear: 1938,
-        ownerDeathYear: 2023,
-        askedYear: SEED_BUILD_YEAR,
+        ownerBirthYear: buildYear - 88,
+        ownerDeathYear: buildYear - 3,
+        askedYear: buildYear,
         askedFigure: { kind: 'computed', decemberBalance: 190_000 },
         takenInAskedYear: 0,
         earlierWithdrawals: [],
@@ -1229,10 +1244,10 @@ const twoInheritedWitness: PairDraft = {
       valueToday: 150_000,
       manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 },
       inherited: {
-        ownerBirthYear: 1950,
-        ownerDeathYear: 2021,
+        ownerBirthYear: buildYear - 76,
+        ownerDeathYear: buildYear - 5,
         heirMoreThanTenYearsYounger: true,
-        askedYear: SEED_BUILD_YEAR,
+        askedYear: buildYear,
         askedFigure: { kind: 'not-asked' },
         takenInAskedYear: 0,
         earlierWithdrawals: [],
@@ -1325,7 +1340,7 @@ const homeSaleSeed: PairDraft = {
       id: 'sale-home',
       kind: 'homeSale',
       name: 'Selling the house',
-      year: SEED_BUILD_YEAR + 4,
+      year: buildYear + 4,
       amountReal: 450_000,
       soldForReal: 1_100_000,
       paidDollars: 250_000,
@@ -1344,10 +1359,10 @@ const homeSaleSeed: PairDraft = {
 const ncLossSeed: PairDraft = {
   ...homeSaleSeed,
   people: [
-    { ...homeSaleSeed.people[0], birthYear: 1950, currentAge: 76, retirementAge: 65 },
-    { ...homeSaleSeed.people[1]!, birthYear: 1951, currentAge: 75, retirementAge: 63 },
+    { ...homeSaleSeed.people[0], birthYear: buildYear - 76, currentAge: 76, retirementAge: 65 },
+    { ...homeSaleSeed.people[1]!, birthYear: buildYear - 75, currentAge: 75, retirementAge: 63 },
   ],
-  lossCarryover: { amount: 60_000, year: SEED_BUILD_YEAR },
+  lossCarryover: { amount: 60_000, year: buildYear },
   taxDeductions: { propertyTax: { amount: 6_000, inExpenses: true }, giving: { amount: 12_000, inExpenses: true, fromIra: true } },
 }
 
@@ -1368,7 +1383,7 @@ const mortgageSeed: PairDraft = {
       name: 'Mortgage',
       owner: 'both',
       balance: 300_000,
-      balanceYear: SEED_BUILD_YEAR,
+      balanceYear: buildYear,
       balanceMonth: 1,
       interestRate: 0.06,
       monthlyPayment: 1_798.65,
@@ -1699,7 +1714,7 @@ const healthGapSeed: PairDraft = {
   ...healthNcSeed,
   people: [
     healthNcSeed.people[0]!,
-    { ...healthNcSeed.people[1]!, birthYear: 1986, currentAge: 40, retirementAge: 40 },
+    { ...healthNcSeed.people[1]!, birthYear: buildYear - 40, currentAge: 40, retirementAge: 40 },
   ],
 }
 
@@ -1727,8 +1742,8 @@ const healthGapSeed: PairDraft = {
 const healthSsSeed: PairDraft = {
   ...retiredHealth,
   people: [
-    { ...retiredHealth.people[0]!, birthYear: 1964, currentAge: 62, retirementAge: 60, socialSecurityClaimAge: 62 },
-    { ...retiredHealth.people[1]!, birthYear: 1964, currentAge: 62, retirementAge: 58, socialSecurityClaimAge: 62 },
+    { ...retiredHealth.people[0]!, birthYear: buildYear - 62, currentAge: 62, retirementAge: 60, socialSecurityClaimAge: 62 },
+    { ...retiredHealth.people[1]!, birthYear: buildYear - 62, currentAge: 62, retirementAge: 58, socialSecurityClaimAge: 62 },
   ],
   annualSpendingReal: 38_000,
 }
@@ -1872,7 +1887,7 @@ const dateShortWitness: PairDraft = {
     {
       name: 'Alex',
       sex: 'female',
-      birthYear: 1963,
+      birthYear: buildYear - 63,
       currentAge: 63,
       workStatus: 'working',
       earnedIncomeReal: 30_000,
@@ -1882,7 +1897,7 @@ const dateShortWitness: PairDraft = {
     {
       name: 'Sam',
       sex: 'male',
-      birthYear: 1960,
+      birthYear: buildYear - 66,
       currentAge: 66,
       workStatus: 'retired',
       retirementAge: 64,
@@ -1912,7 +1927,7 @@ const dateShortWitness: PairDraft = {
   survivorSpendingRatio: 0.75,
   drawdownPolicy: 'proportional',
   filing: 'mfj',
-  startCalendarYear: SEED_BUILD_YEAR,
+  startCalendarYear: buildYear,
   taxVintage: 'OBBBA-2025',
   appDefaultVersion: 'p2-dev-seed',
   seed: DEV_CRN_SEED,
@@ -2238,7 +2253,7 @@ const tableWidest: PairDraft = withSavedLeftOver(
       {
         name: WIDEST_NAME,
         sex: 'male',
-        birthYear: 1970,
+        birthYear: buildYear - 56,
         currentAge: 56,
         workStatus: 'working',
         earnedIncomeReal: 262_000,
@@ -2248,7 +2263,7 @@ const tableWidest: PairDraft = withSavedLeftOver(
       {
         name: 'Jacqueline Pemberton',
         sex: 'female',
-        birthYear: 1972,
+        birthYear: buildYear - 54,
         currentAge: 54,
         workStatus: 'working',
         earnedIncomeReal: 188_000,
@@ -2282,7 +2297,7 @@ const tableWidest: PairDraft = withSavedLeftOver(
     survivorSpendingRatio: 0.75,
     drawdownPolicy: 'proportional',
     filing: 'mfj',
-    startCalendarYear: SEED_BUILD_YEAR,
+    startCalendarYear: buildYear,
     taxVintage: 'OBBBA-2025',
     appDefaultVersion: 'p2-dev-seed',
     seed: DEV_CRN_SEED,
@@ -2383,22 +2398,19 @@ const birthMonthHealthSeed: PairDraft = { ...retiredHealth, people: [{ ...retire
  *  the first year keeps the nine months before Alex's Medicare (`turning65FirstYear.test.ts`). As `asOfYear` writes a move. */
 const moved65Seed: PairDraft = {
   ...retiredHealth,
-  startCalendarYear: 2027,
+  startCalendarYear: buildYear + 1,
   people: [
-    { ...retiredHealth.people[0], birthYear: 1962, currentAge: 65, birthMonth: 10 },
-    { ...retiredHealth.people[1], birthYear: 1966, currentAge: 61 },
+    { ...retiredHealth.people[0], birthYear: buildYear - 64, currentAge: 65, birthMonth: 10 },
+    { ...retiredHealth.people[1], birthYear: buildYear - 60, currentAge: 61 },
   ],
-  health: { ...retiredHealth.health, marketplaceQuoteYear: 2026, irmaaMagiSeed: [80_000, 80_000] },
+  health: { ...retiredHealth.health, marketplaceQuoteYear: buildYear, irmaaMagiSeed: [80_000, 80_000] },
 }
 
 /** `retired`'s couple after Sam passed in 2025, before starting Social Security: the plan for the one who is left. `retired` is
  *  its unmarked control. The one left still working is the plant `passedworking`. */
-const passedSeed: PairDraft = { ...retiredOnTrack, passed: { personIndex: 1, year: SEED_BUILD_YEAR - 1, started: false } }
+const passedSeed: PairDraft = { ...retiredOnTrack, passed: { personIndex: 1, year: buildYear - 1, started: false } }
 
-/** The save, with its second person marked as passed in the plan's own first year. */
-const doctorPassed = (s: CurrentScenario): CurrentScenario => ({ ...s, passed: { personIndex: 1, year: s.startCalendarYear, started: true } })
-
-export const DEV_SEEDS = {
+return {
   retired: retiredOnTrack,
   date: withConfirmedW(stillWorking),
   borderline: retiredBorderline,
@@ -2510,15 +2522,32 @@ export const DEV_SEEDS = {
   datefloorceiling: withConfirmedW(dateFloorCeiling),
   passed: passedSeed,
 } satisfies Record<string, PairDraft>
+}
 
-export type DevSeedKey = keyof typeof DEV_SEEDS
+export type DevSeeds = ReturnType<typeof buildSeeds>
+export type DevSeedKey = keyof DevSeeds
+
+const builtSeeds = new Map<number, DevSeeds>()
+/** Every seed as a plan built in `buildYear`, the same objects on every call. */
+export function seedsBuiltIn(buildYear: number): DevSeeds {
+  const built = builtSeeds.get(buildYear) ?? buildSeeds(buildYear)
+  builtSeeds.set(buildYear, built)
+  return built
+}
+
+/** The seeds built in {@link SEED_BUILD_YEAR}, 2026: the unit tests' own. A browser harness takes `reviewSurface.ts`'s. */
+export const DEV_SEEDS: DevSeeds = seedsBuiltIn(SEED_BUILD_YEAR)
+
+/** The save, with its second person marked as passed in the plan's own first year. */
+const doctorPassed = (s: CurrentScenario): CurrentScenario => ({ ...s, passed: { personIndex: 1, year: s.startCalendarYear, started: true } })
 
 /** Resolve a raw `?seed` value to its draft, or null for an unknown key. `Object.hasOwn`, not
  *  `in`: a bare `in` walks the prototype chain, so `?seed=toString`/`constructor`/`hasOwnProperty`
  *  would each resolve to an inherited Object.prototype function cast to ScenarioDraft (ultramode
  *  2026-07-02 nit — DEV-only, but an unsound cast is an unsound cast). */
-export function resolveDevSeed(key: string): ScenarioDraft | null {
-  return Object.hasOwn(DEV_SEEDS, key) ? DEV_SEEDS[key as DevSeedKey] : null
+export function resolveDevSeed(key: string, buildYear: number = SEED_BUILD_YEAR): ScenarioDraft | null {
+  const seeds = seedsBuiltIn(buildYear)
+  return Object.hasOwn(seeds, key) ? seeds[key as DevSeedKey] : null
 }
 
 // ---------------------------------------------------------------------------
@@ -2994,6 +3023,8 @@ export function doctorRecordHolds(s: CurrentScenario, todayEpochDay: number): Cu
  *  scores) and not its named driver: a saved record keeps none of them. */
 export interface RecordedSolve {
   readonly household: DevSeedKey
+  /** The build year of the household that was solved: `GATE_YEAR` on the day of the recording. */
+  readonly buildYear: number
   readonly goal: RecommendationGoal
   readonly solverCodeVersion: number
   readonly rankedIds: readonly string[]
@@ -3433,7 +3464,7 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
 
 async function runPlantDevVault(key: string): Promise<PlantResult> {
   const aged = Object.hasOwn(AGED_PLANTS, key) ? AGED_PLANTS[key] : undefined
-  const draft = resolveDevSeed(aged?.base ?? key)
+  const draft = resolveDevSeed(aged?.base ?? key, GATE_YEAR)
   if (draft === null) return 'unknown-seed'
   const built = scenarioFromDraft(draft)
   if (!built.ready) return 'not-ready'

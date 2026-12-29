@@ -2175,7 +2175,7 @@ export const copy = {
     'While your birth month is blank, B9 counts 12 months of your Social Security in the year it starts. It really starts to pay after your birthday. So your answer can look better than it really is. Add the month under Profile → Family.',
   // What stays with every month in: the month of a death can't be known (`benefitYear.ts`).
   assumptionWorkingYearCheckSurvivorYear:
-    'B9 can’t know the month one of you passes. So in the first year one of you is on your own, it counts a survivor benefit from January. That year can look a little better than it really is.',
+    'B9 can’t know the month one of you passes. So in the first year one of you is on your own, it counts any survivor benefit from January. That year can look a little better than it really is.',
   // K7 by the W answer's state reading (the whole-file review, 2026-10-30; `methodologyLines` picks ONE of
   // the three per household). A state with no income tax charges a working year none, the least any
   // state can — so working somewhere that taxes pay can only flatter the answer through a short year: the
@@ -13713,8 +13713,9 @@ export const slots = {
    *  stays whole on Medicare, and a birth month alone would not change it. */
   healthTurning65Whole: (mid: string, year: number): string =>
     `B9 counts ${mid} on Medicare for all of ${year}. The months before the birthday can cost more or less than that.`,
-  healthPersonNoPremium: (mid: string, span: string): string =>
-    `${span.includes(' ') ? 'From' : 'In'} ${span}, B9 adds no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
+  /** `many`: the page reads the futures' middle, and in a few of them a worker passes early, so the one left buys cover. */
+  healthPersonNoPremium: (mid: string, span: string, many = false): string =>
+    `${span.includes(' ') ? 'From' : 'In'} ${span}, ${many ? 'most futures add' : 'B9 adds'} no health premium for ${mid}. So ${span.includes(' ') ? 'those years have' : 'that year has'} no bar.`,
   healthPersonBandThin: (mid: string, age: number): string =>
     `Fewer than half of the futures have ${mid} living at ${age}, with money left. So B9 shows no bar for it.`,
   healthRanOut: (year: number): string => `In the steady market your money ran out in ${year}, and the figures on this page stop there.`,

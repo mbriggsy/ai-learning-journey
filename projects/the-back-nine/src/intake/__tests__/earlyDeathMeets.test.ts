@@ -24,6 +24,19 @@ it('a cost that comes every 8 years counts from the last worker’s death, and i
   expect(car.slice(2, 20)).toEqual([30_000, 0, 0, 0, 0, 0, 0, 0, 30_000, 0, 0, 0, 0, 0, 0, 0, 30_000, 0])
 })
 
+it('a couple of 65 and older, one at work: the budget’s years start at that worker’s death too', () => {
+  // Alex 70 and at work, Sam 67; Alex dies in year 2, six years before the stop. Sam's first year alone: Home 20,000, and three quarters
+  // of Living's 16,000, of 42,000 of travel and of the 40,000 car = 93,500. The next has no car: 63,500. Charged by the planned stop, the
+  // car came in each of those years.
+  const d = writeConfirmedWorkingYearCost({
+    ...onePayCar,
+    people: [70, 67].map((currentAge, i) => ({ ...onePayCar.people[i]!, currentAge, birthYear: onePayCar.startCalendarYear - currentAge, socialSecurityClaimAge: 70, ...(i === 1 ? { retirementAge: 65 } : {}) })) as unknown as ScenarioDraft['people'],
+    medicareExtrasByPerson: [{ kind: 'none' }, { kind: 'none' }],
+    health: { ...onePayCar.health, irmaaMagiSeed: [80_000, 80_000] },
+  })
+  expect(yearsOf(d, 8, [2, LATE]).slice(2, 5).map((r) => Math.round(r.spending!))).toEqual([93_500, 63_500, 63_500])
+})
+
 it('the plan’s figure for one person counts its years from the planned stop, though Alex is the only one at work', () => {
   // By the lines: Home $20,000 whole, and three quarters of Living's $16,000, of the first four years' $42,000 of travel, and of the car.
   const params = paramsAt(onePayCar, 8)

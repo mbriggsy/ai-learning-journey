@@ -2037,10 +2037,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleFactDriftRanOut('when Alex is 90', 'about 53 of 100 futures', true, 'about 49 of 100 futures', 'your plan', true, true, true),
       slots.probabilityRuleFactDriftRanOut('when you are 85', 'every future', false, 'every future', 'this what-if', false, false),
     ].join(' '),
-    probabilityRuleAfterRunOutUnder: [
-      slots.probabilityRuleAfterRunOutUnder(null, 'your Essential lines'),
-      slots.probabilityRuleAfterRunOutUnder('couple', 'the part of your spending that can’t be cut'),
-      slots.probabilityRuleAfterRunOutUnder('alone', 'the part of your spending that can’t be cut'),
+    probabilityRuleAfterRunOutHalf: [
+      slots.probabilityRuleAfterRunOutHalf(null, 'the part of your spending that can’t be cut'),
+      slots.probabilityRuleAfterRunOutHalf(null, null),
+      slots.probabilityRuleAfterRunOutHalf('couple', 'the part of your spending that can’t be cut'),
+      slots.probabilityRuleAfterRunOutHalf('alone', null),
     ].join(' '),
     probabilityRuleAfterPaid: [slots.probabilityRuleAfterPaid('21,100'), slots.probabilityRuleAfterPaid(null)].join(' '),
     probabilityRuleAfterEssentials: [slots.probabilityRuleAfterEssentials('38,000', '38,000'), slots.probabilityRuleAfterEssentials('23,600', '41,600')].join(' '),
@@ -2081,7 +2082,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.probabilityRuleFactSurvivorRanOut('when Alex is 90', 'about 49 of 100 futures', true, 'about 25 of 100 futures', 'your plan', true),
     ].join(' '),
     probabilityRuleFactSurvivorNone: slots.probabilityRuleFactSurvivorNone('when Alex is 90'),
-    probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),
+    probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('Floor and Ceiling', '49,725', '58,500', '78,000', 'your plan'),
     probabilityRuleFactSurvivorShare: slots.probabilityRuleFactSurvivorShare('75%', '75%', true, 'your plan'),
     probabilityRuleSpoken: [
       slots.probabilityRuleSpoken('New what-if', null, 'Floor and Ceiling', 'better than 9 of 10', '9 of 10', 'With Floor and Ceiling, 1 of 10 futures has a year at 85% or less of what this what-if spends.'),

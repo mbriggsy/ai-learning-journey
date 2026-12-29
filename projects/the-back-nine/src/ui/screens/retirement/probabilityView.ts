@@ -247,12 +247,14 @@ export interface RuleFact {
   readonly text: string
   /** Figures that come in pairs, under the sentences. */
   readonly tables: readonly FactTable[]
+  /** A last sentence, under the tables: one that would read as this plan's cause beside the count that opens the fact. */
+  readonly close?: string
 }
 
-/** A fact's sentences by paragraph (an empty one drops out) and its tables. */
-const factOf = (label: string, paras: readonly string[], tables: readonly FactTable[] = []): RuleFact => {
+/** A fact's sentences by paragraph (an empty one drops out), its tables, and its last sentence where it has one. */
+const factOf = (label: string, paras: readonly string[], tables: readonly FactTable[] = [], close = ''): RuleFact => {
   const kept = paras.map((p) => p.trim()).filter((p) => p !== '')
-  return { label, paras: kept, text: kept.join(' '), tables }
+  return { label, paras: kept, text: [...kept, ...(close === '' ? [] : [close])].join(' '), tables, ...(close === '' ? {} : { close }) }
 }
 
 /** One side's four facts (gap 9's U7, the ruled seat: the left column's last block, a section per side with a rule,
@@ -944,9 +946,13 @@ function runOutLead(facts: SpendingRuleFacts, rule: string): string {
 /** The clause at its widest, for the reserves: fact 1 can be read at either person's 90. */
 const wideDriftWhen = (ctx: RuleWordsContext): string => longest([driftWhen(ctx, { person: 0, age: 90 }), ...(ctx.couple ? [driftWhen(ctx, { person: 1, age: 90 })] : [])])
 
+/** The hold figure covers the medical, so every figure printed beside it is the hold less the medical. A budget's lines never
+ *  hold it. */
+const medicalHeldApart = (ctx: RuleWordsContext): boolean => !ctx.essentialsPlural && ctx.medical
+
 /** The plan's words for the essentials R9's figures read, past any medical the hold covers (`ruleFloorOf`'s words, off the
  *  plan's frame: a what-if cannot touch the budget's presence, the hold figure or the medical). */
-const floorWordsOf = (ctx: RuleWordsContext): string => (!ctx.essentialsPlural && ctx.medical ? copy.probabilityRuleEssentialsHoldPastMedical : ctx.essentials)
+const floorWordsOf = (ctx: RuleWordsContext): string => (medicalHeldApart(ctx) ? copy.probabilityRuleEssentialsHoldPastMedical : ctx.essentials)
 
 /** One base of fact 3's figure (the year after a run-out's U6, R9) as its column prints it, every figure from the engine's
  *  block (`SpendingRuleFacts.afterRunOut`). */
@@ -1017,12 +1023,19 @@ function afterRunOutBases(facts: SpendingRuleFacts, ctx: RuleWordsContext): read
   ]
 }
 
-/** What a year after a run-out can spend and, where at least half of them spend less than the essentials, that: the bad news
- *  in words, over its table. '' with no base. */
+/** What a year after a run-out can spend and, where at least half of them spend nothing or less than the essentials, that: the
+ *  bad news in words, over its table. Said once where it holds of both bases, else each base by name. '' with no base. */
 function afterRunOutWords(bases: readonly AfterRunOutWords[], ctx: RuleWordsContext): string {
   if (bases.length === 0) return ''
-  const under = bases.filter((b) => b.underSaid)
-  const said = under.length === 0 ? '' : ` ${slots.probabilityRuleAfterRunOutUnder(under.length === bases.length ? null : under[0]!.base, floorWordsOf(ctx))}`
+  const stateOf = (b: AfterRunOutWords): 'nothing' | 'under' | null => (b.paid === null ? 'nothing' : b.underSaid ? 'under' : null)
+  const half = (b: AfterRunOutWords, who: AfterRunOutWords['base']): string => {
+    const state = stateOf(b)
+    if (state === null) return ''
+    if (state === 'nothing') return ` ${slots.probabilityRuleAfterRunOutHalf(who, null)}`
+    return ` ${slots.probabilityRuleAfterRunOutHalf(who, ctx.essentials)}${medicalHeldApart(ctx) ? ` ${copy.probabilityRuleAfterMedicalApart}` : ''}`
+  }
+  const same = bases.every((b) => stateOf(b) === stateOf(bases[0]!))
+  const said = same ? half(bases[0]!, null) : bases.map((b) => half(b, b.base)).join('')
   return `${ctx.medicalBlank ? copy.probabilityRuleAfterRunOutHeadMedicalBlank : copy.probabilityRuleAfterRunOutHead}${said}`
 }
 
@@ -1039,9 +1052,9 @@ function afterRunOutTable(bases: readonly AfterRunOutWords[], ctx: RuleWordsCont
     ],
     rows: [
       row('half', copy.probabilityRuleAfterHalf, (b) => slots.probabilityRuleAfterPaid(b.paid), { strong: true }),
-      ...(bases.some((b) => b.under) ? [row('essentials', upperFirst(floorWordsOf(ctx)), (b) => slots.probabilityRuleAfterEssentials(b.essentials.low, b.essentials.high))] : []),
+      ...(bases.some((b) => b.under) ? [row('essentials', upperFirst(ctx.essentials), (b) => slots.probabilityRuleAfterEssentials(b.essentials.low, b.essentials.high), medicalHeldApart(ctx) ? { detail: copy.probabilityRuleAfterMedical } : {})] : []),
       row('plan', slots.probabilityRuleAfterPlan(self), (b) => slots.probabilityRuleAfterDollars(b.plan)),
-      row('futures', copy.probabilityRuleAfterFutures, (b) => b.futures),
+      row('futures', copy.probabilityRuleAfterFutures, (b) => b.futures, bases.length > 1 ? { detail: copy.probabilityRuleAfterFuturesBoth } : {}),
       ...(bases.some((b) => b.nothing !== null)
         ? [
             row('nothing-futures', copy.probabilityRuleAfterNothingFutures, (b) => b.nothing?.futures ?? futuresCell(0, 1)),
@@ -1884,15 +1897,18 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     facts.style === 'guardrails' && past !== undefined && runOuts.kind !== 'fewer'
       ? slots.probabilityRuleFactRunOutsSplit(runOuts.words, runOuts.plural, ...runOutsParts(facts.runOuts - past, past, n), name, last)
       : slots.probabilityRuleFactRunOuts(runOuts.words, runOuts.plural, name, last)
-  const steady = extra.pairing.steady ? ` ${slots.probabilityRuleSteady(name)}` : ''
-  // The bad news in words first: how many run out, then that a year after it can spend less than the essentials. The figures,
+  const steady = extra.pairing.steady ? slots.probabilityRuleSteady(name) : ''
+  // The bad news in words first: how many run out, then that a year after it can spend less than the essentials, or nothing.
+  // The steady half comes last, under the tables: beside the count it reads as this plan's cause (the council on "still",
+  // `docs/decisions/spending-rule-council-run-outs.md`, ruling 2). The figures,
   // which come in pairs (the two of you and one of you, with the style and without it), stand in the tables under them. No
   // first table where the block holds no base (every run-out ended in its run-out year).
   out.push(
     factOf(
       copy.probabilityRuleFactRunOutsLabel,
-      [`${count}${steady}`, afterRunOutWords(after, ctx)],
+      [count, afterRunOutWords(after, ctx)],
       [...(after.length > 0 ? [afterRunOutTable(after, ctx, self, name, extra.pairing.date)] : []), changesTableOf(facts, name, self, extra)],
+      steady,
     ),
   )
   if (ctx.couple) {
@@ -1918,7 +1934,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
         if (s.limit !== undefined) {
           // Plan figures, exact by construction: printed to the dollar (a rounded limit could print above itself).
           const exact = (v: number) => formatEnteredDollar(Math.round(v))
-          plan = `${slots.probabilityRuleFactSurvivorLimit(exact(s.limit.lowerLimit), exact(s.limit.survivorPlan), exact(s.limit.couplePlan), self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`
+          plan = `${slots.probabilityRuleFactSurvivorLimit(name, exact(s.limit.lowerLimit), exact(s.limit.survivorPlan), exact(s.limit.couplePlan), self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`
         }
       }
       out.push(factOf(copy.probabilityRuleFactSurvivorLabel, [text, plan]))
@@ -2035,11 +2051,12 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       const bases = wideAfterBases(ctx)
       return factOf(
         copy.probabilityRuleFactRunOutsLabel,
-        [`${count} ${slots.probabilityRuleSteady(name)}`, afterRunOutWords(bases, ctx)],
+        [count, afterRunOutWords(bases, ctx)],
         [
           afterRunOutTable(bases, ctx, self, name, null),
           changesTable(name, null, { lost: part, lostCause: slots.probabilityRuleLostCause(self), saved: part, savedCause: slots.probabilityRuleSavedCause(self, 'cut-or-skip') }),
         ],
+        slots.probabilityRuleSteady(name),
       )
     })(),
   ]
@@ -2059,7 +2076,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
                   slots.probabilityRuleFactSurvivorRanOut(when, WIDE_FUTURES, true, WIDE_FUTURES, self, true, ctx.careStops),
                 ]),
               ),
-              each((self) => `${slots.probabilityRuleFactSurvivorLimit(w.exact, w.exact, w.exact, self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`),
+              each((self) => `${slots.probabilityRuleFactSurvivorLimit(name, w.exact, w.exact, w.exact, self)} ${slots.probabilityRuleFactSurvivorShare(ctx.survivorShare, ctx.defaultShare, ctx.survivorIsDefault, self)}`),
             ],
           ),
     )
@@ -2091,7 +2108,8 @@ function factsGroupOf(
   const self = selfOf(r)
   const reserve = widths.styles.map((s) => factsReserve(sideName, s, ctx, selves, plan, widths))
   const base = { side, loading, reserve }
-  const unread = (cause: UnreadCause): RuleFactsGroup => ({ ...base, heading: slots.probabilityRuleFactsHeadingUnread(sideName, name), facts: [], words: unreadSentences(cause, name, self).join(' ') })
+  // Not worked out: nothing is on its way, so no room is held under the one sentence that says why.
+  const unread = (cause: UnreadCause): RuleFactsGroup => ({ ...base, reserve: [], heading: slots.probabilityRuleFactsHeadingUnread(sideName, name), facts: [], words: unreadSentences(cause, name, self).join(' ') })
   if (r.src.kind === 'pending') return { ...base, heading: slots.probabilityRuleFactsHeading(sideName, name, copy.probabilityLoading), facts: [] }
   if (r.src.kind === 'unread') return unread(r.src.cause)
   const counts = ruleCounts(r.src)

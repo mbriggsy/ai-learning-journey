@@ -6,9 +6,9 @@
 
 Something on a cheap space station ate Gary. Now it's wearing one of the crew.
 
-A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. One night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened. (One day, as a cartoon.)
+A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. A single night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened. (One day, as a cartoon.)
 
-It belongs to an old family of party games: secret sides, one night, one vote. The name, words, art and cast are our own.
+It belongs to an old family of party games: secret sides, a night of quiet cheating, a vote. The name, words, art and cast are our own.
 
 ## Start it
 

@@ -56,7 +56,8 @@ const ip = chosenIp ?? found[0]
 const wranglerPackage = createRequire(import.meta.url).resolve('wrangler/package.json')
 const server = spawn(process.execPath, [
   resolve(dirname(wranglerPackage), 'bin/wrangler.js'), 'dev',
-  '--ip', '0.0.0.0', '--port', String(port), '--log-level', 'error', '--show-interactive-dev-session=false',
+  // Tests stay on this computer, so a copy in a new folder never makes Windows ask about its firewall.
+  '--ip', process.env.GARY_STATE ? '127.0.0.1' : '0.0.0.0', '--port', String(port), '--log-level', 'error', '--show-interactive-dev-session=false',
   ...(ip ? ['--var', `GARY_IP:${ip}`] : []),
   // Tests keep their rooms somewhere else.
   ...(process.env.GARY_STATE ? ['--persist-to', process.env.GARY_STATE] : []),

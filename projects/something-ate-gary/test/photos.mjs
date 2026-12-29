@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port]
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,tv]   the last picks some of them
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -16,6 +16,11 @@ const THREE = ['Dad', 'Grandma', 'Kit']
 const FIVE = ['Grandma Jean', 'Christopher', 'Bartholomew', 'Uncle Joe', 'Maggie']
 /** An old phone with the browser's bars showing. Checked only for held cards, where nothing can scroll. */
 const OLD = { width: 320, height: 454 }
+/** What Safari leaves of a normal iPhone with its bars showing. */
+const BARS = { width: 390, height: 664 }
+/** One phone on the every-seat page (scripts/solo.html). */
+const SOLO = { width: 360, height: 600 }
+const NIGHT = [...PHONE, BARS, SOLO, OLD]
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
 let cut = 0
 
@@ -51,7 +56,13 @@ const findCut = () => {
   }
   const covered = document.querySelector('.secret')
   const shown = seen.filter(({ node }) => !covered || covered.contains(node))
-  if (innerWidth > 1000) shown.forEach((a, i) => shown.slice(i + 1).forEach((b) => {
+  // The paused sign hangs over the picture on purpose, at a tilt. Everyone's name must stay in view under it.
+  const sign = document.querySelector('.paused-sign')
+  if (sign) for (const li of document.querySelectorAll('.crew li')) {
+    const b = li.getBoundingClientRect(), s = sign.getBoundingClientRect()
+    if (b.top < s.bottom - 4 && b.bottom > s.top && b.left < s.right && b.right > s.left) bad.push(`the paused sign covers ${li.innerText}`)
+  }
+  else if (innerWidth > 1000) shown.forEach((a, i) => shown.slice(i + 1).forEach((b) => {
     const wide = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), tall = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
@@ -62,7 +73,7 @@ async function shoot(page, sizes, name) {
   for (const size of sizes) {
     await page.setViewportSize(size)
     await sleep(120)
-    await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size.width}.png`) })
+    await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size === BARS ? 'bars' : size === SOLO ? 'solo' : size.width}.png`) })
     const bad = await page.evaluate(findCut)
     if (bad.length) { cut += bad.length; console.log(`CUT OFF in ${name} at ${size.width}:`, bad) }
   }
@@ -78,6 +89,23 @@ async function shootHeld(page, name, sizes = PHONE) {
     await shoot(page, [size], name)
     await page.mouse.up()
     await page.waitForSelector('.secret', { state: 'detached' })
+  }
+}
+
+/** With the bar held: the vats and the first row of names must be in full view, or people go looking for them. */
+async function answersInView(page, name) {
+  for (const size of NIGHT) {
+    await page.setViewportSize(size)
+    const bar = await page.locator('.hold').boundingBox()
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
+    await page.mouse.down()
+    await page.waitForSelector('.secret')
+    const hidden = await page.evaluate((names) => [...document.querySelectorAll('.vat'), ...[...document.querySelectorAll('.people .choice')].slice(0, names)].filter((el) => {
+      const r = el.getBoundingClientRect(), list = document.querySelector('.choices').getBoundingClientRect()
+      return r.bottom > list.bottom + 1 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 6))
+    }).map((el) => el.innerText.trim()), size === OLD ? 0 : 2)
+    await page.mouse.up()
+    if (hidden.length) { cut += hidden.length; console.log(`NOT IN VIEW in ${name} at ${size.width}x${size.height}:`, hidden) }
   }
 }
 
@@ -135,8 +163,9 @@ async function table(browser, label, names) {
   await phase('night')
   if (label === 'wide') { others[0].close(); await tv.waitForSelector('.asleep') }
   await shoot(tv, TV, `tv-${label}-3-night`)
-  await shoot(last, PHONE, `phone-${label}-3-night`)
-  await shootHeld(last, `phone-${label}-3-night-held`)
+  await shoot(last, NIGHT, `phone-${label}-3-night`)
+  await shootHeld(last, `phone-${label}-3-night-held`, NIGHT)
+  await answersInView(last, `phone-${label}-3-night`)
   for (const page of [captain, last]) {
     await page.click('.vat >> nth=1')
     if (page === last) await shoot(last, PHONE, `phone-${label}-3-night-picked`)
@@ -166,6 +195,14 @@ async function table(browser, label, names) {
   await shoot(last, PHONE, `phone-${label}-5-talk`)
   await shoot(captain, PHONE, `phone-${label}-5-talk-captain`)
   await shootHeld(last, `phone-${label}-5-talk-held`)
+  await captain.click('.clock-button')
+  await last.waitForSelector('.paused-tag')
+  await tv.waitForSelector('.paused-sign')
+  await shoot(tv, TV, `tv-${label}-5-talk-paused`)
+  await shoot(captain, PHONE, `phone-${label}-5-talk-paused-captain`)
+  await shoot(last, PHONE, `phone-${label}-5-talk-paused`)
+  await captain.click('.clock-button')
+  await last.waitForSelector('.paused-tag', { state: 'detached' })
   await go(captain); await go(captain)
 
   await phase('vote')
@@ -220,9 +257,10 @@ async function longest(browser) {
   const show = async (phase, you) => {
     const now = Date.now()
     wire.send(JSON.stringify({ type: 'phone-view', now, view: {
-      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, talkMinutes: 5, players, captain: 'p0', mix, result: null,
+      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix, result: null,
       you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
     } }))
+    await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
     await page.waitForSelector(`.${phase}`)
   }
   for (const [who, fact] of Object.entries(facts)) {
@@ -232,6 +270,19 @@ async function longest(browser) {
     await show('dawn', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
     await shootHeld(page, `phone-long-dawn-${who}`, [...PHONE, OLD])
   }
+  // The longest question each card can be asked, in a box that is the same size for all of them.
+  const heights = new Set()
+  for (const [dealt, text] of [
+    ['monster', 'You will see the other Monsters at dawn. For now: who never read the safety manual? Pick one player.'],
+    ['superfan', 'You will hear about the Monsters at dawn. For now: which two should never share a bunk? Pick two players.'],
+    ['guard', 'You will see your card again at dawn. For now: what is the creepiest? Pick one player, or two vats.'],
+    ['chief', 'Which vat will you swap your card with? Pick one vat.'],
+  ]) {
+    await show('night', { dealt, question: { text, takes: ['one-player'] } })
+    await shootHeld(page, `phone-long-night-${dealt}`, NIGHT)
+    heights.add((await page.locator('.peek-box').boundingBox()).height)
+  }
+  if (heights.size !== 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
   await show('night', { dealt: 'crew', question: { text: 'Nothing for you to do. Who has never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
   await shootHeld(page, 'phone-long-night')
   await page.close()
@@ -257,7 +308,7 @@ async function longestTv(browser) {
     const now = Date.now()
     for (const [name, cards] of [['all', mix], ['still', mix.filter((c) => !['thief', 'tech', 'chief'].includes(c.role))]]) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
+        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)
@@ -267,7 +318,7 @@ async function longestTv(browser) {
   const show = async (selector, sinceStart, vote, isOut) => {
     const now = Date.now()
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-      code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, talkMinutes: 5, captain: 'p0', mix: [],
+      code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
       players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
       result: {
         seats: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true })),
@@ -293,7 +344,8 @@ async function longestTv(browser) {
 const browser = await chromium.launch(chrome())
 try {
   await server.start()
-  await Promise.all([table(browser, 'three', THREE), table(browser, 'four', SHORT), table(browser, 'five', FIVE), table(browser, 'wide', WIDE), longest(browser), longestTv(browser)])
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), tv: () => longestTv(browser) }
+  await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {
   await browser.close()

@@ -7,7 +7,7 @@ import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, Name, PlayerTag, preload, SideTag, sideOf, useNow } from './parts'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, VatTank } from './parts'
 import { anyMovers, asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
@@ -165,8 +165,9 @@ function NameForm({ code, removed, problem, send }: { code: string; removed: boo
 /**
  * Secrets show only while a finger (or mouse button, or the space bar) is down, and are not on the page otherwise.
  * The same bar, in the same place, in every phase, for every card.
+ * The secret covers what is above the bar. With `box`, it shows in a box of its own at the top, and the rest stays in view.
  */
-function Peek({ label, secret, children, wholeArea = false }: { label: string; secret: () => ReactNode; children: ReactNode; wholeArea?: boolean }) {
+function Peek({ label, secret, children, wholeArea = false, box }: { label: string; secret: () => ReactNode; children: ReactNode; wholeArea?: boolean; box?: ReactNode }) {
   const [held, setHeld] = useState(false)
   const pointer = useRef<number | null>(null)
 
@@ -200,8 +201,9 @@ function Peek({ label, secret, children, wholeArea = false }: { label: string; s
   return (
     <>
       <div className={`stage ${wholeArea ? 'holdable' : ''}`} {...(wholeArea ? hold : {})}>
+        {box && <div className="peek-box">{box}{held && <div className="secret">{secret()}</div>}</div>}
         {children}
-        {held && <div className="secret">{secret()}</div>}
+        {held && !box && <div className="secret">{secret()}</div>}
       </div>
       <button type="button" className={`hold ${held ? 'held' : ''}`} {...hold}
         onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setHeld(true) } }}
@@ -275,8 +277,8 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
     <div className={`phone ${view.phase}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
-        <Clock endsAt={view.endsAt} offset={offset} />
-        <span className="room">{view.code}</span>
+        <Clock view={view} offset={offset} tap={view.captain === view.you.id ? () => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo }) : undefined} />
+        {isPaused(view) ? <b className="paused-tag" role="status">Paused</b> : <span className="room">{view.code}</span>}
       </header>
       {view.phase === 'lobby' ? <Lobby {...props} />
         : view.you.seat === null && view.phase !== 'result' ? <Waiting {...props} />
@@ -321,11 +323,12 @@ function useLastSecond({ view, offset }: PhaseProps, lock: () => void) {
   const latest = useRef(lock)
   latest.current = lock
   const { endsAt } = view
+  const paused = isPaused(view)
   useEffect(() => {
-    if (endsAt === null) return
+    if (endsAt === null || paused) return
     const t = setTimeout(() => latest.current(), Math.max(0, endsAt - (Date.now() + offset) - 1200))
     return () => clearTimeout(t)
-  }, [endsAt, offset])
+  }, [endsAt, offset, paused])
 }
 
 function TalkLength({ view, send }: { view: PhoneView; send: Send }) {
@@ -407,11 +410,28 @@ function DealPhase({ view, send, problem, sending }: PhaseProps) {
   )
 }
 
+/**
+ * An answer to tick. People hold the bar with one thumb and tap with the other, and a browser makes no click for a
+ * second finger, so this listens for that finger itself. If a phone sends the click as well, it counts once.
+ */
+function Choice({ chosen, className = '', tap, children }: { chosen: boolean; className?: string; tap: () => void; children: ReactNode }) {
+  const tapped = useRef(-Infinity)
+  return (
+    <button type="button" className={`choice ${className}`} aria-pressed={chosen}
+      onPointerUp={(e) => {
+        if (e.isPrimary) return
+        const box = e.currentTarget.getBoundingClientRect()
+        if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return
+        tapped.current = e.timeStamp
+        tap()
+      }}
+      onClick={(e) => { if (e.timeStamp - tapped.current > 600) tap() }}>{children}</button>
+  )
+}
+
 function PlayerButtons({ view, chosen, tap }: { view: PhoneView; chosen: number[]; tap: (seat: number) => void }) {
   return view.players.filter((p) => p.seat !== null && p.id !== view.you.id).map((p) => (
-    <button key={p.id} type="button" className="choice" aria-pressed={chosen.includes(p.seat!)} onClick={() => tap(p.seat!)}>
-      <Badge n={p.badge} /><Name>{p.name}</Name>
-    </button>
+    <Choice key={p.id} chosen={chosen.includes(p.seat!)} tap={() => tap(p.seat!)}><Badge n={p.badge} /><Name>{p.name}</Name></Choice>
   ))
 }
 
@@ -450,15 +470,16 @@ function NightPhase(props: PhaseProps) {
   return (
     <>
       <h1>{locked ? 'Locked in' : 'Night. Everyone picks.'}</h1>
-      <Peek label="Hold to read your question" secret={secret}>
+      <Peek label="Hold to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
         {locked ? <Locked art="night">Your answer is in. Look sleepy.</Locked> : (
-          <div className="choices">
-            <p className="choices-label">Read your question, then tap your answer.</p>
+          <div className={`choices ${players > 7 ? 'many' : ''}`}>
+            <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
             <div className="vats">
               {[0, 1, 2].map((v) => (
-                <button key={v} type="button" className="choice vat" aria-pressed={pick?.kind === 'vats' && pick.vats.includes(v)} onClick={() => setPick(toggle(pick, 'vats', v, question))}>{vat(v)}</button>
+                <Choice key={v} className="vat" chosen={pick?.kind === 'vats' && pick.vats.includes(v)} tap={() => setPick(toggle(pick, 'vats', v, question))}><VatTank /><span>{vat(v)}</span></Choice>
               ))}
             </div>
+            <p className="choices-label"><b>The players.</b></p>
             <div className="people">
               <PlayerButtons view={view} chosen={pick?.kind === 'seats' ? pick.seats : []} tap={(s) => setPick(toggle(pick, 'seats', s, question))} />
             </div>

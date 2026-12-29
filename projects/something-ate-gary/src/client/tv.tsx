@@ -6,7 +6,7 @@ import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, Name, PlayerTag, secondsLeft, SideTag, sideOf, useNow } from './parts'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { anyMovers, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
@@ -75,6 +75,7 @@ function App() {
   return (
     <>
       <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
+      {isPaused(view) && <PausedSign view={view} />}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
@@ -92,6 +93,18 @@ function Screen({ view, offset, origin }: Props & { origin: string }) {
     case 'vote': return <VoteScreen view={view} offset={offset} />
     case 'result': return <ResultScreen view={view} offset={offset} />
   }
+}
+
+/** Hung over the left side, so the list of cards on the right can still be read out and explained. */
+function PausedSign({ view }: { view: PublicView }) {
+  const captain = view.players.find((p) => p.id === view.captain)
+  return (
+    <section className={`paused-sign panel ${view.phase === 'night' ? 'middle' : ''}`} role="status">
+      <h1><PauseMark />Paused</h1>
+      <p>Nobody eats anybody.</p>
+      <p className="how">You can still look and answer on your phone. {captain ? `${captain.name} can start the clock again.` : 'Wake a phone to start the clock again.'}</p>
+    </section>
+  )
 }
 
 /** Everyone, in join order. Says who is asleep or waiting; never who has finished. */
@@ -154,7 +167,7 @@ function DealScreen({ view, offset }: Props) {
   return (
     <div className="tv deal split">
       <div className="lead">
-        <Clock endsAt={view.endsAt} offset={offset} />
+        <Clock view={view} offset={offset} />
         <h1>Look at your card</h1>
         <p>It is on your phone. Hold the bar to see it. Let go to hide it.</p>
         <p>Don’t show anyone. Not even the person you came with.</p>
@@ -170,7 +183,7 @@ function NightScreen({ view, offset }: Props) {
   return (
     <div className="tv night">
       <img className="scene" src="/art/night.webp" alt="" />
-      <Clock endsAt={view.endsAt} offset={offset} />
+      <Clock view={view} offset={offset} />
       <div className="caption">
         <h1>Night. Everyone picks at once.</h1>
         <p>Hold the bar on your phone to read your question. Then tap your answer and lock it in.</p>
@@ -185,7 +198,7 @@ function DawnScreen({ view, offset }: Props) {
   return (
     <div className="tv dawn split">
       <div className="lead">
-        <Clock endsAt={view.endsAt} offset={offset} />
+        <Clock view={view} offset={offset} />
         <h1>{anyMovers(view) ? 'Morning. You may be someone else.' : 'Morning. You are who you were.'}</h1>
         <p>Your phone knows what you learned. Hold the bar to read it.</p>
         <p>{anyMovers(view) ? <><b>Your side is the card you hold now,</b> not the one you were dealt.</> : <b>Your side is the card you were dealt.</b>}</p>
@@ -203,14 +216,14 @@ function DawnScreen({ view, offset }: Props) {
 }
 
 function TalkScreen({ view, offset }: Props) {
-  const now = useNow(offset)
+  const now = useRoundNow(view, offset)
   const wake = secondsLeft(view.endsAt!, now) <= 10
   return (
     <div className="tv talk split">
       <div className="lead">
         <img className="panel talk-art" src="/art/talk.webp" alt="" />
         <div className="talk-line">
-          <Clock endsAt={view.endsAt} offset={offset} />
+          <Clock view={view} offset={offset} />
           {wake
             ? <div><h1>Wake your phones</h1><p>The vote is about to open.</p></div>
             : <div><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></div>}
@@ -226,7 +239,7 @@ function VoteScreen({ view, offset }: Props) {
   return (
     <div className="tv vote split">
       <div className="lead">
-        <Clock endsAt={view.endsAt} offset={offset} />
+        <Clock view={view} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> One vote each, and it can’t be you.</p>
         <p>Most votes goes out, and so does everyone tied. If nobody gets two votes, nobody goes.</p>

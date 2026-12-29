@@ -26,6 +26,7 @@ The first line is only needed once. The second prints two addresses: one to open
 1. **TV:** plug the laptop into the TV and open the `localhost` address in Chrome or Edge, full screen (F11). A TV's own web browser may be too old, but you can try: it needs the phone address with `/tv` on the end.
 2. **Phones:** scan the code on the TV. They must be on the same Wi-Fi as the laptop.
 3. The first person to join is the captain. Their phone starts the game. If it falls asleep for more than 20 seconds, the next person takes over until it wakes.
+4. **Need a break?** The clock at the top of the captain's phone is a button. Tap it to stop the clock for everyone, and again to start it. You can still look and answer meanwhile.
 
 The first time, Windows may ask if **workerd** (the game's server) can use the network. **Tick both private and public networks, then Allow**, or no phone will get in: Windows often marks home Wi-Fi as public. It can ask again after an update, or if you move the folder. Stop the game with Ctrl+C. Rounds are saved: start it again, and the TV and phones carry on where they were.
 
@@ -41,7 +42,7 @@ Do this before the family sits down.
 
 ## Try it alone
 
-With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. The clocks don't wait: at night you have 45 seconds for all of them, and a seat you miss gets a random answer.
+With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. At night you have 45 seconds for all of them, and a seat you miss gets a random answer, so tap the captain's clock to pause and take your time.
 
 ## If something is wrong
 

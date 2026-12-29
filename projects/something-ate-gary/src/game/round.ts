@@ -62,6 +62,8 @@ export interface Room {
   phaseNo: number
   startedAt: number
   endsAt: number | null
+  /** When the captain stopped the clock, or null while it runs. Missing in rooms saved before there was a pause. */
+  pausedAt?: number | null
   talkMinutes: TalkMinutes
   players: Player[]
   captain: string | null
@@ -79,7 +81,7 @@ export type Event =
   | { type: 'disconnect'; id: string }
   | { type: 'talk-length'; by: string; minutes: TalkMinutes }
   | { type: 'remove'; by: string; phaseNo: number; id: string }
-  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready' | 'got-it'; by: string; phaseNo: number }
+  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready' | 'got-it'; by: string; phaseNo: number }
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
   | { type: 'tick' }
@@ -92,11 +94,12 @@ export interface Result { room: Room; problem?: string }
 
 export function newRoom(code: string, now: number): Room {
   return {
-    code, phase: 'lobby', phaseNo: 1, startedAt: now, endsAt: null, talkMinutes: 5,
+    code, phase: 'lobby', phaseNo: 1, startedAt: now, endsAt: null, pausedAt: null, talkMinutes: 5,
     players: [], captain: null, round: null, lastPlayed: [], restarted: 0, lastMix: null,
   }
 }
 
+export const isPaused = (room: Room): boolean => room.pausedAt != null
 export const isConnected = (p: Player): boolean => p.droppedAt === null
 const goneFor = (p: Player, now: number): number => (p.droppedAt === null ? 0 : now - p.droppedAt)
 export const seatOf = (room: Room, id: string): number | null => {
@@ -116,8 +119,8 @@ function chooseCaptain(room: Room, now: number): string | null {
     if (holder >= 0 && (first < 0 || holder < first) && goneFor(from[holder]!, now) < EXCUSE_AFTER) return room.captain
     return from[first]?.id ?? null
   }
-  // Between rounds, with nobody from the last one here, anyone may take over.
-  return choose(seated) ?? (room.phase === 'result' ? choose(room.players) : null)
+  // With nobody from the round here, anyone may take over between rounds, or start a stopped clock.
+  return choose(seated) ?? (room.phase === 'result' || isPaused(room) ? choose(room.players) : null)
 }
 
 /** Their phone now says "You are in next round". Keep that true if it locks while they wait: they have nothing to tap. */
@@ -150,7 +153,7 @@ export function nextDeadline(room: Room): number | null {
 }
 
 function phaseDeadline(room: Room): number {
-  if (room.endsAt === null) return Infinity
+  if (room.endsAt === null || isPaused(room)) return Infinity
   const { round, phase } = room
   if (!round || phase === 'talk' || phase === 'lobby' || phase === 'result') return room.endsAt
   // Nobody has done anything yet: the phones may all be asleep, or the server just restarted. Wait it out.
@@ -238,7 +241,16 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       enter(room, 'lobby', out.now)
       return
     case 'call-vote':
-      if (captain && room.phase === 'talk') enter(room, 'vote', out.now)
+      if (!captain || room.phase !== 'talk') return
+      if (isPaused(room)) startClock(room, out.now) // so the pause doesn't count against sleeping phones
+      enter(room, 'vote', out.now)
+      return
+    case 'pause':
+      // Too late once the time is up: the phase is over, even if nobody has said so yet.
+      if (captain && room.endsAt !== null && !isPaused(room) && out.now < phaseDeadline(room)) room.pausedAt = out.now
+      return
+    case 'resume':
+      if (captain && isPaused(room)) startClock(room, out.now)
       return
     case 'ready':
     case 'got-it': {
@@ -268,6 +280,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       return
     }
     case 'was-away':
+      if (isPaused(room)) return
       if (room.endsAt !== null && room.endsAt - out.now < EXCUSE_AFTER && room.restarted !== room.phaseNo) {
         room.restarted = room.phaseNo
         room.endsAt = out.now + (room.phase === 'talk' ? TALK_AGAIN : phaseLength(room))
@@ -276,6 +289,19 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     case 'tick':
       return
   }
+}
+
+/** The pause never happened, as far as any clock can tell: every time it is measured from moves on by its length. */
+function startClock(room: Room, now: number): void {
+  const length = now - room.pausedAt!
+  room.pausedAt = null
+  room.startedAt += length
+  // Phones lock in any real pause, so nobody comes back to less than it takes to wake one. The same for everyone,
+  // whoever has answered, so it tells nobody anything.
+  if (room.endsAt !== null) room.endsAt = Math.max(room.endsAt + length, now + EXCUSE_AFTER)
+  if (room.round) room.round.lastPhaseAt += length
+  // A phone that dropped before the pause has used what it used. One that dropped during it starts from now.
+  for (const p of room.players) if (p.droppedAt !== null) p.droppedAt = Math.min(now, p.droppedAt + length)
 }
 
 const phaseLength = (room: Room): number =>
@@ -289,6 +315,7 @@ function enter(room: Room, phase: Phase, now: number): void {
   room.phase = phase
   room.phaseNo++
   room.startedAt = now
+  room.pausedAt = null
   room.endsAt = phase === 'lobby' || phase === 'result' ? null : now + phaseLength(room)
 }
 

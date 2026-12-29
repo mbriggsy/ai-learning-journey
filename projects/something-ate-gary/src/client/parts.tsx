@@ -1,7 +1,7 @@
 // Pieces both screens use.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SIDE, type Role, type Side } from '../game/roles'
-import type { PublicPlayer } from '../server/views'
+import type { PublicPlayer, PublicView } from '../server/views'
 
 /** Ticks a few times a second while there is a clock to show. */
 export function useNow(offset: number, on = true): number {
@@ -17,11 +17,31 @@ export function useNow(offset: number, on = true): number {
 
 export const secondsLeft = (endsAt: number, now: number): number => Math.max(0, Math.ceil((endsAt - now) / 1000))
 
-export function Clock({ endsAt, offset }: { endsAt: number | null; offset: number }) {
-  const now = useNow(offset, endsAt !== null)
-  if (endsAt === null) return null
-  const s = secondsLeft(endsAt, now)
-  return <span className="clock" role="timer">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>
+type Timed = Pick<PublicView, 'endsAt' | 'pausedAt'>
+export const isPaused = (view: Timed): boolean => view.pausedAt != null
+
+/** The time by the round's clock, which stands still while it is paused. */
+export function useRoundNow(view: Timed, offset: number): number {
+  const now = useNow(offset, view.endsAt !== null && !isPaused(view))
+  return view.pausedAt ?? now
+}
+
+export function Clock({ view, offset, tap }: { view: Timed; offset: number; tap?: (() => void) | undefined }) {
+  const now = useRoundNow(view, offset)
+  if (view.endsAt === null) return null
+  const s = secondsLeft(view.endsAt, now)
+  const time = <span className="clock" role="timer">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>
+  if (!tap) return time
+  return <button type="button" className="clock-button" aria-label={isPaused(view) ? 'Start the clock' : 'Stop the clock'} onClick={tap}><PauseMark play={isPaused(view)} />{time}</button>
+}
+
+export function PauseMark({ play = false }: { play?: boolean }) {
+  return (
+    <svg className="pause-mark" viewBox="0 0 24 24" aria-hidden="true">
+      {play ? <path d="M6 3.500v17L20 12Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+        : <path d="M5 4h5v16H5ZM14 4h5v16h-5Z" fill="currentColor" stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" />}
+    </svg>
+  )
 }
 
 /** A number on a colored disc. The number does the telling apart; the color only helps. */
@@ -138,6 +158,27 @@ export function CardBack() {
         <path d="M22 133C4 140 8 160 98 160S192 140 174 133" stroke="#fff3d6" strokeWidth="7" />
       </g>
       <g fill="#fff3d6"><circle cx="38" cy="46" r="3" /><circle cx="160" cy="52" r="4" /><circle cx="106" cy="36" r="2" /><circle cx="44" cy="232" r="4" /><circle cx="150" cy="238" r="3" /><circle cx="98" cy="246" r="2" /></g>
+    </svg>
+  )
+}
+
+/** A tank with a spare card adrift in it. The three are drawn alike: nothing about a vat says what it holds. */
+export function VatTank() {
+  return (
+    <svg className="tank" viewBox="0 0 100 92" aria-hidden="true">
+      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+        <rect x="16" y="14" width="68" height="64" rx="7" fill="#fff3d6" />
+        <path d="M18.500 27c8-5 14 4 22 0s13-4 21 0 13 3 20 0v43c0 3-2 5.500-5 5.500H23.500c-3 0-5-2.500-5-5.500Z" fill="#5fc795" stroke="none" />
+        <g transform="rotate(-14 50 50)">
+          <rect x="37" y="33" width="26" height="35" rx="3.500" fill="#211633" strokeWidth="4" />
+          <circle cx="50" cy="50.500" r="6.500" fill="#e9b01e" stroke="none" />
+          <path d="M40.500 53c5 3 14 2.500 19-4.500" fill="none" stroke="#fff3d6" strokeWidth="2.500" />
+        </g>
+        <rect x="16" y="14" width="68" height="64" rx="7" fill="none" />
+        <rect x="10" y="4" width="80" height="13" rx="4" fill="#e9b01e" />
+        <rect x="7" y="75" width="86" height="14" rx="4" fill="#a3176f" />
+      </g>
+      <g fill="#fff3d6"><circle cx="27" cy="60" r="3" /><circle cx="31" cy="45" r="2" /><circle cx="72" cy="66" r="2.500" /><circle cx="75" cy="40" r="3" /></g>
     </svg>
   )
 }

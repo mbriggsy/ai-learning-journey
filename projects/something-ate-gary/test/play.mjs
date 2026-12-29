@@ -14,7 +14,7 @@ const say = (...words) => console.log(`${(performance.now() / 1000).toFixed(0).p
 
 // --- What a screen may be told before the result -----------------------------------------------
 
-const PUBLIC = ['code', 'phase', 'phaseNo', 'startedAt', 'endsAt', 'talkMinutes', 'players', 'captain', 'mix', 'result']
+const PUBLIC = ['code', 'phase', 'phaseNo', 'startedAt', 'endsAt', 'pausedAt', 'talkMinutes', 'players', 'captain', 'mix', 'result']
 const YOU = ['id', 'seat', 'dealt', 'question', 'pick', 'learned', 'vote', 'done']
 /** From the plan's table: what the event's own player may know. */
 const FACT = {
@@ -109,6 +109,19 @@ class Table {
     this.captain.tap('call-vote')
     await this.tv.untilPhase('vote')
   }
+  /** The clock stops for everyone. All of them finish meanwhile, and nothing moves until it runs again. */
+  async pauseAtDawn() {
+    const captain = this.captain
+    await captain.untilPhase('dawn')
+    captain.tap('pause')
+    for (const s of this.everyone) await s.until('the pause', (x) => x.view?.pausedAt, 5000)
+    await sleep(9000) // everyone has tapped, and the shortest dawn is long over
+    assert.equal(this.tv.view.phase, 'dawn', 'the round moved on while paused')
+    assert(this.phones.every((p) => p.view.you.seat === null || p.view.you.done), 'a tap during the pause was lost')
+    captain.tap('resume')
+    await this.tv.untilPhase('talk', 3000)
+    assert.equal(this.tv.view.pausedAt, null)
+  }
   async finish(missing = []) {
     await this.tv.untilPhase('result')
     const truth = this.tv.view.result
@@ -138,6 +151,7 @@ class Table {
       await late.open().until('a place to wait', (s) => s.view?.you)
       assert.equal(late.view.you.seat, null)
     }
+    await this.pauseAtDawn()
     await this.callVote()
     const truth = await this.finish()
     assert.equal(truth.seats.length, this.size)
@@ -270,9 +284,11 @@ async function clicks() {
 
     await all('night')
     for (const page of phones) {
-      const question = await holds(page, '.question p')
+      const question = await holds(page, '.question p', '.vat')
       const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
         : /one player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
+      // Two thumbs: one holds the bar, the other ticks a vat. Then take the tick back.
+      if (page === phones[0]) await twoThumbs(page)
       // First a wrong answer: refused in words, nothing locked. Then the right one.
       await page.tap(/player/.test(question) ? '.vat >> nth=1' : '.people .choice >> nth=1')
       await go(page)
@@ -296,6 +312,16 @@ async function clicks() {
     assert.equal(await holds(phones[2], '.know-dealt b'), cards[2])
     await tv.reload()
     await tv.waitForSelector('.talk')
+    // The captain's clock is a button. It stops everyone's.
+    await captain.tap('.clock-button')
+    await tv.waitForSelector('.paused-sign')
+    await phones[1].waitForSelector('.paused-tag')
+    assert.equal(await phones[1].locator('.clock-button').count(), 0)
+    const stopped = await tv.locator('.clock').innerText()
+    await sleep(1500)
+    assert.equal(await tv.locator('.clock').innerText(), stopped)
+    await captain.tap('.clock-button')
+    await tv.waitForSelector('.paused-sign', { state: 'detached' })
     await go(captain)
     await go(captain)
 
@@ -315,8 +341,26 @@ async function clicks() {
   } finally { await browser.close() }
 }
 
+/** A browser makes no click for a second finger, so this once did nothing at all. */
+async function twoThumbs(page) {
+  const middle = async (what) => { const b = await page.locator(what).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+  const hand = await page.context().newCDPSession(page)
+  const touch = (type, touchPoints) => hand.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const bar = { ...await middle('.hold'), id: 1 }, vat = { ...await middle('.vat'), id: 2 }
+  for (const ticked of ['true', 'false']) {
+    await touch('touchStart', [bar])
+    await page.waitForSelector('.secret')
+    await touch('touchStart', [bar, vat])
+    await touch('touchEnd', [bar])
+    await page.waitForSelector(`.vat:first-child[aria-pressed=${ticked}]`, { timeout: 2000 }).catch(() => assert.fail(`a second finger did not make the vat ${ticked}`))
+    assert.equal(await page.locator('.secret').count(), 1, 'the question must stay up while the first thumb holds')
+    await touch('touchEnd', [])
+    await page.waitForSelector('.secret', { state: 'detached' })
+  }
+}
+
 /** Hold the bar with a finger, then with a mouse. It must hide on release, on cancel, and when the page loses focus. */
-async function holds(page, what) {
+async function holds(page, what, stillThere) {
   const bar = await page.locator('.hold').boundingBox()
   const at = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }
   const hidden = () => page.waitForSelector('.secret', { state: 'detached', timeout: 2000 })
@@ -326,6 +370,11 @@ async function holds(page, what) {
   await touch('touchStart', [at])
   const text = await page.locator(what).first().innerText()
   await sleep(700) // long enough for a phone to think you want its menu
+  // A question that covers its own answers sends people looking for them (Briggsy's first round).
+  if (stillThere) assert(await page.locator(stillThere).first().evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }), `${stillThere} is hidden while you hold`)
   assert.equal(await page.locator('.secret').count(), 1)
   await touch('touchEnd')
   await hidden()
@@ -356,7 +405,7 @@ try {
   const tables = SIZES.map((n) => new Table(n))
   const all = (what, work) => Promise.all(tables.map(work)).then(() => say(what))
   await all('rooms open, everyone seated', (t) => t.open())
-  await all('round 1 played at every size, 3 to 10', (t) => t.plainRound())
+  await all('round 1 played at every size, 3 to 10, with a pause', (t) => t.plainRound())
   await all('round 2 played through drop-outs, a nap and a TV refresh', (t) => t.messyRound())
   await all('round 3: night has fallen, half have locked in', (t) => t.nightBeforeTheCrash())
   await server.kill()

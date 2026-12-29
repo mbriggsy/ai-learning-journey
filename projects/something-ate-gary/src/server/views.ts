@@ -31,6 +31,8 @@ export interface PublicView {
   phaseNo: number
   startedAt: number
   endsAt: number | null
+  /** When the captain stopped the clock, or null while it runs. */
+  pausedAt: number | null
   talkMinutes: TalkMinutes
   players: PublicPlayer[]
   captain: string | null
@@ -77,6 +79,7 @@ export function publicView(room: Room): PublicView {
     phaseNo: room.phaseNo,
     startedAt: room.startedAt,
     endsAt: room.endsAt,
+    pausedAt: room.pausedAt ?? null,
     talkMinutes: room.talkMinutes,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, badge: p.badge, connected: isConnected(p), seat: seatOf(room, p.id),

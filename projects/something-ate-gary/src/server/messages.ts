@@ -10,7 +10,7 @@ export type FromScreen =
   | { type: 'join'; name: string }
   | { type: 'talk-length'; minutes: TalkMinutes }
   | { type: 'remove'; phaseNo: number; id: string }
-  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready' | 'got-it'; phaseNo: number }
+  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready' | 'got-it'; phaseNo: number }
   | { type: 'choose'; phaseNo: number; pick: Pick }
   | { type: 'vote'; phaseNo: number; seat: number }
   | { type: 'pong' }
@@ -52,7 +52,7 @@ export function parseMessage(raw: unknown): FromScreen | null {
   const { phaseNo } = m
   if (!isWhole(phaseNo, 1e9)) return null
   switch (m.type) {
-    case 'start': case 'next': case 'back-to-lobby': case 'call-vote': case 'ready': case 'got-it':
+    case 'start': case 'next': case 'back-to-lobby': case 'call-vote': case 'pause': case 'resume': case 'ready': case 'got-it':
       return { type: m.type, phaseNo }
     case 'remove': return typeof m.id === 'string' && m.id.length <= 40 ? { type: 'remove', phaseNo, id: m.id } : null
     case 'vote': return isWhole(m.seat, MAX_PLAYERS - 1) ? { type: 'vote', phaseNo, seat: m.seat } : null

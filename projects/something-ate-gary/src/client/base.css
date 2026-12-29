@@ -26,6 +26,7 @@ button, input { font: inherit; color: inherit; }
 b, strong { font-weight: 700; }
 
 .clock { font-family: var(--big); font-variant-numeric: tabular-nums; }
+.pause-mark { flex: none; width: 0.8em; height: 0.8em; }
 
 /* Ten discs. Every one also has its number. */
 .badge {

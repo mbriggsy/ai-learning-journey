@@ -99,6 +99,13 @@ img.panel { object-fit: cover; }
 .movers ul:empty { display: none; }
 .movers li { display: grid; grid-template-columns: 4.3rem 1fr; gap: 1rem; align-items: center; }
 
+/* --- The clock is stopped --- */
+.paused-sign { position: fixed; z-index: 4; left: 4.5rem; top: 41%; width: 40rem; padding: 2rem 2.6rem 2.4rem; text-align: center; font-size: 2.2rem; rotate: -3deg; translate: 0 -50%; }
+.paused-sign.middle { left: 28rem; top: 40%; }
+.paused-sign h1 { display: flex; align-items: center; justify-content: center; gap: 1.4rem; font-size: 8rem; }
+.paused-sign p { font-weight: 700; margin-top: 0.8rem; }
+.paused-sign .how { font-weight: 500; font-size: 1.8rem; margin-top: 0.3rem; overflow-wrap: anywhere; }
+
 /* --- Talk and vote --- */
 .talk-art { width: 100%; flex: 1; min-height: 0; object-position: 50% 30%; }
 .talk-line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2.4rem; }

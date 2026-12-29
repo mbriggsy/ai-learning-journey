@@ -1,7 +1,7 @@
 /**
  * THE hl50 WITNESS — the register's "~$50k-spend witness household" (build spec §5.3; the Tier 0
  * entry's RULED block owes it): the `health` dev seed (`retiredHealth`, 61/59, ACA-priced) re-run
- * with ONLY its spending changed to $48,000/yr, where the pay-less-tax objective's income-tax-only
+ * with ONLY its spending changed to $44,000/yr, where the pay-less-tax objective's income-tax-only
  * crown and its all-in crown DISAGREE on a live, volatile, CRN-seeded engine run.
  *
  * Kept OUT of DEV_SEEDS on purpose (membership would enrol it in every DEV_SEEDS loop and in the
@@ -24,6 +24,11 @@
  *   · seed B: the own plan 15,991, bracket-fill:0 15,989, pre-tax-first:0 15,988: Tier 1 crowns the own plan, by two futures;
  *   · on both seeds bracket-fill:0 is the crown of the plans with no conversion, and the ptf/bf inversion — the witness's
  *     subject — holds. The shipped selection (seed A ranks) crowns bracket-fill:0.
+ *
+ * RE-MEASURED 2026-12-29 (deaths before 65): at $48,000 seed A no longer ties. Swept $44,000 to $51,000; $44,000 keeps every relation below:
+ *   · seed A: all four plans 15,995: Tier 2 crowns bracket-fill:0 ($750,480 all-in, against $763,027 for pre-tax-first:0);
+ *   · seed B: the own plan 15,998, the other three 15,995: Tier 1 crowns the own plan, by three futures.
+ * The figures above are the $48,000 household's, kept for the history.
  */
 import { describe, expect, it } from 'vitest'
 import { buildSolveRequest } from '@intake/solveDispatch'
@@ -46,7 +51,7 @@ const OWN_PLAN = 'baseline:proportional:20000' // the household's own plan, its 
 function hl50Request() {
   const draft = resolveDevSeed('health')
   if (draft === null) throw new Error('no dev seed "health"')
-  const req = buildSolveRequest({ ...draft, annualSpendingReal: 48_000, chosenGoal: 'pay-less-tax' }, TODAY)
+  const req = buildSolveRequest({ ...draft, annualSpendingReal: 44_000, chosenGoal: 'pay-less-tax' }, TODAY)
   if (typeof req === 'string') throw new Error(`hl50: the builder refused (${req})`)
   const keep = (c: CandidateStrategy): boolean =>
     c.provenance === 'conventional-baseline' ||
@@ -110,8 +115,8 @@ describe('the hl50 witness — a live ACA household where income tax and all-in 
       const ptf = runs.find((r) => r.id === PRE_TAX_FIRST)!
       const bf = runs.find((r) => r.id === BRACKET_FILL)!
       // Tier 1 never favours pre-tax-first; on seed A (the RANKING seed-set) survival is EQUAL, so the
-      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, re-measured 2026-12-24:
-      // bf leads by one path, 15,989 of 16,000 against ptf's 15,988.)
+      // crown is decided by Tier 2 — the all-in statistic itself. (Seed B, 2026-12-29: equal too,
+      // 15,995 of 16,000.)
       expect(bf.dist.survivalFraction, `seed ${seed}: bracket-fill survives at least as often`).toBeGreaterThanOrEqual(ptf.dist.survivalFraction)
       if (seed === seedA) expect(ptf.dist.survivalFraction, 'seed A: equal survival (Tier 2 decides)').toBe(bf.dist.survivalFraction)
       const allIn = paired(allInOf(ptf.dist), allInOf(bf.dist))

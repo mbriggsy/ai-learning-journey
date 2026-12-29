@@ -2385,14 +2385,14 @@ describe('the plan as entered runs out on the chart: the dashed line draws what 
     // less $16,905.48 of medical, extras and Part B. 2045 to 2049 are the years worked by hand for the typed-8% household above.
     const g = guard(inputOf(lane('budgetguardrails').settings, readyOf(lane('budgetguardrails').rows), 'rough'))
     expect(dashed(g).slice(-7).map(Math.round)).toEqual([51_500, 18_655, 7_387, 7_033, 6_672, 6_302, 5_925])
-    // One year holding both (2053): the step in what was entered is said before the line leaves it. The household is
-    // dateguardrails with $1,100,000 in its first account. $1,079,000 to $1,125,000 hold both; as shipped ($1,130,000) it
-    // now runs out as entered in 2054 (re-measured 2026-12-24, cash’s own return on the 2027 figures (ledger v33)).
+    // One year holding both (2052): the step in what was entered is said before the line leaves it. The household is
+    // dateguardrails with $1,060,000 in its first account. $1,040,000 to $1,080,000 hold both; as shipped ($1,130,000) it
+    // now runs out as entered in 2054 (re-measured 2026-12-29 with deaths before 65: the middle lifespans end a year sooner).
     const date = S.dateguardrails!
-    const both = laneFor(dated({ ...date, enteredAccounts: date.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_100_000 } : a)) }, 7), 'dateguardrails, $1,100,000')
-    expect([readyOf(both.rows).enteredRanOut!.rough, START + both.meta.people[1]!.lastAge - both.meta.people[1]!.currentAge + 1], '[test setup] both in 2053').toEqual([2053, 2053])
+    const both = laneFor(dated({ ...date, enteredAccounts: date.enteredAccounts.map((a, i) => (i === 0 ? { ...a, valueToday: 1_060_000 } : a)) }, 7), 'dateguardrails, $1,060,000')
+    expect([readyOf(both.rows).enteredRanOut!.rough, START + both.meta.people[1]!.lastAge - both.meta.people[1]!.currentAge + 1], '[test setup] both in 2052').toEqual([2052, 2052])
     const tied = guard(inputOf(both.settings, readyOf(both.rows), 'rough')).spendNotes.slice(-2)
-    expect(tied.map((n) => n.slice(0, 25))).toEqual(['In 2053 one of you is on y', 'From 2053 the dashed line '].map((n) => n.slice(0, 25)))
+    expect(tied.map((n) => n.slice(0, 25))).toEqual(['In 2052 one of you is on y', 'From 2052 the dashed line '].map((n) => n.slice(0, 25)))
   })
 })
 
@@ -2714,18 +2714,18 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
     const rows = readyOf(l.rows)
     const ruled = rows.ruleLivingFromRunOut!.steady!
     expect([ruled.fromYear, rows.enteredRanOut!.steady, ...ruled.living.slice(0, 3).map((v) => Math.round(v * 100) > 0)], 'both out in 2033, the first dollar for living in 2035').toEqual([2033, 2033, false, false, true])
-    expect(after(rows, { settings: l.settings, lineEnds: l.lineEnds, medicalBlank: l.medicalBlank })).toBe(`. 2058 spends about $17,000 either way. Your plan asks for $55,500 for one of you. The years before 2058 spend as little as $0 either way. ${WHY}`)
+    expect(after(rows, { settings: l.settings, lineEnds: l.lineEnds, medicalBlank: l.medicalBlank })).toBe(`. 2057 spends about $17,000 either way. Your plan asks for $55,500 for one of you. The years before 2057 spend as little as $0 either way. ${WHY}`)
   })
 
   it('the engine’s own households whose income starts late or never covers their bills: both totals kept, the close from the lane’s own lists, the reason once', () => {
-    // `span`, both out in 2029. From there to 2058, by the lane's list, the years before the claims pay $0 (2030) to about
+    // `span`, both out in 2029. From there to 2057, by the lane's list, the years before the claims pay $0 (2030) to about
     // $1,000, and the last pays about $35,200 of the $51,000 its one person has (75% of $68,000: $72,000 less $4,000 medical).
     const span = spanLane()
-    expect(after(readyOf(span.rows))).toBe(`. 2058 spends about $35,000 either way. Your plan asks for $51,000 for one of you. The years before 2058 spend as little as $0 either way. ${WHY}`)
+    expect(after(readyOf(span.rows))).toBe(`. 2057 spends about $36,000 either way. Your plan asks for $51,000 for one of you. The years before 2057 spend as little as $0 either way. ${WHY}`)
     // `early_claims`, both out in 2033, nothing from then through 2035, the first benefit in 2036; the last year pays
     // $11,595 of $45,000 (75% of $60,000).
     const early = earlyClaimsLane()
-    expect(after(readyOf(early.rows))).toBe(`. 2061 spends about $12,000 either way. Your plan asks for $45,000 for one of you. The years before 2061 spend as little as $0 either way. ${WHY}`)
+    expect(after(readyOf(early.rows))).toBe(`. 2060 spends about $12,000 either way. Your plan asks for $45,000 for one of you. The years before 2060 spend as little as $0 either way. ${WHY}`)
     // `held_medical`: out in 2037, which pays $42,143. By hand: the savings, a tenth of them in cash, at 1.024089 a year open
     // it with $39,515.78 ($39,932.87 at the 1.024231 of cash as bonds). Add the two benefits, $44,719.20. Take $3,496.78 of
     // tax, $10,581.54 of Medicare and its extras, and $28,013.52 of medical ($23,000 grown 11 years). Then $5,308 falling to $2,750 in 2041, and from 2042, one of them on their own, nothing.
@@ -2771,7 +2771,7 @@ describe('the key figure’s close, with the years drawn: the plan’s last year
       for (const y of starts) expect(words).toContain(y === last ? ` ${y}` : `rom ${y} on`)
       return starts
     }
-    for (const [l, last] of [[spanLane(), 2058], [earlyClaimsLane(), 2061], [heldMedicalLane(), 2047]] as const)
+    for (const [l, last] of [[spanLane(), 2057], [earlyClaimsLane(), 2060], [heldMedicalLane(), 2047]] as const)
       for (const future of ['steady', 'rough'] as const) expect(namesOnly(readyOf(l.rows), future, l.settings, [last]), String(last)).toEqual(last === 2047 ? [2042, 2042] : [])
     namesOnly(readyOf(BASE.rows), 'rough', BASE.settings, [2049])
     const mixed = [30_000, 0, 9_000, 0, 12_300, 40_000]
@@ -2813,7 +2813,7 @@ describe('the rule charts draw every year to the plan’s last', () => {
       ['the rule alone', at8, 'steady', 2043, null, 2049],
       ['both, the rule first', at8, 'rough', 2042, 2044, 2049],
       ['both, as entered first', at55, 'rough', 2047, 2044, 2049],
-      ['both in one year', spanLane(), 'steady', 2029, 2029, 2058],
+      ['both in one year', spanLane(), 'steady', 2029, 2029, 2057],
       ['the plan’s last year', at55, 'steady', 2049, null, 2049],
       ['Floor and Ceiling, both in one year', mortgage(floorCeilingAtDefaults()), 'steady', 2048, 2048, 2052],
       ['Floor and Ceiling, as entered first', mortgage(floorCeilingAtDefaults()), 'rough', 2044, 2041, 2052],

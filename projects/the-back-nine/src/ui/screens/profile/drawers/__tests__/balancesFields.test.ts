@@ -271,6 +271,13 @@ describe('a later year owes every balance before the plan moves', () => {
     for (const none of [{ year: 2027 }, { year: 2025 }, { everyYears: 1 }]) expect(of(none), JSON.stringify(none)).toEqual([])
   })
 
+  it('a loan he was to pay off early in a year the move passes: it asks whether he did, before he saves', () => {
+    const d: ScenarioDraft = { ...working, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: 2026 }] }
+    const asks = (x: ScenarioDraft, to = 2027) => moveChecks(x, to).filter((s) => !moveChecks(working, to).includes(s))
+    expect(asks(d)).toEqual(['Did you pay off “Mortgage” in 2026? After the move, B9 counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.'])
+    expect(asks({ ...d, loans: [{ ...d.loans![0]!, payoffYear: 2027 }] })).toEqual([])
+  })
+
   it('a purchase in the year the balances are for may be paid already: the drawer says B9 still charges it', () => {
     const of = (p: Partial<PurchaseRecord>, year = 2026): readonly string[] =>
       balancesNotes({ ...working, purchases: [{ id: 'car', name: 'New car', year: 2026, amount: 40_000, ...p }] }, year).filter((s) => !balancesNotes(working, year).includes(s))

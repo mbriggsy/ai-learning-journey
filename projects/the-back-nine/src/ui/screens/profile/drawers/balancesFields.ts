@@ -33,6 +33,7 @@ import { canonicalIdentityToken, type EnteredAccount } from '@shared/model'
 import { isBankAccount } from '@intake/accountKinds'
 import { nobodyOnMarketplace, showsCoverBeforeMedicare } from '@intake/intakeMap'
 import { carriedCover, carriedPrices, coverPriced } from '@intake/marketplaceFigures'
+import { loansPaidEarlyBetween } from '@intake/loanSchedule'
 import { mixPathPassed } from '@intake/mixPath'
 import { oneOffsInYear, purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { balanceFigureMoved, withBalanceCleared, withBalanceEntered } from '@store/balanceDates'
@@ -106,6 +107,13 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
   return year > d.startCalendarYear ? year : null
 }
 
+/** The health prices he entered for an earlier year than the plan's first, in a sentence: B9 runs its own for the new year. */
+export function pricesCarried(run: ScenarioDraft, moved: boolean): readonly string[] {
+  const other = run.people.flatMap((p, i) => (p.currentAge === undefined || coverPriced(run, i) ? (carriedCover(run, i) ?? []) : []))[0]
+  const prices = other ?? (showsCoverBeforeMedicare(run) && !nobodyOnMarketplace(run) ? carriedPrices(run) : null)
+  return prices === null ? [] : [slots.balancesMoveCheckPrices(prices.from, run.startCalendarYear, other !== undefined, moved)]
+}
+
 /**
  * What the drawer tells him to check before a move to `year`, beyond pay, spending and deposits (`balancesMoveCheck`):
  *  - health prices he entered himself, the marketplace's or another plan's: B9 works the new year's out from them
@@ -114,6 +122,7 @@ export const movesToYear = (d: Pick<ScenarioDraft, 'startCalendarYear'>, todayEp
  *    One that is over by `year` runs no more: B9 then holds that mix for life, often more stocks than he planned, so the
  *    Goals card's own words for it are said here, before he saves (the review's finding 5);
  *  - a purchase he was to pay for in a year the move passes: the moved plan never charges it, so he is asked whether he paid;
+ *  - a loan he was to pay off early in one: the same;
  *  - each fact the new year alone puts against a rule on another card (a deposit over a new age's limit), in the frame's
  *    own words for a problem elsewhere. Save does not refuse on these; the card they sit on does, when he opens it.
  */
@@ -121,14 +130,13 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year, 'drawer')
   // The new year's prices and problems are the run's: with one of them passed, nothing of theirs is asked again.
   const run = runsOn(moved)
-  const other = run.people.flatMap((p, i) => (p.currentAge === undefined || coverPriced(run, i) ? (carriedCover(run, i) ?? []) : []))[0]
-  const prices = other ?? (showsCoverBeforeMedicare(run) && !nobodyOnMarketplace(run) ? carriedPrices(run) : null)
   return [
-    ...(prices !== null ? [slots.balancesMoveCheckPrices(prices.from, year, other !== undefined)] : []),
+    ...pricesCarried(run, false),
     ...(d.mixPath === undefined
       ? []
       : [mixPathPassed(moved) ? slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(d.mixPath.byYear, year)) : slots.balancesMoveCheckMix(year)]),
     ...purchasesLeftBehind(d, year).map((p) => slots.balancesMovePurchase(p.purchase.name, p.years, p.later, p.purchase.everyYears !== undefined)),
+    ...loansPaidEarlyBetween(d.loans, d.startCalendarYear, year).map((l) => slots.balancesMoveLoan(l.name, l.payoffYear)),
     ...problemsBroughtIn(runsOn(d), run).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
 }

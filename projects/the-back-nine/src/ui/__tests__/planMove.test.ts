@@ -16,7 +16,8 @@ import { decodeSetupRecord } from '@store/setupDraft'
 import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
-import { figuresToCheck, movedToYear, type PlanMover } from '../planMove'
+import { figuresToCheck, movedChanges, movedToYear, type PlanMover } from '../planMove'
+import { buildLoan, loanFormFrom } from '../screens/profile/drawers/loanFields'
 import { agedBalancesYearFor, oldBalancesOf } from '../resultSave'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { refusalWords } from '../workbench/railChrome'
@@ -407,5 +408,61 @@ describe('a setup kept from before balances had days, picked up after New Year',
     } finally {
       pinSeedDay()
     }
+  })
+})
+
+/** The line over the pages is all a kept setup's owner sees: the balances drawer, which says these before a saved plan moves,
+ *  never opens for it. Each goes once he has acted on it. */
+describe('what a kept setup’s move does that no figure of his shows', () => {
+  const move = (d: ScenarioDraft) => movedToYear(d, 2027, 'pick-up')
+
+  it('a loan he was to pay off early in 2026: the moved plan never charges it, so he is asked, until he gives it a new year', () => {
+    const [loan] = DEV_SEEDS.mortgage.loans!
+    const d: ScenarioDraft = { ...DEV_SEEDS.mortgage, loans: [{ ...loan!, payoffYear: 2026 }] }
+    const now = move(d)
+    const ask = 'Did you pay off “Mortgage” in 2026? B9 counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.'
+    expect(movedChanges(d, now)).toContain(ask)
+    // What it says to do works, on the balance he read in 2026.
+    const january = { year: 2027, month: 1 }
+    const held = now.loans![0]!
+    const seed = loanFormFrom(held)
+    const built = buildLoan(now, held, held.id, seed, { ...seed, payoffYear: 2027 }, january)
+    expect(built.ok, JSON.stringify(built)).toBe(true)
+    if (built.ok) expect(movedChanges(d, built.draft)).not.toContain(ask)
+    // One that ran out by itself, and one he pays off later, ask nothing.
+    for (const quiet of [{ ...loan!, balance: 3_000 }, { ...loan!, balance: 3_000, payoffYear: 2026, monthlyPayment: 3_100 }, { ...loan!, payoffYear: 2027 }]) {
+      const e: ScenarioDraft = { ...d, loans: [quiet] }
+      expect(movedChanges(e, move(e)).filter((l) => l.includes('Mortgage')), JSON.stringify(quiet)).toEqual([])
+    }
+  })
+
+  it('health prices he entered for 2026: B9 runs its own for 2027, worked out from them', () => {
+    for (const [seed, what] of [['health', 'marketplace'], ['healthcobra', 'health plan']] as const) {
+      const d = DEV_SEEDS[seed]
+      expect(movedChanges(d, move(d)), seed).toContain(`You entered your ${what} prices for 2026. B9 works out 2027’s from them. You can enter new ones on Goals.`)
+    }
+    expect(movedChanges(DEV_SEEDS.retired, move(DEV_SEEDS.retired))).toEqual([])
+  })
+
+  it('a change of mix that ends by 2027 is over; one still to come is not', () => {
+    const until = (byYear: number): ScenarioDraft => ({ ...DEV_SEEDS.retired, mixPath: { stockPct: 40, bondPct: 50, cashPct: 10, byYear } })
+    expect(movedChanges(until(2027), move(until(2027)))).toEqual([`Check your mix. ${slots.mixPathPassed(2027, 2027)}`])
+    expect(movedChanges(until(2028), move(until(2028)))).toEqual([])
+  })
+
+  it('a deposit the new age puts over its limit is named with its account, and goes once it is lowered', () => {
+    const base = DEV_SEEDS.date
+    const i = base.enteredAccounts.findIndex((a) => a.kind === '401k')
+    const owner = base.enteredAccounts[i]!.ownerIndex
+    const d: ScenarioDraft = {
+      ...base,
+      people: base.people.map((p, k) => (k === owner ? { ...p, birthYear: 1963, currentAge: 63 } : p)) as unknown as ScenarioDraft['people'],
+      enteredAccounts: base.enteredAccounts.map((a, k) => (k === i ? { ...a, annualContribution: 35_750, employerMatchAnnual: 0 } : a)),
+    }
+    const now = move(d)
+    const over = (x: ScenarioDraft) => movedChanges(d, x).filter((l) => l.includes('$34,000'))
+    expect(over(now)).toHaveLength(1)
+    expect(over(now)[0]).toMatch(/^Check .*401\(k\)\./)
+    expect(over({ ...now, enteredAccounts: now.enteredAccounts.map((a, k) => (k === i ? { ...a, annualContribution: 34_000 } : a)) })).toEqual([])
   })
 })

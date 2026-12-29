@@ -14,6 +14,7 @@ import { writeOwnCoverFacts } from '@intake/steps'
 import type { IncomeStream, RetirementState, Sex, WorkStatus } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { slots } from '../../../copy'
+import { movedToYear } from '../../../planMove'
 import { tablePerson } from '../../../workbench/tableRun'
 import { incomeCardName } from '../profileView'
 import type { FieldErrors } from './drawerSave'
@@ -57,7 +58,7 @@ export function buildPerson(
   form: PersonForm,
   thisYear: number = d.startCalendarYear,
   inSetup = false,
-): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PersonField> } {
+): { readonly ok: true; readonly draft: ScenarioDraft; readonly base?: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<PersonField> } {
   let p: PersonDraft = { ...d.people[i]! }
   if (changed(form, seed, 'name')) p = { ...p, name: form.name }
   if (changed(form, seed, 'birthYear')) {
@@ -96,9 +97,11 @@ export function buildPerson(
   if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
   // The separate-stops build's U4: with one of them retired there is no first stop to work past.
   if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
-  // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it.
+  // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it. A setup left
+  // open over New Year has no drawer that takes the same balances again, so this Save moves it, as its pick-up would.
   if (status === 'retired' && p.birthYear !== undefined && p.retirementAge !== undefined && p.retirementAge > d.startCalendarYear - p.birthYear && p.retirementAge <= thisYear - p.birthYear) {
-    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear, inSetup) } }
+    if (inSetup) return { ok: true, draft: movedToYear(next, thisYear, 'pick-up'), base: movedToYear(d, thisYear, 'pick-up') }
+    return { ok: false, fields: { retirementAge: slots.passedYearMoveFirst(d.startCalendarYear, thisYear) } }
   }
   return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }

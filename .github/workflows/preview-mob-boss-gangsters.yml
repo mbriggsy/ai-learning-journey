@@ -8,6 +8,9 @@ on:
   push:
     branches: [claude/big-bets-resume-c3ai8h]
 
+permissions:
+  contents: read
+
 concurrency:
   group: preview-mob-boss-gangsters
 
@@ -41,9 +44,9 @@ jobs:
         env:
           VITE_GAME_HOST: undercover-mob-boss-gangsters.briggsy007.workers.dev
 
-      - uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.gangsters.jsonc
-          workingDirectory: projects/undercover-mob-boss
+      # The wrangler in our own lockfile, so no outside action ever sees the token.
+      # Never without --config: plain `wrangler deploy` is the live game.
+      - run: pnpm exec wrangler deploy --config wrangler.gangsters.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -505,7 +505,7 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     version: 38,
     kind: 'reprice',
     families: ['lifespans'],
-    shippedOn: '2027-01-06',
+    shippedOn: '2027-01-05',
     solverCodeVersion: 44,
     commits: ['(deaths before 65, lane-early-death-b)'],
     what: 'A death can fall in any year from the one after today’s age, from the same Social Security life tables; before, nobody under 65 could die before 65 (the register’s *Nobody in the model can die before 65…*). With it, a future whose deaths change its health lists prices its own: the one left buys cover from the worker’s death, the one who died is out of the price, and a late worker’s pay leaves Medicare’s income. A 59½ hold lets go of the late one’s pre-tax money, and a budget’s years start at the last worker’s death. Direction: either. Most plans rise a little; a couple with about 7 or more years to go on one pay falls. The family read is `intakeMap.lifespansForRun`: someone living under 65 is named; a couple of 65 or older with one still working moved through Medicare’s income, and through a budget’s years where that worker dies before the stop, so it is hedged; everyone else is unmoved to the byte.',

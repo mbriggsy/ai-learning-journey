@@ -80,7 +80,8 @@ function movedBy(value: unknown, years: number): unknown {
 const RETUNED: Readonly<Record<string, readonly [number, number]>> = Object.fromEntries([
   ...['retired', 'offtracktypical', 'paofftrackone', 'paone', 'nc', 'pa', 'patypical', 'fl', 'elsewhere', 'retiredkept', 'homesale', 'ncloss', 'mortgage', 'passed']
     .map((k) => [k, [1_120_000, 1_135_000]] as const),
-  ...['datesplit', 'dateguardrails', 'datefloorceiling'].map((k) => [k, [1_130_000, 1_150_000]] as const),
+  ...['datesplit', 'dateguardrails', 'datefloorceiling'].map((k) => [k, [1_130_000, 1_140_000]] as const),
+  ['datemixed', [800_000, 820_000]] as const,
 ])
 function retuned(key: string, seed: Record<string, unknown>): Record<string, unknown> {
   const move = RETUNED[key]

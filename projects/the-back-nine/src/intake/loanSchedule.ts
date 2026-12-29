@@ -250,6 +250,14 @@ export const loanEndedBefore = (loan: LoanRecord, firstYear: number): boolean =>
   return end !== null && end < firstYear
 }
 
+/** The loans a plan moved from first year `from` to `to` stops charging only because he was to pay them off early in a year the
+ *  move passes. If he hasn't, he still owes the balance, and no run counts it. One its own payments ended is not among them. */
+export const loansPaidEarlyBetween = (loans: readonly LoanRecord[] | undefined, from: number, to: number): readonly (LoanRecord & { readonly payoffYear: number })[] =>
+  (loans ?? []).filter((l): l is LoanRecord & { readonly payoffYear: number } => {
+    const { payoffYear, ...onSchedule } = l
+    return payoffYear !== undefined && payoffYear >= from && payoffYear < to && !loanEndedBefore(onSchedule, to)
+  })
+
 /**
  * One of the plan's loans with a what-if's change on it. Read by the arm that runs it and by the tray's boxes, so the two
  * can't disagree. A figure equal to the plan's own passes: it is what a kept what-if holds once Apply has written it.

@@ -83,6 +83,23 @@ describe('a refused Save reaches nothing', () => {
     expect(refusal(next, first)).toBe(copy.errStopAgeInFuture)
   })
 
+  // A setup left open over New Year has no way to say "my balances are the same": the Save moves it, as its pick-up would.
+  it('in the first-run setup that age moves the plan to the new year with it, and one not reached yet is still refused', () => {
+    const { model } = profileStore(retired)
+    const d = model.getSnapshot().draft
+    const first = d.startCalendarYear
+    const next = first - d.people[0].birthYear! + 1
+    const seed = personFormFrom(d, 0)
+    const save = (retirementAge: number) => saveEdit(model, (x) => buildPerson(x, 0, seed, { ...seed, retirementAge }, first + 1, true), ownPersonField(0))
+    const later = save(next + 1)
+    expect(later.saved || later.check.fields.retirementAge).toBe(copy.errStopAgeInFuture)
+    expect(model.getSnapshot().draft.startCalendarYear).toBe(first)
+    expect(save(next).saved).toBe(true)
+    const now = model.getSnapshot().draft
+    expect([now.startCalendarYear, now.people[0].currentAge, now.people[0].retirementAge]).toEqual([first + 1, next, next])
+    expect(now.enteredAccounts.map((a) => a.valueToday)).toEqual(d.enteredAccounts.map((a) => a.valueToday))
+  })
+
   it('two accounts of one owner over the shared limit: refused exactly as the walk’s accounts step refuses them (the same rule, the same words)', () => {
     const { model, recompute } = profileStore(working)
     const before = model.getSnapshot().draft

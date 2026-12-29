@@ -1,0 +1,46 @@
+{
+  "name": "something-ate-gary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "play": "node test/play.mjs",
+    "photos": "node test/photos.mjs"
+  },
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "workerd"
+    ]
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.2.7",
+    "@fontsource/rubik": "^5.2.7",
+    "partyserver": "^0.4.1",
+    "partysocket": "^1.1.16",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260405.1",
+    "@types/node": "^25.6.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "playwright": "^1.59.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^4.1.2",
+    "wrangler": "^4.80.0"
+  }
+}

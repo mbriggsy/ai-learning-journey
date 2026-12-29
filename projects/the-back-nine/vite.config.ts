@@ -8,7 +8,7 @@ import { fitEngineCacheServer } from './scripts/fitEngineCacheServer'
 import { join } from 'node:path'
 
 /** The test files that run after the rest of the suite, on their own (the `projects` block under `test` says why). */
-const LATE_FILES = ['src/ui/__tests__/solvePayloadIdentity*.test.ts', 'src/ui/__tests__/devSeeds.test.ts']
+const LATE_FILES = ['src/ui/__tests__/solvePayloadIdentity*.test.ts', 'src/ui/__tests__/devSeeds.test.ts', 'src/ui/__tests__/devSeedsStates.test.ts']
 
 // Vite 8 / Rolldown convention (mirrors projects/burned): `rolldownOptions`, not
 // `rollupOptions`; `resolve.tsconfigPaths` (native, no vite-tsconfig-paths plugin);

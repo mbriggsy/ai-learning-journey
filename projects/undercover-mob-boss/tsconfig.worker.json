@@ -1,0 +1,8 @@
+{
+  // The Cloudflare host alone. Its types redefine Element and friends, which would
+  // break the page code, so tsconfig.json leaves worker.ts out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022"], "types": ["@cloudflare/workers-types"] },
+  "include": ["src/server/worker.ts"],
+  "exclude": ["node_modules"]
+}

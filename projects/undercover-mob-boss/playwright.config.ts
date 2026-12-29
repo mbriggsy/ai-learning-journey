@@ -33,10 +33,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npx partykit dev',
+      command: 'pnpm run dev:server',
       port: 1999,
       reuseExistingServer: true,
-      timeout: 15_000,
+      timeout: 30_000,
     },
     {
       command: 'pnpm run dev',

@@ -1,0 +1,14 @@
+{
+  // The game server, on Briggsy's own Cloudflare account (the hosted PartyKit
+  // service it used to run on shut down on 2026-10-23).
+  "name": "undercover-mob-boss",
+  "main": "src/server/worker.ts",
+  "compatibility_date": "2026-04-05",
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "Main" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }],
+  // Turns off the test-player and scenario shortcuts, and gives a dropped player
+  // 30 seconds to come back. `pnpm run dev:server` turns it off for local work.
+  "vars": { "UMB_PRODUCTION": "true" }
+}

@@ -245,7 +245,7 @@ function handleStatusChange(status: string): void {
       showStatus('Lost connection. Reconnecting\u2026', 'error');
       break;
     case 'disconnected':
-      showStatus('Cannot connect to server. Is PartyKit running on port 1999?', 'error');
+      showStatus('Cannot reach the game server.', 'error');
       break;
   }
 }

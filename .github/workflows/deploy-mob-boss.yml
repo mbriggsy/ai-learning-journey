@@ -1,0 +1,48 @@
+name: Deploy Mob Boss server
+
+# The game server, on our own Cloudflare account. The pages deploy by themselves
+# on Vercel. It ran on hosted PartyKit until that service shut down on 2026-10-23.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/undercover-mob-boss/src/server/**'
+      - 'projects/undercover-mob-boss/src/shared/**'
+      - 'projects/undercover-mob-boss/wrangler.jsonc'
+      - 'projects/undercover-mob-boss/pnpm-lock.yaml'
+      - '.github/workflows/deploy-mob-boss.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mob-boss
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/undercover-mob-boss
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: projects/undercover-mob-boss/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          workingDirectory: projects/undercover-mob-boss

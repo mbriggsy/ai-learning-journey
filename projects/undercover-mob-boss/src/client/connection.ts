@@ -2,7 +2,11 @@ import PartySocket from 'partysocket';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import type { ClientGameAction } from '../shared/types';
 
-const PARTYKIT_HOST = (import.meta as any).env?.VITE_PARTYKIT_HOST ?? 'localhost:1999';
+// The game server. VITE_GAME_HOST overrides it. The old name, VITE_PARTYKIT_HOST, is
+// ignored on purpose: Vercel still holds it, pointing at a service that shut down.
+const GAME_HOST: string =
+  (import.meta as any).env?.VITE_GAME_HOST ??
+  ((import.meta as any).env?.PROD ? 'undercover-mob-boss.briggsy007.workers.dev' : 'localhost:1999');
 const HEARTBEAT_MS = 15_000;
 
 type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
@@ -28,7 +32,7 @@ export function connect(
   onStatusChange('connecting');
 
   socket = new PartySocket({
-    host: PARTYKIT_HOST,
+    host: GAME_HOST,
     room: roomCode,
   });
 

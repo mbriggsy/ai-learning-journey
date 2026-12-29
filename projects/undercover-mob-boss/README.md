@@ -62,7 +62,7 @@ The trailer itself was built with [Remotion](https://remotion.dev) — programma
 ```bash
 pnpm install
 pnpm run dev              # Vite dev server (player app)
-npx partykit dev          # WebSocket server (game rooms)
+pnpm run dev:server       # WebSocket server (game rooms)
 ```
 
 - **Host view:** `http://localhost:5173/host`
@@ -76,19 +76,19 @@ npx partykit dev          # WebSocket server (game rooms)
 | Shared screen (tablet/laptop/TV) | Host view — policy tracks, election tracker, vote results, game narration |
 | Each player's phone | Player view — private role, vote, policy cards, executive power actions |
 
-The host device runs the authoritative game server via PartyKit. Players connect over WebSocket by entering a 4-letter room code or scanning a QR code. No accounts, no app install — just a browser.
+The host device runs the authoritative game view, backed by a room on Cloudflare. Players connect over WebSocket by entering a 4-letter room code or scanning a QR code. No accounts, no app install — just a browser.
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Build | Vite 8 + TypeScript 5.9 |
-| Multiplayer | PartyKit (WebSocket rooms) |
+| Multiplayer | partyserver (WebSocket rooms) |
 | Animations | GSAP 3 |
 | Testing | Vitest 4 (unit/integration) + Playwright (E2E) |
 | Assets | Gemini Imagen 4 (pre-generated) |
 | Narration | Gemini 2.5 Flash TTS, Charon voice (pre-generated) |
-| Hosting | Vercel (client) + Cloudflare Workers via PartyKit (server) |
+| Hosting | Vercel (client) + Cloudflare Workers (server) |
 
 ## Project Structure
 
@@ -99,7 +99,7 @@ src/
     views/          Player phone views
     audio/          Narrator + ambient audio engine
     components/     Shared UI components
-  server/           PartyKit server (room logic, game engine)
+  server/           Game server (Cloudflare host, room logic, game engine)
   shared/           Types shared between client + server
 public/
   assets/           AI-generated images (30 card art + 16 game + 7 trailer)

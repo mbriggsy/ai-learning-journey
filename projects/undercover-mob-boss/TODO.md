@@ -134,9 +134,9 @@ Game is live at **undercover-mob-boss.vercel.app**. Trailer V3 live on YouTube.
 
 Both deploys are **fully automatic** on push to main:
 - **Client:** Vercel auto-builds
-- **Server:** GH Actions auto-deploys PartyKit (triggers on `src/server/`, `src/shared/`, `partykit.json` changes)
-  - Workflow: `.github/workflows/deploy-partykit.yml` (monorepo root)
-  - Manual fallback: `pnpm run partykit:deploy`
+- **Server:** GH Actions auto-deploys to our Cloudflare account (triggers on `src/server/`, `src/shared/`, `wrangler.jsonc` and lockfile changes)
+  - Workflow: `.github/workflows/deploy-mob-boss.yml` (monorepo root)
+  - Manual fallback: start that workflow by hand
 
 ### Regenerate narrator / assets
 ```bash

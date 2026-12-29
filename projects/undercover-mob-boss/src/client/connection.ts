@@ -2,9 +2,7 @@ import PartySocket from 'partysocket';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import type { ClientGameAction } from '../shared/types';
 
-const CONFIGURED_HOST = (import.meta as any).env?.VITE_PARTYKIT_HOST ?? 'localhost:1999';
-// A preview serves the pages and the rooms from one address, so it talks to wherever it was loaded from.
-const PARTYKIT_HOST = CONFIGURED_HOST === 'same-origin' ? window.location.host : CONFIGURED_HOST;
+const PARTYKIT_HOST = (import.meta as any).env?.VITE_PARTYKIT_HOST ?? 'localhost:1999';
 const HEARTBEAT_MS = 15_000;
 
 type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';

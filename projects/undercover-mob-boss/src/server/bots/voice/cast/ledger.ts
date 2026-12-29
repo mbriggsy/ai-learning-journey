@@ -232,7 +232,7 @@ export const ledger: Script = {
   defChecked: [
     "{B}'s report on me is inaccurate. I'd like to see the original.",
     "{B} says I'm mob. I'll need that in writing, and so will my lawyer.",
-    "{B} checked me and misread the total. I'm not mob. I've shown my work.",
+    "{B} checked me and misread the total. I'm not mob, and I've shown my work.",
     "{B} has me down as mob. {B} also carries the one wrong.",
   ],
   defApproved: [

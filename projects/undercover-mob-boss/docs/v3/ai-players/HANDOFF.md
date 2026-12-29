@@ -6,14 +6,28 @@
 
 **Rules of the road**
 - Branch `claude/big-bets-resume-c3ai8h`. Nothing merges to `main`, which deploys the live game, without Briggsy's yes. The v1 and v2 specs are not edited.
-- He approved a separate preview online. A commit on this branch with `[preview]` in its message deploys it (`.github/workflows/preview-mob-boss-ai.yml`). The address is in that workflow. It has its own rooms.
+- He approved a separate preview online. **It isn't up:** PartyKit's hosted service shut down on October 23, 2026, which took the live game down too. Another session, "big-bets-werewolf", is moving the live game to partyserver on his own Cloudflare account, on `main`. Don't do that move here. When it lands: merge `main` into this branch, then point the preview at a separate worker with its own name.
 - **Voices and paid services are parked** until he has played it. The casting is done: nine ElevenLabs voices picked, a reel sent to him, no verdict yet.
 - Every push to GitHub also starts Vercel previews and counts against his daily limit. Push rarely.
 
+**The exam is done** and its fixes are in: see SPEC.md.
+
 **Next, in order**
-1. The independent exam against the pass marks. Fix only what a person at the table would notice.
-2. Commit with `[preview]`, then play one game at the real address.
+1. Wait for the partyserver move, merge it, and re-run every test. This branch changed `src/server/room.ts`; keep both sides.
+2. Put the preview on its own worker, and play one game at the real address.
 3. Send him the link, say what is least likely to be fun, and stop.
+
+**To play before then, from a laptop**, with the phones on the same Wi-Fi. In this folder, with the laptop's own address in place of `192.168.1.20`:
+
+```bash
+pnpm install
+npx partykit dev                                          # first terminal
+VITE_PARTYKIT_HOST=192.168.1.20:1999 npx vite --host      # second terminal
+```
+
+In PowerShell the second one is `$env:VITE_PARTYKIT_HOST="192.168.1.20:1999"; npx vite --host`.
+
+Open `http://192.168.1.20:5173/host.html` on the TV or laptop, not `localhost`, or the QR code won't work on the phones. Tested by joining two phones and starting a game over a home-network address, in this container; not yet on his laptop.
 
 **If voices come back**
 

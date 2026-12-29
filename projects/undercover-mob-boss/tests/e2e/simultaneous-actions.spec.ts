@@ -506,9 +506,10 @@ test.describe('Simultaneous Actions (Race Conditions)', () => {
       // because the scenario select unmounts when leaving lobby after first load)
       await scenarioSelect.selectOption('game-over-citizens');
 
-      // Wait for game-over overlay to appear (WebKit needs more time)
+      // Wait for game-over overlay to appear (WebKit needs more time).
+      // waitFor, not isVisible: isVisible looks once and ignores its timeout.
       const gameOverVisible = await hostPage.locator('[data-overlay-id="game-over"]')
-        .isVisible({ timeout: 30_000 }).catch(() => false);
+        .waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false);
 
       const winnerText = gameOverVisible
         ? await hostPage.locator('[data-test-id="host-game-over-winner"]')

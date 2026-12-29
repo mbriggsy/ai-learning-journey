@@ -55,7 +55,7 @@ The trailer itself was built with [Remotion](https://remotion.dev) — programma
 
 ## Play Now
 
-**[undercover-mob-boss.vercel.app](https://undercover-mob-boss.vercel.app)** — open on a tablet or laptop to host. Players join on their phones via QR code.
+**[undercover-mob-boss.briggsy007.workers.dev](https://undercover-mob-boss.briggsy007.workers.dev)** — open on a tablet or laptop to host. Players join on their phones via QR code.
 
 ## Local Development
 
@@ -88,7 +88,7 @@ The host device runs the authoritative game view, backed by a room on Cloudflare
 | Testing | Vitest 4 (unit/integration) + Playwright (E2E) |
 | Assets | Gemini Imagen 4 (pre-generated) |
 | Narration | Gemini 2.5 Flash TTS, Charon voice (pre-generated) |
-| Hosting | Vercel (client) + Cloudflare Workers (server) |
+| Hosting | Cloudflare Workers (rooms and pages), with the pages on Vercel too |
 
 ## Project Structure
 

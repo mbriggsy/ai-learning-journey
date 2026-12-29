@@ -1,154 +1,47 @@
-# TODO
+# TODO: Undercover Mob Boss
 
-## Trailer V3.1 — "Spec-Driven Development" — COMPLETE
+## START HERE
+**Get the AI-gangster version to Briggsy, then stop until he has played it.** It lets two people play a full table. It is built and examined on the side branch `claude/big-bets-resume-c3ai8h`; its `docs/v3/ai-players/HANDOFF.md` says where it stands.
 
-### Session 2026-03-27 (V3.1 Narrative Rework + Spectacular S06 + HTP Finale)
+1. **Preview link:** needs Briggsy's yes to use the Cloudflare login for a second worker, `undercover-mob-boss-gangsters`. On his yes, the cloud session deploys it (a commit with `[preview]` in its message): https://claude.ai/code/session_015ciZWZ5Zqcea22aJWQSVpt
+2. **Before it merges to main:** a whole-file review of the branch, with an adversary and every finding verified (its exam ran, but no whole-file review is on record), then `/distill` with the list below. Nothing merges without his yes: main is the live game.
+3. **Voices stay parked** until he has played the text version.
 
-**Status: SHIPPED**
+**Check at start:**
+- Is the live game up? `node scripts/check-live.mjs` ends with ALL GOOD.
+- Is the short link back? `curl -s https://undercover-mob-boss.vercel.app/host` names script files; one of them must contain `briggsy007.workers.dev`, not `partykit.dev`. Vercel hit its daily build limit at about 11 PM on 2026-12-28. If the limit has lifted and the page is still old, any push to main rebuilds it.
+- Did the build-main-only setting take (`git.deploymentEnabled` in four `vercel.json` files)? `gh api "repos/mbriggsy/ai-learning-journey/deployments?per_page=20" -q '.[].environment'` should show no new Preview rows from branches that have it.
 
-**What we did:**
-- Major narrative rework across 9 scenes — SDD thesis pivot
-- S02: "everyone loved" (was "the whole table loved")
-- S03: Short punchy spec line, counters moved to S04
-- S04: Challengers absorb spec details — assumptions, transitions, phases, edge cases
-- S04: New war room ops center image (ATC Briggsy, headset, leaned back observing)
-- S05: Added "tested by machines" to the chain
-- S06: SPECTACULAR redesign — SimulationChaos (280 cards, seeded RNG, 13 assets), GamesCounter (0→1,331), CompactTerminalStrip, error flashes, THE FREEZE, "NOTHING BROKE." with gold rule
-- S07: "including this one... even this video... created by autonomous AI agents" — two-beat text reveal
-- S08: Split "He's fine. Probably." with 45f comedic beat, added test LOC + meetings stat (7/7 balanced)
-- S09+S10 collapsed into finale: HTP full-page scroll as background + SDD thesis + "Trust no one" fade to black
-- 9 new/updated narrator WAVs, 3 new components, 1 new Imagen image, HTP capture script
-- Total duration: 4440f / 148s / 2:28
+## Distill candidates
+- A finished game died with its host and nobody knew for two months: hosted PartyKit shut down 2026-10-23, found 2026-12-28 when Briggsy opened the game. Anything live on someone else's platform needs a look now and then.
+- Playwright's `isVisible({ timeout })` looks once and ignores the timeout; use `waitFor`. One browser test here had been a coin toss because of it.
+- `@cloudflare/workers-types` redefines `Element` and breaks page code: the worker gets its own tsconfig.
 
-**Scene breakdown (4440f / 148s):**
-| # | Scene | Duration | Content |
-|---|-------|----------|---------|
-| S01 | Cold Open | 4.7s | Black screen, typewriter: "Briggsy didn't write..." |
-| S02 | The Origin | 21.0s | Lone figure, game night → enterprise dev → the bet |
-| S03 | The Spec | 10.0s | Spec scrolling, "the machine wrote the specification" |
-| S04 | The Swarm | 23.0s | War room ATC image, challengers + "what survived" counters |
-| S05 | The Code | 18.0s | Split terminals, "tested by machines" + ATC |
-| S06 | The Tests | 19.7s | Card chaos simulation + terminals → THE FREEZE → "NOTHING BROKE." |
-| S07 | The Art | 11.0s | Asset gallery, "even this video... autonomous AI agents" |
-| S08 | The Punchline | 14.7s | 14-stat cascade (7/7) → "He's fine." ... beat ... "Probably." |
-| S09 | The Finale | 26.0s | HTP scroll + SDD thesis + title + "Trust no one" fade to black |
-
-**Trailer V3.1 rendered and uploaded to YouTube:** https://youtu.be/RlmoHOemOLM
-
-### Session 2026-03-26 (V3 Original + Mob Boss Art)
-
-Previous V3: https://youtu.be/psqg0a3fwvw (superseded by V3.1)
-
-### Session 2026-03-26 (Mob Boss Art + Polish)
-
-**What we did:**
-- New mob boss portrait: menacing half-body, fedora, face in shadow, cigar, ring, bourbon
-- Consolidated all mob boss prompts into asset-prompts.ts, deleted standalone scripts
-- Solved proportional sizing: 78% scale on transparent canvas + vignette + edge fade (45.6% fill matching citizen/soldier)
-- Asymmetric smoke edit (removed left-side smoke)
-- Fixed chroma key artifacts (aggressive pink pixel cleanup)
-- Bumped ART_VERSION to 4, HTP cache bust to v6
-- Switched asset SW cache from StaleWhileRevalidate → NetworkFirst (fixes stale image serving)
-- Updated README: stats table with silly stats, origin story framing, new YouTube link
-- Updated TODO stats (117 narrator lines)
-
----
-
-## V2 — COMPLETE. SHIPPED. PLAYTESTED.
-
-**Tests:** 843 pass / 0 fail
-**E2E:** 498 pass / 2 fail (all known WebKit timing — see Landmines)
-
-### Session 2026-03-25 (Playtest + Polish)
-
-**Narrator:**
-- Rewrote nomination-2 ("who gets the badge" → "who do you trust") + regenerated audio
-- Fixed veto narrator ordering: now veto-approved → tracker-advance → round-start
-- Fixed blocked vote narrator ordering: blocked → tracker-advance → round-start
-- Cut vote-reveal narration (too wordy, visual handles it)
-- Cut round-start narration (board header shows round, keeps pace snappy)
-- Deleted VOICE_DIRECTION trap constant + added warning at API call site
-
-**Host Overlays (consistency pass):**
-- Election results → fullscreen centered overlay (matches exec power)
-- Policy enacted → fullscreen centered overlay
-- Auto-enact → fullscreen centered overlay
-- Replaced if-block wrapper pattern with OVERLAY_CLASSES map
-
-**Player Phone:**
-- Policy card badges: bigger (0.72rem), brighter gold/red
-- Policy cards: larger (clamp 130px–170px)
-- Allies text: white + bold + gold glow
-- Card images: black background prevents CSS color bleed-through
-- 5-layer iOS scroll lock: html position:fixed, touch-action:none, 100dvh, global touchmove handler
-
-**Infrastructure:**
-- SW audio cache: CacheFirst → StaleWhileRevalidate + cache bust (audio-cache-v2)
-- Cleanup: removed redundant per-view touchmove handlers, !important, dead code
-
-### Previous Session (2026-03-25 morning)
-- Regenerated all 91 narrator .ogg files (clean, no voice direction)
-- Generated remaining 18 card images (30/30 complete)
-- Card type badges (VIRTUOUS/CORRUPT), card name readability
-- Gazette scroll fix, commissioner badge overflow fix
-- How to Play v5, removed Gazette share feature
-
----
-
-## Deferred (polish tier — reopen when inspired)
-- Ambient music — amazeballs or nothing
-- SFX + haptics
-- Veto drama UI
-- PWA app icon — `public/assets/icon-512.png` is a placeholder black square
-- Gazette share/screenshot — revisit with better screenshot library
-- Card art consistency — some corrupt cards have transparent areas showing different background tones (needs Gemini Imagen quota to regen)
-- Narrator variant pool — randomize from multiple variants per trigger (already coded, just needs more audio variants)
-
----
-
-## V1 STATUS: COMPLETE
-
-Game is live at **undercover-mob-boss.vercel.app**. Trailer V3 live on YouTube.
-
----
-
-## V3 — BATSHIT CRAZY
-
-*(Live AI narrator, AI players, dynamic city map, AR mode, tournaments, procedural stories, voice commands, The Speakeasy, live stream integration)*
-
----
+## Deferred (reopen when inspired)
+- Ambient music: amazeballs or nothing
+- Sound effects and haptics
+- Veto drama screen
+- App icon: `public/assets/icon-512.png` is a placeholder black square
+- Gazette share or screenshot: needs a better screenshot library, and a compact mode for very long games
+- Card art: some corrupt cards have transparent areas that show different background tones
+- Narrator variety: the code picks from several lines per moment; it needs more recorded lines
+- Wish list: live AI narrator, moving city map, AR mode, tournaments, voice commands, The Speakeasy, live streams
 
 ## Landmines
-- **Asset cache version** — `ART_VERSION = 4` in `role-reveal.ts` and `role-peek.ts`. Bump when role art changes.
-- **Asset SW cache** — now `NetworkFirst` (asset-cache-v3). Always fetches fresh, cache is offline fallback only.
-- **CSP allows `'unsafe-inline'`** for HTP GSAP animations
-- **E2E flaky tests** — 9 failures all in WebKit/Mobile Safari. Test harness timing, not game defects.
-- **`/host` URL serves player app in Vite dev** — use `/host.html` instead
-- **Grace period:** 0ms dev, 30s prod
-- **Remotion publicDir** points to `../../public` — if the video project moves, update `remotion.config.ts`
-- **Imagen 4 daily quota:** 70 requests/day on paid tier 1. Plan card generation across sessions.
-- **TTS daily quota:** 100 requests/day for gemini-2.5-flash-tts. 117 narrator lines total — fits in one session if no retries.
-- **Gazette screenshot on very long games** — 10-player 15-round games produce tall newspapers. Share feature removed; consider compact mode if reinstated.
+The standing ones are in `CLAUDE.md`. Also:
+- **Browser tests:** iPhone-browser (WebKit) runs have known timing failures. On 2026-12-28 only Chrome was run: 125 tests, all passing once the coin-toss test was fixed.
+- **`playwright install` hung on this laptop** under Node 26 with Playwright 1.58: the old browser build downloads and never finishes. Point a throwaway config's `launchOptions.executablePath` at the newer headless shell already in `%LOCALAPPDATA%/ms-playwright`.
 
-## Deployment
-
-Both deploys are **fully automatic** on push to main:
-- **Client:** Vercel auto-builds
-- **Server:** GH Actions auto-deploys to our Cloudflare account (triggers on `src/server/`, `src/shared/`, `wrangler.jsonc` and lockfile changes)
-  - Workflow: `.github/workflows/deploy-mob-boss.yml` (monorepo root)
-  - Manual fallback: start that workflow by hand
-
-### Regenerate narrator / assets
+## Regenerate narrator and art
 ```bash
-set -a && source .env && set +a
-npx tsx scripts/generate-narrator.ts --trigger nomination --force  # all variants for a trigger
-npx tsx scripts/generate-narrator.ts --only nomination-2 --force   # specific variant
-npx tsx scripts/generate-assets.ts --only <asset-id> --force
+pnpm run generate-narrator --trigger nomination --force   # every variant for a moment
+pnpm run generate-narrator --only nomination-2 --force    # one variant
+pnpm run generate-assets --only <asset-id> --force
 ```
 
-### Trailer
+## Trailer
 ```bash
 cd videos/trailer
-pnpm run studio           # Preview in browser ("Trailer" composition)
-pnpm run render           # → out/trailer-landscape.mp4
+pnpm run studio           # preview in the browser ("Trailer" composition)
+pnpm run render           # writes out/trailer-landscape.mp4
 ```

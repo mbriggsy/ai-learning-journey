@@ -445,25 +445,25 @@ describe('the rule lane’s two new records on the shipped rule seeds’ own two
     expect(g.rough.some((r) => r.ruleYear!.noRailsCause === 'ran-out-as-entered'), '[test setup] budgetguardrails’ rough future runs out as entered').toBe(true)
   })
 
-  it('fix round 2, section E: where the first death falls in the very year the plan as entered runs out (dateguardrails with $1,100,000 in its first account, stopped in 2033, its rough future: 2053), the first Guardrails row naming the run-out is that year, never 2054', () => {
-    // The seed's own $1,130,000 runs out a year after the first death. From $1,080,000 to $1,120,000 the two fall in one year.
+  it('fix round 2, section E: where the first death falls in the very year the plan as entered runs out (dateguardrails with $1,060,000 in its first account, stopped in 2033, its rough future: 2052), the first Guardrails row naming the run-out is that year, never 2054', () => {
+    // The seed's own $1,130,000 runs out two years after the first death. From $1,040,000 to $1,080,000 the two fall in one year.
     const d = DEV_SEEDS.dateguardrails
-    const input = buildDateInput({ ...d, enteredAccounts: d.enteredAccounts!.map((a, i) => (i === 0 ? { ...a, valueToday: 1_100_000 } : a)) })
+    const input = buildDateInput({ ...d, enteredAccounts: d.enteredAccounts!.map((a, i) => (i === 0 ? { ...a, valueToday: 1_060_000 } : a)) })
     if (input === null) throw new Error('[test] dateguardrails builds no date input')
     const p = buildCandidateParams(input, 7, 300)
     const rows = lane(p).rough
     const first = rows.find((r) => r.ruleYear!.noRailsCause === 'ran-out-as-entered')
-    expect(first === undefined ? undefined : yearOf(p, first.t)).toBe(2053)
+    expect(first === undefined ? undefined : yearOf(p, first.t)).toBe(2052)
     // That row is the first death's restart too, and carries both flags; a restart reads no test.
     expect(first!.ruleYear!.events & (RULE_EVENT.reset | RULE_EVENT.noRails)).toBe(RULE_EVENT.reset | RULE_EVENT.noRails)
     expect('test' in first!.ruleYear!).toBe(false)
-    // 2053 is the plan as entered's own run-out year: its full track in the same future runs out that year.
+    // 2052 is the plan as entered's own run-out year: its full track in the same future runs out that year.
     const one = { ...p, paths: 1 }
     const rough = appRoughFuture(one)
     if (!rough.ok) throw new Error('[test] the rough future is refused')
     const entered = dist(simulate(one, 1, { namedFuture: rough.future, ledgerRows: true })).ledgerRows!
     expect(entered.at(-1)!.ranOut).toBe(true)
-    expect(yearOf(p, entered.at(-1)!.t)).toBe(2053)
+    expect(yearOf(p, entered.at(-1)!.t)).toBe(2052)
     // From it on every settled row carries the cause; before it, none does.
     for (const r of rows.filter((x) => x.ruleYear!.events !== 0)) expect(r.ruleYear!.noRailsCause === 'ran-out-as-entered', `t=${r.t}`).toBe(r.t >= first!.t)
   })

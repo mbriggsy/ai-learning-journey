@@ -4,17 +4,19 @@
 
 **Done (December 28, 2026):** the text-only version. The brain, the voice, the room, the TV and the phones are built, joined and played through: 10 full games in real browsers, at 5, 6, 7 and 10 seats. All tests pass, and no test file from before this work was edited.
 
+**Play it:** https://undercover-mob-boss-gangsters.briggsy007.workers.dev/host on the TV; phones scan the code.
+
 **Rules of the road**
 - Branch `claude/big-bets-resume-c3ai8h`. Nothing merges to `main`, which deploys the live game, without Briggsy's yes. The v1 and v2 specs are not edited.
 - The live game now runs on his own Cloudflare account, from `main`. That move is merged here. The preview is a separate worker, `undercover-mob-boss-gangsters` (`wrangler.gangsters.jsonc`), deployed by `.github/workflows/preview-mob-boss-gangsters.yml` for a commit with `[preview]` in its message. Never deploy this branch with plain `wrangler deploy`: that is the live game.
 - **Voices and paid services are parked** until he has played it. The casting is done: nine ElevenLabs voices picked, a reel sent to him, no verdict yet.
-- Every push to GitHub also starts Vercel previews and counts against his daily limit. Push rarely.
+- A push with `[preview]` replaces the running copy and ends any game being played on it. Never push one while the family is playing.
 
 **The exam is done** and its fixes are in: see SPEC.md.
 
 **Next, in order**
-1. Put the preview online on his yes to using the Cloudflare login, and check it at the real address.
-2. Send him the link, say what is least likely to be fun, and stop.
+1. Stop until Briggsy has played it. What he says decides what changes.
+2. Before a merge to `main` (his yes): a whole-file review of the branch, then `/distill`.
 
 **To play from a laptop instead**, with the phones on the same Wi-Fi and the laptop's own address in place of `192.168.1.20`: `pnpm install`, then `pnpm run dev:server` in one terminal and `VITE_GAME_HOST=192.168.1.20:1999 npx vite --host` in another. Open `http://192.168.1.20:5173/host.html`, not `localhost`, or the QR code won't work on the phones.
 

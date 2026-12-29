@@ -71,7 +71,7 @@ export const TUNING: Tuning = {
         [0.688, 0.635, 0.558, 0.542, 0.419, 0.288],
         [0.811, 0.773, 0.715, 0.704, 0.597, 0.455],
       ],
-      power: 0.05, failedVote: 0.008, goodFaith: 0, bossFear: 3.0, conviction: 1.0, wander: 0.015,
+      power: 0.05, failedVote: 0.008, goodFaith: 0, bossFear: 5, conviction: 1.0, wander: 0.015,
       voteFamily: 0, voteWin: 0.8, heatFamily: 0.5, heatBoss: 0.3, looks: 0.6, gun: 0.08,
     },
     8: {
@@ -93,7 +93,7 @@ export const TUNING: Tuning = {
         [0.559, 0.53, 0.487, 0.491, 0.42, 0.339],
         [0.724, 0.699, 0.657, 0.656, 0.583, 0.49],
       ],
-      power: 0.05, failedVote: 0.02, goodFaith: -0.01, bossFear: 3.0, conviction: 1.0, wander: 0.015,
+      power: 0.05, failedVote: 0.02, goodFaith: -0.01, bossFear: 5, conviction: 1.0, wander: 0.015,
       voteFamily: 0, voteWin: 0.8, heatFamily: 0.5, heatBoss: 0.3, looks: 0.6, gun: 0.08,
     },
     10: {

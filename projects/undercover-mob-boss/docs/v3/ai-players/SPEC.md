@@ -57,8 +57,28 @@ Measured on unseen deals, bots against bots, citizens' share of wins:
 
 At 7 seats, simple rivals playing each other split 50/50. Against the rival mob our citizens win 88%. Against rival citizens our mob holds them to 34%.
 
-**Still to fix when the parts are joined:**
-- A question about an investigation needs about 35 seconds, not 20: revealing and burning the file eats into it.
-- Scoop's all-caps headline breaks around a name ("MAYOR Hearse'S CORRUPT ROUND 3").
-- The line for a Mayor who held back the virtuous card should say so.
-- `confess` with a claim means "that claim was my lie". Check that the brain only passes real lies.
+The parts were joined and played through, and the fixes listed here at the time are done.
+
+## The exam (December 28, 2026)
+
+An examiner who built none of it graded commit `3e052e662` once.
+
+| # | Result | Verdict |
+|---|---|---|
+| 1 | Citizens' share, 2,400 games a size: 52.0, 58.5, 45.4, 53.0, **39.8**, 51.9% at 5 to 10 seats | **Fail**, narrowly, at 9 |
+| 2 | Against the examiner's own rivals: our citizens 22 points better, our mob 15 points better | Pass |
+| 3 | 20,442 decisions with hidden facts re-dealt, 0 changed; 130,338 messages, 0 leaks; 63% of choices change with a real fact | Pass |
+| 4 | 0 of 383,449 reasons false | Pass |
+| 5 | Mob or citizen from wording alone: 55.5%. From wording in the same situation: chance | Pass, just; the signal is what they say, not how |
+| 6 | 593 of 593 games finished with someone present | Pass |
+| 7 | Identical over 240 all-human games; no earlier test edited | Pass |
+
+**Changed after the exam, for the people at the table:**
+- People who never talked were shot 17 to 19% of the time, gangsters 5 to 6%. Silence no longer counts as evidence. Now about 11% for someone who never says a word, and no more than the gangsters for anyone who answers half the time.
+- An AI Mayor always votes for their own pick. They voted it down 15% of the time.
+- Silence is only brought up for two rounds, and old news fades faster.
+- Nobody denies a check the whole table saw.
+
+The builder re-measured this on fresh deals, so it is not an examiner's grade: 5 seats 48%, 6 seats 56%, 7 seats 43%, 8 seats 54%, 9 seats 40%, 10 seats 53%. **Nine seats is still on the line.**
+
+**Known and left alone:** a person whose phone is connected but who never takes their turn ends the game after 15 minutes, as at an all-human table. About four votes in ten fail.

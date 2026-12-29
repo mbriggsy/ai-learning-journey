@@ -233,7 +233,7 @@ export const gauze: Script = {
     "{B} says I'm mob. I'd like the lab to run {B} next.",
     "{B}'s result on me is wrong. It happens when you make it up.",
     "{B} mixed up the samples. I'm not mob, I'm anemic.",
-    "I'm fairly sure I'd have noticed {B} examining me. I'm not mob.",
+    "{B} examined me for about a second, and I'd like it back. I'm not mob.",
   ],
   defApproved: [
     "{A} of us approved round {r}. If it's catching, we've all got it.",

@@ -92,7 +92,8 @@ function because(t: Table, i: number, side: 'against' | 'for', prefer?: Reason['
   const found: { reason: Reason; weight: number }[] = [];
   const now = t.view.state.round;
   const add = (reason: Reason, weight: number): void => {
-    const fresh = 0.06 * Math.min(6, now - reason.round);
+    // Old news fades: arguing about round 2 in round 7 is dull.
+    const fresh = 0.12 * Math.min(8, now - reason.round);
     const pet = reason.kind === prefer ? 0.5 : 0;
     found.push({ reason, weight: weight + pet - fresh + 0.15 * roll(t.view.seed, reason.kind, reason.round, id, now) });
   };
@@ -123,7 +124,7 @@ function because(t: Table, i: number, side: 'against' | 'for', prefer?: Reason['
       // They said it about me, and I know better.
       add({ kind: 'checked-by', round, byId: id, targetId: meId, says: 'mob' }, 1.4);
     }
-    if (claim.kind === 'silent' && speakerId === id) add({ kind: 'stayed-silent', round, playerId: id }, 0.75);
+    if (claim.kind === 'silent' && speakerId === id && t.view.state.round - round <= 2) add({ kind: 'stayed-silent', round, playerId: id }, 0.75);
     if (claim.kind === 'accuse' && claim.targetId === id && speakerId !== meId) {
       add({ kind: 'accused-by', round, playerId: speakerId, targetId: id }, 0.05);
     }

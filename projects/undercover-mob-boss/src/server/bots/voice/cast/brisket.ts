@@ -231,7 +231,7 @@ export const brisket: Script = {
   ],
   defChecked: [
     "{B} says I'm mob. {B} never bought so much as a sausage off me.",
-    "{B} checked somebody. It wasn't me, or it wasn't a check.",
+    "{B} checked me and read the wrong label. I'm not mob.",
     "{B} is selling you a dog and calling it lamb. I'm not mob.",
     "I'm not mob, {B}. I'm a butcher, there's less paperwork.",
   ],

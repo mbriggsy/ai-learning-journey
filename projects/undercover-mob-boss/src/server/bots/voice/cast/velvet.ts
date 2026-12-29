@@ -230,10 +230,10 @@ export const velvet: Script = {
     "I've told round {r} straight. If {O} wants another verse, {O} can write it.",
   ],
   defChecked: [
-    "{B} says I'm mob. {B} also says there was a check.",
+    "{B} says I'm mob. My second husband said I was a brunette.",
     "I'm no more mob than I am a natural blonde. That's a no, {B}.",
     "Mob, {B}? Sugar, I can't even keep a bandleader in line.",
-    "{B} never checked me, darling. I'd remember being looked at.",
+    "{B} had a good long look at me, darling, and still got it wrong.",
   ],
   defApproved: [
     "{A} of us voted for round {r}, darling. I was just the best lit.",

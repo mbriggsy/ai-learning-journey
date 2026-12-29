@@ -233,7 +233,7 @@ export const doily: Script = {
     "{B} says I'm mob? {B} still owes me two weeks' rent.",
     "I'm afraid {B} is fibbing, dear. I do hope {B} isn't a heavy sleeper.",
     "Mob, at my age? {B}, dear, go and lie down.",
-    "{B} never checked me, dear. I'd have offered cake.",
+    "{B} came to check on me, dear, and I offered cake. This is the thanks I get.",
   ],
   defApproved: [
     "{A} of us voted for round {r}, dear. I can't put you all in the cellar.",

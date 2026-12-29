@@ -47,8 +47,10 @@ export const HABITS: Habits = {
   passSingle: 0.485,
   frame: 0.37,
   cover: 0.761,
+  // Equal on purpose: plenty of people just don't like talking. When silence
+  // counted as mob, quiet people were shot three times as often as anyone else.
   silentCitizen: 0.1,
-  silentMob: 0.16,
+  silentMob: 0.1,
   yes: [0.611, 0.467, -0.347],
   lean: [-0.043, 0.055, 0.218],
   falseCharge: 0.59,

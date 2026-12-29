@@ -84,6 +84,8 @@ function vote(t: Table, persona: Persona): boolean {
   const mayor = t.ids.indexOf(t.round?.mayorId ?? '');
   const nominee = t.ids.indexOf(t.view.state.nominatedCommissionerId ?? '');
   if (mayor < 0 || nominee < 0) return true;
+  // Nobody picks a Commissioner out loud and then votes them down.
+  if (mayor === t.me) return true;
   const mood = (roll(t.view.seed, 'vote', t.view.state.round) - 0.5) * 2 * t.tuning.loose + (persona.nerve - 0.5) * 0.01;
   const cover = voteMargin(t, mayor, nominee) + t.size.goodFaith + mood;
   if (t.role === CITIZEN) return cover > 0;

@@ -397,5 +397,10 @@
  * (`salePaidLoans`, `src/intake/saleCosts.ts`), after that year's own payments, where the run drew it from savings before the money came. A SCORED change on a
  * plan that holds such a pair, for every candidate alike: the sale's year draws less, so its tax falls. No family names a
  * loan, so no `ENGINE_PRICING_LEDGER` row records it (`pricingVersion.ts`' list of such changes).
+ *
+ * VERSION 44 (deaths before 65): a death can fall before 65, and a future where one does prices its own cover before Medicare
+ * (`longevity.sampleDeathYearOffset`, `OverlayParams.coverByFuture`). A SCORED pricing change on a plan with someone under 65: every
+ * candidate's futures end at other years. One with someone of 65 or older at work moves too: that pay leaves Medicare's income at a
+ * death, and a budget's years start there. It appends `ENGINE_PRICING_LEDGER` row v38 recording this version.
  */
-export const SOLVER_CODE_VERSION = 43
+export const SOLVER_CODE_VERSION = 44

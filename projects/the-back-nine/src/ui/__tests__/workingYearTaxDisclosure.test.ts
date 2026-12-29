@@ -459,7 +459,7 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
       'assumptionWorkingYearCheckSpouseMedicare',
     ] as const
     for (const k of better) expect(copy[k], k).toMatch(/better than (it|they) really (is|are)/)
-    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, your answer looks a little worse/)
+    expect(copy.assumptionWorkingYearCheckSteadyPay).toMatch(/better than it really is\. If it rises, your answer can look a little better or a little worse/)
     expect(copy.assumptionWorkingYearCheckWorkState).toMatch(/either way/)
     expect(copy.assumptionWorkingYearCheckWageFigures).toMatch(/taxed a little low\. [^.]*holds back a little more of an early benefit/)
     for (const k of worse) {

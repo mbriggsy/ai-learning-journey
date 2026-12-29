@@ -6,13 +6,14 @@
  */
 import { contributionLimitsFor } from '@engine/constants/contributions'
 import { rereadIn, shownIn } from '@intake/entryPeriod'
-import { carriesWorkingYearCost, oneTimeYearRange } from '@intake/intakeMap'
+import { carriesWorkingYearCost, oneTimeYearRange, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
 import { laterStopFor } from '@intake/laterStop'
 import { isEmployerPlanKind, showsAsZero } from '@intake/sanity'
 import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { depositsInYear, everDeposits } from '@shared/depositSteps'
 import { payInCalendarYear } from '@shared/paySteps'
-import type { PayStep, SpendEntryPeriod } from '@shared/model'
+import type { AccountKind, PayStep, SpendEntryPeriod } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { runsOn } from '../forOne'
@@ -76,11 +77,14 @@ export function payStepsOf(rows: readonly PayStepRow[]): readonly PayStep[] | un
 export const payStepsReread = (rows: readonly PayStepRow[], from: SpendEntryPeriod, to: SpendEntryPeriod): readonly PayStepRow[] =>
   rows.map((r) => ({ ...r, payReal: r.payReal === undefined ? undefined : rereadIn(r.payReal, from, to) }))
 
-/** The first year, from the first change on, in which person `i`'s own deposits are more than that year's pay; `atWork` where it is
- *  the plan at work's that are, the employer's match with them: the law holds those to the pay, a catch-up deposit apart (26 U.S.C.
+const IRAS: ReadonlySet<AccountKind> = new Set(['traditional-ira', 'roth-ira'])
+
+/** The first year, from the first change on, in which person `i`'s own deposits are more than that year's pay. `ira`: where the
+ *  household's IRA deposits are more than all its pay, which the law holds a couple's to together (26 U.S.C. §219(b)(1)(B), (c)).
+ *  `atWork`: where the plan at work's are over that person's own, the employer's match with them: the law holds those to the pay, a catch-up deposit apart (26 U.S.C.
  *  §§402(g), 414(v)(3), 415(c)(1)(B)), and B9 counts them as entered. Pay and deposits both stand still between two changes, so
  *  only the years one starts in are read. */
-export function depositsOverPay(d: ScenarioDraft, i: number): { readonly year: number; readonly atWork: boolean; readonly match: boolean } | null {
+export function depositsOverPay(d: ScenarioDraft, i: number): { readonly year: number; readonly over: 'work' | 'ira' | 'all'; readonly match: boolean } | null {
   const person = d.people[i]
   const first = person?.paySteps?.[0]?.fromYear
   if (person === undefined || first === undefined) return null
@@ -94,8 +98,11 @@ export function depositsOverPay(d: ScenarioDraft, i: number): { readonly year: n
     const sum = (xs: readonly (number | undefined)[]): number => xs.reduce<number>((s, x) => s + (x ?? 0), 0)
     const atWork = sum(goesIn.filter((g) => g.work).map((g) => g.annualContribution))
     const match = sum(goesIn.filter((g) => g.work).map((g) => g.employerMatchAnnual))
-    if (atWork > pay || Math.min(atWork, base) + match > pay) return { year, atWork: true, match: match > 0 }
-    if (sum(goesIn.map((g) => g.annualContribution)) > pay) return { year, atWork: false, match: false }
+    if (atWork > pay || Math.min(atWork, base) + match > pay) return { year, over: 'work', match: match > 0 }
+    const workers = d.people.flatMap((p, k) => (p.workStatus === 'working' && d.passed?.personIndex !== k ? [k] : []))
+    const iras = sum(d.enteredAccounts.filter((a) => IRAS.has(a.kind) && workers.includes(a.ownerIndex)).map((a) => depositsInYear(a, year).annualContribution))
+    if (iras > sum(workers.map((k) => payInCalendarYear(d.people[k]!, year)))) return { year, over: 'ira', match: false }
+    if (sum(goesIn.map((g) => g.annualContribution)) > pay) return { year, over: 'all', match: false }
   }
   return null
 }
@@ -109,6 +116,8 @@ export interface PayStepNotes {
   /** The picture of short years ends at the first stop, and one of them works on. */
   readonly bothOnly: boolean
   readonly over: ReturnType<typeof depositsOverPay>
+  /** A plan for one: its words say “your pay”. */
+  readonly one: boolean
   readonly short: ShortYears | null
 }
 
@@ -129,10 +138,11 @@ export function payStepNotes(after: ScenarioDraft, i: 0 | 1): PayStepNotes | nul
       ...(falls && (person.pia ?? 0) > 0 ? [copy.payStepKeepsSocialSecurity] : []),
       ...(counted && stateTaxBelongsInW(run) ? [copy.payStepKeepsStateTax] : []),
     ],
-    raise: !moves.some((m) => m > 0) ? null : after.workingYearLeftOver?.kind === 'saved' ? copy.payStepRaiseSaved : copy.payStepRaiseSpent,
+    raise: !moves.some((m) => m > 0) ? null : LEFT_OVER_CARRIES[workingYearLeftOverShownState(after)] ? copy.payStepRaiseSaved : copy.payStepRaiseSpent,
     smallerJob: later?.personIndex === i && later.payReal !== undefined,
     bothOnly: counted && later !== undefined,
     over: depositsOverPay(after, i),
+    one: run.people.length === 1,
     short: shortYearsFrom(run, steps[0]!.fromYear),
   }
 }

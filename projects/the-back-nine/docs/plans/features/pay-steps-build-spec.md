@@ -45,7 +45,7 @@ Security benefit, where pay falls; state tax, where the working year's cost hold
 ## Picks
 
 - **Deposits and the match don't follow the pay,** and the match is the rosy one: most follow a share of pay. The drawer says so, and names the first year they pass it. At work the law holds deposits and the match to the pay, a catch-up deposit apart. B9
-  still counts them, and with another pay in the house no year reads short, so the drawer says the answer can look better than it is.
+  still counts them (an IRA's are held to all the pay in the plan, and named the same way), and with another pay in the house no year reads short, so the drawer says the answer can look better than it is.
 - **Settings' line on steady pay is kept, reworded.** A change he doesn't enter still moves the check.
 - **A change starts on January 1 of its year.** A raise in July is that year's whole pay, then the next year's.
 

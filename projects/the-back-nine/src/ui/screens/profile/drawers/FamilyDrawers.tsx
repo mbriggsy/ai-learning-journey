@@ -141,6 +141,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           onValueChange={(workStatus) => set('workStatus', { workStatus })}
         />
         </Fact>
+        {form.workStatus === 'retired' && model.getSnapshot().draft.people[index]?.paySteps !== undefined ? <p className="text-label text-stone-600">{copy.payStepsLostByStopping}</p> : null}
         {form.workStatus === 'retired' ? (
           <Fact stamp="person.retirementAge">
           <WholeInput

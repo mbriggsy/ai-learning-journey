@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { EnteredAccount, PayStep } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../../devSeeds'
@@ -107,7 +108,9 @@ describe('what the drawer says of a change', () => {
     expect(raise.keeps).not.toContain(copy.payStepKeepsCover)
     expect(raise.keeps).not.toContain(copy.payStepKeepsDeposits)
     const saved = DEV_SEEDS.datesaved
-    expect(payStepNotes({ ...saved, people: [{ ...saved.people[0], paySteps: [{ fromYear: 2028, payReal: 200_000 }] }, saved.people[1]!] }, 0)!.raise).toBe(copy.payStepRaiseSaved)
+    const raised: ScenarioDraft = { ...saved, people: [{ ...saved.people[0], paySteps: [{ fromYear: 2028, payReal: 200_000 }] }, saved.people[1]!] }
+    expect(payStepNotes(raised, 0)!.raise).toBe(copy.payStepRaiseSaved)
+    expect(payStepNotes({ ...raised, annualSpendingReal: raised.annualSpendingReal! + 12_000 }, 0)!.raise, 'an answer out of date saves nothing').toBe(copy.payStepRaiseSpent)
   })
 
   it('a state B9 works out has no line on state tax; one inside the working year’s cost does', () => {
@@ -126,12 +129,17 @@ describe('what the drawer says of a change', () => {
     const over = (accounts: readonly EnteredAccount[], payReal: number) => depositsOverPay(paid([{ fromYear: 2028, payReal }], { enteredAccounts: accounts }), 0)
     const work = account({ annualContribution: 20_000, employerMatchAnnual: 5_000 })
     expect(over([work], 25_000)).toBeNull()
-    expect(over([work], 24_999)).toEqual({ year: 2028, atWork: true, match: true })
+    expect(over([work], 24_999)).toEqual({ year: 2028, over: 'work', match: true })
     // 2026's limit is 24,500 before a catch-up of 8,000 (IRS Notice 2025-67): 24,500 + 5,000 is held to the pay, 32,500 + 5,000 is not.
     expect(over([account({ annualContribution: 32_500, employerMatchAnnual: 5_000 })], 33_000)).toBeNull()
-    expect(over([account({ annualContribution: 32_500 })], 32_499)).toEqual({ year: 2028, atWork: true, match: false })
-    expect(over([account({ annualContribution: 6_000 }), account({ id: 'b', kind: 'brokerage', basis: 1, annualContribution: 6_000 })], 11_000)).toEqual({ year: 2028, atWork: false, match: false })
-    expect(over([account({ annualContribution: 5_000, depositSteps: [{ fromYear: 2030, annualContribution: 15_000 }] })], 12_000)).toEqual({ year: 2030, atWork: true, match: false })
+    expect(over([account({ annualContribution: 32_500 })], 32_499)).toEqual({ year: 2028, over: 'work', match: false })
+    expect(over([account({ annualContribution: 6_000 }), account({ id: 'b', kind: 'brokerage', basis: 1, annualContribution: 6_000 })], 11_000)).toEqual({ year: 2028, over: 'all', match: false })
+    expect(over([account({ annualContribution: 5_000, depositSteps: [{ fromYear: 2030, annualContribution: 15_000 }] })], 12_000)).toEqual({ year: 2030, over: 'work', match: false })
+    // Sam's 35,000 counts for an IRA, whoever owns it; alone, Alex's pay is the whole of it.
+    const ira = [account({ kind: 'traditional-ira', annualContribution: 7_500 })]
+    expect(over(ira, 5_000)).toEqual({ year: 2028, over: 'all', match: false })
+    const alone = paid([{ fromYear: 2028, payReal: 5_000 }], { enteredAccounts: ira })
+    expect(depositsOverPay({ ...alone, people: [alone.people[0], { ...alone.people[1]!, workStatus: 'retired', retirementAge: 57, earnedIncomeReal: 0 }] }, 0)).toEqual({ year: 2028, over: 'ira', match: false })
     expect(over([account({ ownerIndex: 1, annualContribution: 20_000 })], 5_000), 'the other one’s deposits are the other one’s').toBeNull()
   })
 
@@ -141,6 +149,24 @@ describe('what the drawer says of a change', () => {
     fill(dialog, 0, '2028', '1,000')
     const said = dialog.querySelector('[data-pay-step-short]')!.textContent!
     expect(said).toMatch(/^If you’re still working from 2028 through 2030, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\.$/)
+  })
+})
+
+describe('Family', () => {
+  it('says that Save deletes the changes when work stops, and only where there are some', async () => {
+    const lost = async (draft: ScenarioDraft) => {
+      const store = profileStore(draft)
+      render(<DrawerFor target={{ kind: 'person', index: 0 }} model={store.model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+      const dialog = within(screen.getByRole('dialog'))
+      expect(dialog.queryByText(copy.payStepsLostByStopping)).toBeNull()
+      const user = userEvent.setup()
+      await user.click(dialog.getByRole('combobox', { name: copy.workStatusLegend }))
+      await user.click(await screen.findByRole('option', { name: copy.workStatusRetired }))
+      const said = dialog.queryByText(copy.payStepsLostByStopping) !== null
+      cleanup()
+      return said
+    }
+    expect([await lost(paid([{ fromYear: 2028, payReal: 60_000 }])), await lost(dip)]).toEqual([true, false])
   })
 })
 

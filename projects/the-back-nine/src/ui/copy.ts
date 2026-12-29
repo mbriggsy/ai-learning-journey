@@ -139,7 +139,7 @@ export const copy = {
   salaryHelp: 'Enter your gross pay. Include a bonus only if you get one every year.',
   // The bonus disclosure (C3, M14), moved here from the investment card by note 24: sized in words, never a figure.
   salaryBonusMedicare:
-    'A big one-time bonus can raise your Medicare premiums two years later, by hundreds or thousands of dollars. B9 doesn’t count that unless you enter it as a change.',
+    'A big one-time bonus can raise your Medicare premiums two years later, by hundreds or thousands of dollars. B9 doesn’t count that unless you enter it. Add a change for the bonus year, then one back to your usual pay the year after.',
   ssAmountLabel: 'Monthly benefit at full retirement age',
   ssAmountHelp:
     'Use your statement’s figure for full retirement age, not the one for 62 or 70. B9 adjusts it for the age you start.',
@@ -514,6 +514,7 @@ export const copy = {
   payStepKeepsCover: 'Health cover from work. If the hours drop, that cover can end before B9 ends it.',
   payStepKeepsSocialSecurity: 'The Social Security benefit. Lower pay before it starts can make the real one lower.',
   payStepKeepsStateTax: 'Any state tax on pay that you counted in Expenses while you work.',
+  payStepsLostByStopping: 'If you save this, B9 deletes this pay and the changes you entered to it.',
   payStepSmallerJob: 'From the year the first of you stops, B9 uses the smaller job’s pay in place of these changes.',
   depositStepBothOnly: 'B9 looks here for short years only while you both work. After the first of you stops, Cash Flows shows them.',
   errDepositStepYear: 'Enter the year this change starts.',
@@ -1766,7 +1767,7 @@ export const copy = {
     'That figure doesn’t count premiums beyond Part B: a drug plan, Medigap or Medicare Advantage. You told B9 those would cost nothing, or almost nothing, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:1207` builds `slcsp` into the overlay params, `taxOverlay.ts:388` calls it "the
+  // `intakeMap.ts:1219` builds `slcsp` into the overlay params, `taxOverlay.ts:388` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:474-484) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1775,7 +1776,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:248`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:1212-1215`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:1224-1227`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -2215,7 +2216,7 @@ export const copy = {
     'B9 doesn’t work out your state’s tax on pay. Until the first of you stops, it counts only if you put it in “Expenses while you work”. After that, it counts only as a purchase under Profile → Goals. If your state taxes pay and you left it out, your answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
-    'B9 counts the pay you enter, in today’s dollars, until each main job ends. If you expect a raise or a cut, add it under Profile → Income. If your pay falls and you don’t add that, your answer looks better than it really is. If it rises, your answer looks a little worse.',
+    'B9 counts the pay you enter, in today’s dollars, until each main job ends. If you expect a raise or a cut, add it under Profile → Income. If your pay falls and you don’t add that, your answer looks better than it really is. If it rises, your answer can look a little better or a little worse.',
   assumptionWorkingYearCheckWorkState:
     'B9 taxes your working years by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
@@ -2564,7 +2565,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:2048-2052 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:2071-2075 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -14480,6 +14481,8 @@ export const slots = {
   payStepOverAtWork: (whose: string, year: number, match: boolean): string =>
     `In ${year}, ${whose} deposits at work${match ? ' and the employer match' : ''} come to more than this pay. The law doesn’t allow that. B9 still counts them, so your answer can look better than it is.`,
   payStepOver: (whose: string, year: number): string => `In ${year}, ${whose} deposits come to more than this pay. Your savings or other income must pay for the rest.`,
+  payStepOverIra: (year: number, one: boolean): string =>
+    `In ${year}, ${one ? 'your IRA deposits come' : 'IRA deposits come'} to more than ${one ? 'your pay' : 'all the pay in your plan'}. The law doesn’t allow that. B9 still counts them, so your answer can look better than it is.`,
   /** A dated deposit change (schema version 45): its row's name for a screen reader, its Delete, its own year's limit, and the
    *  working years it leaves short (worded conditionally, as the money picture's later years are). */
   depositStepLegend: (n: number): string => `Change ${n}`,

@@ -517,8 +517,6 @@ function lateSocialSecurityCard(d: ScenarioDraft, late: 0 | 1): CardView {
   }
 }
 
-/** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
- *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
 /** One dated change on a card: "From 2030", and what it is. */
 export interface ChangeRow {
   readonly label: string
@@ -528,6 +526,8 @@ export interface ChangeRow {
 /** A person's changes of pay as rows under today's: "From 2028", "$60,000". */
 export const payChangeRows = (p: PersonDraft | undefined): readonly ChangeRow[] => (p?.paySteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: dollars(s.payReal) }))
 
+/** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
+ *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
 export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: BalancesYear): CardsPageView {
   const d = spoken(typed)
   const run = runsOn(d)

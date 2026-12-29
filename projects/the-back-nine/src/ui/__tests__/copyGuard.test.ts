@@ -1124,6 +1124,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errDepositStepCeiling: slots.errDepositStepCeiling('2030', '24,413', '2026'),
     errDepositStepAdditions: slots.errDepositStepAdditions('2030', '71,200', '2026'),
     payStepOverAtWork: slots.payStepOverAtWork('Alex’s', 2028, true) + ' ' + slots.payStepOverAtWork('your', 2028, false),
+  payStepOverIra: slots.payStepOverIra(2028, true) + ' ' + slots.payStepOverIra(2028, false),
   payStepOver: slots.payStepOver('Alex’s', 2028),
   depositStepLegend: slots.depositStepLegend(1),
     depositStepDelete: [slots.depositStepDelete(2030, 1), slots.depositStepDelete(undefined, 1)].join('. '),

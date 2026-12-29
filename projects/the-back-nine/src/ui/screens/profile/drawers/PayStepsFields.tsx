@@ -127,7 +127,7 @@ export function PayStepsNotes({ notes, whose }: { readonly notes: PayStepNotes; 
     <div className="flex flex-col gap-3" data-pay-step-notes="">
       {over !== null ? (
         <p role="status" className={FLAG} data-pay-step-over="">
-          {over.atWork ? slots.payStepOverAtWork(whose, over.year, over.match) : slots.payStepOver(whose, over.year)}
+          {over.over === 'work' ? slots.payStepOverAtWork(whose, over.year, over.match) : over.over === 'ira' ? slots.payStepOverIra(over.year, notes.one) : slots.payStepOver(whose, over.year)}
         </p>
       ) : null}
       {short !== null ? (

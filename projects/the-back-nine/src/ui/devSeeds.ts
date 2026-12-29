@@ -2404,8 +2404,26 @@ const dateNcGuardrails: PairDraft = {
   holdFigureReal: 0.6 * (dateNcSeed.annualSpendingReal ?? 0),
 }
 
-/** `dip`'s couple with two stops (`datetwostops`): the smaller job has a health plan that covers them both. */
-const dateTwoStopsSeed: PairDraft = { ...dateDipSeed, laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true } }
+/** `dip`'s couple with two stops (`datetwostops`): the smaller job has a health plan that covers them both.
+ *
+ *  `?vault=yeartwostops` needs three different pairs of ages on Social Security's Every age: the plan's own, the pair B9 names and
+ *  the pair that pays the most. BUILT IN 2027 (measured 2026-12-29, deaths before 65, ledger row v38), at Sam's $20,000 two of them
+ *  are one: the steady market's lifetimes end a year sooner, so waiting past 68 brings Sam under $5,000 more, and 70/68, 70/69 and
+ *  70/70 all print $1,080,000. The first account moves no benefit: from $750,000 to $900,000 it puts 70/68 out of the tie by 13
+ *  futures at the most, too thin to hold. So Sam's benefit moves.
+ *  Counted on 16,000 futures, where 40 behind the top still ties, with the totals as the page prints them:
+ *    Sam's     B9 names   the most-paid pair prints   70/68 is behind the top by
+ *    $22,000   70/67      $10,000 more                93
+ *    $23,000   70/66      $20,000 more                124
+ *    $24,000   70/66      $30,000 more                150
+ *    $25,000   70/65      $30,000 more                303, and the first stop comes a year sooner, 2 years out
+ *  So $23,000, the first with more than one step of rounding between the two. Were 70/67 named there instead (50 behind), the
+ *  most-paid pair would still print $20,000 more. The engine without deaths before 65 finds three pairs at $23,000 too. */
+const dateTwoStopsSeed: PairDraft = {
+  ...dateDipSeed,
+  people: [dateDipSeed.people[0], { ...dateDipSeed.people[1], pia: buildYear >= 2027 ? 23_000 : 20_000 }],
+  laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true },
+}
 
 /** The seed registry — `?seed=<key>` selects one. */
 /** Birth months in: `date`'s couple (June and December) and `health`'s (June and October), figures unchanged. No older seed

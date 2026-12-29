@@ -84,6 +84,12 @@ const RETUNED: Readonly<Record<string, readonly [number, number]>> = Object.from
   ['datemixed', [800_000, 820_000]] as const,
 ])
 function retuned(key: string, seed: Record<string, unknown>): Record<string, unknown> {
+  // The one seed whose benefit moves, not its savings: Sam's, so three pairs of ages still differ.
+  if (key === 'datetwostops') {
+    const [alex, sam] = seed.people as readonly { readonly pia: number }[]
+    expect(sam!.pia, `${key}: 2026's benefit`).toBe(20_000)
+    return { ...seed, people: [alex, { ...sam!, pia: 23_000 }] }
+  }
   const move = RETUNED[key]
   if (move === undefined) return seed
   const [first, ...rest] = seed.enteredAccounts as readonly { readonly valueToday: number }[]
@@ -92,7 +98,7 @@ function retuned(key: string, seed: Record<string, unknown>): Record<string, unk
 }
 
 describe('a later build year holds the same household', () => {
-  it.each([1, 2])('%i year(s) on: every calendar year moves, and nothing else but a re-tuned balance', (years) => {
+  it.each([1, 2])('%i year(s) on: every calendar year moves, and nothing else but a re-tuned figure', (years) => {
     const later = seedsBuiltIn(SEED_BUILD_YEAR + years)
     for (const key of KEYS) {
       expect(household(later[key]), key).toEqual(movedBy(retuned(key, household(DEV_SEEDS[key])), years))

@@ -601,11 +601,13 @@ const retiredBudget: PairDraft = {
  * 1,135k read 9 confirmed at final, and at 1,140k the provisional one is confirmed at 9.
  * BUILT IN 2027 (measured 2026-12-29): at 1,130k to 1,140k the final lifestyle crown sits at the window's edge, 1,145k to 1,155k read the
  * pinned shape at both tiers (floor 2 at each), and at 1,160k the provisional one is confirmed at 9. So 1,150k, the middle.
+ * Down to 1,140k the same day (deaths before 65, ledger row v38: the plan reads a little better): at 1,150k the provisional one is confirmed at 9,
+ * 1,130k to 1,145k reads it 10 unconfirmed, and 1,135k and 1,140k read 9 confirmed at final.
  */
 const dateSplitSeed: PairDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: buildYear >= 2027 ? 1_150_000 : 1_130_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: buildYear >= 2027 ? 1_140_000 : 1_130_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [
@@ -662,6 +664,9 @@ const dateSplitSeed: PairDraft = {
  */
 const dateMixedSeed: PairDraft = {
   ...stillWorkingBorderline,
+  // BUILT IN 2027 (measured 2026-12-29, deaths before 65): $800,000 finds no essentials date in the window at the quick tier, where 2026's
+  // sits at its edge; $810,000 to $830,000 read that edge again, 10 years out, and no date for the whole of the spending. So $820,000.
+  enteredAccounts: stillWorkingBorderline.enteredAccounts.map((a, i) => (i === 0 && buildYear >= 2027 ? { ...a, valueToday: 820_000 } : a)),
   budget: [
     bline('housing', 'Mortgage & taxes', 24_000, 'essentials'),
     bline('utilities', '', 5_000, 'essentials'),
@@ -2384,11 +2389,11 @@ const floorCeilingRetired: PairDraft = {
 }
 /** `datesplit`'s couple with $1,130,000 in the first account, the savings the two styles' counts were measured on (2026-12-19);
  *  `datesplit` itself moved to $1,140,000 that day to keep its own two states, and back to $1,130,000 on 2026-12-24. Built in
- *  2027 it is $1,150,000, as `datesplit` is: on $1,130,000 the date without the style sat at the window's edge, 10 years out. On it
+ *  2027 it is $1,140,000, as `datesplit` is. On it
  *  the three dates stand as 2026's do (9 years without a style, 7 with Guardrails, 8 with Floor and Ceiling). */
 const dateStyledBase: PairDraft = {
   ...dateSplitSeed,
-  enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: buildYear >= 2027 ? 1_150_000 : 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],
+  enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: buildYear >= 2027 ? 1_140_000 : 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],
 }
 const dateGuardrails: PairDraft = { ...dateStyledBase, spendingStyle: guardrailsAtDefaults() }
 const dateFloorCeiling: PairDraft = { ...dateStyledBase, spendingStyle: floorCeilingAtDefaults() }

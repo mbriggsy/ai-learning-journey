@@ -77,9 +77,9 @@ const loansChargedInYear0 = (d: ScenarioDraft): readonly LoanRecord[] =>
 function year0LoanDetails(d: ScenarioDraft): string[] {
   const charged = loansChargedInYear0(d)
   const paid = salePaidLoans(d, priceFrameOf(d))
-  // One a home sale pays whole costs the year nothing.
+  // One a home sale pays whole costs the year its usual payments.
   const paidOff = charged.filter((l) => l.payoffYear === d.startCalendarYear && lumpAfterSale(l, 1, paid) > 0)
-  const paying = charged.filter((l) => l.payoffYear !== d.startCalendarYear)
+  const paying = charged.filter((l) => !paidOff.includes(l))
   return [
     ...paidOff.map((l) => slots.workingLedgerEventLoanPaidOff(l.name)),
     ...(paying.length > 0 ? [slots.workingLedgerLoanOn(paying.map((l) => l.name))] : []),

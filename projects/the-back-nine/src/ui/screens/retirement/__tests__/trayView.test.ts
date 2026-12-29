@@ -1593,7 +1593,7 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const linesKept = control(row(trayView(input(linesSale)), SALE)).offer.amount
     const linesLeft = row(trayView(input(linesSale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }] })), SALE)!
     expect(linesLeft.notes).toEqual([`${slots.trayOneTimeSaleLeftOut(dollars(linesKept))} ${slots.trayOneTimeSaleHousing(2030, 'lines')}`])
-    expect(slots.trayOneTimeSaleHousing(2030, 'lines')).toBe('Your spending lines keep their own start and end years. If a cost of this home still ends in 2030, this what-if can look better than it should. If a cost of the next home still starts then, it can look worse.')
+    expect(slots.trayOneTimeSaleHousing(2030, 'lines')).toBe('Your spending lines keep their own start and end years. If a cost of this home still ends in 2030, this what-if can look better than it should. If a cost of the next home still starts after that, it can look worse.')
     // A purchase that comes every year keeps its years too, so a plan with one and no lines says so.
     const home: PurchaseRecord = { id: 'home', name: 'Costs of this home', year: 2026, amount: 24_000, everyYears: 1, throughYear: 2030 }
     const next: PurchaseRecord = { id: 'next', name: 'Costs of the next home', year: 2031, amount: 14_000, everyYears: 1 }

@@ -2901,12 +2901,11 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
         ...G_ROWS.slice(0, 3),
         'Futures with a year like this (A future can be in both columns): about 98 of 100 | about 7 of 100',
         'Futures with a year of nothing to spend: about 79 of 100 | fewer than 1 of 100',
-        'Of those years, nothing to spend: about 9 in 100 | fewer than 1 in 100',
         OUT_TOO('Guardrails'),
       ]),
     )
     expect(f3({ couple: { ...both.couple!, yearsWithNothing: 1, futuresWithNothing: 1, yearsEnteredOut: 2 } })).toContain(
-      `Futures with a year of nothing to spend: fewer than 1 of 100; Of those years, nothing to spend: about 14 in 100; ${OUT_TOO('Guardrails', 'about 29 in 100')}`,
+      `Futures with a year of nothing to spend: fewer than 1 of 100; ${OUT_TOO('Guardrails', 'about 29 in 100')}`,
     )
     // Every year nothing: the median is nothing at the cent, said in words, never "about $0".
     expect(f3({ couple: { ...both.couple!, livingPaid: 0, yearsWithNothing: 7, futuresWithNothing: 2 } })).toBe(
@@ -2914,7 +2913,6 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
         'Half of those years spend: nothing (at least half of them)',
         ...C_ROWS.slice(1),
         'Futures with a year of nothing to spend: fewer than 1 of 100',
-        'Of those years, nothing to spend: every one',
         OUT_TOO('Guardrails', 'every one'),
       ], `${AFTER_HEAD} At least half of the years after that spend nothing.`),
     )
@@ -3796,7 +3794,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   const SHORT_TAIL = `Guardrails reacts to the markets. ${POINTER}`
   const LINES_UNDER = UNDER('your Essential lines')
   const RAN_WORDS = `${AFTER_HEAD} ${LINES_UNDER}`
-  const RAN_TABLE = `${AFTER_TABLE(BOTH_BASES, ['Half of those years spend: ~$12,700 or less | ~$4,400 or less', 'Your Essential lines: $41,600 | $38,000', 'Spending your plan sets: ~$59,600 | ~$51,500', 'Futures with a year like this (A future can be in both columns): about 2 of 100 | about 25 of 100', 'Futures with a year of nothing to spend: fewer than 1 of 100 | fewer than 1 of 100', 'Of those years, nothing to spend: fewer than 1 in 100 | fewer than 1 in 100', OUT_TOO('Guardrails', 'about 95 in 100 | about 90 in 100')])}`
+  const RAN_TABLE = `${AFTER_TABLE(BOTH_BASES, ['Half of those years spend: ~$12,700 or less | ~$4,400 or less', 'Your Essential lines: $41,600 | $38,000', 'Spending your plan sets: ~$59,600 | ~$51,500', 'Futures with a year like this (A future can be in both columns): about 2 of 100 | about 25 of 100', 'Futures with a year of nothing to spend: fewer than 1 of 100 | fewer than 1 of 100', OUT_TOO('Guardrails', 'about 95 in 100 | about 90 in 100')])}`
   const STEADY_HALF = 'Guardrails can’t repair a plan that runs out in a steady market.'
   // The steady half closes the fact: beside the count it reads as this plan's cause (`said` gives a fact's words, then its tables).
   const RAN_FACT3 = `About 29 of 100 futures run out of money with Guardrails: fewer than 1 of 100 before its cuts stop, about 29 of 100 after. So about 71 of 100 last: the heading’s 7 of 10. ${RAN_WORDS} ${STEADY_HALF} ${RAN_TABLE} ${CHANGES('Guardrails', 'about 3 of 100', 'about 6 of 100', RAISED, CUT)}`
@@ -3933,7 +3931,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       ['about 9 of 100 after. So about 91 of 100 last: the heading’s 9 of 10.', `about 12 of 100 after. So about 88 of 100 last: the heading’s 9 of 10.`],
       ['~$21,100', '~$11,500'],
       ['~$11,400', '~$4,200'],
-      ['Futures with a year like this (A future can be in both columns): fewer than 1 of 100 | about 7 of 100', 'Futures with a year like this (A future can be in both columns): about 1 of 100 | about 10 of 100; Futures with a year of nothing to spend: fewer than 1 of 100 | fewer than 1 of 100; Of those years, nothing to spend: fewer than 1 in 100 | about 1 in 100'],
+      ['Futures with a year like this (A future can be in both columns): fewer than 1 of 100 | about 7 of 100', 'Futures with a year like this (A future can be in both columns): about 1 of 100 | about 10 of 100; Futures with a year of nothing to spend: fewer than 1 of 100 | fewer than 1 of 100'],
       ['about 21 of 100', 'about 19 of 100'],
       ['less than the part of your spending that can’t be cut.', `less than your Essential lines. ${STEADY_HALF}`],
       ['The part of your spending that can’t be cut: $46,800 | $35,100', 'Your Essential lines: $41,600 | $38,000'],

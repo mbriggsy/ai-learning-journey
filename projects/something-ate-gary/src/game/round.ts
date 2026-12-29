@@ -66,7 +66,7 @@ export interface Room {
   players: Player[]
   captain: string | null
   round: Round | null
-  /** Who was dealt in last time, kept through the lobby, so a phone asleep between rounds still gets a card. */
+  /** Who gets a card next time even if their phone is asleep by then: whoever played, and whoever was here waiting. */
   lastPlayed: string[]
   /** The phase whose clock was started again after the laptop was away. Once each, or an empty room would never end. */
   restarted: number
@@ -118,6 +118,11 @@ function chooseCaptain(room: Room, now: number): string | null {
   }
   // Between rounds, with nobody from the last one here, anyone may take over.
   return choose(seated) ?? (room.phase === 'result' ? choose(room.players) : null)
+}
+
+/** Their phone now says "You are in next round". Keep that true if it locks while they wait: they have nothing to tap. */
+function promiseNextRound(room: Room, id: string): void {
+  if (room.round && seatOf(room, id) === null && !room.lastPlayed.includes(id)) room.lastPlayed.push(id)
 }
 
 /** Trim, squeeze spaces, drop invisible characters and letters that show as a blank. */
@@ -201,11 +206,14 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       let badge = 1
       while (room.players.some((p) => p.badge === badge)) badge++
       room.players.push({ id: e.id, token: e.token, name, badge, droppedAt: null })
+      promiseNextRound(room, e.id)
       return
     }
     case 'connect': {
       const p = room.players.find((x) => x.id === e.id)
-      if (p) p.droppedAt = null
+      if (!p) return
+      p.droppedAt = null
+      promiseNextRound(room, p.id)
       return
     }
     case 'disconnect': {
@@ -288,7 +296,9 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
   const awake = room.players.filter(isConnected).length
   if (awake < MIN_PLAYERS) return `It takes ${MIN_PLAYERS} people. The station counts ${awake}.`
   // Phones doze off while people laugh at the result. Whoever just played gets a card, asleep or not.
-  const here = room.players.filter((p) => isConnected(p) || (room.lastPlayed.includes(p.id) && goneFor(p, now) <= GONE_AFTER))
+  // So does whoever waited for this round. The talk was long and not theirs, so their time counts from its result.
+  const asleepFor = (p: Player) => (room.round && seatOf(room, p.id) === null ? Math.min(goneFor(p, now), now - room.startedAt) : goneFor(p, now))
+  const here = room.players.filter((p) => isConnected(p) || (room.lastPlayed.includes(p.id) && asleepFor(p) <= GONE_AFTER))
   const n = here.length
   room.lastPlayed = here.map((p) => p.id)
   const options = mixes[n] ?? []

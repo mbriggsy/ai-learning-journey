@@ -58,6 +58,9 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
   const link = useRef<Link | null>(null)
 
   useEffect(() => {
+    // A phone that was frozen hears old news late, and late news makes the clock look slow. The highest reading is the
+    // truest one, until the next connection.
+    let ahead = -Infinity
     const hear = (m: ToScreen) => {
       setSent(0)
       switch (m.type) {
@@ -65,11 +68,16 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
         case 'not-joined': setView(null); setRemoved(m.removed); setWhere('not-joined'); break
         case 'problem': setProblem({ text: m.text }); break
         // One message holds everything this phone knows, so an old secret can't sit beside a new phase.
-        case 'phone-view': setOffset(m.now - Date.now()); setView(m.view); setWhere('in'); break
+        case 'phone-view':
+          ahead = Math.max(ahead, m.now - Date.now())
+          setOffset(ahead); setView(m.view); setWhere('in'); break
       }
     }
     setState('connecting')
-    const l = new Link(code, { type: 'phone', token: tokenFor(code) }, 20, hear, setState)
+    const l = new Link(code, { type: 'phone', token: tokenFor(code) }, 20, hear, (s) => {
+      if (s !== 'open') ahead = -Infinity
+      setState(s)
+    })
     link.current = l
     return () => l.close()
   }, [code, tab])
@@ -480,7 +488,9 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
       <h1>Talk. Find the Monster.</h1>
       <Peek label="Hold to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
-          <p>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</p>
+          <p>{anyMovers(view)
+            ? <>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</>
+            : <>No cards moved. You win or lose with the card you were dealt.</>}</p>
           <h2>Cards in this round</h2>
           <ul className="mix">
             {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b> ×{c.count}</b>}</span></li>)}
@@ -507,7 +517,8 @@ function VotePhase(props: PhaseProps) {
       <Peek label="Hold to see what you know" secret={() => <WhatIKnow view={view} />}>
         {you.done ? <Locked art="vote">Your vote is in. No take-backs.</Locked> : (
           <div className="choices"><div className="people">
-            <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={setSeat} />
+            {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}
+            <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={(s) => setSeat(s === seat ? null : s)} />
           </div></div>
         )}
       </Peek>

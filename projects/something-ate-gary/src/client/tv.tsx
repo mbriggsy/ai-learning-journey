@@ -188,7 +188,7 @@ function DawnScreen({ view, offset }: Props) {
         <Clock endsAt={view.endsAt} offset={offset} />
         <h1>{anyMovers(view) ? 'Morning. You may be someone else.' : 'Morning. You are who you were.'}</h1>
         <p>Your phone knows what you learned. Hold the bar to read it.</p>
-        <p><b>Your side is the card you hold now,</b> not the one you were dealt.</p>
+        <p>{anyMovers(view) ? <><b>Your side is the card you hold now,</b> not the one you were dealt.</> : <b>Your side is the card you were dealt.</b>}</p>
         <Crew view={view} />
       </div>
       <div className="side-stack">

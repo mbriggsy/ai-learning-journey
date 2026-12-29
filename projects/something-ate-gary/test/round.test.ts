@@ -208,6 +208,25 @@ describe('coming and going', () => {
     t.to('result').tap('next')
     expect(t.seats).toHaveLength(4)
   })
+  it('keeps the promise of the next round for a phone that locks while it waits', () => {
+    // One comes in late. One slept through the first deal, and woke up to the same promise.
+    const t = new Table(5).do({ type: 'disconnect', id: 'p4' }).to('talk')
+    expect(t.seats).toHaveLength(4)
+    t.do({ type: 'join', id: 'late', token: 'tl', name: 'Late' }).do({ type: 'connect', id: 'p4' })
+    t.do({ type: 'disconnect', id: 'late' }, 30_000).do({ type: 'disconnect', id: 'p4' })
+    // A long talk is not their fault: the five minutes count from the result.
+    t.now += GONE_AFTER
+    t.to('result').tap('next')
+    expect(t.seats.map((s) => s.id)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'late'])
+    // Dealt in once and still not back, they are gone like anyone else.
+    t.now += GONE_AFTER
+    t.to('result').tap('next')
+    expect(t.seats).toHaveLength(4)
+  })
+  it('leaves out someone who fell asleep before the round and never came back', () => {
+    const t = new Table(4).do({ type: 'disconnect', id: 'p3' }).to('result').tap('next')
+    expect(t.seats).toHaveLength(3)
+  })
   it('refuses in words: a full station, a used name, a silly name', () => {
     const t = new Table(10).do({ type: 'join', id: 'x', token: 'tx', name: 'Eleven' })
     expect(t.problem).toMatch(/full/)

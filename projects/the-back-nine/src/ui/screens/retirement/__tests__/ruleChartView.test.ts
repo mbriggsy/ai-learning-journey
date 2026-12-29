@@ -544,15 +544,60 @@ describe('a typed starting rate and a first death take their own words', () => {
     expect(guard(inputOf(GUARDRAILS, fixtureRows(odd), 'rough')).checkNotes).toContain(
       slots.rdRuleBlocked([{ year: year(1), pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.44', year: year(0), self: copy.probabilityRuleSelfPlan }),
     )
-    // A stock that fell today: the start year drew 5% of what was left and 4% of the savings before, and the raise waits on four
-    // fifths of the 4%, so the 4% is the share named, and what it is a share of is said.
-    const fell = [ROW(0, { test: TEST(1.25), watchedRate: 0.05, startingShare: 0.04, startingShareWithout: [] }), ROW(1, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.032 }), watchedRate: 0.035 })]
-    const said = guard(inputOf(GUARDRAILS, fixtureRows(fell), 'steady')).checkNotes.find((n) => n.includes('no raise came'))
-    expect(said).toContain('A raise also waits until you draw under 3.2% of your savings in a year. That is four fifths of the 4% ')
-    expect(said).toContain('The 4% is of your savings before the stock fell.')
     expect(slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan' })).toBe(
       'In 2047 the bar was under the raise line but no raise came. A raise also waits until you draw under 4.4% of your savings in a year. That is four fifths of the 5.5% your plan drew in 2035, its first year with Guardrails. You drew 6.2% in 2047.',
     )
+  })
+
+  describe('a what-if in which a stock falls today: the check starts from the savings before the fall', () => {
+    const FELL = { lostTodayReal: 200_000 }
+    const FROM = 'Here that market starts from your savings before the fall in this what-if.'
+    const drawn = (settings: SpendingRule, rows: readonly LedgerYearRow[]) => guard(inputOf(settings, fixtureRows(rows), 'steady'))
+    const next = ROW(1, { test: TEST(1.1) })
+
+    it('a typed share and a car in the first year: the bar named is the bar drawn, and the share is said to be of the savings before', () => {
+      // $1,000,000 less $200,000, $40,000 of spending: 4% of what was there. The engine's bar is 1,000,000 ÷ 800,000 × 4% ÷ typed
+      // (`spendingRulePass.test.ts` works it through both loops): 167% on a typed 3%, 125% on 4%, 100% on 5%.
+      for (const [typed, x, level] of [[0.03, 5 / 3, '167'], [0.04, 1.25, '125'], [0.05, 1, '100']] as const) {
+        const start = ROW(0, { test: TEST(x), watchedRate: 0.125, startingShare: 0.04, startingShareWithout: ['purchase'] })
+        const { lead } = drawn({ ...GUARDRAILS, ...FELL, startingRate: typed }, [start, next])
+        expect(lead, `${typed}`).toContain(`drew 4.0% of savings. The 4.0% leaves out any purchase that does not come every year. The 4.0% is of your savings before the fall. So the bars start at ${level}%`)
+        expect(lead, `${typed}`).not.toContain('Savings must fall further behind')
+        expect(lead.includes('That is over the cut line'), `${typed}`).toBe(x > 1.2)
+      }
+      // With no one-time cost the year's own rate is the share, of the savings left: nothing to add.
+      const plain = drawn({ ...GUARDRAILS, ...FELL, startingRate: 0.04 }, [ROW(0, { test: TEST(1.25), watchedRate: 0.05 }), next]).lead
+      expect(plain).toContain('drew 5.0% of savings. So the bars start at 125%')
+    })
+
+    it('a raise the level line held names a share of the savings before the fall, with a car in that year or not', () => {
+      const held = ROW(1, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.032 }), watchedRate: 0.035 })
+      const said = (without: readonly OneYearCost[], settings: SpendingRule) =>
+        drawn(settings, [ROW(0, { test: TEST(1.25), watchedRate: 0.05, startingShare: 0.04, startingShareWithout: without }), held]).checkNotes.find((n) => n.includes('no raise came'))
+      for (const without of [[], ['purchase']] as const) expect(said(without, { ...GUARDRAILS, ...FELL }), String(without)).toContain('The 4% is of your savings before the fall.')
+      expect(said(['purchase'], GUARDRAILS)).not.toContain('before the fall')
+    })
+
+    it('a raise for inflation skipped after the first year counts the fall: the market itself can have gained', () => {
+      const skip = (t: number) => ROW(t, { events: RULE_EVENT.skip, test: TEST(1) })
+      const said = (settings: SpendingRule, ...rows: LedgerYearRow[]) => drawn(settings, rows).spendNotes.find((n) => n.includes('skipped the raise'))
+      expect(said({ ...GUARDRAILS, ...FELL }, skip(0), next)).toContain('Counting the fall, that year had no investment gain.')
+      expect(said({ ...GUARDRAILS, ...FELL }, skip(0), skip(1), ROW(2, { test: TEST(1) }))).toContain('Counting the fall, those years had no investment gain.')
+      expect(said({ ...GUARDRAILS, ...FELL }, ROW(0, { test: TEST(1) }), skip(1), ROW(2, { test: TEST(1) }))).toContain('. That year had no investment gain.')
+      expect(said(GUARDRAILS, skip(0), next)).toContain('. That year had no investment gain.')
+    })
+
+    it('either lead says where that market starts, and neither says the style never acts in a steady one', () => {
+      const flat = [0, 1].map((t) => ROW(t, { test: TEST(1), livingTaken: 60_000, livingEntered: 60_000 }))
+      expect(drawn({ ...GUARDRAILS, ...FELL }, flat).lead).toContain(FROM)
+      expect(drawn({ ...GUARDRAILS, ...FELL }, flat).lead).not.toContain('for any plan')
+      expect(drawn(GUARDRAILS, flat).lead).toContain('for any plan')
+      const FC: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0, upperShare: 0.2, holdFigureReal: 0 }
+      const floor = (settings: SpendingRule) => floorCeilingChart(inputOf(settings, fixtureRows(flat), 'steady'))!
+      expect(floor({ ...FC, ...FELL }).lead).toBe(`${copy.rdFloorCeilingLead} ${FROM}`)
+      expect(floor({ ...FC, ...FELL }).notes).toContain(copy.rdFloorCeilingNothingMoved)
+      expect(floor(FC).lead).toBe(`${slots.rdRuleFloorCeilingSteady(false, true)} ${copy.rdFloorCeilingLead}`)
+    })
   })
 
   it('a start year that also drew for a purchase that does not come every year: the share quoted leaves it out, and says so', () => {

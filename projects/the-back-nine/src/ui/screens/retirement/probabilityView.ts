@@ -727,7 +727,8 @@ interface RuleSide {
  * where the steady row has none, and a raise the steady row has due can be missing. So `due` carries `care` (the copy
  * counts a care cost), and its sentence then names the steady market and says the first check can differ. `reacts` stays
  * as it is on purpose: it promises no first-year outcome, and the sentence it would need names a check the caption has not.
- * `fell`: `reacts` on a what-if in which a stock falls today, which the rule sees whatever the markets do.
+ * `fell`: a what-if in which a stock falls today, whatever its share: the rule can act on the fall in a steady market, so
+ * neither the steady half nor a move credited to the share entered is said (Retirement Details says where the check starts).
  */
 type RuleStartRead = { readonly kind: 'reacts' } | { readonly kind: 'fell' } | { readonly kind: 'due'; readonly move: 'cut' | 'raise'; readonly year: number; readonly care: boolean } | { readonly kind: 'pending' }
 
@@ -745,9 +746,6 @@ function startReadOf(copyDraft: ScenarioDraft | null, steady: PartView<RuleYield
   if (start === undefined || start.sits === 'between') return REACTS
   return { kind: 'due', move: start.sits, year: yearOf(steady.value.meta, start.row), care: planCountsCare(copyDraft?.longTermCareByPerson) }
 }
-
-/** The same start on the bundle its reading ran on, where a stock falls today. */
-const fellOr = (start: RuleStartRead, ranOn: readonly WhatIfLeverV6[]): RuleStartRead => (start.kind === 'reacts' && ranOn.some((l) => l.kind === 'stock-fall') ? { kind: 'fell' } : start)
 
 /** What a side's own copy says of its rule beyond the reading: Guardrails' skip, Floor and Ceiling's lower share, where its
  *  rule starts. */
@@ -1041,8 +1039,8 @@ function spendingPrice(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: st
 /** A caption's tail after its figure: the rails' two clauses whole, or, where the figure is a run-out lead, the short
  *  tail (the steady half moves into fact 3, {@link factsOf}); then the pointer to the facts. The first clause follows where
  *  the rule starts ({@link RuleStartRead}): "Guardrails reacts to the markets" only where the start sits between the lines; a move
- *  due whatever the market does where a typed share puts it over the cut line or under the raise line; the fall beside the
- *  markets on a what-if in which a stock falls today, whose steady half is then never said; nothing while that
+ *  due whatever the market does where a typed share puts it over the cut line or under the raise line; the short tail on a
+ *  what-if in which a stock falls today; nothing while that
  *  record is in flight. Never "only the markets fire a cut". `rule`: the style's name, which each clause opens on or gives
  *  the move to, since the sentence before it can be of one future. */
 const captionTail = (rule: string, ranOutLed: boolean, pointer: string, start: RuleStartRead): string => {
@@ -1051,20 +1049,17 @@ const captionTail = (rule: string, ranOutLed: boolean, pointer: string, start: R
       ? null
       : start.kind === 'due'
         ? slots.probabilityRuleStartDue(rule, start.move, start.year, !ranOutLed, start.care)
-        : start.kind === 'fell'
-          ? slots.probabilityRuleReactsFall(rule)
-          : ranOutLed
-            ? slots.probabilityRuleReactsShort(rule)
-            : slots.probabilityRuleReacts(rule)
+        : ranOutLed || start.kind === 'fell'
+          ? slots.probabilityRuleReactsShort(rule)
+          : slots.probabilityRuleReacts(rule)
   return ` ${rails === null ? '' : `${rails} `}${pointer}`
 }
 
 /** Every tail a caption can end on, at its widest, for the reserves: the rails' clause as ruled, and where a draft of the
  *  side holds a typed starting share, each move due in the plan's first year (Guardrails' own: no other style has a typed
- *  start), and the fall's own clause where the side's what-if has one. */
+ *  start). */
 const tailsReserve = (rule: string, ranOutLed: boolean, ctx: RuleWordsContext, w: ReserveWidths): string[] => [
   captionTail(rule, ranOutLed, pointerOf(ctx), REACTS),
-  ...(w.fell ? [captionTail(rule, ranOutLed, pointerOf(ctx), { kind: 'fell' })] : []),
   ...(w.typedStart ? (['cut', 'raise'] as const).map((move) => captionTail(copy.spendStyleGuardrails, ranOutLed, pointerOf(ctx), { kind: 'due', move, year: ctx.startYear, care: w.care })) : []),
 ]
 
@@ -1343,14 +1338,12 @@ export interface ReserveWidths {
   /** A draft of the side holds Guardrails with a typed starting share, so a caption's rails clause can say a move is due
    *  ({@link RuleStartRead}). */
   readonly typedStart: boolean
-  /** The side's what-if has a stock fall today, so its caption's clause names the fall. */
-  readonly fell: boolean
   /** A draft counts a long-term care cost: a typed start's due clause then takes its longer, steady-market form. */
   readonly care: boolean
 }
 
 /** The widths nothing in the drafts narrows (a side with no draft to read). */
-const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, skip: true, ownSettings: true, typedStart: true, fell: false, care: false }
+const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, skip: true, ownSettings: true, typedStart: true, care: false }
 
 /** A draft's Guardrails holds settings other than the usual ones (KTD12's one cited record, the tray's own test,
  *  `styleSettingsWords`): a typed starting share, the skip off, or any other trigger, size or age. False for no draft,
@@ -1413,7 +1406,6 @@ function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingSty
     skip: drafts.some(skipOf),
     ownSettings: drafts.some(ownGuardrailsOf),
     typedStart: drafts.some(typedStartOf),
-    fell: false,
     care: drafts.some((d) => planCountsCare(d?.longTermCareByPerson)),
   }
 }
@@ -2523,7 +2515,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         lowerShare: lowerShareOf(c),
         // Off the copy the reading ran on; a reading held in flight is another bundle's or answer's, so where that copy holds a
         // typed share its start is not this lane's to say.
-        start: !retired ? REACTS : loading && typedStartOf(copyOf(ranOn)) ? { kind: 'pending' } : fellOr(startReadOf(copyOf(ranOn), view?.kind === 'shown' ? view.rule?.steady : undefined), ranOn),
+        start: !retired
+          ? REACTS
+          : ranOn.some((l) => l.kind === 'stock-fall')
+            ? { kind: 'fell' }
+            : loading && typedStartOf(copyOf(ranOn))
+              ? { kind: 'pending' }
+              : startReadOf(copyOf(ranOn), view?.kind === 'shown' ? view.rule?.steady : undefined),
       }
     }
     const pendingSeat = (): RuleSide | null => (style === undefined ? null : own({ kind: 'pending', style }, true))
@@ -2574,7 +2572,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const held = planFixed ? [] : side === 'alternative' ? (whatIf.heldRules ?? []) : (right?.heldRules ?? [])
     const shown = [...(r.src.kind === 'read' ? [r.src.pair.facts] : []), ...held]
     const can = new Set<SpendingStyleKind | undefined>([styleOfSource(r.src), planStyle, own?.spendingStyle?.style, styleOfBundle(bundle), ...held.map((f) => f.style)])
-    return { ...widthsOf(drafts, planFixed ? [styleOfSource(r.src)] : ALL_STYLES.filter((s) => can.has(s)), shown), fell: !planFixed && bundle.some((l) => l.kind === 'stock-fall') }
+    return widthsOf(drafts, planFixed ? [styleOfSource(r.src)] : ALL_STYLES.filter((s) => can.has(s)), shown)
   }
   /** What a price landing under this half's ring would be read off, for its reserve; null on a half fixed on your plan's
    *  reading, whose price never waits for a run, and, all retired, on two different styles side by side, which print none.

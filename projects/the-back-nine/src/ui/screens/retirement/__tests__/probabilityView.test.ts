@@ -1686,7 +1686,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(view(G_PLAN, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), { planRuleSteady: lane(2.7) }).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
   })
 
-  it('a what-if in which a stock falls today: its caption names the fall, and never says the style can’t act in a steady market', () => {
+  it('a what-if in which a stock falls today: whatever its starting share, its caption never says the style can’t act in a steady market', () => {
     const held: ScenarioDraft = {
       ...G_PLAN,
       enteredAccounts: [...G_PLAN.enteredAccounts, { id: 'acct-z', ownerIndex: 0, kind: 'roth-ira', valueToday: 200_000, ticker: 'ZZZQX' }],
@@ -1698,14 +1698,32 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       return { row: ruleRow(v.halves.alternative)!, facts: v.facts!.find((g) => g.side === 'alternative')! }
     }
     const fell = at(G_FACTS, fall)
-    expect(fell.row.notes[0]).toContain(`Guardrails reacts to the markets, and to the stock’s fall today. ${POINTER}`)
+    expect(fell.row.notes[0]).toContain(`Guardrails reacts to the markets. ${POINTER}`)
     expect(fell.row.notes[0]).not.toContain('steady market')
     expect(at(G_FACTS, SPEND_LEVER).row.notes[0]).toContain(REACTS)
     // Where the caption leads with a run-out count, fact 3 closes on that steady half: not on this side either.
     const out = { ...G_FACTS, runOuts: 700, runOutsPastCutAge: 100, deepest: { ranOut: true } } as unknown as SpendingRuleFacts
     const saysSteady = (bundle: ProbabilityInput['whatIf']['bundle']) => at(out, bundle).facts.facts.some((f) => f.text.includes(slots.probabilityRuleSteady('Guardrails')))
     expect([saysSteady(SPEND_LEVER), saysSteady(fall)]).toEqual([true, false])
-    expect(at(out, fall).row.notes[0]).toContain('and to the stock’s fall today.')
+    // A typed share whose first check is over the cut line: the fall can be what put it there, so no move is laid to the share.
+    const typed: ScenarioDraft = { ...held, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.04 } }
+    const steady = {
+      kind: 'ready',
+      answerKey: 'a',
+      updating: false,
+      value: {
+        kind: 'rows',
+        meta: { startCalendarYear: typed.startCalendarYear } as unknown as RuleLaneMeta,
+        rows: [{ t: 0, ruleYear: { events: 0, watchedRate: 0.05, test: { x: 1.25, cutLine: 1.2, raiseLine: 0.8, levelLine: 0.032, cutOpen: true, raiseOpen: true, raiseBlockedByLevel: false } } }] as unknown as LedgerYearRow[],
+      },
+    } as PartView<RuleYield>
+    const run = readyView(G_READING, G_READING, { ...headlineExtras(G_RUN), rule: read(G_FACTS, headline(8)) })
+    if (run.kind !== 'shown') throw new Error('[test] a shown view')
+    const lane = { settings: { ...guardrailsAtDefaults(), startingRate: 0.04 } as unknown as SpendingRule, medicalApart: false, medicalBlank: true, lineEnds: [], oneTimeYears: [], roughRefused: false, steady, rough: { kind: 'loading' } } as unknown as NonNullable<typeof run.rule>
+    const note = (bundle: typeof fall) => ruleRow(view(typed, G_RUN, { whatIf: { pick: 'new', bundle, view: { ...run, rule: lane } } }).halves.alternative)!.notes[0]!
+    expect(note(SPEND_LEVER)).toContain('At the starting share you entered, Guardrails has a cut due in')
+    expect(note(fall)).toContain(`Guardrails reacts to the markets. ${POINTER}`)
+    expect(note(fall)).not.toMatch(/steady market|starting share/)
   })
 
   it('R4 on a what-if side: its own slot’s rule lane says where its start sits', () => {

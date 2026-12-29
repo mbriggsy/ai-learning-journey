@@ -3698,6 +3698,8 @@ export const copy = {
   // read against the steady future's savings at the year work stops (the rough lead's savings pair prints both).
   rdRuleExplainerLead:
     'In the yearly check, each bar compares two shares. The spending share is your spending as a percent of what you entered. The savings share is your savings as a percent of what a steady market would give. That market starts when Guardrails does, with spending as entered.',
+  /** After either style's lead, on a what-if in which a stock falls today (`lostTodayReal`). */
+  rdRuleBeforeFall: 'Here that market starts from your savings before the fall in this what-if.',
   rdRuleExplainerMatch: '100% means the two match.',
   // Never "savings fell further than spending" (the plain-words pass, 2026-12-23): after a raise a bar stands over 100%
   // with savings right on the steady market's, where nothing fell. Nor "the spending share is larger": after the restart at
@@ -7579,6 +7581,8 @@ const LEFT_OUT: Record<OneYearCost, { readonly past: string; readonly now: strin
 /** One sentence a cause, a space before each: `head` names the share. '' with no cause. */
 const leavesOut = (head: string, without: readonly OneYearCost[], when: 'past' | 'now'): string =>
   without.map((cost, i) => ` ${i === 0 ? `${head} leaves` : 'It also leaves'} out ${LEFT_OUT[cost][when]}.`).join('')
+/** Whose savings a share is of, where a stock falls today in the what-if: the rule starts from the savings before it. */
+const ofSavingsBeforeFall = (pct: string): string => ` The ${pct}% is of your savings before the fall.`
 /** What savings paid in a year they paid nothing else: a share of 0 once these are left out. */
 const drewOnlyFor = (without: readonly OneYearCost[]): string =>
   without.length > 1
@@ -11343,8 +11347,8 @@ export const slots = {
   trayStockNeedsBasis: (ticker: string): string => `To try a fall, first enter what you paid for ${ticker}. That is its cost basis, under Profile → Net Worth.`,
   trayStockEmpties: (ticker: string): string => `${ticker} is all your savings. B9 can’t look for a date to stop working with nothing saved. So you can’t try a fall to zero.`,
   /** All retired with a rule that starts today: its line starts from the savings before the fall (`lostTodayReal`,
-   *  `src/shared/model.ts`), as Stress Test's market drop now has it. */
-  trayStockRuleSees: (rule: string): string => `${rule} compares your savings with what they were before the fall. So it can cut your spending for it.`,
+   *  `src/shared/model.ts`), as Stress Test's market drop now has it. No word that it can cut: settings can shut every cut. */
+  trayStockRuleSees: (rule: string): string => `${rule} compares your savings with what they were before the fall.`,
   trayPaceEvenTo: (lastYear: number): string => `Even amounts through ${lastYear}`,
   /** The year box's accessible name: the account's name rides with it (two accounts' boxes read apart). */
   trayPaceYearOf: (account: string): string => `${account}: last year`,
@@ -12259,9 +12263,6 @@ export const slots = {
    *  plan's cause, which it is not on every plan (state 05's run-outs come after the cuts stop at 80), so it moves into fact
    *  3 as its closing sentence ({@link probabilityRuleSteady}). */
   probabilityRuleReactsShort: (rule: string): string => `${rule} reacts to the markets.`,
-  /** The clause on a side whose what-if has a stock fall today: the style sees the fall whatever the markets do, so the
-   *  steady-market half above is not true of it (a cut can come in a steady market too). */
-  probabilityRuleReactsFall: (rule: string): string => `${rule} reacts to the markets, and to the stock’s fall today.`,
   /** The facts block's heading: the rule and its date, and (pass 4, the Caddie's re-read: every seat asked whether the
    *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
    *  date, in the words every date's odds take (`dateOddsText`). */
@@ -15204,13 +15205,13 @@ export const slots = {
    *  against an 11% draw cut every year from 2026 to 2030 in the steady future); under the raise line with a raise open,
    *  a raise is (`dateborder` at 6%). The rule's first check reads the bar before any market move, so the market can't
    *  stop it; never "only the markets fire a cut". `without`: what that year also drew for and the share
-   *  leaves out. */
-  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between', without: readonly OneYearCost[] = []): string => {
+   *  leaves out. `beforeFall`: the share is of the savings before a stock's fall today. */
+  rdRuleTypedStart: (typed: string, startYear: number, self: string, drew: string | null, level: string, sits: 'cut' | 'raise' | 'between', without: readonly OneYearCost[] = [], beforeFall = false): string => {
     if (drew === null)
       return `You entered a starting share of ${typed}%. In ${startYear} ${self} ${without.length > 0 ? drewOnlyFor(without) : 'drew nothing from savings'}. So your ${typed}% sets only when a raise can come, and 100% means the two match.`
     const further = Number(level) < 100 ? ' Savings must fall further behind before a bar reaches the cut line.' : ''
     const due = sits === 'cut' ? ' That is over the cut line: a cut is due whatever the market does.' : sits === 'raise' ? ' That is under the raise line: a raise is due whatever the market does.' : ''
-    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings.${leavesOut(`The ${drew}%`, without, 'past')} So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
+    return `You entered a starting share of ${typed}%. In ${startYear} ${self} drew ${drew}% of savings.${leavesOut(`The ${drew}%`, without, 'past')}${beforeFall ? ofSavingsBeforeFall(drew) : ''} So the bars start at ${level}%${level === '100' ? '' : ', not 100%'}.${due}${further}`
   },
   /** Always after the explainer, in the same lead paragraph (the red team's first attack: a bar near 100% while both have
    *  fallen; the council of 2026-12-13, wf_94381d87-c55, in place of "100% is not on plan."). `level` is the resting level
@@ -15307,8 +15308,9 @@ export const slots = {
    *  the skip years whose next year did NOT stay the same in dollars, by what happened ({@link RuleSkipNext}); the claim is
    *  then made of the other years alone, and each group gets its own sentence (the U8 walk's panel, [15]). A cut or a
    *  raise takes the `ran-out` group alone, the year whose next year is the run-out year, which is drawn at what it paid
-   *  (the U8 review: "shows in the next year's spending" was false of it). */
-  rdRuleFired: (kind: 'cut' | 'raise' | 'skip', first: boolean, years: readonly number[], cutPct = '', moved: readonly RuleSkipMoved[] = []): string => {
+   *  (the U8 review: "shows in the next year's spending" was false of it). `withFall`: one of the skip years is the first of a
+   *  what-if in which a stock falls today, whose return counts the fall: the market itself can have gained that year. */
+  rdRuleFired: (kind: 'cut' | 'raise' | 'skip', first: boolean, years: readonly number[], cutPct = '', moved: readonly RuleSkipMoved[] = [], withFall = false): string => {
     const who = first ? copy.spendStyleGuardrails : 'It'
     const after = eachYearWords(years)
     const ranOut = moved.find((g) => g.next === 'ran-out')
@@ -15321,7 +15323,7 @@ export const slots = {
             ? `${who} raised spending after ${after}. ${upperFirst(SKIP_NEXT['ran-out'])}.`
             : `${who} raised spending after ${after}. Each raise shows in the next year, except after ${eachYearWords(ranOut.years)}. ${upperFirst(SKIP_NEXT['ran-out'])}.`
         : ((): string => {
-            const skipped = `${who} skipped the raise for inflation after ${after}. ${years.length === 1 ? 'That year' : 'Those years'} had no investment gain`
+            const skipped = `${who} skipped the raise for inflation after ${after}. ${withFall ? 'Counting the fall, ' : ''}${years.length === 1 ? (withFall ? 'that year' : 'That year') : withFall ? 'those years' : 'Those years'} had no investment gain`
             if (moved.length === 0) return `${skipped}. ${upperFirst(SKIP_NEXT.same)}, a little less in today’s dollars.`
             const same = years.filter((y) => !moved.some((g) => g.years.includes(y)))
             const groups = moved.map((g) => `After ${eachYearWords(g.years)} ${SKIP_NEXT[g.next]}.`)
@@ -15403,7 +15405,7 @@ export const slots = {
       anchor.kind === 'typed'
         ? `the ${anchor.pct}% you entered as the starting share`
         : `the ${anchor.pct}% ${anchor.self} drew in ${anchor.year}, ${anchor.kind === 'start' ? `its first year with ${copy.spendStyleGuardrails}` : `when B9 started ${copy.spendStyleGuardrails} again`}`
-    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind === 'typed' ? '' : `${leavesOut(`The ${anchor.pct}%`, anchor.without ?? [], 'past')}${anchor.beforeFall === true ? ` The ${anchor.pct}% is of your savings before the stock fell.` : ''}`}`
+    const head = `${yearsLead(years.map((y) => y.year))} the bar was under the raise line but no raise came. A raise also waits until you draw under ${level}% of your savings in a year. That is ${part} of ${from}.${anchor.kind === 'typed' ? '' : `${leavesOut(`The ${anchor.pct}%`, anchor.without ?? [], 'past')}${anchor.beforeFall === true ? ofSavingsBeforeFall(anchor.pct) : ''}`}`
     if (years.length <= 3) return `${head} You drew ${andList(years.map((y) => `${y.pct}% in ${y.year}`))}.`
     const low = years.reduce((m, y) => (y.value < m.value ? y : m))
     const high = years.reduce((m, y) => (y.value > m.value ? y : m))

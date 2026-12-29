@@ -1249,7 +1249,7 @@ const lastFundedYear = (meta: RuleLaneMeta, shown: readonly LedgerYearRow[]): nu
 /** The fired sentences, in the order cut, raise, skip; the first names the rule. `cutPct`: the side's cut size, a setting
  *  at the box's grain (U10's second read, B-W6; U11's B6). `nextOf`: each skip year's next year ({@link skipNextOf});
  *  `lastFunded`: the year before the money ran out ({@link lastFundedYear}), whose cut or raise no year shows in full. */
-function firedSentences(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], cutPct: string, nextOf: ReadonlyMap<number, RuleSkipNext>, lastFunded: number | null): string[] {
+function firedSentences(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], cutPct: string, nextOf: ReadonlyMap<number, RuleSkipNext>, lastFunded: number | null, fellIn: number | null): string[] {
   const out: string[] = []
   const moved: { readonly next: RuleSkipMoved['next']; readonly years: number[] }[] = []
   for (const [year, next] of nextOf) {
@@ -1265,7 +1265,7 @@ function firedSentences(meta: RuleLaneMeta, drawn: readonly LedgerYearRow[], cut
   ] as const) {
     const years = yearsWith(meta, drawn, bit)
     const apart = kind === 'skip' ? moved : lastFunded !== null && years.includes(lastFunded) ? [{ next: 'ran-out' as const, years: [lastFunded] }] : []
-    if (years.length > 0) out.push(slots.rdRuleFired(kind, out.length === 0, years, cutPct, apart))
+    if (years.length > 0) out.push(slots.rdRuleFired(kind, out.length === 0, years, cutPct, apart, fellIn !== null && years.includes(fellIn)))
   }
   return out
 }
@@ -1353,30 +1353,34 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   // ── The sentences, each built once ──
   const skipNext = new Map(drawn.filter((r) => has(r, RULE_EVENT.skip)).map((r) => [yearOf(meta, r), skipNextOf(meta, shown, r)] as const))
   const lastFunded = lastFundedYear(meta, shown)
-  const fired = firedSentences(meta, drawn, settingPct(g.cutSize), skipNext, lastFunded)
+  const start = ruleStartOf(shown)
+  const fell = startsBeforeFall(settings, start?.row)
+  const fired = firedSentences(meta, drawn, settingPct(g.cutSize), skipNext, lastFunded, fell ? yearOf(meta, start!.row) : null)
   const markNext = (kind: 'cut' | 'raise' | 'skip', y: number): RuleSkipNext | undefined => (kind === 'skip' ? skipNext.get(y) : y === lastFunded ? 'ran-out' : undefined)
   // With the skip off the rule never skips (`ruleSkipFactor`), so no sentence names a skipped raise (U10's second read,
   // B-O5).
   const nothingFired = g.skipInflationAfterLoss ? copy.rdRuleNothingFired : copy.rdRuleNothingFiredNoSkip
   const tested = drawn.filter((r) => ry(r).test !== undefined)
   const calculated = g.startingRate === 'calculated'
-  const steadyQuiet = input.future === 'steady' && calculated && fired.length === 0 && tested.length > 0 && tested.every((r) => pctOfX(ry(r).test!.x) === '100')
+  const steadyQuiet = input.future === 'steady' && !fell && calculated && fired.length === 0 && tested.length > 0 && tested.every((r) => pctOfX(ry(r).test!.x) === '100')
   // The rule's START-year row: the future's first row the rule's own settle wrote (a test, or any flag). Its watched rate
   // is the very rate `settleRuleYear` anchored on, so the level the bars rest at while spending and savings move together
   // is own ÷ typed (`centreScale = typed ÷ own`, kept at 1 where the own rate is 0), worked out ONCE from it, never from
   // the first tested bar (the council of 2026-12-13, wf_94381d87-c55: a start year with no test is not the first bar). The
   // same row says where that year's own check put its bar ({@link ruleStartOf}).
-  const start = ruleStartOf(shown)
   const startRow = start?.row
   const ownStart = startRow === undefined ? 0 : (ry(startRow).startingShare ?? ry(startRow).watchedRate)
   const typedShare = calculated ? null : (g.startingRate as number)
-  const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX(ownStart / typedShare)
+  // The start row's own bar, where it has one: with a fall today it stands over own ÷ typed by the savings before it over those left.
+  const level = typedShare === null || !(ownStart > 0) ? '100' : pctOfX((fell ? ry(startRow!).test?.x : undefined) ?? ownStart / typedShare)
+  // The share named is of the savings before the fall wherever the engine worked one out apart from the year's own rate.
+  const beforeFall = fell && ry(startRow!).startingShare !== undefined
   const sits: RuleStartSits = start?.sits ?? 'between'
   const typed =
     typedShare !== null && startRow !== undefined
-      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits, leftOutOf(startRow, pctWords))
+      ? slots.rdRuleTypedStart(settingPct(typedShare), yearOf(meta, startRow), input.self, ownStart > 0 ? pctWords(ownStart) : null, level, sits, leftOutOf(startRow, pctWords), beforeFall)
       : null
-  const explainer = [copy.rdRuleExplainerLead, typed ?? copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')
+  const explainer = [copy.rdRuleExplainerLead, ...(fell ? [copy.rdRuleBeforeFall] : []), typed ?? copy.rdRuleExplainerMatch, copy.rdRuleExplainerHigher].join(' ')
   // The first death's restart (the reset flag): from it the bars rest at 100% whatever the start (`centreScale = m`).
   const resetRow = shown.find((r) => has(r, RULE_EVENT.reset))
   const restartScope =
@@ -1431,7 +1435,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
         ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).startingShare ?? ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self, without: leftOutOf(resetRow!, pctFine) }
         : typedShare !== null
           ? { kind: 'typed' as const, pct: settingPct(typedShare) }
-          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self, without: startRow === undefined ? [] : leftOutOf(startRow, pctFine), beforeFall: startRow !== undefined && ry(startRow).startingShareWithout?.length === 0 }
+          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self, without: startRow === undefined ? [] : leftOutOf(startRow, pctFine), beforeFall }
     return slots.rdRuleBlocked(
       rows.map((r) => ({ year: yearOf(meta, r), pct: pctWords(ry(r).watchedRate), value: ry(r).watchedRate })),
       level,
@@ -1590,6 +1594,10 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
 
 // ── Floor and Ceiling ──────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Whether the run's line starts from savings a stock's fall today has already left ({@link SpendingRule}'s `lostTodayReal`): the
+ *  what-if carries one and the rule starts in the plan's first year. */
+const startsBeforeFall = (settings: SpendingRule, start: LedgerYearRow | undefined): boolean => settings.lostTodayReal !== undefined && start?.t === 0
+
 /** Did Floor and Ceiling move this year's spending (its taken against its entered, on the cent grain the money prints on:
  *  `toCents`, U11's B10)? */
 export const floorCeilingMoved = (r: LedgerYearRow): boolean =>
@@ -1638,7 +1646,8 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   // On a steady market the rule reads savings against the steady path itself (`openRuleYear`), so it moves no year for
   // any plan: said as that fact, never as relief (U10's B-H4), at the head of the lead (council G, section G, item 4); a
   // rough future that moved nothing keeps its own words among the notes.
-  const steadyNever = !moved && input.future === 'steady'
+  const fell = startsBeforeFall(settings, first)
+  const steadyNever = !moved && !fell && input.future === 'steady'
   const kept = (() => {
     if (keptRows.length === 0) return []
     const d = essentialsDollars(keptRows)
@@ -1692,7 +1701,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   return {
     kind: 'floor-ceiling',
     ...input.axis,
-    lead: [...opening, copy.rdFloorCeilingLead, ...(working !== null ? [working] : [])].join(' '),
+    lead: [...opening, copy.rdFloorCeilingLead, ...(fell ? [copy.rdRuleBeforeFall] : []), ...(working !== null ? [working] : [])].join(' '),
     working: working !== null,
     spend,
     years: { from: yearOf(meta, first), through: later?.through ?? yearOf(meta, last) },

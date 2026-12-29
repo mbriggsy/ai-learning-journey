@@ -170,6 +170,10 @@ function buildSeeds(buildYear: number) {
  * margins the pre-fix seeds sat on; the PA and FL faces ride the same IRA and land byte-equal to the
  * twin's survival (0.8805), as their arms require. The health-sheet figures (MAGI, headroom) do not
  * move with the IRA — income is spending − benefit, not portfolio — so the premium-card pins hold.
+ *
+ * BUILT IN 2027 (measured 2026-12-29, 2,000 futures): $1,120,000 leaves `nc` "borderline" (0.8435) beside an on-track twin
+ * (0.8600), and `nc` exists to read on track beside it. From $1,130,000 it does. $1,135,000 puts the family back where 2026's
+ * sits: the twin 0.8665 (2026: 0.8635), `nc` 0.8525 (0.8490), `patypical` "borderline" at 0.7735 in both.
  */
 const retiredOnTrack: PairDraft = {
   people: [
@@ -201,7 +205,7 @@ const retiredOnTrack: PairDraft = {
       id: 'acct-0-traditional-ira',
       ownerIndex: 0,
       kind: 'traditional-ira',
-      valueToday: 1_120_000,
+      valueToday: buildYear >= 2027 ? 1_135_000 : 1_120_000,
       // A no-ticker account requires the per-account manual blend (burned/062 —
       // never a silent default). 60/30/10 stocks/bonds/cash.
       manualBlend: { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 },
@@ -594,11 +598,13 @@ const retiredBudget: PairDraft = {
  * crown sat at the window's edge too, and at 1,150k the provisional one is already confirmed at 9. Back to 1,130k 2026-12-24
  * (the printed 2027 figures, ledger row v30: a little less tax): 1,125k to 1,135k reads 10 unconfirmed at provisional, 1,130k and
  * 1,135k read 9 confirmed at final, and at 1,140k the provisional one is confirmed at 9.
+ * BUILT IN 2027 (measured 2026-12-29): at 1,130k to 1,140k the final lifestyle crown sits at the window's edge, 1,145k to 1,155k read the
+ * pinned shape at both tiers (floor 2 at each), and at 1,160k the provisional one is confirmed at 9. So 1,150k, the middle.
  */
 const dateSplitSeed: PairDraft = {
   ...stillWorkingBorderline,
   enteredAccounts: [
-    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: 1_130_000 },
+    { ...stillWorkingBorderline.enteredAccounts[0]!, valueToday: buildYear >= 2027 ? 1_150_000 : 1_130_000 },
     { ...stillWorkingBorderline.enteredAccounts[1]!, valueToday: 158_000 },
   ],
   budget: [

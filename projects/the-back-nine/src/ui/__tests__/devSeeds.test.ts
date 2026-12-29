@@ -14,9 +14,10 @@ import {
   agedWorkingYearsVintage,
   AGED_PLANTS,
   GATE_DAY,
+  GATE_YEAR,
   NAME_CEILING,
   RETURN_DAY,
-  SEED_BUILD_YEAR,
+  seedsBuiltIn,
   SPENDING_CEILING_PER_MONTH,
 } from '../devSeeds'
 import {
@@ -106,6 +107,10 @@ import {
   typedBelowCrownedHousehold,
   typedBelowPensionHousehold,
 } from '@intake/__tests__/typedBelowWitnesses'
+
+/** The seeds the browser shows. The plants stand on these: each is saved and viewed on the gate's own days, so its base is
+ *  the household built in the gate's year. Everything else here reads 2026's (`DEV_SEEDS`), whose figures are worked by hand. */
+const SHOWN = seedsBuiltIn(GATE_YEAR)
 
 /**
  * THE "NOT SURE" EXTRAS SEEDS (the one-frame composites plan's U2, KTD5): `patypical` and `failingtypical`
@@ -1099,7 +1104,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
   // contribution/appDefault) stay quiet — the light doctor leaves those vintages fresh. The isolation
   // is the point: a cleaner face-#4 cold read where only the state note renders.
   it("'statestale' fires controls.stateTaxMoved in ISOLATION (every other clock quiet) through the real staleness reader", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.nc)
+    const built = scenarioFromDraft(SHOWN.nc)
     expect(built.ready, 'nc must be save-ready').toBe(true)
     if (!built.ready) return
     const aged = doctorStateStaleVault(built.scenario, TODAY)
@@ -1115,7 +1120,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
     )
     // U17 §S4 — the exposure record is the REAL one for this seed (`pricedStateForRun` reads NC
     // off the built overlay), so the clock is proven to fire through the producer's-output gate.
-    const report = deriveStaleness(aged, TODAY, exposureForDraft(DEV_SEEDS.nc), { costStale: false, leftOverStale: false })
+    const report = deriveStaleness(aged, TODAY, exposureForDraft(SHOWN.nc), { costStale: false, leftOverStale: false })
     expect(report.controls.stateTaxMoved, "the NC household's own profile moved ⇒ the state-tax clock fires").toBe(true)
     expect(report.rulesMoved, 'a rulebook moved ⇒ the hero echo may ride').toBe(true)
     // ISOLATION — the fresh vintages leave every OTHER clock dark.
@@ -1135,7 +1140,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
   // rate cut — see the `nc` arm above for why the old BORDERLINE face is gone. The coupling to
   // `nc` is the real invariant here; the literal below must always match that arm's expectation.
   it("'statestale' is ENGINE-ACCEPTED and resolves to a real verdict — never the R19 indeterminate (the pin that would have caught the superseded −2y bug)", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.nc)
+    const built = scenarioFromDraft(SHOWN.nc)
     if (!built.ready) return
     const aged = doctorStateStaleVault(built.scenario, TODAY)
     const hydrated = draftFromScenario(aged)
@@ -1160,7 +1165,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
   // vintage stamp IS in scenarioIdentity — not savedAt-stripped), erasing the drift. Mirrors the
   // draftFromScenario.test.ts clean-badge test.
   it("'statestale' — the doctored state-tax stamp re-mints fresh on hydrate (reads CLEAN, never dirty from the stamp)", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.nc)
+    const built = scenarioFromDraft(SHOWN.nc)
     if (!built.ready) return
     const aged = doctorStateStaleVault(built.scenario, TODAY)
     const hydrated = draftFromScenario(aged)
@@ -1185,7 +1190,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
   // and stays byte-identical to today (the regression pin the code move earns).
   it('the doctors stay in their lanes: the light doctor rejects a non-priced base; doctorStaleVault never touches the state stamp', () => {
     // (a) fail-loud on a stateless base.
-    const statelessBuilt = scenarioFromDraft(DEV_SEEDS.datesplit)
+    const statelessBuilt = scenarioFromDraft(SHOWN.datesplit)
     expect(statelessBuilt.ready).toBe(true)
     if (!statelessBuilt.ready) return
     expect(() => doctorStateStaleVault(statelessBuilt.scenario, TODAY), 'a non-priced base is a wiring error').toThrow()
@@ -1196,7 +1201,7 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
       statelessBuilt.scenario.stateTaxVintage,
     )
     expect(
-      deriveStaleness(aged, TODAY, exposureForDraft(DEV_SEEDS.datesplit), { costStale: false, leftOverStale: false }).controls.stateTaxMoved,
+      deriveStaleness(aged, TODAY, exposureForDraft(SHOWN.datesplit), { costStale: false, leftOverStale: false }).controls.stateTaxMoved,
       'a stateless household never fires the clock',
     ).toBe(false)
   })
@@ -1208,14 +1213,14 @@ describe('the statestale aged plant (the state-tax gate note; light doctor, F2 s
   // never-take-a-priced-base rule (its −2y anchor trips the engine's priced-state year bound →
   // R19 indeterminate, the F2-superseded bug) instead of holding it in prose.
   it('the fail-loud pair is complete: FL refuses the light doctor; a priced base refuses the full doctor', () => {
-    const flBuilt = scenarioFromDraft(DEV_SEEDS.fl)
+    const flBuilt = scenarioFromDraft(SHOWN.fl)
     expect(flBuilt.ready).toBe(true)
     if (!flBuilt.ready) return
     expect(
       () => doctorStateStaleVault(flBuilt.scenario, TODAY),
       'FL (priced, schedule-less) can never fire the clock — must throw, never a silent no-op',
     ).toThrow(/never diverge|no rate step/)
-    const ncBuilt = scenarioFromDraft(DEV_SEEDS.nc)
+    const ncBuilt = scenarioFromDraft(SHOWN.nc)
     expect(ncBuilt.ready).toBe(true)
     if (!ncBuilt.ready) return
     expect(
@@ -1529,7 +1534,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
   const TODAY = currentEpochDay()
 
   it("'stale' composes EXACTLY the lines its doctored stamps and the engine-pricing ledger can honestly support — tax NAMED, the Medicare family NAMED, the blend re-date SILENT, the ledger's method line when a reprice crossed the save, and the Medicare-spending re-confirm", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.retired)
+    const built = scenarioFromDraft(SHOWN.retired)
     expect(built.ready, 'retired must be save-ready').toBe(true)
     if (!built.ready) return
     const aged = doctorStaleVault(built.scenario, TODAY)
@@ -1635,7 +1640,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
   // shipped its fit pin before it had a unit source. Now a doctored shape the engine would refuse
   // fails HERE, in under a second.
   it("'stale' is ENGINE-ACCEPTED on the SPINE path and resolves to a real verdict — the fast arm its Chromium-only coverage was standing in for", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.retired)
+    const built = scenarioFromDraft(SHOWN.retired)
     expect(built.ready, 'retired must be save-ready').toBe(true)
     if (!built.ready) return
     const aged = doctorStaleVault(built.scenario, TODAY)
@@ -1697,10 +1702,10 @@ describe('the record-bearing plants (the remembered recommendation the fit gate 
    *  plan's U3): its plants ride other bases and are viewed on the gate's calendar, never the wall clock. */
   function plant(
     doctor: (s: CurrentScenario, today: number) => CurrentScenario,
-    base: keyof typeof DEV_SEEDS = 'retired',
+    base: keyof typeof SHOWN = 'retired',
     today: number = TODAY,
   ) {
-    const built = scenarioFromDraft(DEV_SEEDS[base])
+    const built = scenarioFromDraft(SHOWN[base])
     expect(built.ready, `${base} must be save-ready`).toBe(true)
     if (!built.ready) throw new Error('unreachable — asserted above')
     const thisBuildSave: CurrentScenario = {
@@ -1765,7 +1770,7 @@ describe('the record-bearing plants (the remembered recommendation the fit gate 
 
     // Conjunct 3: the era is the LIVE stamp set, so no rulebook clock can fire against it. Compared
     // against a REAL save's stamps, not against the stamp producers this fixture also calls.
-    const freshSave = scenarioFromDraft(DEV_SEEDS.retired)
+    const freshSave = scenarioFromDraft(SHOWN.retired)
     expect(freshSave.ready).toBe(true)
     if (!freshSave.ready) return
     expect(record.era).toEqual({
@@ -1852,7 +1857,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
     const entry = AGED_PLANTS[key]
     if (entry === undefined) throw new Error(`[test setup] ${key} is not registered in AGED_PLANTS`)
     const today = entry.viewDay ?? GATE_DAY
-    const built = scenarioFromDraft(DEV_SEEDS[entry.base])
+    const built = scenarioFromDraft(SHOWN[entry.base])
     if (!built.ready) throw new Error(`[test setup] ${key}'s base ${entry.base} must be save-ready`)
     const save: CurrentScenario = {
       ...built.scenario,
@@ -1910,7 +1915,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
       expect(doctored.healthcareVintage!.medicareExtrasTypicalVintage, 'a save from after the extras question keeps its vintage').toBe(
         medicareExtrasTypical.value.vintage,
       )
-      expect(doctored.startCalendarYear, 'the doctor never moves the start year (KTD3)').toBe(SEED_BUILD_YEAR)
+      expect(doctored.startCalendarYear, 'the doctor never moves the start year (KTD3)').toBe(GATE_YEAR)
       const strip = (s: CurrentScenario) => {
         const { savedAt: _a, taxVintageDetail: _t, healthcareVintage: _h, savedRecommendation: _r, chosenGoal: _g, ...rest } = s
         return rest
@@ -1971,7 +1976,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
       const found = verdictOf(draft, key)
       // The doctors move the save day, two stamps and the record, none of them an engine input, so the
       // verdict is the base's: the mechanism, checked beside the literal.
-      expect(found, `${key} reads its base's verdict`).toBe(verdictOf(DEV_SEEDS[entry.base], entry.base))
+      expect(found, `${key} reads its base's verdict`).toBe(verdictOf(SHOWN[entry.base], entry.base))
       const AS_FOUND: Record<U3Key, string> = {
         yearpa: 'borderline',
         yearfailing: 'already-failing',
@@ -2081,7 +2086,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
 
   it("'recbudget' carries the budget, and its reading earns the relief line with the survivor statement folded behind it (the frame no other record plant reaches)", () => {
     const { draft } = planted('recbudget')
-    expect(draft.budget, 'the itemized budget rides the save').toEqual(DEV_SEEDS.budget.budget)
+    expect(draft.budget, 'the itemized budget rides the save').toEqual(SHOWN.budget.budget)
     const params = buildSpineParams(draft)
     if (params === null) throw new Error('recbudget: not a spine household')
     // The app's spine run carries the survivor phase (the worker's options; the census's pipeline).
@@ -2107,8 +2112,8 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
     expect(AGED_PLANTS.yearlines).toEqual({ base: 'buckets', doctor: doctorYearlyReturnByLines, viewDay: RETURN_DAY })
     for (const key of ['yearwork', 'yearworkstyled', 'yeartwostops', 'yearlines'] as const) {
       const { draft, scenario, today } = planted(key)
-      expect(scenario.startCalendarYear, `${key}: the start year is never doctored`).toBe(SEED_BUILD_YEAR)
-      expect(epochDayToCalendarYear(today), `${key}: viewed in the next calendar year`).toBe(SEED_BUILD_YEAR + 1)
+      expect(scenario.startCalendarYear, `${key}: the start year is never doctored`).toBe(GATE_YEAR)
+      expect(epochDayToCalendarYear(today), `${key}: viewed in the next calendar year`).toBe(GATE_YEAR + 1)
       expect(scenario.savedAt, `${key}: saved on the gate's day`).toBe(GATE_DAY)
       expect(draft.enteredAccounts.map((a) => a.balanceAsOf), `${key}: each balance opens on the save's own day`).toEqual(draft.enteredAccounts.map(() => GATE_DAY))
       expect(missingRequiredFacts(draft), `${key}: nothing is owed`).toEqual([])
@@ -2120,7 +2125,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
     expect(draft.people.map((p) => p.workStatus)).toEqual(['working', 'retired'])
     const input = buildDateInput(draft)
     expect(input).not.toBeNull()
-    expect(input).toEqual(buildDateInput(DEV_SEEDS.date))
+    expect(input).toEqual(buildDateInput(SHOWN.date))
   })
 
   it("'yearlines' is ENGINE-ACCEPTED: one account by lines whose balance and basis are its lines' sums, and one bank account", () => {
@@ -2129,7 +2134,7 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
     expect(listed.map((a) => isBankAccount(a))).toEqual([false, true])
     // Read back through the account drawer's own form, so a plant it would save differently reds.
     for (const a of listed) {
-      const form = accountFormFromDraft(draft, { index: draft.enteredAccounts.indexOf(a) }, SEED_BUILD_YEAR)
+      const form = accountFormFromDraft(draft, { index: draft.enteredAccounts.indexOf(a) }, GATE_YEAR)
       expect(accountBalanceOf(form), a.id).toBe(a.valueToday)
       expect(accountBasisOf(form), a.id).toBe(a.basis)
     }
@@ -2146,13 +2151,13 @@ describe('the yearly-return and Pennsylvania record plants (the one-frame compos
   })
 
   it("the by-lines doctor fails loud on a base with no brokerage account", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.retired)
+    const built = scenarioFromDraft(SHOWN.retired)
     if (!built.ready) throw new Error('[test setup] retired must be save-ready')
     expect(() => doctorYearlyReturnByLines(built.scenario, RETURN_DAY)).toThrow(/brokerage account/)
   })
 
   it('the yearly-return doctor fails loud on a base with no tax or healthcare stamp — never a silent no-op', () => {
-    const built = scenarioFromDraft(DEV_SEEDS.patypical)
+    const built = scenarioFromDraft(SHOWN.patypical)
     if (!built.ready) throw new Error('[test setup] patypical must be save-ready')
     const { healthcareVintage: _h, ...noHealth } = built.scenario
     const { taxVintageDetail: _t, ...noTax } = built.scenario
@@ -2179,7 +2184,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
   const TODAY = GATE_DAY
 
   function plantArrived(): { fresh: CurrentScenario; aged: CurrentScenario; depth: number } {
-    const built = scenarioFromDraft(DEV_SEEDS.dip)
+    const built = scenarioFromDraft(SHOWN.dip)
     expect(built.ready, 'dip must be save-ready').toBe(true)
     if (!built.ready) throw new Error('dip is not save-ready — the arrived plant has no base')
     const aged = doctorArrivedVault(built.scenario, TODAY)
@@ -2289,7 +2294,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
   // invariant, because over such a base shifting birthYear by the depth would PRESERVE the fork
   // rather than close it. A guard nothing exercises is a comment (insight 048).
   it('REFUSES a base that already breaks the invariant, rather than propagating the fork', () => {
-    const built = scenarioFromDraft(DEV_SEEDS.dip)
+    const built = scenarioFromDraft(SHOWN.dip)
     if (!built.ready) return
     const broken: CurrentScenario = {
       ...built.scenario,
@@ -2303,7 +2308,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
   // insight 085's own origin story — so the doctor fail-louds at the plant instead of shipping a
   // fixture that renders the R19 calm indeterminate and reads as a broken feature.
   it('REFUSES a priced-state base (the insight-085 bound), rather than minting an R19 fixture', () => {
-    const built = scenarioFromDraft(DEV_SEEDS.nc)
+    const built = scenarioFromDraft(SHOWN.nc)
     if (!built.ready) return
     expect(() => doctorArrivedVault(built.scenario, TODAY)).toThrow(/priced-state base/i)
   })

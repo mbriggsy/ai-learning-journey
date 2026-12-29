@@ -1,7 +1,7 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test, DEV_SEEDS, GATE_YEAR, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gateAffirmName, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
+import { test, byGateYear, DEV_SEEDS, GATE_YEAR, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, answerLivingHold, gateAffirmName, gotoSeedFinal, openLivingDrawer, pickLivingGuardrails, saveLivingDrawer, settleLayout, stopBoxes, stopEveryoneIn, STOP_ROWS, typeLivingStart, unfoldLine, unfoldStyle } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy, slots } from '../src/ui/copy'
@@ -2195,7 +2195,7 @@ async function walkLeftOverNotes(page: Page, outDir: string): Promise<void> {
 /** G2's what-if: spending back to the figure the working-year cost was confirmed at, and the left over that figure quotes
  *  (the seed's own, `datesavedstale` in `src/ui/devSeeds.ts`). */
 const LEFT_OVER_SPEND = 84_000
-const LEFT_OVER_FIGURE = '16,985'
+const LEFT_OVER_FIGURE = byGateYear({ 2026: '16,985', 2027: '17,546' }) // worked in `rc-screens.spec.ts`, LEFT_OVER
 
 // ── Gap 9's U10 fix round 2 (b9-102's walk): the states round 2 changed that no walker pressed, each proved by words cut
 // from its own catalog slot (a slot rendered twice, with and without one part, or with marker years), never retyped ──────

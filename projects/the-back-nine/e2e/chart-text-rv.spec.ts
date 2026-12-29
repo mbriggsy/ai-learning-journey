@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, byGateYear, REAL, REAL_DPR, PHONE, PHONE_DPR, gotoSeedFinal, settleLayout } from './reviewSurface'
+import { test, REAL, REAL_DPR, PHONE, PHONE_DPR, gotoSeedFinal, settleLayout } from './reviewSurface'
 import { hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures } from './hcTextAudit'
 import { copy, slots } from '../src/ui/copy'
 
@@ -168,10 +168,9 @@ test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=he
     await gotoWinner(page, 'health')
     const grade = page.locator('[data-winner-grade]')
     await expect(grade.locator('p').first(), 'the grade word').toContainText(copy.recommendGradeCoinFlip)
-    // Which order the plan that converts nothing takes is the search's own result, so it goes by the seeds' build year: built in 2027
-    // it is the even split (read on 2026-12-29, solver 42). The form of the sentence is the same.
-    const convertsNothing = byGateYear<string>({ 2026: copy.leverPolicyBracketFill, 2027: copy.leverPolicyProportional })
-    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(convertsNothing, copy.leverPolicyTaxableFirst)
+    // Which order the plan that converts nothing takes is the search's own result: low-tax room first on plans built in 2026 and in 2027
+    // (read on 2026-12-29, solver 44, deaths before 65).
+    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyBracketFill, copy.leverPolicyTaxableFirst)
     console.log(`[rv-hinge] health: the grade block reads ${JSON.stringify(await grade.locator('p').allTextContents())}`)
     await expect(grade.getByText(hinge, { exact: true }), 'the other-order hinge branch, ranked, word for word').toBeVisible()
     const boxes = await page.locator('[data-winner]').evaluate((card, text) => {

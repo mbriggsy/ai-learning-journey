@@ -140,6 +140,8 @@ export function DepositStepsFields({
             ref={add}
             variant="secondary"
             size="sm"
+            // The box he leaves keeps focus until the press ends: its refusal going at the blur moves the button from under the press.
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               focusNext.current = 'new-row'
               onRows((was) => [...was, newDepositStep(was)])

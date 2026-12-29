@@ -110,6 +110,10 @@ describe('a sale dated before the plan’s first year (the January walk, 2026-12
     expect(saleDeleteNote(plain, 0)).toBe(copy.homeSaleOthersStay)
     const lines = (year: number) => homeSaleReadBackLines(plain, { ...homeSaleFormFrom(sale()), year }, oneTimeContext(plain, undefined), 's1').loans
     expect([lines(Y + 4), lines(Y + 6)]).toEqual([[], [copy.homeSaleOthersStay]])
+    // The plan has moved past the sale, and he gives it a new year: they stay as much as before.
+    const past: ScenarioDraft = { ...plain, startCalendarYear: Y + 5 }
+    const redated = homeSaleReadBackLines(past, { ...homeSaleFormFrom(sale()), year: Y + 6 }, oneTimeContext(past, undefined), 's1').loans
+    expect(redated).toEqual([copy.homeSaleOthersStay])
     const { purchases: _none, ...bare } = plain
     expect(saleDeleteNote(bare, 0)).toBeNull()
   })

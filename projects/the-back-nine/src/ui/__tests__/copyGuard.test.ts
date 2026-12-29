@@ -2430,6 +2430,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errLoanPayoffAfterNatural: slots.errLoanPayoffAfterNatural('December 2055'),
     loanPayoffReadBack: slots.loanPayoffReadBack('1,798.65', 'December 2055'),
     loanLumpReadBack: slots.loanLumpReadBack(2036, '251,057'),
+    loanPayoffPassed: slots.loanPayoffPassed(2026),
     loanLeaveOutW: slots.loanLeaveOutW('84,000', '21,584'),
     bandLoansOnTop: [slots.bandLoansOnTop(2055), slots.bandLoansOnTop(null)].join(' '),
     spendLoansLeftOut: slots.spendLoansLeftOut(['Mortgage', 'Car loan']),

@@ -18,7 +18,7 @@ import { DrawerFor } from '../../drawerHost'
 import { NetWorth } from '../../NetWorth'
 import { netWorthView, type DrawerTarget } from '../../profileView'
 import { monthLeaveOut } from '../pastMonthFields'
-import { buildLoan, loanFormFrom, loanPayoffFloor, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
+import { buildLoan, loanFormFrom, loanPayoffFloor, loanReadBacks, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
 
 /**
  * Gap 4's U7 (the plan's U7 test scenarios), on the real store and the real drawer: a loan added, renamed, re-read,
@@ -54,6 +54,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+})
+
+it('an early payoff the plan has moved past: the drawer says B9 counts the loan as paid, never that it takes the lump', () => {
+  const loan: LoanRecord = { ...MORTGAGE.loans![0]!, payoffYear: Y }
+  const said = (first: number) => loanReadBacks({ ...MORTGAGE, startCalendarYear: first, loans: [loan] }, loan, loan, { year: first, month: 1 })
+  expect(said(Y).at(-1)).toBe(`In ${Y}, you pay the last $300,000 at once. B9 takes it from that year’s income first, then your savings.`)
+  expect(said(Y + 1).at(-1)).toBe(`B9 counts this loan as paid off in ${Y}. If you still owe it, enter a new early payoff year or leave that box blank.`)
 })
 
 function open(model: MemoryModel, target: DrawerTarget) {

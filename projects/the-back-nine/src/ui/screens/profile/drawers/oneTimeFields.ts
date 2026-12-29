@@ -420,7 +420,7 @@ function loansOnSave(d: ScenarioDraft, stored: OneTimeInflow | undefined, year: 
   const after = saleRedated(d, stored, { year, ...(closed ? { closed: true as const } : {}) })
   if (stored?.kind !== 'homeSale') return { draft: after, lines: [] }
   const e = saleEffects(d, after, stored, year)
-  const others = !closed && year !== stored.year && !saleHappened(d, stored) && leavesAnything(saleLeavesBehind(d, after.loans ?? [], stored))
+  const others = !closed && year !== stored.year && leavesAnything(saleLeavesBehind(d, after.loans ?? [], stored))
   return {
     draft: after,
     lines: [...(others ? [copy.homeSaleOthersStay] : []), ...(e.loansMoved.length > 0 ? [slots.homeSaleLoansMoved(e.loansMoved, year)] : []), ...(e.loansFreed.length > 0 ? [slots.homeSaleLoansEndFirst(e.loansFreed, year)] : [])],

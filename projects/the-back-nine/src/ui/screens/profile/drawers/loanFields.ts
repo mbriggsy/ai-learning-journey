@@ -309,7 +309,8 @@ export function loanReadBacks(d: ScenarioDraft, candidate: LoanRecord | null, st
     candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now) &&
     !loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
   ) {
-    out.push(loanLumpWords(d, candidate, s.payoffLump))
+    // A year the plan has moved past: the run charges nothing for this loan.
+    out.push(candidate.payoffYear < d.startCalendarYear ? slots.loanPayoffPassed(candidate.payoffYear) : loanLumpWords(d, candidate, s.payoffLump))
   }
   return out
 }

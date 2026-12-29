@@ -14426,6 +14426,8 @@ export const slots = {
     `At $${payment} a month, you pay this off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance. Take them out.`,
   // The lump is charged against the year's income first, savings paying what income does not (`homeSaleKeptHelpLoans`).
   loanLumpReadBack: (year: number, lump: string): string => `In ${year}, you pay the last $${lump} at once. B9 takes it from that year’s income first, then your savings.`,
+  /** …where that year is behind the plan's first one, so nothing is charged: in the loan's own drawer, where the move's question sends him. */
+  loanPayoffPassed: (year: number): string => `B9 counts this loan as paid off in ${year}. If you still owe it, enter a new early payoff year or leave that box blank.`,
   /** …where a home sale of that year pays it (`salePaidLoans`); `left`: the part its money does not cover. */
   loanLumpBySale: (year: number, lump: string, sale: string, left: string | null): string =>
     `You make this loan’s payments through ${year}. Then you owe $${lump}. ${left === null ? `The money from “${sale}” pays it.` : `The money from “${sale}” pays all but $${left}. B9 takes that from the year’s income first, then your savings.`}`,

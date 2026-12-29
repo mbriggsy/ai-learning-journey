@@ -2115,7 +2115,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.ruleScopeCostsWhere('Floor and Ceiling', { kind: 'reading', details: false, costs: false }),
       slots.ruleScopeCostsWhere('Guardrails', { kind: 'date' }),
     ].join(' '),
-    ruleScopePlanReason: slots.ruleScopePlanReason('Guardrails', slots.ruleScopePlanWhere('Guardrails', true)),
     ruleScopePlanAlone: [slots.ruleScopePlanAlone('Guardrails', 'full'), slots.ruleScopePlanAlone('Floor and Ceiling', 'floor')].join(' '),
     ruleScopePlan: [
       slots.ruleScopePlan('Guardrails', slots.ruleScopePlanWhere('Guardrails', true), 'table', true),

@@ -207,7 +207,7 @@ import { acaCommit, copayHelpReach, discountEndsReach, pickReadsLower } from '..
 import { pickDatesOf, pickDateWords } from '../pickDates'
 import { workingPickLines } from '../workingPickLines'
 import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, priceBaseOf, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
-import { cashFlowsRuleScope, enteredRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { cashFlowsRuleScope, claimsRuleScopes, enteredRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -2007,13 +2007,12 @@ export default function Shell({
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = answerAnchor.yearsSincePlanBuilt
-    // Where the answer reads the plan's style, so do Summary's odds. Every other figure of the page is as entered, and each tab
-    // says its own scope; with the style not read, R23's line speaks for the page (gap 9's U9).
+    // Where the answer reads the plan's style, so do Summary's odds. Every other figure of the page is as entered.
     const reading = hostReadingFor(claimsAnswer)
     const styled = reading.kind === 'retired' || reading.kind === 'working' ? reading : null
     const styledRule = styled === null ? null : styleName(styled.style)
-    const ruleClause = planRuleScope(claimsAnswer)
-    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause, claimsAnswer.draft.socialSecurityCutPct !== undefined, claimChoices.survivorLine) }
+    const scopes = claimsRuleScopes(claimsAnswer, run.kind === 'run' ? run.meta.track : 'full')
+    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, scopes.settled, claimsAnswer.draft.socialSecurityCutPct !== undefined, claimChoices.survivorLine) }
     const slotsOf = [...claimOthers.map((st, i) => ({ st, v: [claimRun0.view, claimRun1.view, claimRun2.view][i] ?? null })), ...(claimSearched !== undefined ? [{ st: claimSearched, v: claimRun3.view }] : [])]
     const rows: Partial<Record<StrategyId, ReturnType<typeof planRows>>> = { plan: planSteady }
     const plan = planReadingFor(snapshot.answer)
@@ -2028,13 +2027,11 @@ export default function Shell({
       rows[st.id] = slotRows(v, 'steady', start, snapshot.refiguring)
       readings[st.id] = claimReading(v, { styled: styled !== null, aKey: answerKey(claimsAnswer), refiguring: snapshot.refiguring }, { refused: (r) => refusalWords(r, start), withheld: (r) => WITHHELD_WORDS[r] })
     })
-    const track = run.kind === 'run' ? run.meta.track : 'full'
-    const here = styledRule === null ? null : slots.claimsHereWithout(styledRule, track)
     const notes = {
       choices: claimChoices,
       stateClause: taxStateClause,
       planClockYears: clock,
-      ruleClause: styledRule === null ? ruleClause : `${here} ${slots.claimsHereWhere(styledRule)}`,
+      ruleClause: scopes.summary,
       rule: planRuleName(claimsAnswer.draft),
       ...(styled !== null ? { styled } : {}),
     }
@@ -2043,10 +2040,10 @@ export default function Shell({
     const started = claimChoices.people.some((p) => p.claimed)
     return {
       kind: 'choices',
-      comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes, rows, timeAxis: display.timeAxis }),
+      comparison: claimsComparisonView({ chart: claimsChart, a: claimsA, b: claimsB, notes: { ...notes, ruleClause: scopes.comparison }, rows, timeAxis: display.timeAxis }),
       summary: claimsSummaryView({ notes, rows, readings }),
       steps: claimsSteps(a, claimChoices.people, start, clock, claimsAnswer.draft),
-      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause: styledRule === null ? ruleClause : `${here} ${slots.claimsSearchWhyWithout(styledRule)}`, ruleAlone: here ?? planRuleScopeAlone(claimsAnswer), ruleReason: styledRule === null ? planRuleScopeReason(claimsAnswer) : slots.claimsSearchWhyWithout(styledRule), summaryStyle: styledRule, touch: coarsePointer() }) : { kind: 'none' },
+      ages: run.kind === 'run' ? agesView({ draft: claimsAnswer.draft, state: agesSearch.state, meta: run.meta, planClockYears: clock, stateClause: taxStateClause, ruleClause: scopes.ages?.line ?? null, ruleAlone: scopes.ages?.alone ?? null, ruleReason: scopes.ages?.why ?? null, summaryStyle: styledRule, touch: coarsePointer() }) : { kind: 'none' },
       // The banner over a plan opened in a later year, or the longest notes: one still working, one who has started.
       tight: clock > 0 || (started && claimsAnswer.draft.people.some((p) => p.workStatus === 'working')),
       started,

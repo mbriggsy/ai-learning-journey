@@ -56,7 +56,7 @@ export interface AgesViewInput {
   readonly ruleClause: string | null
   /** The style's line with its scope alone (`planRuleScopeAlone`), for the paragraph in sight. */
   readonly ruleAlone: string | null
-  /** The rest of that line (`planRuleScopeReason`), for the closed row under it: the scope is said once. */
+  /** The rest of that line (why the search leaves the style out), for the closed row under it: the scope is said once. */
   readonly ruleReason: string | null
   /** That style's name where Summary's odds are read with it: this table's never are, and the lines that point there say so. */
   readonly summaryStyle?: string | null

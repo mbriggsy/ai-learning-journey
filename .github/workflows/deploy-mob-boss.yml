@@ -14,6 +14,9 @@ on:
       - '.github/workflows/deploy-mob-boss.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy-mob-boss
 
@@ -42,9 +45,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-      - uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
-          workingDirectory: projects/undercover-mob-boss
+      # The wrangler in our own lockfile, so no outside action ever sees the token.
+      - run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -27,6 +27,7 @@ import {
   refiguringLog,
   rewalkSeedTo,
   saveLivingDrawer,
+  byGateYear,
   DEV_SEEDS,
   GATE_DAY,
   GATE_YEAR,
@@ -54,6 +55,37 @@ import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { dateOddsText } from '../src/ui/dateOdds'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
+
+/**
+ * THE WORKING-YEAR FIGURES of `date`'s couple and its `datesaved…` seeds, by build year, by hand. A working year leaves
+ * 150,000 of pay, less 20,000 deposited, less 11,475 of payroll tax, less the year's income tax, less what the year costs.
+ * The tax is 22% of 160,000 (the pay less the deposit, and 30,000 of investment income), 35,200, less C, where C is 22% of the
+ * deduction + 10% of the 12% bracket's top + 2% of the 10% bracket's top:
+ *   2026 (Rev. Proc. 2025-32): 22% × 32,200 + 10% × 100,800 + 2% × 24,800 = 17,660;
+ *   2027 (Rev. Proc. 2026-35): 22% × 33,200 + 10% × 104,050 + 2% × 25,600 = 18,221, and 374 more once Sam is 65 (22% × 1,700).
+ * So a year leaves 83,325 + C less its cost. A plan built in 2026 meets 2027's table in its second year, in 2026's dollars
+ * (÷ 1.0241); a plan built in 2027 opens on it. From 2027's table on, C keeps 0.9972 of itself each year. The app rounds what
+ * is left down and what is short up. Built in 2027: 83,325 + 18,221 − 84,000 = 17,546 (`saved`). At 105,000 the first year is
+ * 3,454 short, then 21,675 − 18,221 × 0.9972ⁿ: 3,607 in the 4th year, 3,657.22 in the 5th; with Sam 65, 21,675 − 18,595 × 0.9972ⁿ:
+ * 3,339.03 in the 6th, 3,390.37 in the 7th.
+ */
+const LEFT_OVER = byGateYear({
+  2026: {
+    /** At the stored $84,000. */ saved: '16,985',
+    /** The same with $10,000 of untaxed alimony. */ savedWithAlimony: '26,985',
+    /** With a raise of $15,000: 15,000 less 7.65% and 22% of it, 10,552.50 more. */ savedAfterRaise: '27,537',
+    /** At $90,000. */ at90: '10,985',
+    /** At $105,000 with the alimony. */ at105WithAlimony: '5,985',
+    /** The short years at $105,000: the most of them, the 4th and the 7th. */ mostShort: '4,032', short4th: '3,983', short7th: '3,771',
+    /** `saved` and each of those two shortfalls. */ gap4th: '20,968', gap7th: '20,756',
+    /** Sam's $9,000 pension, 7,020 after tax, in the 5th and 6th years: the larger left over, and the larger gap to `saved`. */
+    pensionMost: '3,299', pensionGap: '13,997',
+  },
+  2027: {
+    saved: '17,546', savedWithAlimony: '27,546', savedAfterRaise: '28,098', at90: '11,546', at105WithAlimony: '6,546',
+    mostShort: '3,658', short4th: '3,607', short7th: '3,391', gap4th: '21,153', gap7th: '20,937', pensionMost: '3,680', pensionGap: '14,184',
+  },
+})
 
 /** What the live `floorceiling` page prints. The recorded answer beside it (`styledAnswers.ts`) was read before 2026-12-19, when
  *  medical costs began to outgrow prices and the seed went to $1,170,000: its counts were 56 and 7 years. */
@@ -3971,7 +4003,7 @@ test.describe(`Cash Flows: the column names stay over the years (${REAL.width}×
 //  - one caveat, reached on the phone.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const INHERITED_NAMES = [slots.inheritedIraOf('Alex’s', 2023), slots.inheritedIraOf('Alex’s', 2021)] as const
+const INHERITED_NAMES = [slots.inheritedIraOf('Alex’s', GATE_YEAR - 3), slots.inheritedIraOf('Alex’s', GATE_YEAR - 5)] as const
 const U13_TABLES = [
   { id: 'end', table: copy.cashFlowsAccountsEnd, grouped: false },
   { id: 'withdrawals', table: copy.cashFlowsAccountsWithdrawals, grouped: false },
@@ -5261,13 +5293,14 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       }
       // The conversions that take their years past the line (the Tier 0 26¢ entry's 2026-12-03 bullets, M1 and its re-walk):
       // the Shell asks the second run on a lane and the card lands its block, in a real browser (the unit arms pin the words;
-      // this pins the round trip). All three retired seeds convert $20,000 a year in 2026 to 2029, each year crossing the
-      // line only with its conversion, so the block prices the four together.
+      // this pins the round trip). All three retired seeds convert $20,000 a year in their first four years, and years cross
+      // the line only with their conversion, so the block prices those together: all four built in 2026 ("Each conversion takes
+      // that year over"), fewer built in 2027, whose words name the years ("the conversions for 2027 to 2029 take those years over").
       if (route === 'retired') {
         const conversion = page.locator('[data-health-fact-card="conversion"]')
         await expect(conversion, `${seed}: the conversion card never priced the block`).toContainText('on ~$80,000 converted', { timeout: 60_000 })
         await expect(conversion).toContainText(`Your plan converts about $80,000 in all from ${GATE_YEAR} to ${GATE_YEAR + 3}`)
-        await expect(conversion).toContainText('takes that year over the discount’s limit')
+        await expect(conversion).toContainText(/(?:takes that year|take those years) over the discount’s limit/)
       }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
       // The surcharge's stopgap (the many futures), or where the spread shows (the steady market, here on the essentials).
@@ -5561,9 +5594,10 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       if (seed === 'health') {
         expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
         // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, and since 2026-12-24 (the printed 2027 figures) Social Security
-        // does too (84.4% to 84.5% of futures, over the rounding edge), so the line names the five in the
-        // chart's own order and claims no other. `stressView.test.ts` holds the "roughly worst first" form.
-        expect(same, 'health: the same-count line names the five, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, Social Security, Longer life, Medical costs and Health premiums\. Each can still lower your odds\./)
+        // does too (84.4% to 84.5% of futures, over the rounding edge); built in 2027 it falls back under. `sameCountLine` holds
+        // the names to the bars the page drew, in the chart's own order, and `stressView.test.ts` the "roughly worst first"
+        // form, so what is left to hold here is that `health` still draws the line with several names on it.
+        expect(same, 'health: the same-count line names several, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, (?:[A-Z][A-Za-z ]+, )+[A-Z][A-Za-z ]+ and Health premiums\. Each can still lower your odds\./)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -7873,7 +7907,7 @@ for (const size of RC12_SIZES) {
       // Ported from the walk's W step arm (vertical-fit, retired at RC14): no whole-answer lean on a "saved" note, and no
       // left-over figure at the quote (the red team's attack 4).
       await expect(dialog.locator('[data-working-cost-note]'), 'no whole-answer lean on a "saved" note').not.toContainText(slots.workingCostStaleLeansBetter('84,000'))
-      await expect(dialog.locator('[data-working-cost-note]'), 'no left-over figure at the quote').not.toContainText('5,985')
+      await expect(dialog.locator('[data-working-cost-note]'), 'no left-over figure at the quote').not.toContainText(LEFT_OVER.at105WithAlimony)
       await expect(dialog.getByRole('button', { name: /^Keep / }), 'no Keep door below today’s quote (ruling 34)').toHaveCount(0)
       await noSidewaysScroll(page, 'datesavedrisenlater W drawer')
     })
@@ -7885,8 +7919,8 @@ for (const size of RC12_SIZES) {
       const seat = dialog.locator('[data-left-over-seat]')
       await expect(seat.getByRole('radio'), 'exactly the three replies').toHaveCount(3)
       await expect(seat.getByRole('radio', { name: copy.workingLedgerLeftOverSaved, exact: true })).toBeChecked()
-      await expect(seat.locator('[data-left-over-figure]')).toHaveText(slots.workingLedgerLeftOverFigure('16,985'))
-      await expect(seat.locator('[data-left-over-line]')).toHaveText(slots.workingLedgerLeftOverSavedLine('16,985'))
+      await expect(seat.locator('[data-left-over-figure]')).toHaveText(slots.workingLedgerLeftOverFigure(LEFT_OVER.saved))
+      await expect(seat.locator('[data-left-over-line]')).toHaveText(slots.workingLedgerLeftOverSavedLine(LEFT_OVER.saved))
       const placed = await dialog.evaluate((d) => {
         const pic = d.querySelector('[data-money-picture]')!
         const q = d.querySelector('[data-left-over-seat]')!
@@ -8388,7 +8422,7 @@ for (const size of RC12_SIZES) {
       await expect(picture).toContainText(copy.workingLedgerShort)
       // The held-back words are the shipped slot's; $2,760 is U10's hand derivation (Alex's $30,000 of pay less the 2026
       // lower exempt amount, $1 held back for every $2 above it), carried from the walk's arm.
-      await expect(picture).toContainText(slots.workingLedgerSsHeldBack('2,760'))
+      await expect(picture).toContainText(slots.workingLedgerSsHeldBack(byGateYear({ 2026: '2,760', 2027: '2,220' })))
       await expect(picture.getByRole('heading', { name: copy.workingLedgerAlsoFromSavings })).toBeVisible()
       await expect(picture.getByRole('heading', { name: copy.workingLedgerLaterHeading })).toBeVisible()
       await expect(picture.locator('[role="alert"], [aria-live]'), 'the picture is never an alarm').toHaveCount(0)
@@ -10348,14 +10382,14 @@ const resultDoorText = (d: ResultDoorWords): string => [d.heading, ...d.lead, ..
 const savedNow = (spending: string, none: string, why?: string): readonly string[] => [
   copy.workingCostStaleLabelNow,
   slots.workingCostStaleAfterWork(spending, true),
-  slots.workingCostStaleLeftOverAnswered('16,985'),
+  slots.workingCostStaleLeftOverAnswered(LEFT_OVER.saved),
   none,
   ...(why === undefined ? [] : [why]),
 ]
 const STALE_W_SAVED_LINE = [
   STALE_W_QUOTE,
   copy.workingCostStaleEitherWayConfirm,
-  ...savedNow('78,000', slots.workingCostStaleLeftOverNoneConfirm('16,985', '84,000'), copy.workingCostStaleNoGuess),
+  ...savedNow('78,000', slots.workingCostStaleLeftOverNoneConfirm(LEFT_OVER.saved, '84,000'), copy.workingCostStaleNoGuess),
 ].join(' ')
 /** The fallen arm's Result door ("confirm or change"): the press sentence, what the card asks, the list, why it is there. */
 const STALE_W_SAVED_RESULT_DOOR: ResultDoorWords = {
@@ -10365,7 +10399,7 @@ const STALE_W_SAVED_RESULT_DOOR: ResultDoorWords = {
   tail: [copy.workingCostStaleDoorCounted],
   cta: copy.stalenessPayCheckCta,
 }
-const LEFT_OVER_MOVED_SENTENCE = slots.stalenessLeftOverMoved('16,985', '27,537', '16,985')
+const LEFT_OVER_MOVED_SENTENCE = slots.stalenessLeftOverMoved(LEFT_OVER.saved, LEFT_OVER.savedAfterRaise, LEFT_OVER.saved)
 const LEFT_OVER_MOVED_GATE_LINE = `${copy.stalenessLeftOverNote} ${LEFT_OVER_MOVED_SENTENCE} ${copy.stalenessLeftOverGateDoor}`
 // The U11 walk's (ae): the risen family's W line — W's sentence, the lean, then the tail by what a check at the quote
 // does. Year 0 at the quote, by hand from `date`'s sum above with W at the quote: $10,985 at $90,000 (capped, no later
@@ -10386,28 +10420,28 @@ const staleSurvivorWords = (quote: string, chargeAtQuote: string, most: string):
 /** The short run at $105,000 on B and C, in the one amount rule: $4,015 in 2026, $3,883 in 2027 as the 2027 tax figures
  *  start, about $50 more each year as the tax creeps ($4,032 in 2030), then $3,721 and $3,771 once Sam is 65 in 2031. All
  *  within the $600 drift, so the run says its most once, "at most $4,032 short". B's run starts in 2026, C's in 2029. */
-const RISEN_SHORT_RUN: TypedBelowAmount = { kind: 'one', figure: '4,032', drifts: true }
+const RISEN_SHORT_RUN: TypedBelowAmount = { kind: 'one', figure: LEFT_OVER.mostShort, drifts: true }
 const risenNow = (quoteNow: string): readonly string[] =>
-  savedNow(quoteNow, slots.workingCostStaleLeftOverNoneUpdate('16,985', '84,000'), slots.workingCostStaleNoSmallerAmount(quoteNow))
+  savedNow(quoteNow, slots.workingCostStaleLeftOverNoneUpdate(LEFT_OVER.saved, '84,000'), slots.workingCostStaleNoSmallerAmount(quoteNow))
 const RISEN_LINE = [
   slots.workingCostStaleQuote('84,000', '90,000'),
   slots.workingCostStaleLeftOverInflated('84,000', '6,000', '90,000', true),
   copy.workingCostStaleEitherWayUpdate,
   ...risenNow('90,000'),
   slots.workingCostStaleLabelIf('90,000'),
-  slots.workingCostStaleLeftOverIfCapped('10,985', GATE_YEAR, '90,000', false),
-  slots.workingCostStaleEachDollar('90,000', '10,985'),
+  slots.workingCostStaleLeftOverIfCapped(LEFT_OVER.at90, GATE_YEAR, '90,000', false),
+  slots.workingCostStaleEachDollar('90,000', LEFT_OVER.at90),
   // The extra a lower figure counts: the stored $16,985 less year 0's $10,985 at the quote (U11 walk 7's R6 (a)).
-  slots.workingCostStaleLowerAddsMore('90,000', '10,985', '6,000', '16,985'),
+  slots.workingCostStaleLowerAddsMore('90,000', LEFT_OVER.at90, '6,000', LEFT_OVER.saved),
   ...staleSurvivorWords('90,000', '67,500', '4,500'),
 ].join(' ')
 const RISEN_SHORT_LINE = [
   slots.workingCostStaleQuote('84,000', '105,000'),
   slots.workingCostStaleLeftOverYearsCheaper('84,000'),
   slots.workingCostStaleShortUntilUpdated('84,000'),
-  ...savedNow('105,000', slots.workingCostStaleLeftOverNoneNow('16,985', '84,000')),
+  ...savedNow('105,000', slots.workingCostStaleLeftOverNoneNow(LEFT_OVER.saved, '84,000')),
   slots.workingCostStaleLabelIf('105,000'),
-  slots.workingCostStaleLeftOverIfFirstShortRun(GATE_YEAR, GATE_YEAR + 6, RISEN_SHORT_RUN, '105,000', '84,000', '16,985', true),
+  slots.workingCostStaleLeftOverIfFirstShortRun(GATE_YEAR, GATE_YEAR + 6, RISEN_SHORT_RUN, '105,000', '84,000', LEFT_OVER.saved, true),
   copy.workingCostStaleLowerCounts,
   ...staleSurvivorWords('105,000', '78,750', '15,750'),
 ].join(' ')
@@ -10417,11 +10451,11 @@ const RISEN_LATER_LINE = [
   copy.workingCostStaleEitherWayUpdate,
   ...risenNow('105,000'),
   slots.workingCostStaleLabelIf('105,000'),
-  slots.workingCostStaleLeftOverIfCapped('5,985', GATE_YEAR, '105,000', true),
+  slots.workingCostStaleLeftOverIfCapped(LEFT_OVER.at105WithAlimony, GATE_YEAR, '105,000', true),
   slots.workingCostStaleLeftOverGainYears(GATE_YEAR, GATE_YEAR + 2, GATE_YEAR + 7),
-  slots.workingCostStaleEachDollar('105,000', '5,985'),
+  slots.workingCostStaleEachDollar('105,000', LEFT_OVER.at105WithAlimony),
   slots.workingCostStaleShortLaterYears(GATE_YEAR + 3, GATE_YEAR + 6, RISEN_SHORT_RUN, '84,000', true),
-  slots.workingCostStaleLowerCountsMore('16,985'),
+  slots.workingCostStaleLowerCountsMore(LEFT_OVER.saved),
   ...staleSurvivorWords('105,000', '78,750', '15,750'),
 ].join(' ')
 /** The risen arms' Result door ("update"): the same words under its own press sentence. */
@@ -10498,7 +10532,7 @@ const tbRun = (years: string, paras: readonly string[]): string => [tbLabel(year
  *  glossed on the line's first rider only. `atQuote` and `less` in the one amount rule, as the probe prints them. */
 const tmCreditRun = (noun: TypedBelowNoun, years: string, atQuote: string, less: string, glossed: boolean): string =>
   tbRun(years, [
-    `The answer at your spending would add at most ${atQuote}. ${noun} answer adds at most $16,985 a year.`,
+    `The answer at your spending would add at most ${atQuote}. ${noun} answer adds at most $${LEFT_OVER.saved} a year.`,
     `At your spending, that’s ${less}${TB_RIDER}${glossed ? TB_GLOSS : ''}`,
   ])
 /** A `shortLeftOverAtTyped` run at the typed $84,000 under the $105,000 spending, several years: three paragraphs — the
@@ -10508,7 +10542,7 @@ const tmCreditRun = (noun: TypedBelowNoun, years: string, atQuote: string, less:
 const tmShortRun = (noun: TypedBelowNoun, years: string, short: string, less: string): string =>
   tbRun(years, [
     `At your spending, each working year you’re both living comes up ${short}. B9 would draw each shortfall from your savings, and the answer at that spending would add nothing.`,
-    `Your figure leaves those shortfalls out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most $16,985 a year.`,
+    `Your figure leaves those shortfalls out of ${noun === 'This' ? 'this' : 'your'} answer. ${noun} answer adds at most $${LEFT_OVER.saved} a year.`,
     `At your spending, that’s at most ${less}${TB_RIDER}`,
   ])
 /** …and one year: "that working year, if you’re both living,", "that shortfall", no "a year" on its credit or difference
@@ -10545,8 +10579,8 @@ const typedBelowLine = (noun: TypedBelowNoun): string =>
   [
     tbCounts(noun, '90,000'),
     tbLean(noun, '90,000'),
-    tbCap('10,985'),
-    `${noun} answer adds at most $16,985 a year to your savings.`,
+    tbCap(LEFT_OVER.at90),
+    `${noun} answer adds at most $${LEFT_OVER.saved} a year to your savings.`,
     `At your spending, that’s $6,000 less in your savings in each working year you’re both living${TB_RIDER}${TB_GLOSS}`,
     SURVIVOR_A,
   ].join(' ')
@@ -10574,16 +10608,16 @@ const typedMovedLine = (noun: TypedBelowNoun, middle: string | null): string =>
     tbCounts(noun, '105,000'),
     ...(middle === null ? [] : [middle]),
     tbLean(noun, '105,000'),
-    tbCap('5,985'),
+    tbCap(LEFT_OVER.at105WithAlimony),
     TB_LEAD,
-    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, '$5,985 a year', '$11,000 a year less in your savings', true),
+    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, `$${LEFT_OVER.at105WithAlimony} a year`, '$11,000 a year less in your savings', true),
     tmShortRun(
       noun,
       `${GATE_YEAR + 3} through ${GATE_YEAR + 6}`,
-      'at most $4,032 short',
+      `at most $${LEFT_OVER.mostShort} short`,
       '$21,000 a year less in your savings',
     ),
-    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, '$5,985 a year', '$11,000 a year less in your savings', false),
+    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, `$${LEFT_OVER.at105WithAlimony} a year`, '$11,000 a year less in your savings', false),
     SURVIVOR_TM,
   ].join(' ')
 /** The rebuild's five-run household on `datesavedtypedpension` (`datesavedrisenlater` plus Sam's $9,000 pension at 64
@@ -10605,26 +10639,26 @@ const typedPensionLine = (noun: TypedBelowNoun, middle: string | null): string =
     tbCounts(noun, '105,000'),
     ...(middle === null ? [] : [middle]),
     tbLean(noun, '105,000'),
-    tbCap('5,985'),
+    tbCap(LEFT_OVER.at105WithAlimony),
     TB_LEAD,
-    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, '$5,985 a year', '$11,000 a year less in your savings', true),
-    tmShortYear(noun, GATE_YEAR + 3, '3,983', '$16,985', '20,968'),
-    tmCreditRun(noun, `${GATE_YEAR + 4} through ${GATE_YEAR + 5}`, '$3,299 a year', 'at most $13,997 a year less in your savings', false),
-    tmShortYear(noun, GATE_YEAR + 6, '3,771', '$16,985', '20,756'),
-    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, '$5,985 a year', '$11,000 a year less in your savings', false),
+    tmCreditRun(noun, `${GATE_YEAR} through ${GATE_YEAR + 2}`, `$${LEFT_OVER.at105WithAlimony} a year`, '$11,000 a year less in your savings', true),
+    tmShortYear(noun, GATE_YEAR + 3, LEFT_OVER.short4th, `$${LEFT_OVER.saved}`, LEFT_OVER.gap4th),
+    tmCreditRun(noun, `${GATE_YEAR + 4} through ${GATE_YEAR + 5}`, `$${LEFT_OVER.pensionMost} a year`, `at most $${LEFT_OVER.pensionGap} a year less in your savings`, false),
+    tmShortYear(noun, GATE_YEAR + 6, LEFT_OVER.short7th, `$${LEFT_OVER.saved}`, LEFT_OVER.gap7th),
+    tmCreditRun(noun, `${GATE_YEAR + 7} through ${GATE_YEAR + 9}`, `$${LEFT_OVER.at105WithAlimony} a year`, '$11,000 a year less in your savings', false),
     SURVIVOR_TM,
   ].join(' ')
 /** The moved clause the typed-below line carries on TM and the pension household, on the Result and on the gate (no rules
  *  line hosts it on either vault), in W8-R5 (b)'s words: "all the money left over in a working year", never the
  *  referent-less "all of it". */
 const TYPED_MOVED_CLAUSE =
-  'You said all the money left over in a working year goes into your savings. When you said it, your first working year had $16,985 left over. At your figure of $84,000 a year, it has $26,985 left over now. So each working year adds at most $16,985 of its left over to your savings, the smaller of the two.'
+  `You said all the money left over in a working year goes into your savings. When you said it, your first working year had $${LEFT_OVER.saved} left over. At your figure of $84,000 a year, it has $${LEFT_OVER.savedWithAlimony} left over now. So each working year adds at most $${LEFT_OVER.saved} of its left over to your savings, the smaller of the two.`
 /** The moved note's own three parts as the gate WOULD draw them were the clause not carried (its lead, its sentence, its
  *  door sentence), read off the live copy so the negative aims at live words (insight 086): on TM and the pension
  *  vault none of them may be drawn — the line carries the fact, one cause, one line. */
 const TYPED_MOVED_OWN_NOTE_PARTS = [
   copy.stalenessLeftOverNote,
-  slots.stalenessLeftOverMovedAt('84,000', '16,985', '26,985', '16,985'),
+  slots.stalenessLeftOverMovedAt('84,000', LEFT_OVER.saved, LEFT_OVER.savedWithAlimony, LEFT_OVER.saved),
   copy.stalenessLeftOverGateDoor,
 ] as const
 /** The gate's door where the typed-below line carries the moved clause: the update act's heading and route, and the

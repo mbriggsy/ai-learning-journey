@@ -44,6 +44,7 @@ import {
   type AccountKind,
   type DateSearchOutcome,
   type EnteredAccount,
+  type EarlyPayoff,
   type LoanRecord,
   type PersonInputs,
   type SimulationParams,
@@ -1308,6 +1309,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     ...(d.loans !== undefined && d.loans.length > 0
       ? loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift, salePaidLoans(d, priceShift), ruleBuild.kind === 'rule' && ruleBuild.rule.style === 'guardrails')
       : {}),
+    // Beside a style alone: with none, only a year table reads it, and puts it on its own run (`tableRequestsOn`).
+    ...(ruleBuild.kind === 'rule' ? loansPaidEarlyFor(d, horizonYears, priceShift) : {}),
     // Long-term care (Build 1), PRESENCE-KEYED: no key unless a person has a care cost.
     ...longTermCareParams(d.longTermCareByPerson, horizonYears),
     ...careHomeParams(d, d.health.oopMedicalAnnual, horizonYears, priceShift),
@@ -1357,6 +1360,32 @@ function loanPaymentsRealFor(
   }
   const real = (series: readonly number[]): number[] => series.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
   return { loanPaymentsReal: real(dollars), ...(payoffs && early.some((x) => x > 0) ? { loanPayoffsReal: real(early) } : {}) }
+}
+
+/**
+ * The loans paid off early inside the run, and what each charges if nobody can make that payoff
+ * (`docs/plans/features/unpaid-loan.md`): the same loan's schedule with no payoff year, from the payoff's year on. PRESENCE-KEYED:
+ * no key where no payoff falls inside the run. `priceShift` is the build's own, so both series stand in one frame.
+ */
+export function loansPaidEarlyFor(d: Pick<ScenarioDraft, 'loans' | 'oneTimeInflows' | 'startCalendarYear'>, horizonYears: number, priceShift: PriceShift): Pick<SimulationParams, 'loansPaidEarly'> {
+  const start = d.startCalendarYear
+  const paidBySale = salePaidLoans(d, priceShift)
+  const out = (d.loans ?? []).flatMap((loan): EarlyPayoff[] => {
+    const { payoffLump, lastChargeYear } = loanSchedule(loan, start, start)
+    if (payoffLump === undefined || lastChargeYear === null || lastChargeYear < start || lastChargeYear >= start + horizonYears) return []
+    const at = lastChargeYear - start
+    const { payoffYear: _early, ...onItsPayments } = loan
+    const real = (nominal: number, t: number): number => nominal / nominalDeflator(start, t, priceShift)
+    return [
+      {
+        at,
+        chargedReal: real(payoffYearCharge(loan, payoffLump, paidBySale), at),
+        usualReal: loanSchedule(onItsPayments, start, start + horizonYears - 1).byYear.map((x, t) => (t < at ? 0 : real(x, t))),
+        ...(paidBySale.some((p) => p.loanId === loan.id) ? { bySale: true as const } : {}),
+      },
+    ]
+  })
+  return out.length > 0 ? { loansPaidEarly: out } : {}
 }
 
 /** The price frame of a plan's own build, with no stress: the dollars of its build year (`priceIndex.ts`' header). The

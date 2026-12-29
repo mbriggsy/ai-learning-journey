@@ -1426,8 +1426,12 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const composed = composeYearTable({ rows, meta, view: future, ...endYear })
 
   // The balances come off the loans, not the rows, so each takes its own year's level here: the schedule's own dollars again.
+  // A payoff the run-out year couldn't make leaves its loan's last balance not known, never the schedule's $0.
+  const missedAt = after !== null && 'years' in after && after.years[0]?.payoffMissed === true ? after.years[0].t : null
+  const missedLoans = missedAt === null ? [] : runLoans.filter((l) => l.payoffYear === meta.startCalendarYear + missedAt)
+  const isMissed = (id: string): boolean => missedLoans.some((l) => l.id === id)
   const loans = loanBalancesReal(runLoans, meta.startCalendarYear, (rows.at(-1)?.t ?? -1) + 1, priceFrameOfMeta(meta)).map((b) =>
-    inEachYearsDollars(meta) ? { ...b, endByT: b.endByT.map((v, t) => (v === null ? null : v * levelAt(meta, t))) } : b,
+    inEachYearsDollars(meta) || isMissed(b.id) ? { ...b, endByT: b.endByT.map((v, t) => (v === null || (t === missedAt && isMissed(b.id)) ? null : v * levelAt(meta, t))) } : b,
   )
   const later = tab === 'summary' ? shownLaterYears(rows, after) : []
   let columns: CfNode[]
@@ -1484,7 +1488,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     ...(validDrill && drill === 'expenses' && r.t === ranOutBlank ? [slots.cashFlowsYearNote(r.year, copy.cashFlowsRunOutAsked)] : []),
     ...(tab === 'invested' ? rows.filter((row) => row.t === r.t && row.ranOut).map((row) => slots.cashFlowsYearNote(r.year, investedRunOutNote(row))) : []),
   ]), ...(tab === 'summary' && fields.some((f) => f.after !== undefined) && rows.length > 0 ? afterRunOutYearNotes(meta, rows.at(-1)!, paid, laterShown, fields.some((f) => f.id === 'spending'), fields.some((f) => f.id === 'shortage')) : [])]
-  const blankLoans = runLoans.filter((l) => loans.some((b) => b.id === l.id && rows.some((r) => b.endByT[r.t] === null)))
+  const blankLoans = runLoans.filter((l) => loans.some((b) => b.id === l.id && rows.some((r) => b.endByT[r.t] === null && !(r.t === missedAt && isMissed(l.id)))))
   const raisesALoan = runLoans.some((l) => l.startsThen !== true && input.planLoans?.some((p) => p.id === l.id && l.monthlyPayment > p.monthlyPayment))
   const showsTotal = tab === 'accounts' && accounts === 'end'
   const lines = showsLoans ? loanLines(meta, input) : aboutLines(meta, future, input, [stopLine(meta, runName, null), betweenStopsLine(meta, rows)], pick === 'plan', runs)
@@ -1499,7 +1503,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const pretaxMoved = pretaxDraw !== null && leavesOf(columns).some((l) => l.id.startsWith(pretaxDraw)) && movesRequired(rows)
   const footnotes = [
     ...(showsLoans
-      ? [copy.cashFlowsWorkedOutNote, wordsOn(meta, 'cashFlowsLoanBalancesNote'), ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
+      ? [copy.cashFlowsWorkedOutNote, wordsOn(meta, 'cashFlowsLoanBalancesNote'), ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : []), ...(missedLoans.length > 0 ? [slots.cashFlowsLoanBalancesMissed(missedLoans.map((l) => l.name), meta.startCalendarYear + missedAt!)] : [])]
       : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, { moved: rows.some(movedBySet), any: rows.some((r) => r.setWithdrawals !== undefined) }, behindTotals, ranOutTOf(rows))),
     ...(behindTotals !== undefined && rows.some((r) => (r.oneTimeIn ?? 0) >= 1) ? [copy.paperOneTimeTotals] : []),
     // Where a retired year keeps nothing, the one place that can change it.

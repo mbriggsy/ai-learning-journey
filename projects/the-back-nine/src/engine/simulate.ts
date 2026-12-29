@@ -48,7 +48,7 @@ import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
 import { partYearsFor, type PartYear } from '@engine/turning65'
 import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
-import { workingYearBottomLine } from '@engine/moneyGrain'
+import { toCents, workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import {
   finishRuleReading,
@@ -113,6 +113,7 @@ import {
   type LedgerYearRow,
   type NamedFuture,
   type PersonInputs,
+  type EarlyPayoff,
   type RunOutTailEntry,
   type SimulationParams,
   type SpendingRule,
@@ -1314,6 +1315,79 @@ export function paidFromRunOutOn(spendingAsked: number, loanOwed: number, gap: n
   }
 }
 
+/** One year as {@link loansStillOwed} reads it, on the plan as entered: its loans, its income, and the spending each track asks for, the
+ *  loans in it. A year held to salary asks for what it costs to work. */
+interface LoanYear {
+  readonly loan: number
+  readonly income: number
+  readonly asked: number
+  readonly askedFloor: number
+}
+
+const loanYearOf = (cash: ReturnType<typeof cashTermsForYear>): LoanYear => {
+  const check = cash.workingYearCheck
+  const working = check === undefined ? undefined : check.workingYearCost + (check.loanPayments ?? 0) + (check.careCost ?? 0) + (check.purchaseCost ?? 0)
+  return { loan: cash.loanReal, income: cash.nonPortfolioIncomeReal, asked: working ?? cash.spendingReal, askedFloor: working ?? cash.essentialsSpendingReal }
+}
+
+/** What {@link loansStillOwed} finds on one pass. */
+interface LoansStillOwed {
+  /** The dollars to add to each sim year's loans, spending and need: below 0 where a balance nobody paid comes off its year. */
+  readonly add: readonly number[]
+  /** The years of the payoffs nobody made. */
+  readonly missed: ReadonlySet<number>
+}
+
+/**
+ * The early payoffs a pass that ran out of money could not make (`docs/plans/features/unpaid-loan.md`), or undefined where it made them
+ * all. The loans' charges are worked out before any future runs, so each payoff stands in them as made. From the run-out year on:
+ *  - a home sale is dropped, so a payoff it was to make is never made;
+ *  - any other is made only where its year pays its loans WHOLE ({@link paidFromRunOutOn}, the tables' own arithmetic). A part paid
+ *    counts as not paid, which reads the later years low, never high. A year held to salary after the run-out is priced by nobody:
+ *    not made.
+ * A payoff not made goes back to the loan's own payments, in its own year too, but for the run-out year, which stays as it ran.
+ * It reads a finished pass, so no run-out year can move. `asked`: the pass's spending each year; `moved`: the dollars a style moved the
+ * run-out year's by.
+ */
+function loansStillOwed(payoffs: readonly EarlyPayoff[], years: readonly LoanYear[], asked: (y: LoanYear) => number, tail: readonly RunOutTailEntry[], moved = 0): LoansStillOwed | undefined {
+  const first = tail[0]
+  if (first?.kind !== 'run-out') return undefined
+  const add = new Array<number>(years.length).fill(0)
+  const missed = new Set<number>()
+  const goesOn = (p: EarlyPayoff): void => {
+    missed.add(p.at)
+    for (let t = Math.max(p.at, first.t + 1); t < years.length; t++) add[t]! += p.usualReal[t]! - (t === p.at ? p.chargedReal : 0)
+  }
+  const paidWhole = (at: number): boolean => {
+    const y = years[at]!
+    const entry = tail[at - first.t]!
+    if (entry.kind === 'working') return false
+    const spending = asked(y) + (entry.kind === 'run-out' ? moved : add[at]!)
+    const { acaNet, medicare, medicareExtras } = entry.kind === 'run-out' ? { acaNet: 0, medicare: 0, medicareExtras: 0 } : entry.premiums
+    const gap = entry.kind === 'run-out' ? entry.shortfall - (entry.incomeLeft ?? 0) : spending + entry.tax.federal + entry.tax.state + acaNet + medicare + medicareExtras - y.income
+    const { loanOwed, loanPaid } = paidFromRunOutOn(spending, y.loan + (entry.kind === 'run-out' ? 0 : add[at]!), gap)
+    return toCents(loanOwed - loanPaid) <= 0
+  }
+  const due = payoffs.filter((p) => p.at >= first.t && p.at < years.length)
+  for (const at of [...new Set(due.map((p) => p.at))].sort((a, b) => a - b)) {
+    const here = due.filter((p) => p.at === at)
+    // The sales' first: the year's other payoffs are weighed against what it really owes.
+    here.filter((p) => p.bySale === true).forEach(goesOn)
+    const own = here.filter((p) => p.bySale !== true)
+    if (own.length > 0 && !paidWhole(at)) own.forEach(goesOn)
+  }
+  if (missed.size === 0) return undefined
+  // A year left owing nothing owes exactly 0, never the float dust of a balance added and taken off.
+  years.forEach((y, t) => {
+    if (add[t] !== 0 && toCents(y.loan + add[t]!) === 0) add[t] = -y.loan
+  })
+  return { add, missed }
+}
+
+/** The rule terms with those loans in each year's need; the same list where there are none. */
+const termsStillOwing = <T extends SpendingRuleYearTerms | undefined>(terms: readonly T[], owed: LoansStillOwed | undefined): readonly T[] =>
+  owed === undefined ? terms : terms.map((x, t) => (x === undefined || owed.add[t] === 0 ? x : { ...x, netUnclamped: x.netUnclamped + owed.add[t]! }))
+
 /**
  * A table's later years (the after-run-out plan's Phase B, KTD7, KTD8) from its last row, the same pass's run-out tail and
  * each year's own cash, joined by `t`. It THROWS, inside its caller's catch, on a tail that is not this table's: a missing
@@ -1326,13 +1400,17 @@ function ledgerYearsAfterRunOut(
   ledgerCash: readonly LedgerYearCash[],
   floor: boolean,
   deathOffsets: readonly number[],
+  owed: LoansStillOwed | undefined,
 ): readonly LedgerYearAfterRunOut[] {
   checkTailYears(tail, lastRow.t, ledgerCash.length)
   return tail.map((entry): LedgerYearAfterRunOut => {
     const { t } = entry
-    const cash = ledgerCash[t]
-    if (cash === undefined) throw new Error(`[simulate] year ${t} from the table's run-out on has no cash record — a defect`)
-    const year = ledgerYearAfterRunOut(lastRow, entry, cash, floor ? cash.spendFloor : cash.spendFull, deathOffsets.map((d) => t < d))
+    const run = ledgerCash[t]
+    if (run === undefined) throw new Error(`[simulate] year ${t} from the table's run-out on has no cash record — a defect`)
+    const more = owed?.add[t] ?? 0
+    const cash = more === 0 ? run : { ...run, loan: run.loan + more, spendFull: run.spendFull + more, spendFloor: run.spendFloor + more }
+    const paid = ledgerYearAfterRunOut(lastRow, entry, cash, floor ? cash.spendFloor : cash.spendFull, deathOffsets.map((d) => t < d))
+    const year = owed?.missed.has(t) === true ? { ...paid, payoffMissed: true as const } : paid
     if (!everyNumberFinite(year)) throw new Error(`[simulate] year ${t} from the table's run-out on holds a figure that is not finite — a defect`)
     return year
   })
@@ -2649,6 +2727,16 @@ export function validateParams(params: SimulationParams): string | null {
         return `loanPayoffsReal[${t}] invalid (a finite dollar ≥ 0, never above that year's loan payments)`
     }
   }
+  // The loans paid off early: each payoff a part of its year's loan payments, its usual payments a full series.
+  const paidEarly: unknown = params.loansPaidEarly
+  if (paidEarly !== undefined) {
+    if (!Array.isArray(paidEarly) || paidEarly.length === 0 || loanSeries === undefined) return 'loansPaidEarly invalid (absent, or one entry per early payoff, beside loanPaymentsReal)'
+    for (const p of paidEarly as readonly EarlyPayoff[]) {
+      if (!Number.isInteger(p.at) || p.at < 0 || p.at >= params.maxHorizonYears) return 'loansPaidEarly invalid (a payoff falls in a sim year of the run)'
+      if (!finiteNonNeg(p.chargedReal) || toCents(p.chargedReal - loanSeries[p.at]!) > 0) return `loansPaidEarly invalid (the payoff in year ${p.at} is above that year's loan payments)`
+      for (let t = 0; t < params.maxHorizonYears; t++) if (!finiteNonNeg(p.usualReal?.[t] as number)) return `loansPaidEarly invalid (usualReal[${t}]: every sim year needs a finite dollar ≥ 0)`
+    }
+  }
   // Out-of-pocket medical's growth, the loans' rule: absent, or a finite dollar ≥ 0 for every sim year (a hole would drop
   // that year's growth, the rosy side).
   const medicalGrowth = params.medicalGrowthReal
@@ -3594,6 +3682,8 @@ export function simulate(
     let payLeftOut: number[] | undefined
     // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
     const ruleTerms: (SpendingRuleYearTerms | undefined)[] | undefined = ruleRun !== undefined && ruleRun.unread === undefined ? [] : undefined
+    // Each year's loans, income and spending, for the payoffs a pass that runs out can't make; only where a loan has one.
+    const loanYears: LoanYear[] | undefined = params.loansPaidEarly !== undefined && (ruleTerms !== undefined || wantLedger) ? [] : undefined
     for (let t = 0; t < horizon; t++) {
       const zs = sRow?.[t]
       const zbRaw = bRow?.[t]
@@ -3625,6 +3715,7 @@ export function simulate(
       if (cash.incomeAbove > 0) (aboveFull ??= new Array<number>(horizon).fill(0))[t] = cash.incomeAbove
       if (withdrawalsFloor && cash.incomeAboveFloor > 0) (aboveFloor ??= new Array<number>(horizon).fill(0))[t] = cash.incomeAboveFloor
       if (ruleTerms) ruleTerms.push(cash.spendingRuleTerms)
+      if (loanYears) loanYears.push(loanYearOf(cash))
       if (overlay) {
         ssBenefits.push(cash.ss)
         // R40 — record this year's KTD-9 taxable split for the overlay (presence-keyed on
@@ -3939,7 +4030,8 @@ export function simulate(
             if (ranOutYear !== lastRow.t) {
               throw new Error(`[simulate] the table's money ran out in year ${lastRow.t}, and in year ${ranOutYear} when run again for its later years — a defect`)
             }
-            ledgerAfterRunOut = { years: ledgerYearsAfterRunOut(lastRow, again.tail, ledgerCash, ledgerFloor, deathOffsets) }
+            const owed = loanYears && loansStillOwed(params.loansPaidEarly!, loanYears, (y) => (ledgerFloor ? y.askedFloor : y.asked), again.tail)
+            ledgerAfterRunOut = { years: ledgerYearsAfterRunOut(lastRow, again.tail, ledgerCash, ledgerFloor, deathOffsets, owed) }
           } catch (e) {
             ledgerAfterRunOut = { unread: true, reason: e instanceof Error ? e.message : String(e) }
           }
@@ -4145,7 +4237,10 @@ export function simulate(
         if (!figures.every((x) => Number.isFinite(x))) {
           ruleRun.unread = `the rule’s pass reached a non-finite value (float overflow) in future ${p}`
         } else {
-          foldRuleFuture(ruleRun.bins, p, pass, horizon, out.depletionYear)
+          // An early payoff this pass could not make: from there its loan's own payments go on, in the reads of the years after.
+          const owed = loanYears && loansStillOwed(params.loansPaidEarly!, loanYears, (y) => y.asked, tail, pass.tally.delta[out.depletionYear] ?? 0)
+          const paidTerms = termsStillOwing(ruleTerms, owed)
+          foldRuleFuture(ruleRun.bins, p, owed === undefined ? pass : { ...pass, terms: paidTerms }, horizon, out.depletionYear)
           // The rule's track (KTD8): each row the rule's pass recorded joins its year's cash, its spending the rule's
           // (the entered spending plus the dollars the pass recorded the rule as moving it by; R5t: a Guardrails cut
           // only down to what income alone pays, which forms the same net), only once the pass has read.
@@ -4183,7 +4278,7 @@ export function simulate(
               }
               const paid: number[] = []
               for (const entry of tail) {
-                const terms = ruleTerms[entry.t]
+                const terms = paidTerms[entry.t]
                 if (terms === undefined) {
                   throw new Error(`[simulate] the rule's year ${entry.t} after its run-out has no terms — a defect (from its start year every year carries them)`)
                 }
@@ -4204,9 +4299,10 @@ export function simulate(
                 throw new Error(`[simulate] the plan as entered ran out in year ${res.depletionYear}, and in year ${again.depletionYear} when run again for its later years — a defect`)
               }
               const enteredTail = checkedRunOutTail({ facts: pass.facts, terms: pass.terms, runOutTail: again.tail }, again.depletionYear)
+              const enteredTerms = termsStillOwing(ruleTerms, loanYears && loansStillOwed(params.loansPaidEarly!, loanYears, (y) => y.asked, enteredTail))
               const living: number[] = []
               for (let t = pass.facts.startYear; t < ruleTerms.length; t++) {
-                const terms = ruleTerms[t]
+                const terms = enteredTerms[t]
                 if (terms === undefined || !Number.isFinite(terms.living)) {
                   throw new Error(`[simulate] the plan as entered's year ${t} has no finite living spending — a defect (from the rule's start every year carries its terms)`)
                 }

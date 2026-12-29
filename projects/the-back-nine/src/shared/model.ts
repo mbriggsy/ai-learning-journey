@@ -1859,9 +1859,15 @@ export interface LedgerYearPaid {
   readonly incomeLeft: number
 }
 
+/** On a year after the run-out list that holds a loan's early payoff nobody could make: from there the loan's own usual
+ *  payments go on, inside each later year's {@link LedgerYearPaid.loanOwed}. */
+interface MissedPayoffYear {
+  readonly payoffMissed?: true
+}
+
 /** The year the money ran out, where no one is held to salary. Its income, tax and premiums are on the last ledger row,
  *  so they are not copied here. */
-export interface LedgerRunOutYear extends LedgerYearPaid {
+export interface LedgerRunOutYear extends LedgerYearPaid, MissedPayoffYear {
   readonly kind: 'run-out'
   readonly t: number
   /** Who is alive in the year, aligned to the run's people. */
@@ -1872,7 +1878,7 @@ export interface LedgerRunOutYear extends LedgerYearPaid {
 }
 
 /** A year after the run-out with no one held to salary: it lives on its income alone. */
-export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid {
+export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid, MissedPayoffYear {
   readonly kind: 'retired'
   readonly t: number
   /** Who is alive in the year, aligned to the run's people. */
@@ -1894,7 +1900,7 @@ export interface LedgerRetiredYearAfterRunOut extends LedgerYearPaid {
 /** A year the run holds to salary: one after the run-out, or the run-out year itself. It carries the year's income alone,
  *  and in the run-out year the HSA money left. The run prices no bill of a working year once the money is gone, so no
  *  figure here says what the year cost, paid or fell short by. */
-export interface LedgerWorkingYearAfterRunOut {
+export interface LedgerWorkingYearAfterRunOut extends MissedPayoffYear {
   readonly kind: 'working'
   readonly t: number
   /** Who is alive in the year, aligned to the run's people. */
@@ -2696,6 +2702,14 @@ export interface SimulationParams {
    *  the run, and {@link planAsEntered} takes it off with the rule, so no run without the rule (the solver's, whose
    *  fingerprint reads every key) can tell it was there. Never above its year of `loanPaymentsReal` (`validateParams`). */
   readonly loanPayoffsReal?: readonly number[]
+  /** Each loan with an early payoff inside the run, and what it charges if nobody can make that payoff
+   *  (`docs/plans/features/unpaid-loan.md`). The run charges nothing from it: only the reads of the years after a pass ran out
+   *  of money do (`simulate`'s `loansStillOwed`), so no odds, date or ranking can move with it.
+   *
+   *  PRESENCE-KEYED: absent where no payoff falls inside the run. Intake writes it only beside a spending style, whose reading
+   *  is one of its two readers, and {@link planAsEntered} takes it off with the style, so no solver's fingerprint can tell it was
+   *  there. The year tables, its other reader, put it on their own runs (`tableRequestsOn`). */
+  readonly loansPaidEarly?: readonly EarlyPayoff[]
   /** Out-of-pocket medical's growth above the household's entered figure, by sim year, in today's dollars (the finish plan's
    *  step 8, item 2). The entered figure is already inside the spending, so this carries only what is added to it, on both
    *  tracks, in a year nobody works. PRESENCE-keyed: intake writes it only where the household entered a figure above 0. */
@@ -2807,9 +2821,21 @@ export interface SimulationParams {
   readonly overlay?: OverlayParams
 }
 
+/** One loan's early payoff, in the engine's real dollars ({@link SimulationParams.loansPaidEarly}). */
+export interface EarlyPayoff {
+  /** The payoff's sim year. */
+  readonly at: number
+  /** What {@link SimulationParams.loanPaymentsReal} holds for this loan in that year. */
+  readonly chargedReal: number
+  /** What the loan charges in each sim year with no early payoff, on its own schedule: 0 before {@link at}. */
+  readonly usualReal: readonly number[]
+  /** A home sale pays it. The run drops a sale from the year the money runs out, so from then on nobody makes this payoff. */
+  readonly bySale?: true
+}
+
 /**
  * THE PLAN AS ENTERED (map gap 9; the reacting-spending plan's KTD10): `params` with no {@link SimulationParams.spendingRule}
- * key and none of {@link SimulationParams.loanPayoffsReal}, which only the rule reads, every other key untouched; params that carry no such key come back as they came, the same object, so a run that never
+ * key and none of {@link SimulationParams.loanPayoffsReal} or {@link SimulationParams.loansPaidEarly}, which intake writes beside the rule alone, every other key untouched; params that carry no such key come back as they came, the same object, so a run that never
  * held a rule is unchanged. The one owner of "the plan as entered": every run that must stay on it goes through it (the
  * solve's base, the spend solve's probes, the date sweep's band re-run, a copy's runs by default, the conversion counter), so
  * `solverRunFingerprint`, `SOLVER_CODE_VERSION` and the solver's ranking never see a rule (the headline run and the date
@@ -2818,7 +2844,7 @@ export interface SimulationParams {
  */
 export function planAsEntered(params: SimulationParams): SimulationParams {
   if (!('spendingRule' in params)) return params
-  const { spendingRule: _rule, loanPayoffsReal: _payoffs, ...asEntered } = params
+  const { spendingRule: _rule, loanPayoffsReal: _payoffs, loansPaidEarly: _early, ...asEntered } = params
   return asEntered
 }
 

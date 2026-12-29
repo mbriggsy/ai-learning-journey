@@ -22,7 +22,7 @@ import { comesEveryYear } from '@intake/purchases'
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import { buildTableBase, hasOtherCover, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, hasOtherCover, loansPaidEarlyFor, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -778,7 +778,9 @@ export function tableRequestsOn(
   // Map gap 9 (the reacting-spending plan's KTD10): every lane here is the plan as entered, the plan's own table and a
   // copy's alike, so no row pairs a spending rule's spending with the plan's balances (insight 056). The rule's own lane
   // (U8, `rule` below) keeps it, on the same two futures. With no rule the params are the base's, as before.
-  const params = { ...planAsEntered(base.params), paths: 1 }
+  // Its early payoffs go back on: they came off with the style, and the years after a run-out read them.
+  const asEntered = planAsEntered(base.params)
+  const params = { ...asEntered, ...loansPaidEarlyFor(draft, asEntered.maxHorizonYears, priceShiftOfRun(asEntered)), paths: 1 }
   const steady = steadyFuture(params)
   const rough = roughFuture(params)
   const options = (namedFuture: NamedFuture) => ({

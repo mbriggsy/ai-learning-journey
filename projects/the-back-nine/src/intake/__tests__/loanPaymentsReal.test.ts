@@ -11,8 +11,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import { medicareCostTrend } from '@engine/constants'
-import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, loansPaidEarlyFor } from '@intake/intakeMap'
 import { DEV_SEEDS, SEED_BUILD_YEAR } from '@ui/devSeeds'
+import { tableRequestsOn } from '@ui/workbench/tableRun'
 import type { LoanRecord } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
@@ -100,6 +101,51 @@ describe('the loans’ series by sim year (gap 4’s U6)', () => {
       close(lawCharge, YEARLY / oracleDeflator(2026 + t), `law, sim year ${t}`)
       close(shiftedCharge, YEARLY / oracleDeflator(2026 + t, S), `shifted, sim year ${t}`)
       expect(shiftedCharge, `sim year ${t}: a fixed payment shrinks faster`).toBeLessThan(lawCharge)
+    }
+  })
+})
+
+describe('what a loan charges if nobody can make its early payoff (`loansPaidEarly`, docs/plans/features/unpaid-loan.md)', () => {
+  const early = (payoffYear: number): ScenarioDraft => ({ ...MORTGAGE, loans: [{ ...AE3_LOAN, payoffYear }] })
+  const H = 40
+
+  it('AE4 paid off in 2036: the $251,057.43 in its own year, and beside it AE3’s own payments from 2036 to the last in 2055', () => {
+    const [p, ...more] = loansPaidEarlyFor(early(2036), H, 0).loansPaidEarly!
+    expect(more).toEqual([])
+    expect([p!.at, 'bySale' in p!]).toEqual([10, false])
+    expect(Math.abs(p!.chargedReal - 251_057.433076 / oracleDeflator(2036))).toBeLessThan(1e-5)
+    expect(p!.usualReal).toHaveLength(H)
+    for (let t = 0; t < 10; t++) expect(p!.usualReal[t], `sim year ${t}`).toBe(0)
+    for (let t = 10; t <= 28; t++) close(p!.usualReal[t]!, YEARLY / oracleDeflator(2026 + t), `sim year ${t}`)
+    expect(Math.abs(p!.usualReal[29]! - (YEARLY + 1.582572) / oracleDeflator(2055))).toBeLessThan(1e-5)
+    for (let t = 30; t < H; t++) expect(p!.usualReal[t], `sim year ${t}`).toBe(0)
+  })
+
+  it('a home sale that pays it: the year charges the loan’s own twelve payments, and the entry says a sale pays it', () => {
+    const sale = { id: 's', kind: 'homeSale' as const, name: 'Selling the house', year: 2036, amountReal: 400_000, soldForReal: 700_000, paidDollars: 300_000, mainHome: true }
+    const [p] = loansPaidEarlyFor({ ...early(2036), oneTimeInflows: [sale] }, H, 0).loansPaidEarly!
+    expect(p!.bySale).toBe(true)
+    close(p!.chargedReal, YEARLY / oracleDeflator(2036), 'the year’s own payments')
+  })
+
+  it('no entry: no early payoff, one behind the plan’s first year, one past the run', () => {
+    expect(loansPaidEarlyFor(MORTGAGE, H, 0)).toEqual({})
+    expect(loansPaidEarlyFor({ ...early(2030), startCalendarYear: 2031 }, H, 0)).toEqual({})
+    expect(loansPaidEarlyFor(early(2036), 10, 0)).toEqual({})
+  })
+
+  it('a plan with no style carries no key in its own run, and its year table does, in the table’s own price frame', () => {
+    const d = early(2036)
+    expect('loansPaidEarly' in buildSpineParams(d)!).toBe(false)
+    for (const inflationShift of [undefined, 0.01]) {
+      const base = buildTableBase(d, undefined, 'entered', inflationShift === undefined ? undefined : ({ inflationShift } as never))
+      if (base.kind !== 'run') throw new Error(base.reason)
+      const params = inflationShift === undefined ? base.params : { ...base.params, inflationShift }
+      const { views } = tableRequestsOn(d, { ...base, params }, d)
+      if (views.steady.kind !== 'run') throw new Error('[test setup] a steady table')
+      const p = views.steady.request.params
+      expect(p.loansPaidEarly![0]!.chargedReal, 'what the run charges that year').toBe(p.loanPaymentsReal![10])
+      close(p.loansPaidEarly![0]!.usualReal[9 + 2]!, YEARLY / oracleDeflator(2037, inflationShift ?? 0), 'the year after')
     }
   })
 })

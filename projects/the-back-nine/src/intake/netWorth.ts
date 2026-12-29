@@ -184,7 +184,8 @@ export interface NetWorthYear {
 
 /**
  * The first sim year in which a run can't pay all its loan payments, or null. Each balance is the loan's own schedule, every
- * payment made; the run carries no unpaid part forward (`LedgerAfterRunOut`), so from that year nobody knows what is owed. A
+ * payment made; the run carries no unpaid part forward (`LedgerAfterRunOut`), so from that year nobody knows what is owed. An
+ * early payoff nobody could make is such a payment, though the year covers the usual one charged in its place. A
  * working year after the run-out is not priced, and a list that can't be read says nothing, so both count as unpaid.
  */
 export function loansUnpaidFrom(
@@ -198,7 +199,7 @@ export function loansUnpaidFrom(
   const last = rows.at(-1)
   if (last?.ranOut !== true) return null
   if (after === null || !('years' in after)) return last.t
-  const short = after.years.find((y) => y.kind === 'working' || y.loanOwed - y.loanPaid >= level(y.t))?.t
+  const short = after.years.find((y) => y.kind === 'working' || y.payoffMissed === true || y.loanOwed - y.loanPaid >= level(y.t))?.t
   const unsold = (plan?.homes ?? []).flatMap((h) => (h.leftOutT !== undefined && plan!.loans.some((l) => l.payoffYear === plan!.startCalendarYear + h.leftOutT!) ? [h.leftOutT] : []))
   const first = Math.min(short ?? Infinity, ...unsold)
   return Number.isFinite(first) ? first : null

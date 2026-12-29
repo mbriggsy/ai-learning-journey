@@ -21,8 +21,8 @@ It fixes an answer that was too careful: the run took the loan from savings, tax
 
 - **One helper** (`salePaidLoans`) finds, for each open home sale in list order, the loans whose early payoff falls in its year, and takes each from the money kept, up to all of it. The sale closes at its year's end, so that year's own payments are charged as usual and the sale pays what is left after them. The sale's cash
   and the year's loan payments both read it, so a dollar is paid once. A rest under half a cent is 0. What the sale can't cover is charged as before: income first, then savings.
-- **A future that ran out in or before the sale's year** never got the money. Net Worth and Estate hold the loan as not known from then on, never $0 beside a home still owned. The later years'
-  loan figures leave that payoff out, and Cash Flows says so.
+- **A future that ran out in or before the sale's year** never got the money. Net Worth and Estate hold the loan as not known from then on, never $0 beside a home still owned. In the later
+  years the loan's usual payments go on ([unpaid-loan](unpaid-loan.md)), and Cash Flows says so.
 - **Every page that names the payoff reads the helper:** Guardrails' one-year costs, Snapshot, Cash Flows' notes, the money picture, the late-money line, the sale's and the loan's drawers, and the
   tray. "Kept to invest" shows what is left after the loan.
 

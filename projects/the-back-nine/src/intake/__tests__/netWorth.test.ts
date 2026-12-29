@@ -94,6 +94,9 @@ describe('net worth by year', () => {
     expect(at(after(9_000), [mortgage]).map((y) => y.total)).toEqual([356_168, 317_124, null])
     expect(at(after(9_000), [{ ...mortgage, payoffYear: 2027 }]).map((y) => y.loans[0])).toEqual([193_832, 0, 0])
     expect([loansUnpaidFrom(rows, after(9_000)), loansUnpaidFrom(rows, after(18_000)), loansUnpaidFrom(rows, null), loansUnpaidFrom([row(0, 5)], null)]).toEqual([2, null, 1, null])
+    // Every payment is made, but the early payoff wasn't: the schedule's $0 would be false from there.
+    const missed = { years: [year(1, 'run-out', 18_000), { ...year(2, 'retired', 18_000), payoffMissed: true }] } as unknown as LedgerAfterRunOut
+    expect(at(missed, [{ ...mortgage, payoffYear: START + 2 }]).map((y) => y.loans[0])).toEqual([193_832, expect.any(Number), null])
     // The money ran out in or before the sale's year, so the sale never paid its loan: not known from then on, never $0 beside
     // a home still owned. Every payment before it was made.
     const sells = plan(sale({ year: START + 2 }))

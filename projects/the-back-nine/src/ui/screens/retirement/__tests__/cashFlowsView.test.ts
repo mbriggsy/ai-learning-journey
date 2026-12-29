@@ -743,6 +743,14 @@ describe('cashFlowsView — Loan balances', () => {
     const notesOn = (accounts: AccountsTable) => cashFlowsView(input({ tab: 'accounts', accounts, loans: [loan], plan: ready(last) })).yearNotes
     expect(notesOn('loans')).toEqual([slots.workbenchRowSurvivor(META.people[1]!.mid, META.people[1]!.you), copy.workbenchRowRanOut].map((n) => slots.cashFlowsYearNote(2027, n)))
     expect(notesOn('end').length).toBeGreaterThan(2)
+    // A payoff the run-out year couldn't make: that loan's cell is blank there, and the note says why. One it made shows $0.
+    const paidIn2027 = { ...loan, balance: 24_000, payoffYear: 2027 }
+    const ranOut = (first: object) => cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [paidIn2027], plan: { ...ready(last), after: { years: [{ kind: 'run-out', t: 1, ...first }] } } as unknown as RunRows }))
+    const missed = ranOut({ payoffMissed: true })
+    expect(tableOf(missed).rows.map((r) => r.cells['loan-loan-car']!.text)).toEqual(['~18,000', ''])
+    expect(missed.footnotes).toContain(slots.cashFlowsLoanBalancesMissed(['Car loan'], 2027))
+    expect(missed.footnotes).not.toContain(copy.cashFlowsLoanBalancesBlankNote)
+    expect(tableOf(ranOut({})).rows.map((r) => r.cells['loan-loan-car']!.text)).toEqual(['~18,000', '~0'])
     // Opened in a later year, the lines name the year the plan starts in; two loans of one name are numbered.
     const aged = cashFlowsView(input({ tab: 'accounts', accounts: 'loans', loans: [loan, { ...loan, id: 'loan-car-2' }], wallCalendarYear: 2028 }))
     expect(aged.lines).toContain(slots.workbenchAged(2026))
@@ -1504,6 +1512,13 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     const oneOnly: ScenarioDraft = { ...sold, longTermCareByPerson: [0, 1].map((i) => (i === first ? care.longTermCareByPerson![0]! : { kind: 'none' as const })) }
     expect(metaOf(oneOnly).oneTime).toEqual([{ name: copy.careSaleName, kind: 'homeSale', neverDue: true }])
     const last = rowsOf(sold).at(-1)!
+    // An early payoff the money couldn't make is named by its year; the run-out year's own can have paid a part.
+    const at = (t: number, more: object) => ({ t, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0, ...more })
+    const missedIn = (first: object, later: object) => laterYearsNotes(meta, rowsOf(sold).slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r)), { years: [at(4, { kind: 'run-out', ...first }), at(5, { kind: 'retired', ...later })] } as unknown as LedgerAfterRunOut)
+    const [m, start] = [{ payoffMissed: true }, meta.startCalendarYear]
+    expect(missedIn({}, m)).toContain(slots.afterRunOutPayoffMissed([start + 5], false))
+    expect(missedIn(m, {})).toContain(slots.afterRunOutPayoffMissed([start + 4], true))
+    expect(missedIn({}, {}).join(' ')).not.toContain('pays a loan off early')
     const broke: LedgerYearRow[] = rowsOf(sold).slice(0, 5).map((r, i) => (i === 4 ? { ...r, ranOut: true } : r))
     const after = { years: [{ kind: 'run-out', t: 4 }, { kind: 'after', t: 5, alive: last.alive, socialSecurity: 0, unpaidBills: 0, loanOwed: 0, loanPaid: 0 }] } as unknown as LedgerAfterRunOut
     expect(laterYearsNotes(metaOf(sold), broke, after)).toContain(copy.afterRunOutOneTimeNote)

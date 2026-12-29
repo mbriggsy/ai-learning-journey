@@ -140,8 +140,10 @@ describe('a styled plan that pays a loan off early solves as the same plan with 
     const TODAY = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn) + 5
     const plain: ScenarioDraft = { ...resolveDevSeed('fl')!, seed: 0xbeef, chosenGoal: 'leave-more', loans: resolveDevSeed('mortgage')!.loans!.map((l) => ({ ...l, payoffYear: l.balanceYear })) }
     const styled: ScenarioDraft = { ...plain, holdFigureReal: 40_000, spendingStyle: guardrailsAtDefaults() }
-    expect(Object.keys(buildSpineParams(styled)!), '[non-vacuity] the styled build carries the payoffs').toContain('loanPayoffsReal')
-    expect(Object.keys(buildSpineParams(plain)!), 'and the plan with no style never does').not.toContain('loanPayoffsReal')
+    for (const key of ['loanPayoffsReal', 'loansPaidEarly']) {
+      expect(Object.keys(buildSpineParams(styled)!), '[non-vacuity] the styled build carries the payoffs').toContain(key)
+      expect(Object.keys(buildSpineParams(plain)!), 'and the plan with no style never does').not.toContain(key)
+    }
     const [a, b] = [buildSolveRequest(plain, TODAY), buildSolveRequest(styled, TODAY)]
     if (typeof a === 'string' || typeof b === 'string') throw new Error('[test setup] both build a solve request')
     const fingerprint = (r: typeof a) => solverRunFingerprint(r.base, r.candidates, r.ranking, { seedA: r.seedA, tieTolerance: r.tieTolerance })

@@ -11137,11 +11137,18 @@ export const slots = {
   netWorthUnplaced: (year: number, home: string, fig: string, care: boolean, sayToday = false): string =>
     `In ${year}, ${fig} of the sale price (${home})${sayToday ? ', in today’s dollars,' : ''} goes to ${care ? 'something other than your savings' : 'neither your savings nor your next home'}. If it goes to a loan, net worth before ${year} is too high. To fix it, add the loan under Profile → Net Worth. Then add ${fig} to the sale’s money left to invest.`,
   netWorthLoanBlank: (loan: string): string => `B9 doesn’t know what you owed on ${loan} before the date of the balance you entered. Net worth is blank until then.`,
-  netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment, so B9 can’t tell what you owe. Net worth is blank from there.`,
+  netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment or early payoff, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
+  /** Under the years after a run-out (`laterYearsNotes`), where a loan's early payoff in one of `years` could not be made.
+   *  `inRunOutYear`: one of them is the run-out year itself, whose money can have paid a part. */
+  afterRunOutPayoffMissed: (years: readonly number[], inRunOutYear: boolean): string =>
+    `Your plan pays a loan off early in ${andList(years.map(String))}, but the money can’t cover it. So the loan’s usual payments go on.${inRunOutYear ? ' B9 does not count a part paid, so the years after can look worse than they would be.' : ''}`,
+  /** Under Loan balances, where the run-out year can't make these loans' early payoffs: its cell is blank. */
+  cashFlowsLoanBalancesMissed: (loans: readonly string[], year: number): string =>
+    `The money can’t pay off ${andList(loans.map((n) => `“${n}”`))} in ${year}. So B9 can’t tell what you still owe on ${loans.length > 1 ? 'them' : 'it'}.`,
   /** Where a home sale pays a loan off: the money is in no column. */
   cashFlowsSaleMissesLoan: (loans: readonly string[]): string =>
-    `In this future, the money runs out before your home sale can pay ${andList(loans.map((n) => `“${n}”`))}. B9 leaves out what you still owe on ${loans.length > 1 ? 'them' : 'it'}. So Shortage can look too small.`,
+    `In this future, the money runs out before your home sale can pay ${andList(loans.map((n) => `“${n}”`))}. So you still owe ${loans.length > 1 ? 'them' : 'it'}.`,
   cashFlowsSalePaysLoan: (loans: readonly string[], part: boolean): string =>
     `Your home sale pays ${part ? 'part of ' : ''}what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
@@ -14532,7 +14539,7 @@ export const slots = {
   estateBetweenNone: (mid: string, you: boolean, years: number): string => upperFirst(`${mid} ${you ? 'live' : 'lives'} ${years === 1 ? '1 more year' : `${years} more years`} with no savings left.`),
   estateBetweenYears: (mid: string, you: boolean, years: number): string => upperFirst(`${mid} ${you ? 'live' : 'lives'} ${years === 1 ? '1 more year' : `${years} more years`}.`),
   estateHeld: (year: number): string => `In ${year}, the only money left was in accounts B9 doesn’t draw from until 59½. B9 can’t tell what is left of it after that.`,
-  estateLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment. So B9 can’t tell what you still owe.`,
+  estateLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment or early payoff. So B9 can’t tell what you still owe.`,
   estateLoansNotOff: (year: number, fig: string): string => `At the end of ${year}, about $${fig} is still owed on your loans. B9 hasn’t taken it off, because these figures leave out a home.`,
   estateNextMissing: (year: number): string =>
     `Your home sells in ${year}, and your plan doesn’t say what your next home is worth. So these figures leave that home out. Enter it in the home sale, under Profile → Income.`,

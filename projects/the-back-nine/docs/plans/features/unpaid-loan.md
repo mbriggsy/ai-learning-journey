@@ -15,21 +15,26 @@ Let D be the year a pass runs out of money, and P a loan's early payoff year. Ev
    `loanOwed`. If it was made, nothing changes. If not, the year is charged the loan's own usual payments in place of the balance, and so is
    each later year, on the loan's own schedule, to its last payment or the plan's end.
 3. **P is D, no home sale pays the loan.** Year D stays as the run has it: it is the year the savings went to the loan. The payoff was made
-   only if the year paid its loans whole (the same arithmetic). If not, the usual payments go on from the year after.
+   only if the year paid its loans whole (the same arithmetic). If not, the usual payments go on from the year after. Where someone still
+   works in D, the spending in that arithmetic is what the working year costs, with its loans, care and purchases.
 4. **A home sale pays the loan in P, and P is D or later.** The engine drops a sale from the run-out year on, so its money reaches nobody and
    pays nothing. The loan always goes back to its usual payments: from P on where P is after D, from the year after where P is D.
 5. **A working year after D** is priced by nobody. A payoff in one counts as not made.
-6. **Two payoffs in one year** are one question: both made, or neither.
+6. **Payoffs are taken in year order,** each against a year that already holds the payments of any missed before it. In one year, the
+   sale's loans go first; the others are then one question: all made, or none.
 
 **Paid in part counts as not paid.** The part ends the loan no sooner in B9's count. Why: it is the careful side (the later living reads lower,
-never higher), it needs no second loan schedule for each future, and a lender keeps the monthly payment the same after a part payment. What it
-gives up: a real loan would end some years sooner. The report says how often it happens.
+never higher), it needs no second loan schedule for each future, and a lender keeps the monthly payment the same after a part payment. **What it
+costs, plainly:** where the payoff itself empties the savings (P is D), most of the balance can have been paid, and B9 still charges every
+usual payment to the loan's last year. A real loan would end sooner, by many years where most was paid. This is the common case of a large
+payoff, not a rare one: the report counts it. The app says so where the year shows.
 
 **What can't move:** the run-out year of any pass, so the odds, the date and every ranking. The new code runs after a pass has ended and
 changes only what the years after D are charged when they are READ.
 
-**One known limit, on the careful side:** the tax of those later years still leaves out the home-loan interest of a loan that goes on, for a
-plan that itemizes. Their tax can read a little high.
+**Two known limits.** On the careful side: the tax of those later years still leaves out the home-loan interest of a loan that goes on, for a
+plan that itemizes. Their tax can read a little high. On the other side, as today for every loan: a usual payment a later year can't make is
+dropped, never added to the next year, so the loan still ends on its own schedule. The app says that already (`afterRunOutUnpaidNote`).
 
 ## The build
 
@@ -37,11 +42,13 @@ plan that itemizes. Their tax can read a little high.
    `at` is the sim year of the payoff; `chargedReal` is what `loanPaymentsReal[at]` holds for this loan; `usualReal[t]` is what the loan
    charges in year `t` with no early payoff, 0 before `at`. Presence-keyed: no early payoff inside the run, no key.
    `LedgerYearAfterRunOut` gains `payoffMissed?: true`, on the payoff's year alone.
-2. `src/intake/intakeMap.ts`: `earlyPayoffsFor(draft, horizonYears, priceShift)` builds the list from `loanSchedule`. `buildParams` writes it
-   only beside a spending style, as `loanPayoffsReal` is, and `planAsEntered` takes it off: the solver's fingerprint reads every key, so a
-   plan with no style must not gain one. `tableRequestsOn` (`src/ui/workbench/tableRun.ts`) puts it back on the as-entered table's params.
-3. `src/engine/simulate.ts`: one helper, `loansStillOwed`, returns the dollars to add to each year after D (below 0 in P where the balance comes
-   off), or nothing. Its three users: the terms handed to `foldRuleFuture` and to the lane's `runOutYearPaid` reads; the as-entered pass's own
+2. `src/intake/intakeMap.ts`: `loansPaidEarlyFor(draft, horizonYears, priceShift)` builds the list from `loanSchedule`. `buildParams` writes it
+   beside any spending style, and `planAsEntered` takes it off: the solver's fingerprint reads every key, so a plan with no style must not gain
+   one. `tableRequestsOn` (`src/ui/workbench/tableRun.ts`) puts it back on the as-entered table's params, in the frame those params were
+   built in (`priceShiftOfRun`), so a what-if with higher inflation holds.
+3. `src/engine/simulate.ts`: one helper, `loansStillOwed`. It reads each year's loans, income and spending (kept in the yearly loop only where
+   the key is there) and the pass's run-out tail. It returns the dollars to add to each year after D (below 0 in P where the balance comes
+   off) and the years of the missed payoffs, or nothing. Its three users: the terms handed to `foldRuleFuture` and to the lane's `runOutYearPaid` reads; the as-entered pass's own
    `enteredLivingPaid`; the table's `ledgerYearsAfterRunOut`. `validateParams` checks the list.
 4. Words and readers, below.
 
@@ -53,13 +60,17 @@ plan that itemizes. Their tax can read a little high.
 | Probability, "never asks" line's last sentence | the same middle living | moves |
 | Probability, "Spending late in life" and "Once one of you is on your own" | each year's middle share, futures that ran out included | moves |
 | Retirement Details, the style chart and its totals | living paid after the run-out, with the style and as entered | moves |
-| Retirement Details, the income chart; Cash Flows, later rows and CSV | Spending, Loan payments, Shortage of each later year | moves, the same figure |
+| Retirement Details, the income chart; Cash Flows, later rows and CSV | Spending, Loan payments, Shortage, the total spent and what is not counted as saved, each later year | moves, the same figure |
 | Cash Flows -> Net worth; Estate -> Flowchart | a loan blank from the first year a payment is missed (`loansUnpaidFrom`) | must also go blank from a missed payoff: the year can now cover its usual payment, and the schedule would read $0 owed |
-| Cash Flows -> Accounts -> Loan balances | the table ends at the run-out | no change |
+| Cash Flows -> Accounts -> Loan balances | the last row is the run-out year | where that year missed the payoff, its cell goes blank, not $0 |
+| The price sentence beside the answer (Snapshot, Analysis, Blueprint, the style table) | "the middle future spends N% of what your plan spends" late in life | can move: it is the middle share above |
 
-**Sentences:** `cashFlowsSaleMissesLoan` says B9 leaves the loan out and Shortage can look too small: no longer true, so it changes.
-`cashFlowsLoanPaidOffEarlyNote` says the payoff year shows the balance paid at once: not where the payoff was missed. One new sentence, under
-Cash Flows' later rows and the income chart, says a payoff was missed and the usual payments go on.
+**Sentences.** New, under Cash Flows' later rows and the income chart (`afterRunOutPayoffMissed`): "Your plan pays a loan off early in 2046, but
+the money can’t cover it. So the loan’s usual payments go on." In the run-out year itself it adds: "B9 does not count a part paid, so the years
+after can look worse than they would be." New, under Loan balances (`cashFlowsLoanBalancesMissed`): "The money can’t pay off “Mortgage” in
+2046. So B9 can’t tell what you still owe on it." Changed: `cashFlowsSaleMissesLoan` ends "So you still owe it.", in place of "B9 leaves out what
+you still owe on it. So Shortage can look too small."; `netWorthLoansUnpaid` and `estateLoansUnpaid` say "every loan payment or early payoff".
+`cashFlowsLoanPaidOffEarlyNote` stays: it speaks of a year a loan is paid off, and the new sentence says which one was not.
 
 **Versions:** no saved shape. No pricing row: the ledger's families are tax, state tax, Medicare, marketplace, deposits, spending as entered,
 Social Security and cash, and none names a loan or a reading after a run-out (its header lists such changes; this joins them). No solver
@@ -69,5 +80,6 @@ number: nothing ranked reads a year after a run-out.
 
 Engine (`src/engine/__tests__/unpaidLoan.test.ts`): a no-return, no-tax household whose income, spending and savings make each year a sum on
 paper. P before, in and after D; paid whole by income; a sale; a working year; two loans in one year; one of the two gone; the style's lane and
-the many-futures reading; the essentials table; the run-out year and the count that lasts unmoved. Intake: the usual payments against an
-outside amortization table, both routes, the key's absence. UI: the sentences and Net worth's blank.
+the many-futures reading; the essentials table; the run-out year and the count that lasts unmoved. Intake
+(`src/intake/__tests__/loanPaymentsReal.test.ts`): the usual payments against the published schedule, the price frame, the key's absence. UI:
+the sentences, Net worth's and Loan balances' blanks. No dev seed holds an early payoff, so the weekly identity run can't see this change.

@@ -27,7 +27,8 @@
  * all the same — a change no family can name is still scored when it can move a ranked figure.
  * (Since row 32, `socialSecurity` is a family. A fourth, 2026-12-15: a spending rule's reading counts the years after a run-out
  * at what they paid; the register's same entry has it. A fifth, 2026-12-28: a loan paid off in a home sale's year is paid from
- * the sale, solver 43; no family names a loan.)
+ * the sale, solver 43; no family names a loan. A sixth, 2027-01: a loan whose early payoff a future's money could not make is still
+ * owed in the years after a run-out. It moves no odds, date or ranking, so it bumps no solver number.)
  * Row 10 (the IRMAA growth base) shipped in `252b88da` — its own commit, so its `commits` field could
  * only carry a placeholder. Row 11 (the budgetless survivor-medical lean) likewise ships in its own
  * commit and carries a placeholder; its `shippedOn` must be that commit's local date. Row 12 (the

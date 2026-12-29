@@ -108,6 +108,32 @@ describe('the candidate at a first stop 3 years out', () => {
   })
 })
 
+describe('changes of pay beside the tested stop (the pay-steps build)', () => {
+  // Alex: $90,000 from 2028 (year 2, age 59), $50,000 from 2031 (year 5, age 62). Her $10,000 of investment income rides on each.
+  const paySteps = [{ fromAge: 59, payReal: 90_000 }, { fromAge: 62, payReal: 50_000 }]
+  const withSteps = (laterStop?: LaterStop): DateSearchInput => ({ ...inputWith(laterStop), params: { ...params, people: [{ ...ALEX, paySteps }, SAM] } })
+  const at = (stop: number, laterStop?: LaterStop) => buildCandidateParams(withSteps(laterStop), stop, 2)
+
+  it('a stop before the first change builds the run a plan with none does; a later stop reads the later year’s pay', () => {
+    for (const stop of [0, 1, 2]) expect(at(stop)).toStrictEqual(buildCandidateParams(inputWith(), stop, 2))
+    expect(at(3).people[0]!.paySteps).toEqual([paySteps[0]])
+    expect(at(6).people[0]!.paySteps).toEqual(paySteps)
+    for (const stop of [0, 3, 6]) expect(validateParams(at(stop))).toBeNull()
+  })
+
+  it('Medicare’s income follows each year’s pay: 120,000 together, 135,000 from 2028, 95,000 from 2031', () => {
+    expect(at(7).overlay!.irmaaMagiOverride).toEqual([120_000, 120_000, 135_000, 135_000, 135_000, 95_000, 95_000])
+  })
+
+  it('the same job after the first stop keeps its changes to her own stop; a smaller job takes their place from the first', () => {
+    // First stop in year 3, her own in year 7: Sam's 35,000 ends in year 3.
+    expect(at(3, SAME_JOB).overlay!.irmaaMagiOverride).toEqual([120_000, 120_000, 135_000, 100_000, 100_000, 60_000, 60_000])
+    expect(at(3, SMALLER).overlay!.irmaaMagiOverride).toEqual([120_000, 120_000, 135_000, 30_000, 30_000, 30_000, 30_000])
+    expect(at(3, SMALLER).people[0]!.paySteps).toEqual([paySteps[0]])
+    expect(validateParams(at(3, SMALLER))).toBeNull()
+  })
+})
+
 describe('the years between, in the run', () => {
   it('each is checked on the one pay left: 20,000 − 1,530 of payroll − 60,000 is $41,530 short, drawn from savings', () => {
     // 20,000 of pay and 10,000 of investment income sit under the joint deduction in 2029 to 2032 (2027's printed 33,200 ÷

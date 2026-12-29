@@ -9128,6 +9128,9 @@ export const slots = {
   workingLedgerEventMedicareStarts: (who: string): string => `Medicare starts for ${who}, paid from savings.`,
   workingLedgerEventTurns65: (who: string): string => `A larger tax deduction at 65 starts for ${who}.`,
   workingLedgerEventCatchUpStepDown: (who: string): string => `Deposits go down for ${who}, because a catch-up limit ends.`,
+  /** A dated change of pay (schema version 52) lands in this year. */
+  workingLedgerEventPayUp: (who: string): string => `Pay goes up for ${who}, as you entered.`,
+  workingLedgerEventPayDown: (who: string): string => `Pay goes down for ${who}, as you entered.`,
   /** A dated deposit change (schema version 45) lands in this year. */
   workingLedgerEventDepositsUp: (who: string): string => `Deposits go up for ${who}, as you entered.`,
   workingLedgerEventDepositsDown: (who: string): string => `Deposits go down for ${who}, as you entered.`,

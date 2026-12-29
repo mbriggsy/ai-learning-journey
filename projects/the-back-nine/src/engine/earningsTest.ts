@@ -96,7 +96,7 @@ import {
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
 import { pretaxPremiumInYear, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PayByYear, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, payFigures, payInYear, survivorYearBenefit, type PayByYear, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { firstMonthOwed, type ClaimStart } from '@engine/birthMonth'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import type { PersonInputs } from '@shared/model'
@@ -373,7 +373,7 @@ const assertPath = (path: EarningsTestPath): void => {
   }
   offsets.forEach((o, i) => {
     const pay = o.earnedIncomeReal
-    for (const w of typeof pay === 'number' ? [pay] : [pay.before, pay.after]) {
+    for (const w of payFigures(pay)) {
       if (!Number.isFinite(w) || w < 0 || w > ENGINE_MAX_DOLLAR) {
         throw new Error(`[earningsTest] person ${i}'s wages must be finite, ≥ 0 and ≤ ENGINE_MAX_DOLLAR (got ${w}) — insight 010`)
       }

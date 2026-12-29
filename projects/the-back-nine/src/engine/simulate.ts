@@ -47,7 +47,7 @@ import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAcco
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
 import { partYearsFor, type PartYear } from '@engine/turning65'
-import { benefitPersonOf, bothAliveYearBenefit, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, payByYearOf, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 import { toCents, workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -132,6 +132,7 @@ import { lifePayoutItem, noPayoutItem } from './lifeInsurance'
 // without importing this module; every name is re-exported here, so no other importer changes.
 export {
   bothAliveYearBenefit,
+  payInYear,
   survivorYearBenefit,
   type BothAliveYearBenefit,
   type PersonOffsets,
@@ -637,9 +638,8 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
   const offsets: PersonOffsets[] = people.map((p, i) => ({
     retire: p.retirementAge - p.currentAge,
     claim: p.socialSecurityClaimAge - p.currentAge,
-    // A smaller job after the main one (the separate-stops build's D3); absent, the flat figure itself.
-    earnedIncomeReal:
-      p.laterPay === undefined ? p.earnedIncomeReal : { before: p.earnedIncomeReal, from: p.laterPay.fromAge - p.currentAge, after: p.laterPay.payReal },
+    // Changes of pay, then a smaller job after the main one (the separate-stops build's D3); with neither, the flat figure itself.
+    earnedIncomeReal: payByYearOf(p),
     socialSecurityReal: benefits[i]?.ownAnnual ?? 0,
     spousalExcessAnnual: benefits[i]?.spousalExcessAnnual ?? 0,
   }))
@@ -2131,6 +2131,19 @@ export function validateParams(params: SimulationParams): string | null {
         return 'person laterPay invalid (fromAge must be a whole age from today up to the year before the stop)'
       if (!finiteNonNeg(p.laterPay.payReal) || p.laterPay.payReal === 0) return 'person laterPay invalid (a later job pays above $0)'
       if (params.overlay?.accumulation === undefined) return 'person laterPay needs the accumulation construct (its working-year rules price the later job)'
+    }
+    // Changes of pay before the main job ends: the smaller job's rules, and in order, since the year's read takes the last one
+    // reached. Never judged against the stop: the date search tests stops on both sides of a change, and one refused stop
+    // would refuse them all.
+    if (p.paySteps !== undefined) {
+      if (p.paySteps.length === 0) return 'person paySteps invalid (at least one change, or no list)'
+      let before = p.currentAge
+      for (const s of p.paySteps) {
+        if (!Number.isInteger(s.fromAge) || s.fromAge <= before) return 'person paySteps invalid (whole ages after today, in order)'
+        if (!finiteNonNeg(s.payReal) || s.payReal === 0) return 'person paySteps invalid (each change pays above $0)'
+        before = s.fromAge
+      }
+      if (params.overlay?.accumulation === undefined) return 'person paySteps needs the accumulation construct (its working-year rules price each year)'
     }
     // The RIB claim window [62, 70]: the SS sub-engine's `assertClaimAge` THROWS outside it (below 62
     // the reduction schedule extrapolates to a negative benefit). Gate it HERE (R19 = the cause) so an

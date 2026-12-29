@@ -111,6 +111,10 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: nu
       return slots.workingLedgerEventTurns65(whoFor(d, e.person))
     case 'catchUpStepDown':
       return slots.workingLedgerEventCatchUpStepDown(whoFor(d, e.person))
+    case 'payUp':
+      return slots.workingLedgerEventPayUp(whoFor(d, e.person))
+    case 'payDown':
+      return slots.workingLedgerEventPayDown(whoFor(d, e.person))
     case 'depositsUp':
       return slots.workingLedgerEventDepositsUp(whoFor(d, e.person))
     case 'depositsDown':

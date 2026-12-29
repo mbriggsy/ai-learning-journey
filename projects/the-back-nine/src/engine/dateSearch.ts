@@ -47,7 +47,7 @@ import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules, type FirstYearCover, type PersonCoverInput } from '@engine/healthcareStreams'
-import type { PayByYear } from '@engine/benefitYear'
+import { payByYearOf, type PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
 import { conversionRequested, planAsEntered } from '@shared/model'
 import type {
@@ -113,7 +113,7 @@ export interface DateSearchInput {
   readonly workingYearIrmaaMagiByPerson?: readonly number[]
   /** The working-year tax floor (2026-10-20, KTD11): each person's RAW entered working-year
    *  investment income, derived beside `workingYearIrmaaMagiByPerson` under the SAME completeness gate
-   *  (so `override − earnedIncomeReal === investment` for every working member). Y-INVARIANT (a
+   *  (so `override − earnedIncomeReal === investment` for every working member, on today's pay). Y-INVARIANT (a
    *  per-person annual figure); `buildCandidateParams` lands it on the candidate's accumulation
    *  construct, where the engine prices it in each clamped working year. Absent ⇒ I = 0. */
   readonly workingYearInvestmentByPerson?: readonly number[]
@@ -193,11 +193,25 @@ function truncateStreams(pc: PersonContributionStreams, offsetYears: number): Pe
   }
 }
 
-/** A person's working-year income for Medicare, by year: the entered figure (pay plus investment income, so taking the pay
- *  out leaves the investment income), re-based on the smaller job's pay from the year it starts. */
+/** A person's working-year income for Medicare, by year: the entered figure (today's pay plus investment income, so taking the
+ *  pay out leaves the investment income), re-based on each later year's own pay. A change back to today's pay is the entered
+ *  figure itself. */
 function medicareIncomeByYear(figure: number, person: PersonInputs | undefined): PayByYear {
-  if (person?.laterPay === undefined) return figure
-  return { before: figure, from: person.laterPay.fromAge - person.currentAge, after: figure - person.earnedIncomeReal + person.laterPay.payReal }
+  if (person === undefined) return figure
+  const today = person.earnedIncomeReal
+  const pay = payByYearOf(person)
+  if (typeof pay === 'number') return figure
+  if (!('changes' in pay)) return { before: figure, from: pay.from, after: figure - today + pay.after }
+  return { first: figure, changes: pay.changes.map((c) => ({ from: c.from, pay: c.pay === today ? figure : figure - today + c.pay })) }
+}
+
+/** Person `p`'s changes of pay in a run whose main job ends at offset `end`: the later ones never pay, so they go, and a stop
+ *  before them all builds the run a plan with none does. */
+function withPayStepsUntil(p: PersonInputs, end: number): PersonInputs {
+  if (p.paySteps === undefined) return p
+  const { paySteps, ...rest } = p
+  const reached = paySteps.filter((s) => s.fromAge < p.currentAge + end)
+  return reached.length === 0 ? rest : { ...rest, paySteps: reached }
 }
 
 /**
@@ -269,14 +283,15 @@ export function buildCandidateParams(
   }
   // The one who keeps working stops `years` after the tested Y (D1); everyone else who works stops at Y.
   const stopOf = (i: number): number => (later !== undefined && i === later.personIndex ? offsetYears + later.years : offsetYears)
-  // Deposits and the match end with the main job where a smaller one follows it (D4), and run on where the same job does.
+  // The main job's end: deposits, the match and the changes of pay end with it where a smaller one follows (D4), and run on
+  // where the same job does.
   const depositsEnd = (i: number): number => (later?.payReal !== undefined ? offsetYears : stopOf(i))
 
   // (1) Per-person retirement overrides — still-working → currentAge + their stop; retired verbatim.
   const people = params.people.map((p, i) =>
     p.retirementAge > p.currentAge
       ? {
-          ...p,
+          ...withPayStepsUntil(p, depositsEnd(i)),
           retirementAge: p.currentAge + stopOf(i),
           ...(later?.payReal !== undefined && i === later.personIndex ? { laterPay: { fromAge: p.currentAge + offsetYears, payReal: later.payReal } } : {}),
         }

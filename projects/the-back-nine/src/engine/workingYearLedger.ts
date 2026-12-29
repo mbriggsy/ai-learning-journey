@@ -35,6 +35,7 @@
  *    deduction can only lower a tax, so it moves the year exactly when the year would owe without it: a year
  *    that owes proves it, and a year before that owed reads a tax the larger deduction takes to $0 (the b9-9
  *    review: gated on the year before alone, a claim that made the year itself owe hid it);
+ *  - a change of pay a person entered, read off the run's own pay for the year;
  *  - a catch-up step-down, a person's own dated deposit change and an income stream starting or ending — named by the draft, which the compiled run
  *    has lost (a person's streams are pre-summed into one leaf; the 'band' ceiling frame lives in intake); two
  *    of a member's streams stepping in one year name it once;
@@ -89,6 +90,7 @@ import {
   inheritedCommittedIncomeSteady,
   itemizedYearSteady,
   overlayHouseholdFor,
+  payInYear,
   personOffsetsFor,
   priceShiftOfRun,
   validateParams,
@@ -178,6 +180,8 @@ interface ComposedYear {
   readonly context: OverlayYearContext
   readonly floor: PreparedWorkingYearFloor
   readonly lines: WorkingYearCashLines
+  /** The tax on the year's outside income had pay stayed at the year before's: the year's own where it did. */
+  readonly taxAtPriorPay: number
 }
 
 /**
@@ -242,10 +246,10 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * from. Every other one, by the law's own direction on this no-death working timeline, raises the bottom line
  * or sits outside it: a benefit that starts adds to what is paid (an excess can hold back at most the new
  * benefit, but for the dollar floors of a month 404.439 splits — under $2 — and the tax on it is under the
- * benefit); a release or a credit pays more; the larger deduction at 65
+ * benefit); a raise in pay brings more than its taxes and the $1 in $2 the test can hold back for it; a release or a credit pays more; the larger deduction at 65
  * only lowers a tax; a deposit that steps or goes down leaves more (its tax is under the deposit); an income that starts
  * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
- * payment) takes a line of money out away. An income's end, the senior bonus's end and the state and local cap's drop can lower it, and so can a
+ * payment) takes a line of money out away. A cut in pay, an income's end, the senior bonus's end and the state and local cap's drop can lower it, and so can a
  * state rate step (the law steps say THAT the rate moved, not which way), a loan's start, a loan's early payoff (its year pays
  * what is still owed at once, gap 4's U12), a purchase, a deposit that goes up, and money moved out of pre-tax deposits at no
  * higher total (it is taxed now). Exhaustive over the codes, so a new code must say which it is.
@@ -261,6 +265,8 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   medicareStarts: false,
   turns65: false,
   catchUpStepDown: false,
+  payUp: false,
+  payDown: true,
   depositsUp: true,
   depositsDown: false,
   depositsLessPretax: true,
@@ -303,16 +309,17 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   const { offsets, higherClaimOffset } = personOffsetsFor(people)
 
   // The no-death timeline over the years everyone who works still holds their main job (the run's horizon caps it). It
-  // ends at the FIRST change: the first stop, or the year a smaller job takes over (the separate-stops build). So no
-  // stop and no pay cut ever falls inside the picture, and no event has to name one. With one shared stop it is the
-  // whole working window, as it always was.
+  // ends at the first stop, or the year a smaller job takes over (the separate-stops build), so neither ever falls inside
+  // the picture and no event has to name one. A change of pay in the main job does fall inside it, and `payUp` or `payDown`
+  // names its year. With one shared stop it is the whole working window, as it always was.
   let span = params.maxHorizonYears
   let anyoneWorks = false
-  for (const o of offsets) {
-    if (o.retire <= 0) continue
+  offsets.forEach((o, i) => {
+    if (o.retire <= 0) return
     anyoneWorks = true
-    span = Math.min(span, o.retire, typeof o.earnedIncomeReal === 'number' ? o.retire : o.earnedIncomeReal.from)
-  }
+    const smallerJob = people[i]!.laterPay
+    span = Math.min(span, o.retire, smallerJob === undefined ? o.retire : smallerJob.fromAge - people[i]!.currentAge)
+  })
   if (!anyoneWorks) span = 0
   if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
@@ -345,7 +352,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     // included: payroll and the outside income's tax both read it off the floor. It was left out once (build 2's
     // whole-file review, round 1, A4): an optional key, so no compiler listed this caller when the overlay gained it.
     // Presence-keyed as `simulate` passes it, so a run with no factor adds no key.
-    const floor = prepareWorkingYearFloor(cash.workingYearOutside, {
+    const check = cash.workingYearCheck
+    const floorOf = (outside: NonNullable<typeof cash.workingYearOutside>): PreparedWorkingYearFloor => prepareWorkingYearFloor(outside, {
       ssBenefit: cash.ss,
       filing: context.filing,
       count65: context.count65,
@@ -354,10 +362,18 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
       ...(losses?.[t] !== undefined ? { lossOffset: losses[t]!.withNoGain } : {}),
-      ...(items !== undefined ? { items, check: cash.workingYearCheck } : {}),
+      ...(items !== undefined ? { items, check } : {}),
       ...(params.taxRateFactor !== undefined ? { taxRateFactor: params.taxRateFactor } : {}),
     })
-    years.push({ t, ss: cash.ss, context, floor, lines: workingYearCashLines(cash.workingYearCheck, floor) })
+    const floor = floorOf(cash.workingYearOutside)
+    const lines = workingYearCashLines(check, floor)
+    // Where pay moved too, what the year's tax would be on the pay of the year before: the deposits' own part of the move.
+    const payMoved = offsets.reduce((sum, o) => sum + (t === 0 || o.retire <= 0 ? 0 : payInYear(o.earnedIncomeReal, t) - payInYear(o.earnedIncomeReal, t - 1)), 0)
+    const taxAtPriorPay =
+      payMoved === 0
+        ? lines.taxOnOutsideIncome
+        : workingYearCashLines(check, floorOf({ ...cash.workingYearOutside, ordinaryBase: Math.max(0, cash.workingYearOutside.ordinaryBase - payMoved) })).taxOnOutsideIncome
+    years.push({ t, ss: cash.ss, context, floor, lines, taxAtPriorPay })
   }
 
   // ---- Year 0. ----
@@ -554,13 +570,19 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     ) {
       for (const i of turned65) events.push({ code: 'turns65', person: i })
     }
+    // A change of pay they entered: the run's own figure for the year against the year before.
+    offsets.forEach((o, i) => {
+      if (o.retire <= 0) return
+      const moved = toCents(payInYear(o.earnedIncomeReal, t)) - toCents(payInYear(o.earnedIncomeReal, t - 1))
+      if (moved !== 0) events.push({ code: moved > 0 ? 'payUp' : 'payDown', person: i })
+    })
     for (const e of draftEvents) {
       if (e.yearsIn !== t) continue
       // Money moved out of pre-tax is a reason only where the tax it adds is more than the deposits it saves: anywhere else the
       // year has more left, and naming it would hide that the year was short anyway.
       if (
         e.code === 'depositsLessPretax' &&
-        toCents(year.lines.taxOnOutsideIncome - prior.lines.taxOnOutsideIncome) <= toCents(prior.lines.ownDeposits - year.lines.ownDeposits)
+        toCents(year.taxAtPriorPay - prior.lines.taxOnOutsideIncome) <= toCents(prior.lines.ownDeposits - year.lines.ownDeposits)
       ) {
         continue
       }

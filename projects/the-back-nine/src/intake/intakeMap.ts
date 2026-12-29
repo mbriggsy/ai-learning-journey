@@ -73,9 +73,10 @@ import { medicareCostTrend, medicareExtrasTypicalMonthly } from '@engine/constan
 import { planReachesDiscount } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import { anyDollar, asksDepositDeducted, depositsInYear, everDeposits } from '@shared/depositSteps'
+import { payInCalendarYear } from '@shared/paySteps'
 import { deductedDepositsOf } from '@engine/pretaxPremium'
 import { stateDeductionsReach } from '@engine/stateTax'
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
 import { laterStopFor } from './laterStop'
@@ -975,6 +976,17 @@ function contributionStreamsFor(
  *  it per candidate). */
 const PLACEHOLDER_YEARS_AHEAD = 1
 
+/** A person's pay in the run's frame: the plan's first year's, and each change after it at the age they reach that year. Someone
+ *  who has stopped has none, and no change adds no key: the very run it always was. */
+function payFor(d: ScenarioDraft, p: PersonDraft): Pick<PersonInputs, 'earnedIncomeReal' | 'paySteps'> {
+  if (p.workStatus !== 'working') return { earnedIncomeReal: p.earnedIncomeReal! }
+  const later = (p.paySteps ?? []).filter((s) => s.fromYear > d.startCalendarYear)
+  return {
+    earnedIncomeReal: payInCalendarYear(p, d.startCalendarYear)!,
+    ...(later.length > 0 ? { paySteps: later.map((s) => ({ fromAge: p.currentAge! + s.fromYear - d.startCalendarYear, payReal: s.payReal })) } : {}),
+  }
+}
+
 function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
   return d.people.map((p) => ({
     sex: p.sex!,
@@ -984,7 +996,7 @@ function buildPeople(d: ScenarioDraft): readonly PersonInputs[] {
     ...(p.birthMonth === undefined ? {} : { birthMonth: p.birthMonth }),
     retirementAge:
       p.workStatus === 'working' ? p.currentAge! + PLACEHOLDER_YEARS_AHEAD : p.retirementAge!,
-    earnedIncomeReal: p.earnedIncomeReal!,
+    ...payFor(d, p),
     pia: countedPia(d, p.pia!),
     socialSecurityClaimAge: p.socialSecurityClaimAge!,
   }))
@@ -2238,8 +2250,9 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   // `simulate.medicareIncomeOverride`) PLUS working-year investment income —
   // derived HERE at the boundary, never a stored sum and never a re-asked salary. A working
   // member needs the investment figure (its explicit 0 can't be a silent skip); a non-working
-  // member contributes 0 (healthcareStreams also zeroes them by window). A bonus/RSU spike above
-  // the steady salary is the DISCLOSED simplification (the override uses the steady figure).
+  // member contributes 0 (healthcareStreams also zeroes them by window). It is the
+  // plan's first year's pay: a change of pay they entered re-bases each later year from it (`dateSearch.medicareIncomeByYear`). A
+  // bonus they don't enter as a change is the DISCLOSED simplification.
   const investment = d.health.workingYearInvestmentByPerson
   const complete =
     investment !== undefined &&
@@ -2263,7 +2276,7 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
     ...(complete
       ? {
           workingYearIrmaaMagiByPerson: d.people.map((p, i) =>
-            p.workStatus === 'working' ? (p.earnedIncomeReal ?? 0) + (investment[i] ?? 0) : 0,
+            p.workStatus === 'working' ? (payInCalendarYear(p, d.startCalendarYear) ?? 0) + (investment[i] ?? 0) : 0,
           ),
           workingYearInvestmentByPerson: d.people.map((p, i) =>
             p.workStatus === 'working' ? (investment[i] ?? 0) : 0,

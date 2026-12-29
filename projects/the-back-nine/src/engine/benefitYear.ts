@@ -6,17 +6,32 @@
  */
 import { adjustOwnBenefitAnnual, realizedClaimAgeAtDeath, survivorBenefitAnnual, type BenefitPerson } from '@engine/socialSecurityBenefit'
 import { checksInYear, firstCheckYear, paidForChecks, type ClaimStart } from '@engine/birthMonth'
-import type { PersonInputs } from '@shared/model'
+import type { PayByYear, PersonInputs } from '@shared/model'
 
-/** What a person earns in each working year (the separate-stops build's U1, D3): one flat figure, or a figure that changes
- *  once, where a smaller job follows the main one: `before` through sim year `from` − 1, `after` from `from` on. A plain
- *  number stays a member, so a run whose pay never changes holds the number it always held. The union is the guard: a reader
- *  that does arithmetic on the field fails typecheck until it asks {@link payInYear} for a year (insight 212). */
-export type PayByYear = number | { readonly before: number; readonly from: number; readonly after: number }
+export type { PayByYear }
 
 /** The pay of sim year `t`, the one read of a {@link PayByYear}. It knows nothing of the person's stop or death: every
- *  caller applies its own alive-and-working filter first, as it did when the pay was one figure. */
-export const payInYear = (pay: PayByYear, t: number): number => (typeof pay === 'number' ? pay : t < pay.from ? pay.before : pay.after)
+ *  caller applies its own alive-and-working filter first, as it did when the pay was one figure. A year before the plan
+ *  (the earnings test asks for one) reads the first figure. */
+export function payInYear(pay: PayByYear, t: number): number {
+  if (typeof pay === 'number') return pay
+  if (!('changes' in pay)) return t < pay.from ? pay.before : pay.after
+  for (let k = pay.changes.length - 1; k >= 0; k--) if (pay.changes[k]!.from <= t) return pay.changes[k]!.pay
+  return pay.first
+}
+
+/** Every figure a {@link PayByYear} can answer with, for a check of them all. */
+export const payFigures = (pay: PayByYear): readonly number[] =>
+  typeof pay === 'number' ? [pay] : 'changes' in pay ? [pay.first, ...pay.changes.map((c) => c.pay)] : [pay.before, pay.after]
+
+/** A person's pay by year: today's, the changes they entered while the main job lasts, then a smaller job after it. The smaller
+ *  job takes the place of every change from its own first year on. With neither, the flat figure itself. */
+export function payByYearOf(p: Pick<PersonInputs, 'currentAge' | 'earnedIncomeReal' | 'laterPay' | 'paySteps'>): PayByYear {
+  const later = p.laterPay
+  if (p.paySteps === undefined) return later === undefined ? p.earnedIncomeReal : { before: p.earnedIncomeReal, from: later.fromAge - p.currentAge, after: later.payReal }
+  const mainJob = p.paySteps.filter((s) => later === undefined || s.fromAge < later.fromAge)
+  return { first: p.earnedIncomeReal, changes: [...mainJob, ...(later === undefined ? [] : [later])].map((s) => ({ from: s.fromAge - p.currentAge, pay: s.payReal })) }
+}
 
 /** Per-person, simulation-relative offsets (whole years from year 0). */
 export interface PersonOffsets {

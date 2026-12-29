@@ -114,6 +114,11 @@ export interface PersonInputs {
    *  it. Never $0, which is a stop and not a job; `validateParams` refuses one, and refuses it without the accumulation
    *  construct, whose working-year rules price these years. */
   readonly laterPay?: { readonly fromAge: number; readonly payReal: number }
+  /** Pay that changes before the main job ends: from the whole-year age `fromAge` this person earns `payReal` a year, a whole
+   *  figure in place of the one before it. In order of age, each after `currentAge`; {@link laterPay} ends them. The run's form of
+   *  the saved {@link PersonInputsV3.paySteps}, never saved itself. Absent: the same pay to the stop, byte-identical. Never $0, for
+   *  `laterPay`'s reason, and never without the accumulation construct. */
+  readonly paySteps?: readonly PayStepAtAge[]
   /** Annual real Primary Insurance Amount — the benefit at full retirement age (67) off the SSA
    *  statement, stored ×12 from the monthly entry. The SS sub-engine (`socialSecurityBenefit.ts`)
    *  derives the actual claim-age-adjusted own + Method-C spousal + §202 survivor benefit from it.
@@ -123,6 +128,29 @@ export interface PersonInputs {
    *  applies the actuarial reduction/credit against (bounded [62, 70] at the R19 gate). */
   readonly socialSecurityClaimAge: number
 }
+
+/** One change of pay in the run's frame ({@link PersonInputs.paySteps}). */
+export interface PayStepAtAge {
+  readonly fromAge: number
+  readonly payReal: number
+}
+
+/** One change of pay on the run's clock: from sim year `from` on, `pay` a year, whole. */
+export interface PayChange {
+  readonly from: number
+  readonly pay: number
+}
+
+/** What a person earns in each working year (the separate-stops build's U1, D3): one flat figure; or a figure that changes once,
+ *  where a smaller job follows the main one, `before` through sim year `from` − 1 and `after` from `from` on; or, where they
+ *  entered changes of pay, a first figure and its changes in order of year. A plain number stays a member, so a run whose pay
+ *  never changes holds the number it always held, and so does the one-change form: it sits inside what a saved recommendation's
+ *  fingerprint hashes ({@link CoverByFuture}). The union is the guard: a reader that does arithmetic on it fails typecheck until
+ *  it asks `payInYear` (`src/engine/benefitYear.ts`) for a year (insight 212). */
+export type PayByYear =
+  | number
+  | { readonly before: number; readonly from: number; readonly after: number }
+  | { readonly first: number; readonly changes: readonly PayChange[] }
 
 /** Who keeps working after the household's main jobs end, and for how long (the separate-stops build's D1 to D5). The date
  *  search still tests one stop Y, the year the main jobs end; this person stops at Y + `years`. Absent: everyone who works
@@ -855,7 +883,7 @@ export interface CoverByFuture {
   readonly entered: {
     readonly oopMedical?: readonly number[]
     /** Each worker's yearly pay plus investment income, as `EnteredHealthSchedules.workingYearIrmaaMagiByPerson`. */
-    readonly workingYearIrmaaMagiByPerson?: readonly (number | { readonly before: number; readonly from: number; readonly after: number })[]
+    readonly workingYearIrmaaMagiByPerson?: readonly PayByYear[]
   }
   /** Absent where the run prices no cover before Medicare. */
   readonly parts?: readonly PersonCoverInput[]
@@ -3963,6 +3991,9 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   'turns65',
   /** A member's savings deposit steps down as a catch-up window closes. */
   'catchUpStepDown',
+  /** A member's pay goes up, or down, by a dated change they entered (schema version 52). */
+  'payUp',
+  'payDown',
   /** A member's own deposits go up, or down, by a dated change they entered (schema version 45). */
   'depositsUp',
   'depositsDown',
@@ -4286,7 +4317,11 @@ export type WorkStatus = (typeof WORK_STATUSES)[number]
  *  `currentAge === startCalendarYear − birthYear` invariant. `birthYear` is inherited from the base
  *  {@link PersonInputs} now (it keys the SS FRA lookup + the per-person mortality cohort) — it is no
  *  longer re-declared here (single-source on the base). */
-export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'laterPay'> {
+export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'laterPay' | 'paySteps'> {
+  /** Their pay from a later year on (schema version 52): each change with its calendar year, in order. Absent, never an empty
+   *  list, means today's pay until the main job ends; legal only while they still work. Read it through
+   *  `src/shared/paySteps.ts`. */
+  readonly paySteps?: readonly PayStep[]
   /** How this person's pay, and their interest and dividends outside B9 (`health.workingYearInvestmentByPerson`), are
    *  shown (schema version 23, his sit-down's note 37): by the month, or absent for by the year. Display only: both
    *  figures stay the year's, and `buildPeople` never copies these. */
@@ -4419,6 +4454,13 @@ export interface DepositStep {
   readonly annualContribution: number
   readonly employerMatchAnnual?: number
   readonly hsaEmployerAnnual?: number
+}
+
+/** A person's pay from a calendar year on (schema version 52, {@link PersonInputsV3.paySteps}): the whole figure a year in today's
+ *  dollars, never an amount added to the one before. Above $0: a year with no pay is a stop, which B9 finds. */
+export interface PayStep {
+  readonly fromYear: number
+  readonly payReal: number
 }
 
 /** One balance a newer one replaced (schema version 29, {@link EnteredAccount.pastBalances}). */

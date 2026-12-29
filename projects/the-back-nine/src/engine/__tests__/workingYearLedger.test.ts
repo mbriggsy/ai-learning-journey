@@ -1714,7 +1714,7 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
   // home-sale arm reads year 0 through it.
   // `priceShiftOfRun` (2026-12-10) is the run's own price shift, built from the params' `inflationShift` and build year as the
   // year loop builds it: the picture of a stress copy reads its lines in the copy's frame.
-  '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun', 'itemizedYearSteady'],
+  '@engine/simulate': ['cashTermsForYear', 'personOffsetsFor', 'overlayHouseholdFor', 'bothAliveYearBenefit', 'payInYear', 'validateParams', 'inheritedCommittedIncomeSteady', 'homeSaleCommittedGainAllLiving', 'capitalLossSteady', 'priceShiftOfRun', 'itemizedYearSteady'],
   '@engine/earningsTest': 'any',
   '@engine/pretaxPremium': 'any',
   // One person with a late spouse's record: the pair and the year the run itself reads.

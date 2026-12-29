@@ -18,7 +18,7 @@
  *     $19,023.92.
  */
 import { describe, expect, it } from 'vitest'
-import { payInYear } from '@engine/benefitYear'
+import { payByYearOf, payInYear } from '@engine/benefitYear'
 import { earningsTestSchedule } from '@engine/earningsTest'
 import { personOffsetsFor, simulate, type SimOutput } from '@engine/simulate'
 import type { WorkingYearCashLines, WorkingYearProbe } from '@engine/taxOverlay'
@@ -79,6 +79,53 @@ describe('payInYear', () => {
   })
 })
 
+describe('dated changes of pay (the pay-steps build)', () => {
+  const steps = [{ fromAge: 51, payReal: 60_000 }, { fromAge: 53, payReal: 30_000 }]
+  const read = (p: PersonInputs) => [-1, 0, 1, 2, 3, 9].map((t) => payInYear(payByYearOf(p), t))
+
+  it('each change holds until the next one; a year before the plan reads today’s pay', () => {
+    expect(read({ ...EARNER, paySteps: steps })).toEqual([40_000, 40_000, 60_000, 60_000, 30_000, 30_000])
+  })
+
+  it('a smaller job takes the place of every change from its first year on', () => {
+    expect(read({ ...EARNER, paySteps: steps, laterPay: { fromAge: 52, payReal: 20_000 } })).toEqual([40_000, 40_000, 60_000, 20_000, 20_000, 20_000])
+    expect(read({ ...EARNER, paySteps: steps, laterPay: { fromAge: 53, payReal: 20_000 } })).toEqual([40_000, 40_000, 60_000, 60_000, 20_000, 20_000])
+  })
+
+  it('no change leaves the figure, and the smaller job’s own form, exactly as they were', () => {
+    expect(payByYearOf(EARNER)).toBe(40_000)
+    expect(payByYearOf(SMALLER_JOB)).toStrictEqual({ before: 40_000, from: 2, after: 20_000 })
+  })
+
+  it('a cut to $20,000 in 2028 is the year worked by hand above, and a change to today’s pay is the flat run', () => {
+    const cut = { ...EARNER, paySteps: [{ fromAge: 52, payReal: 20_000 }] }
+    expect(dist(simulate(paramsFor(cut, [6_000, 6_000, 0]), 7))).toEqual(dist(simulate(paramsFor(SMALLER_JOB, [6_000, 6_000, 0]), 7)))
+    const same = { ...EARNER, paySteps: [{ fromAge: 52, payReal: 40_000 }] }
+    expect(dist(simulate(paramsFor(same, [6_000, 6_000, 6_000]), 7))).toEqual(dist(simulate(paramsFor(EARNER, [6_000, 6_000, 6_000]), 7)))
+  })
+
+  it.each([
+    ['an empty list', [], /at least one change/],
+    ['a change this year', [{ fromAge: 50, payReal: 20_000 }], /whole ages after today, in order/],
+    ['two changes at one age', [{ fromAge: 51, payReal: 20_000 }, { fromAge: 51, payReal: 30_000 }], /whole ages after today, in order/],
+    ['changes out of order', [{ fromAge: 52, payReal: 20_000 }, { fromAge: 51, payReal: 30_000 }], /whole ages after today, in order/],
+    ['an age that is not a number', [{ fromAge: Number.NaN, payReal: 20_000 }], /whole ages after today, in order/],
+    ['$0, which is a stop', [{ fromAge: 51, payReal: 0 }], /pays above \$0/],
+    ['a pay that is not a number', [{ fromAge: 51, payReal: Number.NaN }], /pays above \$0/],
+  ])('refuses %s', (_name, paySteps, words) => {
+    expect(refusal({ ...EARNER, paySteps })).toMatch(words)
+  })
+
+  it('takes a change dated past the stop, which never pays, and refuses one where the working-year rules do not run', () => {
+    expect(refusal({ ...EARNER, paySteps: [{ fromAge: 60, payReal: 20_000 }] })).toBeNull()
+    const bare = (p: SimulationParams): SimulationParams => {
+      const { accumulation: _a, ...overlay } = p.overlay!
+      return { ...p, overlay }
+    }
+    expect(refusal({ ...EARNER, paySteps: [{ fromAge: 51, payReal: 20_000 }] }, bare)).toMatch(/paySteps needs the accumulation construct/)
+  })
+})
+
 describe('a smaller job after the main one, in the run', () => {
   it('each working year is checked on its own pay: short $5,960 then $5,944.90 in the main job, short $16,913.60 in the smaller one', () => {
     const years = new Map<number, WorkingYearCashLines>()
@@ -116,10 +163,11 @@ describe('a smaller job after the main one, in the run', () => {
     // 62 in 2026 and claiming now: half of what the pay runs over the $24,480 limit is held back (SSA, 2026), so
     // (40,000 − 24,480) ÷ 2 = 7,760 in the main job; from 2027 the limit is that year's own, $24,958.50 in 2026 dollars:
     // (40,000 − 24,958.50) ÷ 2 → 7,520. $20,000 is under both.
-    const claimer = (laterPay?: PersonInputs['laterPay']): PersonInputs => ({
+    const claimer = (laterPay?: PersonInputs['laterPay'], paySteps?: PersonInputs['paySteps']): PersonInputs => ({
       sex: 'female', currentAge: 62, birthYear: 1964, retirementAge: 65,
       earnedIncomeReal: 40_000, pia: 24_000, socialSecurityClaimAge: 62,
       ...(laterPay !== undefined ? { laterPay } : {}),
+      ...(paySteps !== undefined ? { paySteps } : {}),
     })
     const heldBack = (p: PersonInputs): number[] => {
       const people = [p]
@@ -130,6 +178,8 @@ describe('a smaller job after the main one, in the run', () => {
     }
     expect(heldBack(claimer())).toEqual([776_000, 752_000, 752_000])
     expect(heldBack(claimer({ fromAge: 63, payReal: 20_000 }))).toEqual([776_000, 0, 0])
+    // A raise to $50,000 in 2027, back to $20,000 in 2028: (50,000 − 24,958.50) ÷ 2 → 12,520, then nothing.
+    expect(heldBack(claimer(undefined, [{ fromAge: 63, payReal: 50_000 }, { fromAge: 64, payReal: 20_000 }]))).toEqual([776_000, 1_252_000, 0])
   })
 })
 

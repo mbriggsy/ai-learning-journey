@@ -644,6 +644,11 @@ tests
   arm's own `page.goto('/?vault=<key>')` without it views that plant on `GATE_DAY`. A yearly return is a plant viewed at
   its declared `RETURN_DAY`, never a doctor that moves the start year (a priced base refuses one). Only `Date` is fixed:
   `performance.now`, timers and animation frames run, so every settle wait still works.
+- **(2026-12-29) The seeds have two build years.** `?seed=`, `?vault=` and every browser spec use `GATE_YEAR`, which moves by itself with
+  the first pricing row of a new year; the unit tests and `engine:identity` stay on 2026 (`DEV_SEEDS`). So a browser spec takes `DEV_SEEDS`
+  and `GATE_YEAR` from `e2e/reviewSurface.ts` (the partition test reds the other import), writes a calendar year as `GATE_YEAR + n`, and never
+  types a figure that a new year's tax table moves without saying whose year it is. A new seed writes its years from `buildYear`. A row that
+  moves `GATE_YEAR` also needs `node scripts/record-dev-solve.mjs`: its test says so.
 
 - **(b9-5, 11-20) A window one run long can't be screenshotted reliably** (the spine's re-figuring window is ~3 s; 1440's hero shot missed it while 1536's and 1280's caught it). Read live geometry with an in-page `requestAnimationFrame` recorder armed BEFORE the edit that records the rects on the first frame the element exists; a dev preview with the state forced on is the measurement of record. For the re-figuring window that preview is `?preview=refiguring&seed=<key>` (`src/ui/preview/RefiguringPreview.tsx`, U5): the real app with every run after the seed's first final held, so one edit holds the window open. Its one blind spot: two notifies in one task paint as one frame, so a store-order fault that never crosses a task is the store suite's to catch, never the page's (`e95c17db`).
 - **(b9-7, 11-26, RC21) The short laptop tier has ONE home: `--bp-laptop-short` (840px) in `src/ui/styles/theme.css`'s

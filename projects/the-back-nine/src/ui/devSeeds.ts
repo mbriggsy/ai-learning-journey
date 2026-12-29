@@ -838,7 +838,7 @@ const dateRisingSeed: PairDraft = {
  * THE ONE-TIME MONEY WITNESS — `?seed=dateinherit` (gap 5's U3; the plan's AE5): `dip`'s household with a $250,000
  * inheritance that is both people's (no heir, so it counts while either is living), arriving in 2030, sim year 4. Every
  * stop the date search tests credits it at the end of calendar 2030 (KTD1): a working year on each stop from 2031 on, a
- * retired one on the earlier stops. Its year is written from `SEED_BUILD_YEAR`, so rolling the seeds' year moves it too
+ * retired one on the earlier stops. Its year is written from `buildYear`, so another build year moves it too
  * (insight 166). A date-route seed with a confirmed W minted on its own draft, fact-complete.
  */
 const dateInheritSeed: PairDraft = {
@@ -855,7 +855,7 @@ const dateInheritSeed: PairDraft = {
  * pay-check line beside W ($36,000, `dip`'s quote: a loan is never in it), so the money picture's first year shows it under
  * "Going out", and 2031 (sim year 5, inside every stop's working window past 5) names its end (`loanEnds`). A date-route
  * seed with a confirmed W minted on its own draft, fact-complete. Textbook figures only (the repo is public); its year is
- * written from `SEED_BUILD_YEAR` (insight 166).
+ * written from `buildYear` (insight 166).
  */
 const dateLoanSeed: PairDraft = {
   ...dateDipSeed,
@@ -1330,7 +1330,7 @@ const ncAffirmation: PairDraft = { ...retiredOnTrack, retirementState: 'NC' }
  * dollars (the price paid deflated to 2030 by the plan's own index, about 1.134), is well above the $500,000 a couple
  * leaves out (about $440,800 in today's dollars by 2030), so about $438,800 is taxed: the federal slice and North
  * Carolina's channel (which taxes the federally taxed part) both price. A main home with no other sale in the list, so
- * it is excludable. A SPINE seed (both retired). Its year is written from `SEED_BUILD_YEAR`, so rolling the seeds' year
+ * it is excludable. A SPINE seed (both retired). Its year is written from `buildYear`, so another build year
  * moves it too (insight 166). Fact-complete.
  */
 const homeSaleSeed: PairDraft = {
@@ -1354,7 +1354,7 @@ const homeSaleSeed: PairDraft = {
  * IRA, with a $60,000 loss from past years, $12,000 of giving a year sent straight from the IRA, and property tax. North
  * Carolina's tax takes the first two as federal income does (`stateTax.ts`); the property tax alone never passes its
  * standard deduction. Made-up figures; its years are written from
- * `SEED_BUILD_YEAR` (insight 166). Fact-complete.
+ * `buildYear` (insight 166). Fact-complete.
  */
 const ncLossSeed: PairDraft = {
   ...homeSaleSeed,
@@ -1373,7 +1373,7 @@ const ncLossSeed: PairDraft = {
  * payment carries the $1.58 left over), then nothing; in the engine's real dollars each year is divided by the one
  * price index from the build year, so the payment shrinks every year (`intakeMap.loanPaymentsRealFor`). A SPINE seed
  * (both retired), so every year is a retired year and the payment sits in the essentials, outside the survivor share.
- * Textbook figures only (the repo is public). Its year is written from `SEED_BUILD_YEAR` (insight 166). Fact-complete.
+ * Textbook figures only (the repo is public). Its year is written from `buildYear` (insight 166). Fact-complete.
  */
 const mortgageSeed: PairDraft = {
   ...retiredOnTrack,
@@ -3143,7 +3143,7 @@ const YEARLY_RETURN_GAP_DAYS = 400
  * extras question existed: a yearly return is a save from after it, so the gate speaks exactly the tax
  * and Medicare lines and no extras re-confirm (derived in `devSeeds.test.ts`, never typed).
  *
- * WHAT IT SHOWS. Viewed at `RETURN_DAY` (the gate's pin): a plan built in `SEED_BUILD_YEAR`, saved on
+ * WHAT IT SHOWS. Viewed at `RETURN_DAY` (the gate's pin): a plan built in `GATE_YEAR`, saved on
  * `GATE_DAY` and opened a year later, with the aged band, the aged-balances clause and the staleness
  * echo. The elapsed line speaks too ("about a year ago": 365 days, the line's floor). Viewed by hand on a
  * real date before `GATE_DAY` + 400 days, the floor still binds: the save lands on `GATE_DAY`, so it
@@ -3249,7 +3249,7 @@ function eraOfScenario(s: CurrentScenario): SavedRecommendationEraV3 {
  * era FRESH beside an aged plan, a pair no build writes. Setting the era to the plan's own aged stamps
  * makes the record and its plan agree, which is what any real save of a recommendation produces.
  *
- * Owner 4's residual, named: a real record saved in `SEED_BUILD_YEAR` and opened a year on would likely
+ * Owner 4's residual, named: a real record saved in `GATE_YEAR` and opened a year on would likely
  * ALSO read `solver-changed`, if the ranking code moved in between. This plant holds the solver version
  * so the cause list is one clause. The standing line sits above the cause list, so the count moves no
  * line the one-frame law protects.

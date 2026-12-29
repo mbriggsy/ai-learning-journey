@@ -43,8 +43,7 @@ import { accountName } from '../../investment/investmentView'
 import { isSingleStock } from '@intake/householdMix'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, allRuleFields, validateDraft, type FieldPath } from '@intake/sanity'
-import { carriesWorkingYearCost, workingYearLedgerForRun } from '@intake/intakeMap'
-import { workingYearCostStaleness } from '@intake/workingYearQuote'
+import { shortYearsFrom, type ShortYears } from './shortYears'
 import { depositStepRefusal, depositStepRows, depositStepsOf, depositStepsReread, type DepositStepRow } from './depositStepFields'
 import { findBlendRow, type TickerBlendRow } from '@engine/reference/tickerBlend'
 import {
@@ -784,30 +783,25 @@ export function ownAccountField(index: number): (field: FieldPath) => AccountFie
 }
 
 /** The first change to the end of the ten-year picture, where a year comes up short after it: the years, and the worst of them.
- *  Read off the money picture of the plan this Save would write, never summed here; null where that picture is not known, its
- *  figure for a working year is out of date, or no such year is short. */
+ *  Read off the money picture of the plan this Save would write ({@link shortYearsFrom}). */
 export function depositStepShortYears(
   d: ScenarioDraft,
   index: number | 'new',
   seed: AccountDrawerForm,
   form: AccountDrawerForm,
-): { readonly first: number; readonly last: number; readonly count: number; readonly worst: number } | null {
+): ShortYears | null {
   if (form.steps.length === 0 || form.ownerIndex === lateIn(d)) return null
   const built = buildAccountEdit(d, index, seed, form, { balanceMayWait: true })
   if (!built.ok) return null
   const from = built.draft.enteredAccounts[index === 'new' ? built.draft.enteredAccounts.length - 1 : index]?.depositSteps?.[0]?.fromYear
   // The run's own picture: with one of them passed, one pay and one person's costs.
   const run = runsOn(built.draft)
-  if (from === undefined || !carriesWorkingYearCost(run) || workingYearCostStaleness(run) !== null) return null
+  if (from === undefined) return null
   // A figure over its year's limit is refused at Save, and the run would trim it: no year is read off it.
   const at = index === 'new' ? built.draft.enteredAccounts.length - 1 : index
   const own = ownAccountField(at)
   if (validateDraft(built.draft, new Set(allRuleFields(built.draft)), { periodConfirmed: true }).some((v) => own(v.field) === 'steps')) return null
-  const ledger = workingYearLedgerForRun(run)
-  if (ledger === 'unknown') return null
-  const short = ledger.workingYears.filter((y) => y.calendarYear >= from && y.bottomLine < 0)
-  if (short.length === 0) return null
-  return { first: short[0]!.calendarYear, last: short.at(-1)!.calendarYear, count: short.length, worst: Math.max(...short.map((y) => -y.bottomLine)) }
+  return shortYearsFrom(run, from)
 }
 
 /**

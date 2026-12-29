@@ -15,6 +15,7 @@ import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { decodeSetupRecord } from '@store/setupDraft'
 import { copy, slots } from '../copy'
+import { planForOne } from '@intake/planForOne'
 import { DEV_SEEDS } from '../devSeeds'
 import { draftFromScenario } from '../draftFromScenario'
 import { figuresToCheck, movedChanges, movedToYear, type PlanMover } from '../planMove'
@@ -498,6 +499,32 @@ describe('what a kept setup’s move does that no figure of his shows', () => {
     const said = (x: ScenarioDraft) => movedChanges(d, x).filter((l) => l.startsWith('A change you entered'))
     expect(said(now)).toHaveLength(1)
     expect(said({ ...now, people: now.people.map((p, k) => (k === first!.ownerIndex ? { ...p, workStatus: 'retired', earnedIncomeReal: 0 } : p)) as unknown as ScenarioDraft['people'] })).toEqual([])
+  })
+
+  it('a change of pay now reached is said of whoever still works, until that pay is typed again', () => {
+    const [alex, sam] = DEV_SEEDS.dip.people
+    const steps = (payReal: number) => [{ fromYear: 2027, payReal }]
+    const d: ScenarioDraft = { ...DEV_SEEDS.dip, people: [{ ...alex, paySteps: steps(60_000) }, { ...sam!, paySteps: steps(40_000) }] }
+    const now = move(d)
+    const said = (x: ScenarioDraft, from: ScenarioDraft = d) => movedChanges(from, x).filter((l) => l.includes(' pay '))
+    expect(now.people.map((p) => p.earnedIncomeReal)).toEqual([60_000, 40_000])
+    expect(said(now)).toEqual(['Changes you entered in Alex’s and Sam’s pay have started. From 2027, B9 uses them.'])
+    const edit = (patch: object): ScenarioDraft => ({ ...now, people: [now.people[0], { ...now.people[1]!, ...patch }] })
+    for (const x of [edit({ workStatus: 'retired', earnedIncomeReal: 0 }), edit({ earnedIncomeReal: 41_000 })]) expect(said(x)).toEqual(['A change you entered in Alex’s pay has started. From 2027, B9 uses that pay.'])
+  })
+
+  it('…and with one of them passed, of the one left alone, whichever of the two that is', () => {
+    const both = DEV_SEEDS.dip
+    for (const late of [0, 1] as const) {
+      const d: ScenarioDraft = {
+        ...both,
+        people: [{ ...both.people[0], paySteps: [{ fromYear: 2027, payReal: 60_000 }] }, { ...both.people[1]!, paySteps: [{ fromYear: 2027, payReal: 40_000 }] }],
+        passed: { personIndex: late, year: 2026, started: false },
+      }
+      const now = move(d)
+      expect(now.people.map((p) => p.earnedIncomeReal), 'Undo gives both back as moved').toEqual([60_000, 40_000])
+      expect(movedChanges(planForOne(d), now).filter((l) => l.includes(' pay '))).toEqual(['A change you entered in your pay has started. From 2027, B9 uses that pay.'])
+    }
   })
 
   it('health prices he entered for 2026: B9 runs its own for 2027, worked out from them', () => {

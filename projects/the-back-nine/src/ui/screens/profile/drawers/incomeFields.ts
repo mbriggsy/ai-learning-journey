@@ -6,10 +6,11 @@
  */
 import { personField, type FieldPath } from '@intake/sanity'
 import { writeWorkingYearInvestment } from '@intake/steps'
-import type { SpendEntryPeriod } from '@shared/model'
+import { canonicalIdentityToken, type SpendEntryPeriod } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { lateIn, runsOn } from '../forOne'
 import type { FieldErrors } from './drawerSave'
+import { payStepErrors, payStepRows, payStepsOf, type PayStepRow } from './payStepFields'
 import { copy, slots } from '../../../copy'
 
 type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
@@ -28,20 +29,36 @@ function withShown(d: ScenarioDraft, i: 0 | 1, field: 'payPeriod' | 'workInvestP
   return { ...d, people }
 }
 
-// ── Salary: the income step's one figure, `earnedIncomeReal`, the year's however its box shows it ───────────────────
+// ── Salary: the income step's `earnedIncomeReal`, the year's however its box shows it, and its changes from later years ───────────────────
 
 export interface SalaryForm {
   readonly pay: number | undefined
   readonly period: SpendEntryPeriod
+  /** The pay from a later year on, as typed (`payStepFields.ts`). */
+  readonly steps: readonly PayStepRow[]
 }
-export type SalaryField = 'pay'
+export type SalaryField = 'pay' | 'steps'
 
 /** Pay starts by the year (his sit-down's note 37). */
-export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({ pay: d.people[i]!.earnedIncomeReal, period: d.people[i]!.payPeriod ?? 'year' })
+export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({
+  pay: d.people[i]!.earnedIncomeReal,
+  period: d.people[i]!.payPeriod ?? 'year',
+  steps: payStepRows(d.people[i]!.paySteps),
+})
 
+/** Today's pay and the changes to it: a change alone is saved too, and the last one deleted takes the list with it. */
 export function buildSalary(d: ScenarioDraft, i: 0 | 1, seed: SalaryForm, form: SalaryForm): Built<SalaryField> {
-  if (form.pay === seed.pay && form.period === seed.period) return { ok: true, draft: d }
-  return { ok: true, draft: withShown(withPerson(d, i, { earnedIncomeReal: form.pay }), i, 'payPeriod', form.period, form.pay !== undefined) }
+  const stepsMoved = canonicalIdentityToken(form.steps) !== canonicalIdentityToken(seed.steps)
+  if (form.pay === seed.pay && form.period === seed.period && !stepsMoved) return { ok: true, draft: d }
+  if (stepsMoved || form.period !== seed.period) {
+    const refused = Object.values(payStepErrors(d, form.steps, form.period))[0]
+    if (refused !== undefined) return { ok: false, fields: { steps: (refused.year ?? refused.pay)! } }
+  }
+  const { paySteps: _was, ...person } = d.people[i]!
+  const paySteps = payStepsOf(form.steps)
+  const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]!]
+  people[i] = { ...person, earnedIncomeReal: form.pay, ...(paySteps !== undefined ? { paySteps } : {}) }
+  return { ok: true, draft: withShown({ ...d, people }, i, 'payPeriod', form.period, form.pay !== undefined || paySteps !== undefined) }
 }
 
 // ── Social Security: the statement's MONTHLY figure (stored ×12 as `pia`) and the AGE it starts, stored as typed

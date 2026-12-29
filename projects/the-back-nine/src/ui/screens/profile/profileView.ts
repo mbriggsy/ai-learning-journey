@@ -21,7 +21,7 @@ import { startedWords } from '@intake/workingCostStarted'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { countedBalance, INCOME_TYPES } from '@shared/model'
 import { contributionLimitsFor, type CatchUpAccountKind } from '@engine/constants/contributions'
-import type { ScenarioDraft } from '@store/memoryModel'
+import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { accountKindWords, kindLabel } from '@intake/accountKinds'
 import { accountMix, isSingleStock } from '@intake/householdMix'
@@ -519,6 +519,15 @@ function lateSocialSecurityCard(d: ScenarioDraft, late: 0 | 1): CardView {
 
 /** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
  *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
+/** One dated change on a card: "From 2030", and what it is. */
+export interface ChangeRow {
+  readonly label: string
+  readonly value: string
+}
+
+/** A person's changes of pay as rows under today's: "From 2028", "$60,000". */
+export const payChangeRows = (p: PersonDraft | undefined): readonly ChangeRow[] => (p?.paySteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: dollars(s.payReal) }))
+
 export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: BalancesYear): CardsPageView {
   const d = spoken(typed)
   const run = runsOn(d)
@@ -533,7 +542,7 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
       kind: copy.profileKindSalary,
       icon: 'salary',
       name: slots.profileSalaryOf(person(d, i).possessive),
-      rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }],
+      rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }, ...payChangeRows(d.people[i])],
       target: { kind: 'salary', index: i },
     })
   }
@@ -789,7 +798,7 @@ const depositStepValue = (s: DepositStep): string => {
 }
 
 /** One row for each dated deposit change: the Savings card's, and the lines under its Blueprint tile. */
-export const depositChangeRows = (a: EnteredAccount): readonly { readonly label: string; readonly value: string }[] =>
+export const depositChangeRows = (a: EnteredAccount): readonly ChangeRow[] =>
   (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(s) }))
 
 export function savingsView(typed: ScenarioDraft, readOnly: boolean): CardsPageView {

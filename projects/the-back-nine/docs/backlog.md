@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **350 open items** (547 entries, 197 closed and kept as records; two entries are half-closed and counted open — the steady pay figure, whose last-years half shipped while raises stay open, and the runner-up) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **349 open items** (547 entries, 198 closed and kept as records; one entry is half-closed and counted open — the runner-up) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -2294,7 +2294,9 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - ⚑ NEGATIVE: never gate the state clause off the date route (the composer's law — exactly one state clause on every verdict, and it would drop a true retirement-year affirmation); never reword his 2026-10-16 strings here; never quote a size for the derived understatement before it is measured.
 - **Appended 2026-12-10 (build 2's U12; U11's walk 1 (ak): the hunter, its refuter at high; re-found by walk 4).** The clause still reads with no scope. Since Act 6 it renders through `composeVerdictStateNote` (`src/ui/stateTaxDisclosure.ts`) on Snapshot, Analysis, Cash Flows, Stress Test, Tax Strategies, Tax Summary and Health Care; `src/ui/FuckOffDate.tsx`, cited above, is gone. Walk 4's pairing is live too: on a state-only move the out-of-date banner's "…changes which state income tax this figure should hold" rides the same pages as "…is already counted in this answer". **And the Keep door after a move to Pennsylvania names no dollar figure.** On a state-only move the Keep condition takes its "Covers" branch (`workingYearCostKeepCondition`, `src/intake/workingYearLeftOver.ts`) and never says what Pennsylvania's tax on pay comes to, though the tool holds the pay and the rate: D7's stopgap missing its number. Prescription: the Keep condition names the tax on the entered pay, the rate read from the constants table and never typed inline. The walk's "$150,000 → about $4,605" is its own arithmetic, not re-derived here.
 
-### ~~Pay is one steady figure all the way to the stop date — planned raises, a pay cut or part-time years can't be entered~~ — **the LAST-YEARS half CLOSED 2026-12-18; raises and cuts BEFORE the main job ends stay open**
+### ✅ CLOSED 2026-12-29 — Pay is one steady figure all the way to the stop date — planned raises, a pay cut or part-time years can't be entered
+
+**✅ CLOSED 2026-12-29 (lane pay-steps): built** ([`plans/features/pay-steps-build-spec.md`](plans/features/pay-steps-build-spec.md)). A working person's pay card takes "From 2028, $60,000 a year", several times, and every reader of pay asks for the year's own. A change to $0 is refused, as the NEGATIVE below asks, and the working-year rule is untouched. Left out: a yearly raise, a bonus field, "% of pay", and deposits that follow the pay. The bullets below are as filed.
 
 **Half closed 2026-12-18 (b9-136):** a smaller job after the first stop is built ([the separate-stops build](plans/features/separate-stops-build-spec.md)). Still open: a raise, a cut or part-time years BEFORE the main job ends, and any step for a household with one worker.
 

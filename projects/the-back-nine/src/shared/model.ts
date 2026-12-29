@@ -160,7 +160,7 @@ export interface LaterStop {
   readonly personIndex: 0 | 1
   /** Whole years past the first stop, 1 or more. */
   readonly years: number
-  /** A smaller job's yearly pay in today's dollars, above $0. Absent: the same job goes on at the same pay, deposits and
+  /** A smaller job's yearly pay in today's dollars, above $0. Absent: the same job goes on, its pay (changes entered included), deposits and
    *  employer match included. With it, that person's deposits and match end at the first stop (D4). */
   readonly payReal?: number
   /** Whether that job's health plan covers them both. `false`: their cover at work ends at the first stop, so whoever is

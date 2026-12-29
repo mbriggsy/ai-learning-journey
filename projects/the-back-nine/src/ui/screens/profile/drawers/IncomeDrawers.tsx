@@ -1,11 +1,11 @@
 /**
  * src/ui/screens/profile/drawers/IncomeDrawers.tsx: Income's person drawers (Act 6 · RC13a): a working person's Salary
- * (pay, by the month or the year, with the line that B9 adds no raises, map gap 12), each person's Social Security (the statement's monthly figure at
+ * (pay, by the month or the year, and the changes to it from later years), each person's Social Security (the statement's monthly figure at
  * full retirement age and the year it starts, with the walk's own help: full retirement age echoed, the claim window, the
  * spousal note), and a working person's investment income while working. Fields, words and writes are the walk's
  * (`incomeFields.ts`).
  */
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { formatMoney } from '@intake/moneyFormat'
@@ -33,6 +33,8 @@ import {
   type WorkInvestForm,
   type WorkInvestPick,
 } from './incomeFields'
+import { payStepErrors, payStepNotes, payStepsReread } from './payStepFields'
+import { PayStepsFields, PayStepsNotes } from './PayStepsFields'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -48,12 +50,17 @@ const ownNothing = (): null => null
 export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<SalaryForm>(() => salaryFormFrom(model.getSnapshot().draft, index))
   const edit = useDrawerEdit<SalaryForm, SalaryField>(seed, open)
-  const { pay, period } = edit.form
+  const { pay, period, steps } = edit.form
   const helpId = useId()
+  const [opened] = useState(() => spoken(model.getSnapshot().draft))
+  const whose = tablePerson(opened, index, 0, 0).possessive
+  // The plan this Save would write, where it would: a half-typed change says nothing yet.
+  const after = useMemo(() => buildSalary(opened, index, seed, { pay, period, steps }), [opened, index, seed, pay, period, steps])
+  const notes = useMemo(() => (after.ok && Object.keys(payStepErrors(opened, steps, period)).length === 0 ? payStepNotes(after.draft, index) : null), [after, opened, steps, period, index])
   return (
     <ProfileDrawer
       open={open}
-      title={slots.profileSalaryOf(tablePerson(spoken(model.getSnapshot().draft), index, 0, 0).possessive)}
+      title={slots.profileSalaryOf(whose)}
       icon={<ProfileIcon icon="salary" />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
@@ -76,7 +83,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           readOnly={readOnly}
           onPeriod={(to) => {
             const now = edit.read()
-            if (to !== now.period) edit.set('pay', { period: to, pay: rereadOrBlank(now.pay, now.period, to) })
+            if (to !== now.period) edit.set('pay', { period: to, pay: rereadOrBlank(now.pay, now.period, to), steps: payStepsReread(now.steps, now.period, to) })
           }}
         />
         </Fact>
@@ -100,6 +107,17 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       <p className="text-label text-stone-600" data-profile-stopgap="">
         {copy.profileSalaryStopgap}
       </p>
+      <Fact stamp="person.paySteps">
+        <PayStepsFields
+          rows={steps}
+          period={period}
+          onRows={(next) => edit.set('steps', { steps: next(edit.read().steps) })}
+          readOnly={readOnly}
+          rowErrors={edit.check.fields.steps !== undefined ? payStepErrors(opened, steps, period) : {}}
+          planYear={opened.startCalendarYear}
+        />
+      </Fact>
+      {notes !== null ? <PayStepsNotes notes={notes} whose={whose} /> : null}
     </ProfileDrawer>
   )
 }

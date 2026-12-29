@@ -16,6 +16,7 @@
  * tab can't silently drop the first one's cards: it stops (`elsewhere`) and says so.
  */
 import { depositStepIn, depositsAsOfYear } from '@shared/depositSteps'
+import { payAsOfYear, payStepIn } from '@shared/paySteps'
 import { CURRENT_SCHEMA_VERSION, rothPlanOf, rothStretches, type BudgetLineItem, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import { livingOf } from '@shared/passed'
 import { climbSetupDraft } from '@shared/scenarioCodec'
@@ -91,6 +92,11 @@ const depositTryPassed = (l: WhatIfLeverV6, accounts: ScenarioDraft['enteredAcco
  *  says so. */
 export const depositChangesReachedBy = (draft: ScenarioDraft, year: number): ScenarioDraft['enteredAccounts'] =>
   year <= draft.startCalendarYear ? [] : draft.enteredAccounts.filter((a) => depositStepIn(a, year) !== undefined && a.ownerIndex !== draft.passed?.personIndex && draft.people[a.ownerIndex]?.workStatus === 'working')
+
+/** The people whose dated change of pay a move to `year` makes today's pay (`payAsOfYear`), by where they stand in this plan:
+ *  whoever moves the plan says so. */
+export const payChangesReachedBy = (draft: ScenarioDraft, year: number): readonly number[] =>
+  year <= draft.startCalendarYear ? [] : draft.people.flatMap((p: PersonDraft, i) => (payStepIn(p, year) !== undefined && i !== draft.passed?.personIndex && p.workStatus === 'working' ? [i] : []))
 
 /** The kept what-ifs a move to `year` takes a deposit change out of ({@link leversAsOfYear}), by name: whoever moves the plan
  *  says so. */
@@ -173,7 +179,8 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
  *  - where both are retired, a budget line's first and last year, in the plan and in a kept what-if's line. One whose years
  *    have passed stays, in the first year: a cost he typed is never dropped without a word, and counting it leans cautious
  *    (`linesPassedBy` names them). A working couple's lines count from the stop, so they don't move.
- *  - an account's dated deposit changes: the last one reached becomes today's deposits, and the ones passed go.
+ *  - an account's dated deposit changes: the last one reached becomes today's deposits, and the ones passed go. A person's dated
+ *    changes of pay the same way, with their birth year in or not.
  *  The saved recommendation goes: it was worked out for the old first year, and its Roth years count from that year.
  *  The other dated facts hold a calendar year or an age already (a purchase's years, one behind the new first year charging
  *  nothing; a loan's own month too, one that starts later included:
@@ -181,7 +188,10 @@ export function leversAsOfYear(levers: readonly WhatIfLeverV6[], from: Pick<Scen
 export function asOfYear(draft: ScenarioDraft, year: number): ScenarioDraft {
   const gap = year - draft.startCalendarYear
   if (gap <= 0) return draft
-  const aged = (p: PersonDraft): PersonDraft => (p.birthYear === undefined ? p : { ...p, currentAge: year - p.birthYear })
+  const aged = (typed: PersonDraft): PersonDraft => {
+    const p = payAsOfYear(typed, year)
+    return p.birthYear === undefined ? p : { ...p, currentAge: year - p.birthYear }
+  }
   const { rothConversion, savedRecommendation: _forTheOldYear, ...rest } = draft
   const converts = rothConversion === undefined ? undefined : rothPlanOn(rothConversion, gap)
   const { irmaaMagiSeed: lookBack, ...health } = draft.health

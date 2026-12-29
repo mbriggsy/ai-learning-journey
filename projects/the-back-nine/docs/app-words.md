@@ -84,7 +84,7 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | purchase | a car, a trip or another cost in its own calendar year, on Goals. One he borrows for: “the part you don’t borrow” | big-ticket item, big purchase, asset purchase, one-off |
 | one-time money / a payout | money that comes in once, such as a gift or a home sale / what a life insurance policy pays, “at the end of the first year one of you is on your own”. A sale is named in quotation marks: the home in “Selling the house” | purchase (that is money out), death benefit, proceeds |
 | paid off early in 2036 | a loan he pays off before its last payment | ends early |
-| a change | a deposit’s new amount from a later year | step, schedule |
+| a change | a deposit’s or pay’s new amount from a later year | step, schedule |
 | premiums taken from pay before tax; your pre-tax health premiums | health premiums the pay stub shows as pre-tax; “Section 125” only as what a pay stub can say. Say what a box must hold, never what his already holds. Income for Medicare “leaves out” these premiums and pre-tax deposits; HSA money taken from pay still counts | pre-tax deduction, your whole pay |
 | payroll tax | Social Security and Medicare tax on pay; a card that lists a year’s costs spells the two out | FICA |
 | cover outside the marketplace | a former employer’s plan, COBRA and another plan at full price, together. Whose it is: “the one who has stopped”, “the one still working”. Say “discount” only where some year of the plan can get one | |

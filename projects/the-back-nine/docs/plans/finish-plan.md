@@ -88,5 +88,6 @@ alongside, not after. Each one's record is in [features/](features/README.md).
 ## After version 1
 
 Built only if he misses them: the rest of the plan's own years after a run-out (what is left of U15b, and U16 to U18, in
-[its plan](features/after-run-out-phase-b-build-spec.md)), a raise, a cut or part-time years before the main job ends, and the
-10% charge before 59½ (its plan is written).
+[its plan](features/after-run-out-phase-b-build-spec.md)), and the 10% charge
+before 59½ (its plan is written). A raise, a cut or part-time years before the main job ends left this list on his order of 2026-12-29:
+built ([its record](features/pay-steps-build-spec.md)).

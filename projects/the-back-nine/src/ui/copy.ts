@@ -139,7 +139,7 @@ export const copy = {
   salaryHelp: 'Enter your gross pay. Include a bonus only if you get one every year.',
   // The bonus disclosure (C3, M14), moved here from the investment card by note 24: sized in words, never a figure.
   salaryBonusMedicare:
-    'A big one-time bonus can raise your Medicare premiums two years later, by hundreds or thousands of dollars. B9 doesn’t count that.',
+    'A big one-time bonus can raise your Medicare premiums two years later, by hundreds or thousands of dollars. B9 doesn’t count that unless you enter it as a change.',
   ssAmountLabel: 'Monthly benefit at full retirement age',
   ssAmountHelp:
     'Use your statement’s figure for full retirement age, not the one for 62 or 70. B9 adjusts it for the age you start.',
@@ -417,7 +417,7 @@ export const copy = {
   // this card comes BEFORE Savings and Net Worth, so nothing leans on accounts "already entered". His sit-down's note 24
   // ("that page is confusing AF. What is a typical use-case to enter something non-zero there?"): one plain question, No
   // for the usual answer (it stores 0), Yes opening the amount. Since note 13 a bank account is entered as an account and
-  // counts its own interest, so the question never names one. The steady-pay disclosure moved to the salary card
+  // counts its own interest, so the question never names one. What B9 leaves out of the pay moved to the salary card
   // (`salaryBonusMedicare`); the only-while-working line sits under the amount (`slots.workInvestOnlyWhileWorks`).
   workInvestmentLabel: 'Other interest and dividends',
   workInvestmentQuestion: 'Do you get interest or dividends from money you won’t add to B9?',
@@ -500,7 +500,21 @@ export const copy = {
   /** The Savings card's note while the question is unanswered (also on Blueprint and on paper). */
   depositDeductedNote: 'B9 assumes you deduct this deposit on your tax return.',
   depositStepSpent: 'If a deposit goes down, B9 doesn’t move that money to another account. It counts as spent, unless it covers a short year. Even if your plan saves money left over from pay, B9 adds no more than your first year’s amount.',
-  depositStepShortWhy: 'B9 draws that money from your savings. B9 keeps your pay the same until each main job ends, in today’s dollars.',
+  depositStepShortWhy: 'B9 draws that money from your savings. B9 uses the pay you entered for each year.',
+  // A person's pay from a later year on (schema version 52): the rows under the salary drawer's pay box, and what they do.
+  payStepLabel: 'Yearly pay from then',
+  payStepLabelMonth: 'Monthly pay from then',
+  payStepAddHelp: 'Add one if this pay goes up or down in a later year.',
+  errPayStepAmount: 'Enter the pay from that year, above $0. If work stops then, delete this change. B9 works out when you can stop.',
+  payStepShortWhy: 'B9 draws that money from your savings.',
+  payStepRaiseSpent: 'The extra pay counts as spent, unless it covers a short year. To save it, raise a deposit from the same year.',
+  payStepRaiseSaved: 'Your plan saves money left over from pay, up to your first year’s amount each year. To save more, raise a deposit from the same year.',
+  payStepKeepsLead: 'These stay as you entered them when this pay changes:',
+  payStepKeepsDeposits: 'Deposits, and any employer match. To change them, open the account under Profile → Net Worth.',
+  payStepKeepsCover: 'Health cover from work. If the hours drop, that cover can end before B9 ends it.',
+  payStepKeepsSocialSecurity: 'The Social Security benefit. Lower pay before it starts can make the real one lower.',
+  payStepKeepsStateTax: 'Any state tax on pay that you counted in Expenses while you work.',
+  payStepSmallerJob: 'From the year the first of you stops, B9 uses the smaller job’s pay in place of these changes.',
   depositStepBothOnly: 'B9 looks here for short years only while you both work. After the first of you stops, Cash Flows shows them.',
   errDepositStepYear: 'Enter the year this change starts.',
   errDepositStepSameYear: 'Another change starts in that year. Enter a different year.',
@@ -2152,7 +2166,8 @@ export const copy = {
   // Assumptions tab's own row says how). Then ONE key per open register gap that can move the check, each naming its lean in plain words —
   // looks better than it really is, could go either way, looks a little worse — in that pinned order; and,
   // between the either-way and the a-little-worse groups, build 2's left-over family, which names no lean
-  // (one line per shown state, below). The build that closes a gap deletes its key. K14 is retired (the RIB-LIM read settled it); K15 is the
+  // (one line per shown state, below). The build that closes a gap deletes its key. (K6 stays, reworded, since
+    // changes of pay can be entered: a change he doesn't enter is still a gap.) K14 is retired (the RIB-LIM read settled it); K15 is the
   // 2026-10-29 measurement's (the register's *A retired spouse's share of the plan at work stays in W…*).
   // Each lean was derived in build 1 through the short year alone, the only way these gaps reach an answer
   // that carries no left-over figure (absent, spent, not sure). For a "saved" answer, a gap that moves a
@@ -2200,7 +2215,7 @@ export const copy = {
     'B9 doesn’t work out your state’s tax on pay. Until the first of you stops, it counts only if you put it in “Expenses while you work”. After that, it counts only as a purchase under Profile → Goals. If your state taxes pay and you left it out, your answer looks better than it really is.',
   // Could go either way (K6–K8).
   assumptionWorkingYearCheckSteadyPay:
-    'B9 keeps your pay the same, in today’s dollars, until each main job ends. If your pay falls before then, your answer looks better than it really is. If it rises, your answer looks a little worse.',
+    'B9 counts the pay you enter, in today’s dollars, until each main job ends. If you expect a raise or a cut, add it under Profile → Income. If your pay falls and you don’t add that, your answer looks better than it really is. If it rises, your answer looks a little worse.',
   assumptionWorkingYearCheckWorkState:
     'B9 taxes your working years by your retirement state, not the state you work in now. That could go either way.',
   assumptionWorkingYearCheckWageFigures:
@@ -5790,7 +5805,7 @@ export const copy = {
   homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so. B9 then counts its money once.',
   // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
   blueprintCatOneTimeBoth: 'One-time money',
-  profileSalaryStopgap: 'B9 raises your pay with prices, and adds no other raises.',
+  profileSalaryStopgap: 'B9 raises your pay with prices. For any other raise or cut, add a change.',
   profileNetWorthInvestment: 'Accounts',
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
@@ -5999,7 +6014,7 @@ export const copy = {
   laterStopNobody: 'Neither: you stop in the same year',
   laterStopYearsLabel: 'How many years longer?',
   laterStopJobLegend: 'At which job?',
-  laterStopJobSame: 'The same job, at the same pay',
+  laterStopJobSame: 'The same job',
   laterStopJobSmaller: 'A smaller job',
   laterStopJobNeeded: 'Choose which job.',
   laterStopPayLabel: 'Yearly pay at the smaller job, before anything is taken out',
@@ -6029,7 +6044,7 @@ export const copy = {
   laterStopNotAnswered: 'Not answered yet: B9 has you both stopping in the same year',
   laterStopRowYears: 'For',
   laterStopRowCovers: 'Health plan covers both',
-  laterStopSamePay: 'The same as now',
+  laterStopSamePay: 'The same job’s pay',
   // Lane G (2026-12-23): where a retired year's left over income goes. Optional; unanswered runs as "spent".
   retiredIncomeName: 'Income you don’t spend',
   retiredIncomeRow: 'In years with no one working',
@@ -11639,6 +11654,11 @@ export const slots = {
    *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
   balancesNotePurchase: (name: string, year: number, next: number | null): string =>
     `B9 still charges “${name}” in ${year}. If you have paid for it, ${next === null ? 'delete it' : `change its first year to ${next}`} under Profile → Goals.`,
+  /** People whose dated change of pay the move makes today's pay (`payChangesReachedBy`), each as “Alex’s” or “your”. */
+  balancesMovePay: (whose: readonly string[], year: number): string =>
+    whose.length === 1
+      ? `A change you entered in ${whose[0]!} pay has started. From ${year}, B9 uses that pay.`
+      : `Changes you entered in ${andList(whose)} pay have started. From ${year}, B9 uses them.`,
   /** Accounts whose dated deposit change the move makes the plan's own deposit (`depositChangesReachedBy`). */
   balancesMoveDeposits: (names: readonly string[], year: number): string =>
     names.length === 1
@@ -12959,7 +12979,7 @@ export const slots = {
   /** The StaleBanner's aged-balances line (`agedBalancesYearFor`): the oldest balance's own year, never the plan's first. */
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
-    `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same pay' : `for $${pay} a year`}.`,
+    `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same job' : `for $${pay} a year`}.`,
   /** After it, where Retirement expenses start at the first stop: the odds for the essentials alone count all of them until
    *  nobody works, on every page that prints those odds. */
   staleLaterStopSpending: (who: string, years: number, pay: string | null): string =>
@@ -14455,6 +14475,11 @@ export const slots = {
     `If you save this change, B9 deletes this account’s ${andList(drops.map((d) => ACCOUNT_DROP_WORDS[d]))}.${hasBalance ? ' Its balance stays.' : ''}`,
   // The other person already has an HSA (his sit-down's note 36): said in the drawer, before he fills this one in.
   accountHsaTaken: (possessive: string): string => `${upperFirst(possessive)} HSA is already in your plan. B9 can price only one, so with two it can’t give an answer.`,
+  /** The first year in which a person's deposits are more than their pay, by a change of either (`depositsOverPay`). At work the law
+   *  holds them to the pay, and B9 counts them all the same. */
+  payStepOverAtWork: (whose: string, year: number, match: boolean): string =>
+    `In ${year}, ${whose} deposits at work${match ? ' and the employer match' : ''} come to more than this pay. The law doesn’t allow that. B9 still counts them, so your answer can look better than it is.`,
+  payStepOver: (whose: string, year: number): string => `In ${year}, ${whose} deposits come to more than this pay. Your savings or other income must pay for the rest.`,
   /** A dated deposit change (schema version 45): its row's name for a screen reader, its Delete, its own year's limit, and the
    *  working years it leaves short (worded conditionally, as the money picture's later years are). */
   depositStepLegend: (n: number): string => `Change ${n}`,

@@ -10,7 +10,8 @@ import { missingRequiredFacts } from '@intake/intakeMap'
 import { loadVault, openVaultDb, readSetupRecord, writeVault, type VaultDb } from '../db'
 import { createMemoryModel, type ScenarioDraft } from '../memoryModel'
 import type { EngineClient } from '../engineClient'
-import { asOfYear, createSetupKeeper, decodeSetupRecord, depositChangesReachedBy, keptDepositsPassedBy, leversAsOfYear, linesPassedBy, type SetupKeeper } from '../setupDraft'
+import { asOfYear, createSetupKeeper, decodeSetupRecord, depositChangesReachedBy, keptDepositsPassedBy, leversAsOfYear, linesPassedBy, payChangesReachedBy, type SetupKeeper } from '../setupDraft'
+import { DEV_SEEDS } from '../../ui/devSeeds'
 
 let db: VaultDb
 beforeEach(async () => {
@@ -111,6 +112,25 @@ describe('what he typed comes back', () => {
       expect(depositChangesReachedBy(plan, year).map((a) => a.id)).toEqual(['a'])
     }
     expect(asOfYear(plan, 2033).enteredAccounts).toStrictEqual([{ ...account, annualContribution: 9_000, employerMatchAnnual: 3_000 }])
+  })
+
+  it('changes of pay at a move: the year before one keeps them all; its year makes it today’s; past it, the ones passed go, with the birth year still blank too', () => {
+    const steps = [{ fromYear: 2030, payReal: 60_000 }, { fromYear: 2033, payReal: 90_000 }] as const
+    const [first, second] = DEV_SEEDS.dip!.people
+    const person = { ...first, payPeriod: 'month' } as const
+    const plan: ScenarioDraft = { ...DEV_SEEDS.dip!, people: [{ ...person, paySteps: steps }, second!] }
+    const at = (year: number) => asOfYear(plan, year).people[0]
+    const aged = (year: number) => ({ ...person, currentAge: year - person.birthYear! })
+    expect(at(2029)).toStrictEqual({ ...aged(2029), paySteps: steps })
+    expect(payChangesReachedBy(plan, 2029)).toEqual([])
+    for (const year of [2030, 2032]) {
+      expect(at(year)).toStrictEqual({ ...aged(year), earnedIncomeReal: 60_000, paySteps: [steps[1]] })
+      expect(payChangesReachedBy(plan, year)).toEqual([0])
+    }
+    expect(at(2034), 'no empty list is left').toStrictEqual({ ...aged(2034), earnedIncomeReal: 90_000 })
+    const unborn: ScenarioDraft = { ...half, people: [{ workStatus: 'working', earnedIncomeReal: 50_000, paySteps: steps }, half.people[1]!] }
+    expect(asOfYear(unborn, 2031).people[0]).toStrictEqual({ workStatus: 'working', earnedIncomeReal: 60_000, paySteps: [steps[1]] })
+    expect(payChangesReachedBy({ ...plan, passed: { personIndex: 0, year: 2029 } as unknown as NonNullable<ScenarioDraft['passed']> }, 2030), 'never said of the one who passed').toEqual([])
   })
 
   it('after New Year every year he typed is still the year he typed: the Roth plan, the look-back income, a retired couple’s lines', () => {

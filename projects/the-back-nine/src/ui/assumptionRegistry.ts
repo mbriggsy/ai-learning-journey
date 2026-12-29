@@ -429,7 +429,8 @@ export const METHODOLOGY_DISCLOSURES: readonly MethodologyDisclosure[] = [
     // where the reading makes it rosy), either way (K6–K8), then build 2's left-over family (no lean; it
     // replaced K9), then a little worse (K10–K13, K15). The K7 family holds three keys, one per reading
     // (`WORK_STATE_KEY`), and the left-over family nine, one per shown state and three for "waiting on W", one per act and B's (`LEFT_OVER_KEY`); each
-    // household reads one of each. The build that closes a gap deletes its key.
+    // household reads one of each. The build that closes a gap deletes its key. (K6 stays, reworded, since
+    // changes of pay can be entered: a change he doesn't enter is still a gap.)
     workingCostLineKeys: [
       'assumptionWorkingYearCheckValue',
       'assumptionWorkingYearCheckFirstStop',

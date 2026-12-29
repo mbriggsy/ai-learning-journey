@@ -17,13 +17,13 @@ RightCapital gives each savings item a start and an end. In B9 an account and it
 
 ## Picks
 - **The match on a lower deposit is asked, never carried.** On a rise its box opens with the figure before.
-- **A rise the pay can't cover is taken, not refused.** Savings pay what is missing. The drawer says which working years come up short, the worst of them, and that B9 keeps pay the same. It reads the
+- **A rise the pay can't cover is taken, not refused.** Savings pay what is missing. The drawer says which working years come up short, the worst of them, and that savings pay. It reads the
   money picture's own years, and says nothing where the picture is not known. The picture ends at the first stop, so where one of them works on the drawer says so.
 - **Freed money counts as spent,** unless it covers a short year or the plan saves its left over from pay, and the drawer says so. A saved-or-spent answer is its own build (the register's *A deposits what-if counts the money no longer deposited as spent…*).
 - **The tray's deposit changes the years before the first change.** The plan's changes stay, since dropping a planned stop would be the rosy side. No lever for the changes themselves.
 
 ## Not here
-Pay that changes, a yearly escalation, "% of pay", "Max".
+Pay that changes (built 2026-12-29, [its record](pay-steps-build-spec.md): deposits don't follow it), a yearly escalation, "% of pay", "Max".
 
 ## Proof
 `src/intake/__tests__/depositSteps.test.ts` (by hand, from the printed limits and tax table), `src/ui/screens/retirement/__tests__/depositStepRuns.test.ts` (the yearly rows), the drawer's in `accountFields.test.tsx`,

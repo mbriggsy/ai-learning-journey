@@ -76,7 +76,7 @@ describe('Family', () => {
 describe('Income', () => {
   it('a salary: the income step’s write', () => {
     const { start, walked } = at('salary')
-    const drawer = buildSalary(start, 0, salaryFormFrom(start, 0), { pay: 160_000, period: 'year' })
+    const drawer = buildSalary(start, 0, salaryFormFrom(start, 0), { pay: 160_000, period: 'year', steps: [] })
     expect(drawer.ok && drawer.draft).toEqual(walked)
   })
 

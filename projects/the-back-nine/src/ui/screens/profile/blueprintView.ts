@@ -77,10 +77,12 @@ import {
   oneTimeKindWord,
   oneTimeTargetOf,
   depositChangeRows,
+  payChangeRows,
   savingsView,
   treatmentIdOf,
   type AddMenuView,
   type CardView,
+  type ChangeRow,
   type DrawerTarget,
   type Treatment,
   purchaseTarget,
@@ -694,9 +696,14 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
       const tiles = cards.filter((c) => one || ownerOf(d, c.target) === i).map((c) => tileOf(c, legend))
       return { tiles, empty: tiles.length === 0 ? empty(i) : null }
     })
+  // A tile prints its card's first row alone, today's pay or deposit, so each later change stands under it, after what the card's
+  // own note says.
+  const withChanges = (c: CardView, changes: readonly ChangeRow[]): CardView =>
+    changes.length === 0 ? c : { ...c, note: `${c.note === undefined ? '' : `${c.note} `}${changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ')}` }
+  const withPayChanges = (c: CardView): CardView => (c.target.kind === 'salary' ? withChanges(c, payChangeRows(d.people[c.target.index])) : c)
   // Where left over income goes, and Tax deductions, are tiles only once answered: they owe nothing, and blank would add a row
   // to every plan.
-  const income = incomeView(d, readOnly, balances).cards.flatMap((c) => {
+  const income = incomeView(d, readOnly, balances).cards.map(withPayChanges).flatMap((c) => {
     if (c.id === 'retired-income') return d.retiredIncomeLeft === undefined ? [] : [c]
     if (c.id !== 'tax-deductions') return [c]
     const rows = c.rows.filter((r) => r.value !== copy.taxDeductionsNone)
@@ -711,12 +718,9 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
     const survivor = survivorTile(d, iseLegend('income'), nowYear)
     return income.flatMap((c) => (late === null || c.id !== `ss-${late}` ? [incomeTile(c)] : survivor === null ? [] : [survivor.tile]))
   }
-  // A tile prints its card's first row alone, today's deposit, so each later change stands under it, after what the card's own
-  // note says B9 assumes.
   const savings = savingsView(d, readOnly).cards.map((c) => {
     const account = c.target.kind === 'account' ? d.enteredAccounts[c.target.index] : undefined
-    const changes = account === undefined ? [] : depositChangeRows(account)
-    return changes.length === 0 ? c : { ...c, note: `${c.note === undefined ? '' : `${c.note} `}${changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ')}` }
+    return account === undefined ? c : withChanges(c, depositChangeRows(account))
   })
   const expenses = expensesView(d).cards
   return {

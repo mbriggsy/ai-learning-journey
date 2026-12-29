@@ -1123,7 +1123,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errOneTimeYearRange: slots.errOneTimeYearRange('2026', '2088'),
     errDepositStepCeiling: slots.errDepositStepCeiling('2030', '24,413', '2026'),
     errDepositStepAdditions: slots.errDepositStepAdditions('2030', '71,200', '2026'),
-    depositStepLegend: slots.depositStepLegend(1),
+    payStepOverAtWork: slots.payStepOverAtWork('Alex’s', 2028, true) + ' ' + slots.payStepOverAtWork('your', 2028, false),
+  payStepOver: slots.payStepOver('Alex’s', 2028),
+  depositStepLegend: slots.depositStepLegend(1),
     depositStepDelete: [slots.depositStepDelete(2030, 1), slots.depositStepDelete(undefined, 1)].join('. '),
     depositStepLimit: slots.depositStepLimit('Alex', '$24,413', slots.profileLimitFamilyPlan(), 2030, 2026),
     depositStepRowsHelp: slots.depositStepRowsHelp(2026),
@@ -1133,7 +1135,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     profileDepositFromBoth: [slots.profileDepositFromBoth('$9,000', '$500', true), slots.profileDepositFromBoth('$9,000', '$500', false)].join('. '),
     trayDepositUntil: slots.trayDepositUntil(2030),
     workbenchRailRefusedOverLimitIn: slots.workbenchRailRefusedOverLimitIn('2030'),
-    balancesMoveDeposits: [slots.balancesMoveDeposits(['your HSA'], 2027), slots.balancesMoveDeposits(['Alex’s 401(k)', 'your HSA'], 2027)].join(' '),
+    balancesMovePay: slots.balancesMovePay(['Alex’s', 'Sam’s'], 2028) + ' ' + slots.balancesMovePay(['your'], 2028),
+  balancesMoveDeposits: [slots.balancesMoveDeposits(['your HSA'], 2027), slots.balancesMoveDeposits(['Alex’s 401(k)', 'your HSA'], 2027)].join(' '),
     balancesMoveWhatIfs: [slots.balancesMoveWhatIfs(['Save more'], 2030), slots.balancesMoveWhatIfs(['Save more', 'Stop at 60'], 2030)].join(' '),
     errOneTimeYearFrom: slots.errOneTimeYearFrom('2026'),
     // Gap 5's U10: a home sale's kept money above what it sells for, that figure named.
@@ -3516,7 +3519,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     MEANING; the universal gates above guard the voice. ---
   it('workIncome copy carries Option B (simplified): investment-only ask, no salary echo, disclosed (C3)', () => {
     // Since his sit-down's note 24 the card is one Yes or No (No stores 0, so a blank is never a silent $0), its examples,
-    // and the amount under Yes; the steady-pay disclosure sits on the salary card.
+    // and the amount under Yes; what B9 leaves out of the pay sits on the salary card.
     const card = [copy.workInvestmentQuestion, copy.workInvestmentExamples, copy.workInvestmentAmountLabel, copy.workInvestmentJoint, slots.workInvestOnlyWhileWorks('Alex', false)]
     const disclosure = copy.salaryBonusMedicare
     // (a) no Option-A salary echo / "just what work pays" anywhere in the work-income copy
@@ -3532,10 +3535,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // (c) the explicit none is the No choice, never a blank (the drawer's test: No stores 0)
     // (d) no completeness assertion / no double-count-inviting "everything"
     expect(card.join(' '), 'asserts no completeness / invites no double-count').not.toMatch(/the figure medicare looks at|all of it|everything you/i)
-    // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose), on the card that asks the pay: a one-time
+    // (f) a bonus he doesn't enter as a change is DISCLOSED (conservative-or-disclose), on the card that asks the pay: a one-time
     //     bonus's later Medicare premiums are left out, and it says so
-    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/B9 doesn’t count that/)
-    // (g) the steady-pay risk is sized in words, never calmed (M14: one high year can cost hundreds or thousands)
+    expect(disclosure, 'says a one-time bonus isn’t counted unless he enters it').toMatch(/B9 doesn’t count that/)
+    // (g) the bonus's risk is sized in words, never calmed (M14: one high year can cost hundreds or thousands)
     expect(disclosure).toMatch(/hundreds or thousands of dollars/)
     expect(disclosure).not.toMatch(/a little/)
     // The only-while-working line says which way it leans, never calms it.

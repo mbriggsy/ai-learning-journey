@@ -406,6 +406,13 @@ describe('Income, Savings, Expenses', () => {
     expect(ise.lanes.find((l) => l.id === 'savings')!.cells![0]!.tiles[0]!.note).toBe('From 2030: $9,000, match $4,000. From 2032: $0')
   })
 
+  it('changes of pay stand under the pay’s tile, which prints today’s alone', () => {
+    const d: ScenarioDraft = { ...working, people: [{ ...working.people[0], paySteps: [{ fromYear: 2028, payReal: 60_000 }, { fromYear: 2030, payReal: 80_000 }] }, working.people[1]!] }
+    const ise = blueprintView(input(d, { tab: 'ise' })).body
+    if (ise.kind !== 'ise') throw new Error(ise.kind)
+    expect(ise.lanes.find((l) => l.id === 'income')!.cells![0]!.tiles[0]!.note).toBe('From 2028: $60,000. From 2030: $80,000')
+  })
+
   it('two people’s columns and the household’s row; every tile is its Profile card, opening the same drawer', () => {
     const v = blueprintView(input(working, { tab: 'ise' }))
     const b = v.body

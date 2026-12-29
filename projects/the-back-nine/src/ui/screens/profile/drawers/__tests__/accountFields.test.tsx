@@ -1569,7 +1569,7 @@ describe('deposits from a later year on', () => {
     expect(dialog.querySelector('[data-deposit-step-short]')).toBeNull()
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '200,000')
     const said = dialog.querySelector('[data-deposit-step-short]')!.textContent!
-    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\. B9 keeps your pay the same until/)
+    expect(said).toMatch(/^If you’re still working from 2030 through 2035, each year comes up short, by up to \$[\d,]+\. B9 draws that money from your savings\. B9 uses the pay you entered for each year/)
     save(dialog)
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toHaveLength(1)
     view.unmount()

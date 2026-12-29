@@ -26,17 +26,20 @@ import { mixPathPassed } from '@intake/mixPath'
 import { lastYearOf } from '@intake/setWithdrawals'
 import { purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { depositsAsOfYear, everDeposits } from '@shared/depositSteps'
+import { payInCalendarYear } from '@shared/paySteps'
 import { withUndatedFrom } from '@store/balanceDates'
 import { canonicalIdentityToken, PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
 import { livingOf, undoPassed, withCard } from '@shared/passed'
 import { cardFigures, spendingSavedForOne } from '@intake/applyForOne'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
-import { asOfYear, depositChangesReachedBy, keptDepositsPassedBy, linesPassedBy } from '@store/setupDraft'
+import { asOfYear, depositChangesReachedBy, keptDepositsPassedBy, linesPassedBy, payChangesReachedBy } from '@store/setupDraft'
 import { lineDisplayName } from '@intake/budgetLines'
 import { copy, slots, type MovedFigure } from './copy'
 import { pricesCarried } from './screens/profile/drawers/balancesFields'
 import { problemsBroughtIn } from './screens/profile/drawers/drawerSave'
-import { enteredAccountName } from './workbench/tableRun'
+import { storedPerson } from '@intake/planForOne'
+import { enteredAccountName, tablePerson } from './workbench/tableRun'
+import { spoken } from './screens/profile/forOne'
 
 export type PlanMover = 'drawer' | 'pick-up'
 
@@ -102,7 +105,7 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
 }
 
 /** What the move from `from` changed that he typed no change for, a sentence each: a cost that has ended and is still counted, a
- *  dated deposit change now reached, a kept what-if that lost its own deposit; and what `moveChecks` tells him before a saved plan
+ *  dated change of a deposit or of pay now reached, a kept what-if that lost its own deposit; and what `moveChecks` tells him before a saved plan
  *  moves: a loan counted as paid, a purchase it no longer charges, health prices B9 worked out from his, a change of mix now over, a rule the new year trips. The line over the pages says them (`IntakeApp`):
  *  a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. Read against
  *  the plan as it stands (`now`), so each one goes once he has acted on it. */
@@ -112,6 +115,12 @@ export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly 
   const deposits = depositChangesReachedBy(from, year).flatMap((a) => {
     const held = now.enteredAccounts.find((n) => n.id === a.id)
     return held !== undefined && isWorkingOwner(now, held.ownerIndex) && held.annualContribution === depositsAsOfYear(a, year).annualContribution ? [enteredAccountName(now, held)] : []
+  })
+  // A person has no id: `from` can be the plan for one, where the one left stands first, so they are found in `now` by their own place.
+  const pay = payChangesReachedBy(from, year).flatMap((i) => {
+    const at = storedPerson(from, i)
+    const held = now.people[at]
+    return held?.workStatus === 'working' && now.passed?.personIndex !== at && held.earnedIncomeReal === payInCalendarYear(from.people[i]!, year) ? [tablePerson(spoken(now), at, 0, 0).possessive] : []
   })
   const whatIfs = keptDepositsPassedBy(from, year).filter((name) => (now.keptWhatIfs ?? []).some((k) => k.name === name))
   const loans = loansPaidEarlyBetween(from.loans, from.startCalendarYear, year).filter((l) => (now.loans ?? []).some((n) => n.id === l.id && n.payoffYear === l.payoffYear))
@@ -123,6 +132,7 @@ export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly 
     ...(now.mixPath !== undefined && mixPathPassed(now) && !mixPathPassed(from) ? [slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(now.mixPath.byYear, year), true)] : []),
     ...problemsBroughtIn(from, now).map((p) => slots.balancesMoveTrips(p.place, p.words, true)),
     ...(passed.length > 0 ? [slots.balancesMovePassed(passed.map(lineDisplayName), year)] : []),
+    ...(pay.length > 0 ? [slots.balancesMovePay(pay, year)] : []),
     ...(deposits.length > 0 ? [slots.balancesMoveDeposits(deposits, year)] : []),
     ...(whatIfs.length > 0 ? [slots.balancesMoveWhatIfs(whatIfs, year)] : []),
   ]

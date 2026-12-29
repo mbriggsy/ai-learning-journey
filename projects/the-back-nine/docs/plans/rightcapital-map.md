@@ -1,7 +1,7 @@
 ---
 title: "RightCapital against The Back Nine: the feature map"
 doc-type: plan
-status: ruled 2026-11-22 (the flow and the order); gaps 1 to 11 built, and gap 12 but for the alternative minimum tax (left out on his word, 2026-12-25) and pay that changes before the main job ends; what comes first is finish-plan.md, since 2026-12-18
+status: ruled 2026-11-22 (the flow and the order); gaps 1 to 11 built, and gap 12 but for the alternative minimum tax (left out on his word, 2026-12-25); what comes first is finish-plan.md, since 2026-12-18
 created: 2026-11-22
 ---
 
@@ -64,7 +64,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 |---|---|---|
 | Family: names, birthdays, a planning age at death, home state | Two people, birth years, sex, and birth months where he enters them (2026-12-24, [record](features/birth-month-build-spec.md)). Each lifespan is drawn per future from mortality tables, so the survivor years are priced, not assumed. Once one of the two has passed, a mark on Family plans for the one who is left (2026-12-24, [record](features/one-person-pages.md)). Someone who was always single can't start a plan | Ahead |
 | State income tax for every state | Priced for NC, PA and FL. Any other state runs with zero state tax (register *Unpriced states — a confident winner computed with zero state income tax*) | Gap only for an unpriced state: M per state |
-| Salary with start and end dates and a yearly raise | One flat pay figure per person until the stop date, and since 2026-12-18 a smaller job after the first stop, at its own pay ([its plan](features/separate-stops-build-spec.md)) | Gap: a raise, a cut or part-time years before the main job ends (register *Pay is one steady figure all the way to the stop date…*). M |
+| Salary with start and end dates and a yearly raise | One flat pay figure per person until the stop date, and since 2026-12-18 a smaller job after the first stop, at its own pay ([its plan](features/separate-stops-build-spec.md)). Since 2026-12-29 pay from a later year on, several changes a person, until the main job ends ([its record](features/pay-steps-build-spec.md)) | Have: dated whole figures, never a yearly raise percent |
 | Social Security: estimate, statement value or earnings history; claim age | Statement figure and claim age per person. Spousal, survivor and earnings-test amounts are computed (`socialSecurityBenefit.ts`, `earningsTest.ts`) | Have |
 | Pension, annuity, rental, other income | Start and end age, raise rule, taxable share, survivor share (R40) | Have |
 | Self-employment income | None | Out unless the household has it |
@@ -189,8 +189,8 @@ report, the page he prints: Your plan on paper (2026-12-24).
 12. **Pay that changes** (raises, part-time years), **long-term care cost**, then QCD, NIIT, AMT and itemized deductions, each
     only where it moves his numbers. *Built: a smaller job after the first stop 2026-12-18 ([its plan](features/separate-stops-build-spec.md));
     long-term care 2026-12-23, its boxes 2026-12-24 ([record](features/care-extras-build-spec.md)); giving straight from an IRA and itemized
-    deductions 2026-12-24 ([record](features/tax-losses-and-deductions-build-spec.md)). Not built: pay that changes before the main job
-    ends, and AMT (measured 2026-12-24 with `scripts/measure-amt.ts`; his yes or no is owed). NIIT built 2026-11-29, ahead of this order, as its own plan,
+    deductions 2026-12-24 ([record](features/tax-losses-and-deductions-build-spec.md)). Pay that changes built 2026-12-29
+    ([record](features/pay-steps-build-spec.md)). Not built: AMT (measured 2026-12-24 with `scripts/measure-amt.ts`; his yes or no is owed). NIIT built 2026-11-29, ahead of this order, as its own plan,
     [niit-surtax-build-spec.md](features/niit-surtax-build-spec.md): U1 to U6 (`400288e2` to `2278adc7`; the surtax
     charged at U3, `095e5d70`), because leaving it out was a Tier 0 rosy error in features already shipped (the working-year
     check and the home sale). It was measured first (U1), as this item asks. Its whole-file review ran 2026-11-29

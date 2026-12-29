@@ -10,6 +10,14 @@ export { GATE_DAY, GATE_YEAR, NAME_CEILING, RETURN_DAY, SPENDING_CEILING_PER_MON
  *  (`scripts/__tests__/playwright-harness-partition.test.ts` holds it to that). */
 export const DEV_SEEDS = seedsBuiltIn(GATE_YEAR)
 
+/** A figure the gate's year moves (a new tax table), typed for each build year with its working beside it. A year nobody has
+ *  worked yet throws here and names itself: work it by the rule written there, never off the page. */
+export function byGateYear<T>(figures: Readonly<Record<number, T>>): T {
+  const figure = figures[GATE_YEAR]
+  if (figure === undefined) throw new Error(`[gate calendar] no figure for seeds built in ${GATE_YEAR}: work it by the rule beside the others`)
+  return figure
+}
+
 /**
  * The ONE canonical home of the review-surface constants + the settle recipe, shared by every
  * harness that reads the real rendered UI (the vertical-fit gate, the Caddie cold-read walk).

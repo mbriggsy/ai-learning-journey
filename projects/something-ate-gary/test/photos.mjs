@@ -12,12 +12,17 @@ const server = new GameServer(Number(process.argv[3] ?? 8789))
 const TV = [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]
 const PHONE = [{ width: 390, height: 844 }, { width: 320, height: 568 }]
 const SHORT = ['Aunt Pat', 'Theo', 'Maggie', 'Uncle Joe']
+const THREE = ['Dad', 'Grandma', 'Kit']
+const FIVE = ['Grandma Jean', 'Christopher', 'Bartholomew', 'Uncle Joe', 'Maggie']
+/** An old phone with the browser's bars showing. Checked only for held cards, where nothing can scroll. */
+const OLD = { width: 320, height: 454 }
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
 let cut = 0
 
 /** Text that runs off the screen or out of a box that hides it. Lists that scroll are allowed to be long. */
 const findCut = () => {
   const bad = []
+  const seen = []
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     if (!node.textContent.trim()) continue
@@ -27,16 +32,29 @@ const findCut = () => {
       let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
       let scrolls = false
       for (let el = node.parentElement; el; el = el.parentElement) {
-        const { overflowX, overflowY } = getComputedStyle(el)
+        const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
         if (!scrolls && (overflowX === 'hidden' || el.matches('.panel')) && el !== document.body) {
           const b = el.getBoundingClientRect()
           box = { left: Math.max(box.left, b.left), top: Math.max(box.top, b.top), right: Math.min(box.right, b.right), bottom: Math.min(box.bottom, b.bottom) }
         }
+        if (position === 'fixed') break // nothing outside clips it
       }
+      seen.push({ r, text: node.textContent.trim(), node })
       if (r.left < box.left - 1 || r.right > box.right + 1 || (!scrolls && (r.top < box.top - 3 || r.bottom > box.bottom + 3))) { bad.push(node.textContent.trim()); break }
     }
   }
+  // Pictures and tags must stay in their box too, and no two pieces of text may print over each other.
+  for (const el of document.querySelectorAll('.panel .face, .panel .tag, .panel .side, .panel .badge')) {
+    const a = el.getBoundingClientRect(), b = el.closest('.panel').getBoundingClientRect()
+    if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1) bad.push(`${el.className} sticks out near "${el.closest('li, section')?.innerText.slice(0, 40)}"`)
+  }
+  const covered = document.querySelector('.secret')
+  const shown = seen.filter(({ node }) => !covered || covered.contains(node))
+  if (innerWidth > 1000) shown.forEach((a, i) => shown.slice(i + 1).forEach((b) => {
+    const wide = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), tall = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
+    if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
+  }))
   return bad
 }
 
@@ -44,14 +62,14 @@ async function shoot(page, sizes, name) {
   for (const size of sizes) {
     await page.setViewportSize(size)
     await sleep(120)
-    await page.screenshot({ path: join(folder, `${name}-${size.width}.png`) })
+    await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size.width}.png`) })
     const bad = await page.evaluate(findCut)
     if (bad.length) { cut += bad.length; console.log(`CUT OFF in ${name} at ${size.width}:`, bad) }
   }
 }
 
-async function shootHeld(page, name) {
-  for (const size of PHONE) {
+async function shootHeld(page, name, sizes = PHONE) {
+  for (const size of sizes) {
     await page.setViewportSize(size)
     const bar = await page.locator('.hold').boundingBox()
     await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
@@ -180,11 +198,11 @@ async function table(browser, label, names) {
 async function longest(browser) {
   const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
   const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'monster' ? 3 : role === 'crew' ? 4 : 1 }))
-  const vats = { kind: 'vats', vats: [0, 1] }
   const facts = {
     monster: { type: 'monsters-meet', others: [0, 1] },
     'monster-alone': { type: 'monster-looks', vat: 2, saw: 'thief' },
     superfan: { type: 'superfan-sees', monsters: [0, 1, 6] },
+    'superfan-alone': { type: 'superfan-sees', monsters: [] },
     psychic: { type: 'psychic-vats', vats: [0, 2], saw: ['thief', 'guard'] },
     'psychic-player': { type: 'psychic-player', target: 0, saw: 'thief' },
     thief: { type: 'thief-steals', target: 0, got: 'superfan' },
@@ -210,11 +228,11 @@ async function longest(browser) {
   for (const [who, fact] of Object.entries(facts)) {
     const dealt = who.split('-')[0]
     await show('deal', { dealt })
-    await shootHeld(page, `phone-long-deal-${who}`)
+    await shootHeld(page, `phone-long-deal-${who}`, [...PHONE, OLD])
     await show('dawn', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
-    await shootHeld(page, `phone-long-dawn-${who}`)
+    await shootHeld(page, `phone-long-dawn-${who}`, [...PHONE, OLD])
   }
-  await show('night', { dealt: 'crew', question: { text: 'Nothing for you to do. Who has never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { ...vats, kind: 'seats', seats: [0, 1] }, done: true })
+  await show('night', { dealt: 'crew', question: { text: 'Nothing for you to do. Who has never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
   await shootHeld(page, 'phone-long-night')
   await page.close()
 }
@@ -234,14 +252,26 @@ async function longestTv(browser) {
   await page.routeWebSocket(/parties/, (ws) => ws.onMessage(() => { wire = ws }))
   await page.goto(`${server.url}/tv?room=${roomCode()}`)
   while (!wire) await sleep(50)
+  const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
+  for (const phase of ['deal', 'dawn', 'talk', 'vote']) {
+    const now = Date.now()
+    for (const [name, cards] of [['all', mix], ['still', mix.filter((c) => !['thief', 'tech', 'chief'].includes(c.role))]]) {
+      wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
+        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
+        players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
+      } }))
+      await page.waitForSelector(`.${phase}`)
+      await shoot(page, TV, `tv-long-${phase}-${name}`)
+    }
+  }
   const show = async (selector, sinceStart, vote, isOut) => {
     const now = Date.now()
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
       code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, talkMinutes: 5, captain: 'p0', mix: [],
       players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
       result: {
-        seats: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], vote: vote(i), out: isOut(i), won: true })),
-        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'thief', 'crew'] }, events, winner: 'superfan', why: 'no-monster-crew-out',
+        seats: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true })),
+        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events, winner: 'superfan', why: 'no-monster-crew-out',
       },
     } }))
     await page.waitForSelector(selector)
@@ -263,7 +293,7 @@ async function longestTv(browser) {
 const browser = await chromium.launch(chrome())
 try {
   await server.start()
-  await Promise.all([table(browser, 'four', SHORT), table(browser, 'wide', WIDE), longest(browser), longestTv(browser)])
+  await Promise.all([table(browser, 'three', THREE), table(browser, 'four', SHORT), table(browser, 'five', FIVE), table(browser, 'wide', WIDE), longest(browser), longestTv(browser)])
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {
   await browser.close()

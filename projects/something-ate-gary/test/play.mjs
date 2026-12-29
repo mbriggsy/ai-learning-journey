@@ -175,7 +175,15 @@ class Table {
   /** Round 3, first half: some have locked in, some have not, when the plug is pulled. */
   async nightBeforeTheCrash() {
     this.phones.forEach((p, i) => { p.holds = i % 2 === 1 })
+    // Two phones doze off over the result. They just played, so they are dealt in anyway.
+    const dozers = this.phones.slice(1, 3)
+    for (const p of dozers) p.close()
+    // The captain must have heard it, because the captain taps next.
+    await this.captain.until('two phones asleep', (s) => dozers.every((p) => s.view.players.some((x) => x.name === p.name && !x.connected)))
+    if (this.phones.length - dozers.length < 3) dozers.pop().open() // but it takes three awake to start
+    await this.captain.until('three awake', (s) => s.view.players.filter((x) => x.connected).length >= 3)
     await this.startRound('next')
+    for (const p of dozers) { p.view = null; await p.open().until('a card anyway', (s) => s.view?.you.dealt) }
     for (const p of this.phones) await p.untilPhase('night')
     for (const p of this.phones) if (p.holds) p.auto = false
     await Promise.all(this.phones.filter((p) => !p.holds).map((p) => p.until('a locked pick', (s) => s.view.you.pick)))
@@ -292,10 +300,16 @@ async function clicks() {
     await go(captain)
 
     await all('vote')
-    for (const page of phones) { await page.tap('.people .choice >> nth=0'); await go(page) }
+    // The last one ticks a name and never locks it. The phone sends it before the clock runs out.
+    for (const page of phones) { await page.tap('.people .choice >> nth=0'); if (page !== phones[3]) await go(page) }
+    await tv.waitForSelector('.votes', { timeout: 70_000 })
+    assert(!(await tv.locator('.votes').innerText()).includes('Did not vote'))
     await tv.waitForSelector('.ending', { timeout: 60_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)
     await captain.waitForSelector('.verdict')
+    await go(captain) // one tap must not wipe the ending
+    await sleep(500)
+    assert.equal(await tv.locator('.ending').count(), 1)
     await go(captain)
     await all('deal')
   } finally { await browser.close() }

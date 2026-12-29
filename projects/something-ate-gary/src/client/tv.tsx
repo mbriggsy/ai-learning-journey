@@ -1,0 +1,322 @@
+import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createRoot } from 'react-dom/client'
+import { QRCodeSVG } from 'qrcode.react'
+import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
+import { ROOM_CODE } from '../server/messages'
+import type { PublicView, RoundResult } from '../server/views'
+import { BEATS } from './beats'
+import { Link, type LinkState } from './link'
+import { Badge, CardBack, Clock, Drip, Face, Name, PlayerTag, secondsLeft, SideTag, sideOf, useNow } from './parts'
+import { both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import './tv.css'
+
+/** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
+function roomCode(): string {
+  const url = new URL(location.href)
+  const old = url.searchParams.get('room')?.toUpperCase() ?? ''
+  if (ROOM_CODE.test(old)) return old
+  // No vowels, so it can't spell anything.
+  const code = [...crypto.getRandomValues(new Uint32Array(4))].map((n) => 'BCDFGHJKLMNPQRSTVWXZ'[n % 20]).join('')
+  url.searchParams.set('room', code)
+  history.replaceState(null, '', url)
+  return code
+}
+const code = roomCode()
+
+/** Opened as "localhost", the TV page must still send phones to the laptop's Wi-Fi address. */
+function phoneOrigin(laptop: string | null): string {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  return local && laptop ? `http://${laptop}${location.port ? `:${location.port}` : ''}` : location.origin
+}
+
+function App() {
+  const [state, setState] = useState<LinkState>('connecting')
+  const [view, setView] = useState<PublicView | null>(null)
+  const [laptop, setLaptop] = useState<string | null>(null)
+  const [offset, setOffset] = useState(0)
+  const link = useRef<Link | null>(null)
+
+  useEffect(() => {
+    const l = new Link(code, { type: 'tv' }, 40, (m) => {
+      if (m.type !== 'tv-view') return
+      setOffset(m.now - Date.now())
+      setLaptop(m.laptop)
+      setView(m.view)
+    }, setState)
+    link.current = l
+    return () => l.close()
+  }, [])
+
+  if (state === 'lost') {
+    return (
+      <div className="tv lost">
+        <h1>The station went quiet</h1>
+        <p>Is the game still running on the laptop? The round is being kept.</p>
+        <button onClick={() => link.current?.again()}>Reconnect</button>
+      </div>
+    )
+  }
+  if (!view) return <div className="tv lost"><h1>One moment</h1><p>Waking the station.</p></div>
+  return (
+    <>
+      <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
+      {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
+    </>
+  )
+}
+
+interface Props { view: PublicView; offset: number }
+
+function Screen({ view, offset, origin }: Props & { origin: string }) {
+  switch (view.phase) {
+    case 'lobby': return <Lobby view={view} origin={origin} />
+    case 'deal': return <DealScreen view={view} offset={offset} />
+    case 'night': return <NightScreen view={view} offset={offset} />
+    case 'dawn': return <DawnScreen view={view} offset={offset} />
+    case 'talk': return <TalkScreen view={view} offset={offset} />
+    case 'vote': return <VoteScreen view={view} offset={offset} />
+    case 'result': return <ResultScreen view={view} offset={offset} />
+  }
+}
+
+/** Everyone, in join order. Says who is asleep or waiting; never who has finished. */
+function Crew({ view }: { view: PublicView }) {
+  return (
+    <ul className={`crew ${view.players.length > 4 ? 'many' : ''}`}>
+      {view.players.map((p) => (
+        <li key={p.id}><PlayerTag p={p} note={view.phase !== 'lobby' && p.seat === null ? 'next round' : p.id === view.captain ? 'captain' : undefined} /></li>
+      ))}
+    </ul>
+  )
+}
+
+function MixList({ view }: { view: PublicView }) {
+  const total = view.mix!.reduce((n, c) => n + c.count, 0)
+  return (
+    <section className="mix panel">
+      <h2>The {total} cards in this round</h2>
+      <ul>
+        {view.mix!.map((c) => (
+          <li key={c.role}>
+            <Face role={c.role} />
+            <div><strong>{cardName(c.role)}{c.count > 1 && <span className="times"> ×{c.count}</span>}</strong><p>{CARD[c.role].power}</p></div>
+            <SideTag side={sideOf(c.role)} />
+          </li>
+        ))}
+      </ul>
+      <p className="mix-foot">One each. The last three are in the vats, and nobody has them.</p>
+    </section>
+  )
+}
+
+function Lobby({ view, origin }: { view: PublicView; origin: string }) {
+  const n = view.players.filter((p) => p.connected).length
+  const captain = view.players.find((p) => p.id === view.captain)
+  return (
+    <div className="tv lobby">
+      <img className="title-art panel" src="/art/title.webp" alt="Something Ate Gary" />
+      <section className="join panel">
+        <h2>Point your phone here</h2>
+        <div className="qr"><QRCodeSVG value={`${origin}/?room=${view.code}`} marginSize={2} size={512} bgColor="#fff3d6" fgColor="#1a1029" /></div>
+        <p>or open <b className="address">{origin}</b> and type</p>
+        <strong className="code">{view.code}</strong>
+      </section>
+      <section className="aboard">
+        <h2>
+          {n === 0 ? 'Nobody is aboard. The station is patient.'
+            : n < MIN_PLAYERS ? `${n} aboard. ${MIN_PLAYERS - n} more needed.`
+              : `${n} aboard. ${captain ? `${captain.name} can start the game.` : ''}`}
+        </h2>
+        {view.players.length > 0 ? <Crew view={view} /> : <p>{MIN_PLAYERS} to {MAX_PLAYERS} people. Something on this ship ate Gary, and now it looks like one of you.</p>}
+      </section>
+    </div>
+  )
+}
+
+function DealScreen({ view, offset }: Props) {
+  return (
+    <div className="tv deal split">
+      <div className="lead">
+        <Clock endsAt={view.endsAt} offset={offset} />
+        <h1>Look at your card</h1>
+        <p>It is on your phone. Hold the bar to see it. Let go to hide it.</p>
+        <p>Don’t show anyone. Not even the person you came with.</p>
+        {view.players.length <= 8 && <div className="fan" aria-hidden="true"><CardBack /><CardBack /><CardBack /></div>}
+        <Crew view={view} />
+      </div>
+      <MixList view={view} />
+    </div>
+  )
+}
+
+function NightScreen({ view, offset }: Props) {
+  return (
+    <div className="tv night">
+      <img className="scene" src="/art/night.webp" alt="" />
+      <Clock endsAt={view.endsAt} offset={offset} />
+      <div className="caption">
+        <h1>Night. Everyone picks at once.</h1>
+        <p>Hold the bar on your phone to read your question. Then tap your answer and lock it in.</p>
+        <Crew view={view} />
+      </div>
+    </div>
+  )
+}
+
+function DawnScreen({ view, offset }: Props) {
+  const movers = (['thief', 'tech', 'chief'] as const).filter((r) => view.mix!.some((c) => c.role === r))
+  return (
+    <div className="tv dawn split">
+      <div className="lead">
+        <Clock endsAt={view.endsAt} offset={offset} />
+        <h1>Morning. You may be someone else.</h1>
+        <p>Your phone knows what you learned. Hold the bar to read it.</p>
+        <p><b>Your side is the card you hold now,</b> not the one you were dealt.</p>
+        <Crew view={view} />
+      </div>
+      <div className="side-stack">
+        <img className="panel" src="/art/dawn.webp" alt="" />
+        <section className="movers panel">
+          <h2>{movers.length ? 'What can move cards in this round' : 'Nothing in this round moves cards'}</h2>
+          <ul>{movers.map((r) => <li key={r}><Face role={r} /><div><strong>{cardName(r)}</strong><p>{CARD[r].power}</p></div></li>)}</ul>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function TalkScreen({ view, offset }: Props) {
+  const now = useNow(offset)
+  const wake = secondsLeft(view.endsAt!, now) <= 10
+  return (
+    <div className="tv talk split">
+      <div className="lead">
+        <img className="panel talk-art" src="/art/talk.webp" alt="" />
+        <div className="talk-line">
+          <Clock endsAt={view.endsAt} offset={offset} />
+          {wake
+            ? <div><h1>Wake your phones</h1><p>The vote is about to open.</p></div>
+            : <div><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></div>}
+        </div>
+        <Crew view={view} />
+      </div>
+      <MixList view={view} />
+    </div>
+  )
+}
+
+function VoteScreen({ view, offset }: Props) {
+  return (
+    <div className="tv vote split">
+      <div className="lead">
+        <Clock endsAt={view.endsAt} offset={offset} />
+        <h1>Vote. Who goes out of the airlock?</h1>
+        <p><b>Wake your phones.</b> One vote each, and it can’t be you.</p>
+        <p>Most votes goes out. A tie takes everyone in it. If nobody gets two votes, nobody goes.</p>
+        <Crew view={view} />
+      </div>
+      <img className="panel vote-art" src="/art/vote.webp" alt="" />
+    </div>
+  )
+}
+
+// --- The result, in three beats -----------------------------------------------------------------
+
+function ResultScreen({ view, offset }: Props) {
+  const now = useNow(offset)
+  const at = now - view.startedAt
+  const r = view.result!
+  return at < BEATS.out ? <Votes r={r} /> : at < BEATS.ending ? <Out r={r} /> : <Ending view={view} r={r} />
+}
+
+type SeatResult = RoundResult['seats'][number]
+/** Columns that fill the row, whether there are three of you or ten. */
+const columns = (n: number, oneRow: number) => ({ '--cols': n <= oneRow ? n : Math.ceil(n / 2) }) as CSSProperties
+const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
+
+function Votes({ r }: { r: RoundResult }) {
+  const silent = r.seats.filter((s) => s.vote === null).map((s) => s.name)
+  const got = r.seats.map((s, seat) => ({ s, from: r.seats.filter((v) => v.vote === seat) }))
+  return (
+    <div className="tv vote votes">
+      <h1>The votes</h1>
+      <ul className={r.seats.length > 6 ? 'many' : ''} style={columns(r.seats.length, 3)}>
+        {got.map(({ s, from }) => (
+          <li key={s.id} className="panel">
+            <Who s={s} />
+            <strong className="count">{from.length}</strong>
+            {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
+            <span className="voters">{from.length ? from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < 5 && <Name>{v.name}</Name>}</span>) : 'Not a single vote'}</span>
+          </li>
+        ))}
+      </ul>
+      {silent.length > 0 && <p>Did not vote: {both(silent)}.</p>}
+    </div>
+  )
+}
+
+function Out({ r }: { r: RoundResult }) {
+  const out = r.seats.filter((s) => s.out)
+  return (
+    <div className="tv out">
+      <h1>{out.length ? 'Out of the airlock' : 'Nobody goes out'}</h1>
+      {out.length === 0 ? <p>Nobody got two votes. The airlock is disappointed.</p> : (
+        <ul className={out.length > 2 ? 'many' : ''}>
+          {out.map((s) => (
+            <li key={s.id} className="panel">
+              <Face role={s.final} />
+              <div><Who s={s} /><p>was</p><strong>{cardName(s.final)}</strong><SideTag side={sideOf(s.final)} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
+  const name = (seat: number) => r.seats[seat]?.name ?? namer(view)(seat)
+  const captain = view.players.find((p) => p.id === view.captain)
+  const many = r.seats.length > 5
+  return (
+    <div className={`tv ending ${many ? 'many' : ''}`}>
+      <section className="win panel">
+        <img src={`/art/win-${r.winner}.webp`} alt="" />
+        <div><h1>{WINNER[r.winner]}</h1><p>{whyText(r)}</p></div>
+      </section>
+      <section className="story panel">
+        <h2>What really happened in the night</h2>
+        {r.events.length ? <ol className={r.events.length > 5 ? 'long' : ''}>{r.events.map((e, i) => <li key={i}>{eventText(e, name)}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
+      </section>
+      <ul className="cards" style={columns(r.seats.length, 5)}>
+        {r.seats.map((s) => (
+          <li key={s.id} className={`panel ${s.won ? 'won' : ''}`}>
+            <Who s={s} />
+            <Swap from={s.dealt} to={s.final} />
+            <span className="tags">
+              {s.dealt !== s.final && <b className="tag swapped">Swapped</b>}
+              {s.out && <b className="tag">Out</b>}
+              {s.won && <b className="tag star">★ Won</b>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <section className="vat-row panel">
+        {r.vats.dealt.map((c, i) => <div key={i}><b>{vat(i)}{c !== r.vats.final[i] && <span className="tag swapped">Swapped</span>}</b><Swap from={c} to={r.vats.final[i]!} /></div>)}
+      </section>
+      <p className="next">{captain ? `${captain.name} can start the next round.` : 'Somebody wake a phone to go on.'}</p>
+    </div>
+  )
+}
+
+function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final'] }) {
+  return (
+    <span className="swap">
+      <span><Face role={from} /><i>{cardName(from).replace('The ', '')}</i></span>
+      <span className="to" aria-label="then">▶</span>
+      <span><Face role={to} /><i>{cardName(to).replace('The ', '')}</i></span>
+    </span>
+  )
+}
+
+createRoot(document.getElementById('app')!).render(<StrictMode><App /><div className="slime-top"><Drip /></div></StrictMode>)

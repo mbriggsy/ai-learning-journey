@@ -3,7 +3,8 @@
 // Every message to every screen is kept, and searched for anything that screen may not know.
 //   pnpm play [port]
 import assert from 'node:assert/strict'
-import { GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
+import { chromium } from 'playwright'
+import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
 
 const SIZES = [3, 4, 5, 6, 7, 8, 9, 10]
 const ROLES = new Set(['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'])
@@ -212,6 +213,126 @@ class Table {
   }
 }
 
+// --- One game in real browser windows, played only with taps ------------------------------------
+
+async function clicks() {
+  const browser = await chromium.launch(chrome())
+  try {
+    const tv = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    await tv.goto(`${server.url}/tv`)
+    const code = await tv.locator('.code').innerText()
+    assert.equal(new URL(tv.url()).searchParams.get('room'), code)
+    assert(!(await tv.locator('.address').innerText()).includes('127.0.0.1'), 'the TV must send phones to the Wi-Fi address')
+
+    const phones = []
+    for (const name of ['Ann', 'Bo', 'Cy', 'Di']) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
+      page.on('pageerror', (e) => { throw e })
+      // Two scan the code, two type the letters.
+      if (phones.length % 2) await page.goto(`${server.url}/?room=${code}`)
+      else {
+        await page.goto(server.url)
+        await page.fill('#code', code.toLowerCase())
+        await page.tap('.go')
+      }
+      await page.fill('#name', phones.length === 1 ? 'ann' : name)
+      await page.tap('.go')
+      if (phones.length === 1) { // the name is taken, and the phone says so
+        await page.waitForSelector('.problem')
+        await page.fill('#name', name)
+        await page.tap('.go')
+      }
+      await page.waitForSelector('.crew-list')
+      phones.push(page)
+    }
+    const [captain] = phones
+    const all = (phase) => Promise.all([tv, ...phones].map((p) => p.waitForSelector(`.${phase}`, { timeout: 90_000 })))
+    const go = (page) => page.tap('footer .go')
+    await captain.tap('.lengths button >> nth=0')
+    await go(captain)
+
+    await all('deal')
+    const cards = await Promise.all(phones.map((p) => holds(p, '.card-face h2')))
+    // Looking the same from across the couch: nothing on the page differs between cards while nobody holds.
+    const looks = await Promise.all(phones.map((p) => p.evaluate(() => document.querySelector('.stage').outerHTML + document.querySelector('.hold').outerHTML + document.querySelector('footer').outerHTML)))
+    assert.equal(new Set(looks).size, 1, 'phones with different cards look different')
+    await Promise.all(phones.map(go))
+
+    await all('night')
+    for (const page of phones) {
+      const question = await holds(page, '.question p')
+      const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
+        : /one player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
+      // First a wrong answer: refused in words, nothing locked. Then the right one.
+      await page.tap(/player/.test(question) ? '.vat >> nth=1' : '.people .choice >> nth=1')
+      await go(page)
+      await page.waitForSelector('.problem')
+      for (const t of taps) await page.tap(t)
+      await go(page)
+      await page.waitForSelector('.locked')
+    }
+
+    await all('dawn')
+    for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-card strong'), cards[i])
+    await Promise.all(phones.map(go))
+
+    await all('talk')
+    // A phone is closed and opened again: same seat, same card. The TV is refreshed: same room, same phase.
+    const context = phones[2].context()
+    await phones[2].close()
+    phones[2] = await context.newPage()
+    await phones[2].goto(`${server.url}/?room=${code}`)
+    await phones[2].waitForSelector('.talk')
+    assert.equal(await holds(phones[2], '.know-card strong'), cards[2])
+    await tv.reload()
+    await tv.waitForSelector('.talk')
+    await go(captain)
+    await go(captain)
+
+    await all('vote')
+    for (const page of phones) { await page.tap('.people .choice >> nth=0'); await go(page) }
+    await tv.waitForSelector('.ending', { timeout: 60_000 })
+    assert.equal(await tv.locator('.cards li').count(), 4)
+    await captain.waitForSelector('.verdict')
+    await go(captain)
+    await all('deal')
+  } finally { await browser.close() }
+}
+
+/** Hold the bar with a finger, then with a mouse. It must hide on release, on cancel, and when the page loses focus. */
+async function holds(page, what) {
+  const bar = await page.locator('.hold').boundingBox()
+  const at = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }
+  const hidden = () => page.waitForSelector('.secret', { state: 'detached', timeout: 2000 })
+  const finger = await page.context().newCDPSession(page)
+  const touch = (type, touchPoints = []) => finger.send('Input.dispatchTouchEvent', { type, touchPoints })
+  assert.equal(await page.locator('.secret').count(), 0)
+  await touch('touchStart', [at])
+  const text = await page.locator(what).first().innerText()
+  await sleep(700) // long enough for a phone to think you want its menu
+  assert.equal(await page.locator('.secret').count(), 1)
+  await touch('touchEnd')
+  await hidden()
+  await touch('touchStart', [at])
+  await page.waitForSelector('.secret')
+  await touch('touchCancel')
+  await hidden()
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.waitForSelector('.secret')
+  await page.mouse.move(at.x, 5)
+  await page.mouse.up()
+  await hidden()
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.waitForSelector('.secret')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await hidden()
+  await page.mouse.up()
+  return text
+}
+
 // --- All tables --------------------------------------------------------------------------------
 
 const giveUp = setTimeout(() => { console.error('STUCK: ten minutes is too long'); void server.kill().then(() => process.exit(1)) }, 600_000)
@@ -229,6 +350,8 @@ try {
   await server.start()
   await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
   await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
+  await clicks()
+  say('one whole game in browser windows, by taps alone')
   assert(messages > 1000)
   say(`${messages} messages searched, no leaks`)
 } finally {

@@ -1,0 +1,52 @@
+@import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/lilita-one/latin-ext-400.css';
+@import '@fontsource/rubik/latin-500.css';
+@import '@fontsource/rubik/latin-ext-500.css';
+@import '@fontsource/rubik/latin-700.css';
+@import '@fontsource/rubik/latin-ext-700.css';
+
+:root {
+  --night: #211633;
+  --mustard: #e9b01e;
+  --pink: #ff5fa2;
+  --mint: #b4e3c8;
+  --slime: #a3176f;
+  --ink: #1a1029;
+  --cream: #fff3d6;
+  --big: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  --line: 0.2rem;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--night); color: var(--cream); font-family: 'Rubik', system-ui, sans-serif; font-weight: 500; line-height: 1.35; }
+h1, h2, h3 { font-family: var(--big); font-weight: 400; line-height: 1.02; text-wrap: balance; }
+ul, ol { list-style: none; }
+img, svg { display: block; }
+button, input { font: inherit; color: inherit; }
+b, strong { font-weight: 700; }
+
+.clock { font-family: var(--big); font-variant-numeric: tabular-nums; }
+
+/* Ten discs. Every one also has its number. */
+.badge {
+  display: inline-grid; place-items: center; flex: none; width: 1.75em; height: 1.75em; border-radius: 50%;
+  border: 0.13em solid var(--ink); background: var(--cream); color: var(--ink); font-family: var(--big); font-weight: 400; line-height: 1;
+}
+.badge-1 { background: #ff5fa2; } .badge-2 { background: #e9b01e; } .badge-3 { background: #7fd6a4; }
+.badge-4 { background: #7fb8ff; } .badge-5 { background: #ff8a4c; } .badge-6 { background: #c79bff; }
+.badge-7 { background: #fff3d6; } .badge-8 { background: #b8d94a; } .badge-9 { background: #5fd3d6; } .badge-10 { background: #c9b8a8; }
+
+.player { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+.player .note { font-style: normal; font-weight: 500; font-size: 0.8em; white-space: nowrap; opacity: 0.85; }
+.asleep .badge, .asleep .name { opacity: 0.55; }
+.name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; line-height: 1.1; }
+.name-l { font-size: 0.86em; }
+.name-xl { font-size: 0.72em; }
+
+.face { display: block; flex: none; aspect-ratio: 1; overflow: hidden; background: var(--ink); border: var(--line) solid var(--ink); border-radius: 0.6rem; }
+.face img, .face svg { width: 100%; height: 100%; object-fit: cover; }
+
+.side { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.15em 0.6em 0.15em 0.45em; border-radius: 99em; background: var(--ink); color: var(--cream); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.side svg { width: 1.05em; height: 1.05em; }
+
+.drip { width: 100%; fill: var(--slime); }

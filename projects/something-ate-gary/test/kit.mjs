@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-const root = resolve(import.meta.dirname, '..')
+const root = resolve(import.meta.dirname, "..")
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 export const pickOne = (list) => list[Math.floor(Math.random() * list.length)]
 export const roomCode = () => Array.from({ length: 4 }, () => pickOne([...'BCDFGHJKLMNPQRSTVWXZ'])).join('')

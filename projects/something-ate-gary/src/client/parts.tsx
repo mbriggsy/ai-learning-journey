@@ -1,0 +1,148 @@
+// Pieces both screens use.
+import { useEffect, useState, type ReactNode } from 'react'
+import { SIDE, type Role, type Side } from '../game/roles'
+import type { PublicPlayer } from '../server/views'
+
+/** Ticks a few times a second while there is a clock to show. */
+export function useNow(offset: number, on = true): number {
+  const [now, setNow] = useState(() => Date.now() + offset)
+  useEffect(() => {
+    setNow(Date.now() + offset)
+    if (!on) return
+    const t = setInterval(() => setNow(Date.now() + offset), 250)
+    return () => clearInterval(t)
+  }, [offset, on])
+  return now
+}
+
+export const secondsLeft = (endsAt: number, now: number): number => Math.max(0, Math.ceil((endsAt - now) / 1000))
+
+export function Clock({ endsAt, offset }: { endsAt: number | null; offset: number }) {
+  const now = useNow(offset, endsAt !== null)
+  if (endsAt === null) return null
+  const s = secondsLeft(endsAt, now)
+  return <span className="clock" role="timer">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>
+}
+
+/** A number on a colored disc. The number does the telling apart; the color only helps. */
+export function Badge({ n }: { n: number }) {
+  return <span className={`badge badge-${n}`}>{n}</span>
+}
+
+/** Long names get smaller type instead of being cut off. */
+export const nameSize = (name: string): string => {
+  const wide = [...name].reduce((w, c) => w + (/[mwMW@]/.test(c) ? 1.5 : /[A-Z]/.test(c) ? 1.15 : /[iljtf1 .']/.test(c) ? 0.6 : 1), 0)
+  return wide > 13 ? 'name name-xl' : wide > 9 ? 'name name-l' : 'name'
+}
+export function Name({ children }: { children: string }) {
+  return <span className={nameSize(children)}>{children}</span>
+}
+
+export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {
+  return (
+    <span className={`player ${p.connected ? '' : 'asleep'}`}>
+      <Badge n={p.badge} />
+      <Name>{p.name}</Name>
+      {!p.connected ? <em className="note">phone asleep</em> : note ? <em className="note">{note}</em> : null}
+    </span>
+  )
+}
+
+const PORTRAITS: Partial<Record<Role, string>> = {
+  monster: '/art/monster.webp', superfan: '/art/superfan.webp', thief: '/art/thief.webp',
+  tech: '/art/tech.webp', chief: '/art/chief.webp', guard: '/art/guard.webp',
+}
+/** Fetched by every phone at the start, so a peek never waits and never shows up on the network. */
+export const preload = (): void => { for (const src of Object.values(PORTRAITS)) new Image().src = src }
+
+export function Face({ role }: { role: Role }) {
+  const src = PORTRAITS[role]
+  return (
+    <span className="face">
+      {src ? <img src={src} alt="" draggable={false} /> : role === 'psychic' ? <PsychicEye /> : <CrewPatch />}
+    </span>
+  )
+}
+
+/** Drawn here until the psychic is redrawn: one very awake eye, with a small planet in it. */
+function PsychicEye() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" fill="#a3176f" />
+      <g stroke="#1a1029" strokeWidth="5" strokeLinecap="round">
+        <path d="M22 30 14 18M39 21 35 8M61 21l4-13M78 30l8-12" />
+        <path d="M6 54C22 28 78 28 94 54 78 80 22 80 6 54Z" fill="#fff3d6" strokeLinejoin="round" />
+        <circle cx="50" cy="53" r="19" fill="#b4e3c8" />
+        <circle cx="50" cy="53" r="8.5" fill="#1a1029" />
+        <path d="M25 62C33 66 67 50 75 43" fill="none" strokeWidth="4" />
+        <path d="M30 88c9 5 31 5 40 0" fill="none" />
+      </g>
+      <circle cx="57" cy="46" r="4" fill="#fff3d6" />
+    </svg>
+  )
+}
+
+/** Regular Crew has no face yet, only the patch off a jumpsuit. */
+function CrewPatch() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" fill="#c9940f" />
+      <path d="M50-4V20M0 28 22 14M100 28 78 14" stroke="#1a1029" strokeWidth="5" fill="none" />
+      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round">
+        <circle cx="50" cy="45" r="27" fill="#211633" />
+        <circle cx="50" cy="45" r="13" fill="#ff5fa2" />
+        <ellipse cx="50" cy="45" rx="35" ry="8" fill="none" stroke="#fff3d6" transform="rotate(-18 50 45)" />
+        <rect x="17" y="77" width="66" height="17" rx="3" fill="#fff3d6" />
+      </g>
+      <path d="M26 86h34M66 86h8" stroke="#1a1029" strokeWidth="4" strokeLinecap="round" strokeDasharray="7 5" />
+    </svg>
+  )
+}
+
+/** The back of every card: the station's planet, with a bite out of it. */
+export function CardBack() {
+  return (
+    <svg className="card-back" viewBox="0 0 200 280" aria-hidden="true">
+      <rect width="200" height="280" fill="#211633" />
+      <rect x="12" y="12" width="176" height="256" rx="12" fill="none" stroke="#e9b01e" strokeWidth="5" />
+      <clipPath id="planet"><circle cx="98" cy="142" r="62" /></clipPath>
+      <circle cx="98" cy="142" r="62" fill="#e9b01e" stroke="#1a1029" strokeWidth="14" />
+      <g clipPath="url(#planet)">
+        <rect width="200" height="280" fill="#e9b01e" />
+        <circle cx="66" cy="112" r="9" fill="#c9940f" /><circle cx="84" cy="180" r="12" fill="#c9940f" />
+        <g fill="#a3176f" stroke="#a3176f" strokeWidth="11" strokeLinecap="round">
+          <circle cx="152" cy="94" r="30" /><circle cx="128" cy="82" r="18" /><circle cx="164" cy="122" r="20" />
+          <path d="M118 96v20M131 112v40M145 124v20M157 136v34" />
+        </g>
+      </g>
+      <g fill="#211633"><circle cx="152" cy="94" r="30" /><circle cx="128" cy="82" r="18" /><circle cx="164" cy="122" r="20" /></g>
+      <g fill="none" strokeLinecap="round" transform="rotate(-16 98 142)">
+        <path d="M22 133C4 140 8 160 98 160S192 140 174 133" stroke="#1a1029" strokeWidth="17" />
+        <path d="M22 133C4 140 8 160 98 160S192 140 174 133" stroke="#fff3d6" strokeWidth="7" />
+      </g>
+      <g fill="#fff3d6"><circle cx="38" cy="46" r="3" /><circle cx="160" cy="52" r="4" /><circle cx="106" cy="36" r="2" /><circle cx="44" cy="232" r="4" /><circle cx="150" cy="238" r="3" /><circle cx="98" cy="246" r="2" /></g>
+    </svg>
+  )
+}
+
+/** Shield for crew, teeth for the monster side. Always with the word. */
+export function SideTag({ side }: { side: Side }) {
+  return (
+    <span className={`side side-${side}`}>
+      {side === 'crew'
+        ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z" fill="currentColor" /></svg>
+        : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z" fill="currentColor" /></svg>}
+      {side === 'crew' ? 'Crew side' : 'Monster side'}
+    </span>
+  )
+}
+export const sideOf = (role: Role): Side => SIDE[role]
+
+/** Slime running down from an edge, like the letters in the title. */
+export function Drip() {
+  return (
+    <svg className="drip" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0H1200V22C1185 22 1180 34 1168 34 1150 34 1152 18 1130 18 1108 18 1112 62 1090 62 1070 62 1076 20 1050 20 1010 20 1012 30 985 30 960 30 964 84 940 84 918 84 922 26 890 26 850 26 846 16 800 16 762 16 768 48 744 48 722 48 728 20 690 20 640 20 640 28 600 28 566 28 572 70 548 70 526 70 532 22 496 22 440 22 442 14 390 14 356 14 360 40 338 40 316 40 322 20 288 20 246 20 252 78 228 78 206 78 212 24 176 24 130 24 128 16 92 16 62 16 66 52 42 52 20 52 26 20 0 20Z" />
+    </svg>
+  )
+}

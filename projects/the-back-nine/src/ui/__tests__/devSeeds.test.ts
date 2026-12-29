@@ -1607,6 +1607,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
       // A tenth of its one account is in cash (ledger v33's `cash` family).
       cash: 'priced',
       carriedCheck: 'unpriced',
+      lifespans: 'unpriced',
       pricedState: undefined,
     })
 

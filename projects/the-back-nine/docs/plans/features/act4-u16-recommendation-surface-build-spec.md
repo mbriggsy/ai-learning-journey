@@ -222,7 +222,7 @@ standing valve; the §7 triggers in `docs/decisions/market-model.md` stay live a
   duration phrase must be TRUE: the 2026-10-01 production build measured it FALSE at 8.9–26.0 min,
   and since the worker pool (`225d8da4`) it holds at his laptop — `retired` 36.5 s · `nc` 39.8 s ·
   `healthnc` 150.9 s on the 2026-10-03 build; still untrue on a ≤ 3-core device and unmeasured on
-  his phone — the string is `copy.ts:2633`, its timings `copy.ts:2625-2630`, the open half the
+  his phone — the string is `copy.ts:2639`, its timings `copy.ts:2631-2636`, the open half the
   register's *The recommendation's pending line promises "a few minutes"…*) —
   `aria-busy` on the panel (the `PendingPanel` grammar) with the label spoken through the surface's
   own persistent `role="status"` / `aria-live="polite"` announcer rather than the panel line, so a
@@ -419,7 +419,7 @@ to a single commit.
 - **Dev seeds for the walk**: `?seed=surplus` is the engine-proven over-funded (surplus-regime)
   witness. `?seed=nc` DROVE the withheld render organically until 2026-08-02 and was the face the
   live smoke and the Caddie walk read; with the certification clause cleared it is now
-  `ncAffirmation` — the NC-priced household commits a REAL recommendation (`devSeeds.ts:1331`,
+  `ncAffirmation` — the NC-priced household commits a REAL recommendation (`devSeeds.ts:1339`,
   end-to-end in `solveDispatch.test.ts`). **No registered seed reaches the withheld render today**,
   so that face has no live walk route: it is exercised through the mint's `_pinningOverride` /
   `_trendOverride` seams and in `RecommendationSurface.test.tsx`, and a state whose rates go

@@ -6,28 +6,17 @@
 
 **Rules of the road**
 - Branch `claude/big-bets-resume-c3ai8h`. Nothing merges to `main`, which deploys the live game, without Briggsy's yes. The v1 and v2 specs are not edited.
-- He approved a separate preview online. **It isn't up:** PartyKit's hosted service shut down on October 23, 2026, which took the live game down too. Another session, "big-bets-werewolf", is moving the live game to partyserver on his own Cloudflare account, on `main`. Don't do that move here. When it lands: merge `main` into this branch, then point the preview at a separate worker with its own name.
+- The live game now runs on his own Cloudflare account, from `main`. That move is merged here. The preview is a separate worker, `undercover-mob-boss-gangsters` (`wrangler.gangsters.jsonc`), deployed by `.github/workflows/preview-mob-boss-gangsters.yml` for a commit with `[preview]` in its message. Never deploy this branch with plain `wrangler deploy`: that is the live game.
 - **Voices and paid services are parked** until he has played it. The casting is done: nine ElevenLabs voices picked, a reel sent to him, no verdict yet.
 - Every push to GitHub also starts Vercel previews and counts against his daily limit. Push rarely.
 
 **The exam is done** and its fixes are in: see SPEC.md.
 
 **Next, in order**
-1. Wait for the partyserver move, merge it, and re-run every test. This branch changed `src/server/room.ts`; keep both sides.
-2. Put the preview on its own worker, and play one game at the real address.
-3. Send him the link, say what is least likely to be fun, and stop.
+1. Put the preview online on his yes to using the Cloudflare login, and check it at the real address.
+2. Send him the link, say what is least likely to be fun, and stop.
 
-**To play before then, from a laptop**, with the phones on the same Wi-Fi. In this folder, with the laptop's own address in place of `192.168.1.20`:
-
-```bash
-pnpm install
-npx partykit dev                                          # first terminal
-VITE_PARTYKIT_HOST=192.168.1.20:1999 npx vite --host      # second terminal
-```
-
-In PowerShell the second one is `$env:VITE_PARTYKIT_HOST="192.168.1.20:1999"; npx vite --host`.
-
-Open `http://192.168.1.20:5173/host.html` on the TV or laptop, not `localhost`, or the QR code won't work on the phones. Tested by joining two phones and starting a game over a home-network address, in this container; not yet on his laptop.
+**To play from a laptop instead**, with the phones on the same Wi-Fi and the laptop's own address in place of `192.168.1.20`: `pnpm install`, then `pnpm run dev:server` in one terminal and `VITE_GAME_HOST=192.168.1.20:1999 npx vite --host` in another. Open `http://192.168.1.20:5173/host.html`, not `localhost`, or the QR code won't work on the phones.
 
 **If voices come back**
 

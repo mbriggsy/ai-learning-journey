@@ -1,0 +1,22 @@
+{
+  // A separate copy for trying the AI players: its own address, its own rooms.
+  // Not the live game, which is wrangler.jsonc. Build it with VITE_GAME_HOST set to its address.
+  "name": "undercover-mob-boss-gangsters",
+  "main": "src/server/worker.ts",
+  "compatibility_date": "2026-04-05",
+  // The pages too, so the game never waits on Vercel: its free plan stops building
+  // for a day once the repo has had many pushes. Rooms go to the worker; everything
+  // else is a file from the build, or index.html (a /join/CODE link).
+  "assets": {
+    "directory": "./dist-gangsters",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/parties/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "Main" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }],
+  // Turns off the test-player and scenario shortcuts, and gives a dropped player
+  // 30 seconds to come back. `pnpm run dev:server` turns it off for local work.
+  "vars": { "UMB_PRODUCTION": "true" }
+}

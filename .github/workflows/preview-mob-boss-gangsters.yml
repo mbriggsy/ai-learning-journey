@@ -1,0 +1,49 @@
+name: Preview Mob Boss gangsters
+
+# A separate copy of the game with AI players, at its own address with its own rooms:
+#   https://undercover-mob-boss-gangsters.briggsy007.workers.dev/host
+# wrangler.gangsters.jsonc names it. The live game is wrangler.jsonc, from main only.
+# Runs only for a commit on this branch whose message contains [preview].
+on:
+  push:
+    branches: [claude/big-bets-resume-c3ai8h]
+
+concurrency:
+  group: preview-mob-boss-gangsters
+
+jobs:
+  preview:
+    if: contains(github.event.head_commit.message, '[preview]')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/undercover-mob-boss
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: projects/undercover-mob-boss/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      # Without this address the pages would talk to the live game's rooms.
+      - run: npx vite build --outDir dist-gangsters
+        env:
+          VITE_GAME_HOST: undercover-mob-boss-gangsters.briggsy007.workers.dev
+
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.gangsters.jsonc
+          workingDirectory: projects/undercover-mob-boss

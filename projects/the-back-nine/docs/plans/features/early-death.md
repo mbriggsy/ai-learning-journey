@@ -14,8 +14,9 @@ $1,360,000 saved, $96,000 a year to spend, 16,000 futures, three seeds of random
 | 9 years | 88.2, 88.4, 88.6 | 87.5, 87.4, 87.6 |
 | 10 years | 90.5, 90.5, 90.5 | 89.6, 89.3, 89.5 |
 
-Two people of 65 or older who no longer work keep their answer to the byte. With one still at work it can move a little: a late worker's pay leaves
-Medicare's income.
+Two people of 65 or older who no longer work keep their answer to the byte. With one still at work it can move: a late worker's pay leaves Medicare's
+income, and a budget's years start at the worker's death. The first is small. The second is not where a cost comes every few years: made up, 70 and 67,
+a $40,000 car every 8 years, 92.7 to 96.1 of 100.
 
 ## How it works
 - **One uniform a person, the same draw order.** `COHORT_SURVIVAL` holds ages 0 to 64 too, as a share of the age-65 figure, so above 1.

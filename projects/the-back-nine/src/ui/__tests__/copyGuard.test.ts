@@ -3189,7 +3189,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthTurning65Whole: [slots.healthTurning65Whole('Alex', 2027), slots.healthTurning65Whole('you', 2027)].join(' '),
     healthTurning65Blank: [slots.healthTurning65Blank('Alex’s', 'Alex', 2030), slots.healthTurning65Blank('your', 'you', 2030)].join(' '),
     healthTurning65BlankBoth: [slots.healthTurning65BlankBoth({ mid: 'Alex', year: 2030 }, { mid: 'Sam', year: 2032 }), slots.healthTurning65BlankBoth({ mid: 'you', year: 2030 }, null)].join(' '),
-    healthPersonNoPremium: slots.healthPersonNoPremium('Alex', '2026 to 2028'),
+    healthPersonNoPremium: [slots.healthPersonNoPremium('Alex', '2026 to 2028'), slots.healthPersonNoPremium('Alex', '2026', true)].join(' '),
     healthPersonBandThin: slots.healthPersonBandThin('your spouse', 80),
     healthChartsStop: slots.healthChartsStop('Alex’s age', 85),
     healthMedicareOneLeft: slots.healthMedicareOneLeft('Alex’s age', 83, 2048),

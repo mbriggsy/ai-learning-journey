@@ -221,7 +221,7 @@ function compose(figures: readonly PersonFigures[], ctx: HealthPeopleContext, ba
       axisOffset: ctx.calendarAxis ? start - person.currentAge : 0,
       lines: [
         ...f.years.flatMap((y) => turning65Line(person, y.t, y.cover, start + y.t) ?? []),
-        ...unpriced.map((span) => slots.healthPersonNoPremium(person.mid, span)),
+        ...unpriced.map((span) => slots.healthPersonNoPremium(person.mid, span, basis === 'middle')),
         ...f.thin.map((id) => slots.healthPersonBandThin(person.mid, BAND_STARTS[id])),
       ],
     }

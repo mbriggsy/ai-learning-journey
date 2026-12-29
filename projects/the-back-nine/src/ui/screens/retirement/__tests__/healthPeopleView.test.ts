@@ -44,9 +44,10 @@ describe('across the futures', () => {
     expect(s!.years.map((y) => y.age)).toEqual([62, 63, 64])
   })
 
-  it('a year B9 priced nothing for a person has no bar, and the page says which years', () => {
+  it('a year most futures priced nothing for a person in has no bar, and the page says which years, never that B9 priced none', () => {
+    // A few futures lose the worker early, and there Sam buys cover (`earlyDeathMeets.test.ts`).
     const v = across({ workEnds: 2028 })
-    expect(v.people[1]!.lines).toEqual(['From 2026 to 2027, B9 adds no health premium for Sam. So those years have no bar.'])
+    expect(v.people[1]!.lines).toEqual(['From 2026 to 2027, most futures add no health premium for Sam. So those years have no bar.'])
     expect(v.people[0]!.lines).toEqual([slots.healthPersonBandThin('Alex', 80)])
     expect(v.lines).toContain(copy.healthCoverThroughWork)
     // With nobody working, the page does not blame work for it.

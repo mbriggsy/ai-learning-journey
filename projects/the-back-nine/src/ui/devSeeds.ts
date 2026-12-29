@@ -2390,7 +2390,8 @@ const floorCeilingRetired: PairDraft = {
 /** `datesplit`'s couple with $1,130,000 in the first account, the savings the two styles' counts were measured on (2026-12-19);
  *  `datesplit` itself moved to $1,140,000 that day to keep its own two states, and back to $1,130,000 on 2026-12-24. Built in
  *  2027 it is $1,140,000, as `datesplit` is. On it
- *  the three dates stand as 2026's do (9 years without a style, 7 with Guardrails, 8 with Floor and Ceiling). */
+ *  the three dates are 9 years without a style, 7 with Guardrails and 8 with Floor and Ceiling. 2026's are 9, 7 and, with deaths before
+ *  65, 7. */
 const dateStyledBase: PairDraft = {
   ...dateSplitSeed,
   enteredAccounts: [{ ...dateSplitSeed.enteredAccounts![0]!, valueToday: buildYear >= 2027 ? 1_140_000 : 1_130_000 }, dateSplitSeed.enteredAccounts![1]!],

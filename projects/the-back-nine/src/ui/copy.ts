@@ -12167,7 +12167,7 @@ export const slots = {
    *  `who`: whose years, null where it holds of every column of the table. */
   probabilityRuleAfterRunOutHalf: (who: 'couple' | 'alone' | null, essentials: string | null): string => {
     const spends = essentials === null ? 'spend nothing' : `spend less than ${essentials}`
-    return who === null ? `At least half of the years after that ${spends}.` : `For ${who === 'couple' ? 'the two of you' : 'one of you'}, half of those years ${spends}.`
+    return who === null ? `At least half of the years after that ${spends}.` : `For ${who === 'couple' ? 'the two of you' : 'one of you'}, ${essentials === null ? 'at least half' : 'half'} of those years ${spends}.`
   },
   /** What half the years after a run-out paid for living, or less: the median, said as what it is. Null: at least half paid
    *  nothing. The row's name is {@link copy.probabilityRuleAfterHalf}. */

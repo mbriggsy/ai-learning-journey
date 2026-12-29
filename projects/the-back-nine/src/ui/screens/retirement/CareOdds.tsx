@@ -9,8 +9,8 @@ import type { CareOddsView } from './careOddsView'
 const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ default: m.StressBars })))
 
 const HEIGHT = 218
-/** Two rows lying across, as Stress Test's phone chart stands them. */
-const PHONE_HEIGHT = 172
+/** Two rows lying across, as Stress Test's phone chart stands them, with the same band under them for the credit. */
+const PHONE_HEIGHT = 184
 
 export function CareOdds({ view }: { readonly view: CareOddsView }) {
   const wide = useWide()

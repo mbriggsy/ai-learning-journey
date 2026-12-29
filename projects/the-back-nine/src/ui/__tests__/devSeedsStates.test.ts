@@ -25,7 +25,8 @@ function retiredState(key: DevSeedKey, d: ScenarioDraft): string {
   if (params === null) return 'no run'
   const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
   if (wire.kind !== 'resolved') return wire.kind
-  return ROOM_IS_NOT_ITS_POINT.has(key) ? wire.headline.outcomeState : `${wire.headline.outcomeState}, ${wire.dollar.direction}`
+  const essentials = wire.floorReading === undefined ? '' : `, essentials ${wire.floorReading.outcomeState}`
+  return `${wire.headline.outcomeState}${ROOM_IS_NOT_ITS_POINT.has(key) ? '' : `, ${wire.dollar.direction}`}${essentials}`
 }
 
 /** Which kind of date each track finds, whether earlier years cleared and then didn't, and which track stops first. */
@@ -35,11 +36,16 @@ async function dateState(d: ScenarioDraft, tier: 'provisional' | 'final'): Promi
   const track = (t: DateTrackOutcome): string =>
     'offsetYears' in t ? `${t.kind}${t.offsetYears === 0 ? ' today' : ''}${t.nonMonotoneOffsets.length > 0 ? ', dips' : ''}` : t.kind
   const split = 'offsetYears' in out.floor && 'offsetYears' in out.lifestyle && out.floor.offsetYears !== out.lifestyle.offsetYears
-  return `essentials ${track(out.floor)}; whole spending ${track(out.lifestyle)}; ${split ? 'two dates' : 'one'}`
+  const styled = out.rule === undefined ? '' : out.rule.kind === 'read' ? `; with the style ${track(out.rule.track)}` : `; with the style ${out.rule.kind}`
+  return `essentials ${track(out.floor)}; whole spending ${track(out.lifestyle)}; ${split ? 'two dates' : 'one'}${styled}`
 }
 
-/** The working seeds named for the kind of date they find (their docblocks); the others are named for a figure or a field. */
-const NAMED_FOR_A_DATE = ['date', 'dateborder', 'datesplit', 'datemixed', 'dip', 'date65', 'datenc', 'datesolo'] as const satisfies readonly DevSeedKey[]
+/** The working seeds whose docblocks name the kind of date they find, or that were re-tuned to keep it. The others vary one of these by a
+ *  field of its own; what they show is read in the browser. */
+const NAMED_FOR_A_DATE = [
+  'date', 'dateborder', 'datesplit', 'datemixed', 'dip', 'date65', 'datenc', 'datesolo', 'atceiling', 'datesavedtypedcrowned', 'datesavedrisen',
+  'dateguardrails', 'datefloorceiling',
+] as const satisfies readonly DevSeedKey[]
 
 describe.skipIf(ONE_YEAR)(`the seeds built in ${GATE_YEAR} show the states of ${SEED_BUILD_YEAR}'s`, () => {
   it.each(KEYS.filter((k) => !isDateRoute(DEV_SEEDS[k])))('%s', (key) => {
@@ -50,8 +56,8 @@ describe.skipIf(ONE_YEAR)(`the seeds built in ${GATE_YEAR} show the states of ${
     expect(await dateState(SHOWN[key], 'provisional')).toBe(await dateState(DEV_SEEDS[key], 'provisional'))
   }, 240_000)
 
-  // The one seed whose two tiers are the point: its "at the edge" note shows on the quick answer and goes on the final one.
-  it('datesplit, at the final tier', async () => {
-    expect(await dateState(SHOWN.datesplit, 'final')).toBe(await dateState(DEV_SEEDS.datesplit, 'final'))
+  // The seeds whose docblocks promise the final answer too: `datesplit`'s "at the edge" note goes on it, `dip`'s dip stays.
+  it.each(['datesplit', 'dip'] as const)('%s, at the final tier', async (key) => {
+    expect(await dateState(SHOWN[key], 'final')).toBe(await dateState(DEV_SEEDS[key], 'final'))
   }, 600_000)
 })

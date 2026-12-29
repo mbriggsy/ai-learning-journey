@@ -67,8 +67,8 @@ import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, h
  * (÷ 1.0241); a plan built in 2027 opens on it. From 2027's table on, C keeps 0.9972 of itself each year. The app rounds what
  * is left down and what is short up. Built in 2027: 83,325 + 18,221 − 84,000 = 17,546 (`saved`). At 105,000 the first year is
  * 3,454 short, then 21,675 − 18,221 × 0.9972ⁿ: 3,607 in the 4th year, 3,657.22 in the 5th; with Sam 65, 21,675 − 18,595 × 0.9972ⁿ:
- * 3,339.03 in the 6th, 3,390.37 in the 7th. At 84,000 the 4th year leaves 17,393.37, a little under the stored 17,546, so that is
- * all it adds, and its gap is the whole 21,000. Built in 2026 no later year falls under the first: 2027's table lifts them all.
+ * 3,338.88 in the 6th, 3,390.22 in the 7th. At 84,000 the 4th year leaves 17,393.37, a little under the stored 17,546, so that is
+ * all it adds, and its gap is the whole 21,000. (Built in 2026 the 4th year still leaves more than the first: 2027's table lifts it.)
  */
 const LEFT_OVER = byGateYear({
   2026: {
@@ -97,7 +97,8 @@ const LEFT_OVER = byGateYear({
  *  alike in both years (built in 2027, of 16,000: 13,312 below the plan, 4,235 at the essentials, 2,222 run out). */
 const GUARDRAILS_YEARS = byGateYear({ 2026: 11, 2027: 12 })
 
-/** What the live `floorceiling` page prints. The recorded answer beside it (`styledAnswers.ts`) was read before 2026-12-19, when
+/** What the live `floorceiling` page prints. Its years with a cut are the simulation's own count, as `GUARDRAILS_YEARS` is.
+ *  The recorded answer beside it (`styledAnswers.ts`) was read before 2026-12-19, when
  *  medical costs began to outgrow prices and the seed went to $1,170,000: its counts were 56 and 7 years. */
 const FLOOR_CEILING_LIVE = {
   said: { ...RETIRED_SAID.higherFloorCeiling, row: 'Less spending: about 85 of 100 take a cut, 56 of them to 85% of plan.' },
@@ -5307,14 +5308,23 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       }
       // The conversions that take their years past the line (the Tier 0 26¢ entry's 2026-12-03 bullets, M1 and its re-walk):
       // the Shell asks the second run on a lane and the card lands its block, in a real browser (the unit arms pin the words;
-      // this pins the round trip). All three retired seeds convert $20,000 a year in their first four years, and years cross
-      // the line only with their conversion, so the block prices those together: all four built in 2026 ("Each conversion takes
-      // that year over"), fewer built in 2027, whose words name the years ("the conversions for 2027 to 2029 take those years over").
+      // this pins the round trip). All three retired seeds convert $20,000 a year in their first four years, and the block prices the
+      // four together. Which years cross the line only with their conversion is the middle future's, so it goes by the build year:
+      // all four built in 2026; built in 2027, on that year's higher limit, the first alone, the first three, and the first two.
       if (route === 'retired') {
         const conversion = page.locator('[data-health-fact-card="conversion"]')
         await expect(conversion, `${seed}: the conversion card never priced the block`).toContainText('on ~$80,000 converted', { timeout: 60_000 })
         await expect(conversion).toContainText(`Your plan converts about $80,000 in all from ${GATE_YEAR} to ${GATE_YEAR + 3}`)
-        await expect(conversion).toContainText(/(?:takes that year|take those years) over the discount’s limit/)
+        const crossing = byGateYear<Readonly<Record<string, string>>>({
+          2026: Object.fromEntries(['health', 'healthnc', 'healthgap'].map((k) => [k, 'each year’s conversion takes that year'])),
+          2027: {
+            health: 'the conversion for 2027 takes that year',
+            healthnc: 'the conversions for 2027 to 2029 take those years',
+            healthgap: 'the conversions for 2027 and 2028 take those years',
+          },
+        })[seed]
+        expect(crossing, `[test setup] ${seed}: the years its conversions cross are typed`).toBeDefined()
+        await expect(conversion).toContainText(`In the middle future, ${crossing} over the discount’s limit.`)
       }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
       // The surcharge's stopgap (the many futures), or where the spread shows (the steady market, here on the essentials).
@@ -5608,10 +5618,10 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       if (seed === 'health') {
         expect(same, 'health: some bars read Baseline’s count').not.toBeNull()
         // Since 2026-12-19 (medical costs outgrow prices) four bars hold 9 of 10, where seven did, and since 2026-12-24 (the printed 2027 figures) Social Security
-        // does too (84.4% to 84.5% of futures, over the rounding edge); built in 2027 it falls back under. `sameCountLine` holds
-        // the names to the bars the page drew, in the chart's own order, and `stressView.test.ts` the "roughly worst first"
-        // form, so what is left to hold here is that `health` still draws the line with several names on it.
-        expect(same, 'health: the same-count line names several, in the chart’s order').toMatch(/^These keep your plan at 9 of 10 futures: Higher taxes, (?:[A-Z][A-Za-z ]+, )+[A-Z][A-Za-z ]+ and Health premiums\. Each can still lower your odds\./)
+        // does too (84.4% to 84.5% of futures, over the rounding edge), so the line names the five in the chart's own order and
+        // claims no other. Built in 2027 Social Security falls back under that edge. `stressView.test.ts` holds the "roughly worst first" form.
+        const names = byGateYear({ 2026: 'Higher taxes, Social Security, Longer life, Medical costs and Health premiums', 2027: 'Higher taxes, Longer life, Medical costs and Health premiums' })
+        expect(same?.startsWith(`These keep your plan at 9 of 10 futures: ${names}. Each can still lower your odds.`), `health: the same-count line names them, in the chart’s order: ${same}`).toBe(true)
       }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
@@ -11587,17 +11597,26 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     // Apply: open on the landed reading, and the plan takes the pick (its own bar reads what the pick's read).
     // Told by the plan itself as well: the two bars can print one figure (built in 2027, both read about $239,000).
     const bar = (side: string) => page.locator(`[data-half="${side}"] .highcharts-data-label text`).first()
-    const planOrder = (): Promise<string | undefined> =>
-      page.evaluate(async (path) => ((await import(path)) as typeof import('../src/ui/appModel')).appModel.getSnapshot().draft.drawdownPolicy, '/src/ui/appModel.ts')
+    const planHolds = (): Promise<unknown> =>
+      page.evaluate(async (path) => {
+        const { draft } = ((await import(path)) as typeof import('../src/ui/appModel')).appModel.getSnapshot()
+        return { policy: draft.drawdownPolicy, conversion: draft.rothConversion ?? null }
+      }, '/src/ui/appModel.ts')
+    // The page's own witness: the facts under each ring (its heading aside), read from that side's own futures.
+    const factsOf = async (side: 'alternative' | 'compared'): Promise<string> =>
+      ((await page.locator(`[data-rule-facts-group="${side}"]`).textContent()) ?? '').replace(/^.*?, with Guardrails: /, '')
     const picked = await bar('alternative').textContent()
-    const { policy } = RECORDED_BUDGET_GUARDRAILS_SOLVE.winner
-    expect(await planOrder(), '[test setup] your plan does not hold the pick’s withdrawal order yet').not.toBe(policy)
+    const { policy, conversion } = RECORDED_BUDGET_GUARDRAILS_SOLVE.winner
+    expect(await planHolds(), '[test setup] your plan does not hold the pick yet').not.toEqual({ policy, conversion })
+    const pickedFacts = await factsOf('alternative')
+    expect(await factsOf('compared'), '[test setup] the pick’s facts differ from your plan’s').not.toBe(pickedFacts)
     await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
     const apply = page.locator('#b9-action-items').getByRole('button', { name: copy.workbenchRailApply, exact: true })
     await expect(apply, 'Apply is open once the run has landed').toHaveAttribute('aria-disabled', 'false')
     await apply.click()
     await expect(page.locator('[data-tray-words]')).toHaveText(copy.workbenchRailApplyDoneRec)
-    await expect.poll(planOrder, { message: 'your plan now holds the pick' }).toBe(policy)
+    await expect.poll(planHolds, { message: 'your plan now holds the pick, its order and its Roth plan' }).toEqual({ policy, conversion })
+    await expect.poll(() => factsOf('compared'), { message: 'and the page reads it: your plan’s facts are the pick’s', timeout: FINAL_TIER_MS }).toBe(pickedFacts)
     await expect(bar('compared'), 'and its bar reads what the pick’s read').toHaveText(picked!, { timeout: FINAL_TIER_MS })
   })
 
@@ -11607,7 +11626,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     // S13: the dials read the style's own rows, so no line says the page's other figures are without it.
     await expect(page.locator('[data-ring-card] [data-rule-scope]')).toHaveCount(0)
     const dials = page.locator('[data-stat]')
-    await expect(dials.first(), `the withdrawal rate is the style’s, at ${GATE_YEAR + 7}`).toContainText(`~${byGateYear({ 2026: '6.1', 2027: '6.0' })}%`, { timeout: 60_000 })
+    await expect(dials.first(), `the withdrawal rate is the style’s, at ${GATE_YEAR + 7}`).toContainText(`~${byGateYear({ 2026: '6.1', 2027: '6.0' /* the steady market's own run */ })}%`, { timeout: 60_000 })
     await expect(dials.first()).toContainText(slots.snapshotStatRateYearLabel({ year: GATE_YEAR + 7 }, 'Guardrails'))
     await expect(dials.nth(1)).toContainText(slots.snapshotStatTaxYearLabel({ year: GATE_YEAR + 7 }, 'Guardrails'))
     const card = page.locator('[data-ring-card]')

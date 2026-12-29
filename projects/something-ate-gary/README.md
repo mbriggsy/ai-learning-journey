@@ -25,7 +25,7 @@ The first line is only needed once. The second prints two addresses: one for the
 2. **Phones:** scan the code on the TV. They must be on the same Wi-Fi as the laptop.
 3. The first person to join is the captain. Their phone starts the game.
 
-The first time, Windows may ask if Node can use the network. **Allow it on private networks**, or no phone will get in. Stop the game with Ctrl+C. Rounds are saved: start it again, and the TV and phones carry on where they were.
+The first time, Windows may ask if **workerd** (the game's server) can use the network. **Tick both private and public networks, then Allow**, or no phone will get in: Windows often marks home Wi-Fi as public. It can ask again after an update, or if you move the folder. Stop the game with Ctrl+C. Rounds are saved: start it again, and the TV and phones carry on where they were.
 
 ## Try it with one phone first (two minutes)
 
@@ -39,7 +39,7 @@ Do this before the family sits down.
 
 ## If something is wrong
 
-- **Phones can't open the page.** Check they are on the same Wi-Fi (not the guest one, and not mobile data), and that Windows Firewall allows Node on private networks.
+- **Phones can't open the page.** Check they are on the same Wi-Fi (not the guest one, and not mobile data), and that Windows Firewall allows **workerd** on both private and public networks.
 - **Still nothing.** The game may have picked the wrong network. Find the laptop's Wi-Fi address (on Windows, type `ipconfig`) and give it: `pnpm start 192.168.1.20`
 - **"Port 8787 is busy."** The game is already open in another window. Close that one, or use another port: `pnpm start 8788`
 - **The TV page was closed.** Open the TV address again with the room's letters on the end: `/tv?room=XXXX`. The letters are in the corner of every phone.

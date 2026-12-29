@@ -1,5 +1,5 @@
 // Practice phones, a practice TV, and a way to start and stop the real server. Used by play.mjs and photos.mjs.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,7 +32,9 @@ export class GameServer {
     const gone = new Promise((r) => this.child.once('exit', r))
     this.child.removeAllListeners('exit')
     this.child.once('exit', () => {})
-    process.kill(-this.child.pid, 'SIGKILL')
+    // Windows has no process groups, so ask it to end the whole tree.
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(this.child.pid), '/T', '/F'])
+    else process.kill(-this.child.pid, 'SIGKILL')
     await Promise.race([gone, sleep(500)])
   }
 }
@@ -49,6 +51,9 @@ class Screen {
   open() {
     this.wanted = true
     const ws = new WebSocket(this.address)
+    // Give up on a connection that hangs, as the real page does (src/client/link.ts).
+    const slow = setTimeout(() => { if (ws.readyState === WebSocket.CONNECTING) ws.close() }, 6000)
+    slow.unref?.()
     this.ws = ws
     ws.onopen = () => { this.log.push({ type: '(opened)' }); ws.send(JSON.stringify(this.hello())) }
     ws.onmessage = ({ data }) => {

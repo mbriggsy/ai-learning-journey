@@ -152,30 +152,32 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     expect(tier1CrossingAt(2030), 'the literals above ARE the Trustees-row derivation for the 2030 bill').toEqual({ each: '1,700', both: '3,400' })
   })
 
-  it('`healthgap` (61/40 — the wide-gap witness, council wf_9921d7e3-55b): the enrolled median is NON-MONOTONIC (one at 25, two at 26, one at 27 — the elder gone on the median path), the era arm fires on that one-year window by the bare first-crossing rule the council KEPT, the hero is framed by its eyebrow, the on-ramp span reads 21 years', () => {
+  it('`healthgap` with the younger one 43 (61/43 — the wide-gap witness, council wf_9921d7e3-55b): the enrolled median is NON-MONOTONIC (one at 22, two at 23, one at 24 — the elder gone on the median path), the era arm fires on that one-year window by the bare first-crossing rule the council KEPT, the hero is framed by its eyebrow, the on-ramp span reads 18 years', () => {
     // $100,000 more than the seed: since medical costs outgrow prices (2026-12-19) the seed's middle future runs short before that
     // one year, and it reads one enrolled throughout. From $50,000 more the year is back.
-    const gap: ScenarioDraft = { ...DEV_SEEDS.healthgap, enteredAccounts: DEV_SEEDS.healthgap.enteredAccounts!.map((a) => (a.kind === 'brokerage' ? { ...a, valueToday: a.valueToday! + 100_000 } : a)) }
+    // Since deaths before 65 (2026-12-29) most futures have lost the elder by the time someone of 40, 41 or 42 is on Medicare; at 43 the year is back.
+    const gap: ScenarioDraft = { ...DEV_SEEDS.healthgap, people: [DEV_SEEDS.healthgap.people[0], { ...DEV_SEEDS.healthgap.people[1]!, currentAge: 43, birthYear: 1983 }], enteredAccounts: DEV_SEEDS.healthgap.enteredAccounts!.map((a) => (a.kind === 'brokerage' ? { ...a, valueToday: a.valueToday! + 100_000 } : a)) }
     const readout = readoutOfDraft(gap, 'healthgap with $100,000 more')
     const at = (yearsFromNow: number) => readout.byYear.find((y) => y.yearsFromNow === yearsFromNow)!
     expect(medicareAnchor(readout)?.yearsFromNow).toBe(5)
     expect(at(5).medicareEnrolledP50).toBe(1)
-    // The blip, pinned: the both-enrolled median window is exactly year 26.
-    expect(at(25).medicareEnrolledP50).toBe(1)
-    expect(at(26).medicareEnrolledP50).toBe(2)
-    expect(at(27).medicareEnrolledP50).toBe(1)
+    // The blip, pinned: the both-enrolled median window is exactly year 23.
+    expect(at(22).medicareEnrolledP50).toBe(1)
+    expect(at(23).medicareEnrolledP50).toBe(2)
+    expect(at(24).medicareEnrolledP50).toBe(1)
     const era = medicareEraYear(readout, 2)
-    expect(era?.yearsFromNow).toBe(26)
+    expect(era?.yearsFromNow).toBe(23)
     const view = composeHealthSheet(readout, gap, FRESH, pricedStateForRun(gap))
     const fact = factOf(view, 'medicare')!
     expect(fact.eyebrow).toBe(copy.healthFactMedicareBoth)
-    expect(fact.figure).toBe(slots.healthFigPerYear('8,700'))
-    expect(fact.lines[1]).toBe(slots.irmaaStepEraStart('8,700', 25, 2051))
-    expect(fact.lines[2]).toBe(slots.irmaaStepOnRampSpan(21, '2,800', 4, 2030))
+    expect(fact.figure).toBe(slots.healthFigPerYear('8,300'))
+    expect(fact.lines[1]).toBe(slots.irmaaStepEraStart('8,300', 22, 2048))
+    expect(fact.lines[2]).toBe(slots.irmaaStepOnRampSpan(18, '2,800', 4, 2030))
     expect(fact.lines[3], 'the ONE basis clause — why this pair is 3× while the extras pair is 2× (Briggsy 2026-09-24)').toBe(copy.irmaaStepEraTrendNote)
     expect(fact.lines[4]).toBe(copy.irmaaStepBothBase)
-    // By hand: 2051 for two is $10,140 (cost sharing at 1.7 % to 2035, 2.3 % to 2050, then 1.4 %), 2030 for one $3,384.
-    expect(fact.lines[5]).toBe(slots.irmaaStepExtrasAddBoth('10,100', '3,400'))
+    // By hand: 2051 for two is $10,140 (cost sharing at 1.7 % to 2035, 2.3 % to 2050, then 1.4 %), so 2048 is that ÷ 1.014 ÷ 1.023²,
+    // about $9,560; 2030 for one $3,384.
+    expect(fact.lines[5]).toBe(slots.irmaaStepExtrasAddBoth('9,600', '3,400'))
   }, 120_000)
 
   it('`healthss` (62/62 — a pre-65 couple who reach 65 the SAME year, the one door-bearing seed on the one-figure arm): both enrolled from the first billed year → the era IS the anchor → the one-figure hero framed as the era’s FIRST year — DATED and "start at" (the register’s Tier 0 *The one-figure Medicare card quotes the cheapest Medicare year as every year…*: "In your plan’s Medicare years … about ~$5,300" while the run’s two-of-you years rise to ~$8,200 in today’s dollars by 2047) — and the drug-and-supplement carve-out SPOKEN under it (the register’s Tier 0 *The Medicare premium card on a couple who reach 65 the same year drops the drug-and-supplement line…*)', () => {
@@ -289,15 +291,16 @@ describe('the mixed years on the shipped seeds, through the real engine (council
     expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 6, false, '230,700', '1,700', '3,400', false, 2030))
   }, 120_000)
 
-  it('`healthgap` (61/40): 21 mixed years, 2030 to 2050, six of them (2045 to 2050) with most futures already past the limit, so no room and no hero; the step card leads with 2028’s limit, the year the 2030 bill looks back to', () => {
+  it('`healthgap` (61/40): 21 mixed years, 2030 to 2050, five of them (2046 to 2050) with most futures already past the limit, so no room and no hero; the step card leads with 2028’s limit, the year the 2030 bill looks back to', () => {
     const r = readoutOf('healthgap')
     const view = sheetOf('healthgap', r)
+    // 2045 left it with deaths before 65: fewer futures still hold the one of 40 on marketplace cover.
     // 2044 left the list with cash earning its own return: 49.8 of 100 futures past the limit, 50.8 before.
-    expect(r.byYear.filter((y) => y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5 && y.cohortFraction >= 0.5 && y.overCliffFraction >= 0.5).map((y) => 2026 + y.yearsFromNow - 1)).toEqual([2045, 2046, 2047, 2048, 2049, 2050])
+    expect(r.byYear.filter((y) => y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5 && y.cohortFraction >= 0.5 && y.overCliffFraction >= 0.5).map((y) => 2026 + y.yearsFromNow - 1)).toEqual([2046, 2047, 2048, 2049, 2050])
     expect(factOf(view, 'mixed')).toEqual({
       id: 'mixed',
       eyebrow: copy.healthFactMixed,
-      lines: [slots.acaCostMixedPast('from 2030 to 2050', true, '84,500', '84,500', 6, 21)],
+      lines: [slots.acaCostMixedPast('from 2030 to 2050', true, '84,500', '84,500', 5, 21)],
     })
     expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '84,500', 6, false, '230,700', '1,700', '3,400', false, 2030))
   }, 120_000)
@@ -426,10 +429,10 @@ describe('the conversions that take their years past the line, through the real 
     // $100 grain, so every figure of 2026-12-19 stood (the first household spends more, so its 2026 is its own). And
     // 2026-12-24 on the age on January 1 (ledger v31): a typed price keeps 2026's figures and moves the later years.
     // With cash's own return (2026-12-24, ledger v33) `healthnc`'s cost and discount round $100 higher: the discount is $20 more.
-    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '61,000', tax: '11,500', discount: '49,500', first: '13,200' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,900', tax: '15,400', discount: '49,500', first: '14,300' }],
-    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '64,300', tax: '15,300', discount: '49,000', first: '14,300' }],
-    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,500', tax: '11,500', discount: '48,000', first: '12,800' }],
+    ['health spending $79,250', () => HEALTH_79250, { magi: '91,500', past: '6,900', cost: '60,900', tax: '11,500', discount: '49,400', first: '13,200' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '64,800', tax: '15,400', discount: '49,400', first: '14,300' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '64,400', tax: '15,300', discount: '49,100', first: '14,300' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '59,400', tax: '11,500', discount: '47,900', first: '12,800' }],
   ] as const) {
     it(`${label}: the four years' conversions priced together, the income named past the line, the coverage line its full price`, () => {
       const d = draftOf()
@@ -590,9 +593,9 @@ describe('the conversion tile on the early-claim seed, through the real engine',
     expect(factOf(view, 'conversion')).toEqual({
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
-      figure: slots.healthFigBlock('42,400', '60,000'),
+      figure: slots.healthFigBlock('42,500', '60,000'),
       lines: [
-        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2027 and 2028', false, '42,400', '13,800', '28,600'),
+        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2027 and 2028', false, '42,500', '13,800', '28,700'),
         slots.healthConversionCrossOdds(true),
       ],
     })
@@ -765,6 +768,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
  *  at the deduction and the 12 % top together, 32,200 + 100,800 = 133,000 in 2026, and from 2027 (33,200 + 104,050) ÷ 1.0241 =
  *  134,020, then 133,645 and 133,271 (0.28 % less a year). The steady rows' ordinary income sits within $1 of each. With cash
  *  earning its own return (2026-12-24) the brokerage account pays and gains a little less, so the same line leaves $84.50 more
- *  room over the three later years: 314,015 → 314,099.50. */
+ *  room over the three later years: 314,015 → 314,099.50. Deaths before 65 (ledger v38): in the futures one of them has left, that one's
+ *  income is not there to fill the line with, so the middle conversion and its cost fall by under 1%. */
 const LINE_MEASURED = { low: '2,300', high: '12,300' } as const
-const BRACKET_MEASURED = { cost: '94,000', converted: '314,100', tax: '44,200', discount: '49,800', first: '21,000' } as const
+const BRACKET_MEASURED = { cost: '93,700', converted: '313,300', tax: '44,000', discount: '49,700', first: '21,000' } as const

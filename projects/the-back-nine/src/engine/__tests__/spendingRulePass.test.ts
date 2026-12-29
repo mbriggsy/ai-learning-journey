@@ -2474,11 +2474,11 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
-  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,225 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 343 lost, all 343 above the plan in a funded year, 1,502 saved, all 1,502 under it', () => {
-    // Every measured figure in this test was re-measured 2026-12-24 with cash earning its own return, on the printed 2027 figures: a twentieth of the
+  it('measured ruling 4 on a real run: dateguardrails at its rule date (offset 7, the date route’s own call at 16,000 futures) counts 4,232 futures with a funded year on a limit, typically 11 years each; and (section E part 2) R14’s pair there: 317 lost, all 317 above the plan in a funded year, 1,463 saved, all 1,463 under it', () => {
+    // Re-measured 2026-12-29 with deaths before 65: more futures end sooner, so fewer have a raise. Before it, 2026-12-24 with cash earning its own return, on the printed 2027 figures: a twentieth of the
     // savings no longer swings, so fewer futures reach a limit or a raise. A run-out year never counts
     // (the run-out population council): a future whose only year on the essentials was its run-out year is not among the
-    // 4,225. Every figure is recounted here
+    // 4,232. Every figure is recounted here
     // from the reading's own per-future arrays (the fold writes the flag and the count together).
     const d = DEV_SEEDS.dateguardrails
     const input = buildDateInput(d)
@@ -2489,21 +2489,21 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     const f = reduceRuleFacts(r, params.people.map((x) => x.currentAge), out.depletionYears)
     const counted = r.yearsOnLimit.filter((n) => n > 0).sort((x, y) => x - y)
     expect(counted.length).toBe(r.yearOnLimit.filter((x) => x === 1).length)
-    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_225, 11])
+    expect([f.futures, f.yearOnLimitFutures, f.yearsOnLimitMedian]).toEqual([16_000, 4_232, 11])
     expect(counted[(counted.length - 1) >> 1]! + counted[counted.length >> 1]!).toBe(22)
     // Section E part 2 (council wf_bb695dec-cde, 1c), on this same run (m3's per-future ledger replay matched the old path's 478 and 1,723; it
-    // read none of these fields, b9-102 m3-ranout saved-report.txt), re-measured from the engine's run: 343 lost, every one a cent or more above the plan in a
-    // year BEFORE its run-out year; 1,502 saved, every one a cent or more under it in some year. These are regression pins;
+    // read none of these fields, b9-102 m3-ranout saved-report.txt), re-measured from the engine's run: 317 lost, every one a cent or more above the plan in a
+    // year BEFORE its run-out year; 1,463 saved, every one a cent or more under it in some year. These are regression pins;
     // the in-repo per-future replay of the same counts is `spendingRuleRanges.test.ts` (it recounts every future's years
     // under and above the plan from the fold's own tally and terms, then R14's pair from the two run-out arrays).
-    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([343, 343, 1_502, 1_502])
+    expect([f.lostFutures, f.lostFuturesAbovePlan, f.savedFutures, f.savedBelowPlan]).toEqual([317, 317, 1_463, 1_463])
     // Council P's Q1, on this same run, re-measured from the engine's run (its probe, b9-126-u11 builder-F3 probe-working-1.txt, matched the old path's 8,561
-    // with no engine change): 8,389 futures now with a funded year above the plan, typically 16 years each; 5,741 of them
+    // with no engine change): 8,188 futures now with a funded year above the plan, typically 16 years each; 5,574 of them
     // also had a year under it. Recounted here from the reading's own per-future years above the plan.
     const above = r.yearsAbovePlan.filter((n) => n > 0).sort((x, y) => x - y)
     expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([above.length, (above[(above.length - 1) >> 1]! + above[above.length >> 1]!) / 2])
-    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_389, 16])
-    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_741)
+    expect([f.yearAbovePlanFutures, f.yearsAbovePlanMedian]).toEqual([8_188, 16])
+    expect(r.yearsAbovePlan.filter((n, i) => n > 0 && r.yearBelowPlan[i] === 1).length).toBe(5_574)
     // Slow for a real reason, so it says so (`vite.config.ts`, `testTimeout`): one 16,000-future run with the rule's pass. It
     // took 21 s on CI's shared runner beside the suite and timed out at the 20 s hang guard (run 49252930386).
   }, 120_000)

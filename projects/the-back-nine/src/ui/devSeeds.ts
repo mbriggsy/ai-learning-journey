@@ -758,6 +758,9 @@ const dateMixedSeed: PairDraft = {
  * MEDICAL GROWTH (2026-12-19, ledger row v26): the crown moved to 6 and the dip went at both tiers, so the first account goes
  * from $704,000 to $784,000: floor confirmed-date@0 with no dip, lifestyle confirmed-date@5 with nm [0], at both tiers. The
  * same day `borderline` goes to $840,000, `budget` to $830,000 and `datesplit` to $1,130,000, each back in its own state.
+ *
+ * DEATHS BEFORE 65 (2026-12-29, ledger row v38): nm reads [0, 1] at the quick tier and [0] at the final one, the crown still 5 and the floor monotone at
+ * both. The dip and the crown hold, so no re-tune.
  */
 const dateDipSeed: PairDraft = {
   people: [

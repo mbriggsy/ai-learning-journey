@@ -219,7 +219,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     const m2: RothConversionLinePlan = { line: 'medicare-2', startYearOffset: 0, years: 40 }
     const h = committedOf({ ...DEV_SEEDS.health, rothConversion: m2 })
     expect(slots.linePlanWindowWhy(lineAbsentRuns(m2, h).slice(-1))).toBe(
-      'In the steady market, with its middle lifespans, the last of you lives through 2058. No Medicare bill there uses the income of 2057 and 2058. The years 2059 to 2065 aren’t in that future. They stay in your plan for a future where either of you lives longer.',
+      'In the steady market, with its middle lifespans, the last of you lives through 2057. No Medicare bill there uses the income of 2056 and 2057. The years 2058 to 2065 aren’t in that future. They stay in your plan for a future where either of you lives longer.',
     )
   })
 

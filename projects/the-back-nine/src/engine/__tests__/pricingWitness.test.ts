@@ -123,6 +123,7 @@ import { cashTermsForYear, personOffsetsFor, steadyGrowthFactor, withCash } from
 import { prepareWorkingYearFloor, taxableYieldReads, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
 import { framePriceStep } from '@engine/priceIndex'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
+import { survivalToYear } from '@engine/longevity'
 import { annualAdditionsCeilingFor, annualAdditionsCeilingInYear, contributionCeilingInYear } from '@intake/sanity'
 import { escalateQuote, marketplacePriceByYear } from '@intake/intakeMap'
 
@@ -1139,6 +1140,20 @@ const CASH: FamilyProbe<CashGrid> = {
   perturb: (g) => ({ ...g, cashOfRest: g.cashOfRest.map((s) => (s === 0.25 ? 0.26 : s)) }),
 }
 
+// ── lifespans: the odds of living to a year, read as a share of $1,000,000 (ledger v38) ────────────
+interface LifespanGrid {
+  readonly ages: readonly number[]
+  readonly years: readonly number[]
+}
+const LIFESPANS: FamilyProbe<LifespanGrid> = {
+  grid: { ages: [45, 58, 64, 65, 72], years: [1, 4, 9, 20, 30] },
+  run: (g) =>
+    g.ages.flatMap((currentAge) =>
+      (['male', 'female'] as const).flatMap((sex) => g.years.map((t): readonly [string, number] => [`${sex} of ${currentAge}, living in year ${t}`, 1_000_000 * survivalToYear({ sex, currentAge }, t)])),
+    ),
+  perturb: (g) => ({ ...g, ages: g.ages.map((a) => (a === 58 ? 57 : a)) }),
+}
+
 const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   tax: erase(TAX),
   stateTax: erase(STATE_TAX),
@@ -1148,6 +1163,7 @@ const PROBES: Readonly<Record<PricingFamily, ErasedProbe>> = {
   spending: erase(SPENDING),
   socialSecurity: erase(SOCIAL_SECURITY),
   cash: erase(CASH),
+  lifespans: erase(LIFESPANS),
 }
 const FAMILIES = Object.keys(PROBES) as readonly PricingFamily[]
 
@@ -1323,6 +1339,8 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   socialSecurity: { atVersion: 36, digest: 2_780_800_436 },
   // NEW at ledger v33 (cash earns a cash return): the family's first pin.
   cash: { atVersion: 33, digest: 1_922_080_658 },
+  // NEW at ledger v38 (deaths before 65): the family's first pin. `longevity.test.ts` holds the curve to the table's own death rates.
+  lifespans: { atVersion: 38, digest: 1_643_735_553 },
 }
 
 /** The `stateTax` pin as it stood before ledger v34 (the lowered slice not yet probed). */

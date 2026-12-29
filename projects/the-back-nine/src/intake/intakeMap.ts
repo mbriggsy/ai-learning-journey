@@ -1672,6 +1672,16 @@ export function carriedCheckForRun(d: ScenarioDraft): ExposureRead {
   }
 }
 
+/** "Did counting deaths before 65 move THIS run?" — the ledger's `lifespans` family. Read off the built run's people, so on the plan for
+ *  one the late one's age never counts. `'priced'`: someone living is under 65. `'unknown'`: a couple of 65 or older with one still at
+ *  work, whose Medicare income alone can move, in the futures where the worker dies first. `'unpriced'` is a PROOF: nothing moves. */
+export function lifespansForRun(d: ScenarioDraft): ExposureRead {
+  const people = builtRunParams(d)?.people
+  if (people === undefined) return 'unknown'
+  if (people.some((p) => p.currentAge < 65)) return 'priced'
+  return people.length > 1 && personOffsetsFor(people).offsets.some((o) => o.retire > 0) ? 'unknown' : 'unpriced'
+}
+
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay
  *  (`intakeMap.ts:653`) and `consumedConstants.ts:119` gates the whole `tax.` family on exactly

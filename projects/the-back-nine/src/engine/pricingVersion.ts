@@ -86,7 +86,7 @@ import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
  *  with a benefit, so a row that moves fewer households says which by its `reach`.
  *  `cash` (row 33, the cash build): what the savings held in cash earn. Reaches a run that carries a cash share
  *  (`SimulationParams.cash`), a fund's own cash included. */
-export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'socialSecurity' | 'cash'
+export type PricingFamily = 'tax' | 'stateTax' | 'medicare' | 'aca' | 'contributions' | 'spending' | 'socialSecurity' | 'cash' | 'lifespans'
 
 /** A ROW-LEVEL qualifier narrowing WHICH households a row's families reach — each maps onto ONE
  *  producer's-output exposure read in `src/store/staleness.ts` (`PRICING_REACH_READS`, exhaustive by
@@ -497,6 +497,17 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     solverCodeVersion: 42,
     commits: ['(Medicare’s surcharge reads the pay the year’s tax reads, lane-medicare-income)'],
     what: 'Medicare’s income surcharge now reads a working year’s pay less what that year’s tax already leaves out: each worker’s own pre-tax deposits, and the health premiums taken before tax (42 U.S.C. §1395r(i)(4): adjusted gross income plus tax-free interest; 26 U.S.C. §§402(e)(3), 125). It read the whole pay, so one year had two pay figures (the register’s *Medicare’s income surcharge is figured on working-year income that is too high…*). At 16,000 futures `date`’s odds go from 86.25 to 86.36 in 100 and `date65`’s last year from 97.59 to 97.61; `dateshort` holds, and no date found on the seeds measured moves. Rosier only where the old figure was wrong, with two exceptions, the tax’s own (both on the register): a traditional IRA deposit comes off, though §219(g) allows none of it to a worker with a plan at work at incomes this high, and so does a catch-up deposit the law makes Roth (§414(v)(7)). Each is rosy, and can hide a whole step. Still gloomy: HSA money taken from pay stays in, as in the tax; a worker who dies before the planned stop keeps the whole pay in each year’s income to that stop, so in bills up to two years past it; and nobody files for a newer year’s income after a stop (Form SSA-44). The solver’s year frame reads the same pay where one keeps working past the first stop. Only `medicare` is declared, as on row 31: the taxes follow the draw. Reach `working-years`: every plan with someone still working. One with nothing taken off before tax is told too, though it reads as it did to the byte; a retired plan is not. SCORED: SOLVER_CODE_VERSION 37 → 38. Plus the header’s stale-PWA residual (1).',
+  }),
+  // `shippedOn` holds the last day the 2026 seeds pass (their gate's day is the day after it). It becomes the promote's own day, and a
+  // day of 2026-12-31 or later goes in one push with the seeds' build-year roll (the register's *The seeds' build year is 2026…*).
+  row({
+    version: 38,
+    kind: 'reprice',
+    families: ['lifespans'],
+    shippedOn: '2026-12-30',
+    solverCodeVersion: 43,
+    commits: ['(deaths before 65, lane-early-death-b)'],
+    what: 'A death can fall in any year from the one after today’s age, from the same Social Security life tables; before, nobody under 65 could die before 65 (the register’s *Nobody in the model can die before 65…*). With it, a future whose deaths change its health lists prices its own: the one left buys cover from the worker’s death, the one who died is out of the price, and a late worker’s pay leaves Medicare’s income. A 59½ hold lets go of the late one’s pre-tax money, and a budget’s years start at the last worker’s death. Direction: either. Most plans rise a little; a couple with about 7 or more years to go on one pay falls. The family read is `intakeMap.lifespansForRun`: someone living under 65 is named; a couple of 65 or older with one still working moved only through Medicare’s income, so it is hedged; everyone else is unmoved to the byte.',
   }),
 ])
 

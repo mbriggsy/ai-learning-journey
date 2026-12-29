@@ -787,6 +787,7 @@ describe('composeReentry — the engine-pricing lines', () => {
     spending: copy.stalenessPricingSpending,
     socialSecurity: copy.stalenessPricingSocialSecurity,
     cash: copy.stalenessPricingCash,
+    lifespans: copy.stalenessPricingLifespans,
     medicare: copy.stalenessPricingMedicare,
   }
   /** The short names the line lists where those phrases don't fit its first sentence, restated likewise. */
@@ -798,6 +799,7 @@ describe('composeReentry — the engine-pricing lines', () => {
     spending: copy.stalenessMethodSpending,
     socialSecurity: copy.stalenessMethodSocialSecurity,
     cash: copy.stalenessMethodCash,
+    lifespans: copy.stalenessMethodLifespans,
     medicare: copy.stalenessMethodMedicare,
   }
   const PRICING_LINES = new Set<string>([copy.stalenessPricingHedged, copy.stalenessReconfirmMedicareSpending])
@@ -884,9 +886,9 @@ describe('composeReentry — the engine-pricing lines', () => {
     expect(lineFor(['tax', 'contributions', 'medicare'])).toEqual([
       slots.stalenessPricing(`${copy.stalenessPricingTax}, ${copy.stalenessPricingContributions} and ${copy.stalenessPricingMedicare}`, true),
     ])
-    expect(lineFor(['tax', 'stateTax', 'contributions', 'socialSecurity', 'cash', 'aca', 'spending', 'medicare'])).toEqual([
+    expect(lineFor(['tax', 'stateTax', 'contributions', 'socialSecurity', 'lifespans', 'cash', 'aca', 'spending', 'medicare'])).toEqual([
       // All eight, typed out: too many for the first sentence, so one plain list of their short names, 20 words.
-      'B9 changed some of its methods after you saved. They touch federal tax, state tax, deposit limits, Social Security, cash growth, marketplace cover, the one left’s spending and Medicare. So your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
+      'B9 changed some of its methods after you saved. They touch federal tax, state tax, deposit limits, Social Security, lifespans, cash growth, marketplace cover, one person’s spending and Medicare. So your answer can be better or worse than it was when you saved. B9 doesn’t keep old answers, so it can’t say which.',
     ])
   })
 

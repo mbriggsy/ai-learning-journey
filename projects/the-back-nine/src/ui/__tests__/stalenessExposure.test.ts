@@ -68,6 +68,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       spousalPart: 'unpriced',
       cash: 'priced',
       carriedCheck: 'unpriced',
+      lifespans: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -126,6 +127,14 @@ describe('exposureForDraft — a spousal part that turns on its start or on dela
       expect(exposureForDraft(withBenefits(key, [36_000, 70], [18_000, 62])).spousalPart, `${key}: exactly half`).toBe('unpriced')
     }
   })
+  it('lifespans: someone living under 65 is named, a couple of 65 or older with one at work is hedged, everyone else is proven unmoved', () => {
+    const retired = DEV_SEEDS.retired as ScenarioDraft
+    const aged = (d: ScenarioDraft, ...ages: number[]) => ({ ...d, people: d.people.map((p, i) => ({ ...p, currentAge: ages[i]!, birthYear: d.startCalendarYear - ages[i]! })) }) as unknown as ScenarioDraft
+    const of = (d: ScenarioDraft) => exposureForDraft(d).lifespans
+    expect([of(DEV_SEEDS.date as ScenarioDraft), of(DEV_SEEDS.health as ScenarioDraft), of(aged(retired, 70, 68)), of(DEV_SEEDS.date65 as ScenarioDraft)]).toEqual(['priced', 'priced', 'unpriced', 'unknown'])
+    expect(of({ ...aged(retired, 70, 60), passed: { personIndex: 1, year: 2025, started: false } }), 'the late one’s age never counts').toBe('unpriced')
+  })
+
   it('no benefit at all is no Social Security', () => {
     expect(exposureForDraft(withBenefits('retired', [0, 67], [0, 67])).socialSecurity).toBe('unpriced')
   })
@@ -225,6 +234,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       spousalPart: 'unpriced',
       cash: 'unpriced',
       carriedCheck: 'unpriced',
+      lifespans: 'unpriced',
       pricedState: undefined,
     })
   })
@@ -368,6 +378,7 @@ describe('exposureForDraft — no run at all', () => {
       spousalPart: 'unknown',
       cash: 'unknown',
       carriedCheck: 'unknown',
+      lifespans: 'unknown',
       pricedState: undefined,
     })
     // …and the working-year read's own producer says the same off the missing-facts arm (it is not

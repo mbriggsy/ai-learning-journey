@@ -462,6 +462,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     copy.stalenessPricingSocialSecurity,
     copy.stalenessPricingSpending,
     copy.stalenessPricingCash,
+    copy.stalenessPricingLifespans,
     copy.stalenessPricingMedicare,
   ] as const
   /** Every word the named method line can print: each family alone, and all eight in the plain list a line with too many takes

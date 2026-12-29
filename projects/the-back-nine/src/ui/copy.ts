@@ -11527,11 +11527,15 @@ export const slots = {
   /** Health prices he entered himself, on a plan with someone under 65 (`moveChecks`): B9 works the new year's out from
    *  them (`marketplaceFigures`), and his own new prices are better. `from`: the year he entered them for. `otherCover`: one of
    *  them is a plan's off the marketplace. */
-  balancesMoveCheckPrices: (from: number, year: number, otherCover = false): string =>
-    `You entered your ${otherCover ? 'health plan' : 'marketplace'} prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals after the move.`,
+  balancesMoveCheckPrices: (from: number, year: number, otherCover = false, moved = false): string =>
+    `You entered your ${otherCover ? 'health plan' : 'marketplace'} prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals${moved ? '' : ' after the move'}.`,
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. And
-   *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. */
-  balancesMoveTrips: (place: string, words: string): string => `After the move, check ${place}. ${words}`,
+   *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. `moved`, here and in the
+   *  prices and the loan: the plan has moved already (`movedChanges`). */
+  balancesMoveTrips: (place: string, words: string, moved = false): string => `${moved ? 'Check' : 'After the move, check'} ${place}. ${words}`,
+  /** A loan he was to pay off early in a year the move passes (`loansPaidEarlyBetween`): the moved plan never charges it. */
+  balancesMoveLoan: (name: string, payoffYear: number, moved = false): string =>
+    `Did you pay off “${name}” in ${payoffYear}? ${moved ? 'B9' : 'After the move, B9'} counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.`,
   balancesMoveCheck: (year: number, figures: readonly MovedFigure[]): string =>
     `Each dollar figure stays as you entered it.${figures.length === 0 ? '' : ` ${checkForYear(year, figures)}`}`,
   /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
@@ -14231,8 +14235,8 @@ export const slots = {
   passedLossHalf: (figure: string): string => `B9 counts half of the past loss, about ${figure}. Enter the part that was yours.`,
   passedGivingNow: (figure: string): string => `One person’s share of the giving is about ${figure} a year. Enter what you give now.`,
   passedIn: (year: number): string => `Passed in ${year}`,
-  passedYearMoveFirst: (first: number, thisYear: number, inSetup = false): string =>
-    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances ${inSetup ? 'on the step “Net Worth”' : 'under Profile → Net Worth'}.`,
+  passedYearMoveFirst: (first: number, thisYear: number): string =>
+    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances under Profile → Net Worth.`,
   passedYearBeforeBirth: (label: string): string => `Enter a year after ${label} was born.`,
   passedStartedLegend: (mid: string): string => `Had ${mid} started Social Security?`,
   passedTooYoung: (label: string, reached: number): string => `${label} was ${reached} at most that year. A person’s own benefit starts at 62 or later.`,

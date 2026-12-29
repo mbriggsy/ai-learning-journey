@@ -272,9 +272,9 @@ export function AccountDrawer({
   if (rothOwed?.steps === true && (rothBefore?.key !== rothKey || rothBefore.part !== rothOwed.part)) {
     setRothBefore({ key: rothKey, part: rothOwed.part, landsAt: form.annualContribution! - rothOwed.over, holdsRoth: rothOwed.holdsRoth })
   }
-  // A new Roth 401(k) has a balance, which a saved plan behind the calendar refuses until it moves, and its deposit would run on past a
-  // dated change here. In both, the line says what the law asks and stops.
-  const rothSteps = !readOnly && needsMove === null && form.steps.length === 0
+  // A new Roth 401(k) has a balance. A saved plan behind the calendar refuses one until it moves, and a setup moves with it, to a year
+  // whose limits are others. Its deposit would also run on past a dated change here. In each, the line says what the law asks and stops.
+  const rothSteps = !readOnly && movesToYear(opened, today) === null && form.steps.length === 0
   const rothPart = rothCatchUpWords(rothOwed, rothBefore?.key === rothKey ? rothBefore : null, form.annualContribution, rothSteps)
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as

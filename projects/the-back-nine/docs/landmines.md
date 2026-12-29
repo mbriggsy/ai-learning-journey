@@ -644,8 +644,9 @@ tests
   arm's own `page.goto('/?vault=<key>')` without it views that plant on `GATE_DAY`. A yearly return is a plant viewed at
   its declared `RETURN_DAY`, never a doctor that moves the start year (a priced base refuses one). Only `Date` is fixed:
   `performance.now`, timers and animation frames run, so every settle wait still works.
-- **(2026-12-29) The seeds have two build years.** `?seed=`, `?vault=` and every browser spec use `GATE_YEAR`, which moves by itself with
-  the first pricing row of a new year; the unit tests and `engine:identity` stay on 2026 (`DEV_SEEDS`). So a browser spec takes `DEV_SEEDS`
+- **(2026-12-29) The seeds have two build years.** `?seed=`, `?vault=` and every fit, fit-rv and Caddie spec use `GATE_YEAR`, which moves by itself
+  with the first pricing row of a new year; the unit tests, `engine:identity`, `e2e/vaultHarness.ts` and the held pool, phase and what-if
+  harnesses stay on 2026 (`DEV_SEEDS`), so their timings and `solve-timing`'s (which plants a vault) are then of two households. So a browser spec takes `DEV_SEEDS`
   and `GATE_YEAR` from `e2e/reviewSurface.ts` (the partition test reds the other import), writes a calendar year as `GATE_YEAR + n`, and never
   types a figure that a new year's tax table moves without saying whose year it is. A new seed writes its years from `buildYear`. A row that
   moves `GATE_YEAR` also needs `node scripts/record-dev-solve.mjs`: its test says so.

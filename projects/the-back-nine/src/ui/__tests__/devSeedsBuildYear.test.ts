@@ -2,7 +2,8 @@
  * THE SEEDS AS A FUNCTION OF THEIR BUILD YEAR (`seedsBuiltIn`, `src/ui/devSeeds.ts`). Three laws, for every seed:
  *   1. a page is only ever viewed in a year its seed was built in (the gate's calendar);
  *   2. 2026's household, the one the unit tests' hand-worked figures belong to, never moves;
- *   3. a later year's is the same household: the same people at the same ages, each dated fact as many years ahead.
+ *   3. a later year's is the same household: the same people at the same ages, each dated fact as many years ahead, but for the
+ *      balances re-tuned for it, listed here by seed.
  */
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -75,11 +76,25 @@ function movedBy(value: unknown, years: number): unknown {
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, YEAR_FIELDS.has(k) && typeof v === 'number' ? v + years : movedBy(v, years)]))
 }
 
+/** The first account of each seed re-tuned from 2027 on, so it still shows its state (`devSeeds.ts` says why): 2026's, then 2027's. */
+const RETUNED: Readonly<Record<string, readonly [number, number]>> = Object.fromEntries([
+  ...['retired', 'offtracktypical', 'paofftrackone', 'paone', 'nc', 'pa', 'patypical', 'fl', 'elsewhere', 'retiredkept', 'homesale', 'ncloss', 'mortgage', 'passed']
+    .map((k) => [k, [1_120_000, 1_135_000]] as const),
+  ...['datesplit', 'dateguardrails', 'datefloorceiling'].map((k) => [k, [1_130_000, 1_150_000]] as const),
+])
+function retuned(key: string, seed: Record<string, unknown>): Record<string, unknown> {
+  const move = RETUNED[key]
+  if (move === undefined) return seed
+  const [first, ...rest] = seed.enteredAccounts as readonly { readonly valueToday: number }[]
+  expect(first!.valueToday, `${key}: 2026's balance`).toBe(move[0])
+  return { ...seed, enteredAccounts: [{ ...first!, valueToday: move[1] }, ...rest] }
+}
+
 describe('a later build year holds the same household', () => {
-  it.each([1, 2])('%i year(s) on: every calendar year moves, and nothing else', (years) => {
+  it.each([1, 2])('%i year(s) on: every calendar year moves, and nothing else but a re-tuned balance', (years) => {
     const later = seedsBuiltIn(SEED_BUILD_YEAR + years)
     for (const key of KEYS) {
-      expect(household(later[key]), key).toEqual(movedBy(household(DEV_SEEDS[key]), years))
+      expect(household(later[key]), key).toEqual(movedBy(retuned(key, household(DEV_SEEDS[key])), years))
       for (const p of later[key].people) expect(later[key].startCalendarYear - p.birthYear!, `${key}: the age is the start year less the birth year`).toBe(p.currentAge)
       expect(missingRequiredFacts(later[key]), `${key}: no fact is owed`).toEqual(missingRequiredFacts(DEV_SEEDS[key]))
     }

@@ -130,8 +130,9 @@ export { NAME_CEILING } from '@shared/nameBounds'
 /**
  * EVERY SEED, BUILT IN `buildYear`: the same people at the same ages (their birth years move with it), the same dated
  * facts the same number of years ahead. So inside this function a calendar year is always written from `buildYear`,
- * never typed; where a docblock names a year, it is 2026's build it describes. `devSeeds.test.ts` proves both halves for
- * every seed: 2026's household is the one it always was, and a later year's differs from it in its calendar years alone.
+ * never typed; where a docblock names a year, it is 2026's build it describes. `devSeedsBuildYear.test.ts` proves both halves
+ * for every seed: 2026's household is the one it always was, and a later year's differs from it in its calendar years and the
+ * balances re-tuned for that year, listed there.
  *
  * A seed that shows another state in a later year is re-tuned HERE for that year, by its own docblock's rule, beside the
  * 2026 figure it keeps. (The body isn't indented, so a seed's history still reads line by line.)

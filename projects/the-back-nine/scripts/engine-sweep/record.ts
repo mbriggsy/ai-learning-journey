@@ -1,6 +1,7 @@
 /**
- * The per-seed identity recorder (the Act 5 plan's Verification Contract, gap 3). Records every dev household the
- * app can open, through the app's own calls, as digests per arm, so `compare.mjs` can say key by key whether an
+ * The per-seed identity recorder (the Act 5 plan's Verification Contract, gap 3). Records every dev household,
+ * as built in 2026 whatever year the browser shows (both sides then hold the same households, and a base from before the seeds took a
+ * build year has no other), through the app's own calls, as digests per arm, so `compare.mjs` can say key by key whether an
  * engine or `intakeMap` commit moved anything. `run.mjs` is the one entry (`pnpm engine:identity`); this file is
  * run by it twice, once in a frozen `git archive` copy of the base commit and once in the tree.
  *

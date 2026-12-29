@@ -1,97 +1,65 @@
-# Pay that changes before the main job ends: the spec (lane pay-steps, 2026-12-29)
+# Pay that changes before the main job ends: the record (lane pay-steps, built 2026-12-29)
 
-On a working person's pay card he can say "From 2028, $60,000 a year": more or less than today, several times. The date, the odds, the tax,
-the year tables and every page follow. Left blank, today's answer does not move by a cent. It closes the open half of the register's
+On a working person's pay card he can say "From 2028, $60,000 a year": more or less than today, several times. The date, the odds, the tax, the
+year tables and every page follow. Left blank, nothing moves. He ordered it on 2026-12-29. It closes the open half of the register's
 *Pay is one steady figure all the way to the stop date…* and amends R31.
 
-## Settled by the owner (not to be reopened)
+## Settled by the owner
 
 - Saved per person as dated changes: a calendar year and a whole yearly figure in today's dollars. Never an amount added, never a percent.
 - A change to $0 is refused. That is a stop, and B9 finds the stop.
 - The smaller job after the first stop stays as it is. Pay changes end when the main job ends.
 - No growth curve, no bonus field, no second job, no "% of pay", no lever in the what-if tray.
-- One worker or two. A retired plan shows nothing.
 
-## Measured first
+## What it does to an answer, measured
 
-Everyone's pay changes three years before the plan's date (or, with no date in ten years, before its tenth year), at the final tier. Each cell is the first
-stop on track, in years from today, and the share of futures at today's date.
+B9's own date search at its final tier, everyone's pay changed three years before today's date. Each cell is the date in years from today, then the share of futures at today's date and a year before it.
 
-| Seed (pay) | No change | A raise of a fifth | Halved |
-|---|---|---|---|
-| `dip` ($75,000, $35,000) | 6, 90.8% | 6, 90.8% | **7**, 90.3% |
-| `tablewidest` ($262,000, $188,000) | 9, 92.0% | 9, 92.0% | **10**, 89.3% |
-| `datenc` ($120,000), changed after 1 year | 1, 92.2% | 1, 92.2% | 1, 92.2% (93.0% against 93.3% a year later) |
-| `date65` ($120,000), changed after 1 year | 0, 90.8% | 0, 90.8% | 0, 90.8% (93.5% against 93.7% two years later) |
-| `date` ($150,000), tenth year | none, 86.5% | none, 86.4% | none, 85.5% |
-| `datesolo` ($150,000), tenth year | none, 85.3% | none, 85.2% | none, 84.1% |
-| `dateborder` ($95,000, $85,000), tenth year | none, 82.2% | none, 81.8% | none, 82.2% |
+| Couple | No change | A raise of a fifth | Halved | The raise, and $8,000 more a year deposited |
+|---|---|---|---|---|
+| One worker, $150,000 (`date`, from 2033) | 10; 86.5%, 84.7% | 10; 86.4%, 84.7% | 10; 85.5%, 83.5%, two years short by up to $18,690 | **9**; 86.9%, 85.2% |
+| Two, $75,000 and $35,000 (`dip`, from 2028) | 5; 86.5%, 80.7% | 5; 86.4%, 80.7% | 5; 86.6%, 80.7% | 5; 87.4%, 81.5% |
 
-- **A cut moves the date where the plan is near the line,** by a year here.
-- **A raise alone does not help.** B9 counts money left over as spent, unless the plan saves it, and then never more than the first year's amount. A raise can cost a little: Medicare's surcharge
-  reads it two years later. So the drawer says what the extra pay does, and that deposits are changed on the account.
+- **A raise alone does nothing for the date.** B9 counts money left over from pay as spent. A plan that saves it saves no more a year than its first year's. A raise can cost a little: Medicare's surcharge
+  reads it two years later. So the drawer says where the extra goes, and that a deposit raised from the same year saves it. That is what moved a date.
+- **A cut costs where it leaves a year short,** or years later (`dip` halved reads 96.7% against 98.5% at its tenth year). Where the pay left still covers the year, it costs nothing, and a smaller surcharge can help by a hair.
 
 ## How it works
 
-1. **Saved** (shape 52, label only): `PersonInputsV3.paySteps?: readonly PayStep[]`, `PayStep = { fromYear, payReal }`. The codec takes at least one
-   change, whole years rising, each above $0, and only on someone still working. It never judges a year against the plan's first year or the stop.
-   A copy at shape 51 would pay today's figure every year and say nothing, so `docs/architecture.md` §7.3 rule (a) owes the bump. The floor
-   rises to 52 in its own commit.
-2. **One reader of the saved form**, `src/shared/paySteps.ts`: `payStepIn(p, year)`, `payInCalendarYear(p, year)`, `payAsOfYear(p, year)`.
-3. **The engine's form** is `PersonInputs.paySteps?: readonly { fromAge, payReal }[]`, in ages like `laterPay`, because the engine's people carry no
-   calendar. `buildPeople` (intake) is the one place that makes it: the first year's pay from the one reader, then the changes after the first year. No change,
-   no key. `PersonInputsV3` omits the engine's key and declares its own.
-4. **One reader in the engine**, `payInYear(pay, t)`. `PayByYear` gains a third member, `{ first, changes }`, made only where changes exist. The other two
-   members stay exactly as they are: the smaller job's object is inside what the solver's fingerprint hashes, so a new shape there would tell him a
-   saved recommendation is out of date when nothing moved. `payByYearOf(person)` composes it: today's pay, the changes before the smaller job starts, then the smaller job.
-5. **The date search** cuts each person's changes at the end of their main job for the stop it tests: the first stop, or their own later stop where the same job goes on.
-   A stop before every change so builds the very run a plan with none does. No refusal is ever tied to the stop: one refused stop would take the whole date down.
-6. **Medicare's income** is worked out per year in `medicareIncomeByYear`: the entered figure (today's pay plus interest), less today's pay, plus that year's.
-   Where the pay is today's, the figure itself, to the bit. This is the one reader the type can't catch, since it holds a plain number.
-7. **`validateParams` refuses** changes out of order, at or before today's age, at $0, or without the accumulation construct (whose working-year rules price them).
-8. **The money picture** ends at the first stop or where the smaller job starts, read from `laterPay`, never at a change of pay. Two reasons join its list: `payUp`, which can't make a year short,
-   and `payDown`, which can. The engine sees both itself. In a year where pay moved too, the test for "money moved out of pre-tax raises the tax" compares the tax at the pay of the year before.
-9. **The plan's move to a later year** (`asOfYear`): the last change reached becomes today's pay, also for someone whose birth year is still blank; later ones stay. The page and the balances drawer say
-   "A change you entered in Alex's pay has started. From 2028, B9 uses that pay."
-10. **Still working → stopped** on the family card drops the changes, as it drops the pay.
+- **Saved** (shape 52, label only): `paySteps` on a person. The codec takes at least one change, whole years rising, each above $0, only on someone still working. It never judges a year against the plan's first year or a stop.
+- **Two readers, one a side.** `src/shared/paySteps.ts` reads the saved form by calendar year. `payInYear` (`src/engine/benefitYear.ts`) reads the run's, and `payByYearOf` composes it: today's pay, the changes, then
+  the smaller job, which takes their place from its first year. Intake turns years into ages in one place, `buildPeople`, since the engine's people carry no calendar.
+- **`PayByYear` gained a third member.** The smaller job's own one-change form stays as it was: it sits inside what a saved recommendation's fingerprint hashes, so a new shape there would call that recommendation out of date with nothing moved.
+- **The date search cuts the changes at the end of the main job** for the stop it tests. A stop before the first change builds the run a plan with none does. Nothing refuses a change for being past the stop: one refused stop takes the whole date down.
+- **Medicare's income** is re-based on each year's pay in `medicareIncomeByYear`. It holds a plain number, so the type can't catch a missed reader there.
+- **The money picture runs on through a change** and names it: `payUp`, `payDown`. It ends only at the first stop or the smaller job. A raise is a reason for a short year only where the earnings test held back more for it and
+  that and its taxes took more than it brought. Where pay moved too, "money moved out of pre-tax" is judged on the tax at the pay of the year before.
+- **The plan's move to a later year** makes the last change reached today's pay, and the page and the balances drawer say so. A person has no id, so the line finds them by their place in the stored plan.
+- **Work that stops drops the changes,** and a new job starts with none.
 
-Readers that go year by year already and need nothing: cash, income tax, payroll tax (each year's own wage limit, the extra Medicare tax on the return's pay together), the marketplace discount's income, the earnings test, Roth
-frames, conversions and gains on top of pay, the surtax, a death before the stop, state tax. Each gets a figure worked by hand in the tests.
+## The drawer
 
-## The page
+The rows are the deposit changes' own. What a change does shows only once there is one: deposits over the pay, the short years, where a raise's extra goes, then one list of what stays as entered (deposits and the match; health cover from work and the Social
+Security benefit, where pay falls; state tax, where the working year's cost holds it).
 
-- **The pay drawer** (Profile → Income, and setup's Income step, which is the same drawer): under the pay box, "Pay from a later year", rows of *From year* and *Yearly pay* (or *Monthly pay*, by the drawer's own choice), "Add a change" and Delete.
-  Copied from the deposit rows. Turning the month or year choice over rereads the rows with the box.
-- **Refused at Save, on its own box:** a blank year, a year outside the plan, two changes in one year, a blank pay, a pay that shows as $0 ("Enter pay above $0. If work stops that year, don't add a change: B9 finds the year you can stop.").
-- **Said once, in this drawer, only where it applies:**
-  - deposits go in: they don't follow the pay, and where to change them; and the first year in which that person's deposits are more than the pay, or their 401(k) and 403(b) deposits are (the law holds those to pay);
-  - pay falls: a health plan at work can end with full-time hours, and B9 keeps it until work stops; the Social Security figure stays as typed, and the real one can be lower;
-  - pay rises: the extra counts as spent, unless it covers a short year;
-  - his state's tax on pay sits inside Expenses while you work: that figure doesn't move with pay;
-  - a smaller job follows: it takes the place of the changes from the first stop;
-  - the working years that come up short from the first change on, and the worst of them, off the money picture (the deposits drawer's own reader, shared).
-- **The Income card, Blueprint, paper:** a row for each change ("From 2028 · $60,000").
-- **Sentences that call pay steady become true in both states**, one wording each, no branch: the pay drawer's line on raises and its line on a one-time bonus; Settings' line on steady pay; the deposits drawer's reason for a short year; "the same job, at the same pay" (the later-stop choice, its card, the line over the pages).
+## Picks
 
-## What it does not do, said or recorded
+- **Deposits and the match don't follow the pay,** and the match is the rosy one: most follow a share of pay. The drawer says so, and names the first year they pass it. At work the law holds deposits and the match to the pay, a catch-up deposit apart. B9
+  still counts them, and with another pay in the house no year reads short, so the drawer says the answer can look better than it is.
+- **Settings' line on steady pay is kept, reworded.** A change he doesn't enter still moves the check.
+- **A change starts on January 1 of its year.** A raise in July is that year's whole pay, then the next year's.
 
-- A raise adds nothing to the left over a plan saves (`workingYearCredit` holds each year to the first year's figure): cautious.
-- B9 does not hold deposits to pay in any year, today's included. It warns and prices them as typed: the year reads short, cautious.
-- A premium taken before tax stays one figure. In a year whose pay is lower than it, each tax reads $0 of pay, never less.
-- Pay changes on January 1 of the year named. A change in July is entered as that year's whole pay, then the next year's.
+## Not here
 
-## Units
+- Whether a traditional IRA deposit is deducted stays one answer for every year. A raise can carry a couple past the law's income line (rosy).
+- The Roth catch-up line reads today's pay as last year's, as before: after a plan's move over a change, it can speak or go quiet a year early.
+- A premium taken before tax stays one figure. In a year whose pay is under it, each tax reads $0 of pay, never less.
 
-1. The engine's and the saved form's types, the reader, every engine reader, intake, the money picture. `engine identity: predicts none`.
-2. Shape 52 (codec, pins, architecture). Then the floor, alone.
-3. The move to a new year.
-4. The drawer, the cards, the words.
-5. Docs: R31, the accumulation record, the RightCapital map, the register closes, the deposits record, `app-words.md`. This file becomes the record.
-
-No pricing-ledger row and no solver version: both rules owe one only where a saved household's answer can move, and no saved plan holds a change.
+No pricing-ledger row and no solver version: both are owed only where a saved household's answer can move, and no saved plan held a change.
 
 ## Proof
 
-- **No key, same run:** every dev seed's inputs and outputs, `engine:identity`-style, against the base commit.
-- **By hand, from the printed law,** never from the engine's formula: payroll tax either side of the wage limit and with the extra Medicare tax; income tax; a pay cut's short year; the surcharge two years after; the earnings test; the marketplace discount beside pay; a death before the stop.
-- A change equal to today's pay runs to the bit as none. A stop before the change runs to the bit as none. The smaller job wins from the first stop; the same job keeps the changes to its own stop.
+- **No key, same run:** all 80 dev seeds against the commit it was built on: every input, the money picture, and the run at five stops (150 futures and the year table), equal to the bit. The aged plants were not in that run.
+- **By hand, from the printed law:** `src/intake/__tests__/paySteps.test.ts` (payroll tax past the wage base and the extra Medicare tax's line, income tax, the 3.8% surtax, a conversion on top of pay, a short year, the surcharge two years on, a death before the stop), `payByYear.test.ts` and
+  `laterStop.test.ts` in the engine (the earnings test, the two kinds of later stop, Medicare's income), the drawer's in `paySteps.test.tsx`, the move in `setupDraft.test.ts` and `planMove.test.ts`, the shape in `scenarioCodec.test.ts`.
+- **The yearly loop costs no more:** the same couple, timed three times against the parent, no slower.

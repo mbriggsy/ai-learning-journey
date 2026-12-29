@@ -397,7 +397,6 @@ even when one exists; the plain `/` route is the Unlock check.
 - **(moved from TODO's distill list, b9-3, 11-23) Pin the element under test by its own class, never by a container's
   absence**: a test asserting "no `.subordinates` wrapper" as a proxy for "no relief line" false-failed the moment the
   wrapper hosted a second child (2026-09-11).
-- **(b9-6, 11-15) A gate-off witness derived from `stillWorking` must lower the retired Sam's `retirementAge` to at or below his `currentAge`**: left at 58, a Sam of 55 to 57 reads as still working, and Alex's possible death opens the survivor gate (`SURVIVOR_GATE_WITNESSES`, `src/intake/__tests__/typedBelowWitnesses.ts`).
 - **(b9-6, 11-15) The typed-below window read's `unknown` arm is unreachable by any draft** (its docblock in `src/intake/workingYearLeftOver.ts`; a horizon at the window top reads `null`): never write a test that demands it.
 - **(b9-5, 11-15) Claude Code reaps a heavy BACKGROUND shell when the machine runs low on memory while the session
   idles** (a different killer from the OS reaper below): the pinned full suite launched with `run_in_background` died at

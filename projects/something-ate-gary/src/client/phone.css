@@ -117,7 +117,7 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .lengths button[aria-pressed='true'] { background: var(--ink); color: var(--cream); border-color: var(--cream); outline: 0.15rem solid var(--ink); }
 .crew-list { display: grid; }
 .crew-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 3.1rem; padding: 0.15rem 0; border-top: 0.1rem solid; border-color: color-mix(in srgb, currentColor 30%, transparent); }
-.crew-list .player { font-size: 1.15rem; flex-wrap: wrap; }
+.crew-list .player { font-size: 1.15rem; }
 .crew-list .player .note { font-size: 1rem; }
 .name-l, .name-xl { font-size: 1rem; }
 .how { display: grid; gap: 0.5rem; counter-reset: n; }

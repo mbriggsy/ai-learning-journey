@@ -2099,6 +2099,11 @@ describe('the plan’s loans, and one a what-if adds (schema version 27)', () =>
     expect(notes(lastYears, { monthlyPayment: 2_300 }), 'a balance from before the plan’s first year is refused').toEqual([])
     const early: ScenarioDraft = { ...draft, loans: [{ ...LOAN, payoffYear: 2050 }] }
     expect(notes(early, { monthlyPayment: 2_300 })).toEqual([slots.trayLoanEnds('2,300', 'January 2026', 'August 2043'), slots.trayLoanYearDropped(2050)])
+    // A home sale this what-if moves takes the early year along, so the year dropped is not the one in the plan: none is named.
+    const sale = { id: 'sale-1', kind: 'homeSale', name: 'Selling the house', year: 2040, amountReal: 400_000, soldForReal: 900_000, paidDollars: 250_000, mainHome: true } as const
+    const sold: ScenarioDraft = { ...draft, loans: [{ ...LOAN, payoffYear: 2040 }], oneTimeInflows: [sale] }
+    const both = loans(sold, [{ kind: 'one-time-inflow', itemId: 'sale-1', op: 'move', year: 2048 }, { kind: 'loan', loanId: LOAN.id, monthlyPayment: 2_300 }])!.rows[0]!.notes
+    expect(both).toEqual([slots.trayLoanEnds('2,300', 'January 2026', 'August 2043')])
   })
 
   it('the section is there for a plan with a loan; the balance-still-owed line joins once a what-if touches one', () => {

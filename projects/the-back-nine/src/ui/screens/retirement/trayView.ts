@@ -1010,7 +1010,7 @@ export function trayView(input: TrayInput): TrayView {
     const lever = find(pending, id)
     const change: LoanChange = lever?.kind === 'loan' ? { monthlyPayment: lever.monthlyPayment, payoffYear: lever.payoffYear } : {}
     const ran = afterSales.loans?.find((l) => l.id === loan.id) ?? loan
-    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(afterSales, ran, change, draft.startCalendarYear), control: { kind: 'loan', loan: ran, plan: loan, change } })
+    loans.push({ id, lever: 'loan', label: loan.name, compared: '', changed: lever !== undefined, notes: loanNotes(afterSales, ran, change, draft.startCalendarYear, loan.payoffYear), control: { kind: 'loan', loan: ran, plan: loan, change } })
   }
   for (const l of pending) {
     if (l.kind === 'loan' && !(draft.loans ?? []).some((x) => x.id === l.loanId)) {
@@ -1274,9 +1274,9 @@ export const loanChangeWords = (c: LoanChange): string =>
   [...(c.monthlyPayment !== undefined ? [slots.trayLoanMonthly(formatMoneyCents(c.monthlyPayment))] : []), ...(c.payoffYear !== undefined ? [`${copy.trayLoanEarly} ${c.payoffYear}`] : [])].join('. ')
 
 /** What a change to a loan does, off the one walk: when the higher payment ends it, or what the early year pays at once;
- *  the plan's own early year where the payment ends the loan before it; and the months of a higher payment the run charges
+ *  the plan's own early year (`planYear`) where the payment ends the loan before it, unless a sale this what-if moves set another; and the months of a higher payment the run charges
  *  before the balance was read (`firstYear`: the plan's first year, charged whole). */
-function loanNotes(draft: ScenarioDraft, loan: LoanRecord, change: LoanChange, firstYear: number): readonly string[] {
+function loanNotes(draft: ScenarioDraft, loan: LoanRecord, change: LoanChange, firstYear: number, planYear: number | undefined): readonly string[] {
   if (change.monthlyPayment === undefined && change.payoffYear === undefined) return []
   const out = changeLoan(loan, change, firstYear)
   if (!out.ok) return []
@@ -1289,7 +1289,7 @@ function loanNotes(draft: ScenarioDraft, loan: LoanRecord, change: LoanChange, f
     ...(s.naturalPayoff !== null
       ? [slots.trayLoanEnds(formatMoneyCents(out.loan.monthlyPayment), monthYearWords(loan.balanceYear, loan.balanceMonth), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]
       : []),
-    ...(loan.payoffYear !== undefined ? [slots.trayLoanYearDropped(loan.payoffYear)] : []),
+    ...(planYear !== undefined && loan.payoffYear === planYear ? [slots.trayLoanYearDropped(planYear)] : []),
     ...charged,
   ]
 }

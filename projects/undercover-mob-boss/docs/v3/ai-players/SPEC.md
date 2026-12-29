@@ -39,3 +39,26 @@ A separate keeper runs these once, on deals and opponents the builders never saw
 | 7 | The all-human game: same messages, same tests | Identical, and every existing test passes unedited |
 
 **The real test is people:** two of them finish a game and ask for another. Computers can't score that.
+
+## Build notes (December 28, 2026)
+
+**The brain is finished.** Its builder was stopped by the lead, not lost: later tuning made games longer for no gain, so the saved version stands. Don't retune it. Fix only faults a person at the table would notice.
+
+Measured on unseen deals, bots against bots, citizens' share of wins:
+
+| Seats | Citizens win | Rounds |
+|---|---|---|
+| 5 | 53% | 9.0 |
+| 6 | 59% | 8.3 |
+| 7 | 46% | 13.9 |
+| 8 | 51% | 10.0 |
+| 9 | 43% | 12.5 |
+| 10 | 54% | 11.6 |
+
+At 7 seats, simple rivals playing each other split 50/50. Against the rival mob our citizens win 88%. Against rival citizens our mob holds them to 34%.
+
+**Still to fix when the parts are joined:**
+- A question about an investigation needs about 35 seconds, not 20: revealing and burning the file eats into it.
+- Scoop's all-caps headline breaks around a name ("MAYOR Hearse'S CORRUPT ROUND 3").
+- The line for a Mayor who held back the virtuous card should say so.
+- `confess` with a claim means "that claim was my lie". Check that the brain only passes real lies.

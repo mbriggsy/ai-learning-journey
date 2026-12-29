@@ -182,7 +182,8 @@ class Table {
     this.before = this.phones.map((p) => p.view.you)
   }
   async nightAfterTheCrash() {
-    for (const p of this.phones) p.view = null
+    // The old views were cleared while the server was down (see pulling the plug). Clearing them here would
+    // wipe the new view of any phone that is already back, and nothing else is sent until the night ends.
     for (const p of this.phones) await p.until('its seat back', (s) => s.view?.you)
     this.phones.forEach((p, i) => {
       assert.equal(p.view.phase, 'night')
@@ -347,6 +348,7 @@ try {
   await server.kill()
   say('pulled the plug')
   await sleep(1000)
+  for (const t of tables) for (const p of t.phones) p.view = null
   await server.start()
   await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
   await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())

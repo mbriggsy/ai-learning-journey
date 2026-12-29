@@ -374,6 +374,8 @@ export interface StalenessExposure {
   /** Can THIS run reach a first year alone where a check held back in December meets a year pay holds whole
    *  (`carriedCheckForRun`, the earnings test's own read)? The ledger's `reach: 'carried-check'` read; `'unpriced'` is a PROOF. */
   readonly carriedCheck: ExposureRead
+  /** Could counting deaths before 65 move THIS run (`lifespansForRun`)? The `lifespans` family's read; `'unpriced'` is a PROOF. */
+  readonly lifespans: ExposureRead
   /** The priced state code THIS run actually priced (`pricedStateForRun`'s built-overlay
    *  read), or `undefined` for a household whose run prices no state tax. Closes the state
    *  clock's former KNOWN QUIET LIMITATION — see the clock below. */
@@ -408,6 +410,7 @@ const PRICING_FAMILY_READS: Readonly<
   spending: (e) => e.spending,
   socialSecurity: (e) => e.socialSecurity,
   cash: (e) => e.cash,
+  lifespans: (e) => e.lifespans,
 }
 
 /**
@@ -435,7 +438,7 @@ const narrowerRead = (a: ExposureRead, b: ExposureRead): ExposureRead =>
 /** The ONE order the named families are spoken in — Medicare LAST (its phrase carries its own
  *  trailing clause), and Social Security and cash before the marketplace, or "the cost of" would speak for both.
  *  Exhaustive: every family appears exactly once (a shape test pins it). */
-export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'socialSecurity', 'cash', 'aca', 'spending', 'medicare']
+export const PRICING_FAMILY_ORDER: readonly PricingFamily[] = ['tax', 'stateTax', 'contributions', 'socialSecurity', 'lifespans', 'cash', 'aca', 'spending', 'medicare']
 
 export interface ExpiredBudgetLine {
   /** Index into the persisted `budget` array (the re-confirm names the line). */

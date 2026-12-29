@@ -60,6 +60,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import {
   blendTableReadForRun,
   carriedCheckForRun,
+  lifespansForRun,
   contributionsPricedForRun,
   dateBaseAcaPriced,
   dateMedicarePriced,
@@ -189,6 +190,7 @@ export function exposureForDraft(typed: ScenarioDraft): StalenessExposure {
       spousalPart: 'unknown',
       cash: 'unknown',
       carriedCheck: 'unknown',
+      lifespans: 'unknown',
       pricedState: undefined,
     }
   }
@@ -211,6 +213,7 @@ export function exposureForDraft(typed: ScenarioDraft): StalenessExposure {
     spousalPart: read(spousalPartForRun(d)),
     cash: read(cashInRunFor(d)),
     carriedCheck: carriedCheckForRun(d),
+    lifespans: lifespansForRun(d),
     pricedState: pricedStateForRun(d),
   }
 

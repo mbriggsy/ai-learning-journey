@@ -65,19 +65,13 @@ export function planRuleScope(answer: ModelAnswer, why: boolean | 'table' = true
   return slots.ruleScopePlan(rule, why === true ? slots.ruleScopeCostsWhere(rule, planPlace(a)) : planWhere(a, rule), why, false, answerTrack(a))
 }
 
-/** {@link planRuleScope}'s reason and pointer, for a closed row under {@link planRuleScopeAlone}'s sentence. */
-export function planRuleScopeReason(answer: ModelAnswer): string | null {
-  const a = resolved(answer)
-  const rule = a === null ? null : planRuleName(a.draft)
-  return a === null || rule === null ? null : slots.ruleScopePlanReason(rule, slots.ruleScopeCostsWhere(rule, planPlace(a)))
-}
-
 /** The same page's line where the page's own line above it already says the real reason no figure reads the style:
  *  the scope alone, nothing after it (`slots.ruleScopePlanAlone`):
  *  Blueprint → Goals, whose date line says the date with the style isn't worked out or that the style has none, wherever
  *  it prints this line. `dateAlone`: the page prints the answer's date line and no run's figure (Goals), and that line
- *  reads the spending as entered on either track. Social Security's Every age
- *  prints it in sight at his window, over {@link planRuleScopeReason}'s in a closed row. Null with no style. */
+ *  reads the spending as entered on either track. Social Security's Comparison, which reads no style in any state, prints it
+ *  where Summary reads none either; its Every age prints it in sight at his window, over its own reason in a closed row.
+ *  Null with no style. */
 export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
@@ -85,11 +79,11 @@ export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): stri
   return slots.ruleScopePlanAlone(rule, dateAlone ? 'full' : answerTrack(a))
 }
 
-/** The line on a page that reads the style wherever your plan's answer does (Stress Test, Snapshot, the plan on paper, and
- *  Health Care while someone works), where this answer reads none. {@link planRuleScope}'s reason, that a count with a style
+/** The line on a page that reads the style wherever your plan's answer does (Stress Test, Snapshot, the plan on paper, Social
+ *  Security, and Health Care while someone works), where this answer reads none. {@link planRuleScope}'s reason, that a count with a style
  *  needs its costs beside it, is false there: those pages give the costs. So the line says why this answer reads none: the
- *  style wasn't worked out, in its cause's own words, or only the essentials have a date. Social Security and the tax pages
- *  never read a style, so their reason stays {@link planRuleScope}'s. */
+ *  style wasn't worked out, in its cause's own words, or only the essentials have a date. The tax pages never read a
+ *  style, so their reason stays {@link planRuleScope}'s. */
 export function enteredRuleScope(answer: ModelAnswer): string | null {
   const alone = planRuleScopeAlone(answer)
   const reading = hostReadingFor(answer)
@@ -98,6 +92,28 @@ export function enteredRuleScope(answer: ModelAnswer): string | null {
   // The cause's last sentence is about the ring Probability prints it under.
   const why = reading.why === 'essentials' ? slots.ruleScopeOnlyEssentialsDated(rule, lastYearTried(reading.draft.startCalendarYear, reading.windowYears)) : unreadSentences(reading.cause, rule, copy.probabilityRuleSelfPlan).slice(0, -1).join(' ')
   return `${alone} ${why}`
+}
+
+/** Social Security's lines, tab by tab. Where the answer reads the style so do Summary's odds, and every tab says its own scope.
+ *  With none read, Summary says why ({@link enteredRuleScope}). Three read none in any state, so an unread answer is never
+ *  their reason: Comparison draws the steady market, and says its scope alone; Every age tries the ages without the style, and
+ *  says why; a page with every benefit started keeps {@link planRuleScope}'s. */
+export function claimsRuleScopes(answer: ModelAnswer, track: SpendTrack): {
+  readonly settled: string | null
+  readonly comparison: string | null
+  readonly summary: string | null
+  readonly ages: { readonly line: string; readonly alone: string; readonly why: string } | null
+} {
+  const a = resolved(answer)
+  const rule = a === null ? null : planRuleName(a.draft)
+  if (a === null || rule === null) return { settled: null, comparison: null, summary: null, ages: null }
+  const { kind } = hostReadingFor(a)
+  const read = kind === 'retired' || kind === 'working'
+  const here = slots.claimsHereWithout(rule, track)
+  const alone = read ? here : slots.ruleScopePlanAlone(rule, answerTrack(a))
+  const why = slots.claimsSearchWhyWithout(rule)
+  const own = `${here} ${slots.claimsHereWhere(rule)}`
+  return { settled: planRuleScope(a), comparison: read ? own : alone, summary: read ? own : enteredRuleScope(a), ages: { line: `${alone} ${why}`, alone, why } }
 }
 
 /** Snapshot's ring card, for the whole page. All retired the ring above it reads the style, so the line speaks of every

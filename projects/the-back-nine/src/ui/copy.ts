@@ -12465,8 +12465,6 @@ export const slots = {
    *  of every figure, that none of them has the rule in it, and the page's own note says what the runs count. */
   ruleScopePlan: (rule: string, where: string, why: boolean | 'table', pinnedRule = false, track: SpendTrack = 'full'): string =>
     `${pinnedRuleEvery(pinnedRule)} on this page ${track === 'floor' ? 'is' : `uses ${SPENDS.full},`} without ${rule}${why === 'table' ? `. That’s because ${tableReason(rule)}` : why ? `. That’s because ${ruleScopeReason(rule)}` : ''}. ${where}`,
-  /** The rest of that line where {@link ruleScopePlanAlone} is already in sight above it (Every age's row of notes). */
-  ruleScopePlanReason: (rule: string, where: string): string => `Why without ${rule}? ${upperFirst(ruleScopeReason(rule))}. ${where}`,
   /** The same line's scope alone, nothing after it, on a page whose own line above says the real reason no figure reads the
    *  style (Blueprint → Goals' date line, which says the date with the style isn't worked out or that the style has none), or
    *  that gives the real one straight after it (`enteredRuleScope`): R23's "because" would be a second, false reason under the real one, as

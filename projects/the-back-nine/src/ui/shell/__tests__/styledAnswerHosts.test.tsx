@@ -104,7 +104,7 @@ describe('the price is drawn wherever the count it buys is', () => {
     const LINE = 'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'
     open(PAGES.snapshot, shown)
     expect(document.querySelector('[data-rule-scope]')?.textContent).toBe(LINE)
-    // The tax pages, Social Security and the rest read no style whatever the answer reads, so the date is not why.
+    // The tax pages read no style whatever the answer reads, so the date is not why.
     expect(planRuleScope(answer)).toContain('That’s because a count with Guardrails needs its costs beside it')
     expect([enteredRuleScope(answer), snapshotRuleScope(answer)]).toEqual([LINE, LINE])
   })

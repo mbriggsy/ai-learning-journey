@@ -8,7 +8,7 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
-import { cashFlowsRuleScope, enteredRuleScope, planRuleScope, planRuleScopeAlone, planRuleScopeReason, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
+import { cashFlowsRuleScope, claimsRuleScopes, enteredRuleScope, planRuleScope, planRuleScopeAlone, snapshotRuleScope, strategiesRuleScope } from '../ruleScope'
 import { bundleRuleName, planRuleName, styleName, styleOfBundle } from '../spendingStyleName'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from './styledAnswers'
 
@@ -86,7 +86,6 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
   })
 
   it('a plan page names the rule, says spending as entered and why, and points at Probability and Retirement Details; Cash Flows’ table gives the plan’s own reason for a table', () => {
-    expect(`${planRuleScopeAlone(headlineAnswer(G_PLAN, 9, 9))} ${planRuleScopeReason(headlineAnswer(G_PLAN, 9, 9))!.replace('Why without Guardrails? A', 'That’s because a')}`, 'the two halves are the whole line').toBe(planRuleScope(headlineAnswer(G_PLAN, 9, 9)))
     expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9))).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} ${COSTS_WHERE_G}`)
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).
@@ -357,4 +356,30 @@ describe('Gap 9’s U9: no R23 line claims a direction', () => {
     }
   })
 
+})
+
+describe('Social Security, tab by tab: Summary reads the style where the answer does, and no other tab ever does', () => {
+  const WHY_AGES = 'B9 leaves Guardrails out when it tries the ages. With it, ages could win just by forcing more cuts.'
+  it.each([
+    ['failed', 'uses spending as entered,', 'B9 couldn’t work out the count with Guardrails.'],
+    ['hold', 'uses spending as entered,', 'B9 can’t work out the count with Guardrails yet. It needs to know how much of your spending can’t be cut. Retirement expenses asks it, under Profile → Expenses.'],
+    ['dateFailed', 'uses spending as entered,', 'B9 couldn’t work out the count with Guardrails.'],
+    ['essentials', 'is', 'That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'],
+  ] as const)('not read (%s): Summary says why; Comparison gives its scope alone; Every age and a page with every benefit started keep their own reasons', (which, uses, why) => {
+    const alone = `Every figure on this page ${uses} without Guardrails.`
+    const { answer } = STYLED_ENTERED[which]
+    const said = claimsRuleScopes(answer, which === 'essentials' ? 'floor' : 'full')
+    expect(said).toMatchObject({ summary: `${alone} ${why}`, comparison: alone, ages: { line: `${alone} ${WHY_AGES}`, alone, why: WHY_AGES } })
+    expect(said.settled).toBe(planRuleScope(answer))
+    expect(said.settled).toContain('That’s because a count with Guardrails needs its costs beside it')
+  })
+
+  it('read: each tab says its own scope, and where the odds with the style are; no style, no line', () => {
+    const here = 'Every figure here uses spending as entered, without Guardrails.'
+    const where = `${here} Summary shows the odds with Guardrails, and what it costs.`
+    for (const { answer } of [STYLED_RETIRED.higher, STYLED_WORKING.sooner]) {
+      expect(claimsRuleScopes(answer, 'full')).toMatchObject({ comparison: where, summary: where, ages: { line: `${here} ${WHY_AGES}`, alone: here, why: WHY_AGES } })
+    }
+    expect(claimsRuleScopes(headlineAnswer(RETIRED), 'full')).toEqual({ settled: null, comparison: null, summary: null, ages: null })
+  })
 })

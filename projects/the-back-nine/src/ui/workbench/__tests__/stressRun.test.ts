@@ -645,16 +645,24 @@ describe('a what-if in which a stock falls today, stressed', () => {
   }
   const on: StressedWhatIf = { bundle: [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' }], balancesYear: held.startCalendarYear }
 
-  it('wherever a bar’s run holds the style, it holds the dollars the fall took, beside the stress’s own edit', () => {
-    const asks: readonly StressAsk[] = [{ kind: 'unstressed', on }, { kind: 'one', choice: SS, on }, { kind: 'one', choice: DN, on }, { kind: 'one', choice: LR, on }, { kind: 'combined', choices: [SS, LR, DN], on }]
+  /** The same accounts beside a paycheck: `dateguardrails`' couple, whose rule starts when work stops. */
+  const { answer: sooner } = STYLED_WORKING.sooner
+  if (sooner.kind !== 'date') throw new Error('[test setup]')
+  const seedOf = (a: typeof sooner): number => (a.outcome as Extract<DateSearchOutcome, { kind: 'dates' }>).seed
+  const working: ModelAnswer = { ...sooner, draft: { ...sooner.draft, enteredAccounts: [...sooner.draft.enteredAccounts, held.enteredAccounts.at(-1)!], tickerClassifications: { ...sooner.draft.tickerClassifications, ...held.tickerClassifications } } }
+
+  it.each([['retired', spine(held), SEED], ['working', working, seedOf(sooner)]] as const)('every bar keeps the what-if’s style and the dollars the fall took, beside the stress’s own edit (%s)', (_route, answer, seed) => {
+    const draft = (answer as Extract<ModelAnswer, { kind: 'date' }>).draft
+    const at: StressedWhatIf = { ...on, balancesYear: draft.startCalendarYear }
+    const asks: readonly StressAsk[] = [{ kind: 'unstressed', on: at }, { kind: 'one', choice: DN, on: at }, { kind: 'one', choice: LR, on: at }, { kind: 'combined', choices: [LR, DN], on: at }]
     for (const ask of asks) {
-      const { params } = runOf(stressRunFor(spine(held), SEED, ask)).many
+      const { params } = runOf(stressRunFor(answer, seed, ask)).many
       const said = ask.kind === 'one' ? ask.choice.id : ask.kind
-      // A bar read without the style has no rule to tell, so it carries nothing.
-      expect('spendingRule' in params ? params.spendingRule?.lostTodayReal : 80_000, said).toBe(80_000)
+      expect(params.spendingRule?.style, said).toBe('guardrails')
+      expect(params.spendingRule?.lostTodayReal, said).toBe(80_000)
       const lands = ask.kind === 'combined' || (ask.kind === 'one' && ask.choice.id === 'drop-now')
       expect(params.stockShocks, said).toEqual(lands ? [{ year: 0, drop: 0.2 }] : undefined)
-      expect(params.initialPortfolio, said).toBe(planParams(spine(held)).initialPortfolio - 80_000)
+      expect(params.initialPortfolio, said).toBe(planParams(answer).initialPortfolio - 80_000)
     }
   })
 })

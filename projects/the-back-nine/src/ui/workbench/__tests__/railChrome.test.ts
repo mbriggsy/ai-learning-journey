@@ -543,6 +543,8 @@ describe('the bundle the rail holds', () => {
 
   it('the one-time refusals (KTD6): each worded one names its item in quotes after its noun and says B9 can’t run the what-if; gone names none; none says when the balances were entered or saved', () => {
     const wordsOf = (r: WhatIfRefusal) => refusalWords(r, 2026)
+    // A refused deposit with no year of its own is the plan's first year's, whatever year it is opened in.
+    expect(refusalWords({ kind: 'deposits-over-limit', accountId: 'x', rule: 'contribution-over-ceiling' }, 2031)).toMatch(/^In 2031, these deposits/)
     const noun = (r: WhatIfRefusal): string =>
       r.kind === 'one-time-unsettled' || r.kind === 'one-time-year-outside'
         ? r.itemKind === 'gift'

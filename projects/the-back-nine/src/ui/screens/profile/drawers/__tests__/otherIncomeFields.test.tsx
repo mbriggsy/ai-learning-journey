@@ -167,13 +167,20 @@ describe('no safe default: a Save commits a whole stream or nothing (R40.7)', ()
   })
 
   // Milestone 3's review, X8: a last paying age before the first is no stream; refused under the end age, drawn.
+  it('the first choice of when it pays names the plan’s own year, never "now": a 2026 plan opened in 2027 stores 2026', () => {
+    expect(slots.incomeTimingNow(2026)).toBe('It pays in 2026')
+    const { dialog } = openDrawer({ ...withStreams(PENSION), startCalendarYear: 2031 })
+    expect(within(dialog).getByText('It pays in 2031')).toBeInTheDocument()
+  })
+
   it('an end age before the start age never commits, its refusal under the end age (paying now starts at today’s age)', () => {
     expect(saveNew(newForm('pension', { receivingNow: false, startAge: 70, endAge: 68, survivorPct: 0.5 })).refusal).toEqual(refusedOn({ endAge: 'errIncomeEndBeforeStart' }))
     expect(saveNew(newForm('pension', { endAge: 60, survivorPct: 0.5 })).refusal).toEqual(refusedOn({ endAge: 'errIncomeEndBeforeStart' }))
     expect(saveNew(newForm('pension', { receivingNow: false, startAge: 70, endAge: 70, survivorPct: 0.5 })).stream).toMatchObject({ startAge: 70, endAge: 70 })
     expectRefusedOnField(withStreams(PENSION), copy.incomeEndAgeLabel, '60', 'errIncomeEndBeforeStart')
-    // The age it starts from is the one reached in the plan's first year, which can be a birthday still ahead: never "their age today".
-    expect(copy.errIncomeEndBeforeStart).toBe('It can’t stop before it starts. Enter a later age. If it pays now, enter the age they reach in your plan’s first year, or a later one.')
+    // The age it starts from is the plan's first year's: a birthday that can still be ahead, last year's on a plan opened a year later, or one
+    // the person who passed never reached.
+    expect(copy.errIncomeEndBeforeStart).toBe('It can’t stop before it starts. Enter a later age. If it pays in your plan’s first year, enter the age for that year, or a later one.')
   })
 
   // Milestone 3's review, G2: the two choices a Save needs are announced up front, never only by a refusal.

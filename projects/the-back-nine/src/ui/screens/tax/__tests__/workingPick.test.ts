@@ -154,7 +154,11 @@ describe('the Winner card’s counts with the plan’s spending style', () => {
     const lower = STYLED_RETIRED.lower.answer
     const t = at(lower, landed(lower, false, lower)).table
     expect(t.rows.map((r) => [r.with, r.without])).toEqual([['4 of 10', '7 of 10'], ['4 of 10', '7 of 10']])
-    expect(t.notes).toEqual(['Where the odds are lower with Guardrails, some futures run out of money after it raises your spending.'])
+    const WHY = 'Where the odds are lower with Guardrails, some futures run out of money after it raises your spending.'
+    expect(t.notes).toEqual([WHY])
+    // Either row alone is enough.
+    expect(at(nine, landed(lower)).table.notes).toEqual([WHY])
+    expect(at(lower, landed(nine, false, lower)).table.notes).toEqual([WHY])
   })
 
   it('while the pick runs its row waits beside your plan’s; one that could not be read says so, and never lends a count', () => {

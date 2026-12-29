@@ -1043,23 +1043,21 @@ const STOCK_SHUT_WORDS: Readonly<Record<StockFallRefusal['kind'], ((ticker: stri
 }
 
 /** A single stock's lines (U21): why a fall can't be tried, and for a held one that runs, the dollars it takes off today's
- *  savings, that a loss on it lowers no tax, and that a spending rule starting today starts after the fall. `run` is the
+ *  savings, that a loss on it lowers no tax, and that a spending rule starting today can cut for it. `run` is the
  *  what-if's own copy, so a style picked in the same what-if is the one named. */
 function stockFallNotes(draft: ScenarioDraft, offer: FallOffer, held: WhatIfStockFall | undefined, run: ScenarioDraft): string[] {
   const words = offer.shut === undefined ? null : STOCK_SHUT_WORDS[offer.shut.kind]
   const shut = words === null ? [] : [words(offer.ticker)]
   const fall = held === undefined ? null : stockFall(draft, draft, offer.ticker, held)
   if (fall === null || !fall.ok) return shut
-  // All retired, the rule starts today, from the savings the fall leaves, so it makes no cut for the fall (the review's
-  // finding 1). Guardrails with a starting share of the household's own does react. Someone still working: the rule starts
-  // at the stop, in the plan and in the what-if alike.
+  // All retired, the rule starts today, from the savings before the fall. Someone still working: it starts at the stop, in
+  // the plan and in the what-if alike, and never sees the fall.
   const style = run.spendingStyle
-  const startsAfter = style !== undefined && !isDateRoute(run) && (style.style === 'floor-and-ceiling' || style.startingRate === 'calculated')
   return [
     ...shut,
     slots.trayStockLost(dollars(fall.lost)),
     ...(fall.unusedLoss >= 1 ? [copy.trayStockLoss] : []),
-    ...(startsAfter && spendingRuleBuildForRun(run)?.kind === 'rule' ? [slots.trayStockRuleStarts(styleName(style.style))] : []),
+    ...(style !== undefined && !isDateRoute(run) && spendingRuleBuildForRun(run)?.kind === 'rule' ? [slots.trayStockRuleSees(styleName(style.style))] : []),
   ]
 }
 

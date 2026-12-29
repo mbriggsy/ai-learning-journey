@@ -98,6 +98,7 @@ import type {
   WhatIfLeverKind,
   WhatIfLeverV6,
   WhatIfStockFall,
+  SimulationParams,
 } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
 import { isRothLinePlan, isRothStretches, rothStretches, sameRothConversionPlan, type RothConversionStretch } from '@shared/model'
@@ -306,9 +307,10 @@ export type StockFallRefusal =
   | { readonly kind: 'stock-fall-empties'; readonly ticker: string }
 
 /** An applied bundle: the copy, and the stop-year lever's offset (absent with no stop lever: the run uses the plan's
- *  own base offset). */
+ *  own base offset). `editParams`: an edit of the copy's built run for what the copy can't carry, a stock's fall today
+ *  alone ({@link withLostToday}); absent with none. */
 export type AppliedBundle =
-  | { readonly ok: true; readonly draft: ScenarioDraft; readonly stopOffsetYears?: number }
+  | { readonly ok: true; readonly draft: ScenarioDraft; readonly stopOffsetYears?: number; readonly editParams?: (params: SimulationParams) => SimulationParams }
   | { readonly ok: false; readonly refusal: WhatIfRefusal }
 
 type LeverOf<K extends WhatIfLeverKind> = Extract<WhatIfLeverV6, { readonly kind: K }>
@@ -327,6 +329,8 @@ interface Working {
   lines?: BudgetLineItem[]
   /** Account indices a deposits lever wrote (the fields the ceiling rule then judges). */
   readonly depositIndices: number[]
+  /** What the bundle's stock falls took off the savings, together. */
+  lostToday: number
 }
 
 type Arm<K extends WhatIfLeverKind> = (w: Working, lever: LeverOf<K>) => WhatIfRefusal | null
@@ -671,6 +675,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     const out = stockFall(w.plan, w.draft, l.ticker, l.to)
     if (!out.ok) return out.refusal
     w.draft = { ...w.draft, enteredAccounts: out.accounts }
+    w.lostToday += out.lost
     return null
   },
   // Schema version 24: the Profile card's own write (`buildLaterStop`), on the copy.
@@ -794,7 +799,7 @@ export function applyBundle(
     if (targets.has(key)) return { ok: false, refusal: { kind: 'duplicate-target', lever: lever.kind, target } }
     targets.add(key)
   }
-  const w: Working = { draft, plan: draft, balancesYear, depositIndices: [] }
+  const w: Working = { draft, plan: draft, balancesYear, depositIndices: [], lostToday: 0 }
   // New accounts first, whatever the bundle's order: a mix lever rewrites every account on the copy, so [mix, account] and
   // [account, mix] would otherwise run two different what-ifs.
   const ordered = [...bundle.filter((l) => l.kind === 'new-account'), ...bundle.filter((l) => l.kind !== 'new-account')]
@@ -853,5 +858,16 @@ export function applyBundle(
       return { ok: false, refusal: { kind: 'deposits-over-limit', accountId, rule: over.rule, ...(over.params !== undefined && 'year' in over.params ? { year: over.params.year } : {}) } }
     }
   }
-  return { ok: true, draft: w.draft, ...(w.stopOffsetYears !== undefined ? { stopOffsetYears: w.stopOffsetYears } : {}) }
+  const { lostToday } = w
+  return {
+    ok: true,
+    draft: w.draft,
+    ...(w.stopOffsetYears !== undefined ? { stopOffsetYears: w.stopOffsetYears } : {}),
+    ...(lostToday > 0 ? { editParams: (params: SimulationParams) => withLostToday(params, lostToday) } : {}),
+  }
 }
+
+/** A run whose spending style knows what the savings lost today: the copy's accounts already hold what is left, so without it
+ *  the style would start from the fallen savings and never see the fall. Untouched on a run that holds no style. */
+const withLostToday = (params: SimulationParams, lostTodayReal: number): SimulationParams =>
+  params.spendingRule === undefined ? params : { ...params, spendingRule: { ...params.spendingRule, lostTodayReal } }

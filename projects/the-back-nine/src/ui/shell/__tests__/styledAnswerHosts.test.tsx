@@ -13,6 +13,7 @@ import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../__tests__/styledAnswers'
 import { appModel } from '../../appModel'
 import { copy } from '../../copy'
+import { enteredRuleScope, planRuleScope, snapshotRuleScope } from '../../ruleScope'
 import type { Route } from '../routes'
 import { ShellSlot } from '../ShellSlot'
 import { PAGES, RoutedShell } from './routedShell'
@@ -94,6 +95,18 @@ describe('the price is drawn wherever the count it buys is', () => {
     expect(document.querySelector('[data-stress-table]'), '[test setup] no style read').toBeNull()
     const said = [...document.querySelectorAll('[data-stress-note]')].map((e) => e.textContent ?? '').filter((t) => t.startsWith('Every figure'))
     expect(said).toEqual([line])
+  })
+
+  it('Snapshot on the essentials’ own date gives that reason; a page that never reads a style keeps its own', () => {
+    const { answer } = STYLED_ENTERED.essentials
+    if (answer.kind !== 'date') throw new Error('[test setup]')
+    const shown = { ...snapshot, draft: answer.draft, answer }
+    const LINE = 'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'
+    open(PAGES.snapshot, shown)
+    expect(document.querySelector('[data-rule-scope]')?.textContent).toBe(LINE)
+    // The tax pages, Social Security and the rest read no style whatever the answer reads, so the date is not why.
+    expect(planRuleScope(answer)).toContain('That’s because a count with Guardrails needs its costs beside it')
+    expect([enteredRuleScope(answer), snapshotRuleScope(answer)]).toEqual([LINE, LINE])
   })
 
   it('Cash Flows: on its own line under the pinned lead, and held in the hidden copy at its widest', () => {

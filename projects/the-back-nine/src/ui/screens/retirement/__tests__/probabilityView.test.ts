@@ -1686,6 +1686,28 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(view(G_PLAN, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))), { planRuleSteady: lane(2.7) }).sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
   })
 
+  it('a what-if in which a stock falls today: its caption names the fall, and never says the style can’t act in a steady market', () => {
+    const held: ScenarioDraft = {
+      ...G_PLAN,
+      enteredAccounts: [...G_PLAN.enteredAccounts, { id: 'acct-z', ownerIndex: 0, kind: 'roth-ira', valueToday: 200_000, ticker: 'ZZZQX' }],
+      tickerClassifications: { ...G_PLAN.tickerClassifications, ZZZQX: { kind: 'simple', choice: 'stocks' } },
+    }
+    const fall: ProbabilityInput['whatIf']['bundle'] = [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' }]
+    const at = (facts: SpendingRuleFacts, bundle: ProbabilityInput['whatIf']['bundle']) => {
+      const v = view(held, G_RUN, { whatIf: { pick: 'new', bundle, view: readyView(G_READING, G_READING, { ...headlineExtras(G_RUN), rule: read(facts, headline(8)) }) } })
+      return { row: ruleRow(v.halves.alternative)!, facts: v.facts!.find((g) => g.side === 'alternative')! }
+    }
+    const fell = at(G_FACTS, fall)
+    expect(fell.row.notes[0]).toContain(`Guardrails reacts to the markets, and to the stock’s fall today. ${POINTER}`)
+    expect(fell.row.notes[0]).not.toContain('steady market')
+    expect(at(G_FACTS, SPEND_LEVER).row.notes[0]).toContain(REACTS)
+    // Where the caption leads with a run-out count, fact 3 closes on that steady half: not on this side either.
+    const out = { ...G_FACTS, runOuts: 700, runOutsPastCutAge: 100, deepest: { ranOut: true } } as unknown as SpendingRuleFacts
+    const saysSteady = (bundle: ProbabilityInput['whatIf']['bundle']) => at(out, bundle).facts.facts.some((f) => f.text.includes(slots.probabilityRuleSteady('Guardrails')))
+    expect([saysSteady(SPEND_LEVER), saysSteady(fall)]).toEqual([true, false])
+    expect(at(out, fall).row.notes[0]).toContain('and to the stock’s fall today.')
+  })
+
   it('R4 on a what-if side: its own slot’s rule lane says where its start sits', () => {
     const TYPED: ScenarioDraft = { ...G_PLAN, spendingStyle: { ...guardrailsAtDefaults(), startingRate: 0.04 } }
     const Y = TYPED.startCalendarYear

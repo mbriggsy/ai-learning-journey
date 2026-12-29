@@ -1674,10 +1674,11 @@ export interface LedgerRuleYear {
    *  rate the year needed. */
   readonly watchedRate: number
   /** Guardrails: the share the rule STARTS from in this year (its first, or its restart after a death), where the year
-   *  holds a cost one event brings ({@link OneYearCost}) and the share is worked out without it. PRESENT only in such a
-   *  year; a reader that names the starting share reads this first. */
+   *  holds a cost one event brings ({@link OneYearCost}) and the share is worked out without it, or where it is worked out
+   *  over the savings before a fall today ({@link SpendingRule}'s `lostTodayReal`). PRESENT only in such a year; a reader
+   *  that names the starting share reads this first. */
   readonly startingShare?: number
-  /** What {@link startingShare} leaves out. PRESENT exactly where it is, never empty. */
+  /** What {@link startingShare} leaves out. PRESENT exactly where it is; empty where only a fall today sets it apart. */
   readonly startingShareWithout?: readonly OneYearCost[]
   /** The year's living spending under the rule, and as entered (real $). PRESENT in every year the run draws for (from
    *  the rule's start year on, and in a retired-or-unclamped year before it, where the two are equal); absent in a
@@ -1957,6 +1958,12 @@ export type SpendingRule = (GuardrailsSettings | FloorCeilingSettings) & {
    *  into its fixed part and has no field for (KTD3). The rule leaves it out of living spending, so no cut or raise
    *  moves it. Without a budget the same figure is {@link SimulationParams.survivorOopMedicalReal}. */
   readonly heldMedicalReal?: number
+  /** Dollars the savings lost today, before the plan's first year opened: a what-if in which one company's stock falls
+   *  (`stockFall`, `src/intake/whatIf.ts`), whose accounts already open without them. A rule that starts in that first year
+   *  starts its line from the savings before the fall, and reads the fall in that year's return, as it does for a market
+   *  drop ({@link SimulationParams.stockShocks}); one that starts later never reads it. Above 0, and PRESENT on such a
+   *  what-if's run alone: no plan carries it, and nothing saves it. */
+  readonly lostTodayReal?: number
 }
 
 /** A cost one event brings in one year, which Guardrails' starting share leaves out: a purchase that does not come every

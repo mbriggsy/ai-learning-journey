@@ -105,6 +105,10 @@ measured against the balance were not:
   rule never saw it. On a made-up couple losing $600,000 of $1,500,000, the futures with a cut went down, from 1,197 to
   1,158 of 2,000, while the futures that ran out went from 9 to 385. The odds were true and the rule's own count read
   calm. The row now says the rule starts from the savings after the fall and makes no cut for the fall itself.
+
+  > **Out of date (corrected 2026-12-28):** the row and the rule. The run now carries the dollars lost (`lostTodayReal`,
+  > `src/shared/model.ts`), so the rule starts from the savings before the fall and cuts for it.
+
 - **The 1099 rate's base did not move, and should have.** Typed 1099 dollars become rates over the form's December
   balance, and the rates are applied to today's balance. With the form left alone, another fund's dividends shrank
   because the stock fell. On a made-up account, average lifetime tax read $67,617 against $87,750 with those dividends

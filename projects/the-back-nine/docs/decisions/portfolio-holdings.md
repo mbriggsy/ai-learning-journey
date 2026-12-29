@@ -62,7 +62,7 @@ Briggsy's brokerage account holds three funds, two single stocks and a little ca
 - **The line, the balance and the cost basis move together.** A line only weighs the mix, so cutting it alone loses no money. Cutting the balance alone leaves the mix too heavy in stocks.
 - **The stock's cost basis is capped at its new value.** The engine reads one basis for the account, so a loss left in it would lower the tax on the other funds' gains. In life a loss can be set against gains; the plan counts none of that, which reads a little low, and the row says so.
 - **Typed 1099 figures keep their dollars.** The form's December balance is scaled with the account, so the other funds go on paying the dividends the form shows. Where the fallen stock paid some of them, the tax reads a little high, never low.
-- **A rule that starts today starts after the fall.** With everyone retired, Guardrails and Floor and Ceiling take the savings left as their normal and make no cut for the fall, and the row says so.
+- **A style that starts today sees the fall** (2026-12-28; before that it started from the savings left, and made no cut). With everyone retired, Guardrails and Floor and Ceiling start their line from the savings before the fall, as they do for Stress Test's market drop, and the row says so. The copy's accounts already hold what is left, so the run carries the dollars lost beside the style (`lostTodayReal`).
 - **A blank cost basis on a brokerage account stops it, by name.** The account's average is not that stock's.
 - **It is tried, never applied.** Applied, it would write the fallen balance over what the household holds.
 - **No odds are put on it.** The engine has one market, and nothing in the plan says how likely one company's fall is. The tray says that.

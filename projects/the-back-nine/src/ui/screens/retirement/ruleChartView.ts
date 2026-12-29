@@ -1431,7 +1431,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
         ? { kind: 'restart' as const, pct: pctFine(ry(resetRow!).startingShare ?? ry(resetRow!).watchedRate), year: yearOf(meta, resetRow!), self: input.self, without: leftOutOf(resetRow!, pctFine) }
         : typedShare !== null
           ? { kind: 'typed' as const, pct: settingPct(typedShare) }
-          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self, without: startRow === undefined ? [] : leftOutOf(startRow, pctFine) }
+          : { kind: 'start' as const, pct: pctFine(ownStart), year: startRow === undefined ? yearOf(meta, first) : yearOf(meta, startRow), self: input.self, without: startRow === undefined ? [] : leftOutOf(startRow, pctFine), beforeFall: startRow !== undefined && ry(startRow).startingShareWithout?.length === 0 }
     return slots.rdRuleBlocked(
       rows.map((r) => ({ year: yearOf(meta, r), pct: pctWords(ry(r).watchedRate), value: ry(r).watchedRate })),
       level,

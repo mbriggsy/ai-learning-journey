@@ -544,6 +544,12 @@ describe('a typed starting rate and a first death take their own words', () => {
     expect(guard(inputOf(GUARDRAILS, fixtureRows(odd), 'rough')).checkNotes).toContain(
       slots.rdRuleBlocked([{ year: year(1), pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.44', year: year(0), self: copy.probabilityRuleSelfPlan }),
     )
+    // A stock that fell today: the start year drew 5% of what was left and 4% of the savings before, and the raise waits on four
+    // fifths of the 4%, so the 4% is the share named, and what it is a share of is said.
+    const fell = [ROW(0, { test: TEST(1.25), watchedRate: 0.05, startingShare: 0.04, startingShareWithout: [] }), ROW(1, { test: TEST(0.7, { raiseBlockedByLevel: true, levelLine: 0.032 }), watchedRate: 0.035 })]
+    const said = guard(inputOf(GUARDRAILS, fixtureRows(fell), 'steady')).checkNotes.find((n) => n.includes('no raise came'))
+    expect(said).toContain('A raise also waits until you draw under 3.2% of your savings in a year. That is four fifths of the 4% ')
+    expect(said).toContain('The 4% is of your savings before the stock fell.')
     expect(slots.rdRuleBlocked([{ year: 2047, pct: '6.2', value: 0.062 }], '4.4', 'four fifths', { kind: 'start', pct: '5.5', year: 2035, self: 'your plan' })).toBe(
       'In 2047 the bar was under the raise line but no raise came. A raise also waits until you draw under 4.4% of your savings in a year. That is four fifths of the 5.5% your plan drew in 2035, its first year with Guardrails. You drew 6.2% in 2047.',
     )

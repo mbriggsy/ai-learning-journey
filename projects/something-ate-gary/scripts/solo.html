@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- One person, a whole table: the TV and every phone on one page. Opened by scripts/solo.mjs.
-     A phone remembers its seat by web address, and a computer answers on all of 127.0.0.x, so each frame is its own player. -->
+     A phone remembers its seat by web address, and Chrome sends every name ending in .localhost to this computer, so
+     each frame is its own player. It works even when the game listens to this computer only. -->
 <html lang="en">
 <meta charset="utf-8">
 <title>Something Ate Gary: every seat</title>
@@ -76,7 +77,7 @@
   fit()
 
   // Only the TV makes a room, so it goes first.
-  tv.onload = () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://127.0.0.${i + 2}:${port}/?room=${code}` }), 800)
+  tv.onload = () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://player${i + 1}.localhost:${port}/?room=${code}` }), 800)
   tv.src = tvUrl
 </script>
 </html>

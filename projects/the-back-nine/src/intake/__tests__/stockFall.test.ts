@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyBundle } from '../whatIf'
 import { blendSourceOf, buildDateInput, buildSpineParams, householdStockWeight, isDateRoute } from '../intakeMap'
 import { singleStockDollars } from '../householdMix'
+import { guardrailsAtDefaults } from '../spendingRuleDefaults'
 import { simulate } from '@engine/simulate'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { canonicalIdentityToken } from '@shared/model'
@@ -168,5 +169,27 @@ describe('a single stock falls: the cases that would break the run or read calm'
     const all = { ...d, enteredAccounts: [{ ...listed(50_000), ticker: STOCK, holdings: undefined, basis: 50_000, yieldForm: form }, plan401k] }
     const { holdings: _none, ...one } = all.enteredAccounts[0]!
     expect(after({ ...d, enteredAccounts: [one as EnteredAccount, plan401k] }, zero).enteredAccounts[0]!.yieldForm).toEqual(form)
+  })
+})
+
+describe('the run is told what fell, for a spending style that starts today', () => {
+  const styled = (base: ScenarioDraft): ScenarioDraft => ({ ...household(base, [listed(10_000), plan401k]), holdFigureReal: 30_000, spendingStyle: { ...guardrailsAtDefaults() } })
+  /** The what-if's run, as the runner builds it: the copy's own, then the bundle's edit. */
+  const ruleOf = (draft: ScenarioDraft, ...bundle: readonly WhatIfLeverV6[]) => {
+    const out = applyBundle(draft, bundle, BALANCES_YEAR)
+    if (!out.ok) throw new Error('[test setup] refused')
+    const params = buildSpineParams(out.draft)!
+    return (out.editParams?.(params) ?? params).spendingRule
+  }
+  it('the dollars that left the accounts, every stock’s together, beside the style’s own settings', () => {
+    expect(ruleOf(styled(retired), zero)).toEqual({ ...ruleOf(styled(retired)), lostTodayReal: 80_000 })
+    const two: ScenarioDraft = { ...styled(retired), enteredAccounts: [listed(10_000), { ...plan401k, ticker: 'YYYQX' }], tickerClassifications: { [STOCK]: { kind: 'simple', choice: 'stocks' }, YYYQX: { kind: 'simple', choice: 'stocks' } } }
+    expect(ruleOf(two, half, { kind: 'stock-fall', ticker: 'YYYQX', to: 'half' })?.lostTodayReal).toBe(90_000)
+  })
+  it('nothing on a plan with no style, on a what-if that takes it off, or where no stock falls', () => {
+    expect(ruleOf(household(retired, [listed(10_000), plan401k]), zero)).toBeUndefined()
+    expect(ruleOf(styled(retired), zero, { kind: 'spending-style', choice: { kind: 'none' } })).toBeUndefined()
+    const out = applyBundle(styled(retired), [mix], BALANCES_YEAR)
+    expect(out.ok && 'editParams' in out).toBe(false)
   })
 })

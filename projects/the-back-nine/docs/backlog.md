@@ -720,7 +720,7 @@ nothing, and the first surviving trigger row is FY2033-34 → TY2035 (OSC **Augu
   cold-read's *"SWITCH to Brokerage first"* names an account that does not exist. **A multi-account
   witness plant must be built before any regression pin here means anything** — which is what pushes this
   from `S` to `M`.
-- ⚑ Anchor drift: `noChange: false` is `devSeeds.ts:2972` (not `:1354`); the winner literal is `:2958`
+- ⚑ Anchor drift: `noChange: false` is `devSeeds.ts:2990` (not `:1354`); the winner literal is `:2976`
   (not `:1308`). `copy.ts:2446-2450` is the card-FAMILY header — the holds sentence's defending comment is
   `copy.ts:2452-2482` (added 2026-08-03), and it already carries the ⚠️ NEVER DEFEND THIS LINE WITH `noChange` warning.
 - ⚑ **The semantic witness ("the advice not taken") — the debt record, moved from the queue 2026-09-06:** ⚠️ **The 2026-08-03 verification debt, CORRECTED 2026-08-14 — it was overstated, and the half that
@@ -4208,7 +4208,7 @@ In the committed frame, taxable income is $0 in every window year at $0–$5k of
     - hl50 PLT and LM
 
     The budget PLT payload sha256 matched across three agents. Both legs agree on all 160 (household, goal, tolerance) cells: crown, runner-up, top-set size, and per-candidate survA/survB/allIn/bequest. That is 0 disagreements.
-  - **Solvable seeds (measured).** 14 of the 24 `DEV_SEEDS` (`src/ui/devSeeds.ts:2424-2531`) are solvable: retired, borderline, failing, budget, order, health, surplus, buckets, nc, pa, fl, elsewhere, healthnc, healthgap. ⚑ **2026-10-16 (doc audit):** the cited range moves with the code and now spans 25 seeds — `healthss` (`src/ui/devSeeds.ts:2471`) joined `DEV_SEEDS` on 2026-10-15 (`ee62a839`), after this run. The 24 and the 14 here are the 2026-10-06 roster; `healthss` is in neither list and was not part of this measurement.
+  - **Solvable seeds (measured).** 14 of the 24 `DEV_SEEDS` (`src/ui/devSeeds.ts:2442-2549`) are solvable: retired, borderline, failing, budget, order, health, surplus, buckets, nc, pa, fl, elsewhere, healthnc, healthgap. ⚑ **2026-10-16 (doc audit):** the cited range moves with the code and now spans 25 seeds — `healthss` (`src/ui/devSeeds.ts:2489`) joined `DEV_SEEDS` on 2026-10-15 (`ee62a839`), after this run. The 24 and the 14 here are the 2026-10-06 roster; `healthss` is in neither list and was not part of this measurement.
     - Refused as spine-unready: date, dateborder, datesplit, datemixed, dip, date65, datenc, datesolo, atceiling. Refused as no-pretax: steer.
     - Off-roster: hl50 / hl40, which are `health` with only `annualSpendingReal` changed (78,000 → 50,000 / 40,000).
     - `failing` is unwitnessable live (perturbation-inert), so it never recommends.
@@ -8110,7 +8110,7 @@ re-clear it from this list.
   estimates. Whichever arm: gate any note on GRID provenance / winner≠baseline, never on `start.passed`
   alone (`recommendationView.ts:604-613` — under the fallback the crown can be the household's OWN
   baseline with THEIR start, the exact false claim `leverRothAlreadyApplied` exists to prevent).
-- **The arrived face has never been walked on a priced state.** This is the U17 §S6 spec's "the arrived-walk's state-tax blindness": written 2026-07-24 as an instruction to file, relabelled "Filed" 2026-09-06 with no filing behind it, and carried here 2026-09-25 from the 2026-09-24 doc audit. `?vault=datearrived` is stateless by construction. `doctorArrivedVault` throws on any priced-state base (`devSeeds.ts:2845-2852`) because its six-year build-clock aging lands before NC/PA's first rate year (2026), where `validateParams` refuses the run (`simulate.ts:2195-2198`). `?vault=statestale` ages only `savedAt` and the state-tax stamp, never the build clock. So no walk has read the arrived idiom, the elapsed wedge or the premise line beside a priced-state clause, and every priced household built in 2026 becomes plan-clock-aged on 2027-01-01. ⚑ NEGATIVE: never relax the engine's priced-state year bound to mint a plant. On NC/PA no build-clock-aged plant is constructible before the wall clock reaches 2027.
+- **The arrived face has never been walked on a priced state.** This is the U17 §S6 spec's "the arrived-walk's state-tax blindness": written 2026-07-24 as an instruction to file, relabelled "Filed" 2026-09-06 with no filing behind it, and carried here 2026-09-25 from the 2026-09-24 doc audit. `?vault=datearrived` is stateless by construction. `doctorArrivedVault` throws on any priced-state base (`devSeeds.ts:2863-2870`) because its six-year build-clock aging lands before NC/PA's first rate year (2026), where `validateParams` refuses the run (`simulate.ts:2195-2198`). `?vault=statestale` ages only `savedAt` and the state-tax stamp, never the build clock. So no walk has read the arrived idiom, the elapsed wedge or the premise line beside a priced-state clause, and every priced household built in 2026 becomes plan-clock-aged on 2027-01-01. ⚑ NEGATIVE: never relax the engine's priced-state year bound to mint a plant. On NC/PA no build-clock-aged plant is constructible before the wall clock reaches 2027.
 
 ### The essentials median line on the band
 
@@ -8306,7 +8306,7 @@ re-clear it from this list.
   so this line's first filing named the wrong keys and the trace refuted it before the sweep). All
   FIVE stale "dormant / no entry is live" comments corrected (`copy.ts`, `recommendationView.ts`,
   `recommendationView.test.ts`, `solve.ts`, `solve.test.ts`). Also noted: the hand-planted
-  `?vault=rec` payload carries `disclosedDirectional: []` (`devSeeds.ts:2965`), so the plants HIDE a
+  `?vault=rec` payload carries `disclosedDirectional: []` (`devSeeds.ts:2983`), so the plants HIDE a
   note every real run shows. **What remains is the WORDING — his words:** "still being finalized"
   promises a later that never comes; types.ts records no dated pin event exists for these entries.
 - **EYE/tone:** the spending step's all-in gloss is ~90 words of carve-outs in one paragraph (the

@@ -41,7 +41,9 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .clock-button { display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0 0.7rem 0 0.6rem; border: var(--line) solid var(--ink); border-radius: 99rem; background: var(--cream); color: var(--ink); font-size: 1.35rem; cursor: pointer; }
 .phone header .clock-button .clock { font-size: 1.45rem; }
 .clock-button:active { transform: scale(0.96); }
-.paused-tag { padding: 0.15rem 0.55rem; border-radius: 0.5rem; background: var(--ink); color: var(--cream); border: 0.12rem solid var(--cream); font-size: 1rem; }
+/* As wide as each other, so the clock stays under the thumb that stopped it. */
+.phone header .room, .paused-tag { flex: none; width: 4.9rem; text-align: center; }
+.paused-tag { padding: 0.15rem 0; border-radius: 0.5rem; background: var(--ink); color: var(--cream); border: 0.12rem solid var(--cream); font-size: 1rem; }
 .phone header .room { font-weight: 700; letter-spacing: 0.08em; opacity: 0.7; }
 
 /* --- Buttons --- */

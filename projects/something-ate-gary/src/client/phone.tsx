@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CARD, MIN_PLAYERS } from '../game/roles'
 import { answers, mostOf, type Pick, type Question } from '../game/questions'
@@ -7,7 +7,7 @@ import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, VatTank } from './parts'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
 import { anyMovers, asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
@@ -189,6 +189,10 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
     }
   }, [held])
 
+  // Locking the answer takes the box away. Don't let the secret jump to the full screen under a thumb that is still down.
+  const boxed = Boolean(box)
+  useLayoutEffect(() => { pointer.current = null; setHeld(false) }, [boxed])
+
   const hold = {
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button !== 0 || pointer.current !== null) return
@@ -201,7 +205,7 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
   return (
     <>
       <div className={`stage ${wholeArea ? 'holdable' : ''}`} {...(wholeArea ? hold : {})}>
-        {box && <div className="peek-box">{box}{held && <div className="secret">{secret()}</div>}</div>}
+        {box && <div className="peek-box holdable" {...hold}>{box}{held && <div className="secret">{secret()}</div>}</div>}
         {children}
         {held && !box && <div className="secret">{secret()}</div>}
       </div>
@@ -297,12 +301,13 @@ function Go({ children, done, disabled, sure, onClick, problem, sending, note }:
   children: ReactNode; done?: boolean; disabled?: boolean; sure?: string; onClick: () => void; problem?: string | undefined; sending: boolean; note?: string | null
 }) {
   const words = done ? 'Done. Waiting for the rest.' : sending ? 'Sending…' : children
+  const press = useTap(onClick)
   return (
     <footer>
       {problem && !done && <p className="problem" role="alert">{problem}</p>}
       {note && <p className="aside">{note}</p>}
       {sure && !disabled ? <Sure className="go" sure={sure} onClick={onClick}>{words}</Sure>
-        : <button type="button" className="go" disabled={done || disabled} onClick={onClick}>{words}</button>}
+        : <button type="button" className="go" disabled={done || disabled} {...press}>{words}</button>}
     </footer>
   )
 }
@@ -315,7 +320,8 @@ function Sure({ children, sure, onClick, className = 'small' }: { children: Reac
     const t = setTimeout(() => setAsked(false), 3000)
     return () => clearTimeout(t)
   }, [asked])
-  return <button type="button" className={`${className} ${asked ? 'asked' : ''}`} onClick={() => { if (asked) onClick(); setAsked(!asked) }}>{asked ? sure : children}</button>
+  const press = useTap(() => { if (asked) onClick(); setAsked(!asked) })
+  return <button type="button" className={`${className} ${asked ? 'asked' : ''}`} {...press}>{asked ? sure : children}</button>
 }
 
 /** Someone who ticked an answer and never locked it meant it. Send it just before the clock runs out. */
@@ -410,23 +416,9 @@ function DealPhase({ view, send, problem, sending }: PhaseProps) {
   )
 }
 
-/**
- * An answer to tick. People hold the bar with one thumb and tap with the other, and a browser makes no click for a
- * second finger, so this listens for that finger itself. If a phone sends the click as well, it counts once.
- */
+/** An answer to tick. */
 function Choice({ chosen, className = '', tap, children }: { chosen: boolean; className?: string; tap: () => void; children: ReactNode }) {
-  const tapped = useRef(-Infinity)
-  return (
-    <button type="button" className={`choice ${className}`} aria-pressed={chosen}
-      onPointerUp={(e) => {
-        if (e.isPrimary) return
-        const box = e.currentTarget.getBoundingClientRect()
-        if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return
-        tapped.current = e.timeStamp
-        tap()
-      }}
-      onClick={(e) => { if (e.timeStamp - tapped.current > 600) tap() }}>{children}</button>
-  )
+  return <button type="button" className={`choice ${className}`} aria-pressed={chosen} {...useTap(tap)}>{children}</button>
 }
 
 function PlayerButtons({ view, chosen, tap }: { view: PhoneView; chosen: number[]; tap: (seat: number) => void }) {

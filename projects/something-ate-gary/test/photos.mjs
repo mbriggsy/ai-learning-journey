@@ -56,9 +56,9 @@ const findCut = () => {
   }
   const covered = document.querySelector('.secret')
   const shown = seen.filter(({ node }) => !covered || covered.contains(node))
-  // The paused sign hangs over the picture on purpose, at a tilt. Everyone's name must stay in view under it.
+  // The paused sign hangs over the picture on purpose, at a tilt. The clock and everyone's name must stay in view.
   const sign = document.querySelector('.paused-sign')
-  if (sign) for (const li of document.querySelectorAll('.crew li')) {
+  if (sign) for (const li of document.querySelectorAll('.crew li, .clock, .mix li')) {
     const b = li.getBoundingClientRect(), s = sign.getBoundingClientRect()
     if (b.top < s.bottom - 4 && b.bottom > s.top && b.left < s.right && b.right > s.left) bad.push(`the paused sign covers ${li.innerText}`)
   }
@@ -304,11 +304,11 @@ async function longestTv(browser) {
   await page.goto(`${server.url}/tv?room=${roomCode()}`)
   while (!wire) await sleep(50)
   const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
-  for (const phase of ['deal', 'dawn', 'talk', 'vote']) {
+  for (const phase of ['deal', 'night', 'dawn', 'talk', 'vote']) {
     const now = Date.now()
-    for (const [name, cards] of [['all', mix], ['still', mix.filter((c) => !['thief', 'tech', 'chief'].includes(c.role))]]) {
+    for (const [name, cards] of [['all', mix], ['paused', mix], ['still', mix.filter((c) => !['thief', 'tech', 'chief'].includes(c.role))]]) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
+        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: name === 'paused' ? now : null, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)

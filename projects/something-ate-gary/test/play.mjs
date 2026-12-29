@@ -119,7 +119,7 @@ class Table {
     assert.equal(this.tv.view.phase, 'dawn', 'the round moved on while paused')
     assert(this.phones.every((p) => p.view.you.seat === null || p.view.you.done), 'a tap during the pause was lost')
     captain.tap('resume')
-    await this.tv.untilPhase('talk', 3000)
+    await this.tv.untilPhase('talk', 10_000) // dawn still owes the rest of its shortest time
     assert.equal(this.tv.view.pausedAt, null)
   }
   async finish(missing = []) {
@@ -288,13 +288,17 @@ async function clicks() {
       const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
         : /one player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
       // Two thumbs: one holds the bar, the other ticks a vat. Then take the tick back.
-      if (page === phones[0]) await twoThumbs(page)
+      if (page === phones[0]) {
+        assert.equal(await secondThumb(page, '.vat', '.vat:first-child[aria-pressed=true]'), 1, 'the question must stay up while the first thumb holds')
+        await secondThumb(page, '.vat', '.vat:first-child[aria-pressed=false]')
+      }
       // First a wrong answer: refused in words, nothing locked. Then the right one.
       await page.tap(/player/.test(question) ? '.vat >> nth=1' : '.people .choice >> nth=1')
       await go(page)
       await page.waitForSelector('.problem')
       for (const t of taps) await page.tap(t)
-      await go(page)
+      if (page === phones[1]) assert.equal(await secondThumb(page, 'footer .go', '.locked'), 0, 'the secret jumped to the full screen')
+      else await go(page)
       await page.waitForSelector('.locked')
     }
 
@@ -313,14 +317,16 @@ async function clicks() {
     await tv.reload()
     await tv.waitForSelector('.talk')
     // The captain's clock is a button. It stops everyone's.
-    await captain.tap('.clock-button')
+    const clock = await captain.locator('.clock-button').boundingBox()
+    const spot = [clock.x + clock.width - 8, clock.y + clock.height / 2]
+    await captain.touchscreen.tap(...spot)
     await tv.waitForSelector('.paused-sign')
     await phones[1].waitForSelector('.paused-tag')
     assert.equal(await phones[1].locator('.clock-button').count(), 0)
     const stopped = await tv.locator('.clock').innerText()
     await sleep(1500)
     assert.equal(await tv.locator('.clock').innerText(), stopped)
-    await captain.tap('.clock-button')
+    await captain.touchscreen.tap(...spot) // the same spot: it must not have moved from under the thumb
     await tv.waitForSelector('.paused-sign', { state: 'detached' })
     await go(captain)
     await go(captain)
@@ -341,22 +347,21 @@ async function clicks() {
   } finally { await browser.close() }
 }
 
-/** A browser makes no click for a second finger, so this once did nothing at all. */
-async function twoThumbs(page) {
-  const middle = async (what) => { const b = await page.locator(what).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+/** Hold the bar with one thumb and tap with the other. A browser makes no click for that, so this once did nothing at all. */
+async function secondThumb(page, what, then) {
+  const middle = async (sel, id) => { const b = await page.locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, id } }
   const hand = await page.context().newCDPSession(page)
   const touch = (type, touchPoints) => hand.send('Input.dispatchTouchEvent', { type, touchPoints })
-  const bar = { ...await middle('.hold'), id: 1 }, vat = { ...await middle('.vat'), id: 2 }
-  for (const ticked of ['true', 'false']) {
-    await touch('touchStart', [bar])
-    await page.waitForSelector('.secret')
-    await touch('touchStart', [bar, vat])
-    await touch('touchEnd', [bar])
-    await page.waitForSelector(`.vat:first-child[aria-pressed=${ticked}]`, { timeout: 2000 }).catch(() => assert.fail(`a second finger did not make the vat ${ticked}`))
-    assert.equal(await page.locator('.secret').count(), 1, 'the question must stay up while the first thumb holds')
-    await touch('touchEnd', [])
-    await page.waitForSelector('.secret', { state: 'detached' })
-  }
+  const bar = await middle('.hold', 1), other = await middle(what, 2)
+  await touch('touchStart', [bar])
+  await page.waitForSelector('.secret')
+  await touch('touchStart', [bar, other])
+  await touch('touchEnd', [other]) // only this finger lifts
+  await page.waitForSelector(then, { timeout: 3000 }).catch(() => assert.fail(`a second thumb on ${what} did not lead to ${then}`))
+  const stillUp = await page.locator('.secret').count()
+  await touch('touchEnd', [])
+  await page.waitForSelector('.secret', { state: 'detached' })
+  return stillUp
 }
 
 /** Hold the bar with a finger, then with a mouse. It must hide on release, on cancel, and when the page loses focus. */

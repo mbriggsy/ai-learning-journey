@@ -17,6 +17,29 @@ export function useNow(offset: number, on = true): number {
 
 export const secondsLeft = (endsAt: number, now: number): number => Math.max(0, Math.ceil((endsAt - now) / 1000))
 
+/**
+ * A tap by any finger. People hold the bar with one thumb and tap with the other, and a browser makes a click only for
+ * a finger that is alone on the screen. So a finger counts when it lifts where it landed. The click that may follow
+ * counts only if the finger didn't: that leaves mice, pens and keyboards as they always were.
+ */
+export function useTap(tap: () => void) {
+  const landed = useRef(new Map<number, { x: number; y: number }>())
+  const counted = useRef(-Infinity)
+  return {
+    onPointerDown: (e: React.PointerEvent) => { if (e.pointerType === 'touch') landed.current.set(e.pointerId, { x: e.clientX, y: e.clientY }) },
+    onPointerCancel: (e: React.PointerEvent) => { landed.current.delete(e.pointerId) },
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      const from = landed.current.get(e.pointerId)
+      landed.current.delete(e.pointerId)
+      // A finger that moved was dragging the list, not choosing.
+      if (!from || e.currentTarget.disabled || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) return
+      counted.current = e.timeStamp
+      tap()
+    },
+    onClick: (e: React.MouseEvent) => { if (e.timeStamp - counted.current > 600) tap() },
+  }
+}
+
 type Timed = Pick<PublicView, 'endsAt' | 'pausedAt'>
 export const isPaused = (view: Timed): boolean => view.pausedAt != null
 
@@ -28,11 +51,12 @@ export function useRoundNow(view: Timed, offset: number): number {
 
 export function Clock({ view, offset, tap }: { view: Timed; offset: number; tap?: (() => void) | undefined }) {
   const now = useRoundNow(view, offset)
+  const press = useTap(() => tap?.())
   if (view.endsAt === null) return null
   const s = secondsLeft(view.endsAt, now)
   const time = <span className="clock" role="timer">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>
   if (!tap) return time
-  return <button type="button" className="clock-button" aria-label={isPaused(view) ? 'Start the clock' : 'Stop the clock'} onClick={tap}><PauseMark play={isPaused(view)} />{time}</button>
+  return <button type="button" className="clock-button" aria-label={isPaused(view) ? 'Start the clock' : 'Stop the clock'} {...press}><PauseMark play={isPaused(view)} />{time}</button>
 }
 
 export function PauseMark({ play = false }: { play?: boolean }) {

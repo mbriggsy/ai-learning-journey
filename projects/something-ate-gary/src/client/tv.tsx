@@ -95,11 +95,11 @@ function Screen({ view, offset, origin }: Props & { origin: string }) {
   }
 }
 
-/** Hung over the left side, so the list of cards on the right can still be read out and explained. */
+/** Hung over the picture or the headline. The clock, the names and the list of cards stay readable around it. */
 function PausedSign({ view }: { view: PublicView }) {
   const captain = view.players.find((p) => p.id === view.captain)
   return (
-    <section className={`paused-sign panel ${view.phase === 'night' ? 'middle' : ''}`} role="status">
+    <section className={`paused-sign panel on-${view.phase}`} role="status">
       <h1><PauseMark />Paused</h1>
       <p>Nobody eats anybody.</p>
       <p className="how">You can still look and answer on your phone. {captain ? `${captain.name} can start the clock again.` : 'Wake a phone to start the clock again.'}</p>

@@ -44,7 +44,7 @@ const BIRTH_MONTH_ITEMS = [{ value: NO_MONTH, label: copy.birthMonthNone }, ...M
 /** The priced roster and the honest "somewhere else" (the walk's picker's own arms, `questions.tsx`). */
 const STATE_ITEMS: readonly { value: RetirementState; label: string }[] = (['NC', 'PA', 'FL', 'elsewhere'] as const).map((s) => ({ value: s, label: stateLabel(s) }))
 
-export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen }: DrawerBodyProps & { readonly index: 0 | 1 }) {
+export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen, balancesYear }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<PersonForm>(() => personFormFrom(model.getSnapshot().draft, index))
   const [initial] = useState(() => (checkAtOpen === true ? openCheck(model.getSnapshot().draft, ownPersonField(index)) : undefined))
   const edit = useDrawerEdit<PersonForm, PersonField>(seed, open, initial)
@@ -66,7 +66,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       readOnly={readOnly}
       isDirty={edit.isDirty}
       onSave={() => {
-        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read(), new Date().getFullYear(), setup !== null), ownPersonField(index))
+        const res = saveEdit(model, (d) => buildPerson(d, index, seed, edit.read(), new Date().getFullYear(), setup === null ? 'profile' : balancesYear === undefined ? 'first-setup' : 'setup-again'), ownPersonField(index))
         if (!res.saved) edit.setCheck(res.check)
         return res.saved
       }}

@@ -130,7 +130,7 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
   const moved = movedToYear(d, year, 'drawer')
   // The new year's prices and problems are the run's: with one of them passed, nothing of theirs is asked again.
   const run = runsOn(moved)
-  return [
+  const lines = [
     ...pricesCarried(run, false),
     ...(d.mixPath === undefined
       ? []
@@ -139,6 +139,7 @@ export function moveChecks(d: ScenarioDraft, year: number): readonly string[] {
     ...loansPaidEarlyBetween(d.loans, d.startCalendarYear, year).map((l) => slots.balancesMoveLoan(l.name, l.payoffYear)),
     ...problemsBroughtIn(runsOn(d), run).map((p) => slots.balancesMoveTrips(p.place, p.words)),
   ]
+  return [...new Set(lines)]
 }
 
 /** What the drawer says in any year about the figures a new balance does not bring with it. `year`: the plan's first year once

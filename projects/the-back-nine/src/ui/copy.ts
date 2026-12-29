@@ -11531,19 +11531,19 @@ export const slots = {
     `You entered your ${otherCover ? 'health plan' : 'marketplace'} prices for ${from}. B9 works out ${year}’s from them. You can enter new ones on Goals${moved ? '' : ' after the move'}.`,
   /** A fact the new year alone puts against a rule on another card (`moveChecks`): its place, then the rule's own words. And
    *  a mix whose change is over by the new year (`copy.balancesMoveYourMix`), in the Goals card's words. `moved`, here and in the
-   *  prices and the loan: the plan has moved already (`movedChanges`). */
+   *  prices, the loan and the purchase: the plan has moved already (`movedChanges`), and the line can stand over setup's own steps. */
   balancesMoveTrips: (place: string, words: string, moved = false): string => `${moved ? 'Check' : 'After the move, check'} ${place}. ${words}`,
   /** A loan he was to pay off early in a year the move passes (`loansPaidEarlyBetween`): the moved plan never charges it. */
   balancesMoveLoan: (name: string, payoffYear: number, moved = false): string =>
-    `Did you pay off “${name}” in ${payoffYear}? ${moved ? 'B9' : 'After the move, B9'} counts it as paid. If you still owe it, enter a new year to pay it off early under Profile → Net Worth.`,
+    `Did you pay off “${name}” in ${payoffYear}? ${moved ? 'B9' : 'After the move, B9'} counts it as paid. If you still owe it, enter a new year to pay it off early ${moved ? 'on' : 'under Profile →'} Net Worth.`,
   balancesMoveCheck: (year: number, figures: readonly MovedFigure[]): string =>
     `Each dollar figure stays as you entered it.${figures.length === 0 ? '' : ` ${checkForYear(year, figures)}`}`,
   /** A plan whose mix changes over the years (`mixPath`): the shift starts from the mix on its accounts, and this drawer asks none. */
   balancesMoveCheckMix: (year: number): string => `Your mix changes over the years. Check each account’s mix for ${year}.`,
   /** A purchase with a payment in a year the move passes (`purchasesLeftBehind`): the moved plan never charges it. `later`: it
    *  has payments still to come. One that repeats keeps its first year, which sets every later one. */
-  balancesMovePurchase: (name: string, years: readonly number[], later: boolean, repeats: boolean): string =>
-    `Did you pay for “${name}” in ${andList(years.map(String))}? After the move, B9 ${later ? 'charges only the later ones' : 'does not charge it'}. If you have not paid yet, ${repeats ? 'add it as a new purchase' : 'change its year'} under Profile → Goals.`,
+  balancesMovePurchase: (name: string, years: readonly number[], later: boolean, repeats: boolean, moved = false): string =>
+    `Did you pay for “${name}” in ${andList(years.map(String))}? ${moved ? 'B9' : 'After the move, B9'} ${later ? 'charges only the later ones' : 'does not charge it'}. If you have not paid yet, ${repeats ? 'add it as a new purchase' : 'change its year'} ${moved ? 'on' : 'under Profile →'} Goals.`,
   /** A purchase in the year the balances are entered for: he may have paid already, and then the new balance is lower for it
    *  and B9 charges it again. `next`: a repeat's next year, null where there is none. */
   balancesNotePurchase: (name: string, year: number, next: number | null): string =>
@@ -14235,8 +14235,8 @@ export const slots = {
   passedLossHalf: (figure: string): string => `B9 counts half of the past loss, about ${figure}. Enter the part that was yours.`,
   passedGivingNow: (figure: string): string => `One person’s share of the giving is about ${figure} a year. Enter what you give now.`,
   passedIn: (year: number): string => `Passed in ${year}`,
-  passedYearMoveFirst: (first: number, thisYear: number): string =>
-    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances under Profile → Net Worth.`,
+  passedYearMoveFirst: (first: number, thisYear: number, inSetup = false): string =>
+    `Your plan starts in ${first}. Move it to ${thisYear} first: enter this year’s balances ${inSetup ? 'on the step “Net Worth”' : 'under Profile → Net Worth'}.`,
   passedYearBeforeBirth: (label: string): string => `Enter a year after ${label} was born.`,
   passedStartedLegend: (mid: string): string => `Had ${mid} started Social Security?`,
   passedTooYoung: (label: string, reached: number): string => `${label} was ${reached} at most that year. A person’s own benefit starts at 62 or later.`,

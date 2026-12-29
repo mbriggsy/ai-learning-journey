@@ -24,10 +24,10 @@ import { careHomeSaleOf, planCountsCare } from '@intake/longTermCare'
 import { withoutTurned65 } from '@intake/marketplaceFigures'
 import { mixPathPassed } from '@intake/mixPath'
 import { lastYearOf } from '@intake/setWithdrawals'
-import { purchaseYears } from '@intake/purchases'
+import { purchasesLeftBehind, purchaseYears } from '@intake/purchases'
 import { depositsAsOfYear, everDeposits } from '@shared/depositSteps'
 import { withUndatedFrom } from '@store/balanceDates'
-import { PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
+import { canonicalIdentityToken, PASSED_CARDS, type CoupleFiguresV49 } from '@shared/model'
 import { livingOf, undoPassed, withCard } from '@shared/passed'
 import { cardFigures, spendingSavedForOne } from '@intake/applyForOne'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
@@ -103,7 +103,7 @@ export function figuresToCheck(d: ScenarioDraft, balances: boolean): readonly Mo
 
 /** What the move from `from` changed that he typed no change for, a sentence each: a cost that has ended and is still counted, a
  *  dated deposit change now reached, a kept what-if that lost its own deposit; and what `moveChecks` tells him before a saved plan
- *  moves: a loan counted as paid, health prices B9 worked out from his, a change of mix now over, a rule the new year trips. The line over the pages says them (`IntakeApp`):
+ *  moves: a loan counted as paid, a purchase it no longer charges, health prices B9 worked out from his, a change of mix now over, a rule the new year trips. The line over the pages says them (`IntakeApp`):
  *  a kept setup moves by itself, so the balances drawer, which says them before a saved plan moves, never opens. Read against
  *  the plan as it stands (`now`), so each one goes once he has acted on it. */
 export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly string[] {
@@ -111,12 +111,14 @@ export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly 
   const passed = linesPassedBy(from, year).filter((l) => (now.budget ?? []).some((n) => n.id === l.id && n.startYear === 0 && n.endYear === 0))
   const deposits = depositChangesReachedBy(from, year).flatMap((a) => {
     const held = now.enteredAccounts.find((n) => n.id === a.id)
-    return held !== undefined && held.annualContribution === depositsAsOfYear(a, year).annualContribution ? [enteredAccountName(now, held)] : []
+    return held !== undefined && isWorkingOwner(now, held.ownerIndex) && held.annualContribution === depositsAsOfYear(a, year).annualContribution ? [enteredAccountName(now, held)] : []
   })
   const whatIfs = keptDepositsPassedBy(from, year).filter((name) => (now.keptWhatIfs ?? []).some((k) => k.name === name))
   const loans = loansPaidEarlyBetween(from.loans, from.startCalendarYear, year).filter((l) => (now.loans ?? []).some((n) => n.id === l.id && n.payoffYear === l.payoffYear))
-  return [
+  const purchases = purchasesLeftBehind(from, year).filter((p) => (now.purchases ?? []).some((n) => canonicalIdentityToken(n) === canonicalIdentityToken(p.purchase)))
+  const lines = [
     ...loans.map((l) => slots.balancesMoveLoan(l.name, l.payoffYear, true)),
+    ...purchases.map((p) => slots.balancesMovePurchase(p.purchase.name, p.years, p.later, p.purchase.everyYears !== undefined, true)),
     ...pricesCarried(now, true),
     ...(now.mixPath !== undefined && mixPathPassed(now) && !mixPathPassed(from) ? [slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(now.mixPath.byYear, year), true)] : []),
     ...problemsBroughtIn(from, now).map((p) => slots.balancesMoveTrips(p.place, p.words, true)),
@@ -124,4 +126,6 @@ export function movedChanges(from: ScenarioDraft, now: ScenarioDraft): readonly 
     ...(deposits.length > 0 ? [slots.balancesMoveDeposits(deposits, year)] : []),
     ...(whatIfs.length > 0 ? [slots.balancesMoveWhatIfs(whatIfs, year)] : []),
   ]
+  // Two loans, purchases or accounts of one name say it once.
+  return [...new Set(lines)]
 }

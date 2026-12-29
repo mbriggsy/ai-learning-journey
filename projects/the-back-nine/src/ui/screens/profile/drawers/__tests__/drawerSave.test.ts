@@ -90,7 +90,7 @@ describe('a refused Save reaches nothing', () => {
     const first = d.startCalendarYear
     const next = first - d.people[0].birthYear! + 1
     const seed = personFormFrom(d, 0)
-    const save = (retirementAge: number) => saveEdit(model, (x) => buildPerson(x, 0, seed, { ...seed, retirementAge }, first + 1, true), ownPersonField(0))
+    const save = (retirementAge: number) => saveEdit(model, (x) => buildPerson(x, 0, seed, { ...seed, retirementAge }, first + 1, 'first-setup'), ownPersonField(0))
     const later = save(next + 1)
     expect(later.saved || later.check.fields.retirementAge).toBe(copy.errStopAgeInFuture)
     expect(model.getSnapshot().draft.startCalendarYear).toBe(first)
@@ -98,6 +98,25 @@ describe('a refused Save reaches nothing', () => {
     const now = model.getSnapshot().draft
     expect([now.startCalendarYear, now.people[0].currentAge, now.people[0].retirementAge]).toEqual([first + 1, next, next])
     expect(now.enteredAccounts.map((a) => a.valueToday)).toEqual(d.enteredAccounts.map((a) => a.valueToday))
+  })
+
+  it('a saved plan walked again from Settings never moves there: its balances have to be entered', () => {
+    const { model } = profileStore(retired)
+    const first = retired.startCalendarYear
+    const seed = personFormFrom(retired, 0)
+    const res = saveEdit(model, (x) => buildPerson(x, 0, seed, { ...seed, retirementAge: first - retired.people[0].birthYear! + 1 }, first + 1, 'setup-again'), ownPersonField(0))
+    expect(res.saved || res.check.fields.retirementAge).toBe(slots.passedYearMoveFirst(first, first + 1, true))
+    expect(model.getSnapshot().draft.startCalendarYear).toBe(first)
+  })
+
+  it('in setup the plan moves before the edit: lines that count from the stop keep their years as the last worker stops', () => {
+    const line = { id: 'trip', category: 'other', label: 'Trips', annualAmountReal: 9_000, tier: 'discretionary', startYear: 2, endYear: 3 } as const
+    const couple: ScenarioDraft = { ...DEV_SEEDS.date, budget: [line], people: DEV_SEEDS.date.people.map((p, k) => (k === 0 ? p : { ...p, workStatus: 'retired', earnedIncomeReal: 0, retirementAge: 55 })) as unknown as ScenarioDraft['people'] }
+    const first = couple.startCalendarYear
+    const seed = personFormFrom(couple, 0)
+    const built = buildPerson(couple, 0, seed, { ...seed, workStatus: 'retired', retirementAge: first + 1 - couple.people[0].birthYear! }, first + 1, 'first-setup')
+    expect(built.ok, JSON.stringify(built)).toBe(true)
+    if (built.ok) expect([built.draft.startCalendarYear, built.draft.budget![0]!.startYear, built.draft.budget![0]!.endYear]).toEqual([first + 1, 2, 3])
   })
 
   it('two accounts of one owner over the shared limit: refused exactly as the walk’s accounts step refuses them (the same rule, the same words)', () => {

@@ -10,9 +10,10 @@
  * fingerprint. No figure the run computed is kept (no dollars, odds or scores; the number in a candidate's id is its
  * yearly Roth conversion, a lever), and neither is its named driver: a saved record keeps none of them.
  *
- * RE-RECORD when `src/ui/__tests__/devSeedsRecordedSolve.test.ts` says the solver version or the household's run
- * moved (a solver version bump, or any change to what `budgetguardrails` asks the solver). From the project folder,
- * alone, nothing heavy beside it (about a minute on a 20-thread laptop):
+ * RE-RECORD when `src/ui/__tests__/devSeedsRecordedSolve.test.ts` says the solver version, the household's run or the
+ * gate's year moved (a solver version bump, any change to what `budgetguardrails` asks the solver, or the first pricing
+ * row of a new year: `buildYear` is the year the browser's seeds were built in). From the project folder, alone,
+ * nothing heavy beside it (about a minute on a 20-thread laptop):
  *     node scripts/record-dev-solve.mjs
  * It rewrites this file whole.
  */

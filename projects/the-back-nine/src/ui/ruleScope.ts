@@ -1,7 +1,7 @@
 /**
  * src/ui/ruleScope.ts: the line on every page whose figures stay on spending as entered while the plan holds a spending
- * style (R23, gap 9's U9). The solver and every table lane run without the style (KTD10), and so do the counts of Stress
- * Test, Social Security and the rest. Each page's host asks here for the one line that names the style, says the page's
+ * style (R23, gap 9's U9). The solver and every table lane run without the style (KTD10), and so does every count but the
+ * ones Probability, Stress Test, Social Security's Summary and the Winner card's table read with it, each beside its cost. Each page's host asks here for the one line that names the style, says the page's
  * figures are without it, and says where to read it. On a plan dated only on the essentials those figures count the
  * essentials alone, and the line says only that they are without the style ({@link answerTrack}).
  *
@@ -53,7 +53,7 @@ function planPlace(answer: Resolved): RuleScopePlace {
   return { kind: 'reading', details, costs: details && read }
 }
 
-/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Health Care, Tax → Calibration). `why`
+/** A page that draws your plan's own run (Cash Flows on your plan, Social Security with every benefit started, Health Care, Tax → Calibration). `why`
  *  `'table'` on Cash Flows' year table and Maps (`slots.ruleScopePlan`: R23's reason for counts and readings is not the
  *  plan's reason for a table; U10's second read, C-W7 fork (b)). After R23's reason, its one pointer carries the costs
  *  (`slots.ruleScopeCostsWhere`). Where a line above it on the page already says the real reason, the page takes
@@ -85,11 +85,11 @@ export function planRuleScopeAlone(answer: ModelAnswer, dateAlone = false): stri
   return slots.ruleScopePlanAlone(rule, dateAlone ? 'full' : answerTrack(a))
 }
 
-/** The line on a page that reads the style wherever your plan's answer does (Stress Test, Snapshot, the plan on paper, and
- *  Health Care while someone works), where this answer reads none. {@link planRuleScope}'s reason, that a count with a style
+/** The line on a page that reads the style wherever your plan's answer does (Stress Test, Snapshot, the plan on paper, Social
+ *  Security, and Health Care while someone works), where this answer reads none. {@link planRuleScope}'s reason, that a count with a style
  *  needs its costs beside it, is false there: those pages give the costs. So the line says why this answer reads none: the
- *  style wasn't worked out, in its cause's own words, or only the essentials have a date. Social Security and the tax pages
- *  never read a style, so their reason stays {@link planRuleScope}'s. */
+ *  style wasn't worked out, in its cause's own words, or only the essentials have a date. The tax pages never read a
+ *  style, so their reason stays {@link planRuleScope}'s. */
 export function enteredRuleScope(answer: ModelAnswer): string | null {
   const alone = planRuleScopeAlone(answer)
   const reading = hostReadingFor(answer)
@@ -127,11 +127,12 @@ export function snapshotRuleScope(answer: ModelAnswer): string | null {
   return slots.ruleScopePlan(rule, slots.ruleScopeCostsWhere(rule, place), !unread, false, answerTrack(a))
 }
 
-/** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
-export function strategiesRuleScope(answer: ModelAnswer): string | null {
+/** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. `beside`:
+ *  the Strategies tab with the Winner card's table, whose counts are read with the style. */
+export function strategiesRuleScope(answer: ModelAnswer, beside = false): string | null {
   const a = resolved(answer)
   const rule = a === null ? null : planRuleName(a.draft)
-  return a === null || rule === null ? null : slots.ruleScopeStrategies(rule, planWhere(a, rule))
+  return a === null || rule === null ? null : slots.ruleScopeStrategies(rule, planWhere(a, rule), beside)
 }
 
 /** What Cash Flows draws: your plan, the picked run (a what-if, the working one or a kept one, or Recommended), or your

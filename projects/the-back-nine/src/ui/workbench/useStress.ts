@@ -283,7 +283,7 @@ export function useStress({
 
   // Each bar's last landed count (derived during render: the newest current reading on its own ask).
   const [landed, setLanded] = useState<ReadonlyMap<StressSlotId, LandedCount & { readonly key: string }>>(() => new Map())
-  const style = on === undefined ? styleToken(answer) : null
+  const style = styleToken(answer, on)
   const bars = new Map<StressBarId, StressBarRun>()
   let unstressed: StressBarRun | null = null
   let nextLanded: Map<StressSlotId, LandedCount & { readonly key: string }> | null = null

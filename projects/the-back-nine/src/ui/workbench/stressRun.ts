@@ -19,11 +19,13 @@
  * late result from an earlier size never renders on a later one.
  *
  * THE SPENDING STYLE ({@link barsReadStyle}): where your plan's answer reads its style, so does every bar, at the year that
- * answer gives. Each run carries both counts, so the page can show the one without the style, and the cost, beside it.
+ * answer gives. Each run carries both counts, so the page can show the one without the style, and the cost, beside it. A
+ * what-if's bars keep the style its own copy holds, at your plan's headline year or the year it sets: the run Probability's
+ * ring makes of the same what-if. Where that copy builds no style, its bars are as entered, and the page says so.
  *
  * STRESSING A WHAT-IF ({@link StressedWhatIf}): the page's plan picker. The what-if's bundle is applied to the copy first
  * (`applyBundle`), then the stress is written on that one copy, judged on the what-if's OWN built params and stop offset
- * (`copyBasesFor`), never the plan's. A bundle the plan now refuses is refused by name before any request. The what-if's own
+ * (`copyBasesFor`), never the plan's ({@link whatIfCopy}, once per answer and what-if). A bundle the plan now refuses is refused by name before any request. The what-if's own
  * run with no stress (`unstressed`) stands where Baseline does. An ask with no `on` is your plan's, its key as it was.
  */
 import { withoutUnread } from '@intake/heirs'
@@ -83,7 +85,7 @@ const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['
  *  raise switched to a fixed 3% kept Combined at the old draft's 8 of 10 with no veil; the truth was 7). The one key of a
  *  bar's run: `stressRunFor`'s and `useStress`'s ask and current-view compare. */
 export function stressKey(ask: StressAsk, answer: ModelAnswer): string {
-  const style = ask.on === undefined ? styleToken(answer) : null
+  const style = styleToken(answer, ask.on)
   const own = `stress:${canonicalIdentityToken(choicesOf(ask))}${style === null ? '' : `|style:${style}`}`
   const token = ask.on === undefined ? own : `${own}|on:${whatIfBundleKey(ask.on.bundle, ask.on.balancesYear, answer)}`
   if (!readsBeyondAnswerKey(ask) || (answer.kind !== 'headline' && answer.kind !== 'date')) return token
@@ -103,11 +105,15 @@ export function barsReadStyle(answer: ModelAnswer): boolean {
 /** Once per answer object: every bar's key asks, on every render. */
 const readStyles = new WeakMap<object, boolean>()
 
-/** The style your plan's bars are read with, and what its price words read of the plan, or null where they read none. It
- *  sits in the bars' keys, so a count read with one style never shows under another's name, or beside new settings. */
-export function styleToken(answer: ModelAnswer): string | null {
-  if ((answer.kind !== 'headline' && answer.kind !== 'date') || !barsReadStyle(answer)) return null
-  return canonicalIdentityToken([answer.draft.spendingStyle, budgetGoverns(answer.draft.budget)])
+/** The style the bars are read with (your plan's, or the what-if's own copy's), and what its price words read of that plan,
+ *  or null where they read none. It sits in the bars' keys, so a count read with one style never shows under another's name,
+ *  or beside new settings. */
+export function styleToken(answer: ModelAnswer, on?: StressedWhatIf): string | null {
+  if (answer.kind !== 'headline' && answer.kind !== 'date') return null
+  const token = (draft: ScenarioDraft): string => canonicalIdentityToken([draft.spendingStyle, budgetGoverns(draft.budget)])
+  if (on === undefined) return barsReadStyle(answer) ? token(answer.draft) : null
+  const copy = whatIfCopy(answer, on)
+  return copy.kind === 'copy' && 'spendingRule' in copy.base.params ? token(copy.applied.draft) : null
 }
 
 /** The plan's facts for the offer gates (`src/intake/stress.ts`' header), off the answer's own table base: the same base,
@@ -145,12 +151,28 @@ function stopYearSavings(answer: ModelAnswer, stopOffsetYears: number | undefine
 type CopiedAnswer = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 type AppliedCopy = Extract<DraftCopy<never>, { ok: true }>
 
-/** A what-if's copy with no stress on it, and its run as compiled; its refusal; or `withheld`, a copy that builds no run. */
-function whatIfCopy(answer: CopiedAnswer, draft: ScenarioDraft, on: StressedWhatIf, planOffsetYears: number | undefined) {
-  const applied = applyBundle(draft, on.bundle, on.balancesYear, planOffsetYears)
-  if (!applied.ok) return { kind: 'refused', refusal: applied.refusal } as const
-  const bases = copyBasesFor(answer, applied, false)
-  return bases.kind === 'withheld' ? ({ kind: 'withheld', applied } as const) : ({ kind: 'copy', applied, base: bases.ring } as const)
+/** A what-if's copy with no stress on it, and its run as compiled, its style kept; its refusal; or `withheld`, a copy (or a
+ *  plan beside it) that builds no run. One build per answer and what-if: every bar's key asks for it, on every render. */
+type WhatIfCopy =
+  | { readonly kind: 'refused'; readonly refusal: WhatIfRefusal }
+  | { readonly kind: 'withheld'; readonly applied: AppliedCopy | null }
+  | { readonly kind: 'copy'; readonly applied: AppliedCopy; readonly base: Extract<ReturnType<typeof copyBasesFor>, { kind: 'bases' }>['ring'] }
+const whatIfCopies = new WeakMap<object, WeakMap<StressedWhatIf, WhatIfCopy>>()
+function whatIfCopy(answer: CopiedAnswer, on: StressedWhatIf): WhatIfCopy {
+  const known = whatIfCopies.get(answer) ?? new WeakMap<StressedWhatIf, WhatIfCopy>()
+  whatIfCopies.set(answer, known)
+  const had = known.get(on)
+  if (had !== undefined) return had
+  const made = ((): WhatIfCopy => {
+    const beside = planBaseBeside(answer, true)
+    if (beside.kind === 'withheld') return { kind: 'withheld', applied: null }
+    const applied = applyBundle(answer.draft, on.bundle, on.balancesYear, beside.stopOffsetYears)
+    if (!applied.ok) return { kind: 'refused', refusal: applied.refusal }
+    const bases = copyBasesFor(answer, applied, true)
+    return bases.kind === 'withheld' ? { kind: 'withheld', applied } : { kind: 'copy', applied, base: bases.ring }
+  })()
+  known.set(on, made)
+  return made
 }
 
 /** What the page's bars stress, as the page reads it: its draft, the offer gates' facts and what each size is a share of. */
@@ -167,9 +189,7 @@ export function stressSubject(answer: ModelAnswer, on?: StressedWhatIf): StressS
     const plan = stressPlan(answer)
     return plan === null ? { kind: 'withheld' } : { kind: 'run', draft: answer.draft, ...plan }
   }
-  const beside = planBaseBeside(answer, false)
-  if (beside.kind === 'withheld') return { kind: 'withheld' }
-  const copy = whatIfCopy(answer, answer.draft, on, beside.stopOffsetYears)
+  const copy = whatIfCopy(answer, on)
   if (copy.kind !== 'copy') return copy.kind === 'refused' ? copy : { kind: 'withheld' }
   const { params, stopOffsetYears } = copy.base
   return { kind: 'run', draft: copy.applied.draft, facts: planFacts(params, stopOffsetYears), bases: stressBases(copy.applied.draft, params, undefined, stopOffsetYears) }
@@ -200,18 +220,18 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
     (draft, planOffsetYears, planParams): DraftCopy<StressRunRefusal> => {
       if (ask.on === undefined) return stressed(ask, draft, planParams, planOffsetYears)
       // The core calls this only on a resolved answer.
-      const copy = whatIfCopy(answer as CopiedAnswer, draft, ask.on, planOffsetYears)
+      const copy = whatIfCopy(answer as CopiedAnswer, ask.on)
       if (copy.kind === 'refused') return { ok: false, refusal: copy.refusal }
-      // The core compiles the same copy again and withholds it by its own reason.
-      if (copy.kind === 'withheld') return copy.applied
+      // The core compiles the same copy again and withholds it by its own reason (it withholds a plan with no run itself).
+      if (copy.kind === 'withheld') return copy.applied ?? { ok: true, draft }
       const out = stressed(ask, copy.applied.draft, copy.base.params, copy.base.stopOffsetYears)
       const stop: Pick<AppliedCopy, 'stopOffsetYears'> = copy.applied.stopOffsetYears !== undefined ? { stopOffsetYears: copy.applied.stopOffsetYears } : {}
       return out.ok ? { ...out, ...stop, ...editsOf(copy.applied, out) } : out
     },
     false,
-    // Your plan's bars keep its style where the answer reads it, each with its cost in the table under the chart. A what-if's
-    // are still read without its style, and its page says so.
-    ask.on === undefined && barsReadStyle(answer),
+    // Each bar keeps the style, with its cost in the table under the chart: your plan's where the answer reads it; a what-if's
+    // as Probability's ring of it does (at your plan's headline year, on the essentials where that year is theirs).
+    ask.on !== undefined || barsReadStyle(answer),
   )
 }
 

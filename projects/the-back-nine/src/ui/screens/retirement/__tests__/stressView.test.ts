@@ -7,7 +7,7 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
-import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { hostReadingFor } from '../../../workbench/whatIfRun'
 import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
@@ -15,7 +15,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, whatIfWords, type StressPageView, type StressViewInput } from '../stressView'
+import { barDetail, offerWords, planYearOf, risePair, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, styledWhatIf, whatIfWords, type StressPageView, type StressViewInput } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -1207,6 +1207,50 @@ describe('stressView — a what-if on the page', () => {
     expect(v.intro).toContain('this what-if without Guardrails')
   })
 
+  it('read with the style its own copy holds: its counts, its table and its words, every one the what-if’s', () => {
+    const plan = hostReadingFor(STYLED_RETIRED.higher.answer)
+    if (plan.kind !== 'retired') throw new Error('[test setup]')
+    const run = (ruled: number, entered: number): StressBarRun => ({ kind: 'ready', reading: headline(entered), styled: { kind: 'read', pair: { ruled: headline(ruled), entered: headline(entered), facts: plan.facts } }, updating: false })
+    const own = run(8, 6)
+    const styled = styledWhatIf(own, plan.draft, 'what-if')!
+    const bars = new Map<StressBarId, StressBarRun>([['social-security', run(8, 5)], ['higher-taxes', run(9, 6)]])
+    const v = barsOf(on(headline(6), { styled, rule: 'Guardrails', ruleClause: 'R23', bars }))
+    expect(v.bars.map((b) => [b.name, b.detail, b.count])).toEqual([['This what-if', 'with Guardrails', '8 of 10'], ['Higher taxes', '20% higher', '9 of 10'], ['Social Security', '20% less', '8 of 10']])
+    expect(v.table!.rows.map((r) => [r.with, r.without])).toEqual([['8 of 10', '6 of 10'], ['9 of 10', '6 of 10'], ['8 of 10', '5 of 10']])
+    for (const r of v.table!.rows) expect(r.cost).toContain('below this what-if’s spending')
+    expect(v.styledBaseline).toBe(true)
+    expect(v.intro).toMatch(/with this what-if\. Every bar uses its Guardrails\.$/)
+    expect(v.description).toContain('Every count is with this what-if’s Guardrails. This what-if comes first')
+    const said = [v.intro, v.description, ...v.notes.filter((n) => !n.startsWith('Not tested')), ...v.table!.rows.map((r) => r.cost)].join(' ')
+    expect(said).toContain('Higher taxes shows better odds than this what-if. Guardrails can cut')
+    expect(said).not.toMatch(/your plan|without Guardrails|R23/i)
+    // Held under "Loading…" it is still the styled page; where its pass with the style failed, or it holds none, it is not.
+    expect(styledWhatIf({ kind: 'loading', held: headline(6), heldStyled: own.kind === 'ready' ? own.styled! : undefined! }, plan.draft, 'plan')?.kind).toBe('what-if')
+    expect(styledWhatIf({ kind: 'ready', reading: headline(6), styled: { kind: 'unread', style: 'guardrails' }, updating: false }, plan.draft, 'plan')).toBeNull()
+    expect(styledWhatIf(ready(headline(6)), plan.draft, 'plan')).toBeNull()
+  })
+
+  it('with a style read, the year is still said by whose it is, and a drop while someone works comes before the style', () => {
+    const plan = hostReadingFor(STYLED_WORKING.sooner.answer)
+    if (plan.kind !== 'working') throw new Error('[test setup]')
+    const styled = { kind: 'what-if', style: plan.style, draft: plan.draft, base: 'plan', ruled: plan.ruled, entered: plan.entered, facts: plan.facts } as const
+    const bars = new Map<StressBarId, StressBarRun>([['drop-now', { kind: 'ready', reading: plan.entered, styled: { kind: 'read', pair: plan }, updating: false }]])
+    const at = (more: Partial<StressViewInput>, whatIf?: StressViewInput['whatIf']) => barsOf(on(plan.entered, { styled, bars, ...more }, whatIf))
+    expect(at({}).readsAt[0]).toContain('the year your answer uses')
+    expect(at({}, { setsStop: true, loading: false }).readsAt[0]).toContain('the year this what-if sets')
+    expect(at({ noDate: true, noDateWith: 'Guardrails' }).readsAt[0]).toMatch(/^B9 found no date for your plan with Guardrails in the years it tries\./)
+    expect(at({}).table!.notes).toEqual([slots.stressTableBeforeStyle(['Market drop now'], 'Guardrails')])
+  })
+
+  it('the year its bars take from your plan: the headline’s where your plan reads its style, else the plan table’s own', () => {
+    const table = { route: 'no-date', enteredStop: { kind: 'only-with', styleDatedElsewhere: true, style: 'guardrails' } } as const
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.sooner.answer), table)).toEqual({ noDate: false, enteredStop: null })
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.noneWith.answer), null)).toEqual({ noDate: true, noDateWith: 'Guardrails', enteredStop: null })
+    expect(planYearOf(hostReadingFor(STYLED_WORKING.neither.answer), null)).toEqual({ noDate: true, enteredStop: null })
+    for (const r of [null, hostReadingFor(STYLED_ENTERED.essentials.answer), hostReadingFor(STYLED_RETIRED.higher.answer)]) expect(planYearOf(r, table)).toEqual({ noDate: true, enteredStop: table.enteredStop })
+    expect(planYearOf(null, null)).toEqual({ noDate: false, enteredStop: null })
+  })
+
   it('with no bars to draw the page says why: the refusal by name, still working, or no odds', () => {
     const subject = { kind: 'run' } as unknown as Parameters<typeof whatIfWords>[0]
     expect(whatIfWords({ kind: 'refused', refusal: { kind: 'account-gone', accountId: 'x' } }, null, START)).toMatchObject({ words: copy.workbenchRailRefusedAccountGone })
@@ -1258,7 +1302,7 @@ describe('read with your plan’s spending style: every bar, and the table under
   it('each bar stands at its count with the style; its row gives both counts and the cuts; no line says the style is left out', () => {
     const v = styledView([['social-security', both(headline(7), headline(5))], ['combined', both(headline(1), headline(0))]])
     expect(v.bars.map((b) => [b.id, b.detail, b.count, b.height])).toEqual([['baseline', 'with Guardrails', '9 of 10', 9], ['social-security', '20% less', '7 of 10', 7], ['combined', copy.stressCombinedSub, '1 of 10', 1]])
-    expect(v.table!.heads).toEqual({ stress: 'Stress', with: 'With Guardrails', without: 'Without it', cost: 'Less spending with it' })
+    expect(v.table!.heads).toEqual({ row: 'Stress', with: 'With Guardrails', without: 'Without it', cost: 'Less spending with it' })
     expect(v.table!.rows.map((r) => [r.id, r.with, r.without, r.cost])).toEqual([['baseline', '9 of 10', '7 of 10', CUTS], ['social-security', '7 of 10', '5 of 10', CUTS], ['combined', '1 of 10', '0 of 10', CUTS]])
     expect([v.intro, ...v.readsAt, ...v.notes].join(' ')).not.toMatch(/without Guardrails|R23/)
     expect(v.description).toContain('Every count is with your Guardrails. Your plan comes first')

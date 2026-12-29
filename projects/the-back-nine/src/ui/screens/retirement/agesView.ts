@@ -58,11 +58,13 @@ export interface AgesViewInput {
   readonly ruleAlone: string | null
   /** The rest of that line (`planRuleScopeReason`), for the closed row under it: the scope is said once. */
   readonly ruleReason: string | null
+  /** That style's name where Summary's odds are read with it: this table's never are, and the lines that point there say so. */
+  readonly summaryStyle?: string | null
   /** A finger is the main pointer (`coarsePointer`): the search has fewer workers there, and the offer says how long. */
   readonly touch: boolean
 }
 
-export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, touch }: AgesViewInput): AgesView {
+export function agesView({ draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, summaryStyle = null, touch }: AgesViewInput): AgesView {
   const pairs = agePairs(draft, planClockYears)
   if (pairs.kind === 'none') return { kind: 'none' }
   const people = claimPeople(draft)
@@ -84,7 +86,7 @@ export function agesView({ draft, state, meta, planClockYears, stateClause, rule
     const line = stage === 'first-look' ? slots.claimsSearchLooking(done, of, inPairs) : slots.claimsSearchCounting(done, of, inPairs)
     return { kind: 'running', line, short: slots.claimsSearchShort(done, of), done, of }
   }
-  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, touch })
+  return resultView(state.result, { draft, state, meta, planClockYears, stateClause, ruleClause, ruleAlone, ruleReason, summaryStyle, touch })
 }
 
 function resultView(r: AgesResult, input: AgesViewInput): AgesView {
@@ -126,12 +128,13 @@ function resultView(r: AgesResult, input: AgesViewInput): AgesView {
   })(r.leftOut)
   const tried = slots.claimsSearchTried(r.tried, ranges, inPairs)
   const twoSets = slots.claimsSearchTwoSets(r.paths.toLocaleString('en-US'))
-  const counted = [twoSets, ...(r.working ? [] : [copy.claimsSearchFewerBars])]
+  const summaryStyle = input.summaryStyle ?? null
+  const counted = [twoSets, ...(summaryStyle !== null ? [slots.claimsSearchWithoutHere(summaryStyle)] : []), ...(r.working ? [] : [copy.claimsSearchFewerBars])]
   // The first column is the pair the words beside the table speak of: where another prints more futures, the note on the two counts says why.
   const per100 = shown.map(({ s }) => lastingPer100(r.paths - s.lasting, r.paths))
   const disagrees = per100.some((n) => n > per100[0]!)
   const reading = [
-    ...(input.meta.track === 'floor' ? [copy.claimsSearchFullSpending] : []),
+    ...(input.meta.track === 'floor' ? [summaryStyle !== null ? copy.claimsSearchFullSpendingToo : copy.claimsSearchFullSpending] : []),
     ...(shown.some(({ s }) => s.lifetime === null) ? [copy.claimsSearchNoTotalNote] : []),
     ...(r.plan.alone.length > 0 ? [copy.claimsSearchAloneNote] : []),
   ]

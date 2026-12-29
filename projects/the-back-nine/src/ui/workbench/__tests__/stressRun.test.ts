@@ -135,7 +135,7 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     })
   }
 
-  it('where the answer reads the plan’s style, every bar’s run keeps it, at the headline’s own year; a what-if’s, and a style not read, stay as entered', () => {
+  it('where the answer reads the plan’s style, every bar’s run keeps it, at the headline’s own year; so does a what-if’s own; a style not read stays as entered', () => {
     const drop: StressAsk = { kind: 'one', choice: { id: 'drop-at-retirement', size: 20 } }
     const ss: StressAsk = { kind: 'one', choice: SS }
     const retired = STYLED_RETIRED.higher.answer
@@ -147,10 +147,21 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const at = runOf(stressRunFor(working, 1, drop))
     expect([at.offsetYears, at.many.params.stockShocks, at.many.params.spendingRule?.style]).toEqual([7, [{ year: 7, drop: 0.2 }], 'guardrails'])
     expect(stressPlan(working)!.facts.stopOffsetYears).toBe(7)
-    // A what-if's own bars are read without its style.
+    // A what-if's own bars keep the style its copy holds, in the headline's year: the run Probability's ring makes of it.
     const on = { bundle: [{ kind: 'withdrawal-order', policy: 'taxable-first' }], balancesYear: 2026 } as const
-    expect('spendingRule' in runOf(stressRunFor(working, 1, { ...drop, on })).many.params).toBe(false)
-    expect(stressKey({ ...ss, on }, working)).not.toContain('style:')
+    const ofWhatIf = runOf(stressRunFor(working, 1, { ...drop, on }))
+    expect([ofWhatIf.offsetYears, ofWhatIf.many.params.stockShocks, ofWhatIf.many.params.spendingRule?.style]).toEqual([7, [{ year: 7, drop: 0.2 }], 'guardrails'])
+    const ring = whatIfRunFor(working, 1, on.bundle, on.balancesYear, true)
+    expect(runOf(stressRunFor(working, 1, { kind: 'unstressed', on })).many).toEqual(ring.kind === 'run' && ring.many)
+    expect(stressKey({ ...ss, on }, working)).toContain('style:')
+    // One that drops the style stays in that year with none; one that chooses another is read with its own, under its own key.
+    const dropped: StressedWhatIf = { bundle: [{ kind: 'spending-style', choice: { kind: 'none' } }], balancesYear: 2026 }
+    const plain = runOf(stressRunFor(working, 1, { ...ss, on: dropped }))
+    expect([plain.offsetYears, 'spendingRule' in plain.many.params]).toEqual([7, false])
+    expect(stressKey({ ...ss, on: dropped }, working)).not.toContain('style:')
+    // Your plan's year on the essentials: a what-if's bars are read on them too, with no style.
+    const essentials = runOf(stressRunFor(STYLED_ENTERED.essentials.answer, 1, { ...ss, on }))
+    expect([essentials.track, 'spendingRule' in essentials.many.params]).toEqual(['floor', false])
     // The style not worked out, or only the essentials dated: the run is the plan as entered, at its own year.
     for (const f of [STYLED_ENTERED.failed, STYLED_ENTERED.dateFailed, STYLED_ENTERED.essentials]) {
       const run = runOf(stressRunFor(f.answer, 1, ss))
@@ -517,7 +528,7 @@ describe('stressing a what-if — the bundle first, then the stress, on one copy
 
   it('the what-if with no stress is its own what-if run, and each stress moves only what it names on top of it', () => {
     const answer = spine(DEV_SEEDS.health)
-    const own = whatIfRunFor(answer, SEED, spendLess.bundle, spendLess.balancesYear, false)
+    const own = whatIfRunFor(answer, SEED, spendLess.bundle, spendLess.balancesYear, true)
     if (own.kind !== 'run') throw new Error('[test setup] the what-if builds a run')
     const plain = runOf(stressRunFor(answer, SEED, { kind: 'unstressed', on: spendLess }))
     expect(plain.many).toEqual(own.many)

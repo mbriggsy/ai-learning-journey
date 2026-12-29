@@ -240,6 +240,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
       `Every figure on this page uses spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${WHERE_G}`,
     )
+    expect(strategiesRuleScope(headlineAnswer(G_PLAN), true), 'over the Winner card’s table').toMatch(/^Every other figure on this page uses spending as entered, without Guardrails\. B9 leaves/)
   })
 
   it('Cash Flows speaks for the run it draws and the rule ITS copy holds, never your plan’s by default', () => {
@@ -315,6 +316,7 @@ describe('Gap 9’s U9: no R23 line claims a direction', () => {
     slots.ruleScopeRecommended(r, true),
     ...(['priced', 'unpriced', 'unread'] as const).map((style) => slots.ruleScopeSnapshot(r, style)),
     slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true)),
+    slots.ruleScopeStrategies(r, slots.ruleScopePlanWhere(r, true), true),
     ...([true, false] as const).flatMap((ring) => [slots.ruleScopeWhatIf(r, ring), slots.ruleScopeWhatIf(r, ring, true)]),
     slots.ruleScopePaired('recommended', r, false, slots.ruleScopePairedWhere(null), true),
     slots.ruleScopeRecommended(r),

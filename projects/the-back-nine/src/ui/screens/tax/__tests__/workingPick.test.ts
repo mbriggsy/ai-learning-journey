@@ -9,11 +9,14 @@ import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
 import { NEVER_DEPLETED } from '@shared/model'
 import { copy } from '../../../copy'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
-import { STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
+import { headlineExtras, hostReadingFor, type WhatIfSlotView } from '../../../workbench/whatIfRun'
+import { pickBelowPlan, pickBesidePlan } from '../../retirement/trayView'
 import { planClockAnchor } from '../../../bandAnnotations'
-import { askFor, heroWords, rankedList, strategiesView } from '../strategiesView'
+import { askFor, heroWords, rankedList, strategiesView, styledCounts, type StrategiesInput } from '../strategiesView'
 import { taxRunsGate } from '../taxRunsView'
 import { strategyStopLines } from '../../../workingPickLines'
+import { answerKey } from '../../../workbench/tableRun'
 import { armFor, committed, demotedGrade, grade, leaveMoreRec, payLessRec, workingRec } from './fixtures'
 
 const viewOf = (p: SolveRecommendation): RecommendedView => {
@@ -112,6 +115,88 @@ describe('the rule, in counts', () => {
     expect(close({ namedDriver: 'sampling-noise-near-tie' })).toBeUndefined()
     expect(close({ namedDriver: 'aca-enhanced-subsidies' })).toBe(copy.recGradeNoteHingeAca)
     expect(close({ grade: demotedGrade(), noConversionComparator: undefined })).toBeUndefined()
+  })
+})
+
+describe('the Winner card’s counts with the plan’s spending style', () => {
+  const loading = { kind: 'loading' } as const
+  /** The slot that ran the pick with the style kept, landed: `answer`'s own run, as the pick's. */
+  const landed = (answer: ModelAnswer, updating = false, on: ModelAnswer = nine): WhatIfSlotView => {
+    const r = hostReadingFor(answer)
+    if (on.kind !== 'headline' && on.kind !== 'date') throw new Error('[test setup]')
+    const value = answer.kind === 'headline' && r.kind === 'retired' ? { plan: r.entered, whatIf: r.entered, extras: headlineExtras(answer.result) } : r.kind === 'working' ? { plan: r.entered, whatIf: r.entered, ruled: { kind: 'read' as const, reading: r.ruled as Extract<typeof r.ruled, { kind: 'offset' }>, facts: r.facts } } : null
+    if (value === null) throw new Error('[test setup]')
+    return { kind: 'shown', many: { kind: 'ready', value, answerKey: answerKey(on), updating }, steady: loading, rough: loading, planHealth: loading }
+  }
+  const at = (answer: ModelAnswer, view: WhatIfSlotView | null) => {
+    const r = hostReadingFor(answer)
+    if ((r.kind !== 'retired' && r.kind !== 'working') || (answer.kind !== 'headline' && answer.kind !== 'date')) throw new Error('[test setup]')
+    return styledCounts(answer, r, view)
+  }
+  const nine = STYLED_RETIRED.higher.answer
+  const four = STYLED_RETIRED.higherHalfRanOut.answer
+
+  it('each side’s count both ways with its own cuts, the counts Probability’s own words give; equal and higher counts print too', () => {
+    const t = at(nine, landed(four)).table
+    expect(t.label).toBe('This strategy and your plan, with Guardrails and without it')
+    expect(t.rows.map((r) => [r.name, r.with, r.without])).toEqual([['This strategy', '4 of 10', STYLED_RETIRED.higherHalfRanOut.expect.without], ['Your plan', '9 of 10', '7 of 10']])
+    for (const r of t.rows) expect(r.cost).toMatch(/futures have a year below your plan/)
+    expect(t.rows[0]!.cost).not.toBe(t.rows[1]!.cost)
+    expect(t.notes).toEqual([])
+    const both = pickBesidePlan(nine, landed(four))!
+    expect([both.its, both.yours, both.lower]).toEqual([t.rows[0]!.with, t.rows[1]!.with, true])
+    expect(pickBelowPlan(nine, landed(four))).toEqual({ rule: 'Guardrails', its: '4 of 10', yours: '9 of 10' })
+    const even = at(nine, landed(nine)).table
+    expect([even.rows[0]!.with, even.rows[1]!.with, pickBelowPlan(nine, landed(nine))]).toEqual(['9 of 10', '9 of 10', undefined])
+  })
+
+  it('while the pick runs its row waits beside your plan’s; one that could not be read says so, and never lends a count', () => {
+    const older = landed(four, false, STYLED_WORKING.sooner.answer)
+    for (const view of [null, landed(four, true), older, { kind: 'shown', many: loading, steady: loading, rough: loading, planHealth: loading } as WhatIfSlotView]) {
+      const t = at(nine, view).table
+      expect(t.rows.map((r) => [r.with, r.without])).toEqual([[copy.probabilityLoading, copy.probabilityLoading], ['9 of 10', '7 of 10']])
+      expect(t.notes).toEqual([])
+    }
+    const failed = at(nine, { kind: 'shown', many: { kind: 'error' }, steady: loading, rough: loading, planHealth: loading }).table
+    expect(failed.rows[0]).toMatchObject({ with: 'Not worked out', without: 'Not worked out', cost: '' })
+    expect(failed.notes).toEqual(['B9 couldn’t work out this strategy’s count with Guardrails.'])
+    const read = landed(nine)
+    if (read.kind !== 'shown' || read.many.kind !== 'ready') throw new Error('[test setup]')
+    const unread = at(nine, { ...read, many: { ...read.many, value: { ...read.many.value, extras: { rule: { kind: 'unread', style: 'guardrails', reason: 'x' } } } } }).table
+    expect(unread.rows[0]).toMatchObject({ with: 'Not worked out', without: '7 of 10', cost: '' })
+  })
+
+  it('still working: the table names its own year, and every line on the other figures leaves it out', () => {
+    const { answer } = STYLED_WORKING.sooner
+    if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup]')
+    const styled = at(answer, landed(answer, false, answer))
+    expect(styled.table.notes).toEqual(['In this table, you stop working in 2033, which is your date.'])
+    const page = (more: Partial<StrategiesInput>) =>
+      strategiesView({
+        snapshot: { draft: answer.draft, answer, solve: { ...committed(workingRec()), dateOutcome: answer.outcome } as MemoryModelSnapshot['solve'], spend: { kind: 'idle' }, refiguring: false, heldDate: answer.outcome as NonNullable<MemoryModelSnapshot['heldDate']>, runningInWorker: true },
+        picked: { goal: 'pay-less-tax', heirBracket: 0.22 },
+        save: { kind: 'none' },
+        readOnly: false,
+        todayEpochDay: 20_000,
+        wallCalendarYear: answer.draft.startCalendarYear,
+        repick: false,
+        ...more,
+      })
+    const [plain, beside] = [page({}), page({ styled })]
+    expect(beside.winner!.styled).toBe(styled.table)
+    expect(plain.winner).not.toHaveProperty('styled')
+    // The ranking, the hero and the list are as they were.
+    expect([beside.winner!.hero, beside.winner!.list, beside.winner!.chips]).toEqual([plain.winner!.hero, plain.winner!.list, plain.winner!.chips])
+    expect(beside.winner!.notes).toContain('These counts are without your Guardrails. Your money lasts in 13,609 of 16,000 futures with this strategy, and in 13,503 with your plan. Another strategy lasts in 13,631 futures, but it costs more.')
+    expect(plain.footnotes).toContain('In all these figures, you stop working in 2035, the date without your Guardrails.')
+    expect(beside.footnotes).toContain('In every other figure here, you stop working in 2035, the date without your Guardrails.')
+    expect(beside.footnotes).toContain(copy.taxStratCountsScopeCard)
+    expect(beside.footnotes.join(' ')).not.toMatch(/In all these figures|The counts here/)
+    // A headline that wins on more futures says whose count it is: the table under it may show no more with the style.
+    const solve = { ...committed(workingRec({ pick: { middleReal: 523_000 } })), dateOutcome: answer.outcome } as MemoryModelSnapshot['solve']
+    const snapshot: MemoryModelSnapshot = { draft: answer.draft, answer, solve, spend: { kind: 'idle' }, refiguring: false, heldDate: answer.outcome as NonNullable<MemoryModelSnapshot['heldDate']>, runningInWorker: true }
+    expect(page({ snapshot }).winner!.hero).toBe('Your money lasts in more futures. It costs about $11,000 more.')
+    expect(page({ snapshot, styled }).winner!.hero).toBe('Without your Guardrails, your money lasts in more futures. It costs about $11,000 more.')
   })
 })
 

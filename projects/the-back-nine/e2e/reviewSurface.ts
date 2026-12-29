@@ -1,9 +1,14 @@
 import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { copy, slots } from '../src/ui/copy'
-import { AGED_PLANTS, DEV_SEEDS, GATE_DAY, type DevSeedKey } from '../src/ui/devSeeds'
+import { AGED_PLANTS, GATE_DAY, GATE_YEAR, seedsBuiltIn, type DevSeedKey } from '../src/ui/devSeeds'
 import { scenarioFromDraft } from '../src/ui/scenarioFromDraft'
 
-export { GATE_DAY, NAME_CEILING, RETURN_DAY, SPENDING_CEILING_PER_MONTH } from '../src/ui/devSeeds'
+export { GATE_DAY, GATE_YEAR, NAME_CEILING, RETURN_DAY, SPENDING_CEILING_PER_MONTH } from '../src/ui/devSeeds'
+
+/** The seeds the page shows: built in the gate's own year, as `?seed=` and `?vault=` build them. A spec reads a seed from
+ *  here, never from `src/ui/devSeeds.ts`, whose `DEV_SEEDS` are the unit tests' and stay on 2026
+ *  (`scripts/__tests__/playwright-harness-partition.test.ts` holds it to that). */
+export const DEV_SEEDS = seedsBuiltIn(GATE_YEAR)
 
 /**
  * The ONE canonical home of the review-surface constants + the settle recipe, shared by every
@@ -251,7 +256,20 @@ export async function gotoSeedFinal(page: Page, seed: string, finalMs: number = 
     timeout: waitMs,
   })
   if (waitMs > FINAL_TIER_MS) console.log(`[date-final] ${seed}: the final answer landed ${Math.round((Date.now() - opened) / 1000)} s after the page opened`)
+  await assertSeedYear(page, seed)
   await settleLayout(page)
+}
+
+/** THE PAGE'S OWN PLAN BEGINS WHERE THE GATE'S SEED DOES: the plan the page holds, read off the app's store, against the
+ *  pinned day. A plan of another year would draw last year's frame (the aged band) while every arm stayed green. */
+async function assertSeedYear(page: Page, seed: string): Promise<void> {
+  const shown = await page.evaluate(async (path) => {
+    const { appModel } = (await import(path)) as typeof import('../src/ui/appModel')
+    return appModel.getSnapshot().draft.startCalendarYear
+  }, '/src/ui/appModel.ts')
+  // `moved65` is `health` after its move to the next year, so its plan begins a year on.
+  expect(shown, `[gate calendar] ?seed=${seed}: the page is viewed in a year its plan was not built in`).toBe(GATE_YEAR + (seed === 'moved65' ? 1 : 0))
+  expect(pinnedYear(page), `[gate calendar] ?seed=${seed}: viewed in a year that is not the gate's`).toBe(GATE_YEAR)
 }
 
 /**

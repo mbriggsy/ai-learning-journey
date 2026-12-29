@@ -1621,13 +1621,18 @@ export function survivorSpendingBasis(
   const coupleAnnual = cashTermsForYear(0, flat, offsets, everyoneAlive, higherClaimOffset, schedule).spendingReal
   let steady = true
   for (let gone = 0; gone < offsets.length && steady; gone++) {
-    const survivorThroughout = offsets.map((_, i) => (i === gone ? 0 : horizonYears + 1))
     for (let t = 0; t < horizonYears && steady; t++) {
+      const survivorThroughout = offsets.map((_, i) => (i === gone ? madeUpDeath(t, offsets) : horizonYears + 1))
       steady = Object.is(cashTermsForYear(t, flat, offsets, survivorThroughout, higherClaimOffset, schedule).spendingReal, survivorAnnual)
     }
   }
   return { survivorMonthlyReal: survivorAnnual / 12, coupleMonthlyReal: coupleAnnual / 12, steady }
 }
+
+/** The death a plan figure for one person is read on: gone by year `t`, but never before the last planned stop. A budget's years count
+ *  from the last worker's death where it comes before the stop (`cashTermsForYear`), and these deaths are made up: gone from year 0, a
+ *  worker would start the budget's years then, and year `t` would read the wrong lines. */
+const madeUpDeath = (t: number, offsets: readonly PersonOffsets[]): number => Math.min(t, Math.max(0, ...offsets.map((o) => o.retire)))
 
 /**
  * The plan figures for a spending rule's reading (map gap 9; the council on R5e's bounds, 2026-12-12), by year: fact
@@ -1635,7 +1640,7 @@ export function survivorSpendingBasis(
  * year, and the living spending as entered with everyone living) and R9's two (the essentials with everyone living and
  * with one person living; the U7 caption council, item 3c). Each is {@link cashTermsForYear}'s own rule terms for the year
  * ({@link survivorSpendingBasis}'s way: no second home of the spend's composition), on a timeline with one person gone
- * from year 0 and on one with nobody gone. The spend reads only how many are living, never which; the rule's terms
+ * by that year ({@link madeUpDeath}) and on one with nobody gone. The spend reads only how many are living, never which; the rule's terms
  * exist only in a year with no living worker, which does read who is gone, so each person is tried as the one gone
  * and the first timeline that hands the year its terms is read. {@link RULE_NO_VALUE} where no timeline does, where
  * the year has no living spending, and (the first two) for a household of one.
@@ -1671,7 +1676,7 @@ export function ruleSurvivorPlanByYear(
     let alone: SpendingRuleYearTerms | undefined
     if (offsets.length > 1) {
       for (let gone = 0; gone < offsets.length && alone === undefined; gone++) {
-        const oneGone = offsets.map((_, i) => (i === gone ? 0 : never))
+        const oneGone = offsets.map((_, i) => (i === gone ? madeUpDeath(t, offsets) : never))
         alone = cashTermsForYear(t, plan, offsets, oneGone, higherClaimOffset, schedule).spendingRuleTerms
       }
     }

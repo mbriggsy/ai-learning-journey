@@ -17,13 +17,12 @@ out of a what-if, takes the costs and the loan's early payoff along. Built from 
 
 ## The sale pays off the loan (built; solver version 43, no pricing row)
 
-It fixes an answer that was too careful, never too good. Intake only: the yearly loop is untouched.
+It fixes an answer that was too careful: the run took the loan from savings, taxed on the way out, before the sale's money came. Intake only: the yearly loop is untouched.
 
 - **One helper** (`salePaidLoans`) finds, for each open home sale in list order, the loans whose early payoff falls in its year, and takes each from the money kept, up to all of it. The sale closes at its year's end, so that year's own payments are charged as usual and the sale pays what is left after them. The sale's cash
   and the year's loan payments both read it, so a dollar is paid once. A rest under half a cent is 0. What the sale can't cover is charged as before: income first, then savings.
-- **Measured** on a made-up retired couple, a $300,000 loan at 6% and $600,000 kept, 2,000 futures: with $420,000 saved, 17.9 in 100 lasted before and all of them after; with $700,000, 96.8 and all.
 - **A future that ran out in or before the sale's year** never got the money. Net Worth and Estate hold the loan as not known from then on, never $0 beside a home still owned. The later years'
-  loan figures leave that payoff out.
+  loan figures leave that payoff out, and Cash Flows says so.
 - **Every page that names the payoff reads the helper:** Guardrails' one-year costs, Snapshot, Cash Flows' notes, the money picture, the late-money line, the sale's and the loan's drawers, and the
   tray. "Kept to invest" shows what is left after the loan.
 
@@ -39,17 +38,18 @@ yearly costs of $24,000, then $14,000. Before, the costs were yearly purchases; 
 
 | Couple | Choice | The build before, and the main before this | Now | By hand |
 |---|---|---|---|---|
-| Retired, $1,680,000 saved | Sell in 2031 | 78.1 | 81.7 | |
-| | Sell in 2034 | 76.6 | 76.9 | 76.9 |
+| Retired, $1,680,000 saved | Sell in 2031 | 78.1 | 80.8 | |
+| | Sell in 2034 | 76.6 | 75.4 | 75.4 |
 | | Don't sell | 50.8 | 41.9 | 41.9 |
 | | Delete the sale | 50.8 | 41.9 | 41.9 |
-| Working to 2031, $1,540,000 saved | Sell in 2031 | 66.5 | 68.4 | |
-| | Sell in 2034 | 65.3 | 65.1 | 65.1 |
+| Working to 2031, $1,540,000 saved | Sell in 2031 | 66.5 | 67.7 | |
+| | Sell in 2034 | 65.3 | 64.5 | 64.5 |
 | | Don't sell | 51.0 | 44.6 | 44.6 |
 | | Delete the sale | 51.0 | 44.6 | 44.6 |
 
 ## Left out, on purpose
 
 A home in another state, a rented or once-second home, partial exclusions, the next home's property tax as a deduction, costs part by part, an own yearly rise on these costs, and a new sale made
-in the tray. Two sales in different years: the first one's next-home cost runs on past the second sale, so housing counts twice (too careful, rare). The care card's "Stop your retirement
+in the tray. Two sales in turn, where the second home is
+the one the first sale bought: that home's costs can be in both sales, so they count twice (too careful, rare). Each drawer says so. The care card's "Stop your retirement
 expenses" does not stop these costs (too careful; its help says purchases go on).

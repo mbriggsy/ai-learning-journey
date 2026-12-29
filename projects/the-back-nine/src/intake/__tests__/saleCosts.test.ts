@@ -10,6 +10,7 @@ import { simulate } from '@engine/simulate'
 import type { LoanRecord, OneTimeHomeSale, PurchaseRecord, WhatIfLeverV6 } from '@shared/model'
 import { idsInUse } from '@shared/stableIds'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { copy } from '@ui/copy'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSale, deleteOneTime, homeSaleReadBackLines, oneTimeContext, saleDeleteNote } from '@ui/screens/profile/drawers/oneTimeFields'
 import { buildPurchase, purchaseFormFrom } from '@ui/screens/profile/drawers/purchaseFields'
@@ -83,6 +84,15 @@ describe('typed in the sale’s drawer', () => {
     const first = save({ ...PLAN, oneTimeInflows: [{ ...SALE, year: Y }] }, { arrivedBySave: false, costBeforeReal: 24_000, costAfterReal: 14_000 })
     expect(charged(first, 3)).toEqual([24_000, 14_000, 14_000])
     expect('oneOffPurchasesReal' in buildSpineParams(first)!).toBe(false)
+  })
+})
+
+describe('two sales that both hold housing costs', () => {
+  it('each drawer says the home between them can be counted twice; one alone says nothing of it', () => {
+    const condo: OneTimeHomeSale = { ...SALE, id: 'condo', name: 'Selling the condo', year: 2040 }
+    const form = { ...homeSaleFormFrom(condo), costBeforeReal: 14_000, costAfterReal: 30_000 }
+    const said = (d: ScenarioDraft) => homeSaleReadBackLines(d, form, oneTimeContext(d, undefined), 'condo').housing.includes(copy.homeSaleCostsTwice)
+    expect([said(COSTED), said(PLAN)]).toEqual([true, false])
   })
 })
 

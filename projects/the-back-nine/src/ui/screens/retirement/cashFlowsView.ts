@@ -930,10 +930,34 @@ function loanLines(meta: TableMeta, input: CashFlowsInput): string[] {
  *  column leaves out. */
 const movesRequired = (rows: readonly LedgerYearRow[]): boolean => rows.some((r) => tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null)
 
+/** The sim year a run's money ran out in, or null. */
+const ranOutTOf = (rows: readonly LedgerYearRow[]): number | null => rows.find((r) => r.ranOut)?.t ?? null
+
+/** The loans a home sale pays, in one future. The engine leaves out a sale from the year the money runs out, and the loan
+ *  payments were built before any future, so there the loan is paid by nobody and the note says that. */
+function saleLoanNotes(meta: TableMeta, ranOutT: number | null): string[] {
+  const all = meta.loansPaidBySale ?? []
+  const names = (list: typeof all): string[] => list.map((l) => l.name)
+  const paid = all.filter((l) => ranOutT === null || l.t < ranOutT)
+  const [whole, part, missed] = [paid.filter((l) => !l.part), paid.filter((l) => l.part), all.filter((l) => !paid.includes(l))]
+  return [
+    ...(whole.length > 0 ? [slots.cashFlowsSalePaysLoan(names(whole), false)] : []),
+    ...(part.length > 0 ? [slots.cashFlowsSalePaysLoan(names(part), true)] : []),
+    ...(missed.length > 0 ? [slots.cashFlowsSaleMissesLoan(names(missed))] : []),
+  ]
+}
+
+/** …under a pair: said once where both sides hold it, else with the side it is true of. */
+function pairedSaleLoanNotes(sides: readonly { readonly name: string; readonly run: Extract<RunRows, { kind: 'ready' }> }[]): string[] {
+  const said = sides.map(({ name, run }) => ({ name, notes: saleLoanNotes(run.meta, ranOutTOf(run.rows)) }))
+  const every = (n: string): boolean => said.every((s) => s.notes.includes(n))
+  return [...new Set(said.flatMap((s) => s.notes.map((n) => (every(n) ? n : slots.cashFlowsSideNote(s.name, n)))))]
+}
+
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). `pretaxMoved`: a pre-tax draw shows, and some of
  *  the required withdrawal only moved. `requiredMoved`: the latter in the whole run, said beside the totals that leave it out. */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false, sets = { moved: false, any: false }, inTotals?: readonly CfNode[]): string[] {
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean, pretaxMoved: boolean, requiredMoved: boolean, firstYearPaid = false, sets = { moved: false, any: false }, inTotals?: readonly CfNode[], ranOutT: number | null = null): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   // Money the two totals hold (or leave out) needs its note though the printed totals draw no column for it.
   const behind = inTotals === undefined ? shown : new Set(leavesOf(inTotals).map((l) => l.id))
@@ -959,7 +983,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${meta.people.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
     ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
     ...(shown.has('ira-gift') || shown.has('ira-gift-spent') || shown.has('rmd-given') ? [copy.cashFlowsIraGiftNote] : []),
-    ...(meta.loansPaidBySale !== undefined && (shown.has('loan-payments') || shown.has('total-in')) ? [slots.cashFlowsSalePaysLoan(meta.loansPaidBySale)] : []),
+    ...(shown.has('loan-payments') || shown.has('total-in') ? saleLoanNotes(meta, ranOutT) : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${wordsOn(meta, 'cashFlowsLoanNote')} ${copy.cashFlowsLoanPaidOffEarlyNote}` : wordsOn(meta, 'cashFlowsLoanNote')] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
@@ -1251,7 +1275,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
-      ...(kept.has('other-inflows') ? [wordsOn(planMeta, oneTimeWords(planMeta).pairedNote)] : []),
+      ...(kept.has('other-inflows') ? [wordsOn(planMeta, oneTimeWords(planMeta).pairedNote), ...pairedSaleLoanNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }])] : []),
       // No Shortage column here, so the words under the table say why Spending drops.
       ...(kept.has('spending') ? pairedSpendingNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }]) : []),
       copy.cashFlowsPairedNote,
@@ -1476,7 +1500,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   const footnotes = [
     ...(showsLoans
       ? [copy.cashFlowsWorkedOutNote, wordsOn(meta, 'cashFlowsLoanBalancesNote'), ...(raisesALoan ? [copy.cashFlowsLoanBalancesRaisedNote] : []), ...(blankLoans.some((l) => l.startsThen !== true) ? [copy.cashFlowsLoanBalancesBlankNote] : []), ...(blankLoans.some((l) => l.startsThen === true) ? [copy.cashFlowsLoanBalancesLaterNote] : [])]
-      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, { moved: rows.some(movedBySet), any: rows.some((r) => r.setWithdrawals !== undefined) }, behindTotals)),
+      : singleFootnotes(columns, meta, putInShown, showsTotal, pretaxMoved, movesRequired(rows), tab === 'summary' && paid?.t === 0, { moved: rows.some(movedBySet), any: rows.some((r) => r.setWithdrawals !== undefined) }, behindTotals, ranOutTOf(rows))),
     ...(behindTotals !== undefined && rows.some((r) => (r.oneTimeIn ?? 0) >= 1) ? [copy.paperOneTimeTotals] : []),
     // Where a retired year keeps nothing, the one place that can change it.
     ...(columns.length > 0 && leavesOf(columns).some((l) => l.id === 'not-kept') && rows.some((r) => r.workingYear === undefined && !r.ranOut && r.incomeNotKept >= 1) ? [copy.cashFlowsNotKeptWhere] : []),

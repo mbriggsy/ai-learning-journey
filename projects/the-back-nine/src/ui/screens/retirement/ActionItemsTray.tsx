@@ -478,6 +478,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
         editing={loan.editing}
         draft={draft}
         pending={whatIf.pending}
+        balancesYear={balancesYear}
         onClose={() => setLoan({ open: false })}
         onSave={(l) => set(`new-loan:${l.id}`, { kind: 'new-loan', loan: l })}
         onDelete={(l) => set(`new-loan:${l.id}`, null)}
@@ -1229,7 +1230,7 @@ type KeyedStretch = RothStretchForm & { readonly key: number }
 /** One of the plan's loans: a higher payment and an earlier payoff year, two boxes over one lever. A figure that can't run
  *  is held here with its words, so Refresh and Apply stop on it; a blank box is the plan's own figure (`loanCommit`). */
 function LoanRows({ row, control, set, wallCalendarYear, firstYear }: { readonly row: TrayRowView; readonly control: Extract<TrayRowView['control'], { kind: 'loan' }>; readonly set: WhatIf['setLever']; readonly wallCalendarYear: number; readonly firstYear: number }) {
-  const { loan } = control
+  const { loan, plan } = control
   const [change, setChange] = useState<LoanChange>(control.change)
   const [wait, setWait] = useHeldWords(row.id)
   const [waitOn, setWaitOn] = useState<'payment' | 'year'>('payment')
@@ -1258,7 +1259,7 @@ function LoanRows({ row, control, set, wallCalendarYear, firstYear }: { readonly
         rowId={row.id}
         group={row.lever}
         label={paymentName}
-        compared={slots.trayLoanMonthly(formatMoneyCents(loan.monthlyPayment))}
+        compared={slots.trayLoanMonthly(formatMoneyCents(plan.monthlyPayment))}
         back={<Back label={paymentName} pulled={change.monthlyPayment !== undefined} onBack={() => setPayment(undefined)} />}
         {...(errorOn('payment') !== undefined ? { notes: <Notes notes={[]} error={errorOn('payment')} /> } : {})}
         control={<MoneyInput cents label={paymentName} hideLabel value={change.monthlyPayment ?? loan.monthlyPayment} changed={change.monthlyPayment !== undefined} invalidMessage={copy.errBudgetAmountNonFinite} className={WIDE_BOX} onCommit={setPayment} />}
@@ -1268,7 +1269,7 @@ function LoanRows({ row, control, set, wallCalendarYear, firstYear }: { readonly
         group={row.lever}
         indent
         label={copy.trayLoanEarly}
-        compared={loan.payoffYear === undefined ? copy.workbenchRailRothNone : String(loan.payoffYear)}
+        compared={plan.payoffYear === undefined ? copy.workbenchRailRothNone : String(plan.payoffYear)}
         back={<Back label={yearName} pulled={change.payoffYear !== undefined} onBack={() => setYear(undefined)} />}
         // What the change does, while the boxes hold a lever and not a figure still refused.
         {...(wait === undefined && row.notes.length === 0 ? {} : { notes: <Notes notes={wait === undefined ? row.notes : []} error={errorOn('year')} /> })}

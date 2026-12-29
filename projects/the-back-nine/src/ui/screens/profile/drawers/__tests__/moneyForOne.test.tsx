@@ -280,7 +280,7 @@ describe.each([
     expect(asks(open(retired, { kind: 'loan', id: 'loan-both' }), copy.loanOwnerLegend)).toBe(false)
     cleanup()
     // The tray's forms open on the plan for one, and ask nobody whose it is.
-    const tray = { open: true, editing: undefined, draft: planForOne(retired), pending: [], onClose: () => {}, onSave: () => {}, onDelete: () => {} }
+    const tray = { open: true, editing: undefined, draft: planForOne(retired), pending: [], balancesYear: 2026, onClose: () => {}, onSave: () => {}, onDelete: () => {} }
     render(<TrayLoanDrawer {...tray} />)
     expect(screen.getByRole('dialog').textContent).not.toContain(copy.loanOwnerLegend)
     cleanup()

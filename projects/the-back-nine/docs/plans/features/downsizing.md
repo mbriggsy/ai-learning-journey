@@ -19,7 +19,7 @@ out of a what-if, takes the costs and the loan's early payoff along. Built from 
 
 It fixes an answer that was too careful, never too good. Intake only: the yearly loop is untouched.
 
-- **One helper** (`salePaidLoans`) finds, for each open home sale in list order, the loans whose early payoff falls in its year, and takes each from the money kept, up to all of it. The sale's cash
+- **One helper** (`salePaidLoans`) finds, for each open home sale in list order, the loans whose early payoff falls in its year, and takes each from the money kept, up to all of it. The sale closes at its year's end, so that year's own payments are charged as usual and the sale pays what is left after them. The sale's cash
   and the year's loan payments both read it, so a dollar is paid once. A rest under half a cent is 0. What the sale can't cover is charged as before: income first, then savings.
 - **Measured** on a made-up retired couple, a $300,000 loan at 6% and $600,000 kept, 2,000 futures: with $420,000 saved, 17.9 in 100 lasted before and all of them after; with $700,000, 96.8 and all.
 - **A future that ran out in or before the sale's year** never got the money. Net Worth and Estate hold the loan as not known from then on, never $0 beside a home still owned. The later years'

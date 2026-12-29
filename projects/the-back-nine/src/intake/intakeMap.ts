@@ -33,7 +33,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
-import { lumpAfterSale, salePaidLoans, type SalePaidLoan } from './saleCosts'
+import { lumpAfterSale, payoffYearCharge, salePaidLoans, type SalePaidLoan } from './saleCosts'
 import { monthsBeforeMedicare } from '@engine/turning65'
 import { marketplaceAgeFactor as ageFactor, marketplaceGrowthFactors, medicareExtrasGrowth, outOfPocketGrowthFactors } from '@engine/healthOverlay'
 import { cpiGrowth, priceFrameBase, priceShiftPoints, withoutPoints, type PriceShift } from '@engine/priceIndex'
@@ -1333,7 +1333,8 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
  *
  * `payoffs`: also the part of it that pays a loan off early, for Guardrails' starting share (`loanPayoffsReal`), with no key
  * where no payoff falls inside the run. A loan's early payoff year charges its balance and no payments, so that loan's whole
- * entry is the payoff. Both lists are summed in the same order and then divided once, so a payoff never passes its year.
+ * entry is the payoff, unless a home sale pays it: then the year's own payments come first, and only what the sale leaves is
+ * the payoff. Both lists are summed in the same order and then divided once, so a payoff never passes its year.
  */
 function loanPaymentsRealFor(
   loans: readonly LoanRecord[],
@@ -1350,9 +1351,8 @@ function loanPaymentsRealFor(
     for (let t = 0; t < horizonYears; t++) {
       const payoff = payoffLump !== undefined && startCalendarYear + t === lastChargeYear
       // A home sale in the payoff's year pays its part of it, before the money reaches savings (`salePaidLoans`).
-      const due = payoff ? lumpAfterSale(loan, byYear[t]!, paidBySale) : byYear[t]!
-      dollars[t]! += due
-      if (payoff) early[t]! += due
+      dollars[t]! += payoff ? payoffYearCharge(loan, byYear[t]!, paidBySale) : byYear[t]!
+      if (payoff) early[t]! += lumpAfterSale(loan, byYear[t]!, paidBySale)
     }
   }
   const real = (series: readonly number[]): number[] => series.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
@@ -2326,10 +2326,8 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
       if (start >= 1 && charge(start) > 0 && loan.payoffYear !== loan.balanceYear) events.push({ yearsIn: start, code: 'loanStarts', loan: index })
       if (start >= 0 && charge(start + 1) > charge(start) && loan.payoffYear !== loan.balanceYear + 1) events.push({ yearsIn: start + 1, code: 'loanStarts', loan: index })
     }
-    // One a home sale pays whole costs its year nothing.
-    if (schedule.payoffLump !== undefined) {
-      if (lumpAfterSale(loan, schedule.payoffLump, paidBySale) > 0) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
-    }
+    // One a home sale pays whole costs its year only the usual payments, and ends with them.
+    if (schedule.payoffLump !== undefined && lumpAfterSale(loan, schedule.payoffLump, paidBySale) > 0) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
     else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })
   }
   // Each purchase, in each calendar year it is paid; one paid every year in its first year of the plan alone (the years

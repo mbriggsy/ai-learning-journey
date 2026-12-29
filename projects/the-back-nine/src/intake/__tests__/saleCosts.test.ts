@@ -201,9 +201,11 @@ describe('the link', () => {
   })
 })
 
-/** The textbook loan's balance after five years of payments, January 2031: $279,163.07 in any printed amortization table
+/** The textbook loan's balance after six years of payments, the end of 2031: $274,193.86 in any printed amortization table
  *  ($300,000 at 6% over 30 years), never the schedule's own walk. */
-const OWED_2031 = 279_163.07
+const OWED_2031 = 274_193.86
+/** 12 payments of $1,798.65, made before the sale closes at the year's end. */
+const PAID_2031 = 21_583.8
 const prices = (year: number): number => (1 + medicareCostTrend.value.cpiNearTermAvg) ** (year - Y)
 
 describe('the sale pays off the loan', () => {
@@ -211,31 +213,32 @@ describe('the sale pays off the loan', () => {
   const cash = (d: ScenarioDraft) => buildSpineParams(d)!.overlay!.oneTimeInflows!.map((i) => i.cashReal)
   const paidIn = (d: ScenarioDraft, year: number) => buildSpineParams(d)!.loanPaymentsReal![year - Y]!
   const owed = OWED_2031 / prices(2031)
+  const usual = PAID_2031 / prices(2031)
 
-  it('its last payment comes out of the money kept, dollar for dollar, and the year is charged none of it', () => {
+  it('its last payment comes out of the money kept, dollar for dollar, after the year’s own payments', () => {
     const d = loaned(300_000)
     expect(cash(d)[0]).toBeCloseTo(300_000 - owed, 0)
-    expect(paidIn(d, 2031)).toBe(0)
+    expect(paidIn(d, 2031)).toBeCloseTo(usual, 4)
     // Every other year's payments are the loan's own: 12 of $1,798.65 a year until then.
     expect(paidIn(d, 2030) * prices(2030)).toBeCloseTo(21_583.8, 4)
     expect(paidIn(d, 2032)).toBe(0)
   })
 
-  it('kept money below the loan: all of it goes, and the year is charged the rest', () => {
+  it('kept money below the loan: all of it goes, and the year is charged its payments and the rest', () => {
     const d = loaned(100_000)
     expect(cash(d)).toEqual([0])
-    expect(paidIn(d, 2031)).toBeCloseTo(owed - 100_000, 0)
+    expect(paidIn(d, 2031)).toBeCloseTo(usual + owed - 100_000, 0)
   })
 
   it('two loans, or two sales, in one year: each dollar is paid once', () => {
     const two = loaned(400_000, [loan(), loan({ id: 'second', name: 'Second loan' })])
     expect(cash(two)).toEqual([0])
-    expect(paidIn(two, 2031)).toBeCloseTo(2 * owed - 400_000, 0)
+    expect(paidIn(two, 2031)).toBeCloseTo(2 * (usual + owed) - 400_000, 0)
     const cabin: OneTimeHomeSale = { ...SALE, id: 'cabin', amountReal: 250_000, mainHome: false }
     const sales: ScenarioDraft = { ...loaned(100_000), oneTimeInflows: [{ ...SALE, amountReal: 100_000 }, cabin] }
     expect(cash(sales)[0]).toBe(0)
     expect(cash(sales)[1]).toBeCloseTo(350_000 - owed, 0)
-    expect(paidIn(sales, 2031)).toBe(0)
+    expect(paidIn(sales, 2031)).toBeCloseTo(usual, 4)
   })
 
   it('paid whole by two loans’ worth, Guardrails has no payoff to leave out; paid in part, only the rest', () => {

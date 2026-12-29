@@ -287,11 +287,11 @@ export function loanLumpWords(d: ScenarioDraft, loan: LoanRecord, lump: number):
   const held = (d.loans ?? []).some((l) => l.id === loan.id)
   const loans = held ? d.loans!.map((l) => (l.id === loan.id ? loan : l)) : [...(d.loans ?? []), loan]
   const paid = salePaidLoans({ ...d, loans }, priceFrameOf(d))
-  const sale = d.oneTimeInflows?.find((i) => i.id === paid.find((p) => p.loanId === loan.id)?.saleId)
-  const figure = formatMoney(Math.round(lump))
-  if (sale === undefined) return slots.loanLumpReadBack(loan.payoffYear!, figure)
+  const by = paid.find((p) => p.loanId === loan.id)
+  const sale = d.oneTimeInflows?.find((i) => i.id === by?.saleId)
+  if (by === undefined || sale === undefined) return slots.loanLumpReadBack(loan.payoffYear!, formatMoney(Math.round(lump)))
   const left = lumpAfterSale(loan, lump, paid)
-  return slots.loanLumpBySale(loan.payoffYear!, figure, sale.name, left > 0 ? formatMoney(Math.round(left)) : null)
+  return slots.loanLumpBySale(loan.payoffYear!, formatMoney(Math.round(by.owed)), sale.name, left > 0 ? formatMoney(Math.round(left)) : null)
 }
 
 export function loanReadBacks(d: ScenarioDraft, candidate: LoanRecord | null, stored: LoanRecord | undefined, now: LoanMonth): readonly string[] {

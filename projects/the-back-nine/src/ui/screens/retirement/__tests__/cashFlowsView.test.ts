@@ -1365,7 +1365,7 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     if (base.kind === 'withheld') throw new Error(base.reason)
     const meta = tableRequestsOn(early, base, early).meta
     expect(meta.loanPaidOffEarly).toBe(true)
-    // A home sale of that year pays it: no lump in any cell, and the page says where the money went.
+    // A home sale of that year pays it: the year holds its usual payments and no lump, and the page says where the money went.
     const bySale: ScenarioDraft = { ...early, oneTimeInflows: [{ id: 's', kind: 'homeSale', name: 'Selling the house', year: payoffYear, amountReal: 400_000, soldForReal: 700_000, paidDollars: 300_000, mainHome: true }] }
     const saleBase = buildTableBase(bySale, undefined, 'entered')
     if (saleBase.kind === 'withheld') throw new Error(saleBase.reason)
@@ -1373,7 +1373,10 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     expect('loanPaidOffEarly' in saleMeta).toBe(false)
     expect(saleMeta.loansPaidBySale).toEqual([MORTGAGE.loans![0]!.name])
     const sold = rowsOf(bySale)
-    expect(drill(sold).rows[10]!.cells['loan-payments']!.text).toBe('')
+    const of = (t: number): number => Number(drill(sold).rows[t]!.cells['loan-payments']!.text.replace(/[~,]/g, ''))
+    expect(of(10)).toBeGreaterThan(of(9) * 0.95)
+    expect(of(10), 'a payment fixed in dollars shrinks with prices').toBeLessThan(of(9))
+    expect(drill(sold).rows[11]!.cells['loan-payments']!.text).toBe('')
     expect(cashFlowsView(input({ plan: ready(sold, { ...META, loansPaidBySale: ['Mortgage'] }), drill: 'expenses' })).footnotes).toContain(slots.cashFlowsSalePaysLoan(['Mortgage']))
     const plainBase = buildTableBase(MORTGAGE, undefined, 'entered')
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)

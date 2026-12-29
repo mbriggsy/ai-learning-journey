@@ -1221,7 +1221,8 @@ describe('IntakeApp — the setup kept as it is typed (Briggsy, 2026-12-19)', ()
     const [first, ...rest] = DEV_SEEDS.date.enteredAccounts
     const stepped = { ...DEV_SEEDS.date, startCalendarYear: year - 1, enteredAccounts: [{ ...first!, depositSteps: [{ fromYear: year, annualContribution: 25_000 }] }, ...rest] }
     render(<IntakeApp resume={{ draft: stepped, step: 'savings', completed: false }} />)
-    expect(changes()).toEqual([slots.balancesMoveDeposits(['Alex’s 401(k)'], year)])
+    // This couple entered their own marketplace prices too.
+    expect(changes()).toEqual([slots.balancesMoveCheckPrices(year - 1, year, false, true), slots.balancesMoveDeposits(['Alex’s 401(k)'], year)])
     // The same words where the plan moves while the app is open.
     cleanup()
     appModel.update(() => retired)

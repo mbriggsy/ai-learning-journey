@@ -1948,6 +1948,9 @@ describe('the catch-up that must be Roth', () => {
       expect(january.line()).toBe(law)
       january.deposit(plan.electiveDeferral)
       expect(january.line()).toBeNull()
+      cleanup()
+      // A setup left open over New Year: the second step's balance would move the plan, and 2026's part can be over 2027's limit.
+      expect(opened(full, undefined).line()).toBe(law)
     } finally {
       pinSeedDay()
     }

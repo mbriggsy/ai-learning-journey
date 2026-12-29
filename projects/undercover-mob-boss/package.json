@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "generate-assets": "tsx --env-file=../../.env --env-file-if-exists=.env scripts/generate-assets.ts",
     "generate-narrator": "tsx --env-file=../../.env --env-file-if-exists=.env scripts/generate-narrator.ts",
-    "dev:server": "wrangler dev --ip 0.0.0.0 --port 1999 --var UMB_PRODUCTION:false",
+    "dev:server": "node -e \"fs.mkdirSync('dist',{recursive:true})\" && wrangler dev --ip 0.0.0.0 --port 1999 --var UMB_PRODUCTION:false",
     "deploy:server": "wrangler deploy",
     "preview": "vite preview",
     "test:e2e": "npx playwright test"

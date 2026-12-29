@@ -25,11 +25,11 @@ pnpm run generate-narrator # generate narrator audio via Gemini TTS
 ```
 
 ## Deployment
-- **Client (Vercel):** Auto-deploys on every push to main. No config needed.
-- **Server (Cloudflare):** Auto-deploys via GH Actions when `src/server/`, `src/shared/`, `wrangler.jsonc` or the lockfile changes on main.
+- **The whole game (Cloudflare):** rooms and pages, auto-deployed via GH Actions when anything but docs, tests or videos changes on main. **Play at https://undercover-mob-boss.briggsy007.workers.dev**
   - Workflow: `.github/workflows/deploy-mob-boss.yml` (monorepo root, NOT project root); it can also be started by hand
   - Address: `undercover-mob-boss.briggsy007.workers.dev` (default in `src/client/connection.ts`)
   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub repo settings, shared with BURNED)
+- **Pages only (Vercel):** https://undercover-mob-boss.vercel.app auto-deploys on pushes to main, but the free plan stops building for up to a day after many pushes. Same rooms.
 - **Both are fully automatic. No manual deploy step needed.**
 
 ## Key Directories

@@ -4,6 +4,14 @@
   "name": "undercover-mob-boss",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-04-05",
+  // The pages too, so the game never waits on Vercel: its free plan stops building
+  // for a day once the repo has had many pushes. Rooms go to the worker; everything
+  // else is a file from the build, or index.html (a /join/CODE link).
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/parties/*"]
+  },
   "durable_objects": {
     "bindings": [{ "name": "Main", "class_name": "Main" }]
   },

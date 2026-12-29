@@ -312,7 +312,7 @@ function GuardrailsFields({
    *  comes, and that is all there is to say. */
   const pastLine = (move: 'cut' | 'raise', age: number): { description: string } | Record<string, never> =>
     ageNow !== undefined && Number.isFinite(age) && ageNow >= age
-      ? { description: !couple ? slots.spendStyleAgePastOne(move, ageNow) : slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null) }
+      ? { description: !couple ? slots.spendStyleAgePastOne(move, ageNow, draft.startCalendarYear, aged !== undefined) : slots.spendStyleAgePast(move, first.label, first.you, ageNow, second.mid, second.possessive, otherAge !== undefined && otherAge >= age ? otherAge : null, draft.startCalendarYear, aged !== undefined) }
       : {}
   const typedId = useId()
   const levelLineId = useId()

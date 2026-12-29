@@ -637,6 +637,7 @@ export function AccountDrawer({
                   rowErrors={stepErrors}
                   {...(check.fields.steps !== undefined && Object.keys(stepErrors).length === 0 ? { error: check.fields.steps } : {})}
                   limitWords={(row) => stepLimitLine(opened, form.ownerIndex, kind, row)}
+                  planYear={opened.startCalendarYear}
                 />
               </Fact>
               {someStepLowers(form) ? <p className="text-label text-stone-600">{copy.depositStepSpent}</p> : null}

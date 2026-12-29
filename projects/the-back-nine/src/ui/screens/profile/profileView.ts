@@ -415,11 +415,20 @@ export const incomeCardName = (d: ScenarioDraft, s: IncomeStream): string =>
   s.name ??
   slots.workbenchFactOwned(person(d, s.ownerIndex).possessive, copy[INCOME_NOUN[s.type]].toLowerCase())
 
+/** The words for an income past its last paying age, or null. `currentAge` is the age reached in the plan's first year, so an end one
+ *  year back can still be that person's age today: there the line says the last year B9 counts, never that it ended. */
+export const endedWords = (s: Pick<IncomeStream, 'endAge'>, age: number, planYear: number): string | null =>
+  s.endAge === undefined || s.endAge >= age ? null : s.endAge === age - 1 ? slots.profileCountedThrough(planYear - 1, s.endAge) : slots.profileEndedAt(s.endAge)
+
 /** When a stream pays, with its end (milestone 3's review, X8: the deleted facts page printed both): "Now, through age 70",
- *  "From age 66, for life", or "Ended at 70" once the owner is past its last paying age (never "Now" past the end). */
+ *  "From age 66, for life", or that it is over once the owner is past its last paying age (never "Now" past the end).
+ *  "It pays now" is stored as the age reached in the plan's first year, the same as a start at that year's birthday. The two can't be
+ *  told apart, so such a stream says the year, which is true of both. */
 function paysValue(d: ScenarioDraft, s: IncomeStream): string {
   const age = d.people[s.ownerIndex]?.currentAge
-  if (age !== undefined && s.endAge !== undefined && s.endAge < age) return slots.profileEndedAt(s.endAge)
+  const ended = age === undefined ? null : endedWords(s, age, d.startCalendarYear)
+  if (ended !== null) return ended
+  if (age !== undefined && s.startAge === age) return slots.profilePaysThisYear(d.startCalendarYear, s.endAge === age, s.endAge)
   return slots.profilePaysSpan(age !== undefined && s.startAge <= age ? null : s.startAge, s.endAge)
 }
 
@@ -762,7 +771,7 @@ function depositNote(d: ScenarioDraft, a: EnteredAccount): string | null {
 export function laterLimitLine(d: ScenarioDraft, a: Pick<EnteredAccount, 'kind' | 'ownerIndex'>, year: number): string | null {
   const family = depositCeilingOf(a.kind)
   const limit = depositLimitIn(d, a, year)
-  return family === null || family === 'takes-no-deposits' || limit === null ? null : slots.depositStepLimit(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[family](), year)
+  return family === null || family === 'takes-no-deposits' || limit === null ? null : slots.depositStepLimit(person(d, a.ownerIndex).label, dollars(limit), LIMIT_FAMILY[family](), year, d.startCalendarYear)
 }
 
 /** A Savings card's Limit row: "No limit" for an uncapped kind, else the limit this year, or not answered where the

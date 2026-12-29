@@ -247,9 +247,29 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     save(dialog)
     expect(loansOf(second.model)![0]).toMatchObject({ name: 'Home loan', payoffYear: Y + 1, balanceYear: Y })
     // The one floor both readers use.
-    expect(loanPayoffFloor(Y + 1, kept.loans![0], Y, { year: Y + 2, month: 5 })).toBe(Y)
-    expect(loanPayoffFloor(Y + 3, kept.loans![0], Y, { year: Y + 2, month: 5 })).toBe(Y + 2)
-    expect(loanPayoffFloor(Y + 1, undefined, Y, { year: Y + 2, month: 5 })).toBe(Y + 2)
+    expect(loanPayoffFloor(Y + 1, kept.loans![0], Y, { year: Y + 2, month: 5 }, kept)).toBe(Y)
+    expect(loanPayoffFloor(Y + 3, kept.loans![0], Y, { year: Y + 2, month: 5 }, kept)).toBe(Y + 2)
+    expect(loanPayoffFloor(Y + 1, undefined, Y, { year: Y + 2, month: 5 }, kept)).toBe(Y + 2)
+  })
+
+  it('on a plan opened a year late, the year of a home sale still open in it is taken: the sale’s drawer asks for that year', () => {
+    vi.setSystemTime(new Date(Y + 1, 0, 2, 12))
+    const sale = { id: 'oti-sale', kind: 'homeSale', name: 'Selling the house', amountReal: 400_000, year: Y, soldForReal: 600_000, paidDollars: 300_000, mainHome: true } as const
+    const tryYear = (over: Partial<ScenarioDraft>, closed = false) => {
+      cleanup()
+      const { model } = profileStore({ ...MORTGAGE, oneTimeInflows: [closed ? { ...sale, closed: true } : sale], ...over })
+      const dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+      type(box(dialog, copy.loanPayoffLabel), String(Y))
+      const words = dialog.textContent
+      save(dialog)
+      return { payoff: loansOf(model)![0]!.payoffYear, words }
+    }
+    const taken = tryYear({})
+    expect(taken.payoff).toBe(Y)
+    expect(taken.words).toContain('The money from “Selling the house” pays it.')
+    expect(tryYear({}, true).payoff, 'a closed sale pays nothing off').toBeUndefined()
+    expect(tryYear({ startCalendarYear: Y + 1 }).payoff, 'a sale the plan has moved past').toBeUndefined()
+    expect(tryYear({ oneTimeInflows: [{ ...sale, year: Y + 3 }] }).payoff, 'another year’s sale').toBeUndefined()
   })
 
   it('a payment above the first month’s interest that is not paid off within 100 years is refused in its own words (b9-56)', () => {

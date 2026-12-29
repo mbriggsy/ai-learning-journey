@@ -488,7 +488,6 @@ export const copy = {
   depositStepsLabel: 'Deposits from a later year',
   depositStepAdd: 'Add a change',
   depositStepAddHelp: 'Add one if the deposit goes up, goes down or stops in a later year.',
-  depositStepRowsHelp: 'Enter each figure in full, in today’s dollars. Each change holds until the next one, or until the main job ends.',
   depositStepYearLabel: 'From year',
   // Does he deduct a traditional IRA's deposit (`EnteredAccount.depositDeducted`)? A part is "No", the cautious side. "No" taxes the
   // money twice, going in and coming out: B9 holds no after-tax part of an IRA.
@@ -5181,7 +5180,7 @@ export const copy = {
   /** The not-run note's own sentence for a blank out-of-pocket card (U7's Caddie walk): a missing figure, never a stress
    *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
   stressNotRunNoOop: 'B9 couldn’t test medical costs. It doesn’t know how much of your spending figure they are.',
-  stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan is under 65, so nobody buys marketplace cover.',
+  stressRefusedNoMarketplace: 'Marketplace discount: B9 counts no marketplace cover in your plan, so there is no discount to change.',
   stressRefusedNoMarketplaceCover: 'Marketplace discount: nobody in your plan has marketplace cover, so there is no discount to change.',
   stressRefusedCurrentLaw:
     'Marketplace discount: your plan is already on current law, the smaller discount. The bigger discount could only help, so it isn’t a stress.',
@@ -6643,6 +6642,8 @@ export interface OneTimeYearRangeParams {
 export interface DepositStepLimitParams {
   readonly year: string
   readonly limitFormatted: string
+  /** The plan's first year: the dollars the limit and the deposits typed are in. */
+  readonly planYear: string
 }
 export type CatalogMessage =
   | { readonly messageKey: CopyKey; readonly params?: undefined }
@@ -9327,11 +9328,11 @@ export const slots = {
   errAdditionsCeiling: (limitFormatted: string): string =>
     `The deposit and the employer match together are over $${limitFormatted}. That is the legal limit at this age, in the year your plan starts. Enter less in one of them.`,
   /** The same two limits in the year a dated deposit change starts (schema version 45), at that year's age. A later year's limit is
-   *  in today's dollars, as the figures typed are. */
-  errDepositStepCeiling: (year: string, limitFormatted: string): string =>
-    `In ${year}, the deposits are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age. It covers all of this person’s accounts of this kind together.`,
-  errDepositStepAdditions: (year: string, limitFormatted: string): string =>
-    `In ${year}, the deposit and the employer match together are over $${limitFormatted}, in today’s dollars. That is the legal limit at that age. Enter less in one of them.`,
+   *  in the plan's own dollars, its first year's (`planYear`), as the figures typed are: never "today's", false on a plan opened late. */
+  errDepositStepCeiling: (year: string, limitFormatted: string, planYear: string): string =>
+    `In ${year}, the deposits are over $${limitFormatted}, in ${planYear} dollars. That is the legal limit at that age. It covers all of this person’s accounts of this kind together.`,
+  errDepositStepAdditions: (year: string, limitFormatted: string, planYear: string): string =>
+    `In ${year}, the deposit and the employer match together are over $${limitFormatted}, in ${planYear} dollars. That is the legal limit at that age. Enter less in one of them.`,
   /** U17 §S1 — the Roth start field's past-year refusal (the write side of the calendar-year
    *  ruling). The earliest startable year is QUOTED in-sentence (the dont-make-users-think law);
    *  it arrives as a param from the ONE plan-clock anchor, never a template-typed year (which
@@ -9474,6 +9475,9 @@ export const slots = {
   loanCountsPaid: (name: string, year: number): string => `B9 counts “${name}” as paid off in ${year}. If you still owe it, change its early payoff year under Profile → Net Worth.`,
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth. Otherwise its payments keep coming after the sale.`,
+  /** …and for one whose balance was read after the sale's year: no payoff in that year can be saved, so none is asked for. */
+  homeSaleLoanReadAfter: (name: string, year: number, read: number): string =>
+    `“${name}” still has payments after ${year}. Its balance is from ${read}, after this sale, so this sale can’t pay it off. B9 keeps counting its payments. If this sale is to pay it, enter ${read} or later for the sale.`,
   /** R11's housing sentences, over the two cost boxes. With costs typed, the years the run charges them in: this home's
    *  through the year of the sale, whose money comes at that year's end, and the next one's from the year after. `sold` is
    *  the year it closes, null while the box has none; `first` and `last`, the plan's own years (`last` undefined while an
@@ -12485,10 +12489,12 @@ export const slots = {
   // --- Gap 9's U9: R23's line on every screen that stays on spending as entered (the lexicon is U7's above) ---
   /** R23's "where" for a page that draws your plan's own run: Probability's row (or, still working, its date block) and
    *  Retirement Details' rule chart. `details` false where the plan's style builds no rule (no hold figure answered, no
-   *  savings): Retirement Details then has no rule chart, so the pointer names Probability alone, whose row says why.
+   *  savings): Retirement Details then has no rule chart, so the pointer names Probability alone.
    *  "Your plan with <style>", one name whether it was worked out or not. */
   ruleScopePlanWhere: (rule: string, details: boolean): string =>
     details ? `Retirement → Analysis shows your plan with ${rule}, under Probability and Retirement Details.` : `Retirement → Analysis shows your plan with ${rule}, under Probability.`,
+  /** The same pointer where the style isn't worked out: Probability shows no count with it there, only the reason. */
+  ruleScopeUnreadWhere: (rule: string): string => `Your plan with ${rule} isn’t worked out. Retirement → Analysis says why, under Probability.`,
   /** R23's pointer after its reason (U10's small read, O-W5): ONE pointer carries the costs the reason names and your
    *  plan's reading, so the line names Retirement → Analysis once. Only where those costs are read there (`costs`; on the
    *  date route wherever the answer is read with the style, whose facts Probability reads at that answer's stop year); where
@@ -13658,7 +13664,7 @@ export const slots = {
   claimsStepOwnOne: (age: number, year: number): string => `You apply for your own Social Security benefit at ${age}, in ${year}.`,
   claimsStepSurvivorOne: (whose: string, age: number, year: number): string => `You apply for the survivor benefit on ${whose} record at ${age}, in ${year}.`,
   settingsRecordOne: (whose: string): string => `Social Security on ${whose} record`,
-  settingsAgePastOne: (move: 'cut' | 'raise', age: number): string => `You are already ${age}, so this ${move} never comes.`,
+  settingsAgePastOne: (move: 'cut' | 'raise', age: number, year: number, past: boolean): string => `You ${past ? 'turned' : 'turn'} ${age} in ${year}, so this ${move} never comes.`,
   /** `jointThrough`: the last year a sale still leaves out the larger amount (the year after the passing), or null where the plan starts after it. */
   settingsSaleLineOne: (joint: string, single: string, jointThrough: number | null): string =>
     `B9 taxes a home sale’s gain, the price less what you paid, as a long-term capital gain that year. For a main home, B9 leaves part of it out of tax. That is up to ${jointThrough === null ? `$${single}` : `$${joint} for a sale by ${jointThrough}, and up to $${single} after that`}. What you paid and ${jointThrough === null ? 'this amount' : 'these two amounts'} don’t rise with prices, so a later sale can owe more tax. The law can allow $${joint} for 2 years after a passing. It can also count a lower gain on the half of the one who passed. B9 doesn’t count all of that extra help, so your tax can look too high.`,
@@ -14258,7 +14264,10 @@ export const slots = {
   // null is paying now; `end` absent is for life.
   profilePaysSpan: (start: number | null, end: number | undefined): string =>
     start === null ? (end === undefined ? 'Now, for life' : `Now, through age ${end}`) : end === undefined ? `From age ${start}, for life` : `From age ${start} through age ${end}`,
+  /** An income starting at the age reached in the plan's first year (already paying, or from a birthday in it): `last`, its last year too. */
+  profilePaysThisYear: (year: number, last: boolean, end: number | undefined): string => `In ${year}${last ? '' : ' and after'}, ${end === undefined ? 'for life' : `through age ${end}`}`,
   profileEndedAt: (age: number): string => `Ended at ${age}`,
+  profileCountedThrough: (year: number, age: number): string => `B9 counts it through ${year} (age ${age})`,
   profileRises: (pct: string): string => `Rises ${pct}% a year`,
   // "Paying now" is read as the person's age today, so it needs their birth year (milestone 3's review, X7).
   profileBirthYearFirst: (possessive: string): string => `B9 needs ${possessive} birth year first. Enter it on Family.`,
@@ -14316,7 +14325,7 @@ export const slots = {
   /** Beside a blank medical box. B9's typical figure is a couple's, so one person reads the national average alone. */
   oopHintOne: (averageFormatted: string): string => `The national average was about $${averageFormatted} a household in 2023.`,
   /** Under Guardrails' two age boxes, where the one left is at or past the move's age: ages only rise, so it never comes. */
-  spendStyleAgePastOne: (move: 'cut' | 'raise', age: number): string => `You are already ${age}, so this ${move} never comes.`,
+  spendStyleAgePastOne: (move: 'cut' | 'raise', age: number, year: number, past: boolean): string => `You ${past ? 'turned' : 'turn'} ${age} in ${year}, so this ${move} never comes.`,
   /** `workingCostBelowBudget` for one, where the lines come to no one year's total. */
   workingCostBelowBudgetOne: (typedFormatted: string, quoteFormatted: string): string =>
     `You entered $${typedFormatted} a year for a working year. Your spending after you stop working counts here as $${quoteFormatted} a year, which is more. Both can be right, so check them.`,
@@ -14464,8 +14473,10 @@ export const slots = {
    *  working years it leaves short (worded conditionally, as the money picture's later years are). */
   depositStepLegend: (n: number): string => `Change ${n}`,
   depositStepDelete: (year: number | undefined, n: number): string => (year === undefined ? `Delete change ${n}` : `Delete the change in ${year}`),
-  depositStepLimit: (owner: string, limit: string, family: string, year: number): string =>
-    `${owner} can deposit up to ${limit} in ${year}, in today’s dollars, across ${family}.`,
+  depositStepLimit: (owner: string, limit: string, family: string, year: number, planYear: number): string =>
+    `${owner} can deposit up to ${limit} in ${year}, in ${planYear} dollars, across ${family}.`,
+  depositStepRowsHelp: (planYear: number): string =>
+    `Enter each figure in full, in ${planYear} dollars. Each change holds until the next one, or until the main job ends.`,
   depositStepShortOne: (year: number, short: string): string => `If you’re still working in ${year}, that year comes up $${short} short.`,
   depositStepShortMany: (first: number, last: number, count: number, worst: string): string =>
     count === last - first + 1
@@ -14612,11 +14623,12 @@ export const slots = {
    *  (`guardrailsDue`), and ages only rise, so where both are past it the move never comes, whoever is living; else the
    *  second person's age is read if they are later on their own (R5g). The caller compares each person's own age with
    *  the move's; it never works out who is left. */
-  spendStyleAgePast: (move: 'cut' | 'raise', name: string, you: boolean, age: number, otherMid: string, otherPossessive: string, otherPast: number | null): string => {
-    const first = you ? `You are already ${age}` : `${name} is already ${age}`
+  spendStyleAgePast: (move: 'cut' | 'raise', name: string, you: boolean, age: number, otherMid: string, otherPossessive: string, otherPast: number | null, year: number, past: boolean): string => {
+    const turns = past ? 'turned' : 'turns'
+    const first = you ? `You ${past ? 'turned' : 'turn'} ${age} in ${year}` : `${name} ${turns} ${age} in ${year}`
     return otherPast === null
       ? `${first}, so this ${move} never comes while ${you ? 'you are' : `${name} is`} alive. If ${otherMid} is later alone, B9 uses ${otherPossessive} age.`
-      : `${first} and ${otherMid} is already ${otherPast}, so this ${move} never comes, even if ${otherMid} is later alone.`
+      : `${first} and ${otherMid} ${turns} ${otherPast}, so this ${move} never comes, even if ${otherMid} is later alone.`
   },
   /** The starting rate's first choice for a household already retired: this year's own share, from the plan's own run
    *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. `oneYearCost`: this year holds

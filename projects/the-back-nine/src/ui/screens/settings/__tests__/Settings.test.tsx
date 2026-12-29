@@ -45,7 +45,7 @@ describe('Settings draws each row’s lines as its view holds them, across re-re
       { ...G, cutTriggerShare: 0.25, cutBeforeAge: 85, raiseBeforeAge: 85 },
     ]
     let rerender: ((ui: ReactElement) => void) | null = null
-    const past = (lines: readonly string[]) => lines.filter((l) => l.includes('already 81')).length
+    const past = (lines: readonly string[]) => lines.filter((l) => l.includes('turns 81')).length
     const drawnSteps: string[][] = []
     const viewSteps: string[][] = []
     for (const style of steps) {
@@ -57,7 +57,7 @@ describe('Settings draws each row’s lines as its view holds them, across re-re
       viewSteps.push(viewLines(v, 'spending-rule'))
     }
     // The age-past lines each step draws: two (cut and raise) while Alex is past 80, none once both ages are 85.
-    expect(drawnSteps.map(past), 'the “already 81” lines drawn at each step').toEqual([2, 2, 2, 2, 0])
+    expect(drawnSteps.map(past), 'the “turns 81” lines drawn at each step').toEqual([2, 2, 2, 2, 0])
     expect(viewSteps.map(past), '[test setup] the view’s own').toEqual([2, 2, 2, 2, 0])
     expect(drawnSteps).toEqual(viewSteps)
   })

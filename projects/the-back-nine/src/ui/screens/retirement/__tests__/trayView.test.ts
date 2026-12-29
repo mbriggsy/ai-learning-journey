@@ -2055,7 +2055,8 @@ describe('an income and an account a what-if adds (schema version 24)', () => {
     // Alex is 57: an income that began before then is already paying.
     expect(pays(57)).toBe('$30,000 a year')
     expect(pays(57, 65)).toBe('$30,000 a year, through age 65')
-    expect(pays(50, 56), 'over before today: the run pays none of it').toBe(slots.profileEndedAt(56))
+    expect(pays(50, 55), 'over before today: the run pays none of it').toBe('Ended at 55')
+    expect(pays(50, 56), 'over last year, when Alex may still be 56').toBe(`B9 counts it through ${draft.startCalendarYear - 1} (age 56)`)
   })
 
   it('a new account is offered only while someone works', () => {

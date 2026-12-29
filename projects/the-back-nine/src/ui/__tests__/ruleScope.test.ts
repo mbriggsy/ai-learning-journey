@@ -60,6 +60,8 @@ const CHANGES_WHERE_G =
   'Retirement → Analysis shows what Guardrails does to your spending, under Probability and Retirement Details.'
 /** Cash Flows' plain-table reason, typed by hand. */
 const SPENDING_WHERE_G = 'Retirement → Analysis shows what Guardrails does to your spending, under Probability.'
+/** Where the style isn't worked out, Probability holds the reason, never a count. */
+const UNREAD_WHERE_G = 'Your plan with Guardrails isn’t worked out. Retirement → Analysis says why, under Probability.'
 const TABLE_G = 'That’s because B9 can’t work out these figures with Guardrails yet.'
 
 describe('Gap 9’s U9: the one name and the one test (spendingStyleName)', () => {
@@ -90,21 +92,31 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // The plan’s reason for a table is another (it may not pair the rule’s spending with the plan’s balances), said in few
     // words (U10’s second read, C-W7 fork (b)).
     expect(cashFlowsRuleScope(headlineAnswer(G_PLAN), { kind: 'plan' })).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. ${WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. ${UNREAD_WHERE_G}`,
     )
   })
 
   it('U11 round 1, D5: all retired, the costs ride the pointer only where the headline run READ the rule; a pass that did not read (or no summary) takes the plain pointer, as the date route’s unread date does', () => {
     const lead = `Every figure on this page uses spending as entered, without Guardrails. ${WHY_G}`
-    expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${WHERE_G}`)
-    expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(unreadAnswer(G_PLAN))).toBe(`${lead} ${UNREAD_WHERE_G}`)
+    expect(planRuleScope(headlineAnswer(G_PLAN)), 'no summary on the answer').toBe(`${lead} ${UNREAD_WHERE_G}`)
     expect(planRuleScope(headlineAnswer(G_PLAN, 9, 9)), 'read').toBe(`${lead} ${COSTS_WHERE_G}`)
   })
 
   it('an unbuilt style (no hold figure) still gets the line, pointing at Probability alone (no rule chart to point at), and claims no costs there (no rule is read)', () => {
     expect(planRuleScope(headlineAnswer(G_NO_HOLD))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} Retirement → Analysis shows your plan with Guardrails, under Probability.`,
+      `Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} ${UNREAD_WHERE_G}`,
     )
+  })
+
+  it('the pointer promises a count with the style only where Probability shows one: not worked out, for any cause and on every page, it says where the reason is', () => {
+    const lines = (a: ModelAnswer) => [planRuleScope(a), cashFlowsRuleScope(a, { kind: 'plan' }), strategiesRuleScope(a)]
+    for (const s of [STYLED_ENTERED.hold, STYLED_ENTERED.failed, STYLED_ENTERED.noSavings, STYLED_ENTERED.dateFailed])
+      for (const line of lines(s.answer)) {
+        expect(line, s.name).toContain(UNREAD_WHERE_G)
+        expect(line, s.name).not.toContain('shows your plan with')
+      }
+    for (const line of lines(STYLED_ENTERED.essentials.answer)) expect(line).not.toContain('says why')
   })
 
   it('Snapshot, all retired: under a ring that reads the style the line speaks of every OTHER figure, and says where what the style does is read only where no price stands above it; a style not worked out leaves every figure as entered, and gives no second reason', () => {
@@ -126,7 +138,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
       expect(cashFlowsRuleScope(read, { kind: 'plan' })).toBe(`Apart from the answer pinned at the top, every ${FIGURES} ${SPENDING_WHERE_G}`)
       expect(cashFlowsRuleScope(read, { kind: 'plan' }, true)).toBe(`Every ${FIGURES} ${SPENDING_WHERE_G}`)
     }
-    for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${WHERE_G}`)
+    for (const file of [false, true]) expect(cashFlowsRuleScope(unreadAnswer(G_PLAN), { kind: 'plan' }, file)).toBe(`Every ${FIGURES} ${UNREAD_WHERE_G}`)
     // Recommended drawn: the pinned answer reads your plan and never the pick, worked out or not.
     const PICK =
       'figure on this page is the Recommended strategy with spending as entered, without Guardrails. That’s because B9 can’t work out these figures with Guardrails yet. Its ring on Retirement → Analysis → Probability shows the count with Guardrails, once it is open there. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts.'
@@ -177,7 +189,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     // same date (offset 5, `datencguardrails`') read the facts at the rule's date too, so the pointer carries the costs.
     expect(planRuleScope(answer({ kind: 'read', offset: 3 })), 'sooner').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'read', offset: 5 })), 'the same date').toBe(`${lead} ${COSTS_WHERE_G}`)
-    expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${WHERE_G}`)
+    expect(planRuleScope(answer({ kind: 'unread' }))).toBe(`${lead} ${UNREAD_WHERE_G}`)
     expect(planRuleScope(answer({ kind: 'none' })), 'no date: the facts are read at the window’s last year').toBe(`${lead} ${COSTS_WHERE_G}`)
     expect(planRuleScope(STYLED_ENTERED.essentials.answer), 'the essentials’ own date gives them no stop year').toContain(WHERE_G)
     // A date answer that found no dates (an input failure): no rule date and no costs.
@@ -209,7 +221,7 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     const noDate = { kind: 'no-date-in-window', curve, nonMonotoneOffsets: [], nearest: { offsetYears: 10, quantizedLowerBound: 0.8 } } as unknown as DateTrackOutcome
     const floor = { kind: 'confirmed-date', offsetYears: 5, grade: { quantizedLowerBound: 0.9, survivalFraction: 0.9, marginAboveBar: 0.01 }, nonMonotoneOffsets: [], curve } as DateTrackOutcome
     const answer = (track: 'floor' | 'lifestyle', draft: ScenarioDraft = DEV_SEEDS.dateguardrails) =>
-      ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', floor, lifestyle: noDate, windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track }, rule: { kind: 'read', style: 'guardrails', track: noDate, facts: {} } } as unknown as DateSearchOutcome }) as unknown as ModelAnswer
+      ({ kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', floor, lifestyle: noDate, windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 5, track }, rule: { kind: 'read', style: 'guardrails', track: noDate, facts: Object.fromEntries(curve.map((c) => [c.offsetYears, { lostFuturesAbovePlan: 0 }])) } } as unknown as DateSearchOutcome }) as unknown as ModelAnswer
     const a = answer('floor')
     const NEITHER = 'Every figure on this page is without Guardrails. That’s because only the essentials have a date. For all your spending, B9 found none through 2036, with Guardrails or without it.'
     expect([snapshotRuleScope(a), enteredRuleScope(a)]).toEqual([NEITHER, NEITHER])
@@ -230,14 +242,14 @@ describe('Gap 9’s U9: R23’s line for each host (ruleScope)', () => {
     expect(planRuleScopeAlone(a, true)).toBe('Every figure on this page uses spending as entered, without Guardrails.')
     expect(planRuleScopeAlone(a)).toBe('Every figure on this page is without Guardrails.')
     // A band on the full spending keeps today's words.
-    expect(planRuleScope(answer('lifestyle'))).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} ${WHERE_G}`)
+    expect(planRuleScope(answer('lifestyle'))).toBe(`Every figure on this page uses spending as entered, without Guardrails. ${WHY_G} ${COSTS_WHERE_G}`)
     // And with no style, no line.
     expect(planRuleScope(answer('floor', DEV_SEEDS.datemixed))).toBeNull()
   })
 
   it('the solver’s pages say every strategy is ranked with spending as entered, and why', () => {
     expect(strategiesRuleScope(headlineAnswer(G_PLAN))).toBe(
-      `Every figure on this page uses spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${WHERE_G}`,
+      `Every figure on this page uses spending as entered, without Guardrails. B9 leaves the spending style out when it ranks strategies. With the style, a strategy could win just by forcing more cuts. ${UNREAD_WHERE_G}`,
     )
     expect(strategiesRuleScope(headlineAnswer(G_PLAN), true), 'over the Winner card’s table').toMatch(/^Every other figure on this page uses spending as entered, without Guardrails\. B9 leaves/)
   })
@@ -308,6 +320,7 @@ describe('Gap 9’s U9: no R23 line claims a direction', () => {
   const neutral: string[] = rules.flatMap((r) => [
     slots.ruleScopePlanWhere(r, true),
     slots.ruleScopePlanWhere(r, false),
+    slots.ruleScopeUnreadWhere(r),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), true),
     slots.ruleScopePlan(r, slots.ruleScopePlanWhere(r, true), false),
     ...([true, false] as const).map((details) => slots.ruleScopePlan(r, slots.ruleScopeCostsWhere(r, { kind: 'reading', details, costs: details }), true)),

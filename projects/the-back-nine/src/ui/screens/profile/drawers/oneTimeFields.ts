@@ -42,7 +42,7 @@ import { loanEndedBefore, loanSchedule, loansPaidEarlyBetween } from '@intake/lo
 import { countedLoss } from '@intake/lossCarryover'
 import { homeSaleExclusion } from '@engine/constants'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
-import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
+import type { LoanRecord, OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken, countedBalance, owesBalance } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import { askHomesAgain, saleGap } from '@intake/netWorth'
@@ -324,8 +324,10 @@ export function asksSaleCosts(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTime
 const saleCostsTyped = (d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): SaleCosts =>
   asksSaleCosts(d, form, ctx, id) ? { before: form.costBeforeReal, after: form.costAfterReal } : { before: undefined, after: undefined }
 
-/** What a saved sale brings to savings, once it has paid its loans off: what every page that names it prints. */
-export const saleKept = (d: ScenarioDraft, item: OneTimeHomeSale): number => keptAfterLoans(item, salePaidLoans(d, priceFrameOf(d)))
+/** What a saved sale brings to savings, once it has paid its loans off: what every page that names it prints. A sale the plan
+ *  has moved past is read from its own year: no run counts it, but what it kept is still what was left after its loans. */
+export const saleKept = (d: ScenarioDraft, item: OneTimeHomeSale): number =>
+  keptAfterLoans(item, salePaidLoans(item.year < d.startCalendarYear ? { ...d, startCalendarYear: item.year } : d, priceFrameOf(d)))
 
 /** The plan with an open sale's costs and loans in its new year, the sale itself not yet rewritten. A sale answered closed
  *  moves no loan: it was paid then, or it was not, and the drawer asks. */
@@ -463,10 +465,11 @@ export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined, pa
     const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
     return end === null || end > year
   })
-  const runsPastNames = runsPast.map((l) => l.name)
+  // A balance read after the sale's year was still owed then: that sale can't pay it, and the loan's drawer takes no such year.
+  const readAfter = (l: LoanRecord): boolean => l.balanceYear > year
   return {
-    keptHelp: slots.homeSaleKeptHelpLoans(names, runsPastNames, year),
-    loans: [...gone, ...runsPastNames.map((name) => slots.homeSaleLoanRunsPast(name, year))],
+    keptHelp: slots.homeSaleKeptHelpLoans(names, runsPast.filter((l) => !readAfter(l)).map((l) => l.name), year),
+    loans: [...gone, ...runsPast.map((l) => (readAfter(l) ? slots.homeSaleLoanReadAfter(l.name, year, l.balanceYear) : slots.homeSaleLoanRunsPast(l.name, year)))],
   }
 }
 

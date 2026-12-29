@@ -145,10 +145,12 @@ export function loanBalanceReadIn(stored: LoanRecord | undefined, form: LoanForm
  * The earliest early payoff year the drawer takes (the one floor `buildLoan` refuses below and `loanReadBacks` reads):
  * never before the year the balance is read (the codec's law), and a year typed now never in the past, so it is the later
  * of the read year and this year. A kept stored year is floored at the read year only: a payoff year saved last year
- * still saves on a rename this year (never re-floored at today).
+ * still saves on a rename this year (never re-floored at today). A home sale the plan still holds open in that year pays the
+ * loan then, and its drawer sends him here to say so: that year is taken too, on a plan opened a year late as well.
  */
-export function loanPayoffFloor(payoffYear: number, stored: LoanRecord | undefined, readYear: number, now: LoanMonth): number {
-  return payoffYear === stored?.payoffYear ? readYear : Math.max(readYear, now.year)
+export function loanPayoffFloor(payoffYear: number, stored: LoanRecord | undefined, readYear: number, now: LoanMonth, d: Pick<ScenarioDraft, 'oneTimeInflows' | 'startCalendarYear'>): number {
+  const sold = (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale' && i.closed !== true && i.year === payoffYear && i.year >= d.startCalendarYear)
+  return sold || payoffYear === stored?.payoffYear ? readYear : Math.max(readYear, now.year)
 }
 
 const positive = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v) && v > 0
@@ -217,7 +219,7 @@ export function buildLoan(
     fields.balance = slots.errLoanOldBalance(d.startCalendarYear)
   }
   if (form.payoffYear !== undefined && read !== null) {
-    const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now)
+    const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now, d)
     if (form.payoffYear < floor) fields.payoffYear = form.later === true && read.year > now.year ? slots.errLoanPayoffBeforeStart(floor) : slots.errLoanPayoffPast(floor)
   }
   if (Object.keys(fields).length > 0 || read === null || owner === undefined) return { ok: false, fields }
@@ -306,7 +308,7 @@ export function loanReadBacks(d: ScenarioDraft, candidate: LoanRecord | null, st
   if (
     s.payoffLump !== undefined &&
     candidate.payoffYear !== undefined &&
-    candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now) &&
+    candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now, d) &&
     !loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
   ) {
     // A year the plan has moved past: the run charges nothing for this loan.

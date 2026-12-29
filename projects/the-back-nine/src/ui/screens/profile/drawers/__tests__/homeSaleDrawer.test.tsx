@@ -96,6 +96,14 @@ describe('a sale dated before the plan’s first year (the January walk, 2026-12
     expect(dialog.querySelector('[data-home-sale-housing]')).not.toBeNull()
   })
 
+  it('its card keeps saying what was left once its loan was paid, never the figure before it', () => {
+    const at = (startCalendarYear: number) =>
+      incomeView({ ...withItems(RETIRED, [sale({ year: Y, amountReal: 400_000 })]), startCalendarYear, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y }] }, false).cards.find((c) => c.id === 'one-time-0')!.rows.find((r) => r.label === copy.profileRowKept)!.value
+    // $300,000 at 6%, twelve payments of $1,798.65: 300,000 × 1.005^12 − 1,798.65 × (1.005^12 − 1) ÷ 0.005 = $296,316 is owed.
+    expect(at(Y)).toBe(slots.oneTimeComesIn('103,684', Y))
+    expect(at(Y + 1)).toBe(slots.oneTimeComesIn('103,684', Y))
+  })
+
   it('an early payoff the plan has passed is no debt a later sale can pay, and the drawer says B9 counts it as paid', () => {
     const passedLoan: ScenarioDraft = { ...RETIRED, startCalendarYear: Y + 1, loans: [{ ...DEV_SEEDS.mortgage.loans![0]!, payoffYear: Y }] }
     expect(homeSaleLoanWords(passedLoan, Y + 2)).toEqual({ keptHelp: copy.homeSaleKeptHelp, loans: [slots.loanCountsPaid('Mortgage', Y)] })
@@ -586,6 +594,12 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
       `Take off the price of your next home, and any other loan on this one. Don’t take off “Mortgage”: you entered it on Net Worth. If it’s on this home, set its early payoff year there to ${Y + 4}. B9 then pays it with this sale’s money. Don’t take off income tax: B9 counts it. If nothing is left, enter 0.`,
     )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
+    // A balance read after the sale's year: no payoff in that year can be saved, so neither line asks for one.
+    const late = homeSaleLoanWords({ ...MORTGAGE, loans: [{ ...loan, balanceYear: Y + 1 }] }, Y)
+    expect(late.keptHelp).not.toContain('early payoff year')
+    expect(late.loans).toEqual([
+      `“Mortgage” still has payments after ${Y}. Its balance is from ${Y + 1}, after this sale, so this sale can’t pay it off. B9 keeps counting its payments. If this sale is to pay it, enter ${Y + 1} or later for the sale.`,
+    ])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
     expect(homeSaleLoanWords(MORTGAGE, Y + 29).loans, 'nothing charged after a sale in its last year').toEqual([])
     // Round 2: a loan whose last charge is in or before the sale year is told only not to take it off.

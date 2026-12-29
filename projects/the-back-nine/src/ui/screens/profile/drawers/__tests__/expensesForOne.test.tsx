@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
+import '@ui/__tests__/pinSeedClock'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { undoPassed } from '@shared/passed'
@@ -76,7 +77,7 @@ describe.each([
     expect(v.dialog.textContent).not.toContain('about 5.0%')
     // The rule reads the one left's own age: Sam is 70, Alex 68.
     v.type(slots.spendStyleCutAgeLabel('You', true), '60')
-    expect(v.dialog.textContent).toContain(`You are already ${left === 1 ? 70 : 68}, so this cut never comes.`)
+    expect(v.dialog.textContent).toContain(`You turn ${left === 1 ? 70 : 68} in ${budget.startCalendarYear}, so this cut never comes.`)
     v.pick(copy.spendStyleStartOwn)
     expect(forTwoIn(v.dialog.textContent)).toBeNull()
 

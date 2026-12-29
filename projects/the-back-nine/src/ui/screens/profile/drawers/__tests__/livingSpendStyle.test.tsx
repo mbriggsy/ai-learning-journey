@@ -198,7 +198,7 @@ describe('choosing Guardrails', () => {
     expect(cut, '[test setup] Alex is 68, under 80: no read-back').not.toHaveAccessibleDescription()
     // U11 round 2, S1: Sam (70) is past 60 too, so the cut never comes, whoever is living.
     type(cut, '60')
-    expect(cut).toHaveAccessibleDescription('Alex is already 68 and Sam is already 70, so this cut never comes, even if Sam is later alone.')
+    expect(cut).toHaveAccessibleDescription(`Alex turns 68 in ${SEED_BUILD_YEAR} and Sam turns 70, so this cut never comes, even if Sam is later alone.`)
     expect(box(dialog, slots.spendStyleRaiseAgeLabel('Alex', false))).not.toHaveAccessibleDescription()
   })
 
@@ -220,20 +220,29 @@ describe('choosing Guardrails', () => {
       type(r, raise)
       return [c, r] as const
     }
-    const one = (move: string) => `Alex is already ${A}, so this ${move} never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`
+    const one = (move: string) => `Alex turns ${A} in ${SEED_BUILD_YEAR}, so this ${move} never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`
     let [c, r] = ageBoxes(sam66, '68', '68')
     expect(c).toHaveAccessibleDescription(one('cut'))
     expect(r).toHaveAccessibleDescription(one('raise'))
     ;[c, r] = ageBoxes(sam66, '65', '68')
-    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later alone.`)
+    expect(c).toHaveAccessibleDescription(`Alex turns ${A} in ${SEED_BUILD_YEAR} and Sam turns ${S}, so this cut never comes, even if Sam is later alone.`)
     expect(r).toHaveAccessibleDescription(one('raise'))
     // Sam at the cut's age exactly (66) has reached it.
     ;[c, r] = ageBoxes(sam66, '66', '80')
-    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later alone.`)
+    expect(c).toHaveAccessibleDescription(`Alex turns ${A} in ${SEED_BUILD_YEAR} and Sam turns ${S}, so this cut never comes, even if Sam is later alone.`)
     expect(r).not.toHaveAccessibleDescription()
     ;[c, r] = ageBoxes(G, '65', '68')
-    expect(c).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this cut never comes, even if Sam is later alone.`)
-    expect(r).toHaveAccessibleDescription(`Alex is already ${A} and Sam is already 70, so this raise never comes, even if Sam is later alone.`)
+    expect(c).toHaveAccessibleDescription(`Alex turns ${A} in ${SEED_BUILD_YEAR} and Sam turns 70, so this cut never comes, even if Sam is later alone.`)
+    expect(r).toHaveAccessibleDescription(`Alex turns ${A} in ${SEED_BUILD_YEAR} and Sam turns 70, so this raise never comes, even if Sam is later alone.`)
+  })
+
+  it('a plan opened in the year after its first: the ages were reached in the plan’s own year', () => {
+    vi.setSystemTime(new Date(SEED_BUILD_YEAR + 1, 0, 2, 12))
+    const dialog = openLiving(profileStore(BUDGET).model)
+    pick(dialog, copy.spendStyleGuardrails)
+    const cut = box(dialog, slots.spendStyleCutAgeLabel('Alex', false))
+    type(cut, '60')
+    expect(cut).toHaveAccessibleDescription(`Alex turned 68 in ${SEED_BUILD_YEAR} and Sam turned 70, so this cut never comes, even if Sam is later alone.`)
   })
 
   it('a plan opened in a later year: its first year’s share is that year’s by name, never “this year”', () => {

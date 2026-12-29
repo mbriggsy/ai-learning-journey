@@ -290,7 +290,7 @@ function depositStepsOverCeiling(d: ScenarioDraft): SanityViolation[] {
           rule: 'contribution-over-ceiling',
           field: depositStepField(i, k, 'annualContribution'),
           messageKey: 'errDepositStepCeiling',
-          params: { year: String(s.fromYear), ...ceilingParams(ceiling) },
+          params: { year: String(s.fromYear), planYear: String(d.startCalendarYear), ...ceilingParams(ceiling) },
         },
       ]
     })
@@ -313,7 +313,7 @@ function depositStepsOverAdditions(d: ScenarioDraft): SanityViolation[] {
               rule: 'additions-over-415c',
               field: depositStepField(i, k, 'employerMatchAnnual'),
               messageKey: 'errDepositStepAdditions',
-              params: { year: String(s.fromYear), ...ceilingParams(ceiling) },
+              params: { year: String(s.fromYear), planYear: String(d.startCalendarYear), ...ceilingParams(ceiling) },
             },
           ]
         }),

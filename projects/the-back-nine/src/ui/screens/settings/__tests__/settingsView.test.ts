@@ -1080,7 +1080,7 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const [A, S] = [G_SEED.people[0]!.currentAge, G_SEED.people[1]!.currentAge]
     expect([A, S], '[test setup] the seed’s ages').toEqual([68, 70])
     const lines = seat(gWith({ cutBeforeAge: 65, raiseBeforeAge: 68 }), 'spending-rule').lines.map(lineText)
-    const both = (move: string) => `Alex is already ${A} and Sam is already ${S}, so this ${move} never comes, even if Sam is later alone.`
+    const both = (move: string) => `Alex turns ${A} in ${G_SEED.startCalendarYear} and Sam turns ${S}, so this ${move} never comes, even if Sam is later alone.`
     const cut = lines.findIndex((l) => l.startsWith('Your cut:'))
     const raise = lines.findIndex((l) => l.startsWith('Your raise:'))
     expect(lines[cut + 1]).toBe(both('cut'))
@@ -1088,6 +1088,12 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     expect(lines.join(' '), 'never the pointer to an age that is past too').not.toMatch(/B9 uses .* age/)
     expect(seat(G_SEED, 'spending-rule').lines.map(lineText).join(' '), 'ages ahead: no line').not.toContain('never comes')
     expect(seat(gWith({ cutBeforeAge: 65, cutSize: 0 }), 'spending-rule').lines.map(lineText).join(' '), 'no cut: no line for it').not.toContain('never comes')
+  })
+
+  it('a plan opened in the year after its first: the ages were reached in the plan’s own year', () => {
+    const d = gWith({ cutBeforeAge: 65, cutSize: 0.1, raiseBeforeAge: 90 })
+    const lines = settingsRows(d, false, planClockAnchor(d.startCalendarYear, d.startCalendarYear + 1), d).methodology.flatMap((r) => r.lines.map(lineText))
+    expect(lines).toContain(`Alex turned 68 in ${d.startCalendarYear} and Sam turned 70, so this cut never comes, even if Sam is later alone.`)
   })
 
   // S1: each move's line is worked from each person's own current age against that move's age; the view never works out
@@ -1104,29 +1110,29 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const S = d66.people[1]!.currentAge
     expect([A, S], '[test setup]').toEqual([68, 66])
     // Both ages 68: Alex at it, Sam under it.
-    const one = (move: string) => `Alex is already ${A}, so this ${move} never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`
+    const one = (move: string) => `Alex turns ${A} in ${G_SEED.startCalendarYear}, so this ${move} never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`
     expect(pastLines(styled(d66, { cutBeforeAge: 68, raiseBeforeAge: 68 }))).toEqual([one('cut'), one('raise')])
     // Cut 65 (Sam past it too), raise 68 (Sam under it): each line from its own move's age.
     expect(pastLines(styled(d66, { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
-      `Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later alone.`,
+      `Alex turns ${A} in ${G_SEED.startCalendarYear} and Sam turns ${S}, so this cut never comes, even if Sam is later alone.`,
       one('raise'),
     ])
     // Sam at the cut's age exactly (66): reached, as the first person's equal age is.
     expect(pastLines(styled(d66, { cutBeforeAge: 66, raiseBeforeAge: 80 }))).toEqual([
-      `Alex is already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later alone.`,
+      `Alex turns ${A} in ${G_SEED.startCalendarYear} and Sam turns ${S}, so this cut never comes, even if Sam is later alone.`,
     ])
     // The you-forms (the first person unnamed) and the no-name forms (the second person unnamed).
     expect(pastLines(styled(named(d66, '', 'Sam'), { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
-      `You are already ${A} and Sam is already ${S}, so this cut never comes, even if Sam is later alone.`,
-      `You are already ${A}, so this raise never comes while you are alive. If Sam is later alone, B9 uses Sam’s age.`,
+      `You turn ${A} in ${G_SEED.startCalendarYear} and Sam turns ${S}, so this cut never comes, even if Sam is later alone.`,
+      `You turn ${A} in ${G_SEED.startCalendarYear}, so this raise never comes while you are alive. If Sam is later alone, B9 uses Sam’s age.`,
     ])
     expect(pastLines(styled(named(d66, 'Alex', ''), { cutBeforeAge: 65, raiseBeforeAge: 68 }))).toEqual([
-      `Alex is already ${A} and your spouse is already ${S}, so this cut never comes, even if your spouse is later alone.`,
-      `Alex is already ${A}, so this raise never comes while Alex is alive. If your spouse is later alone, B9 uses your spouse’s age.`,
+      `Alex turns ${A} in ${G_SEED.startCalendarYear} and your spouse turns ${S}, so this cut never comes, even if your spouse is later alone.`,
+      `Alex turns ${A} in ${G_SEED.startCalendarYear}, so this raise never comes while Alex is alive. If your spouse is later alone, B9 uses your spouse’s age.`,
     ])
     expect(pastLines(styled(named(d66, '', ''), { cutBeforeAge: 65, raiseBeforeAge: 65 }))).toEqual([
-      `You are already ${A} and your spouse is already ${S}, so this cut never comes, even if your spouse is later alone.`,
-      `You are already ${A} and your spouse is already ${S}, so this raise never comes, even if your spouse is later alone.`,
+      `You turn ${A} in ${G_SEED.startCalendarYear} and your spouse turns ${S}, so this cut never comes, even if your spouse is later alone.`,
+      `You turn ${A} in ${G_SEED.startCalendarYear} and your spouse turns ${S}, so this raise never comes, even if your spouse is later alone.`,
     ])
     // The second person's age unknown: the pointer form.
     const noAge = { ...G_SEED, people: [G_SEED.people[0]!, { ...G_SEED.people[1]!, currentAge: undefined }] } as unknown as ScenarioDraft
@@ -1135,8 +1141,8 @@ describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', 
     const old = { ...G_SEED, people: [{ ...G_SEED.people[0]!, currentAge: 81 }, { ...G_SEED.people[1]!, currentAge: 79 }] } as unknown as ScenarioDraft
     const two = pastLines(old)
     expect(two).toEqual([
-      'Alex is already 81, so this cut never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.',
-      'Alex is already 81, so this raise never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.',
+      `Alex turns 81 in ${G_SEED.startCalendarYear}, so this cut never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`,
+      `Alex turns 81 in ${G_SEED.startCalendarYear}, so this raise never comes while Alex is alive. If Sam is later alone, B9 uses Sam’s age.`,
     ])
   })
 

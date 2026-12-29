@@ -477,6 +477,8 @@ describe('stressView — the bars', () => {
     // A working cost held as one total: B9 can't raise premiums it doesn't have apart. Entered apart, no such line.
     expect(under({ ...base, raisesWorkingYear: true })).toEqual([OTHERS, 'B9 holds “Expenses while you work” as one total, so this stress can’t raise any premiums in it. To raise them too, enter your premiums on their own there, under Profile → Expenses.'])
     expect(under({ ...base, raisesWorkingYear: true, workingPremiums: 7_350 })).toEqual([OTHERS])
+    // Someone turning 65 this year, or on COBRA until Medicare, reaches this one too: it never says nobody is under 65.
+    expect(offerWords({ kind: 'no-marketplace-years' })).toBe('Marketplace discount: B9 counts no marketplace cover in your plan, so there is no discount to change.')
     expect(offerWords({ kind: 'no-health-premiums' })).toBe('Health premiums: B9 charges no health premiums in your plan, so there is nothing to raise.')
   })
 

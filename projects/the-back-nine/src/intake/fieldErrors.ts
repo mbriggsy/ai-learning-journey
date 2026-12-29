@@ -22,9 +22,9 @@ export const fieldErrorText = (m: CatalogMessage): string => {
     case 'errOneTimeSaleYearRange':
       return slots.errOneTimeSaleYearRange(m.params.firstYear, m.params.lastYear)
     case 'errDepositStepCeiling':
-      return slots.errDepositStepCeiling(m.params.year, m.params.limitFormatted)
+      return slots.errDepositStepCeiling(m.params.year, m.params.limitFormatted, m.params.planYear)
     case 'errDepositStepAdditions':
-      return slots.errDepositStepAdditions(m.params.year, m.params.limitFormatted)
+      return slots.errDepositStepAdditions(m.params.year, m.params.limitFormatted, m.params.planYear)
     default:
       return slots[m.messageKey](m.params.limitFormatted)
   }

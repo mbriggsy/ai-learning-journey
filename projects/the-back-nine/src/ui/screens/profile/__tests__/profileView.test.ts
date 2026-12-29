@@ -87,7 +87,14 @@ describe('Income', () => {
     expect(card({ startAge: age - 2 }).pays).toBe('Now, for life')
     expect(card({ startAge: age + 1 }).pays).toBe(`From age ${age + 1}, for life`)
     expect(card({ startAge: age + 1, endAge: age + 5 }).pays).toBe(`From age ${age + 1} through age ${age + 5}`)
-    expect(card({ startAge: age - 6, endAge: age - 1 }).pays).toBe(`Ended at ${age - 1}`)
+    expect(card({ startAge: age - 6, endAge: age - 2 }).pays).toBe(`Ended at ${age - 2}`)
+    // `currentAge` is the age reached in the plan's first year. "It pays now" is stored as that same age, so a start at it may be a
+    // birthday still ahead, and an end one year back may still be that person's age today: neither line says "Now" or "Ended".
+    const year = retired.startCalendarYear
+    expect(card({ startAge: age }).pays).toBe(`In ${year} and after, for life`)
+    expect(card({ startAge: age, endAge: age + 4 }).pays).toBe(`In ${year} and after, through age ${age + 4}`)
+    expect(card({ startAge: age, endAge: age }).pays).toBe(`In ${year}, through age ${age}`)
+    expect(card({ startAge: age - 6, endAge: age - 1 }).pays).toBe(`B9 counts it through ${year - 1} (age ${age - 1})`)
     expect(card({ startAge: age }).raise).toBe(copy.incomeColaReal)
     expect(card({ startAge: age, colaMode: 'nominal-flat' }).raise).toBe(copy.incomeColaNominal)
     expect(card({ startAge: age, colaMode: 'fixed-pct', colaPct: 0.02 }).raise).toBe('Rises 2% a year')

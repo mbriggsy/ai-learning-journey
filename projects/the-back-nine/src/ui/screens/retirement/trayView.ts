@@ -78,7 +78,7 @@ import {
   type SetSource,
 } from '../../workbench/railChrome'
 import { priceFrameOfMeta, draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
-import { incomeCardName } from '../profile/profileView'
+import { endedWords, incomeCardName } from '../profile/profileView'
 import { monthYearWords } from '../profile/drawers/loanFields'
 import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFields'
 import { headlineReadingFor, styledHalfOf, type RuledPair, type WhatIfSlotView } from '../../workbench/whatIfRun'
@@ -1251,7 +1251,8 @@ export function stopsCommit(
 /** An added income's words on its row: what it pays in a year, from when, and its last age where it ends; or that it has ended (Profile's words). */
 export function addedIncomeWords(draft: ScenarioDraft, s: WhatIfIncomeStreamV24): string {
   const age = draft.people[s.ownerIndex]?.currentAge
-  if (age !== undefined && s.endAge !== undefined && s.endAge < age) return slots.profileEndedAt(s.endAge)
+  const ended = age === undefined ? null : endedWords(s, age, draft.startCalendarYear)
+  if (ended !== null) return ended
   return slots.trayIncomePays(railMoney(s.annualRealToday), age !== undefined && s.startAge <= age ? null : s.startAge, s.endAge)
 }
 

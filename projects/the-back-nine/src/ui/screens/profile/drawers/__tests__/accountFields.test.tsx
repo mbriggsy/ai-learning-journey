@@ -1508,13 +1508,27 @@ describe('deposits from a later year on', () => {
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2027, annualContribution: 12_000, employerMatchAnnual: 4_000 }])
   })
 
+  it('a 2026 plan opened in January 2027: the limit, the refusal and the help name the plan’s own dollars, never today’s', () => {
+    pinDay(NEW_YEAR_2027)
+    try {
+      const { dialog } = open(withAccount({ annualContribution: 10_000 }))
+      fill(dialog, 0, '2030', '34,000')
+      save(dialog)
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('In 2030, the deposits are over $33,200, in 2026 dollars.')
+      expect(within(dialog).getByText('Enter each figure in full, in 2026 dollars. Each change holds until the next one, or until the main job ends.')).toBeInTheDocument()
+      expect(row(dialog).getByText(/\$33,200 in 2030, in 2026 dollars/)).toBeInTheDocument()
+    } finally {
+      pinSeedDay()
+    }
+  })
+
   it('the year’s own limit stands under the row, and a figure over it is refused with the year and the limit', () => {
     // At 65 in 2030: (25,500 + 8,500) ÷ 1.0241 = 33,199.88.
     const { dialog, model } = open(withAccount({ annualContribution: 10_000 }))
     fill(dialog, 0, '2030', '34,000')
-    expect(row(dialog).getByText(slots.depositStepLimit('Alex', '$33,200', slots.profileLimitFamilyPlan(), 2030))).toBeInTheDocument()
+    expect(row(dialog).getByText(/^Alex can deposit up to \$33,200 in 2030, in 2026 dollars, across /)).toBeInTheDocument()
     save(dialog)
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(slots.errDepositStepCeiling('2030', '33,200'))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('In 2030, the deposits are over $33,200, in 2026 dollars. That is the legal limit at that age.')
     type(row(dialog).getByLabelText(copy.accountContributionLabel), '33,200')
     save(dialog)
     expect(model.getSnapshot().draft.enteredAccounts[0]!.depositSteps).toEqual([{ fromYear: 2030, annualContribution: 33_200 }])

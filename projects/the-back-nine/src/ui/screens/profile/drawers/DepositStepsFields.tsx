@@ -20,6 +20,7 @@ export function DepositStepsFields({
   rowErrors,
   error,
   limitWords,
+  planYear,
 }: {
   readonly form: DepositStepForm
   readonly period: SpendEntryPeriod
@@ -32,6 +33,8 @@ export function DepositStepsFields({
   readonly error?: string
   /** The legal limit in a row's own year, in words, once it has one. */
   readonly limitWords: (row: DepositStepRow) => string | null
+  /** The plan's first year: the dollars every figure here is in. */
+  readonly planYear: number
 }) {
   const list = useRef<HTMLDivElement>(null)
   const add = useRef<HTMLButtonElement>(null)
@@ -144,7 +147,7 @@ export function DepositStepsFields({
           >
             {copy.depositStepAdd}
           </Button>
-          <p className="text-label text-stone-600">{rows.length === 0 ? copy.depositStepAddHelp : copy.depositStepRowsHelp}</p>
+          <p className="text-label text-stone-600">{rows.length === 0 ? copy.depositStepAddHelp : slots.depositStepRowsHelp(planYear)}</p>
         </div>
       )}
     </div>

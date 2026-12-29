@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { deal } from '../src/game/engine'
+import { MIXES } from '../src/game/mixes'
+import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS } from '../src/game/roles'
+
+const sizes = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
+
+describe('the mixes the game deals', () => {
+  it('has one to six mixes for every table size, and no other sizes', () => {
+    expect(Object.keys(MIXES).map(Number).sort((a, b) => a - b)).toEqual(sizes)
+    for (const n of sizes) {
+      expect(MIXES[n]!.length).toBeGreaterThanOrEqual(1)
+      expect(MIXES[n]!.length).toBeLessThanOrEqual(6)
+    }
+  })
+
+  it.each(sizes)('%i players: right number of cards, within the allowed counts, no mix twice', (n) => {
+    for (const { cards } of MIXES[n]!) {
+      expect(cards).toHaveLength(n + VATS)
+      const count = (role: string) => cards.filter((c) => c === role).length
+      for (const c of cards) expect(ROLES).toContain(c)
+      for (const role of ROLES) {
+        const [least, most] = role === 'monster' ? [1, 3] : role === 'crew' ? [0, n === 10 ? 5 : 4] : [0, 1]
+        expect(count(role), role).toBeGreaterThanOrEqual(least!)
+        expect(count(role), role).toBeLessThanOrEqual(most!)
+      }
+      expect(deal(cards, n, () => 0.5).seats).toHaveLength(n)
+    }
+    expect(new Set(MIXES[n]!.map((m) => [...m.cards].sort().join())).size).toBe(MIXES[n]!.length)
+  })
+
+  it.each(sizes)('%i players: crew win 40%% to 60%%, or it is the single closest mix and says so', (n) => {
+    const mixes = MIXES[n]!
+    if (mixes.some((m) => m.exception)) expect(mixes).toHaveLength(1)
+    else for (const m of mixes) {
+      expect(m.crew).toBeGreaterThanOrEqual(0.4)
+      expect(m.crew).toBeLessThanOrEqual(0.6)
+    }
+  })
+})

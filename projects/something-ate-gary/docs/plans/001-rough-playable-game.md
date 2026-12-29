@@ -22,7 +22,7 @@ They live in `docs/rules.md`, in our own words, and nowhere else. The builder re
 Three calls made here:
 - **Everyone acts at once.** No card's choice depends on an earlier card's result, so all players choose at the same moment and the server works out the results in the fixed order. That keeps the night short, and nobody can hear whose turn it is.
 - **"Card" is the word for what gets swapped.** Two words for one thing would make the swaps harder to follow.
-- **Eight cards for now:** the seven cast members in `CLAUDE.md` plus Regular Crew. A mix holds one to three Monsters and up to four Regular Crew. Every other card comes once at most.
+- **Eight cards for now:** the seven cast members in `CLAUDE.md` plus Regular Crew. A mix holds one to three Monsters and up to four Regular Crew (five at ten players). Every other card comes once at most.
 
 **Briggsy's calls, with the default we build on** (listed again in the final report; none holds up the build):
 - The monster card is called **the Monster**. "The Thing" is a famous film about this very idea.
@@ -107,6 +107,7 @@ Each unit names its check. Paths are inside this project.
 4. Try every mix of our eight cards for each size, 3 to 10, within the counts under "The rules". One Monster is allowed. In this program the monster side learns which lies work; the crew always tell the truth.
 5. A mix passes when the crew win 40% to 60%, both with trained bots and with sloppy ones. Then measure the passing mixes again on at least 50,000 fresh games each, and drop those that fail, because picking the best-looking results flatters them.
 6. Keep up to six per size. Among those that pass, prefer rounds where a missing Monster is rarer, and fewer Regular Crew. Where nothing passes, keep the one closest mix and mark it as an exception.
+   - Leave out mixes where the monster side is dealt more seats than the crew in over 20% of rounds: without that cap, 3 and 5 players got only three-Monster mixes, and the crew started outnumbered half the time.
 7. The game picks one of the size's mixes at random each round, and not the same one twice in a row when there is a choice.
 **Check:** `sim/RESULTS.md` holds the table and its limits in plain words: simple bots, not people. A test checks every mix's size and card counts.
 

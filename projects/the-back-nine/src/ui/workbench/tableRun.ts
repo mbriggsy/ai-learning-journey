@@ -284,7 +284,7 @@ export interface TableMeta {
   readonly buysThings?: true
   /** The loans a home sale pays off, wholly or in part, by name: that money is in no year's loan payments and in no
    *  one-time money. PRESENT only where a sale pays one. */
-  readonly loansPaidBySale?: readonly string[]
+  readonly loansPaidBySale?: readonly { readonly name: string; readonly t: number; readonly part: boolean }[]
   /** What this run charges in each sim year for purchases that do not come every year (its own `oneOffPurchasesReal`): the
    *  year's note says why its spending jumps. PRESENT only where one is charged. */
   readonly oneOffPurchases?: readonly number[]
@@ -339,8 +339,10 @@ export interface OneTimeItemMeta {
   /** The home sold when care begins (always last) or a life insurance payout (right before it), where its year never comes in
    *  the steady and rough futures: nothing says it was missed. */
   readonly neverDue?: true
-  /** A sale that brings savings nothing: none was kept, or its loan took it all. No run-out can make it late. */
+  /** A sale that brings savings nothing, because none was kept. No run-out can make it late. */
   readonly bringsNone?: true
+  /** The sim year of a sale whose loan takes all it keeps: no row shows it, so its year says whether a run-out came first. */
+  readonly takenT?: number
 }
 
 /** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none.
@@ -807,7 +809,7 @@ export function tableRequestsOn(
   const roth = draft.rothConversion
   const paidBySale = salePaidLoans(draft, priceFrameOf(draft))
   // A home sold when care begins comes last, as each future's list has it.
-  const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item, k): OneTimeItemMeta => ({ name: item.name, kind: item.kind, ...(params.overlay!.oneTimeInflows![k]?.cashReal === 0 ? { bringsNone: true as const } : {}) })) : undefined
+  const listed = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item, k): OneTimeItemMeta => ({ name: item.name, kind: item.kind, ...(params.overlay!.oneTimeInflows![k]?.cashReal !== 0 ? {} : item.amountReal === 0 ? { bringsNone: true as const } : { takenT: item.year - draft.startCalendarYear }) })) : undefined
   // A life insurance payout holds its place before it, in every future.
   const planned = params.lifeInsurance === undefined ? listed : [...(listed ?? []), { name: payoutName(draft, ages), kind: 'lifeInsurance' as const, ...(lifePayoutIn(params, ages) === undefined ? { neverDue: true as const } : {}) }]
   const oneTime = params.careHome?.homeSale !== undefined ? [...(planned ?? []), { name: copy.careSaleName, kind: 'homeSale' as const, ...(careSaleIn(params, ages) === undefined ? { neverDue: true as const } : {}) }] : planned
@@ -853,7 +855,7 @@ export function tableRequestsOn(
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined && lumpAfterSale(l, 1, paidBySale) > 0) ? { loanPaidOffEarly: true as const } : {}),
-      ...(paidBySale.length > 0 ? { loansPaidBySale: [...new Set(paidBySale.map((p) => draft.loans!.find((l) => l.id === p.loanId)!.name))] } : {}),
+      ...(paidBySale.length > 0 ? { loansPaidBySale: draft.loans!.flatMap((l) => { const by = paidBySale.filter((p) => p.loanId === l.id).at(-1); return by === undefined ? [] : [{ name: l.name, t: by.year - draft.startCalendarYear, part: by.leftOver > 0 }] }) } : {}),
       ...(params.purchasesReal !== undefined ? { purchaseYears: params.purchasesReal.flatMap((due, t) => (due > 0 ? [t] : [])) } : {}),
       ...(purchasesToCome(draft).some((p) => !comesEveryYear(p)) ? { buysThings: true as const } : {}),
       ...(params.oneOffPurchasesReal !== undefined ? { oneOffPurchases: params.oneOffPurchasesReal } : {}),

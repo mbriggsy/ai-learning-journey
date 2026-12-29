@@ -5618,7 +5618,7 @@ export const copy = {
   taxDeductionsPropertyTaxInSale: 'Is your property tax in your expenses, or in the housing costs you entered with your home sale?',
   taxDeductionsGivingIn: 'Is your giving in your expenses?',
   taxDeductionsInUnsaid: 'B9 counts it only when your expenses or purchases include it.',
-  taxDeductionsInNo: 'B9 does not count it yet. Add it to Expenses first, then choose Yes.',
+  taxDeductionsInNo: 'B9 does not count it yet. Once your expenses or purchases include it, choose Yes.',
   taxDeductionsLoans: 'Which loans bought, built or improved your home?',
   taxDeductionsMedical: 'Count medical costs and Medicare premiums',
   taxDeductionsMedicalHelp: 'B9 counts them only in years with no one working.',
@@ -5748,6 +5748,8 @@ export const copy = {
   homeSaleClosedNextAdd: 'If you bought your next home, add what it’s worth to your home figure under Profile → Net Worth.',
   /** What a sale's Delete, move or Apply leaves alone: entered apart from it (`saleLeavesBehind`). */
   homeSaleOthersStay: 'Any other purchases, loans and spending lines you entered for the move stay as they are. Change them under Profile.',
+  /** Two open sales that both hold yearly housing costs: the home between them can be in both. */
+  homeSaleCostsTwice: 'Another home sale in your plan holds yearly housing costs too. If both count the same home, B9 charges its costs twice. So your plan can look worse than it should.',
   homeSaleLoansTookAll: 'That takes all the money left, so B9 adds none to your savings. B9 still counts the tax on the gain.',
   homeSaleKeptNone: 'With $0 left to invest, B9 adds no money from this sale. B9 still counts the tax on the gain.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
@@ -11134,8 +11136,10 @@ export const slots = {
   netWorthLoansUnpaid: (year: number): string => `From ${year}, the money may not cover every loan payment, so B9 can’t tell what you owe. Net worth is blank from there.`,
   netWorthChartWords: (from: number, first: string, through: number, last: string): string => `Net worth is ${first} at the end of ${from}, and ${last} at the end of ${through}.`,
   /** Where a home sale pays a loan off: the money is in no column. */
-  cashFlowsSalePaysLoan: (loans: readonly string[]): string =>
-    `Your home sale pays what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
+  cashFlowsSaleMissesLoan: (loans: readonly string[]): string =>
+    `In this future, the money runs out before your home sale can pay ${andList(loans.map((n) => `“${n}”`))}. B9 leaves out what you still owe on ${loans.length > 1 ? 'them' : 'it'}. So Shortage can look too small.`,
+  cashFlowsSalePaysLoan: (loans: readonly string[], part: boolean): string =>
+    `Your home sale pays ${part ? 'part of ' : ''}what you owe on ${andList(loans.map((n) => `“${n}”`))}. So One-time money shows only what is left of the sale, and Loan payments leaves that part out.`,
   cashFlowsLoanNumbered: (name: string, k: number): string => `${name} (${k})`,
   /** Under "Your plan beside the what-if", where only one of the two run-out years could be priced: which figure each is. */
   cashFlowsPairedRunOutSpending: (year: number, name: string, paid: boolean): string =>

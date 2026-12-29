@@ -13,6 +13,8 @@
  * here is stored, stamped, or later displayed as "confirmed on DATE" — a reflexive tap must
  * not be laundered into a freshness claim (R19).
  */
+import { priceFrameOf } from '@intake/ownRates'
+import { keptAfterLoans, salePaidLoans } from '@intake/saleCosts'
 import type { CurrentScenario, OneTimeInflow } from '@shared/model'
 import { livingOf } from '@shared/passed'
 import { KIND_TO_BUCKET, type KindBucket, type MissingFact } from '@intake/intakeMap'
@@ -464,7 +466,9 @@ export function composeReentry(
   for (const flagged of report.oneTimeMoney.atOrBeforeSave) {
     const item = scenario.oneTimeInflows?.[flagged.index]
     if (item === undefined || leftBehind(item)) continue
-    pushOneTime(ONE_TIME_GATE_LINE[flagged.flag](item, saveYear, flagged.inSaveYear))
+    // A sale names what it leaves once it has paid its loans, as its card does.
+    const shown = item.kind === 'homeSale' ? { ...item, amountReal: keptAfterLoans(item, salePaidLoans(scenario, priceFrameOf(scenario))) } : item
+    pushOneTime(ONE_TIME_GATE_LINE[flagged.flag](shown, saveYear, flagged.inSaveYear))
   }
 
   // ── the wall-time line (suppressed, never fabricated) ────────────────────────────────

@@ -21,7 +21,7 @@ import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeri
 import { fieldErrorText } from '@intake/fieldErrors'
 import { incomeFormFrom, type IncomeFormState } from '@intake/incomeForm'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
-import { applyBundle } from '@intake/whatIf'
+import { applyBundle, loansUnder, oneTimeInflowsUnder } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { Drawer, DrawerFields, MoneyInput, Select, TextInput } from '../../kit'
 import { copy, slots } from '../../copy'
@@ -287,6 +287,7 @@ export function TrayLoanDrawer({
   editing,
   draft,
   pending,
+  balancesYear,
   onClose,
   onSave,
   onDelete,
@@ -295,6 +296,7 @@ export function TrayLoanDrawer({
   readonly editing: LoanRecord | undefined
   readonly draft: ScenarioDraft
   readonly pending: readonly WhatIfLeverV6[]
+  readonly balancesYear: number
   readonly onClose: () => void
   readonly onSave: (loan: LoanRecord) => void
   readonly onDelete: (loan: LoanRecord) => void
@@ -304,7 +306,8 @@ export function TrayLoanDrawer({
   const [seed] = useState<LoanForm>(() => trayLoanFormFrom(editing, now, draft.people.length === 1))
   const [id] = useState(() => editing?.id ?? freshStableId(takenIds(draft, pending)))
   const edit = useDrawerEdit<LoanForm, LoanField>(seed, open)
-  const readBacks = loanReadBacks(draft, loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
+  // Read beside this what-if's own home sales: one it moves or leaves out pays another year's loan, or none.
+  const readBacks = loanReadBacks({ ...draft, oneTimeInflows: oneTimeInflowsUnder(draft, pending, balancesYear), loans: loansUnder(draft, pending, balancesYear) ?? [] }, loanCandidate(edit.form, editing, id, now, draft.startCalendarYear), editing, now)
   return (
     <Drawer
       open={open}

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",
+    "solo": "node scripts/solo.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",

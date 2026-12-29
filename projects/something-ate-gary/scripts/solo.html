@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- One person, a whole table: the TV and every phone on one page. Opened by scripts/solo.mjs.
+     A phone remembers its seat by web address, and a computer answers on all of 127.0.0.x, so each frame is its own player. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Something Ate Gary: every seat</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; overflow: hidden; background: #15102a; color: #fff3d6; font: 14px/1.4 system-ui, sans-serif }
+  body { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px }
+  .top { display: flex; gap: 14px; align-items: flex-start }
+  .top aside { width: 210px }
+  .top b { display: block; font-size: 26px; letter-spacing: 3px }
+  .top p { margin-top: 8px }
+  a, button { display: block; margin-top: 8px; padding: 7px 10px; border: 0; border-radius: 8px; background: #e8b01f; color: #15102a; font: 600 13px system-ui, sans-serif; text-decoration: none; cursor: pointer }
+  .row { display: flex; gap: 12px }
+  /* clip, not hidden: a hidden box still scrolls when a name field inside it takes the focus */
+  .screen { overflow: clip; border-radius: 12px; box-shadow: 0 0 0 2px #4a3d78 }
+  iframe { border: 0; transform-origin: 0 0; background: #15102a }
+</style>
+<div class="top">
+  <div class="screen" id="tv"></div>
+  <aside>
+    Room <b id="code"></b>
+    <p>Every frame below is a different player. Type a name in each. Player 1 is the captain.</p>
+    <a id="big" target="_blank">Open the TV by itself</a>
+    <button id="fresh">New room</button>
+  </aside>
+</div>
+<div class="row" id="phones"></div>
+<script>
+  const here = new URLSearchParams(location.search)
+  const port = here.get('port') || '8787'
+  const count = Math.min(10, Math.max(3, Number(here.get('phones')) || 4))
+  // The room stays in the address, so a refresh brings everyone back to their seats.
+  let code = location.hash.slice(1)
+  if (!/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(code)) {
+    code = Array.from({ length: 4 }, () => 'BCDFGHJKLMNPQRSTVWXZ'[Math.floor(Math.random() * 20)]).join('')
+    history.replaceState(null, '', '#' + code)
+  }
+  document.getElementById('code').textContent = code
+  const tvUrl = `http://localhost:${port}/tv?room=${code}`
+  document.getElementById('big').href = tvUrl
+  document.getElementById('fresh').onclick = () => { history.replaceState(null, '', location.pathname + location.search); location.reload() }
+
+  const TV = { w: 1366, h: 768 }, PHONE = { w: 360, h: 600 }
+  const frames = []
+  const frame = (box, size) => {
+    const f = document.createElement('iframe')
+    f.width = size.w
+    f.height = size.h
+    box.append(f)
+    frames.push({ box, f, size })
+    return f
+  }
+  const tv = frame(document.getElementById('tv'), TV)
+  const phones = Array.from({ length: count }, () => {
+    const box = document.createElement('div')
+    box.className = 'screen'
+    document.getElementById('phones').append(box)
+    return frame(box, PHONE)
+  })
+
+  // Phones as big as they fit, up to 80%. The TV gets the rest.
+  const fit = () => {
+    const phone = Math.min(0.8, (innerWidth - 20 - 12 * (count - 1)) / (count * PHONE.w), (innerHeight * 0.6) / PHONE.h)
+    const big = Math.min((innerHeight - 30 - phone * PHONE.h) / TV.h, (innerWidth - 250) / TV.w)
+    for (const { box, f, size } of frames) {
+      const s = size === TV ? big : phone
+      f.style.transform = `scale(${s})`
+      box.style.width = size.w * s + 'px'
+      box.style.height = size.h * s + 'px'
+    }
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  // Only the TV makes a room, so it goes first.
+  tv.onload = () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://127.0.0.${i + 2}:${port}/?room=${code}` }), 800)
+  tv.src = tvUrl
+</script>
+</html>

@@ -39,6 +39,10 @@ Do this before the family sits down.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
 5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, who went out, then who won.
 
+## Try it alone
+
+With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. The clocks don't wait: at night you have 45 seconds for all of them, and a seat you miss gets a random answer.
+
 ## If something is wrong
 
 - **Phones can't open the page.** Check they are on the same Wi-Fi (not the guest one, and not mobile data), and that Windows Firewall allows **workerd** on both private and public networks.

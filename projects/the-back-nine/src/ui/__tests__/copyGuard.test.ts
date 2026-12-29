@@ -1775,7 +1775,6 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayStockNeedsBasis: slots.trayStockNeedsBasis('ZZZQX'),
     trayStockEmpties: slots.trayStockEmpties('ZZZQX'),
     trayStockRuleSees: slots.trayStockRuleSees('Floor and Ceiling'),
-    probabilityRuleReactsFall: slots.probabilityRuleReactsFall('Floor and Ceiling'),
     workbenchRailRefusedStockGone: slots.workbenchRailRefusedStockGone('ZZZQX'),
     workbenchRailRefusedStockBasis: slots.workbenchRailRefusedStockBasis('ZZZQX'),
     workbenchRailRefusedStockEmpties: slots.workbenchRailRefusedStockEmpties('ZZZQX'),

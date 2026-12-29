@@ -1381,7 +1381,7 @@ describe('single stocks (U21)', () => {
     expect(stocksOf(trayView(input(dip, { pending: [order] })))).toBeUndefined()
   })
 
-  it('all retired with a rule that starts today, the row says the rule can cut for the fall, whatever its starting share; not while someone works', () => {
+  it('all retired with a rule that starts today, the row says what the rule compares the savings with, whatever its settings; not while someone works', () => {
     const styled = (base: ScenarioDraft, startingRate: 'calculated' | number): ScenarioDraft => ({
       ...base,
       enteredAccounts: [...base.enteredAccounts, brokerage(10_000)],
@@ -1392,7 +1392,7 @@ describe('single stocks (U21)', () => {
     const said = (d: ScenarioDraft, ...more: WhatIfLeverV6[]) => row(trayView(input(d, { pending: [fall('half'), ...more] })), ID)!.notes
     const words = slots.trayStockRuleSees(copy.spendStyleGuardrails)
     expect(said(styled(retired, 'calculated'))).toEqual([slots.trayStockLost('$40,000'), words])
-    expect(words).toBe('Guardrails compares your savings with what they were before the fall. So it can cut your spending for it.')
+    expect(words).toBe('Guardrails compares your savings with what they were before the fall.')
     expect(said(styled(retired, 0.05))).toEqual([slots.trayStockLost('$40,000'), words])
     expect(said(styled(dip, 'calculated'))).not.toContain(words)
     // The style the what-if itself picks is the one that runs, so the one named.

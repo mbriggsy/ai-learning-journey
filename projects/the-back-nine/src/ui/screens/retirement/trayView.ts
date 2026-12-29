@@ -1043,7 +1043,7 @@ const STOCK_SHUT_WORDS: Readonly<Record<StockFallRefusal['kind'], ((ticker: stri
 }
 
 /** A single stock's lines (U21): why a fall can't be tried, and for a held one that runs, the dollars it takes off today's
- *  savings, that a loss on it lowers no tax, and that a spending rule starting today can cut for it. `run` is the
+ *  savings, that a loss on it lowers no tax, and what a spending rule starting today compares the savings with. `run` is the
  *  what-if's own copy, so a style picked in the same what-if is the one named. */
 function stockFallNotes(draft: ScenarioDraft, offer: FallOffer, held: WhatIfStockFall | undefined, run: ScenarioDraft): string[] {
   const words = offer.shut === undefined ? null : STOCK_SHUT_WORDS[offer.shut.kind]
@@ -1051,7 +1051,8 @@ function stockFallNotes(draft: ScenarioDraft, offer: FallOffer, held: WhatIfStoc
   const fall = held === undefined ? null : stockFall(draft, draft, offer.ticker, held)
   if (fall === null || !fall.ok) return shut
   // All retired, the rule starts today, from the savings before the fall. Someone still working: it starts at the stop, in
-  // the plan and in the what-if alike, and never sees the fall.
+  // the plan and in the what-if alike, and never sees the fall, unless the what-if also stops them this year (then it does, and
+  // the row says nothing of it).
   const style = run.spendingStyle
   return [
     ...shut,

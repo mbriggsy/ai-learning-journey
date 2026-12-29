@@ -25,6 +25,7 @@ import { ChartBoundary } from '../ChartBoundary'
 import { MissingFactsWords } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
 import { chartWords } from '../dashboard/snapshotView'
+import { stressPhoneHeight } from '@viz/charts/stressBarsOptions'
 import type { StressSettings } from '../../workbench/useStress'
 import type { CashFlowsPick, CfSelect } from './cashFlowsView'
 import type { StressPageView, StressTable, StressTrayView } from './stressView'
@@ -35,9 +36,6 @@ const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ de
  *  notes and the handle too). On the phone
  *  (a scrolling page) the bars lie across, a row each, and the chart is as tall as its rows (`stressPhoneHeight`). */
 export const STRESS_CHART_HEIGHT = 218
-/** The phone's chart height for `bars` bars: a row each (a name and a size over at most three lines, or a two-line
- *  count), the value axis under the rows, and the credit under the axis's title. */
-const stressPhoneHeight = (bars: number): number => 76 + 54 * bars
 
 const TRAY_ID = 'b9-stress-items'
 

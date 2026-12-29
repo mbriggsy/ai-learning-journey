@@ -107,32 +107,20 @@ Pre-generate all narrator audio lines before build starts. Uses same `GEMINI_API
 
 ---
 
-## 8. PartyKit (Real-time Multiplayer)
+## 8. Game server (real-time multiplayer)
 
-Added as npm dep during build:
-```powershell
-pnpm add partykit
-```
-
-Account at partykit.io (GitHub login) — free tier sufficient for dev and small-scale play.
+The rooms run on our own Cloudflare account with `partyserver`, the same way BURNED does. Hosted PartyKit, where they used to run, shut down on 2026-10-23.
 
 **Local dev:**
 ```bash
-pnpm run partykit:dev      # starts local server on localhost:1999
+pnpm run dev:server      # starts the server on localhost:1999
 ```
 
-**Deploy to production:**
-Auto-deploys via GH Actions on push to main when `src/server/`, `src/shared/`, or `partykit.json` changes.
-Workflow: `.github/workflows/deploy-partykit.yml` (monorepo root).
+**Deploy to production:** automatic on push to main when `src/server/`, `src/shared/`, `wrangler.jsonc` or the lockfile changes. Workflow: `.github/workflows/deploy-mob-boss.yml` (monorepo root); it can also be started by hand.
 
-Manual fallback (only if GH Actions is broken):
-```bash
-pnpm run partykit:deploy   # deploys to Cloudflare Workers
-```
+Production address: `undercover-mob-boss.briggsy007.workers.dev`
 
-Production URL: `https://undercover-mob-boss.mbriggsy.partykit.dev`
-
-Config: `partykit.json` — points to `src/server/room.ts` as the server entry.
+Config: `wrangler.jsonc`, which points to `src/server/worker.ts`.
 
 ---
 
@@ -147,17 +135,13 @@ Config: `partykit.json` — points to `src/server/room.ts` as the server entry.
    - **Project Name:** `undercover-mob-boss`
    - **Framework Preset:** Vite
    - **Root Directory:** `projects/undercover-mob-boss`
-4. Add environment variable:
-   - **Key:** `VITE_PARTYKIT_HOST`
-   - **Value:** `undercover-mob-boss.mbriggsy.partykit.dev`
-   - **Environment:** Production
-5. Deploy
+4. Deploy (no environment variables needed)
 
 Production URL: `https://undercover-mob-boss.vercel.app`
 
 **How it works:**
 - Pushes to `main` trigger automatic Vercel builds
-- Vite bakes `VITE_PARTYKIT_HOST` into the client JS at build time
+- The game server's address is the default in `src/client/connection.ts`; `VITE_GAME_HOST` overrides it at build time
 - `vercel.json` configures security headers, caching, and URL rewrites
 - Files in `public/` are served as-is (including `how-to-play.html`)
 
@@ -182,11 +166,11 @@ Browser (player/host)
   ├── Static assets ──→ Vercel (undercover-mob-boss.vercel.app)
   │                      └── Vite build output + public/ files
   │
-  └── WebSocket ──────→ PartyKit (undercover-mob-boss.mbriggsy.partykit.dev)
-                         └── Cloudflare Workers — src/server/room.ts
+  └── WebSocket ──────→ Cloudflare (undercover-mob-boss.briggsy007.workers.dev)
+                         └── src/server/worker.ts, one room per game
 ```
 
-The client code (`src/client/connection.ts`) reads `VITE_PARTYKIT_HOST` at build time to know where to open WebSocket connections. Falls back to `localhost:1999` for local dev.
+The client code (`src/client/connection.ts`) reads `VITE_GAME_HOST` at build time, or uses our Cloudflare address, to know where to open WebSocket connections. Falls back to `localhost:1999` for local dev.
 
 ---
 
@@ -198,9 +182,8 @@ Before starting the build session:
 - [ ] Run `/mcp` — context7, serena, sequential-thinking all connected
 - [ ] Gemini API key in `.env` with billing enabled (used for both Imagen 4 and TTS)
 - [ ] `SPEC.md` reviewed and locked
-- [ ] PartyKit deployed — auto-deploys via GH Actions (manual: `pnpm run partykit:deploy`)
+- [ ] Game server deployed — auto-deploys via GH Actions
 - [ ] Vercel project created with Root Directory `projects/undercover-mob-boss`
-- [ ] `VITE_PARTYKIT_HOST` env var set in Vercel (production)
 
 ---
 
@@ -211,7 +194,7 @@ undercover-mob-boss/
   .env               ← API keys (gitignored)
   src/
     client/          ← Browser frontend
-    server/          ← PartyKit room logic
+    server/          ← game server and room logic
     shared/          ← Shared types
   public/
     assets/          ← AI-generated images

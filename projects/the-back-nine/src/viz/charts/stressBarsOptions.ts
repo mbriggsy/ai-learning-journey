@@ -18,8 +18,7 @@
  * 1440 px window a slot is about 111 px and the ceiling's count about 126 px on one line, so past six bars every count
  * wraps onto two lines ("better than / 9 of 10"), which a slot holds down to the 68rem window. On the phone eleven
  * columns are 22 px each, with no room for a name or a count, so the phone draws the same bars HORIZONTALLY: a row per
- * bar, its name and size at the left, its count past the bar's end, the chart as tall as its rows (`StressTest.tsx`'s
- * `stressPhoneHeight`).
+ * bar, its name and size at the left, its count past the bar's end, the chart as tall as its rows ({@link stressPhoneHeight}).
  */
 import type { Options, PointOptionsObject } from 'highcharts/highcharts.src'
 import { chartWordsOptions, type ChartWords } from './chartA11y'
@@ -59,6 +58,11 @@ export const STRESS_AXIS_MAX = 10
 
 /** Past this many bars a count wraps onto two lines at the laptop too (the ceiling's words outgrow a slot). */
 export const STRESS_ONE_LINE_COUNTS_MAX = 6
+
+/** The phone's chart height for `bars` bars, for every page that draws them (Stress Test, and Health Care's two care bars): a
+ *  row each (a name and a size over at most three lines, or a two-line count), the value axis under the rows, and the credit
+ *  under the axis's title. The rows get what the bands below leave, so a band that grows is paid for here. */
+export const stressPhoneHeight = (bars: number): number => 76 + 54 * bars
 
 /** The phone's name column, in px: Highcharts wraps a vertical axis's labels at the chart's left margin less its spacing
  *  (`Axis.getSlotWidth`), so a fixed margin is the column every name and size wraps in. */

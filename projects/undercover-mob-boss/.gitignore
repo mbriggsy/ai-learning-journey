@@ -6,6 +6,7 @@ dist/
 assets/raw/
 coverage/
 .partykit/
+.wrangler/
 temp/
 test-results/
 ui-audit-screenshots/

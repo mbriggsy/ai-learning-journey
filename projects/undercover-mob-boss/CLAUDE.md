@@ -1,21 +1,22 @@
 # Undercover Mob Boss — Build Instructions
 
 ## Project Type
-TypeScript browser game (PWA) with PartyKit multiplayer.
+TypeScript browser game (PWA) with live multiplayer rooms.
 1940s noir social deduction game — digital adaptation of Secret Hitler (CC BY-NC-SA 4.0).
 
 ## Tech Stack
 - **Build:** Vite 8 + TypeScript 5.9
 - **Testing:** Vitest 4
-- **Multiplayer:** PartyKit (added in Phase 2)
+- **Multiplayer:** partyserver on Cloudflare Workers + Durable Objects
 - **Assets:** Gemini Imagen 4 (pre-generated)
 - **Audio:** Gemini 2.5 Flash TTS (pre-generated)
-- **Hosting:** Vercel (client) + Cloudflare Workers via PartyKit (server)
+- **Hosting:** Vercel (client) + our own Cloudflare account (server), like BURNED
 
 ## Commands
 ```bash
 pnpm install              # install dependencies
 pnpm run dev              # start vite dev server (Phase 1+)
+pnpm run dev:server       # start the game server on localhost:1999 (test shortcuts on)
 pnpm run build            # production build (Phase 1+)
 pnpm run test             # run vitest (Phase 1+)
 pnpm run typecheck        # tsc --noEmit
@@ -24,16 +25,16 @@ pnpm run generate-narrator # generate narrator audio via Gemini TTS
 ```
 
 ## Deployment
-- **Client (Vercel):** Auto-deploys on every push to main. No config needed.
-- **Server (PartyKit):** Auto-deploys via GH Actions when `src/server/`, `src/shared/`, or `partykit.json` changes on main.
-  - Workflow: `.github/workflows/deploy-partykit.yml` (monorepo root, NOT project root)
-  - Secrets: `PARTYKIT_TOKEN`, `PARTYKIT_LOGIN` (configured in GitHub repo settings)
-  - Manual fallback (only if GH Actions is broken): `pnpm run partykit:deploy`
+- **The whole game (Cloudflare):** rooms and pages, auto-deployed via GH Actions when anything but docs, tests or videos changes on main. **Play at https://undercover-mob-boss.briggsy007.workers.dev**
+  - Workflow: `.github/workflows/deploy-mob-boss.yml` (monorepo root, NOT project root); it can also be started by hand
+  - Address: `undercover-mob-boss.briggsy007.workers.dev` (default in `src/client/connection.ts`)
+  - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub repo settings, shared with BURNED)
+- **Pages only (Vercel):** https://undercover-mob-boss.vercel.app auto-deploys on pushes to main, but the free plan stops building for up to a day after many pushes. Same rooms.
 - **Both are fully automatic. No manual deploy step needed.**
 
 ## Key Directories
 - `src/client/` — browser-side code (views, audio, state)
-- `src/server/` — PartyKit server (room logic, game engine)
+- `src/server/` — game server: `worker.ts` hosts a room on Cloudflare, `room.ts` is the room, `game/` the engine
 - `src/shared/` — types shared between client + server
 - `public/assets/` — AI-generated images (committed to git)
 - `public/audio/` — pre-generated narrator OGGs (committed to git)
@@ -46,7 +47,7 @@ Shared secrets live in the **repo-root** `.env` (see `../../.env.example`), load
 via `tsx --env-file=../../.env --env-file-if-exists=.env` in the gen scripts:
 - `GEMINI_API_KEY` — Gemini API with billing enabled (both Imagen 4 assets and TTS narrator)
 
-Project-local `.env` (see `.env.example`) holds only `VITE_PARTYKIT_HOST` and `STITCH_API_KEY`.
+Project-local `.env` (see `.env.example`) holds only `STITCH_API_KEY`, and `VITE_GAME_HOST` when you want the pages to use another game server.
 
 ## Architectural Decisions
 - See `docs/v1/spec/SPEC.md` for V1 spec (LOCKED)
@@ -63,6 +64,9 @@ Project-local `.env` (see `.env.example`) holds only `VITE_PARTYKIT_HOST` and `S
 - Chroma-key BEFORE resize (prevents color bleeding)
 
 ## Landmines
+- **The server moved on 2026-12-28.** Hosted PartyKit shut down on 2026-10-23 and took the live game with it for two months. Vercel still holds the old `VITE_PARTYKIT_HOST`; the code ignores that name on purpose.
+- **`room.ts` must never import partyserver for real** (types only, through `party.ts`): it can't load in Node, so every room test would break.
+- **Keep sleep mode off** (`hibernate`): the game lives in memory, so a room that slept would forget it.
 - **Asset cache version** — `ART_VERSION = 4` in `role-reveal.ts` and `role-peek.ts`. Bump when role art changes.
 - **Asset SW cache** — now `NetworkFirst` (asset-cache-v3). Always fetches fresh, cache is offline fallback only.
 - **CSP allows `'unsafe-inline'`** for HTP GSAP animations

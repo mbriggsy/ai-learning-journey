@@ -1,4 +1,4 @@
-import type * as Party from 'partykit/server';
+import type * as Party from './party';
 import { dispatch, createGame, DISPLAY_SUB_PHASES } from './game/phases';
 import { projectStateForHost, projectStateForPlayer, getPrivateData } from './projection';
 import type { ClientGameAction, GameAction, GameState } from '../shared/types';
@@ -12,7 +12,7 @@ import { brain } from './bots/brain';
 import { voice } from './bots/voice';
 import type { Brain, Persona, Voice } from './bots/types';
 
-// Room code is derived from the PartyKit room ID (set by the client).
+// Room code is derived from the room ID in the address (set by the client).
 // No separate generated code — this ensures the displayed code always
 // matches the room players actually connect to.
 
@@ -49,7 +49,7 @@ const DISPLAY_DELAY_MS: Record<string, number> = {
 };
 
 // ── Room ───────────────────────────────────────────────────────────
-export default class UMBRoom implements Party.Server {
+export default class UMBRoom {
   private gameState: GameState | null = null;
   private roomCode: string;
   private playerSessions = new Map<string, string>(); // sessionToken → playerId
@@ -76,7 +76,7 @@ export default class UMBRoom implements Party.Server {
     this.parts = { brain, voice, clock: realClock, random: () => Math.random(), ...parts };
     this.roomCode = room.id.toUpperCase();
     // In production (Cloudflare), set UMB_PRODUCTION=true to disable dev features.
-    // Locally (partykit dev), env var is unset so dev features work.
+    // Locally (pnpm run dev:server), it is false so dev features work.
     this.isProduction = room.env?.UMB_PRODUCTION === 'true';
   }
 

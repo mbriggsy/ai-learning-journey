@@ -1,0 +1,22 @@
+{
+  // The game server, on Briggsy's own Cloudflare account (the hosted PartyKit
+  // service it used to run on shut down on 2026-10-23).
+  "name": "undercover-mob-boss",
+  "main": "src/server/worker.ts",
+  "compatibility_date": "2026-04-05",
+  // The pages too, so the game never waits on Vercel: its free plan stops building
+  // for a day once the repo has had many pushes. Rooms go to the worker; everything
+  // else is a file from the build, or index.html (a /join/CODE link).
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/parties/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "Main" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }],
+  // Turns off the test-player and scenario shortcuts, and gives a dropped player
+  // 30 seconds to come back. `pnpm run dev:server` turns it off for local work.
+  "vars": { "UMB_PRODUCTION": "true" }
+}

@@ -49,6 +49,8 @@ The phrase I use with the agent: *"so fucking slick water beads off it."* Not me
 
 - **BURNED** — [`projects/burned/`](projects/burned/) — Jackbox-style spy card game in the style of *Archer*. React 19, TypeScript, Vite 8, Cloudflare Workers + Durable Objects via partyserver, Framer Motion with `LazyMotion` + `domMax`. 167 tests passing, product specification locked at v1.0, currently mid-rebuild of the CSS foundation against a newly-generated phase plan.
 
+- **Something Ate Gary** — [`projects/something-ate-gary/`](projects/something-ate-gary/) — hidden-role party game on a TV and phones: something ate Gary, and it's wearing one of the crew. Just started; nothing to play yet.
+
 ### Shipped complete
 
 - **Undercover Mob Boss** — [`projects/undercover-mob-boss/`](projects/undercover-mob-boss/) — narrative mob-boss experience on vanilla DOM + GSAP, with Imagen 4 for art and Gemini TTS for narration. **This is the proof point.** It's the existing evidence that an agentic SDLC loop can ship work indistinguishable from polished commercial output. It's the baseline BURNED is being measured against.

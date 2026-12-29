@@ -369,7 +369,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 - `src/engine/taxOverlay.ts`: `advancePerPersonLedger` and an extracted per-person split that U5's preparation also calls
 - `src/engine/__tests__/taxOverlay.test.ts`
 - `src/engine/__tests__/perPersonDraw.pbt.test.ts` (new)
-- `src/engine/pricingVersion.ts`, `src/engine/__tests__/pricingVersion.test.ts` (pins `solverCodeVersion`, 14 since gap 5's U9, at `:153-245`), `src/engine/solver/solverCodeVersion.ts`, `src/engine/__tests__/pricingWitness.test.ts`
+- `src/engine/pricingVersion.ts`, `src/engine/__tests__/pricingVersion.test.ts` (pins `solverCodeVersion`, 14 since gap 5's U9, at `:154-248`), `src/engine/solver/solverCodeVersion.ts`, `src/engine/__tests__/pricingWitness.test.ts`
 - `docs/backlog.md`, `docs/architecture.md`
 
 **Approach:**
@@ -406,8 +406,8 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 **Files:**
 - `src/engine/taxOverlay.ts`: the classes, their advance, the three reset sites, the death merge, the entry check that split channels sum to `pretaxByPerson`, and the probe hook
 - `src/shared/model.ts`: the contribution stream split by family (`:577-590`)
-- `src/engine/simulate.ts`: `contributionsForYear` (`:1758`, `:1771`) and the stream validators (`:1009-1014`, `:1077`, `:1096`, `:1176`); forwarding beside `:1989`
-- `src/engine/dateSearch.ts`: `truncateStreams` (`:178-193`) and the reach's `contributesPretax` (`:388`)
+- `src/engine/simulate.ts`: `contributionsForYear` (`:1799`, `:1812`) and the stream validators (`:1009-1014`, `:1077`, `:1096`, `:1176`); forwarding beside `:1989`
+- `src/engine/dateSearch.ts`: `truncateStreams` (`:182-197`) and the reach's `contributesPretax` (`:388`)
 - `src/intake/intakeMap.ts`: the construct builder's class seeding, exported and unwired
 - `src/engine/__tests__/taxOverlay.test.ts`, `src/engine/__tests__/preTaxClasses.pbt.test.ts` (new), `src/engine/__tests__/simulate.test.ts`, `src/engine/__tests__/dateSearch.test.ts`, `src/intake/__tests__/intakeMap.test.ts`
 - `docs/architecture.md`
@@ -485,7 +485,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 - `src/engine/taxOverlay.ts`: the per-owner Roth sub-ledger, the bucket as the owners' sum with the construct present, conversion layers added before the draw, the probe hook
 - `src/shared/model.ts`, `src/engine/simulate.ts`, `src/engine/dateSearch.ts`: the Roth contribution channel split by kind (today `rothByPerson` lumps them, `src/engine/taxOverlay.ts:737-738`)
 - `src/engine/earlyWithdrawalCharge.ts`: the Roth breakpoints in the preparation
-- `src/engine/dateSearch.ts`: the reach predicate, a pure unwired export beside `:474-489` (KTD10), with `src/engine/__tests__/dateSearch.test.ts`
+- `src/engine/dateSearch.ts`: the reach predicate, a pure unwired export beside `:491-506` (KTD10), with `src/engine/__tests__/dateSearch.test.ts`
 - `src/intake/intakeMap.ts`: the construct builder's Roth half (opening balances per owner and kind from held accounts), exported and unwired
 - `src/engine/__tests__/earlyWithdrawalCharge.test.ts`, `src/engine/__tests__/taxOverlay.test.ts`, `src/engine/__tests__/rothLedger.pbt.test.ts` (new)
 - `docs/architecture.md`
@@ -622,7 +622,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 **Dependencies:** U7, U9. Built first and held uncommitted; its commit waits on U12.
 
 **Files:**
-- `src/intake/intakeMap.ts` (`buildOverlay`, `:1044-1245`): wires the construct builder; the staleness `…ForRun` read
+- `src/intake/intakeMap.ts` (`buildOverlay`, `:1050-1263`): wires the construct builder; the staleness `…ForRun` read
 - `src/intake/__tests__/intakeMap.test.ts`: the builder-side proof over every dev seed and candidate (KTD4)
 - `src/engine/pricingVersion.ts` and `src/engine/__tests__/pricingVersion.test.ts`; `src/store/staleness.ts` and its test; `src/ui/stalenessExposure.ts` and its test: the reach predicate U6 exported, wired in
 - `src/engine/solver/solverCodeVersion.ts`; `src/engine/__tests__/pricingWitness.test.ts`

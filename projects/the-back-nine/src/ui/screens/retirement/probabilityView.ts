@@ -967,8 +967,8 @@ interface AfterRunOutWords {
   readonly plan: string
   /** The base's futures, a share of every future (its population, insight 141). */
   readonly futures: string
-  /** The years that left nothing for living, a share of the base's years, with the futures that have one; null where none. */
-  readonly nothing: { readonly years: RuleYearsShare; readonly futures: string } | null
+  /** The futures with a year that left nothing for living; null where none has one. */
+  readonly nothing: string | null
   /** The years in which the same future's money had run out on the plan without the style too; null where none. */
   readonly enteredOut: RuleYearsShare | null
 }
@@ -992,7 +992,6 @@ function afterRunOutBase(b: RuleAfterRunOutBase, base: AfterRunOutWords['base'],
   const under = printed < Math.floor(b.essentialsLow + 1e-6)
   /** A count of the base's years in share kinds over them; null where none. */
   const years = (count: number): RuleYearsShare | null => (count > 0 ? (({ kind, n: share }) => ({ kind, n: share }))(runOutShare(count, b.years)) : null)
-  const nothing = years(b.yearsWithNothing)
   return {
     base,
     paid: cents <= 0 ? null : formatEnteredDollar(printed),
@@ -1001,7 +1000,7 @@ function afterRunOutBase(b: RuleAfterRunOutBase, base: AfterRunOutWords['base'],
     underSaid: under && b.livingPaid < b.essentialsLow,
     plan: hundredDollars(b.livingEntered),
     futures: futuresCell(b.futures, n),
-    nothing: nothing === null ? null : { years: nothing, futures: futuresCell(b.futuresWithNothing, n) },
+    nothing: years(b.yearsWithNothing) === null ? null : futuresCell(b.futuresWithNothing, n),
     enteredOut: years(b.yearsEnteredOut),
   }
 }
@@ -1052,10 +1051,7 @@ function afterRunOutTable(bases: readonly AfterRunOutWords[], ctx: RuleWordsCont
       row('plan', slots.probabilityRuleAfterPlan(self), (b) => slots.probabilityRuleAfterDollars(b.plan)),
       row('futures', copy.probabilityRuleAfterFutures, (b) => b.futures, bases.length > 1 ? { detail: copy.probabilityRuleAfterFuturesBoth } : {}),
       ...(bases.some((b) => b.nothing !== null)
-        ? [
-            row('nothing-futures', copy.probabilityRuleAfterNothingFutures, (b) => b.nothing?.futures ?? futuresCell(0, 1)),
-            row('nothing-years', copy.probabilityRuleAfterNothingYears, (b) => slots.probabilityRuleYearsShare(b.nothing?.years ?? none)),
-          ]
+        ? [row('nothing-futures', copy.probabilityRuleAfterNothingFutures, (b) => b.nothing ?? futuresCell(0, 1))]
         : []),
       ...(bases.some((b) => b.enteredOut !== null) ? [row('without', slots.probabilityRuleAfterEnteredOut(rule, date), (b) => slots.probabilityRuleYearsShare(b.enteredOut ?? none))] : []),
     ],
@@ -1994,7 +1990,7 @@ const wideAfterBases = (ctx: RuleWordsContext): AfterRunOutWords[] =>
     underSaid: true,
     plan: WIDE_DOLLARS,
     futures: slots.probabilityRuleRunOutsPart('more', undefined),
-    nothing: { years: { kind: 'more', n: undefined }, futures: slots.probabilityRuleRunOutsPart('more', undefined) },
+    nothing: slots.probabilityRuleRunOutsPart('more', undefined),
     enteredOut: { kind: 'more', n: undefined },
   }))
 

@@ -3580,10 +3580,8 @@ export const copy = {
   probabilityRuleAfterMedical: 'Medical costs left out',
   /** After the sentence that sets the years' spending against the essentials, on the same plan. */
   probabilityRuleAfterMedicalApart: 'Medical costs are left out of both.',
-  /** How many futures have a year that left nothing for living, then the share of the years: the years alone say how long it
-   *  lasts, not how likely it is. */
+  /** How many futures have a year that left nothing for living. Where at least half the years do, the table's first row says so. */
   probabilityRuleAfterNothingFutures: 'Futures with a year of nothing to spend',
-  probabilityRuleAfterNothingYears: 'Of those years, nothing to spend',
   /** Its second table's figures. */
   probabilityRuleChangesFutures: 'Futures',
   /** The difference cell's run-out counts (C-H4) where every future of a side runs out: "all of <side>'s futures". */

@@ -63,6 +63,8 @@ describe('across the futures', () => {
   it('the year they turn 65 on another plan than the marketplace’s: one bar for both, and the months are never called marketplace cover', () => {
     expect(coverOf(year(5, 4_000, { marketplaceFraction: 0, otherFraction: 1, medicareFraction: 1 }))).toBe('other-then-medicare')
     expect(coverOf(year(5, 4_000, { marketplaceFraction: 1, medicareFraction: 1 }))).toBe('marketplace-then-medicare')
+    // A few futures alone buy cover that year: the plan at work still covers the rest.
+    expect(coverOf(year(5, 500, { marketplaceFraction: 0.03, medicareFraction: 1 }))).toBe('medicare')
     const sixty = { mid: 'Sam', currentAge: 60, birthMonth: 6 }
     expect(turning65Line(sixty, 5, 'other-then-medicare', 2031)).toBe('In 2031, B9 counts 5 months of cover before Medicare for Sam, then 7 months of Medicare.')
     expect(turning65Line(sixty, 5, 'marketplace-then-medicare', 2031)).toBe('In 2031, B9 counts 5 months of marketplace cover for Sam, then 7 months of Medicare.')

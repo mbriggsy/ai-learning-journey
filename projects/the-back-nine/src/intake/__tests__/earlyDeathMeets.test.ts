@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
 import { survivalToYear } from '@engine/longevity'
-import { buildDraws, simulate, steadyFuture, type SimOutput } from '@engine/simulate'
+import { buildDraws, personOffsetsFor, ruleSurvivorPlanByYear, simulate, steadyFuture, type SimOutput } from '@engine/simulate'
 import type { OverlayParams, PersonInputs, SimulationParams, SpendingRule } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
@@ -49,6 +49,15 @@ it('a cost that comes every 8 years counts from the last worker’s death, and i
   const without = yearsOf({ ...onePayCar, budget: onePayCar.budget!.filter((l) => l.id !== 'line-car'), annualSpendingReal: onePayCar.annualSpendingReal! - 40_000 }, 8, [2, LATE])
   const car = rows.map((r, t) => Math.round(r.spending! - without[t]!.spending!))
   expect(car.slice(2, 20)).toEqual([30_000, 0, 0, 0, 0, 0, 0, 0, 30_000, 0, 0, 0, 0, 0, 0, 0, 30_000, 0])
+})
+
+it('the plan’s figure for one person counts its years from the planned stop, though Alex is the only one at work', () => {
+  // By the lines: Home $20,000 whole, and three quarters of Living's $16,000, of the first four years' $42,000 of travel, and of the car.
+  const params = paramsAt(onePayCar, 8)
+  const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
+  const { workingYearCostReal: _w, ...accumulation } = params.overlay!.accumulation!
+  const plan = ruleSurvivorPlanByYear({ ...params, spendingRule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }, overlay: { ...params.overlay!, accumulation } }, { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }, offsets, higherClaimOffset, 18)
+  expect(plan.survivorPlanLivingByYear.slice(8, 18).map(Math.round)).toEqual([93_500, 63_500, 63_500, 63_500, 32_000, 32_000, 32_000, 32_000, 62_000, 32_000])
 })
 
 describe('a death in the first year of a spending style, with a market drop in that year', () => {

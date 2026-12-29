@@ -1268,6 +1268,10 @@ describe('cashFlowsView — the paired view keeps the pay check’s taxes (the m
     // The paired view's own note: its table has no Planned saving column to point at (U5's card).
     expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsOneTimeNotePairedSale, copy.cashFlowsPairedNote])
     expect(copy.cashFlowsOneTimeNotePairedSale).not.toContain('Deposits')
+    // A loan the sale pays off comes first: the note after it says none of what is left pays that year's bills.
+    const paying = { ...saleMeta, loansPaidBySale: [{ name: 'Mortgage', t: 0, part: false }] }
+    const both = cashFlowsView(input({ offers, pick: 'paired', plan: ready(plan, paying), other: ready(left), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] })).footnotes
+    expect(both.findIndex((n) => n.includes('first pays what you owe on “Mortgage”'))).toBe(both.indexOf(copy.cashFlowsOneTimeNotePairedSale) - 1)
     // Neither run with one-time money: the column drops, and its note with it.
     const none = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] }))
     expect(leafIds(tableOf(none).columns)).toEqual(['year', 'run', 'income-tax', 'end-total'])

@@ -640,6 +640,10 @@ describe('the lifetime totals and the Summary', () => {
       return s.kind === 'bars' ? s.table!.notes : []
     }
     expect(under(3)).toEqual([WHY, 'B9 doesn’t rank these choices by their odds with Guardrails. A choice could win just by forcing more cuts.'])
+    // Your plan's own row alone.
+    const own: ReadingState = { kind: 'ready', reading: count(9), styled: { kind: 'read', pair: { ruled: count(7), entered: count(9), facts: { ...read.facts, lostFuturesAbovePlan: 3 } } }, updating: false }
+    const byPlan = claimsSummaryView({ notes, rows, readings: { plan: own, earliest: both(9, 5), seventy: both(8, 8) } })
+    expect(byPlan.kind === 'bars' && byPlan.table!.notes[0]).toBe(WHY)
     expect(under(0)).toEqual(['B9 doesn’t rank these choices by their odds with Guardrails. A choice could win just by forcing more cuts.'])
     // One run came back and its pass with the style failed: its dollars stand, its count with the style does not.
     const failed = claimsSummaryView({ notes, rows, readings: { plan: both(9, 7), earliest: both(9, 5), seventy: { kind: 'ready', reading: count(8), styled: { kind: 'unread', style: 'guardrails' }, updating: false } } })

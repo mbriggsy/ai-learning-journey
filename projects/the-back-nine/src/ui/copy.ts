@@ -617,7 +617,7 @@ export const copy = {
   // silent dead button). Declarative, calm — the form asks, it never scolds.
   errIncomeTypeRequired: 'Choose the kind of income.',
   errIncomeAmountRequired: 'Enter the amount.',
-  errIncomeTimingRequired: 'Choose whether it pays now or starts later.',
+  errIncomeTimingRequired: 'Choose when it pays.',
   errIncomeStartAgeRequired: 'Enter the age it starts.',
   errIncomeColaModeRequired: 'Choose whether it rises each year.',
   errIncomeSurvivorRequired: 'Enter the percent that goes on to the survivor. If none does, enter 0.',
@@ -625,7 +625,7 @@ export const copy = {
   errIncomeAnnuityKindRequired: 'Choose the kind of annuity.',
   errIncomeExclusionRequired: 'Enter the tax-free part of the annuity, as a percent.',
   // The end age under the age it starts (milestone 3's review, X8): a stream paying now starts at the owner's age today.
-  errIncomeEndBeforeStart: 'It can’t stop before it starts. Enter a later age. If it pays now, enter the age they reach in your plan’s first year, or a later one.',
+  errIncomeEndBeforeStart: 'It can’t stop before it starts. Enter a later age. If it pays in your plan’s first year, enter the age for that year, or a later one.',
   // An inheritance or gift's form (gap 5's U3; `buildOneTimeInflow` in `src/intake/oneTimeInflow.ts`, the one decision
   // tree), in the drawer's field order. The year's range rides a slot (`slots.errOneTimeYearRange`). Shipped flagged for
   // Briggsy's later read (his 2026-11-22 rulings: the words ship).
@@ -14274,8 +14274,8 @@ export const slots = {
   /** An income starting at the age reached in the plan's first year (already paying, or from a birthday in it): `last`, its last year too. */
   profilePaysThisYear: (year: number, last: boolean, end: number | undefined): string => `In ${year}${last ? '' : ' and after'}, ${end === undefined ? 'for life' : `through age ${end}`}`,
   /** The income drawer's first choice of when it pays. It is stored as the age reached in the plan's first year, the same as a start at
-   *  that year's birthday, so its words hold for both. */
-  incomeTimingNow: (year: number): string => `It pays now, or starts in ${year}`,
+   *  that year's birthday, and a plan can be opened a year later: the year is true of all three. */
+  incomeTimingNow: (year: number): string => `It pays in ${year}`,
   profileEndedAt: (age: number): string => `Ended at ${age}`,
   /** An income whose last age is the one before the age reached in the plan's first year (`year`): its owner may still be that age. */
   profileEndedBefore: (age: number, year: number): string => `Through age ${age}: B9 counts none from ${year}`,
@@ -14366,7 +14366,7 @@ export const slots = {
   passedUndoCards: (cards: readonly string[]): string => `Undo also brings back the figures for two on: ${cards.join(', ')}.`,
   profileMoveClaimYear: (thing: string, year: number, was: number, age: number): string =>
     `With this birth year, ${midSentence(thing)} starts in ${year}, not ${was}. The start age stays ${age}. If you want ${was}, change the start age on Income.`,
-  profileMoveStartsLater: (thing: string, year: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}. It doesn’t pay now.`,
+  profileMoveStartsLater: (thing: string, year: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}. B9 counts none before then.`,
   profileMovePaysNow: (thing: string, was: number): string => `With this birth year, ${midSentence(thing)} pays now. It doesn’t wait until ${was}.`,
   profileMoveStartsSooner: (thing: string, year: number, was: number): string => `With this birth year, ${midSentence(thing)} starts in ${year}, not ${was}.`,
   profileMovePaysThisYear: (thing: string, year: number, last: boolean, end: number): string =>

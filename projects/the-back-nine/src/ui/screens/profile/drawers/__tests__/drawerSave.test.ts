@@ -283,7 +283,7 @@ describe('the person drawer writes as the walk’s work step writes', () => {
       // (later either way) and the rental (paying either way) do not flip.
       expect(birthYearMoves(withStreams, 1, seed, { ...seed, birthYear: 1962 })).toEqual([
         slots.profileMoveClaimYear('Sam’s Social Security', 1962 + 67, 1961 + 67, 67),
-        slots.profileMoveStartsLater('Sam’s annuity', 1962 + 65),
+        'With this birth year, Sam’s annuity starts in 2027. B9 counts none before then.',
         slots.profileMovePaysAgain('Sam’s other', 64),
       ])
       // A year older (66): the pension would pay now; the rental (last paying at 65) would have ended.

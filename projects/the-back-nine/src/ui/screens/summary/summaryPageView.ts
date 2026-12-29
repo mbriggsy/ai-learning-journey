@@ -162,11 +162,15 @@ const NAMED_BY_HIM = /^(income|one-time|purchase)-/
 /** On screen a person's card says "Passed in 2025" on its band, which paper doesn't draw. */
 const passedCard = (d: ScenarioDraft): string | null => (d.passed === undefined ? null : `person-${d.passed.personIndex}`)
 
+/** A home sale ahead stands on Income and again on Goals, the same card: paper prints it once, under Income, where every sale and its
+ *  note are. */
+const ON_INCOME = /^one-time-/
+
 const cardsGroup = (screen: ProfileScreenId, view: CardsPageView, kindToo: string | null = null): PaperGroup => ({
   id: screen,
   title: profilePageTitle(screen),
   cards: view.cards
-    .filter((c) => !WORKED_OUT.has(c.id))
+    .filter((c) => !WORKED_OUT.has(c.id) && !(screen === 'profile-goals' && ON_INCOME.test(c.id)))
     .map((c) => ({ id: c.id, name: c.id === kindToo || (NAMED_BY_HIM.test(c.id) && !c.name.toLowerCase().includes(c.kind.toLowerCase())) ? `${c.name} (${c.kind})` : c.name, rows: c.rows.map(({ label, value }) => ({ label, value })), values: [], notes: paperLines([c.note]) })),
   lines: paperLines(view.lines),
 })

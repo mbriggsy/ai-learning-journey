@@ -687,7 +687,7 @@ describe('the stepper itself writes nothing: keeping the setup is IntakeApp’s 
     next()
     await menu(copy.profileAddIncome, copy.incomeTypePension)
     type(copy.incomeAmountLabelMonth, '2,500')
-    await pick(copy.incomeTimingLegend, copy.incomeTimingNow)
+    await pick(copy.incomeTimingLegend, slots.incomeTimingNow(model.getSnapshot().draft.startCalendarYear))
     await pick(copy.incomeColaLegend, copy.incomeColaReal)
     type(copy.incomeSurvivorLabel, '50')
     await save()

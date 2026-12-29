@@ -977,13 +977,14 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: 
     ...(pretaxMoved ? [copy.cashFlowsPretaxDrawnNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
+    // Before the one-time money's note, which says none of what is left pays that year's bills.
+    ...(shown.has('loan-payments') || shown.has('total-in') ? saleLoanNotes(meta, ranOutT) : []),
     ...([...behind].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [wordsOn(meta, oneTimeWords(meta).note)] : []),
     ...(shown.has('total-in') && (meta.oneTime ?? []).some((i) => i.kind === 'lifeInsurance' && i.neverDue === true) ? [copy.cashFlowsLifeNotHere] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('care') ? [meta.careStops === true ? `${copy.cashFlowsCareNote} ${meta.people.length === 1 ? copy.careStopsNoteOne : copy.careStopsNote}` : copy.cashFlowsCareNote] : []),
     ...(shown.has('purchases') ? [copy.cashFlowsPurchasesNote] : []),
     ...(shown.has('ira-gift') || shown.has('ira-gift-spent') || shown.has('rmd-given') ? [copy.cashFlowsIraGiftNote] : []),
-    ...(shown.has('loan-payments') || shown.has('total-in') ? saleLoanNotes(meta, ranOutT) : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${wordsOn(meta, 'cashFlowsLoanNote')} ${copy.cashFlowsLoanPaidOffEarlyNote}` : wordsOn(meta, 'cashFlowsLoanNote')] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
@@ -1275,7 +1276,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
-      ...(kept.has('other-inflows') ? [wordsOn(planMeta, oneTimeWords(planMeta).pairedNote), ...pairedSaleLoanNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }])] : []),
+      ...(kept.has('other-inflows') ? [...pairedSaleLoanNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }]), wordsOn(planMeta, oneTimeWords(planMeta).pairedNote)] : []),
       // No Shortage column here, so the words under the table say why Spending drops.
       ...(kept.has('spending') ? pairedSpendingNotes([{ name: copy.workbenchRailPlanLabel, run: input.plan }, { name: whatIfName, run: other }]) : []),
       copy.cashFlowsPairedNote,

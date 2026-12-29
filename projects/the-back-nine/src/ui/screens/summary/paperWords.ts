@@ -43,6 +43,8 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/^You entered this card for two people\.|(?<= )You entered this card for two people\./g, 'You entered this for two people.'],
   [/Health Care lists (?:more that|what else) B9 leaves out\./g, 'B9 leaves out other costs too.'],
   [/, so the Summary also shows it under Deposits\./g, '.'],
+  // Two columns this page does not draw: its two totals hold the same fact.
+  [/So One-time money shows only what is left of the sale, and Loan payments leaves that part out\./g, 'Both totals leave that part out.'],
   [/ is B9’s starting figure, and you can change it in Retirement expenses\./g, ' is B9’s starting figure.'],
   [/If the box names your state, B9 counts/g, 'If this names your state, B9 counts'],
 ]

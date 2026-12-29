@@ -172,6 +172,8 @@ describe('no safe default: a Save commits a whole stream or nothing (R40.7)', ()
     expect(saveNew(newForm('pension', { endAge: 60, survivorPct: 0.5 })).refusal).toEqual(refusedOn({ endAge: 'errIncomeEndBeforeStart' }))
     expect(saveNew(newForm('pension', { receivingNow: false, startAge: 70, endAge: 70, survivorPct: 0.5 })).stream).toMatchObject({ startAge: 70, endAge: 70 })
     expectRefusedOnField(withStreams(PENSION), copy.incomeEndAgeLabel, '60', 'errIncomeEndBeforeStart')
+    // The age it starts from is the one reached in the plan's first year, which can be a birthday still ahead: never "their age today".
+    expect(copy.errIncomeEndBeforeStart).toBe('It can’t stop before it starts. Enter a later age. If it pays now, enter the age they reach in your plan’s first year, or a later one.')
   })
 
   // Milestone 3's review, G2: the two choices a Save needs are announced up front, never only by a refusal.

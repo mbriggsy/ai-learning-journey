@@ -174,6 +174,21 @@ describe('what the fresh reader found missing', () => {
     expect(seedPage('inherited').years.yearNotes.some((n) => /drawn from .+ B9 moved it to Taxable\./.test(n))).toBe(true)
   })
 
+  it('a home sale ahead once, under Income; and what it pays off comes before the line that none of what is left pays bills', () => {
+    const seed = resolveDevSeed('homesale')!
+    const sale = seed.oneTimeInflows!.find((i) => i.kind === 'homeSale')!
+    const start = seed.startCalendarYear
+    const loan = { id: 'l', name: 'Mortgage', owner: 'both' as const, balance: 200_000, balanceYear: start, balanceMonth: 1, interestRate: 0.05, monthlyPayment: 1_500, payoffYear: sale.year }
+    const page = seedPage('homesale', { loans: [loan] })
+    const listed = page.entered.filter((g) => g.cards.some((c) => c.name.includes(sale.name))).map((g) => g.id)
+    expect(listed).toEqual(['profile-income'])
+    const notes = page.years.footnotes
+    const pays = notes.indexOf('Your home sale first pays what you owe on “Mortgage”. Both totals leave that part out.')
+    const kept = notes.findIndex((n) => n.startsWith('B9 counts money kept from a home sale as you entered it'))
+    expect(notes[pays], notes.join(' | ')).toBeDefined()
+    expect(kept).toBeGreaterThan(pays)
+  })
+
   it('no note on a column the paper does not draw, where the money runs out', () => {
     expect(seedPage('failing').years.footnotes.join(' ')).not.toContain('Spending is what the year paid')
   })

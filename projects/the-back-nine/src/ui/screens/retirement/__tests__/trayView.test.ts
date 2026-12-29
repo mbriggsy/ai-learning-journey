@@ -315,7 +315,7 @@ describe('deposits (D7; the plan’s U15): the employer figure at a lower deposi
   it('deposits over the family-wide yearly ceiling are refused by name before any Refresh (the writers’ own check)', () => {
     const over: WhatIfLeverV6 = { kind: 'deposits', accountId: withEmployer.accountId, annualContribution: 500_000, [withEmployer.employer!.field]: withEmployer.employer!.plan }
     const v = trayView(input(dip, { pending: [over] }))
-    expect(v.refusal).toBe(copy.workbenchRailRefusedOverLimit)
+    expect(v.refusal).toBe(`In ${dip.startCalendarYear}, these deposits, added up, go over the law’s yearly limit. Lower one to try this what-if.`)
   })
 })
 

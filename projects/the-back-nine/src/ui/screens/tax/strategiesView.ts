@@ -71,7 +71,7 @@ import { styleName } from '../../spendingStyleName'
 import { answerKey, draftStopTimes } from '../../workbench/tableRun'
 import type { WhatIfSlotView } from '../../workbench/whatIfRun'
 import type { StyledReading } from '../retirement/stressView'
-import { styleCells, type StyleTableView } from '../retirement/styleTableView'
+import { lowerNote, styleCells, type StyleTableView } from '../retirement/styleTableView'
 import { pickBesidePlan } from '../retirement/trayView'
 import { conversionLineName, type CommittedPlanRows } from '../../rothLinePlan'
 
@@ -249,6 +249,7 @@ export function styledCounts(answer: Extract<ModelAnswer, { kind: 'headline' | '
       ],
       notes: [
         ...(pick === null && !waiting ? [slots.taxStratStyledUnread(rule)] : []),
+        ...lowerNote([...(pick === null ? [] : [pick]), reading], rule, draft.startCalendarYear),
         ...(reading.kind === 'working' ? [slots.taxStratStyledStop(draftStopTimes(draft, reading.stop.offsetYears), reading.stop.found)] : []),
       ],
     },

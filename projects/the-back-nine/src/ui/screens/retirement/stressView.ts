@@ -83,7 +83,7 @@ import type { StressSubject } from '../../workbench/stressRun'
 import { enteredStopWords, type PlanEnteredStop, type TableMeta } from '../../workbench/tableRun'
 import type { HeadlineReading, RuledPair, StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
 import { styleName as styleNameOf } from '../../spendingStyleName'
-import { styleCells, type StyleTableRow, type StyleTableView } from './styleTableView'
+import { barOf, lowerNote, rankOf, styleCells, type StyleTableRow, type StyleTableView } from './styleTableView'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
@@ -201,13 +201,6 @@ export function offerWords(refusal: StressRefusal, answersYear = true): string {
   }
 }
 
-/** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
-export function barOf(reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith = 'as-entered'): { readonly count: string; readonly height: number | null } {
-  const face = ringFace(reading, readWith, startCalendarYear)
-  // No number, no count words: the ring's caption ("Not enough to count yet") promises a wait no failed run keeps (R11).
-  return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
-}
-
 /**
  * The odds a reading's count is rounded from, on the engine's own 1% grid (`SURVIVAL_GRID`): the working route's quantized
  * lower bound, the figure its count reads; a spine run's survival fraction through the headline's own quantizer. NEVER
@@ -236,10 +229,6 @@ interface CountedBar {
   /** The place its count WITHOUT the style takes ({@link rankOf}), where the bars are read with one. */
   readonly withoutRank?: number
 }
-
-/** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 of 10"
- *  (it stands at 9, as "9 of 10" does, but reads higher). */
-const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
 
 export interface StressViewInput {
   /** The plan is one person's. */
@@ -359,8 +348,8 @@ export function stressView(input: StressViewInput): StressPageView {
     },
   ]
   const rows: StyleTableRow[] = []
-  /** Each row whose count the style lowers: whether futures it lost had spent above their plan first. */
-  const lowered: boolean[] = []
+  /** Each row's pair, for the line under a count the style lowers. */
+  const pairs: RuledPair[] = []
   /** A bar's row: both its counts and the cuts, off its one run. A count held while a newer run is in flight stays, as the
    *  bar's does; a row with none yet says "Loading…". */
   const addRow = (at: Pick<StyleTableRow, 'id' | 'name' | 'detail'>, half: StyledHalf | null, entered: WhatIfReading | null, waiting: boolean): void => {
@@ -370,9 +359,7 @@ export function stressView(input: StressViewInput): StressPageView {
     const raised = at.id === 'out-of-pocket' || (at.id === 'combined' && input.bars.has('out-of-pocket'))
     const base: PriceBase = raised && !budgetGoverns(styled.draft.budget) ? 'test' : styled.kind === 'what-if' ? styled.base : 'plan'
     const pair = half?.kind === 'read' ? half.pair : null
-    const own = pair === null ? null : barOf(pair.ruled, startCalendarYear, 'style')
-    const { withoutRank } = withoutRankOf(pair ?? undefined, startCalendarYear)
-    if (pair !== null && own !== null && own.height !== null && withoutRank !== undefined && rankOf({ count: own.count, height: own.height }) < withoutRank) lowered.push(pair.facts.lostFuturesAbovePlan > 0)
+    if (pair !== null) pairs.push(pair)
     rows.push({ ...at, ...styleCells({ half, entered, waiting }, { draft: styled.draft, style: styled.style, base, startCalendarYear }) })
   }
   if (styled !== undefined) addRow({ id: 'baseline', name: baselineBarName, detail: baselineDetail }, { kind: 'read', pair: styled }, styled.entered, false)
@@ -492,8 +479,7 @@ export function stressView(input: StressViewInput): StressPageView {
             heads: { row: copy.stressTableStress, with: slots.stressTableWith(styleName!), without: copy.stressTableWithout, cost: copy.stressTableCost },
             rows,
             notes: [
-              // Said only where it holds of every row it speaks for.
-              ...(lowered.length > 0 && lowered.every((raised) => raised) ? [slots.stressTableLower(styleName!)] : []),
+              ...lowerNote(pairs, styleName!, startCalendarYear),
               ...tableNotes(styled, styleName!, input.bars, input.last !== undefined),
             ],
           },

@@ -19,10 +19,6 @@ import { Fact } from './Fact'
 import { PeriodChoice } from './PeriodChoice'
 import type { DrawerEdit } from './useDrawerBuffer'
 
-const TIMING_ITEMS = [
-  { value: 'now', label: copy.incomeTimingNow },
-  { value: 'later', label: copy.incomeTimingLater },
-] as const
 const COLA_ITEMS: readonly { value: ColaMode; label: string }[] = [
   { value: 'real-flat', label: copy.incomeColaReal },
   { value: 'nominal-flat', label: copy.incomeColaNominal },
@@ -132,7 +128,10 @@ export function IncomeBoxes({
       </div>
       <Select<'now' | 'later'>
         label={copy.incomeTimingLegend}
-        items={TIMING_ITEMS}
+        items={[
+          { value: 'now', label: slots.incomeTimingNow(opened.startCalendarYear) },
+          { value: 'later', label: copy.incomeTimingLater },
+        ]}
         value={form.receivingNow === undefined ? null : form.receivingNow ? 'now' : 'later'}
         placeholder={copy.profileChoose}
         disabled={readOnly}

@@ -13,7 +13,7 @@ import { copy, slots, type BaselinePlan, type EnteredStopWords } from '../../cop
 import { ringFace, type LastStopper } from '../../ringReading'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarRun } from '../../workbench/useStress'
-import { barOf } from './stressView'
+import { barOf } from './styleTableView'
 
 export interface CareOddsInput {
   readonly plan: WhatIfReading | null

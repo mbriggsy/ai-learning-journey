@@ -150,6 +150,13 @@ describe('the Winner card’s counts with the plan’s spending style', () => {
     expect([even.rows[0]!.with, even.rows[1]!.with, pickBelowPlan(nine, landed(nine))]).toEqual(['9 of 10', '9 of 10', undefined])
   })
 
+  it('a count the style lowers says why, as Stress Test’s table does', () => {
+    const lower = STYLED_RETIRED.lower.answer
+    const t = at(lower, landed(lower, false, lower)).table
+    expect(t.rows.map((r) => [r.with, r.without])).toEqual([['4 of 10', '7 of 10'], ['4 of 10', '7 of 10']])
+    expect(t.notes).toEqual(['Where the odds are lower with Guardrails, some futures run out of money after it raises your spending.'])
+  })
+
   it('while the pick runs its row waits beside your plan’s; one that could not be read says so, and never lends a count', () => {
     const older = landed(four, false, STYLED_WORKING.sooner.answer)
     for (const view of [null, landed(four, true), older, { kind: 'shown', many: loading, steady: loading, rough: loading, planHealth: loading } as WhatIfSlotView]) {

@@ -10,7 +10,7 @@ import { copy, slots, type PriceBase } from '../../copy'
 import { styleCost, type PriceFormPick } from '../../headlineWords'
 import type { ReadWith } from '../../outcomeStates'
 import { ringFace } from '../../ringReading'
-import type { StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
+import type { RuledPair, StyledHalf, WhatIfReading } from '../../workbench/whatIfRun'
 
 export interface StyleTableView {
   readonly label: string
@@ -32,11 +32,32 @@ export interface StyleTableRow extends StyleCells {
   readonly detail: string
 }
 
+/** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
+export function barOf(reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith = 'as-entered'): { readonly count: string; readonly height: number | null } {
+  const face = ringFace(reading, readWith, startCalendarYear)
+  // No number, no count words: the ring's caption ("Not enough to count yet") promises a wait no failed run keeps (R11).
+  return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
+}
+
+/** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 of 10"
+ *  (it stands at 9, as "9 of 10" does, but reads higher). */
+export const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
+
+/** The line under a table where the style lowers a row's count: some futures it lost had spent above their plan first, so the
+ *  cuts beside the count are not the reason. Said only where that holds of every row it speaks for. */
+export function lowerNote(pairs: readonly RuledPair[], rule: string, startCalendarYear: number): readonly string[] {
+  const lowered = pairs.filter((pair) => {
+    const own = barOf(pair.ruled, startCalendarYear, 'style')
+    const without = barOf(pair.entered, startCalendarYear)
+    return own.height !== null && without.height !== null && rankOf({ count: own.count, height: own.height }) < rankOf({ count: without.count, height: without.height })
+  })
+  return lowered.length > 0 && lowered.every((pair) => pair.facts.lostFuturesAbovePlan > 0) ? [slots.stressTableLower(rule)] : []
+}
+
 /** A reading's count words, or nothing where it has no number: the ring's caption ("Not enough to count yet") promises a
  *  wait no failed run keeps (R11). */
 export function countOf(reading: WhatIfReading, startCalendarYear: number, readWith: ReadWith = 'as-entered'): string {
-  const face = ringFace(reading, readWith, startCalendarYear)
-  return face.arc === undefined ? '' : (face.centre ?? face.caption)
+  return barOf(reading, startCalendarYear, readWith).count
 }
 
 /** One row's figures, off its one run: `half`, that run both ways (null: none landed, or none read), and `entered`, its count

@@ -9,6 +9,7 @@ import { applyStress, applyStresses, planFacts, STRESS_IDS, STRESS_RANGES, type 
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../devSeeds'
 import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, stressSubject, type StressAsk, type StressedWhatIf, type StressRun } from '../stressRun'
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId, type StressSlotId } from '../useStress'
@@ -616,5 +617,33 @@ describe('useCareOdds — Health Care’s one run beside the plan (long-term car
     const { result } = renderHook(() => useCareOdds({ snapshot, active: true, lanes: { many: lane.lane } }))
     expect(lane.calls.length).toBe(0)
     expect(result.current).toBeNull()
+  })
+})
+
+describe('a what-if in which a stock falls today, stressed', () => {
+  // $200,000 in a brokerage account, $80,000 of it one stock; it falls to zero.
+  const held: ScenarioDraft = {
+    ...DEV_SEEDS.retired,
+    holdFigureReal: 30_000,
+    spendingStyle: { ...guardrailsAtDefaults() },
+    enteredAccounts: [
+      ...DEV_SEEDS.retired.enteredAccounts,
+      { id: 'acct-z', ownerIndex: 0, kind: 'brokerage', valueToday: 200_000, basis: 100_000, holdings: [{ kind: 'fund', ticker: 'VTI', valueToday: 120_000, basis: 60_000 }, { kind: 'fund', ticker: 'ZZZQX', valueToday: 80_000, basis: 40_000 }] },
+    ],
+    tickerClassifications: { ...DEV_SEEDS.retired.tickerClassifications, ZZZQX: { kind: 'simple', choice: 'stocks' } },
+  }
+  const on: StressedWhatIf = { bundle: [{ kind: 'stock-fall', ticker: 'ZZZQX', to: 'zero' }], balancesYear: held.startCalendarYear }
+
+  it('wherever a bar’s run holds the style, it holds the dollars the fall took, beside the stress’s own edit', () => {
+    const asks: readonly StressAsk[] = [{ kind: 'unstressed', on }, { kind: 'one', choice: SS, on }, { kind: 'one', choice: DN, on }, { kind: 'one', choice: LR, on }, { kind: 'combined', choices: [SS, LR, DN], on }]
+    for (const ask of asks) {
+      const { params } = runOf(stressRunFor(spine(held), SEED, ask)).many
+      const said = ask.kind === 'one' ? ask.choice.id : ask.kind
+      // A bar read without the style has no rule to tell, so it carries nothing.
+      expect('spendingRule' in params ? params.spendingRule?.lostTodayReal : 80_000, said).toBe(80_000)
+      const lands = ask.kind === 'combined' || (ask.kind === 'one' && ask.choice.id === 'drop-now')
+      expect(params.stockShocks, said).toEqual(lands ? [{ year: 0, drop: 0.2 }] : undefined)
+      expect(params.initialPortfolio, said).toBe(planParams(spine(held)).initialPortfolio - 80_000)
+    }
   })
 })

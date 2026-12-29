@@ -182,6 +182,14 @@ function stressed(ask: StressAsk, draft: ScenarioDraft, params: SimulationParams
   return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)
 }
 
+/** A stressed what-if's edit of its built run: the what-if's own first (the dollars a stock's fall today took, which its accounts
+ *  no longer show), then the stress's. */
+function editsOf(whatIf: AppliedCopy, stress: AppliedCopy): Pick<AppliedCopy, 'editParams'> {
+  const [first, then] = [whatIf.editParams, stress.editParams]
+  if (first === undefined) return {}
+  return { editParams: then === undefined ? first : (params) => then(first(params)) }
+}
+
 /** The request builder for one stress bar: its copy written by the stress writers, judged on the plan's own compiled facts,
  *  through the one core. */
 export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, ask: StressAsk): StressRun {
@@ -198,7 +206,7 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
       if (copy.kind === 'withheld') return copy.applied
       const out = stressed(ask, copy.applied.draft, copy.base.params, copy.base.stopOffsetYears)
       const stop: Pick<AppliedCopy, 'stopOffsetYears'> = copy.applied.stopOffsetYears !== undefined ? { stopOffsetYears: copy.applied.stopOffsetYears } : {}
-      return out.ok ? { ...out, ...stop } : out
+      return out.ok ? { ...out, ...stop, ...editsOf(copy.applied, out) } : out
     },
     false,
     // Your plan's bars keep its style where the answer reads it, each with its cost in the table under the chart. A what-if's

@@ -1420,6 +1420,23 @@ describe('savings lost today, before the first year opens (`lostTodayReal`, a wh
     })
   }
 
+  // A TYPED SHARE AND A CAR: year 0 needs 100,000, 60,000 of it the car. Without the car it draws 40,000, 4% of the 1,000,000
+  // before the fall, so the scale is typed ÷ 4% and the bar 1,000,000 ÷ 800,000 ÷ (typed ÷ 4%) = 5% ÷ typed.
+  for (const [name, loop] of loops) {
+    it(`a typed share and a car in the year of the fall: the bar is 5% over the share typed, through ${name}`, () => {
+      const W = [100_000, 40_000, 40_000]
+      for (const [typed, x] of [[0.03, 5 / 3], [0.04, 1.25], [0.05, 1]] as const) {
+        const p = passOf({ ...GUARDRAILS, skipInflationAfterLoss: false, startingRate: typed, lostTodayReal: 200_000 }, [{ ...T, netUnclamped: 100_000, oneOffs: 60_000 }, T, T], { dollars: W, credits: fill(3, 0) })
+        const full = withSharesWithoutOneOffs(p, (short) => loop(800_000, fill(3, 0), W, { pass: short }), () => false)
+        loop(800_000, fill(3, 0), W, { pass: { ...full, shareRun: { year: 0, share: undefined } } })
+        const row = ruleLedgerYear(full, 0, 100_000)
+        expect(row.test!.x, String(typed)).toBeCloseTo(x, 10)
+        expect([row.watchedRate, row.startingShareWithout]).toEqual([0.125, ['purchase']])
+        expect(row.startingShare).toBeCloseTo(0.04, 12)
+      }
+    })
+  }
+
   it('the year table names the share of the savings before the fall as the one the rule starts from', () => {
     const p = passOf({ ...GUARDRAILS, skipInflationAfterLoss: false, lostTodayReal: 200_000 }, fill(2, 0).map(() => T), { dollars: fill(2, 40_000), credits: fill(2, 0) })
     spineLoop(800_000, [0, 0], [40_000, 40_000], { pass: p })

@@ -384,7 +384,7 @@ function Lobby({ view, send, problem, sending }: PhaseProps) {
           <li>At night, some people may swap cards. Yours may change while you sleep.</li>
           <li>Talk. Lie if it helps.</li>
           <li>Vote. Whoever gets the most votes goes out of the airlock.</li>
-          <li>If a Monster goes out, the crew win. If every Monster is in a vat, the crew win by throwing out nobody.</li>
+          <li>If a Monster goes out, the crew win. Now and then, every Monster is in the vats. Then the crew win by throwing out nobody.</li>
           <li>The card you hold at the end decides your side.</li>
         </ol>
       </main>
@@ -508,7 +508,7 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
           <ul className="mix">
             {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b> ×{c.count}</b>}</span></li>)}
           </ul>
-          <p className="aside">Three of these are in the vats.</p>
+          <p className="aside">Three of these are in the vats. Now and then, that is every Monster.</p>
         </div>
       </Peek>
       {view.captain === view.you.id

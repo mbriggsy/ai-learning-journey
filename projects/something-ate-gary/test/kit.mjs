@@ -100,7 +100,7 @@ export class Phone extends Screen {
     const { phaseNo, you } = m.view
     if (!this.auto || you.seat === null || you.done || this.acted === phaseNo) return
     this.acted = phaseNo
-    setTimeout(() => { if (this.auto && this.view.phaseNo === phaseNo) this.act() }, 200 + Math.random() * 3000)
+    setTimeout(() => { if (this.auto && this.view?.phaseNo === phaseNo) this.act() }, 200 + Math.random() * 3000)
   }
   act() {
     const { phase, you } = this.view

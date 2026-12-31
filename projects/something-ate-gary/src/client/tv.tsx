@@ -133,7 +133,7 @@ function MixList({ view }: { view: PublicView }) {
           </li>
         ))}
       </ul>
-      <p className="mix-foot">Everyone was dealt one of these, face down. The three left over are in the vats.</p>
+      <p className="mix-foot">Everyone was dealt one of these, face down. The three left over are in the vats. Now and then, that is every Monster.</p>
     </section>
   )
 }
@@ -240,9 +240,9 @@ function VoteScreen({ view, offset }: Props) {
       <div className="lead">
         <Clock view={view} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
-        <p><b>Wake your phones.</b> One vote each, and it can’t be you.</p>
+        <p><b>Wake your phones.</b> Vote for anyone but yourself.</p>
         <p>Most votes goes out, and so does everyone tied. If nobody gets two votes, nobody goes.</p>
-        <p><b>Think no Monster is here?</b> Then the crew win if nobody goes. Spread your votes.</p>
+        <p><b>Is every Monster in the vats?</b> Then the crew win by throwing out nobody. Each vote for the player on your left.</p>
         <Crew view={view} />
       </div>
       <img className="panel vote-art" src="/art/vote.webp" alt="" />

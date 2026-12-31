@@ -7,7 +7,7 @@ export const SIDE: Record<Role, Side> = {
   psychic: 'crew', thief: 'crew', tech: 'crew', chief: 'crew', guard: 'crew', crew: 'crew',
 }
 
-const CREW_GOAL = 'Get a Monster thrown out. No Monster here? Then nobody should go.'
+const CREW_GOAL = 'Get a Monster thrown out. If every Monster is in the vats, throw out nobody.'
 
 /** Words shown on screen. `goal` is one line on how this card wins; `power` is one line for the TV's list. */
 export const CARD: Record<Role, { name: string; power: string; goal: string }> = {

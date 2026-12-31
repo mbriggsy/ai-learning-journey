@@ -37,7 +37,15 @@
 | Computer players for empty chairs | `C:/wt/gary-crew`, `sag/crew` | `docs/plans/008-computer-players.md` |
 | The cartoon ending | `C:/wt/gary-cartoon`, `sag/cartoon` | `docs/plans/006-the-cartoon-ending.md` |
 
-sag-5 started the three plans as one run, each read by three blind readers; the plan files appear in those folders. No money beyond the $30 for pictures and the ElevenLabs month without his yes, so computer players must cost nothing per game. ElevenLabs is fine through January (his words): don't remind him to cancel.
+**What sag-5's run leaves in those folders is a draft, not a finished plan.** It was mapped, written and read by three blind readers, but it skipped `/brief`, and it never went through `ce-plan`, so nothing was deepened or checked by `ce-doc-review`. Briggsy asked for the whole playbook (2026-12-31). Each build gets a session of its own, which does, in order:
+1. `/brief` on its build.
+2. `ce-plan` from start to finish with the draft as its origin, writing over the same plan file. That run deepens and checks it.
+3. The three blind readers (`playbook/plan-readers.workflow.js`), faults fixed, and a commit that says what ran. No code before that commit.
+4. The build, in the plan's steps, tested as it goes.
+5. `/ultramode-code-review` over its whole branch, with somebody hunting for a secret card, and every finding verified.
+6. `/distill`, then a message to whoever leads `sag/look`, who merges.
+
+ No money beyond the $30 for pictures and the ElevenLabs month without his yes, so computer players must cost nothing per game. ElevenLabs is fine through January (his words): don't remind him to cancel.
 
 **For both:**
 - **Painting:** $7.89 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.

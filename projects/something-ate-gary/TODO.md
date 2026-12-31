@@ -27,7 +27,7 @@
    - **Selling:** Starter covers it, with limits: `C:/wt/gary-sounds/LICENCE-CHECK.md`.
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
 
-**sag-4 is done.** The new cards are dealt at every size, 3 to 10, and all of it is in `sag/look` (`e7f6e0ab5`). `C:/wt/gary-cards`, `sag/new-cards` and `ready/new-cards` can go once that session is closed. The whole-file review runs on a frozen copy, `C:/wt/gary-review`, from just before the nine- and ten-player mixes; that folder goes too when the fixes are in.
+**sag-4 is done.** The new cards are dealt at every size, 3 to 10, and all of it is in `sag/look` (`e7f6e0ab5`). The whole-file review runs on a frozen copy, `C:/wt/gary-review`, from just before the nine- and ten-player mixes; that folder goes too when the fixes are in.
 
 **Briggsy, 2026-12-31: build the "later" list now.** "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." This replaces "after people have played it". Three builds side by side, each on its own branch and folder off `sag/look` (`74a00dbc5`), merged one after another in this order, and only after the painted version is safe to swap in:
 
@@ -54,7 +54,7 @@
 - **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.
 - **`scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`,** so the rebuild never goes there until it is finished. Notes on the game they play now go there: build in `C:/wt/gary-dev`, swap on their "swap it", then sag-5 merges them into `sag/look`.
 
-**sag-4 is done: the three new characters are dealt at every size, 3 to 10.** The last bit, mixes for nine and ten players, is `76b1d9ff3` on `ready/new-cards` (`sim/` and `src/game/mixes.ts` only; it merges cleanly with `sag/look`). Once that is in, the folder `C:/wt/gary-cards` and the branches `sag/new-cards` and `ready/new-cards` can go.
+**sag-4 is done: the three new characters are dealt at every size, 3 to 10.** The last bit, mixes for nine and ten players, is `76b1d9ff3` on `ready/new-cards` (`sim/` and `src/game/mixes.ts` only; it merges cleanly with `sag/look`).
 - **At the swap:** only between rounds, and reload the main board and every phone first. A page still on the old build goes blank when it meets a new card, and in the deal only for whoever holds one.
 - **New card mixes** need no compiler any more: `node sim/run.mjs search 5`, from under a minute a size at three or four players to about an hour at ten (`sim/RESULTS.md`, "Run it again").
 

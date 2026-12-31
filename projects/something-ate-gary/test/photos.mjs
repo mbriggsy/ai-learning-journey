@@ -1,9 +1,10 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes]   the last picks some of them
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes] [word]   the third picks some of them; the word, for "phone", only cards with it in their name
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { CARD } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep } from './kit.mjs'
 
 const folder = resolve(process.argv[2] ?? 'dist-photos')
@@ -246,7 +247,7 @@ async function table(browser, label, names) {
 /** Every fact a phone can hold, with ten long names. The room is made up here, so nothing rare is left to luck. */
 async function longest(browser) {
   const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
-  const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'monster' ? 3 : role === 'crew' ? 4 : 1 }))
+  const mix = ['monster', 'superfan', 'leaver', 'thief', 'tech', 'guard', 'dragger', 'crew'].map((role) => ({ role, count: role === 'monster' ? 3 : role === 'crew' ? 4 : 1 }))
   const facts = {
     monster: { type: 'monsters-meet', others: [0, 1] },
     'monster-alone': { type: 'monster-looks', vat: 2, saw: 'thief' },
@@ -254,10 +255,17 @@ async function longest(browser) {
     'superfan-alone': { type: 'superfan-sees', monsters: [] },
     psychic: { type: 'psychic-vats', vats: [0, 2], saw: ['thief', 'guard'] },
     'psychic-player': { type: 'psychic-player', target: 0, saw: 'thief' },
+    pair: { type: 'pair-meets', others: [0] },
+    'pair-alone': { type: 'pair-meets', others: [] },
+    leaver: null,
+    dragger: null,
     thief: { type: 'thief-steals', target: 0, got: 'superfan' },
+    'thief-leaver': { type: 'thief-steals', target: 0, got: 'leaver' },
+    'thief-dragger': { type: 'thief-steals', target: 0, got: 'dragger' },
     tech: { type: 'tech-swaps', targets: [0, 1] },
     chief: { type: 'chief-swaps', vat: 2 },
     guard: { type: 'guard-checks', saw: 'thief' },
+    'guard-dragger': { type: 'guard-checks', saw: 'dragger' },
     crew: null,
   }
   const page = await phonePage(browser, 'about:blank')
@@ -275,7 +283,9 @@ async function longest(browser) {
     await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
     await page.waitForSelector(`.${phase}`)
   }
+  const only = process.argv[5] ?? ''
   for (const [who, fact] of Object.entries(facts)) {
+    if (!who.includes(only)) continue
     const dealt = who.split('-')[0]
     await show('deal', { dealt })
     await shootHeld(page, `phone-long-deal-${who}`, [...PHONE, OLD])
@@ -303,6 +313,9 @@ async function longest(browser) {
   for (const [who, text] of [
     ['monster', 'You see the other Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
+    ['pair', `You hear about ${CARD.pair.name.replace('The', 'the other')} at dawn. Play along: which two should never share a bunk? Pick two players.`],
+    ['leaver', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
+    ['dragger', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
     ['crew', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['psychic', 'Pick one player, or two vats. At dawn, you see what they have.'],
@@ -311,11 +324,12 @@ async function longest(browser) {
     ['monster-alone', 'You are the only Monster here. Pick a vat to look in. At dawn, you see its card.'],
     ['chief', 'Pick a vat to swap your card with. You don’t get to see the card you got.'],
   ]) {
+    if (!who.includes(only)) continue
     await show('night', { dealt: who.split('-')[0], question: { text, takes: ['one-player'] } })
     await shootHeld(page, `phone-long-night-${who}`, NIGHT)
     heights.add((await page.locator('.peek-box').boundingBox()).height)
   }
-  if (heights.size !== 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
+  if (heights.size > 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
   await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
   await shootHeld(page, 'phone-long-night')
   await page.close()
@@ -359,6 +373,25 @@ async function peeks(browser) {
     if (asked.length) { cut++; console.log(`A PEEK ASKS THE LAPTOP FOR THE CARD in ${phase}:`, asked) }
   }
   await page.context().close()
+
+  // The main board holds on to its pictures too, or a slow moment opens a screen on a bare wall.
+  const tv = await browser.newPage({ viewport: TV[1] })
+  tv.on('request', (r) => asked.push(new URL(r.url()).pathname))
+  const board = await wired(tv, `${server.url}/tv?room=${roomCode()}`)
+  await tv.waitForLoadState('networkidle')
+  await tv.evaluate(async () => { for (let k = 0; k < 5; k++) { globalThis.gc(); await new Promise((r) => setTimeout(r, 100)) } })
+  asked.length = 0
+  const seats = players.map((p, i) => ({ ...p, dealt: 'crew', final: 'monster', moved: 'swapped', vote: (i + 1) % 3, out: i === 0, won: false, takenBy: null }))
+  const result = (winner) => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why: 'monster-out' })
+  for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', 8_000, 'crew'], ['result', 60_000, 'crew'], ['result', 60_000, 'monster'], ['result', 60_000, 'superfan'], ['result', 60_000, 'leaver'], ['result', 60_000, 'nobody']].entries()) {
+    const now = Date.now()
+    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase, phaseNo: i + 2, startedAt: now - at, endsAt: phase === 'lobby' || phase === 'result' ? null : now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: end ? result(end) : null } })
+    await tv.waitForSelector(phase === 'result' ? (at < 2_000 ? '.votes' : at < 9_000 ? '.out' : `.won-by-${end}`) : `.${phase}`)
+    await sleep(150)
+  }
+  const again = asked.filter((path) => path.startsWith('/art/'))
+  if (again.length) { cut++; console.log('THE MAIN BOARD FETCHES ITS PICTURES AGAIN:', again) }
+  await tv.close()
 }
 
 /** What a phone and the TV say when there is no round to show: sitting one out, dropped, given up, taken over. */
@@ -429,7 +462,7 @@ async function sizes(browser) {
     const dealt = names.slice(0, n).map((_, i) => roles[i % 8])
     const final = dealt.map((_, i) => (i < 2 ? dealt[1 - i] : dealt[i]))
     const result = {
-      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: i !== 1 })),
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: i !== 1, takenBy: null })),
       vats: { dealt: ['crew', 'chief', 'crew'], final: ['crew', 'chief', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
       events: [{ type: 'monster-looks', seat: 0, vat: 1, saw: 'chief' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'thief' }], winner: ['crew', 'monster', 'nobody', 'superfan'][n % 4], why: 'monster-out',
     }
@@ -459,26 +492,29 @@ async function longestTv(browser) {
   await page.goto(`${server.url}/tv?room=${roomCode()}`)
   while (!wire) await sleep(50)
   const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
+  const newest = ['monster', 'superfan', 'leaver', 'thief', 'tech', 'chief', 'dragger', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
+  const clones = ['monster', 'superfan', 'leaver', 'pair', 'psychic', 'thief', 'tech', 'crew'].map((role) => ({ role, count: role === 'crew' ? 4 : role === 'monster' || role === 'pair' ? 2 : 1 }))
   for (const phase of ['deal', 'night', 'talk', 'vote']) {
     const now = Date.now()
     // The talk opens with the morning, so it is shot twice.
-    for (const name of phase === 'talk' ? ['morning', 'morning-paused', 'all', 'paused'] : ['all', 'paused']) {
+    for (const name of [...(phase === 'talk' ? ['morning', 'morning-paused'] : []), 'all', 'paused', 'newest', 'clones']) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: phase === 'talk' && !name.startsWith('morning') ? now - 60_000 : now, endsAt: now + 45_000, pausedAt: name.endsWith('paused') ? now : null, talkMinutes: 5, captain: 'p0', mix, result: null,
+        code: 'WWWW', phase, phaseNo: 5, startedAt: phase === 'talk' && !name.startsWith('morning') ? now - 60_000 : now, endsAt: now + 45_000, pausedAt: name.endsWith('paused') ? now : null, talkMinutes: 5, captain: 'p0', mix: { newest, clones }[name] ?? mix, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)
       await shoot(page, TV, `tv-long-${phase}-${name}`)
     }
   }
-  const show = async (selector, sinceStart, vote, isOut, card = (i) => final[i], n = 10) => {
+  /** `more` changes the result: `final` cards, `takenBy` for a seat, `winner`, `why`, `events`, and `n` seats instead of ten. */
+  const show = async (selector, sinceStart, vote, isOut, more = {}) => {
     const now = Date.now()
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
       code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
       players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
       result: {
-        seats: WIDE.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: card(i), moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true })),
-        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events, winner: 'superfan', why: 'no-monster-crew-out',
+        seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
+        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
       },
     } }))
     await page.waitForSelector(selector)
@@ -489,17 +525,38 @@ async function longestTv(browser) {
   await shoot(page, TV, 'tv-long-votes-silent')
   // Small tables name the voters. Two long names at once, on two people.
   for (const n of [3, 4, 5]) {
-    await show('.votes.landed', 1_000 + n * 700, (i) => [1, 0, 1, 0, 3][i], () => true, undefined, n)
+    await show('.votes.landed', 1_000 + n * 700, (i) => [1, 0, 1, 0, 3][i], () => true, { n })
     await page.waitForFunction((k) => document.querySelectorAll('.votes.landed li').length === k, n)
     await shoot(page, TV, `tv-long-votes-of-${n}`)
   }
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n, () => 'thief') // the longest name of a card
+    await show('.out', 11_000, () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
   }
   await show('.ending', 60_000, () => null, () => true)
   await shoot(page, TV, 'tv-long-ending')
+
+  // The most that can happen in one night with eight kinds of card: the pair, and everybody who acts but the Night Guard.
+  const pairMeets = { type: 'pair-meets', seats: [0, 1] }
+  await show('.ending', 60_000, () => null, () => true, { events: [events[0], events[1], pairMeets, ...events.slice(2, 6)] })
+  await shoot(page, TV, 'tv-long-ending-pair')
+
+  // Somebody taken along, by whoever sits in the first seat. With the Quitter and the Safety Officer in, three others can act.
+  const along = { final: ['dragger', 'leaver', 'crew', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'], takenBy: (i) => (i === 1 ? 0 : null) }
+  await show('.votes.landed', 8_100, (i) => (i === 0 ? 1 : i < 6 ? 0 : 7), (i) => i < 2, along) // the tenth vote lands at 7.3 seconds
+  await shoot(page, TV, 'tv-long-votes-along')
+  if (await page.locator('.votes .leader').count() !== 1 || await page.locator('.votes .stamp').count() !== 1) { cut++; console.log('THE VOTES MARK THE WRONG PEOPLE AS OUT') }
+  for (const n of [2, 3, 4, 5]) {
+    await show('.out', 11_000, () => null, (i) => i < n, along)
+    await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
+    await shoot(page, TV, `tv-long-out-${n}-along`)
+    if (await page.locator('.out .along').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHO WENT ALONG') }
+  }
+  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
+  await shoot(page, TV, 'tv-long-ending-along')
+  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, final: [...along.final.slice(0, 9), 'monster'], winner: 'leaver', why: 'leaver-out', events: [pairMeets] })
+  await shoot(page, TV, 'tv-long-ending-leaver')
   await page.close()
 }
 

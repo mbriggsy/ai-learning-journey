@@ -18,7 +18,9 @@ export interface PublicPlayer {
 export type Moved = 'stayed' | 'swapped' | 'came-back'
 
 export interface RoundResult {
-  seats: { id: string; name: string; badge: number; dealt: Role; final: Role; moved: Moved; vote: number | null; out: boolean; won: boolean }[]
+  seats: { id: string; name: string; badge: number; dealt: Role; final: Role; moved: Moved; vote: number | null; out: boolean; won: boolean
+    /** Went out only because this seat, a `dragger`, had voted for them. Compare with null: seat 0 is a real answer. */
+    takenBy: number | null }[]
   vats: { dealt: Role[]; final: Role[]; moved: Moved[] }
   events: NightEvent[]
   winner: Verdict['winner']
@@ -47,6 +49,7 @@ export type Fact =
   | { type: 'monsters-meet'; others: number[] }
   | { type: 'monster-looks'; vat: number; saw: Role }
   | { type: 'superfan-sees'; monsters: number[] }
+  | { type: 'pair-meets'; others: number[] }
   | { type: 'psychic-player'; target: number; saw: Role }
   | { type: 'psychic-vats'; vats: [number, number]; saw: [Role, Role] }
   | { type: 'thief-steals'; target: number; got: Role }
@@ -103,6 +106,7 @@ function resultOf(room: Room): RoundResult | null {
       id: s.id, name: s.name, badge: s.badge,
       dealt: night.dealt.seats[i]!, final: night.final.seats[i]!, moved: moved.seats[i]!,
       vote: round.votes[i]!, out: verdict.out.includes(i), won: verdict.winners.includes(i),
+      takenBy: verdict.taken?.find((t) => t.seat === i)?.by ?? null,
     })),
     vats: { dealt: night.dealt.vats, final: night.final.vats, moved: moved.vats },
     events: night.events,
@@ -150,7 +154,7 @@ export function phoneView(room: Room, id: string): PhoneView {
 /** The plan's event table, in code. An event not listed here is dropped. */
 export function learned(events: readonly NightEvent[], seat: number): Fact[] {
   return events.flatMap((e): Fact[] => {
-    if (e.type === 'monsters-meet') {
+    if (e.type === 'monsters-meet' || e.type === 'pair-meets') {
       return e.seats.includes(seat) ? [{ type: e.type, others: e.seats.filter((s) => s !== seat) }] : []
     }
     if (e.seat !== seat) return []

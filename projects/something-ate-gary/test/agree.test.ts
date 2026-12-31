@@ -4,7 +4,7 @@
 //   AGREE_GAMES=100000   games per table size (default 2000)
 //   AGREE_SEED=7         a different set of games (default 1)
 import { describe, expect, it } from 'vitest'
-import { choiceNeeded, deal, isLegalChoice, judge, resolveNight, type NightChoice, type NightEvent } from '../src/game/engine'
+import { choiceNeeded, deal, isLegalChoice, judge, resolveNight, shuffle, type NightChoice, type NightEvent } from '../src/game/engine'
 import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS, type Role } from '../src/game/roles'
 import { secondNeeds, secondNight, secondVerdict } from './second-engine'
 
@@ -27,11 +27,16 @@ function random(seed: number): () => number {
 
 const below = (rng: () => number, n: number) => Math.floor(rng() * n)
 
-/** Half the time any cards at all, repeats included. Otherwise 0 to 3 Monsters, some powers once each, and Regular Crew. */
+/** Half the time any cards at all, repeats included, now and then most of them Safety Officers, or two in a row are too rare to test. Otherwise 0 to 3 Monsters, some powers once each, the pair as two, and Regular Crew. */
 function randomMix(size: number, rng: () => number): Role[] {
-  if (rng() < 0.5) return Array.from({ length: size }, () => ROLES[below(rng, ROLES.length)]!)
+  const kind = rng()
+  if (kind < 0.5) return Array.from({ length: size }, () => (kind < 0.1 && rng() < 0.6 ? 'dragger' : ROLES[below(rng, ROLES.length)]!))
   const mix: Role[] = Array.from({ length: below(rng, 4) }, () => 'monster')
-  for (const role of ROLES) if (role !== 'monster' && role !== 'crew' && mix.length < size && rng() < 0.75) mix.push(role)
+  // In another order each time, or a small table never gets to the last ones.
+  for (const role of shuffle(ROLES, rng)) {
+    if (role === 'monster' || role === 'crew' || rng() < 0.25) continue
+    if (role === 'pair' ? mix.length + 2 <= size : mix.length < size) mix.push(...(role === 'pair' ? [role, role] : [role]))
+  }
   while (mix.length < size) mix.push('crew')
   return mix
 }
@@ -78,6 +83,8 @@ function learnedFrom(events: readonly NightEvent[]): { seat: number; what: strin
       case 'monster-looks': return [{ seat: e.seat, what: `sees vat ${e.vat} = ${e.saw}` }]
       case 'superfan-sees':
         return [{ seat: e.seat, what: e.monsters.length > 0 ? `sees monsters ${e.monsters.join(',')}` : 'sees no monsters' }]
+      case 'pair-meets':
+        return e.seats.map((seat) => ({ seat, what: e.seats.length > 1 ? `sees pair ${e.seats.filter((s) => s !== seat).join(',')}` : 'sees no pair' }))
       case 'psychic-player': return [{ seat: e.seat, what: `sees player ${e.target} = ${e.saw}` }]
       case 'psychic-vats':
         return [0, 1].map((i) => ({ seat: e.seat, what: `sees vat ${e.vats[i]} = ${e.saw[i]}` }))
@@ -91,10 +98,18 @@ function learnedFrom(events: readonly NightEvent[]): { seat: number; what: strin
 
 /** Everything that must turn up at every size, or the comparison isn't testing it. */
 const MUST_HAPPEN = [
-  'monsters-meet', 'monster-looks', 'superfan-sees', 'psychic-player', 'psychic-vats', 'thief-steals', 'tech-swaps', 'chief-swaps', 'guard-checks',
-  'monster-out', 'monster-safe', 'no-monster-nobody-out', 'no-monster-crew-out', 'no-monster-only-superfan-out',
-  'superfan wins', 'nobody wins', 'a tie goes out', 'a vote is missing',
+  'monsters-meet', 'monster-looks', 'superfan-sees', 'one of the pair finds the other', 'one of the pair is alone', 'psychic-player', 'psychic-vats', 'thief-steals', 'tech-swaps', 'chief-swaps', 'guard-checks',
+  'monster-out', 'monster-safe', 'no-monster-nobody-out', 'no-monster-crew-out', 'no-monster-only-superfan-out', 'leaver-out',
+  'superfan wins', 'leaver wins', 'nobody wins', 'a leaver wins beside others', 'a tie goes out', 'a vote is missing',
+  'someone is taken along', 'someone taken along takes another',
 ]
+
+/** Did two or more tie for the most votes, and more than one each? From the votes alone. */
+function isTie(votes: readonly (number | null)[]): boolean {
+  const got = votes.map((_, seat) => votes.filter((v) => v === seat).length)
+  const most = Math.max(...got)
+  return most > 1 && got.filter((g) => g === most).length > 1
+}
 
 describe('the engine agrees with one written from docs/rules.md alone', () => {
   for (let players = MIN_PLAYERS; players <= MAX_PLAYERS; players++) {
@@ -126,16 +141,22 @@ describe('the engine agrees with one written from docs/rules.md alone', () => {
         const verdict = judge(night.final, votes)
         const secondSays = secondVerdict(second.seats, votes)
         same('who goes out', verdict.out, secondSays.out)
+        same('who is taken along', verdict.taken, secondSays.taken)
         same('who wins', [verdict.winner, verdict.winners], [secondSays.winner, secondSays.winners])
 
-        for (const e of night.events) happened.add(e.type)
+        for (const e of night.events) happened.add(e.type !== 'pair-meets' ? e.type : e.seats.length > 1 ? 'one of the pair finds the other' : 'one of the pair is alone')
+        if (secondSays.taken.length > 0) happened.add('someone is taken along')
+        if (secondSays.taken.some((t) => secondSays.taken.some((u) => u.by === t.seat))) happened.add('someone taken along takes another')
+        if (secondSays.winner !== 'leaver' && secondSays.winners.some((s) => second.seats[s] === 'leaver')) happened.add('a leaver wins beside others')
         happened.add(verdict.why).add(`${secondSays.winner} wins`)
-        if (secondSays.out.length > 1) happened.add('a tie goes out')
+        if (isTie(votes)) happened.add('a tie goes out')
         if (votes.includes(null)) happened.add('a vote is missing')
       }
 
-      // A handful of games can't be expected to hit everything, and three votes can't make a tie for the most.
-      const missed = MUST_HAPPEN.filter((x) => !happened.has(x) && !(players === 3 && x === 'a tie goes out'))
+      // A handful of games can't be expected to hit everything. Three votes can't make a tie for the most, and whoever goes
+      // out with three players has both other votes, so anyone they take along voted for them.
+      const never = players === 3 ? ['a tie goes out', 'someone taken along takes another'] : []
+      const missed = MUST_HAPPEN.filter((x) => !happened.has(x) && !never.includes(x))
       if (GAMES >= 2000) expect(missed, 'never came up').toEqual([])
     }, 600_000)
   }

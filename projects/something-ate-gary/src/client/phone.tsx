@@ -9,7 +9,7 @@ import { CARD_ART, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
+import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -273,7 +273,7 @@ function CardFace({ view }: { view: PhoneView }) {
         <h2>{cardName(role)}</h2>
         <SideTag side={sideOf(role)} />
         <p>{CARD[role].power}</p>
-        <p><b>To win:</b> {CARD[role].goal}</p>
+        <p><b>To win:</b> {goalText(role, view.mix)}</p>
       </div>
     </div>
   )
@@ -281,7 +281,7 @@ function CardFace({ view }: { view: PhoneView }) {
 
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
-  const now = nowText(role, view.you.learned ?? [])
+  const now = nowText(role, view.you.learned ?? [], view.mix)
   return (
     <div className="know note-paper">
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>

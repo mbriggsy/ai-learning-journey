@@ -3,7 +3,7 @@
 ## START HERE
 **What's next is in this file on `main`,** which is newer than this copy: Briggsy is playing, and his notes get built here as he gives them. This copy keeps what was built, what was checked, and his open calls.
 
-**Built** (plan: `docs/plans/001-rough-playable-game.md`): 3 to 10 players, a room on the TV, joining by phone, secret cards, one night, the talk, the vote, the result, next round. Eight kinds of card, dealt only in mixes that came out near even with practice players (`sim/RESULTS.md`).
+**Built** (plan: `docs/plans/001-rough-playable-game.md`): 3 to 10 players, a room on the TV, joining by phone, secret cards, one night, the talk, the vote, the result, next round. Eleven kinds of card, dealt only in mixes that came out near even with practice players (`sim/RESULTS.md`).
 
 **Checked on Linux and on Briggsy's Windows laptop, with practice phones only:**
 - `pnpm test`: the rules against a second engine written blind, what each screen may know, and that only the Night Guard is told what card they hold now.
@@ -19,6 +19,7 @@
 ## Briggsy's calls
 Built on these defaults. Each is easy to change.
 - The monster card is called **the Monster**. "The Thing" is a famous film about this very idea.
+- **The three newest cards' names** (plan 005): the Quitter (or the Lifer, the Short-Timer), the Safety Officer (or the Clinger, the Janitor), the Clone (or the Roommate, the Ex). A name is written once, in `CARD` in `src/game/roles.ts`; `docs/rules.md` and the cast list in `CLAUDE.md` follow by hand once he has picked.
 - The other card names, the one-line goals and the harmless night questions are drafts.
 - The Psychic shows an eye drawn in code until she is redrawn. Regular Crew gets a jumpsuit patch.
 - Everyone acts at once at night, instead of one card at a time.

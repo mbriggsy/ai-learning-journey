@@ -120,17 +120,14 @@ export function VatTank() {
   return <span className="tank" aria-hidden="true"><img src="/art/prop/vat.webp" alt="" draggable={false} /><img className="adrift" src="/art/prop/cardback.webp" alt="" draggable={false} /></span>
 }
 
-/** Shield for crew, teeth for the monster side. Always with the word. */
+const SIDES: Record<Side, { word: string; shape: string }> = {
+  crew: { word: 'Crew side', shape: 'M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z' },
+  monster: { word: 'Monster side', shape: 'M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z' },
+  nobody: { word: 'Nobody’s side', shape: 'M3 2h11v5h-3V5H6v14h5v-2h3v5H3ZM14 7l8 5-8 5v-3.500H9v-3h5Z' },
+}
+/** Shield for crew, teeth for the monster side, a way out for nobody's. Always with the word. */
 export function SideTag({ side }: { side: Side }) {
-  return <span className={`side side-${side}`}><SideMark side={side} />{side === 'crew' ? 'Crew side' : 'Monster side'}</span>
+  return <span className={`side side-${side}`}><SideMark side={side} />{SIDES[side].word}</span>
 }
-export function SideMark({ side }: { side: Side }) {
-  return (
-    <>
-      {side === 'crew'
-        ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z" fill="currentColor" /></svg>
-        : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z" fill="currentColor" /></svg>}
-    </>
-  )
-}
+export const SideMark = ({ side }: { side: Side }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIDES[side].shape} fill="currentColor" /></svg>
 export const sideOf = (role: Role): Side => SIDE[role]

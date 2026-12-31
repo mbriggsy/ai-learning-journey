@@ -63,6 +63,11 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .win-monster-tied { animation: shiver 1.1s steps(1) infinite; }
 .win-nobody-thief { animation: sway 5s ease-in-out infinite; }
 .win-nobody-tech { animation: nod 3.3s steps(1) infinite; }
+.win-leaver-quitter { transform-origin: 50% 50%; animation: float 7s ease-in-out infinite; }
+.win-leaver-chief { animation: scold 2.8s steps(1) infinite; }
+.win-leaver-tech { animation: hop 0.8s steps(1) infinite; }
+.win-leaver-guard { animation: shiver 1.4s steps(1) infinite; }
+@keyframes float { 0%, 100% { transform: translate(-0.3rem, 0.2rem) rotate(-3deg); } 50% { transform: translate(0.5rem, -0.1rem) rotate(4deg); } }
 @keyframes hop { 0%, 100% { transform: none; } 25% { transform: scaleY(1.03) skewX(-1.2deg); } 50% { transform: scaleY(0.985); } 75% { transform: scaleY(1.025) skewX(1.2deg); } }
 @keyframes nod { 0%, 100% { transform: none; } 40% { transform: scaleY(0.988); } 47% { transform: none; } 70% { transform: skewX(0.6deg); } 90% { transform: scaleY(0.992); } }
 @keyframes scold { 0%, 100% { transform: none; } 14% { transform: skewX(-2deg) scaleY(1.012); } 22% { transform: skewX(-0.8deg); } 30% { transform: skewX(-2.4deg) scaleY(1.015); } 44%, 72% { transform: skewX(0.7deg); } }
@@ -132,6 +137,7 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .talk .mix ul { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min(13.2rem, calc((100% - (var(--rows) - 1) * 0.5rem) / var(--rows))); align-content: start; gap: 0.5rem 0.7rem; }
 .talk .mix li { position: relative; display: block; max-height: 13.2rem; border: 1.25rem solid transparent; border-image: url('/art/prop/monitor.webp') 58 / 1.25rem stretch; }
 .talk .mix .glass { position: absolute; inset: -0.2rem; overflow: hidden; border-radius: 0.5rem; background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #4a3f9a, #221b4d); }
+.talk .mix .on-nobody .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #27807a, #0d3a3c); }
 .talk .mix .on-monster .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #8f1a63, #3d0a2c); }
 .talk .mix .glass img { position: absolute; left: 50%; top: 0.25rem; width: min(84%, 10.5rem); height: auto; transform: translateX(-50%); }
 .talk .mix .tape { position: absolute; left: 50%; bottom: -0.75rem; transform: translateX(-50%) rotate(-1deg); font-size: 1.62rem; line-height: 1.15; white-space: nowrap; }
@@ -192,7 +198,10 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .out .of-3 { --win: 18.4rem; gap: 0.8rem; top: 3.6rem; }
 .out .of-4 { --win: 15.4rem; gap: 2.2rem; }
 .out .of-5 { --win: 15rem; gap: 0.7rem; }
-:is(.of-3, .of-4, .of-5) .was i { display: none; }
+/* The longest name of a card, "The Safety Officer", must fit under its window. */
+.out ul:not(.of-1) .was i { display: none; }
+.out .of-3 .was strong { font-size: 1.95rem; }
+:is(.of-4, .of-5) .was strong { font-size: 1.62rem; }
 :is(.of-4, .of-5) .name { white-space: nowrap; }
 .out li { width: var(--win); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .window { position: relative; width: var(--win); height: var(--win); }
@@ -212,7 +221,9 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .out .of-1 li { width: 42rem; }
 .of-1 .player { font-size: 2.6rem; } .of-1 .player .badge { font-size: 2rem; }
 .of-1 .was strong { font-size: 3.8rem; } .of-1 .was i { font-size: 2.2rem; } .of-1 .side { font-size: 1.9rem; }
-.of-2 .player, .of-2 .side { font-size: 2.1rem; } .of-2 .was strong { font-size: 3rem; }
+.of-2 .player, .of-2 .side { font-size: 2.1rem; } .of-2 .was strong { font-size: 2.45rem; }
+.along { margin-top: 0.4rem; font-size: 1.5rem; line-height: 1.1; }
+:is(.of-4, .of-5) .along { margin-top: 0.2rem; font-size: 1.12rem; line-height: 1.05; }
 .out .sign { left: 26rem; top: 42.6rem; width: 44rem; height: 9.6rem; }
 .out .sign h1 { font-size: 4.6rem; }
 .out:has(.of-4, .of-5) .sign { top: 32rem; }
@@ -223,6 +234,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .win { position: absolute; left: 49.4rem; top: 0.3rem; width: 45.8rem; padding-top: 0.6rem; }
 .win h1 { font-size: 3.5rem; color: #ffcf4a; text-shadow: 0 0.25rem 0 var(--ink); }
 .win p { font-size: 1.4rem; line-height: 1.18; font-weight: 700; margin-top: 0.1rem; }
+.win.long h1 { font-size: 2.9rem; }
+.win.long p { font-size: 1.18rem; line-height: 1.13; }
 .story { left: 48.8rem; top: 7.9rem; width: 46.8rem; height: 22.6rem; padding: 1.55rem 1.8rem 1.4rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .story h2 { font-size: 1.75rem; color: var(--cream); }
 .story ol { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; counter-reset: n; }
@@ -254,7 +267,7 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .many .swap { gap: 0; }
 .many .swap > span:not(.to) { flex: 0 0 4.1rem; grid-template-columns: 4.1rem; gap: 0.12rem; }
 .many .swap .face { width: 3.5rem; }
-.many .swap i { font-size: 1.05rem; line-height: 0.98; }
+.many .swap i { font-size: 0.97rem; line-height: 1; }
 .many .swap .to { font-size: 0.7rem; margin-top: 1.1rem; }
 .many .tags { flex-direction: column; align-items: stretch; justify-content: flex-start; align-self: start; justify-self: stretch; font-size: 0.86rem; gap: 0.2rem; min-height: 0; text-align: center; }
 .many .cards .tag { padding-inline: 0; white-space: normal; }

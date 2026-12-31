@@ -6,9 +6,12 @@ import { newRoom, nextDeadline, step, type Event, type Room } from '../src/game/
 
 /** Test mixes of our own, so these tests don't move when the measured ones do. */
 const BAG: Role[] = ['monster', 'thief', 'tech', 'chief', 'psychic', 'superfan', 'guard', 'monster', 'crew', 'crew', 'crew', 'crew', 'monster']
+/** At the front, or a small table never deals them. */
+const NEWEST: Role[] = ['pair', 'pair', 'leaver', 'dragger']
 export const mixes: Record<number, Mix[]> = Object.fromEntries([3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, [
   { cards: BAG.slice(0, n + 3), crew: 0.5 },
   { cards: [...BAG.slice(1), BAG[0]!].slice(0, n + 3), crew: 0.5 },
+  { cards: [...NEWEST, ...BAG].slice(0, n + 3), crew: 0.5 },
 ]]))
 
 export class Table {

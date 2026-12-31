@@ -6,7 +6,7 @@ import { beatsFor, voteLands } from './beats'
 import type { Moment } from './lines'
 
 export type Effect = 'join' | 'deal' | 'night' | 'morning' | 'ten-left' | 'vote' | 'thud' | 'somebody-out' | 'nobody-out'
-  | 'win-crew' | 'win-monster' | 'win-superfan' | 'win-nobody' | 'pause' | 'resume'
+  | 'win-crew' | 'win-monster' | 'win-superfan' | 'win-leaver' | 'win-nobody' | 'pause' | 'resume'
 /** `id` is the same every time the same moment is worked out, so nothing is played twice. */
 export interface Cue { id: string; effect: Effect; line?: Moment }
 /** What was on the board, and the round's time, which stands still in a pause. */

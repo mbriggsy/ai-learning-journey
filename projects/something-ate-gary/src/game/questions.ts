@@ -3,7 +3,7 @@
 // Every card gets a question, so every phone taps. Cards with nothing to choose get a harmless one, and the
 // server never lets that pick near the rules. It must look like a question some card in THIS round could be
 // asking: with no Swap Tech in the round, a phone that taps two players would be telling the table it sleeps.
-import { VATS, type Role } from './roles'
+import { CARD, VATS, type Role } from './roles'
 import { choiceNeeded, type ChoiceNeeded, type Deal, type NightChoice, type Rng } from './engine'
 
 /** What a player taps: one or two players, or one or two vats. */
@@ -24,6 +24,7 @@ const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
 const INTRO: Partial<Record<Role, string>> = {
   monster: 'You see the other Monsters at dawn. Play along:',
   superfan: 'You hear about the Monsters at dawn. Play along:',
+  pair: `You hear about ${CARD.pair.name.replace('The', 'the other')} at dawn. Play along:`,
   guard: 'You see your card again at dawn. Play along:',
 }
 const NOTHING = 'You sleep tonight. Play along, so nobody can tell:'

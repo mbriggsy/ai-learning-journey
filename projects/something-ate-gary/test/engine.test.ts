@@ -56,6 +56,21 @@ describe('the night', () => {
   })
 })
 
+describe('the pair in the night', () => {
+  it('meets before any swap, and learns nothing about a card that moved in', () => {
+    const night = resolveNight(table(['thief', 'pair', 'crew', 'pair']), [{ kind: 'player', seat: 1 }, sleep, sleep, sleep])
+    expect(night.events).toEqual([
+      { type: 'pair-meets', seats: [1, 3] },
+      { type: 'thief-steals', seat: 0, target: 1, got: 'pair', gave: 'thief' },
+    ])
+  })
+  it('hears after the Superfan and before the Psychic, also when the other card is in a vat', () => {
+    const night = resolveNight(table(['psychic', 'pair', 'superfan'], ['pair', 'monster', 'crew']), [{ kind: 'player', seat: 1 }, sleep, sleep])
+    expect(night.events.map((e) => e.type)).toEqual(['superfan-sees', 'pair-meets', 'psychic-player'])
+    expect(night.events[1]).toEqual({ type: 'pair-meets', seats: [1] })
+  })
+})
+
 describe('what counts as a choice', () => {
   const t = table(['monster', 'tech', 'psychic', 'chief'])
   it('only a lone Monster chooses', () => {
@@ -79,14 +94,14 @@ describe('who wins', () => {
   const after = (seats: Role[], votes: (number | null)[]) => judge(table(seats), votes)
 
   it('crew win when a Monster goes out, even if crew went too', () => {
-    expect(after(['monster', 'crew', 'superfan', 'guard'], [1, 0, 1, 0])).toEqual({ out: [0, 1], winner: 'crew', winners: [1, 3], why: 'monster-out' })
+    expect(after(['monster', 'crew', 'superfan', 'guard'], [1, 0, 1, 0])).toEqual({ out: [0, 1], taken: [], winner: 'crew', winners: [1, 3], why: 'monster-out' })
   })
   it('monster side wins when a Monster is here and safe, Superfan thrown out or not', () => {
-    expect(after(['monster', 'crew', 'superfan'], [2, 2, 1])).toEqual({ out: [2], winner: 'monster', winners: [0, 2], why: 'monster-safe' })
+    expect(after(['monster', 'crew', 'superfan'], [2, 2, 1])).toEqual({ out: [2], taken: [], winner: 'monster', winners: [0, 2], why: 'monster-safe' })
   })
   it('one vote each throws nobody out', () => {
     expect(after(['monster', 'crew', 'crew'], [1, 2, 0]).out).toEqual([])
-    expect(after(['crew', 'crew', 'superfan'], [1, 2, 0])).toEqual({ out: [], winner: 'crew', winners: [0, 1], why: 'no-monster-nobody-out' })
+    expect(after(['crew', 'crew', 'superfan'], [1, 2, 0])).toEqual({ out: [], taken: [], winner: 'crew', winners: [0, 1], why: 'no-monster-nobody-out' })
   })
   it('no Monster here and crew thrown out: the Superfan wins, or nobody does', () => {
     expect(after(['crew', 'crew', 'superfan'], [1, null, 1])).toMatchObject({ out: [1], winner: 'superfan', winners: [2] })
@@ -96,9 +111,70 @@ describe('who wins', () => {
     expect(after(['crew', 'crew', 'superfan', 'crew'], [2, 0, 0, 2])).toMatchObject({ out: [0, 2], winner: 'superfan', winners: [2] })
   })
   it('no Monster here and only the Superfan out: the crew win', () => {
-    expect(after(['crew', 'crew', 'superfan'], [2, 2, 0])).toEqual({ out: [2], winner: 'crew', winners: [0, 1], why: 'no-monster-only-superfan-out' })
+    expect(after(['crew', 'crew', 'superfan'], [2, 2, 0])).toEqual({ out: [2], taken: [], winner: 'crew', winners: [0, 1], why: 'no-monster-only-superfan-out' })
   })
   it('ignores missing votes and votes for yourself', () => {
     expect(after(['crew', 'monster', 'crew'], [0, 0, null]).out).toEqual([])
+  })
+})
+
+describe('the Quitter', () => {
+  const after = (seats: Role[], votes: (number | null)[]) => judge(table(seats), votes)
+
+  it('goes out while a Monster is safe: only the Quitter wins', () => {
+    expect(after(['monster', 'leaver', 'crew', 'crew'], [1, 0, 1, 1])).toEqual({ out: [1], taken: [], winner: 'leaver', winners: [1], why: 'leaver-out' })
+  })
+  it('goes out with a Monster: the crew win, and the Quitter too', () => {
+    expect(after(['monster', 'leaver', 'crew', 'crew'], [1, 0, 0, 1])).toEqual({ out: [0, 1], taken: [], winner: 'crew', winners: [1, 2, 3], why: 'monster-out' })
+  })
+  it('stays aboard: loses, whoever wins', () => {
+    expect(after(['monster', 'leaver', 'crew', 'crew'], [2, 0, 1, 2])).toMatchObject({ out: [2], winner: 'monster', winners: [0] })
+    expect(after(['monster', 'leaver', 'crew', 'crew'], [2, 0, 0, 0])).toMatchObject({ out: [0], winner: 'crew', winners: [2, 3] })
+    expect(after(['guard', 'leaver', 'crew'], [1, 2, 0])).toMatchObject({ out: [], winner: 'crew', winners: [0, 2] })
+    expect(after(['guard', 'leaver', 'crew'], [2, 2, 0])).toMatchObject({ out: [2], winner: 'nobody', winners: [] })
+  })
+  it('goes out with no Monster at the table: the crew lose, and a Superfan wins beside the Quitter', () => {
+    expect(after(['guard', 'leaver', 'crew'], [1, 2, 1])).toMatchObject({ out: [1], winner: 'leaver', winners: [1], why: 'leaver-out' })
+    expect(after(['superfan', 'leaver', 'crew'], [1, 2, 1])).toMatchObject({ out: [1], winner: 'superfan', winners: [0, 1], why: 'no-monster-crew-out' })
+    expect(after(['superfan', 'leaver', 'crew', 'crew'], [1, 0, 0, 1])).toMatchObject({ out: [0, 1], winner: 'superfan', winners: [0, 1] })
+  })
+  it('goes out with the Superfan while a Monster is safe: only the Quitter wins', () => {
+    expect(after(['superfan', 'leaver', 'monster', 'crew'], [1, 0, 0, 1])).toMatchObject({ out: [0, 1], winner: 'leaver', winners: [1] })
+  })
+})
+
+describe('the Safety Officer', () => {
+  const after = (seats: Role[], votes: (number | null)[]) => judge(table(seats), votes)
+
+  it('takes a Monster along: the crew win', () => {
+    expect(after(['dragger', 'monster', 'crew', 'crew'], [1, 0, 0, 2])).toEqual({ out: [0, 1], taken: [{ seat: 1, by: 0 }], winner: 'crew', winners: [0, 2, 3], why: 'monster-out' })
+  })
+  it('takes the Quitter along: the Quitter wins', () => {
+    expect(after(['dragger', 'monster', 'crew', 'leaver'], [3, 0, 0, 2])).toMatchObject({ out: [0, 3], taken: [{ seat: 3, by: 0 }], winner: 'leaver', winners: [3] })
+  })
+  it('takes crew along with no Monster at the table: the crew lose, a Superfan wins', () => {
+    expect(after(['dragger', 'guard', 'crew', 'crew'], [1, 0, 0, 2])).toMatchObject({ out: [0, 1], winner: 'nobody', winners: [] })
+    expect(after(['dragger', 'superfan', 'crew', 'crew'], [1, 0, 0, 2])).toMatchObject({ out: [0, 1], winner: 'superfan', winners: [1] })
+  })
+  it('takes nobody without a vote that counts, and nobody who was going already', () => {
+    for (const none of [null, 0]) expect(after(['dragger', 'monster', 'crew', 'crew'], [none, 0, 0, 2])).toMatchObject({ out: [0], taken: [], winner: 'monster' })
+    expect(after(['dragger', 'monster', 'crew', 'crew'], [1, 0, 0, 1])).toMatchObject({ out: [0, 1], taken: [], winner: 'crew' })
+  })
+  it('takes nobody while staying aboard', () => {
+    expect(after(['dragger', 'monster', 'crew', 'crew'], [1, 2, 3, 2])).toMatchObject({ out: [2], taken: [], winner: 'monster' })
+    expect(after(['dragger', 'monster', 'crew', 'crew'], [1, 2, 3, 0]).out).toEqual([])
+  })
+  it('is whoever holds the card at the end, not whoever was dealt it', () => {
+    const night = resolveNight(table(['dragger', 'thief', 'monster', 'crew']), [sleep, { kind: 'player', seat: 0 }, { kind: 'vat', vat: 0 }, sleep])
+    expect(judge(night.final, [2, 2, 1, 1])).toMatchObject({ out: [1, 2], taken: [] })
+    expect(judge(night.final, [1, 2, 1, 0])).toMatchObject({ out: [1, 2], taken: [{ seat: 2, by: 1 }], winner: 'crew' })
+    expect(judge(night.final, [2, 0, 0, 1])).toMatchObject({ out: [0], taken: [], winner: 'monster' })
+  })
+  it('can take another Safety Officer, who takes theirs; the first to go gets the credit', () => {
+    // 0 goes with two votes and takes 1, who takes 2.
+    expect(after(['dragger', 'dragger', 'crew', 'crew', 'crew'], [1, 2, 0, 0, 3])).toMatchObject({ out: [0, 1, 2], taken: [{ seat: 1, by: 0 }, { seat: 2, by: 1 }] })
+    // 0 and 1 tie with two votes each, and both voted for 2.
+    expect(after(['dragger', 'dragger', 'crew', 'crew', 'crew', 'crew'], [2, 2, 0, 0, 1, 1]).taken).toEqual([])
+    expect(after(['dragger', 'dragger', 'crew', 'crew', 'crew', 'crew', 'crew', 'crew'], [2, 2, 0, 0, 0, 1, 1, 1])).toMatchObject({ out: [0, 1, 2], taken: [{ seat: 2, by: 0 }] })
   })
 })

@@ -10,7 +10,7 @@ import { beatsFor, voteLands } from './beats'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
-import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import { alongText, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -100,12 +100,15 @@ function App() {
 
 interface Props { view: PublicView; offset: number }
 
-/** Every picture the board can show, fetched while people are still joining, so no screen opens on a bare wall. */
-const PICTURES = [
+/**
+ * Every picture the board can show, fetched while people are still joining and kept on the page, so no screen opens on a
+ * bare wall. A picture nobody holds may be thrown away.
+ */
+const KEPT = [
   ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
   ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`),
   ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
-].map((src) => { const picture = new Image(); picture.src = src; return picture })
+]
 
 function Screen({ view, offset, origin }: Props & { origin: string }) {
   switch (view.phase) {
@@ -296,7 +299,7 @@ function VoteScreen({ view, offset }: Props) {
       <section className="sign wall-screen panel">
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
-        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.</p>
+        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is whoever they voted for.</>}</p>
         <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
       </section>
       <Crew view={view} />
@@ -315,6 +318,8 @@ function ResultScreen({ view, offset }: Props) {
 }
 
 type SeatResult = RoundResult['seats'][number]
+/** Not somebody who was only taken along: they didn't lose the vote. The next screen says so. */
+const votedOut = (s: SeatResult) => s.out && s.takenBy === null
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
 /** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */
@@ -331,11 +336,11 @@ function Votes({ r, at }: { r: RoundResult; at: number }) {
       <h1>The votes</h1>
       <ul className={many ? 'many' : ''} style={{ '--rows': many ? Math.ceil(r.seats.length / 2) : r.seats.length } as CSSProperties}>
         {got.map(({ s, from }) => (
-          <li key={s.id} className={`panel ${landed && s.out ? 'leader' : ''}`}>
+          <li key={s.id} className={`panel ${landed && votedOut(s) ? 'leader' : ''}`}>
             <Who s={s} />
             {/* Three or more get numbers only: every number is beside its name on this screen. */}
             <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{!many && from.length < 3 && <Name>{v.name}</Name>}</span>)}</span>
-            <span className="tally"><strong key={from.length} className="count">{from.length}</strong>{landed && s.out && <b className="stamp">Out</b>}</span>
+            <span className="tally"><strong key={from.length} className="count">{from.length}</strong>{landed && votedOut(s) && <b className="stamp">Out</b>}</span>
           </li>
         ))}
       </ul>
@@ -365,6 +370,7 @@ function Out({ r }: { r: RoundResult }) {
             <Who s={s} />
             <span className="was"><i>was</i><strong>{cardName(s.final)}</strong></span>
             <SideTag side={sideOf(s.final)} />
+            {s.takenBy !== null && <b className="along">{alongText(r.seats[s.takenBy]!.name)}</b>}
           </li>
         ))}
       </ul>
@@ -381,10 +387,11 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const length = story.join('').length
   const awake = view.players.filter((p) => p.connected).length
   const short = MIN_PLAYERS - awake
+  const why = whyText(r)
   return (
     <div className={`tv painted ending won-by-${r.winner} ${many ? 'many' : ''}`}>
       <Scene of={`win-${r.winner}`} />
-      <section className="win panel"><h1>{WINNER[r.winner]}</h1><p>{whyText(r)}</p></section>
+      <section className={`win panel ${why.length > 110 ? 'long' : ''}`}><h1>{WINNER[r.winner]}</h1><p>{why}</p></section>
       <section className="story wall-screen panel">
         <h2>What really happened in the night</h2>
         {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
@@ -429,4 +436,4 @@ function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final']
   )
 }
 
-createRoot(document.getElementById('app')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('app')!).render(<StrictMode><App /><div hidden>{KEPT.map((src) => <img key={src} src={src} alt="" />)}</div></StrictMode>)

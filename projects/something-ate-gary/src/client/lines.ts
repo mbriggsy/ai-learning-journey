@@ -27,7 +27,7 @@ export const LINES = {
   'ten-left': [
     'Ten seconds. Finish your lie.',
     'Ten seconds. Say something you can take back.',
-    'Time is nearly up. So is somebody else’s.',
+    'Time is nearly up. Point at somebody with confidence.',
   ],
   vote: [
     'Please vote. The airlock has other appointments.',
@@ -77,7 +77,7 @@ export const LINES = {
   pause: [
     'Paused. Nobody eats anybody.',
     'Holding. Take your time. I have nowhere to be.',
-    'Paused. The Monsters have been asked to wait.',
+    'Paused. Please do not chew until we resume.',
   ],
 } as const satisfies Record<string, readonly string[]>
 export type Moment = keyof typeof LINES

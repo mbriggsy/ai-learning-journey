@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 131 pictures tried, $7.15 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 144 pictures tried, $7.89 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -96,6 +96,14 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | leaver | gpt-image-2.6-sunburst | 2 | $0.12 |
 | dragger | gpt-image-2.6-sunburst | 2 | $0.12 |
 | pair | gpt-image-2.6-sunburst | 2 | $0.12 |
+| win-leaver | gpt-image-2.6-sunburst | 2 | $0.13 |
+| end-leaver-won | gpt-image-2.6-sunburst | 2 | $0.12 |
+| end-leaver-lost | gpt-image-2.6-sunburst | 2 | $0.12 |
+| win-leaver-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-leaver-quitter | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-leaver-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-leaver-tech | gpt-image-2.6-sunburst | 3 | $0.16 |
+| win-leaver-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
 
 ## The prompts
 
@@ -587,3 +595,43 @@ The first attached picture sets the art style, the framing and the size of the f
 Draw a NEW character in that style and uniform. The clone: a person fresh out of a growing tank, deeply offended that anybody would ask. Pale greenish-white skin, a wet flat bowl cut of colorless hair stuck to the forehead with bright green slime dripping off it, no eyebrows, small sharp eyes narrowed in insult, lips pressed together. A thin beige towel hangs round the neck over a jumpsuit that is clean and still has a fold crease down the middle. A short piece of clear plastic tube is still stuck to one cheek. Arms crossed tightly, one hand visible with a single green drop falling from a finger.
 
 Half-length portrait, one figure, facing us, head and both hands in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere. Isolated on a transparent background.
+
+### win-leaver
+Shape 16:9. Sent with: cast.png, leaver-openai-mybyyyuj0.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows one more character, the quitter: a woman with an enormous frizzy ginger perm, sunglasses pushed up on it, a grey travel pillow round her neck and a battered brown suitcase. Keep her exactly the same person too. Scene: the quitter got what she wanted. Behind the counter the chief, the technician and the night guard stare up at a big round window with their mouths open: furious, baffled and jealous. Outside in space, large and clear in the window, the quitter floats away on her back on her suitcase like on a sun lounger, sunglasses on, travel pillow round her neck, a cocktail with a paper umbrella in one hand, waving goodbye with the other, blissfully happy. LAYOUT, important: everybody is in the top left of the picture, inside the left 40 percent and the top 46 percent, seen from the waist up behind a long metal counter. The front of that counter is plain, dark and empty and fills the whole lower half of the picture across the full width. The right 58 percent of the upper half is plain, dark, empty flat metal wall. Nobody and nothing else is there. No words, letters, numbers or signs with writing anywhere.
+
+### end-leaver-won
+Shape tall. Sent with: cast.png, leaver-openai-mybyyyuj0.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows one more character, the quitter: a woman with an enormous frizzy ginger perm, sunglasses pushed up on it, a grey travel pillow round her neck and a battered brown suitcase. Keep her exactly the same person too. LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: a plain dark metal wall. In the top two fifths: the quitter alone, floating outside in space among stars and a purple planet, lying back on her suitcase like on a sun lounger, sunglasses on, a cocktail with a paper umbrella in her hand, blissfully happy. The dark metal wall below is the outside of the station. No words, letters, numbers or signs with writing anywhere.
+
+### end-leaver-lost
+Shape tall. Sent with: cast.png, leaver-openai-mybyyyuj0.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows one more character, the quitter: a woman with an enormous frizzy ginger perm, sunglasses pushed up on it, a grey travel pillow round her neck and a battered brown suitcase. Keep her exactly the same person too. LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: a plain dark metal wall. In the top two fifths: the quitter back at work on the station in her mustard jumpsuit, travel pillow still round her neck, scrubbing magenta slime off the floor with a tiny brush, crushed, one tear, her suitcase open beside her with everything fallen out. Behind her the chief in the pink bathrobe holds out a mop to her and grins. No words, letters, numbers or signs with writing anywhere.
+
+### win-leaver-empty
+Shape 16:9. Sent with: win-leaver-openai-mybz7via0.png.
+
+The attached picture, unchanged in every way except one: the woman floating outside the window with her suitcase and drink, and the three angry characters behind the counter are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark wall with its pipes, the big round window with nothing in it but stars and planets, and the plain metal counter that fills the lower half. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### win-leaver-quitter
+Shape 16:9, clear background. Sent with: win-leaver-openai-mybz7via0.png.
+
+Cut-out from the attached picture. Keep only the woman with the frizzy ginger hair floating on her suitcase, together with the suitcase, the travel pillow and the drink. The window and the stars are gone. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-leaver-chief
+Shape 16:9, clear background. Sent with: win-leaver-openai-mybz7via0.png.
+
+Cut-out from the attached picture. Keep only the woman in the pink bathrobe with the big grey bun, pointing, with her mug. She ends in a straight horizontal cut where the counter begins. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-leaver-tech
+Shape 16:9, clear background. Sent with: win-leaver-openai-mybz7via0.png.
+
+Cut-out from the attached picture. Keep only the furious bald man in the middle. He ends in a straight horizontal cut where the counter begins. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-leaver-guard
+Shape 16:9, clear background. Sent with: win-leaver-openai-mybz7via0.png.
+
+Cut-out from the attached picture. Keep only the skinny wild-haired man with a mug in each hand. He ends in a straight horizontal cut where the counter begins. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.

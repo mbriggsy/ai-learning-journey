@@ -19,7 +19,7 @@ function look(phase: PublicView['phase'], more: Partial<PublicView> = {}): Publi
   return { code: 'WKDM', phase, phaseNo: 7, startedAt: 1_000_000, endsAt: phase === 'lobby' || phase === 'result' ? null : 1_300_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: null, result: null, ...more }
 }
 const result = (votes: (number | null)[], out: number[]): PublicView['result'] => ({
-  seats: votes.map((vote, i) => ({ id: `p${i}`, name: `P${i}`, badge: i + 1, dealt: 'crew', final: 'crew', moved: 'stayed', vote, out: out.includes(i), won: false })),
+  seats: votes.map((vote, i) => ({ id: `p${i}`, name: `P${i}`, badge: i + 1, dealt: 'crew', final: 'crew', moved: 'stayed', vote, out: out.includes(i), won: false, takenBy: null })),
   vats: { dealt: ['monster', 'crew', 'crew'], final: ['monster', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'nobody', why: 'no-monster-crew-out',
 })
 

@@ -4,7 +4,7 @@ import type { PublicView } from '../server/views'
 import { cues, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
-const EFFECTS: Effect[] = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-nobody', 'pause', 'resume']
+const EFFECTS: Effect[] = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume']
 const HUMS = { night: 'night', lobby: 'lobby' } as const
 /** The effect goes first, then he speaks. */
 const BREATH = 0.55

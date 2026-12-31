@@ -1,9 +1,9 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` on the branch.
+**Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` and `003-no-morning-stop.md` on the branch. The rules were checked against the publisher's rulebook on 12-31; where we differ on purpose is at the end of `docs/rules.md`.
 
-**The copy he plays is up to date** (`C:/wt/gary`, port 8787, at `d00a8dabb`, swapped 2026-12-31 at 10:32 AM; the branch is one script ahead; he is in room CTZD, and an older paused round is saved in CTKD): only the Night Guard is told what card they hold now (his rule: "you only see your card if you're allowed", plan 002, part 4); each night question says what you do, then whether you see the card, and when; no Night Guard in a round where nobody can move the Guard's card; anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
+**The copy he plays is up to date** (`C:/wt/gary`, port 8787, at `9cb72f5ea`, swapped 2026-12-31 at 12:04 PM, in a new room). Newest first: the night goes straight to the talk, which opens with "Morning, everyone" on the TV (plan 003); only the Night Guard is told what card they hold now (his rule: "you only see your card if you're allowed", plan 002, part 4); each night question says what you do, then whether you see the card, and when; no Night Guard in a round where nobody can move the Guard's card; anyone can pause; tap the bar to open a secret, or hold it.
 
 **Open with him, not holding anything up:** should the TV keep listing the round's exact cards? He was asked 2026-12-31 and didn't pick, so it does, like the box game's tokens. Hiding any of it needs new practice games.
 

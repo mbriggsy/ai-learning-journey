@@ -178,9 +178,11 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
   const [held, setHeld] = useState(false)
   /** Opened with a quick tap, so it stays until the next one. */
   const [kept, setKept] = useState(false)
+  /** The finger has been down too long for a tap. Until then the bar doesn't say "let go", or a tap would flash it. */
+  const [long, setLong] = useState(false)
   const pointer = useRef<number | null>(null)
   const since = useRef(0)
-  const hide = () => { pointer.current = null; setHeld(false); setKept(false) }
+  const hide = () => { pointer.current = null; setHeld(false); setKept(false); setLong(false) }
 
   useEffect(() => {
     if (!held) return
@@ -190,7 +192,7 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
       pointer.current = null
       setKept(true)
     }
-    const forgotten = kept ? setTimeout(hide, KEPT_FOR) : undefined
+    const forgotten = kept ? setTimeout(hide, KEPT_FOR) : setTimeout(() => setLong(true), QUICK)
     window.addEventListener('pointerup', lift)
     window.addEventListener('pointercancel', lift)
     window.addEventListener('blur', hide)
@@ -236,7 +238,7 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
         }}
         onKeyUp={(e) => { if (held && !kept && pointer.current === null) { if (e.timeStamp - since.current > QUICK) hide(); else setKept(true) } }}>
         {kept && <i className="drain" style={{ animationDuration: `${KEPT_FOR}ms` }} />}
-        <Thumb /><span>{kept ? 'Tap to hide' : held ? 'Let go to hide' : label}</span>
+        <Thumb /><span>{!held ? label : long && !kept ? 'Let go to hide' : 'Tap to hide'}</span>
       </button>
     </>
   )

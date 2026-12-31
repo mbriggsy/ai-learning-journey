@@ -22,10 +22,10 @@
 4. **Bring in `sag/phones`** when sag-6 says so, and **`ready/new-cards`** when sag-4 says so, never in the middle of a screen. Then paint The Quitter, The Safety Officer and The Clone, the Quitter's win on the main board, and a won and a lost ending for the Quitter.
 5. **Then, owed:** the whole-file review of everything since `a00382b83` with an adversary after the secret cards and every finding verified; `/distill`; and Briggsy plays it on the real TV.
 
-**sag-6: the phones.** `C:/wt/gary-phones`, branch `sag/phones`, test ports 8798 to 8801. `/brief` on phone screens first.
-1. **Door, lobby, talk, vote** in `phone.tsx` and `phone.css`, on `phone-suitroom`, `phone-mess`, `phone-court`. What you know is `prop/note.webp`. Also the locked vote, waiting for the next round, and lost. Copy how the night and the card do it, at every size in `photos.mjs`.
-2. **The secrets rules bite hardest here:** with the bar shut, every phone is the same page. `photos.mjs` checks it letter for letter.
-3. **Done:** push `sag/phones` and message sag-5.
+**sag-6: the phones are done.** `sag/phones` at `c1b5a9737`, pushed, for sag-5 to bring in. Every phone screen is painted: door, lobby, talk, vote, locked vote, waiting, lost. Checked at six sizes and in Safari's engine, not yet on a real phone. Only `phone.tsx`, `phone.css` and the new `public/art/prop/title.webp` changed. For sag-5 at the merge:
+1. **`photos.mjs`:** the five shots sag-6 asked for (locked phones compared too, talk and vote at `BARS` and `SOLO`, a held vote, waiting and lost, the door at `BARS` and `SOLO`). On a phone, waiting is now `.waiting`, lost and moved are `.outside`, the code and name screens are `.door`.
+2. **`art.ts`:** delete `preload()`, nothing calls it now. The phone keeps every picture on the page itself (`KEPT` in `phone.tsx`).
+3. **Worth adding to `photos.mjs`:** after a forced cleanup of the browser's memory, a peek must ask for no picture. `C:/wt/gary-art/secrets.mjs` does it, and compares shut phones pixel for pixel.
 
 **For both:**
 - **Painting:** $4.57 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
@@ -74,6 +74,7 @@ A note from him that changes the rules or the timers gets the whole flow: brief,
 Briggsy's open calls (card names, the monster's name, the stand-in psychic) are in the branch's TODO; none holds anything up.
 
 ## Distill candidates
+- **A picture fetched early and held by nobody gets thrown away.** `new Image().src = ...` looked like a preload, and passed on a quiet laptop. With the laptop busy, the browser had dropped the pictures, and a peek asked the laptop for that player's card by name. Keep them on the page in a hidden element, and test with a forced cleanup.
 - **A full-screen picture of a card leaks it by its light.** The first design filled the phone with each character's own background, so a held card would have lit up its holder's face in that card's color. Now one room sits behind all of them, and the finished cards are compared by average color.
 - **Moving people in a painting, for cents:** paint the scene, the same scene empty, then each group alone on a clear background "exactly where it is on the canvas", and stack them. They lined up to the pixel. The other supplier's layer tool refused the same harmless picture.
 - **A dead test run left its server behind, and the next run's phones joined it.** On Windows one program can hold `127.0.0.1:PORT` while another takes `0.0.0.0:PORT`, so a "port busy" probe must try both. It looked like a rare game bug for an hour. The guards are in `scripts/start.mjs` and `test/kit.mjs`.

@@ -6,9 +6,24 @@ The queue for work on how we work. Sessions for it start in this folder.
 
 ## ▶ START HERE
 
-**Next: nothing is queued here; Briggsy names the next job.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
+**Next: the talk below, when Briggsy wants it. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
 
 **Check at start:** (1) CI: none open. The doc audit's fixes (`ceba647e`) passed "Verify the brief bench" (run `43354010439`) and "Verify The Back Nine" (run `43354010470`, for its `TODO.md`), and every push of 2026-11-12 before it is green. Playbook commits outside `docs/insights/` touch no CI path. (2) The weekly meter (`seven_day` in `~/.claude/statusline-meters.json`): 52% at 2026-11-13 02:23Z. (3) CE updates itself (3.38.1): `grep -A4 '"compound-engineering@every-marketplace"' ~/.claude/plugins/installed_plugins.json` names the live version. (4) `ListAgents` and `/window`. (5) Every spawn is Opus with its effort set.
+
+## To talk about with Briggsy
+
+**Why a session left the playbook, and whether it had a point (2026-12-31).** His words: "if we abandon our playbook, we need to understand why - not in a punitive way but we cost paths for a reason and if there's a better way to do this then let's talk about it."
+
+What happened: sag-5 (Something Ate Gary) got a go on three big builds at once and planned them with a workflow of its own: a map of the code, a writer, three blind readers, a rewrite. It skipped `/brief`, and it skipped `ce-plan`, so there was no deepening and no `ce-doc-review`. Briggsy asked, and only then did it open this folder. Why, as that session tells it:
+1. **The go came in the middle of a talk.** The steps are carried by a TODO's START HERE line. A job that starts in conversation has none, so nothing named the next step.
+2. **Ultracode was on.** It tells a session to write a workflow for every sizable task. That is a louder, nearer instruction than a playbook the session hadn't opened.
+3. **Its window was past 60%.** A workflow works outside the window and hands back little. `ce-plan` fills the window of whoever runs it.
+4. **It worked from memory:** it remembered the readers and forgot the rest.
+
+What to settle:
+- **Several sizable builds at once:** a fresh session each, running the plan step itself? That is what the three builds do now.
+- **When ultracode and the playbook pull apart, which wins?** One line in `~/.claude/CLAUDE.md` would settle it.
+- **Does deepening earn its cost?** These three builds can show it: each has a draft from the shortcut, and `ce-plan` then runs on top of it. Compare the two versions of each plan in git, and count what the deepening and the doc review caught that the readers had missed.
 
 ## Current state
 

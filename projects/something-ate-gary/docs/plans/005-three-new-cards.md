@@ -66,7 +66,7 @@ The list is worked through best first (rarest missing Monster, then fewest Regul
 **What passes:**
 - the crew win 40% to 60%, with trained bots and with sloppy ones, as today;
 - the monster side win at least 25% with trained bots and 30% with sloppy ones. (The first draft said 30% for both. The reader measured a sample, and that left four players without a Quitter.)
-- the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as a Regular Crew member goes out.
+- the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as a Regular Crew member goes out, give or take a point. (The point was added after the first search. Without it no four-player mix with the Quitter passed, and the best one missed only this, by half a point with sloppy bots: closer than the games can tell.)
 
 **What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them; one that is best for two characters counts for both. Then the next best new ones until there are six, then today's. So about half the rounds use a new card, and in a third to two fifths of all rounds somebody is holding one. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
 

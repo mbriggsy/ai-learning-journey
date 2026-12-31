@@ -1,8 +1,9 @@
 // Turns the measurements in sim/results/ into src/game/mixes.ts, and prints the tables for RESULTS.md.
 // Usage: node --experimental-strip-types sim/write-mixes.ts
 import { readFileSync, writeFileSync } from 'node:fs'
+import { NEWEST, outnumbered as outnumberedIn, passes } from './gary.mjs'
 
-interface Share { crew: number; monster: number; nobody: number; noMonster: number; games: number }
+interface Share { crew: number; monster: number; nobody: number; noMonster: number; games: number; quitterWins?: number; takenAlong?: number }
 interface Row { players: number; cards: string[]; quick: Share; quickSloppy: Share; trained?: Share; sloppy?: Share; verySloppy?: Share }
 type Done = Row & Required<Pick<Row, 'trained' | 'sloppy' | 'verySloppy'>>
 
@@ -15,37 +16,45 @@ const count = (r: Row, card: string) => r.cards.filter((c) => c === card).length
 const step = (r: Done) => Math.floor(r.trained.noMonster * 10)
 const better = (a: Done, b: Done) => step(a) - step(b) || count(a, 'crew') - count(b, 'crew') || off(a) - off(b)
 
-// Share of deals where Monsters and the Superfan start with more seats than the crew. Exact, from the counts.
-const choose = (n: number, k: number): number => (k < 0 || k > n ? 0 : k === 0 ? 1 : (choose(n - 1, k - 1) * n) / k)
-const outnumbered = (r: Row) => {
-  const bad = count(r, 'monster') + count(r, 'superfan'), n = r.players
-  let p = 0
-  for (let b = 0; b <= bad; b++) if (b > n - b) p += (choose(bad, b) * choose(n + 3 - bad, n - b)) / choose(n + 3, n)
-  return p
-}
+const outnumbered = (r: Row): number => outnumberedIn(r.players, r.cards)
 // Mixes where that happens more often than this are left out. Without it, 3 and 5 players get only three-Monster mixes.
 const MOST_OUTNUMBERED = 0.2
 
 /** Only the Brain Thief and the Swap Tech can move someone else's card. Without either, the Night Guard checks for nothing. */
 const idleGuard = (r: Row) => count(r, 'guard') > 0 && count(r, 'thief') + count(r, 'tech') === 0
 
+const isNew = (r: Row) => r.cards.some((c) => NEWEST.includes(c))
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const range = (xs: number[]) => { const a = pct(Math.min(...xs)), b = pct(Math.max(...xs)); return a === b ? a : `${a} to ${b}` }
-const NAMES: Record<string, string> = { monster: 'Monster', superfan: 'Superfan', psychic: 'Psychic', thief: 'Brain Thief', tech: 'Swap Tech', chief: 'Chief', guard: 'Night Guard', crew: 'Regular Crew' }
-const inWords = (cards: string[]) => [...new Set(cards)].map((c) => { const n = cards.filter((x) => x === c).length; return n > 1 ? `${n} ${NAMES[c]}${c === 'monster' ? 's' : ''}` : NAMES[c] }).join(', ')
+const NAMES: Record<string, string> = { monster: 'Monster', superfan: 'Superfan', psychic: 'Psychic', thief: 'Brain Thief', tech: 'Swap Tech', chief: 'Chief', guard: 'Night Guard', leaver: 'Quitter', pair: 'Clone', dragger: 'Safety Officer', crew: 'Regular Crew' }
+const inWords = (cards: string[]) => [...new Set(cards)].map((c) => { const n = cards.filter((x) => x === c).length; return n > 1 ? `${n} ${NAMES[c]}${c === 'monster' || c === 'pair' ? 's' : ''}` : NAMES[c] }).join(', ')
+
+/** The best mix for each of the newest characters. One that is best for two counts for both. */
+const oneEach = (usable: Done[]): Done[] => {
+  const picked: Done[] = []
+  for (const who of NEWEST) if (!picked.some((r) => r.cards.includes(who))) picked.push(...usable.filter((r) => r.cards.includes(who)).slice(0, 1))
+  return picked
+}
+const OLD_KEPT = 3
+const missing: string[] = []
 
 const top: string[] = [], detail: string[] = [], blocks: string[] = []
 for (let n = 3; n <= 10; n++) {
   const rows = JSON.parse(readFileSync(new URL(`results/${n}.json`, here), 'utf8')) as Row[]
   const done = rows.filter((r): r is Done => r.trained !== undefined)
-  const first = rows.filter((r) => fair(r.quick.crew) && fair(r.quickSloppy.crew)).length
   const passed = done.filter((r) => fair(r.trained.crew) && fair(r.sloppy.crew))
   const usable = passed.filter((r) => outnumbered(r) <= MOST_OUTNUMBERED && !idleGuard(r)).sort(better)
   const exception = usable.length === 0
-  const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1) : usable.slice(0, KEEP)
+  // The files with the newest characters hold only mixes inside the table limits. Up to three old mixes, one for each new
+  // character, then the next best new ones, then old ones again.
+  const looked = JSON.parse(readFileSync(new URL(`results/${n}-new.json`, here), 'utf8')) as Row[]
+  const fresh = looked.filter((r): r is Done => r.trained !== undefined && passes(r.trained, r.sloppy)).sort(better)
+  for (const who of NEWEST) if (!fresh.some((r) => r.cards.includes(who))) missing.push(`${n} players: no mix with the ${NAMES[who]} passes.`)
+  const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1)
+    : [...new Set([...usable.slice(0, OLD_KEPT), ...oneEach(fresh), ...fresh, ...usable])].slice(0, KEEP).sort((a, b) => Number(isNew(a)) - Number(isNew(b)) || better(a, b))
   blocks.push(`  ${n}: [\n${kept.map((r) => `    { cards: [${r.cards.map((c) => `'${c}'`).join(', ')}], crew: ${r.trained.crew.toFixed(3)}${exception ? ', exception: true' : ''} },\n`).join('')}  ],`)
-  top.push(`| ${n} | ${rows.length} | ${first} | ${passed.length} | ${exception ? '1, **an exception**' : kept.length} | ${range(kept.map((r) => r.trained.crew))} | ${range(kept.map((r) => r.sloppy.crew))} | ${range(kept.map((r) => r.verySloppy.crew))} | ${range(kept.map((r) => r.trained.noMonster))} | ${range(kept.map(outnumbered))} |`)
-  for (const r of kept) detail.push(`| ${n} | ${inWords(r.cards)}${exception ? ' (**exception**)' : ''} | ${pct(r.trained.crew)} | ${pct(r.sloppy.crew)} | ${pct(r.verySloppy.crew)} | ${pct(r.trained.nobody)} | ${pct(r.trained.noMonster)} | ${pct(outnumbered(r))} |`)
+  top.push(`| ${n} | ${rows.length} | ${passed.length} | ${looked.length} | ${fresh.length} | ${exception ? '1, **an exception**' : kept.length} | ${range(kept.map((r) => r.trained.crew))} | ${range(kept.map((r) => r.sloppy.crew))} | ${range(kept.map((r) => r.trained.monster))} | ${range(kept.map((r) => r.verySloppy.crew))} | ${range(kept.map((r) => r.trained.noMonster))} | ${range(kept.map(outnumbered))} |`)
+  for (const r of kept) detail.push(`| ${n} | ${inWords(r.cards)}${exception ? ' (**exception**)' : ''} | ${pct(r.trained.crew)} | ${pct(r.sloppy.crew)} | ${pct(r.verySloppy.crew)} | ${pct(r.trained.monster)} | ${r.trained.quitterWins === undefined ? '' : pct(r.trained.quitterWins)} | ${r.trained.takenAlong === undefined ? '' : pct(r.trained.takenAlong)} | ${pct(r.trained.nobody)} | ${pct(r.trained.noMonster)} | ${pct(outnumbered(r))} |`)
 }
 
 writeFileSync(new URL('../src/game/mixes.ts', here), `// Written by sim/write-mixes.ts from sim/results/. Don't edit by hand. What the numbers mean: sim/RESULTS.md.
@@ -63,5 +72,5 @@ export const MIXES: Readonly<Record<number, readonly Mix[]>> = {
 ${blocks.join('\n')}
 }
 `)
-console.log(`| Players | Mixes possible | Passed the quick look | Passed again | Kept | Crew win, trained bots | Crew win, sloppy | Crew win, very sloppy | Rounds with no Monster at the table | Crew dealt fewer seats |\n|---|---|---|---|---|---|---|---|---|---|\n${top.join('\n')}\n`)
-console.log(`| Players | Mix | Crew win | Sloppy | Very sloppy | Nobody wins | No Monster at the table | Crew dealt fewer seats |\n|---|---|---|---|---|---|---|---|\n${detail.join('\n')}`)
+console.log(`| Players | Old mixes possible | Passed | New mixes looked at | Passed | Kept | Crew win, trained bots | Crew win, sloppy | Monster side win | Crew win, very sloppy | Rounds with no Monster at the table | Crew dealt fewer seats |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n${top.join('\n')}\n`)
+console.log(`| Players | Mix | Crew win | Sloppy | Very sloppy | Monster side win | Quitter wins, holding it | Taken along | Nobody wins | No Monster at the table | Crew dealt fewer seats |\n|---|---|---|---|---|---|---|---|---|---|---|\n${detail.join('\n')}\n\n${missing.join('\n') || 'Every new character has a mix at every size.'}`)

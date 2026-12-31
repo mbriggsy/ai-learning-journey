@@ -8,7 +8,7 @@
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-9 | Computer players for empty chairs, plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
-| sag-10 | The cartoon ending, plan `006` | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
+| sag-12 | The cartoon ending: the build from U3 on, plan `006` (sag-10 planned it and built U1 and U2) | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, and sounds with stand-in effects and no narrator yet. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
@@ -18,7 +18,7 @@
 - **Money:** pictures up to $30 in all, $8.00 spent (`scripts/paint.mjs` keeps the ledger and stops there). $50 is the cap for art and voices together. The ElevenLabs month is bought and fine through January: don't remind him. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
 - **His rules:** "you only see your card if you're allowed" (plan 002, part 4). Phones call the TV "the main board". The repo stays public for now.
 - **Never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
-- **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-7 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, sag-10 from 023.
+- **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-7 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
 - **Merging into `sag/look`:** sag-7 does it, one at a time: the Copycat, then computer players, then the cartoon ending. Not before the painted version is safe to swap in.
 - **Painting:** `C:/wt/gary-art` has the raw tries and the tools: `layers.sh` paints a list, 15 a minute (OpenAI takes 20 reference pictures a minute), `crowd.py` cuts out the people on the board, `cards.py` and `pack.py` cut the rest, `log.py` writes `docs/art-log.md`. The recipe is in plan 004, "Where it stands".
 - **Tests** need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright`. Run `node_modules/.bin/vite build` once, then with `GARY_BUILT=1` and a port each, side by side: `test/play.mjs PORT clicks`, `test/play.mjs PORT tables`, and `test/photos.mjs FOLDER PORT PARTS`. About 3 minutes for everything.
@@ -43,8 +43,16 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 4. Then steps 5 and 6 below, and the message to Briggsy that the plan's Definition of Done names.
 - Working notes behind the plan: `C:/wt/gary-notes/plan-007/` (`u3-trial/` is U3 built once on copies). The builder needs only the plan.
 
-### sag-9, sag-10: one build each
-What is in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. The maps, the readers' faults and the trial programs behind the drafts are in `C:/wt/gary-notes`, one folder for each plan. Plan 008's draft never got its readers' 27 faults fixed; sag-9 is working from them. In order:
+### sag-12: build the cartoon ending
+The plan is done: brief, `ce-plan`, the full document check, three blind readers, faults fixed. `docs/plans/006-the-cartoon-ending.md` on `sag/cartoon`; the commit message of `b01cc6929` says what each step caught. `sag/look` at `75cbcc1d7` is merged in. **U1 and U2 are built and pushed (`2bafdc3dc`), 179 tests green:** `src/client/film.ts` (the scenes), `src/client/film-words.ts` (every word), the seconds in `src/client/beats.ts`, `test/film.test.ts`. Nothing shows them yet.
+1. **Build U3 next, then U4 to U6.** In U3, `beatsFor` and its three readers change together. `chooser(code, round)` in `film-words.ts` picks the jokes; `sound.ts` gets the round from `Math.floor(phaseNo / 5)`.
+2. **At the end of U4,** send Briggsy one picture of each kind of scene, the joke list and the plan's open questions with their defaults. Go on without waiting.
+3. After U6: steps 5 and 6 below for U1 to U6, show him the film, tell sag-7. U7 waits until the Copycat and the computer players are in `sag/look`.
+- Run the tests in that folder as `node node_modules/vitest/vitest.mjs run` and `node node_modules/typescript/bin/tsc --noEmit`: the short commands in `node_modules/.bin` fail from Git Bash there.
+- `C:/wt/gary-notes/plan-006/`: `mocks/` (still mock-ups of seven screens at true size, `all.jpg` first, `2.png` is the bar), `deepen-layout.md` (their sizes), `browser-facts.md` (the card turn and the time-setting function, tested), `deepen-units.md` (what breaks in the test scripts), `art-and-sound.md`, `read.mjs` (prints twenty nights in words).
+
+### sag-9: its build
+What was in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. The maps, the readers' faults and the trial programs behind the drafts are in `C:/wt/gary-notes`, one folder for each plan. Plan 008's draft never got its readers' 27 faults fixed; sag-9 is working from them. In order:
 1. `/brief` on your build.
 2. `ce-plan` from start to finish with the draft as its origin, over the same file. The draft is committed, so the two can be compared: `playbook/TODO.md` wants to know what the full step caught.
 3. The three blind readers (`playbook/plan-readers.workflow.js`), faults fixed, and a commit that says what ran. No code before that commit.

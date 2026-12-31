@@ -1,7 +1,7 @@
 // Whole games against the real server: 3 to 10 practice phones and a TV per room, all sizes at once.
 // Phones drop out and come back, the TV is refreshed, the server is killed in the middle of a night.
 // Every message to every screen is kept, and searched for anything that screen may not know.
-//   pnpm play [port]
+//   pnpm play [port] [clicks]   with "clicks", only the one game in browser windows
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
@@ -288,6 +288,8 @@ async function clicks() {
     await Promise.all(phones.map(go))
 
     await all('night')
+    await phones[3].tap('.clock-button') // one pair of hands and four phones, like Briggsy: stop the clock
+    await tv.waitForSelector('.paused-sign')
     for (const page of phones) {
       const question = await holds(page, '.question p', '.vat')
       const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
@@ -306,6 +308,7 @@ async function clicks() {
       else await go(page)
       await page.waitForSelector('.locked')
     }
+    await captain.tap('.clock-button')
 
     await all('dawn')
     for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-dealt b'), cards[i])
@@ -420,23 +423,27 @@ async function holds(page, what, stillThere) {
 const giveUp = setTimeout(() => { console.error('STUCK: ten minutes is too long'); void server.kill().then(() => process.exit(1)) }, 600_000)
 try {
   await server.start()
-  const tables = SIZES.map((n) => new Table(n))
-  const all = (what, work) => Promise.all(tables.map(work)).then(() => say(what))
-  await all('rooms open, everyone seated', (t) => t.open())
-  await all('round 1 played at every size, 3 to 10, with a pause', (t) => t.plainRound())
-  await all('round 2 played through drop-outs, a nap and a TV refresh', (t) => t.messyRound())
-  await all('round 3: night has fallen, half have locked in', (t) => t.nightBeforeTheCrash())
-  await server.kill()
-  say('pulled the plug')
-  await sleep(1000)
-  for (const t of tables) for (const p of t.phones) p.view = null
-  await server.start()
-  await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
-  await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
+  if (process.argv[3] !== 'clicks') {
+    const tables = SIZES.map((n) => new Table(n))
+    const all = (what, work) => Promise.all(tables.map(work)).then(() => say(what))
+    await all('rooms open, everyone seated', (t) => t.open())
+    await all('round 1 played at every size, 3 to 10, with a pause', (t) => t.plainRound())
+    await all('round 2 played through drop-outs, a nap and a TV refresh', (t) => t.messyRound())
+    await all('round 3: night has fallen, half have locked in', (t) => t.nightBeforeTheCrash())
+    await server.kill()
+    say('pulled the plug')
+    await sleep(1000)
+    for (const t of tables) for (const p of t.phones) p.view = null
+    await server.start()
+    await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
+    await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
+  }
   await clicks()
   say('one whole game in browser windows, by taps alone')
-  assert(messages > 1000)
-  say(`${messages} messages searched, no leaks`)
+  if (process.argv[3] !== 'clicks') {
+    assert(messages > 1000)
+    say(`${messages} messages searched, no leaks`)
+  }
 } finally {
   clearTimeout(giveUp)
   await server.kill()

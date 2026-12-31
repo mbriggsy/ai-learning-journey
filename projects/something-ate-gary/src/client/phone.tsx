@@ -234,7 +234,8 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
           if (!e.repeat) { if (held) hide(); else show(e.timeStamp) }
         }}
         onKeyUp={(e) => { if (held && !kept && pointer.current === null) { if (e.timeStamp - since.current > QUICK) hide(); else setKept(true) } }}>
-        <Thumb />{kept ? 'Tap to hide' : held ? 'Let go to hide' : label}
+        {kept && <i className="drain" style={{ animationDuration: `${KEPT_FOR}ms` }} />}
+        <Thumb /><span>{kept ? 'Tap to hide' : held ? 'Let go to hide' : label}</span>
       </button>
     </>
   )

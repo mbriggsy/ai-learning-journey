@@ -33,7 +33,7 @@ From Briggsy's first round (2026-12-29): "We need to be able to pause timers. An
 - The same on every phone, whatever its question, as now.
 
 ## 3. Tap or hold (added 2026-12-31)
-Briggsy, playing: "the hold to read your question - can it be a toggle?" A press under 350 ms opens the secret and leaves it open; the next tap shuts it. A longer press shows it only while the finger is down, as before. It is the same for the card, the question and "what you know". A secret left open shuts by itself after 15 seconds, when the phone sleeps or loses focus, and when the phase moves on or the answer is locked.
+Briggsy, playing: "the hold to read your question - can it be a toggle?" A press under 350 ms opens the secret and leaves it open; the next tap shuts it. A longer press shows it only while the finger is down, as before. It is the same for the card, the question and "what you know". While it is open the bar runs empty, so everyone can see the time go. A secret left open shuts by itself after 15 seconds, when the phone sleeps or loses focus, and when the phase moves on or the answer is locked.
 
 Same day, about the crew's harmless question: "is that just force every player to do something?" It is, and the question now says so: "You sleep tonight. Play along, so nobody can tell:".
 

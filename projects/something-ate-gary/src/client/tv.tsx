@@ -240,9 +240,9 @@ function VoteScreen({ view, offset }: Props) {
       <div className="lead">
         <Clock view={view} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
-        <p><b>Wake your phones.</b> Vote for anyone but yourself.</p>
-        <p>Most votes goes out, and so does everyone tied. If nobody gets two votes, nobody goes.</p>
-        <p><b>Every Monster in the vats?</b> Then throw out nobody: each vote for the player on your left.</p>
+        <p><b>Wake your phones.</b> You can’t pick yourself.</p>
+        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.</p>
+        <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
         <Crew view={view} />
       </div>
       <img className="panel vote-art" src="/art/vote.webp" alt="" />

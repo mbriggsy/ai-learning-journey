@@ -7,7 +7,7 @@ import { MAX_PLAYERS, type Role } from '../game/roles'
 import type { RoundResult } from '../server/views'
 import { CARD_ART } from './art'
 import type { Film, Room, Scene } from './film'
-import { captionOf, closingOf, type Choose } from './film-words'
+import { bubblesOf, captionOf, closingOf, type Choose } from './film-words'
 import { Badge, Name } from './parts'
 import { bare, vat } from './words'
 import './film.css'
@@ -84,10 +84,30 @@ function castOf(film: Film, { event: e, actors }: Scene): (Figure & { seat: numb
 const sleeperOf = (film: Film, s: Scene): number | undefined =>
   s.shape === 'title' ? film.stamped[0] : s.room === 'bunk' ? s.raised.find((p) => !s.actors.includes(p)) : undefined
 
-/** When line 2 comes, in seconds: with the light, once the card has turned, once the cards have crossed. */
-const NEWS: Record<NightEvent['type'], number> = {
-  'monsters-meet': 1, 'pair-meets': 1, 'superfan-sees': 1.3, 'monster-looks': 1.3, 'psychic-player': 1.3, 'psychic-vats': 1.3, 'guard-checks': 1.3,
-  'thief-steals': 4, 'tech-swaps': 4, 'chief-swaps': 4,
+/**
+ * When words come, in seconds: line 2 with the light, once the card has turned, or once the cards have crossed, and each
+ * bubble after that. The film's last picture of a scene still holds them all.
+ */
+const WHEN: Record<NightEvent['type'], { news: number; says: readonly number[] }> = {
+  'monsters-meet': { news: 1, says: [1.8, 3] }, 'pair-meets': { news: 1, says: [1, 2.2] }, 'superfan-sees': { news: 1.3, says: [2] },
+  'monster-looks': { news: 1.3, says: [1.3] }, 'psychic-player': { news: 1.3, says: [1.3] }, 'psychic-vats': { news: 1.3, says: [1.3] }, 'guard-checks': { news: 1.3, says: [1.8] },
+  'thief-steals': { news: 4, says: [5] }, 'tech-swaps': { news: 4, says: [5] }, 'chief-swaps': { news: 4, says: [5] },
+}
+const whenIn = (e: NightEvent) => (e.type === 'pair-meets' && e.seats.length < 2 ? { news: 1.3, says: [2] } : WHEN[e.type])
+
+/** Where a bubble hangs, how wide it may get, and where its mouth is: down to the left, down to the right, or above. */
+interface Hang extends Spot { most: number; mouth: 'left' | 'right' | 'above' }
+function hangsAt(scene: Scene, place: number, no: number): Hang {
+  const left = (x: number, y: number, most: number): Hang => ({ x, y, most, mouth: 'left' })
+  const right = (x: number, y: number, most: number): Hang => ({ x: x - most, y, most, mouth: 'right' }) // x is its right edge
+  const e = scene.event!
+  // Out of the grille of the helmet in the first chair, and from the bunk.
+  if (e.type === 'tech-swaps') return place === e.seat ? left(18.4, 8.3, 20) : { x: 24, y: 36.2, most: 22, mouth: 'above' }
+  if (e.type === 'thief-steals' && place !== e.seat) return right(64.5, 8.8, 22)
+  if (e.type === 'monsters-meet') return e.seats.length > 2 ? left(no ? 54 : 23, 8.6, 14) : no ? right(60, 8.6, 14) : left(29, 8.6, 14)
+  if (e.type === 'pair-meets' && e.seats.length > 1) return left(no ? 51 : 21, 9.5, 13)
+  if (e.type === 'monster-looks') return left(33.4, 11, 12.6)
+  return left(26, 8.8, scene.room === 'vats' ? 19.5 : 30)
 }
 
 // --- Small parts ----------------------------------------------------------------------------------
@@ -149,6 +169,19 @@ const Arrow = ({ at }: { at: Spot }) => (
   <svg className="arrow" style={box(at.x, at.y)} viewBox="0 0 40 40" aria-hidden="true">
     <path d="M4 9h20V2l13 11-13 11v-7H4Z" /><path d="M36 27H16v-7L3 31l13 11v-7h20Z" />
   </svg>
+)
+
+/** What somebody says. A bubble may take two lines. */
+const Bubble = ({ at, when, children }: { at: Hang; when: number; children: string }) => (
+  <div className={`says mouth-${at.mouth}`} style={{ ...box(at.x, at.y, at.most), ...vars({ '--at': `${when}s` }) }}>
+    <p>{children}<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M2 0 L-12 27 L22 0" /></svg></p>
+  </div>
+)
+
+/** The third eye shines on whatever it looks at. */
+const EYE: Spot = { x: 13, y: 13.4 }
+const Beam = ({ on }: { on: readonly Spot[] }) => (
+  <svg className="beam" viewBox="0 0 96 54" aria-hidden="true">{on.map((at) => <path key={at.x} d={`M${EYE.x} ${EYE.y} L${at.x + 1} ${at.y} V${at.y + HIGH} Z`} />)}</svg>
 )
 
 // --- The shelf and the cards ------------------------------------------------------------------------
@@ -272,28 +305,34 @@ export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; 
   const [line1, line2] = closing ? closingOf(film, seats, name, choose) : captionOf(film, scene, name)
   const sleeper = sleeperOf(film, scene)
   const chairs = scene.room === 'machine' ? scene.raised : []
+  const e = scene.event
+  const when = e && whenIn(e)
   const hung = scene.raised.map((place) => ({ place, at: raisedAt(film, scene, place) }))
   return (
     <div ref={root} className={`tv painted film is-${scene.shape}`} data-scene={scene.no} data-shape={scene.shape}>
       <Whole src={PAINTING[scene.room]} />
-      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} /></>}
+      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} className="blanket" /></>}
       {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Head n={seats[place]!.badge} /></span>)}
       {scene.room === 'vats' && [0, 1, 2].map((i) => <b key={i} className="tank-name" style={box(tank(i) - 2.4, 40, 4.8)}>{vat(i)}</b>)}
       {scene.shape === 'title' && <><b className="last-night">Last<br />night</b><b className="stamp big">Out</b></>}
       {castOf(film, scene).map(({ seat, src, x, high, sunk = 0, flip, plate = 19 }) => (
-        <div key={seat} className="figure" style={{ left: `${x}rem`, top: `${LEDGE - high + sunk}rem`, height: `${high}rem` }}>
+        <div key={seat} className={`figure is-${film.dealt[seat]}`} style={{ left: `${x}rem`, top: `${LEDGE - high + sunk}rem`, height: `${high}rem`, ...vars({ '--in': x < 40 ? '-5rem' : '5rem', '--beat': `${-seat * 0.7}s` }) }}>
           <img className={flip ? 'flip' : ''} src={src} alt="" />
           <Plate seat={seat} seats={seats} style={{ width: `${plate}rem`, bottom: `${sunk + 0.1}rem` }} />
         </div>
       ))}
       {hung.map(({ place, at }) => place < film.players && <Plate key={place} seat={place} seats={seats} style={{ ...box(at.x + WIDE / 2 - (chairs.length ? 6.8 : 7.8), at.y + HIGH + 0.15, chairs.length ? 13.6 : 15.6) }} />)}
+      {(e?.type === 'psychic-player' || e?.type === 'psychic-vats') && <Beam on={hung.map((h) => h.at)} />}
+      {scene.room === 'machine' && <i className="sparks" />}
+      {e?.type === 'monsters-meet' ? <i className="dark" /> : !closing && <i className="flicker" />}
       {closing ? <Wall film={film} scene={scene} seats={seats} name={name} /> : <Shelf film={film} scene={scene} seats={seats} />}
       {scene.swap && <Arrow at={{ x: (hung[0]!.at.x + hung[1]!.at.x + WIDE) / 2 - 1.9, y: (hung[0]!.at.y + hung[1]!.at.y) / 2 + HIGH / 2 - 1.9 }} />}
       {scene.raised.map((place) => <Raised key={place} film={film} scene={scene} place={place} name={name} />)}
       {!closing && <Stamps film={film} />}
+      {bubblesOf(scene, choose).map(({ place, text }, no) => <Bubble key={no} at={hangsAt(scene, place, no)} when={when!.says[no]!}>{text}</Bubble>)}
       <section className="cap">
         <p><Fit size={2.7} wide={86}>{line1}</Fit></p>
-        {line2 && <p className="news" style={vars({ '--at': `${scene.event ? (scene.event.type === 'pair-meets' && scene.shape === 'look' ? 1.3 : NEWS[scene.event.type]) : 1.6}s` })}><Fit size={2.7} wide={86}>{line2}</Fit></p>}
+        {line2 && <p className="news" style={vars({ '--at': `${when?.news ?? 1.6}s` })}><Fit size={2.7} wide={86}>{line2}</Fit></p>}
       </section>
     </div>
   )

@@ -2,11 +2,11 @@
 
 ![Something Ate Gary: a bargain-bin space station crew all pointing at each other, one of them a blob in Gary's wig](docs/big-bets/art/poster.jpg)
 
-**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. The cartoon ending and the narrator's voice are still to come.
+**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. After the vote, the board plays last night as a short cartoon. The narrator's voice is still to come.
 
 Something on a cheap space station ate Gary. Now it's wearing one of the crew.
 
-A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. A single night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened. (One day, as a cartoon.)
+A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. A single night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened, as a cartoon.
 
 It belongs to an old family of party games: secret sides, a night of quiet cheating, a vote. The name, words, art and cast are our own.
 

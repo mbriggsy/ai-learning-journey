@@ -238,10 +238,10 @@ Tried in still mock-ups with the real pictures, mostly at ten players, with name
 
 | Painting | Used for | Raised cards |
 |---|---|---|
-| Bunk room, new | title, Psychic at a player, Brain Thief, Night Guard, Clones, a Superfan who finds nobody | left 28.3 (the actor's place) and 44.3 (the sleeper's), top 19.5. The bunk fills 60.5 to 94.5, the sleeper's helmet is 13 wide |
+| Bunk room, new | title, Psychic at a player, Brain Thief, Night Guard, Clones, a Superfan who finds nobody | left 28.3 (the actor's place) and 44.3 (the sleeper's), top 19.5. The bunk fills 60.5 to 94.5. The sleeper's helmet is 12.5 wide, left 64.5, top 14.3, between the pillow and the blanket |
 | Corridor, exists | Monsters meet, the Superfan finds them. Its mirror has the Monster painted in it, so it serves nothing else | none |
-| Vat room, new | lone Monster, Psychic at two vats, Chief, a lone Clone | over their own tanks (left 46.5, 62.8 and 79.1), top 10.1. The Chief's own card at left 29.8, top 19.5 |
-| Swap machine, a paid try cleaned up | Swap Tech, with the two players' helmets over the heads in the chairs, 17.5 wide | left 67.8 and 82.6, top 17, in the order of the chairs |
+| Vat room, new | lone Monster, Psychic at two vats, Chief, a lone Clone | over their own tanks (middles at 52.6, 68.9 and 85.2), top 10.1. The Chief's own card at left 29.8, top 19.5 |
+| Swap machine, a paid try cleaned up | Swap Tech, with the two players' helmets over the heads in the chairs, 17.5 wide, left 18.7 and 46.6, top 10 | left 67.8 and 82.6, top 17, in the order of the chairs |
 | Talk room, exists | closing: no shelf, two rows from 9.3 down, each 22 high | every card 10.5 by 15.75 with its helmet or tank, its place's name at 2.1, "Out" on its top left corner and the tape of R9 on its bottom right |
 
 The title has "Last night" painted large on the wall, a sleeper wearing the helmet of somebody voted out, and its one line in the caption.

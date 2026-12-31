@@ -77,7 +77,17 @@
 /* --- People --- */
 .film .figure { position: absolute; z-index: 2; }
 .figure > img { height: 100%; width: auto; }
-.film .flip { transform: scaleX(-1); }
+.film .flip { scale: -1 1; }
+/* They slide in, and then nobody stands still: the same beats as on the other screens, held on twos. */
+.film .figure { animation: slide-in 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
+@keyframes slide-in { from { transform: translateX(var(--in)); } to { transform: none; } }
+.figure > img { transform-origin: 50% 100%; animation: sway 4.6s ease-in-out var(--beat) infinite; }
+.figure.is-guard > img { animation: shiver 1.4s steps(1) infinite; }
+.figure:is(.is-thief, .is-psychic) > img { animation: nod 3.6s steps(1) var(--beat) infinite; }
+.figure.is-superfan > img { animation: hop 0.9s steps(1) infinite; }
+.figure.is-pair > img { animation: nod 5.2s steps(1) infinite; }
+.film .blanket { transform-origin: 75% 82%; animation: snore 3.2s ease-in-out infinite; }
+@keyframes snore { 0%, 100% { transform: none; } 45%, 60% { transform: scaleY(1.035); } }
 .film .plate { position: absolute; z-index: 3; height: 4.5rem; justify-content: center; align-items: flex-end; gap: 0.1rem; }
 .plate .badge { font-size: 1.28rem; } .plate .name { margin-bottom: 0.35rem; font-size: 1.95rem; }
 .figure .plate { left: 50%; translate: -50%; } .figure .plate .name { font-size: 2.3rem; }
@@ -87,6 +97,31 @@
 
 /* On the brass plate of each painted tank. */
 .tank-name { position: absolute; z-index: 1; height: 1.8rem; display: grid; place-items: center; font: 400 1.5rem/1 var(--big); color: var(--ink); }
+
+/* --- Bubbles --- */
+.film .says { position: absolute; z-index: 8; display: flex; }
+.says.mouth-right { justify-content: flex-end; }
+.says p { position: relative; padding: 0.55rem 1.4rem 0.75rem; background: #fff; color: var(--ink); border: 0.25rem solid var(--ink); border-radius: 2rem; font: 400 2.3rem/1.05 var(--big); text-align: center; text-wrap: balance; transform-origin: 1rem 100%; animation: pop 0.2s var(--at) ease-out both; }
+.mouth-right p { transform-origin: calc(100% - 1rem) 100%; }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+.says svg { position: absolute; left: 1.8rem; top: calc(100% - 0.05rem); width: 2.6rem; height: 2.6rem; overflow: visible; }
+.says path { fill: #fff; stroke: var(--ink); stroke-width: 2.9; stroke-linejoin: round; }
+.mouth-right svg { left: auto; right: 1.8rem; scale: -1 1; }
+.mouth-above svg { top: auto; bottom: calc(100% - 0.05rem); scale: 1 -1; }
+
+/* --- Light --- */
+.film :is(.beam, .dark, .flicker, .sparks) { pointer-events: none; }
+.film .beam { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; animation: appear 0.15s 0.9s both; }
+.beam path { fill: rgb(240 255 170 / 0.3); }
+.film .dark, .film .flicker { position: absolute; z-index: 4; inset: 0 0 11.5rem; background: #05070a; opacity: 0; }
+/* Only helmets and names, until somebody finds the switch. */
+.film .dark { z-index: 1; animation: switch-on 1.25s linear both; }
+@keyframes switch-on { 0%, 76% { opacity: 0.93; } 80% { opacity: 0.2; } 84% { opacity: 0.85; } 90%, 100% { opacity: 0; } }
+.is-meet .figure.is-monster > img { animation: appear 0.05s 0.98s both, sway 4.6s ease-in-out var(--beat) infinite; }
+.film .flicker { animation: film-flicker 0.5s 1.9s linear both; }
+@keyframes film-flicker { 0%, 100% { opacity: 0; } 15% { opacity: 0.38; } 30% { opacity: 0.05; } 50% { opacity: 0.45; } 65% { opacity: 0; } 75% { opacity: 0.25; } }
+.film .sparks { position: absolute; z-index: 1; left: 24rem; top: 8rem; width: 33rem; height: 18rem; background: radial-gradient(closest-side, rgb(150 235 255 / 0.75), rgb(90 200 255 / 0.25) 55%, transparent); opacity: 0.1; animation: crackle 0.7s steps(1) infinite, crackle 0.16s steps(1) 2.9s 8; }
+@keyframes crackle { 0%, 100% { opacity: 0; } 20% { opacity: 0.22; } 40% { opacity: 0.05; } 60% { opacity: 0.35; } 80% { opacity: 0; } }
 
 /* --- The title and the closing --- */
 .last-night { position: absolute; left: 6rem; top: 9.6rem; font: 400 14.5rem/0.92 var(--big); color: #f0b73a; text-shadow: 0 0.7rem 0 var(--ink); -webkit-text-stroke: 0.7rem var(--ink); paint-order: stroke fill; rotate: -3deg; }

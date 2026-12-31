@@ -47,7 +47,7 @@ const findCut = () => {
       for (let el = node.parentElement; el; el = el.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
-        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
+        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band, .says p') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
           const r = el.getBoundingClientRect()
           // A painted screen has a frame, and the note has torn edges. Words belong inside them, and inside any border.
           const frame = (el.matches('.wall-screen') ? 1.1 : el.matches('.note-paper') ? 0.7 : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -81,7 +81,7 @@ const findCut = () => {
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
-  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
+  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }

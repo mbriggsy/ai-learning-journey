@@ -327,3 +327,31 @@ body:has(.painted) .slime-top { display: none; }
   .painted.deal h1 { display: none; }
   .painted.phone header { height: calc(var(--pw) * 0.3); }
 }
+
+/* --- The end: the picture says who you were and whether you won. The words sit on the plain part under it --- */
+body:has(.painted.result) { background: #1f1c22; color: var(--cream); }
+.painted.result { position: relative; overflow: hidden; }
+.painted .room-art { position: absolute; z-index: -1; top: 0; left: 50%; width: var(--pw); max-width: none; transform: translateX(-50%); }
+.painted.result { isolation: isolate; }
+.painted.result header { height: calc(var(--pw) * 0.94); }
+.painted.result:has(.room-art.short) header { height: calc(var(--pw) * 0.6); }
+.painted .room-art.short { top: calc(var(--pw) * -0.2); }
+.painted.result:has(.watch) header { height: calc(var(--pw) * 0.66); }
+.painted.result h1 { text-align: center; }
+.painted.result main { gap: 0.55rem; text-align: center; }
+.painted .watch { justify-content: center; }
+.painted .watch p { font-size: 1.15rem; }
+.painted.result .verdict { font-size: clamp(2.4rem, 13vw, 3.6rem) !important; color: #ffcf4a; -webkit-text-stroke-width: 0.45rem; }
+.painted .then-now { flex: none; padding: 0 0 0.6rem; border: 0.2rem solid var(--ink); border-radius: 0.5rem; background: #f4e7c4; color: var(--ink); }
+.painted .then-now .side { background: var(--ink); color: var(--cream); }
+.painted .then-now .face { background: #5a4f8f; }
+.painted.result .crew-list, .painted.result .lengths { text-align: left; }
+@media (max-height: 700px) {
+  .painted.result header { height: calc(var(--pw) * 0.62); }
+  .painted .room-art:not(.short) { top: calc(var(--pw) * -0.22); }
+  .painted.result:has(.watch) header { height: calc(var(--pw) * 0.6); }
+  .painted.result:has(.watch) .room-art { top: 0; }
+  .painted.result:has(.room-art.short) header { height: calc(var(--pw) * 0.42); }
+  .painted .room-art.short { top: calc(var(--pw) * -0.36); }
+  .painted .then-now .face { width: min(17vw, 5rem); }
+}

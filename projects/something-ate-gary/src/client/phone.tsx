@@ -5,7 +5,7 @@ import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
-import { CARD_ART, preload } from './art'
+import { CARD_ART, endArt, endOf, preload } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Drip, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
@@ -306,7 +306,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const watchTv = view.phase === 'result' && now < view.startedAt + beatsFor(view.result!.seats.length).ending
   const props = { view, send, problem, offset, sending }
   return (
-    <div className={`phone ${view.phase} ${view.phase === 'deal' || view.phase === 'night' ? 'painted' : ''}`} key={view.phaseNo}>
+    <div className={`phone ${view.phase} ${['deal', 'night', 'result'].includes(view.phase) ? 'painted' : ''}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
         <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
@@ -554,7 +554,12 @@ function VotePhase(props: PhaseProps) {
 }
 
 function WatchTv() {
-  return <main className="middle"><img src="/art/talk.webp" alt="" /><h1>Check out the main board</h1><p>The votes are being read out.</p></main>
+  return (
+    <>
+      <img className="room-art" src="/art/scene/phone-airlock.webp" alt="" />
+      <main className="watch"><h1>Check out the main board</h1><p>The votes are being read out.</p></main>
+    </>
+  )
 }
 
 function ResultPhase({ view, send, problem, sending }: PhaseProps) {
@@ -564,8 +569,8 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   const short = shortOf(view)
   return (
     <>
+      <img className={`room-art ${captain ? 'short' : ''}`} src={endArt(endOf(r.winner, me))} alt="" />
       <main>
-        {!captain && <img className="win-art" src={`/art/win-${r.winner}.webp`} alt="" />}
         <h1 className="verdict">{me ? (me.won ? 'You win' : 'You lose') : WINNER[r.winner]}</h1>
         <p>{me && <b>{WINNER[r.winner]}. </b>}{whyText(r)}</p>
         {me && (

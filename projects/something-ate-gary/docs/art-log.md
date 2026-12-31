@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 47 tries, $2.58 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 83 pictures tried, $4.57 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -29,13 +29,33 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | argument2 | gpt-image-2.6-sunburst | 3 | $0.20 |
 | clock | gpt-image-2.6-sunburst | 1 | $0.03 |
 | bigbutton | gpt-image-2.6-sunburst | 1 | $0.03 |
-| argument-layers | gemini-nano-banana-3 | 1 | $0.00 |
 | argument-empty | gpt-image-2.6-sunburst | 2 | $0.11 |
 | arg-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
 | arg-pair | gpt-image-2.6-sunburst | 1 | $0.05 |
 | arg-fan | gpt-image-2.6-sunburst | 1 | $0.05 |
 | arg-goo | gpt-image-2.6-sunburst | 1 | $0.05 |
 | arg-right | gpt-image-2.6-sunburst | 1 | $0.05 |
+| suitroom | gpt-image-2.6-sunburst | 2 | $0.11 |
+| gary-locker | gpt-image-2.6-sunburst | 2 | $0.12 |
+| corridor | gpt-image-2.6-sunburst | 2 | $0.12 |
+| court | gpt-image-2.6-sunburst | 2 | $0.12 |
+| airlock | gpt-image-2.6-sunburst | 2 | $0.11 |
+| nobody | gpt-image-2.6-sunburst | 2 | $0.11 |
+| win-crew | gpt-image-2.6-sunburst | 2 | $0.11 |
+| win-monster | gpt-image-2.6-sunburst | 2 | $0.11 |
+| win-superfan | gpt-image-2.6-sunburst | 2 | $0.11 |
+| phone-suitroom | gpt-image-2.6-sunburst | 2 | $0.10 |
+| phone-mess | gpt-image-2.6-sunburst | 2 | $0.10 |
+| phone-court | gpt-image-2.6-sunburst | 2 | $0.11 |
+| phone-airlock | gpt-image-2.6-sunburst | 2 | $0.10 |
+| end-crew-won | gpt-image-2.6-sunburst | 2 | $0.10 |
+| end-crew-lost | gpt-image-2.6-sunburst | 2 | $0.10 |
+| end-monster-won | gpt-image-2.6-sunburst | 1 | $0.05 |
+| end-monster-lost | gpt-image-2.6-sunburst | 2 | $0.10 |
+| end-superfan-won | gpt-image-2.6-sunburst | 1 | $0.05 |
+| end-nobody | gpt-image-2.6-sunburst | 1 | $0.05 |
+| note | gpt-image-2.6-sunburst | 1 | $0.06 |
+| window | gpt-image-2.6-sunburst | 1 | $0.06 |
 
 ## The prompts
 
@@ -181,17 +201,6 @@ Shape wide, clear background. Sent with: cast-no-psychic.png.
 
 Adult animated TV comedy art: bold black ink outlines, flat cel colors with one soft shadow, dented metal, hazard stripes, rust, stains. One object, straight from the front, isolated on a transparent background: a very wide flat industrial push button, six times as wide as it is high, with rounded corners. The button face is one chunky glossy mustard-yellow slab, plain and empty, a little scuffed at the edges, set in a thin dark metal frame with small black and yellow hazard stripes only at the far left and far right ends. Thick black outline. No words, letters, numbers or signs with writing anywhere.
 
-### argument-layers
-Shape 16:9. Sent with: argument2-openai-mybvcc9a1.png. Refused by the supplier's filter; not used.
-
-Decompose the attached picture into exactly 5 full-canvas layers, pixel-aligned with the original, keeping the original drawing unchanged:
-(0) the room with every person and creature removed and the wall, window, floor, hatch and desk behind them painted in; the dark wall and the desk edge stay as they are,
-(1) the slime monster in the blond wig and the big moustached man with the eye patch on his forehead, isolated at their exact original position and size on a transparent background,
-(2) the skinny man with two mugs, the beige-haired man with the mug, and the ponytailed intern with the doll, isolated at their exact original position and size on a transparent background,
-(3) the woman in the pink bathrobe, isolated at her exact original position and size on a transparent background,
-(4) the bald man with the remote and the black-bobbed woman with the red cooler, isolated at their exact original position and size on a transparent background.
-Return all 5 images.
-
 ### argument-empty
 Shape 16:9. Sent with: argument2-openai-mybvcc9a1.png.
 
@@ -221,3 +230,108 @@ Cut-out from the attached picture. Keep only the magenta slime monster in the bl
 Shape 16:9, clear background. Sent with: argument2-openai-mybvcc9a1.png.
 
 Cut-out from the attached picture. Keep only the bald sweating man with the remote and its curly cable, and the black-bobbed woman with the red cooler, on the right. Everything else is gone: every other character, the room, the floor, the wall, the desk, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### suitroom
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene, wide shot: the room where the crew put on their space suits. The intern waves both arms at us, thrilled to have visitors. The bland beige-haired crew member stands beside her and waves politely. The slime monster is stuck halfway into a space suit that is far too small, grinning as if this is normal. LAYOUT, important: all three are seen from the chest up in the lower half of the left 62 percent of the picture. Above their heads, the whole upper half of that part is plain dark empty metal wall. The right 36 percent of the picture is plain dark empty metal wall from top to bottom. The bottom eighth of the picture is the plain dark empty metal edge of a desk running the full width in front of everything. No words, letters, numbers or signs with writing anywhere.
+
+### gary-locker
+Shape 16:9. Sent with: cast.png, gary.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows Gary, a handsome smiling man with long wavy blond hair, who is only seen in a photo. Scene, wide shot: a crew locker room. One locker stands open and the chief and the skinny night guard are going through a dead man's things: she holds up a pair of heart-patterned boxer shorts between two fingers in disgust, he has a hairdryer and a hairbrush and looks guilty. Gary's big framed staff photo hangs between them. LAYOUT, important: the two of them, the locker and the photo are inside the left 52 percent of the picture, with their heads below the top quarter. The top quarter above them is plain pipes and wall. The right 46 percent is plain dark empty metal wall. The bottom eighth of the picture is the plain dark empty metal edge of a desk running the full width in front of everything. No words, letters, numbers or signs with writing anywhere.
+
+### corridor
+Shape 16:9. Sent with: cast.png, corridor.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows the scene to redraw in full: a dark station corridor at night with one green lamp. The skinny bug-eyed night guard peeks round a corner on the far left with a shaking mug of coffee, horrified. On the right the slime monster fixes its blond wig in a round mirror, humming, very pleased with itself; empty boots stand on the floor beside it. LAYOUT, important: both heads are between one quarter and one half of the way down. The top fifth of the picture is plain dark ceiling. The middle of the corridor is dark and empty. The bottom eighth of the picture is the plain dark empty metal edge of a desk running the full width in front of everything. No words, letters, numbers or signs with writing anywhere.
+
+### court
+Shape 16:9. Sent with: cast.png, judge.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows the judge: a furious green alien in a white curly wig and black robe with a gavel. Scene, wide shot: a tiny space courtroom in dark red and brown. The judge leans far over a very high bench, gavel raised, shouting down. Under the bench, packed into a wooden dock and staring up in terror: the psychic, the night guard, the intern, the brain thief and the technician. LAYOUT, important: the judge, the bench and the dock are inside the left 38 percent of the picture. The right 60 percent is one plain, dark red-brown, empty panelled wall with nothing on it. The bottom eighth of the picture is the plain dark empty metal edge of a desk running the full width in front of everything. No words, letters, numbers or signs with writing anywhere.
+
+### airlock
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene, wide shot: the inside wall of the station's airlock. In the bottom left corner the technician leans on a huge red lever with both hands, delighted, and in the bottom right corner the chief in her bathrobe waves goodbye with a coffee mug, bored. LAYOUT, important: both are seen from the waist up in the two bottom corners, each inside one fifth of the width and the lowest two fifths of the height. The whole rest of the picture, top and middle, is one plain, dark, empty riveted steel wall with a band of yellow and black hazard stripes along the very top edge. No words, letters, numbers or signs with writing anywhere.
+
+### nobody
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene, wide shot: breakfast in the station canteen, the morning after nobody was thrown out. The psychic, the night guard, the technician and the brain thief sit at a long steel table with bowls of grey porridge, and none of them can look at each other. In the middle an empty chair with an untouched bowl and a lock of long blond hair on the table. LAYOUT, important: all heads are between two fifths and three fifths of the way down. The top third is plain dark wall with one small round window. No words, letters, numbers or signs with writing anywhere.
+
+### win-crew
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene: the crew have won. The chief, the technician, the night guard and the bland crew member cheer with mugs and a mop in the air, shredded paperwork falls like confetti. Behind them, small, in a round window, the slime monster drifts away in space and its blond wig floats beside it. LAYOUT, important: everybody is in the top left of the picture, inside the left 40 percent and the top 46 percent, seen from the waist up behind a long metal counter. The front of that counter is plain, dark and empty and fills the whole lower half of the picture across the full width. The right 58 percent of the upper half is plain, dark, empty flat metal wall. Nobody and nothing else is there. No words, letters, numbers or signs with writing anywhere.
+
+### win-monster
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene: the monster has won. The slime monster in a paper party hat and a big white napkin holds up a knife and fork, overjoyed. The intern beside it claps with tears of joy. In front of them on the counter, tied up with ribbon like presents, the technician and the chief each with a red apple in the mouth, furious. LAYOUT, important: everybody is in the top left of the picture, inside the left 40 percent and the top 46 percent, seen from the waist up behind a long metal counter. The front of that counter is plain, dark and empty and fills the whole lower half of the picture across the full width. The right 58 percent of the upper half is plain, dark, empty flat metal wall. Nobody and nothing else is there. No words, letters, numbers or signs with writing anywhere.
+
+### win-superfan
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene: only the intern has won. She stands alone with both fists in the air, screaming with joy, a sash across her chest, her magenta home-made doll with yellow yarn hair sitting on her shoulders, streamers everywhere. Beside her the bland crew member claps politely with two fingers. LAYOUT, important: everybody is in the top left of the picture, inside the left 40 percent and the top 46 percent, seen from the waist up behind a long metal counter. The front of that counter is plain, dark and empty and fills the whole lower half of the picture across the full width. The right 58 percent of the upper half is plain, dark, empty flat metal wall. Nobody and nothing else is there. No words, letters, numbers or signs with writing anywhere.
+
+### phone-suitroom
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Only the top sixth has anything happening. Everything below that, the lower five sixths, is one plain, dark, calm, empty surface: the closed dark metal doors of a big wardrobe. In the top sixth: the intern on the left and the slime monster on the right lean in from the two sides, both beaming straight at us, much too close. No words, letters, numbers or signs with writing anywhere.
+
+### phone-mess
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Only the top sixth has anything happening. Everything below that, the lower five sixths, is one plain, dark, calm, empty surface: the plain dark front of a steel canteen counter with a few scratches. In the top sixth: the technician on the left and the brain thief on the right scream at each other across the counter, noses almost touching, porridge flying between them. No words, letters, numbers or signs with writing anywhere.
+
+### phone-court
+Shape tall. Sent with: cast.png, judge.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. The second attached picture shows the judge, a furious green alien in a white curly wig with a gavel.  LAYOUT, important: a very tall narrow picture. Only the top sixth has anything happening. Everything below that, the lower five sixths, is one plain, dark, calm, empty surface: the plain dark red-brown wooden front of a very high judge's bench. In the top sixth: the green judge leans over the edge in the middle, glaring straight down at us, gavel raised, with the night guard and the psychic peeking up nervously on the two sides. No words, letters, numbers or signs with writing anywhere.
+
+### phone-airlock
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Only the top sixth has anything happening. Everything below that, the lower five sixths, is one plain, dark, calm, empty surface: the plain dark steel inside of a closed airlock door with a few rivets. In the top sixth: a wide round-cornered window in that door, and behind the glass the chief, the bland crew member and the intern squash their faces against it, watching us with great interest. No words, letters, numbers or signs with writing anywhere.
+
+### end-crew-won
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: a plain dark metal wall. In the top two fifths: the chief, the technician and the bland crew member, arms round each other, cheering straight at us with mugs in the air and confetti falling. In a round window behind them the slime monster drifts away in space, arms crossed, sulking, its blond wig floating off without it. No words, letters, numbers or signs with writing anywhere.
+
+### end-crew-lost
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: the plain dark sooty side of a huge iron cooking pot. In the top two fifths: the technician, the night guard and the psychic sit up to their chests in the steaming pot between floating carrots and onions, horrified, horrified and resigned. Behind them the slime monster in a tall chef's hat over its blond wig tastes the soup from a big ladle, delighted. No words, letters, numbers or signs with writing anywhere.
+
+### end-monster-won
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: a plain dark tablecloth hanging down. In the top two fifths: a romantic dinner for two by candlelight. The slime monster with a napkin round its neck and the intern in a bow tie raise their glasses straight at us across a table, both beaming, with a big silver dish cover between them and one brown work boot sticking out from under it. No words, letters, numbers or signs with writing anywhere.
+
+### end-monster-lost
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: plain black empty space with a few faint stars. In the top two fifths: outside the station, the slime monster floats in space with no hair at all, arms crossed, sulking, its blond wig drifting out of reach. Behind it, in a round lit window of the station, the intern sobs with her face and both hands flat against the glass. No words, letters, numbers or signs with writing anywhere.
+
+### end-superfan-won
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: a plain dark metal wall. In the top two fifths: the intern alone, screaming with joy straight at us, both fists up, a winner's sash across her chest, hugged round the neck by her home-made magenta doll with yellow yarn hair, streamers falling. No words, letters, numbers or signs with writing anywhere.
+
+### end-nobody
+Shape tall. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below.  LAYOUT, important: a very tall narrow picture. Everything happens in the top two fifths, with all faces large and clear. Everything below that, the lower three fifths, is one plain, dark, calm, empty surface: the plain dark side of a steel table. In the top two fifths: breakfast. The night guard, the brain thief and the bland crew member sit in a row behind the table with bowls of grey porridge, all three looking away from an empty chair with a lock of long blond hair on it. No words, letters, numbers or signs with writing anywhere.
+
+### note
+Shape 3:4, clear background. Sent with: cast-no-psychic.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. One object, straight from the front, isolated on a transparent background: a tall sheet of cream paper torn from a notebook, crumpled and smoothed out again, coffee ring in one corner, one strip of grey tape at the top centre, slightly torn edges, thick black outline. The paper itself is plain and empty. No words, letters, numbers or signs with writing anywhere.
+
+### window
+Shape 1:1, clear background. Sent with: cast-no-psychic.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. One object, straight from the front, isolated on a transparent background: a heavy round station window frame, a thick ring of dented grey steel with twelve big bolts and a few yellow and black hazard marks, thick black outline inside and outside. The round hole in the middle is completely empty and transparent, with no glass and nothing in it. No words, letters, numbers or signs with writing anywhere.

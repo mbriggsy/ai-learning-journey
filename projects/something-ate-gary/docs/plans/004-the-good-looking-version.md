@@ -41,9 +41,11 @@ The same game, looking and sounding like a cartoon. Every screen is a place on t
 | Vote | The court, with the alien judge | The court. Helmets are the names to pick |
 | Votes | The same court. Votes land one at a time, each with a thud | Inside the airlock door, looking out at the crew. "Check out the main board", as now |
 | Out | The airlock wall. Each player thrown out is at a round window, helmet off: the whole portrait, with name, card and side. Then they are pulled out of frame. One big window for one, a row for two to five | The same airlock picture and words as during the votes |
-| Ending | The winner's scene, the night's story, **every player's card then and now with its tags, and the three vats**. This is the fullest screen: lay it out with ten players before its paintings are ordered | The winner's scene across the top, painted so its middle works alone, then and now below it. On the captain's phone too |
+| Ending | The winner's scene, the night's story, **every player's card then and now with its tags, and the three vats**. This is the fullest screen: lay it out with ten players before its paintings are ordered | A picture for who you were and whether you won, then and now below it. On the captain's phone too (see below) |
 
 Paused, lost, and waiting for the next round use paintings from this list.
+
+**The end on a phone depends on your side and on whether you won.** Briggsy, 2026-12-31, after playing the first painted screens: "You win/you lose have the same artwork - they should be different and should be also based if your crew vs monster". Six pictures: crew won, crew lost, Monster side won, Monster side lost, the Superfan won alone, nobody won. `endOf` in `src/client/art.ts` picks one by the card held at the end. The Quitter needs a won and a lost picture too, in step 5.
 
 **Counting the votes in one at a time is an addition.** It is cheap, and the thud needs it.
 
@@ -125,6 +127,13 @@ Nothing is bought before Briggsy says yes to this list. Prices are from the supp
 6. **The Clone.** Default: one person, still dripping from the vat, deeply offended to be asked. Other names: the Roommate, the Ex.
 7. **The card list during the talk.** Default: faces, names, counts and side on the monitors; what each card does stays on the deal screen only. Or: today's full list. Nothing about the round is hidden either way.
 8. **The narrator's voice.** Default: polite and unimpressed. Briggsy picks from five voices saying the same three jokes.
+
+## Where it stands, 2026-12-31
+- **Briggsy: "look is good."** Judged on the every-seat page on the laptop, not on the TV or a real phone. That check (step 1.8) is still owed.
+- **Done on `sag/look`:** step 1 but for the empty `sound.ts`; all the pictures of step 3; and on the phones the card, the night, the wait for the votes and the end. On the main board, the morning and the talk.
+- **Painted and packed, not yet used:** main board `suitroom`, `gary-locker`, `corridor`, `court`, `airlock`, `nobody`, `win-crew`, `win-monster`, `win-superfan`; phone `phone-suitroom`, `phone-mess`, `phone-court`; things `note` and `window`. All in `public/art/scene` and `public/art/prop`.
+- **What worked, so do it again:** the painting has its faces in one part and a plain wall in the rest, asked for in fractions. To make people move, paint the same scene with nobody in it, then once for each group on a clear background ("stays exactly where it is on the canvas"), and stack them (`argument-empty`, `arg-*` in `docs/art-log.md`). They line up to the pixel.
+- **OpenAI takes 20 reference pictures a minute.** More than that bounces, free of charge.
 
 ## The steps
 **The rebuild lives on its own branch, `sag/look`, in `C:/wt/gary-look`.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so that branch stays playable: Briggsy's notes go there, are swapped from there, and are merged into `sag/look`. The rebuild goes onto it once, just before step 7.

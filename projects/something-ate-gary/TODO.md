@@ -19,7 +19,7 @@
 
 **sag-5 leads.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. Owns `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `test/play.mjs` and `test/photos.mjs`. Next, in order:
 1. **The whole-file review** of everything since `a00382b83`, with an adversary after the secret cards and every finding verified. sag-6 runs it if there is room in that window, and reports to sag-5, who fixes. Then `/distill`.
-2. **The voice,** once Briggsy has bought the ElevenLabs month ($6): five voices saying the same three jokes, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
+2. **The voice: sag-6 has it.** Briggsy bought the ElevenLabs month on 2026-12-31 (Starter, 33,954 letters on our key). Five voices saying the same three jokes go to his phone, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`, after the review has checked every line. He should cancel the plan so it doesn't renew. Clips never go in git.
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
 
 **sag-4:** the three new cards are in, dealt from 3 to 8 players. A small follow-up comes for nine and ten (`sim/results` and `src/game/mixes.ts` only).

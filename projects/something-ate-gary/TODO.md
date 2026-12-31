@@ -3,9 +3,7 @@
 ## START HERE
 **Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` on the branch.
 
-**One build waits for his "swap it"**: the branch's newest commit. The Night Guard is no longer dealt in rounds where nobody can move the Guard's card (it was in 5 of the 41 mixes, and 3 of the 6 for four players).
-
-**The copy he plays** (`C:/wt/gary`, port 8787, at `52b7158a7`, swapped 2026-12-31 at 9:46 AM): each night question says whether you see a card, and when; anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
+**The copy he plays is up to date** (`C:/wt/gary`, port 8787, at `0230195d7`, swapped 2026-12-31 at 9:54 AM): no Night Guard in a round where nobody can move the Guard's card; each night question says whether you see a card, and when; anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
 
 **To swap in a newer build, on his "swap it":** look for his newest room first (`.wrangler/state/v3/do/something-ate-gary-GaryRoom`). Close his every-seat page, stop the "Something Ate Gary" window (the `cmd.exe` whose command line has `title Something Ate Gary`; end its whole tree), and in `C:/wt/gary` run `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, `pnpm install` and `pnpm start` in its own window. Then reopen the page with Chrome's `--app` on `scripts/solo.html?phones=4&port=8787#ROOM` and the profile `C:/wt/gary/projects/something-ate-gary/.chrome-solo`: with his room's letters on the end, he keeps his round, seats and cards. Plain `pnpm solo` opens a new room.
 

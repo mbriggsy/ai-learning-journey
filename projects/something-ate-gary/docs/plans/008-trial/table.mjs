@@ -6,14 +6,31 @@ export const { MIXES } = await import(new URL('../../../src/game/mixes.ts', impo
 const hidden = (r) => r <= QUIT, bad = (r) => r <= FAN
 const int = (g, k) => Math.floor(g() * k)
 /** The trial as it was: every switch off. */
-export const TRIAL = { still: 0.8, quiet: 1, quiet3: 0, lone: 0, fan0: false, breakNext: false, voteLast: false, notAlly: false, quitNext: false, pairOnce: false }
+export const TRIAL = { still: 0.8, quiet: 1, quiet3: 0, lone: 0, fan0: false, breakNext: false, voteLast: false, notAlly: false, quitNext: false, pairOnce: false, own: 0.4, shy: 0.8, lean: 0, half: 0, calmNobody: false }
 /** The improved version is the default. ownIsChange and plainCrew stay off: they are Appendix B read word for word, and both play worse. */
-export const OPT = { steps: 4000, pub: 1500, K: 10, temp: 0.08, qtemp: 0.08, qmode: 'mid', herd: 0.5, follow: 0.25, noise: 0.08, own: 0.4, gate: true, vats: 1 / 3, shy: 0.8, quiet: 0.85, free: false,
+export const OPT = { steps: 4000, pub: 1500, K: 10, temp: 0.08, qtemp: 0.08, qmode: 'mid', herd: 0.5, follow: 0.25, noise: 0.08, own: 0.4, gate: true, vats: 1 / 3, shy: 0.33, quiet: 1, free: false,
   // the rules of Appendix B that the trial left out, each with its own switch; all off = the trial (TRIAL)
-  lone: 1, fan0: true, breakNext: true, voteLast: true, notAlly: true, ownIsChange: false, plainCrew: false, still: 0.85, quiet3: 0.8, quitNext: true, pairOnce: true, pairRule: true, tellerK: 0,
+  lone: 1, fan0: true, breakNext: true, voteLast: true, notAlly: true, ownIsChange: false, plainCrew: false, still: 0.85, quiet3: 1, quitNext: true, pairOnce: true, pairRule: true, tellerK: 0,
+  // from the review: lean towards a seat the record holds a reason against; half the time the bad side chooses only among those; it says nobody when the table does
+  lean: 0.1, half: 0.5, calmNobody: true,
   // faults put in on purpose
   fault: '' }
 
+/** The reasons the record holds against each seat: the plan's four. */
+export function whys(N, mix, says) {
+  const out = Array.from({ length: N }, () => new Set()), cnt = (c) => mix.filter((r) => r === c).length
+  for (let i = 0; i < N; i++) { const s = says[i]; if (!s) continue
+    if (says.filter((x) => x && x.c === s.c).length > cnt(s.c)) out[i].add('two')
+    const clash = (j, card) => { const o = says[j]; if (o && o.c !== card) { out[j].add('clash'); out[i].add('clash') } }
+    if ((s.c === PSY && s.b < 0 || s.c === THIEF) && s.a >= 0) clash(s.a, s.x)
+    if (s.c === PAIR && s.a >= 0) clash(s.a, PAIR) }
+  for (let i = 0; i < N; i++) { const s = says[i]; if (!s || s.c !== PSY || s.b >= 0 || s.x !== MON) continue
+    let at = s.a, moved = false
+    for (const c of [THIEF, TECH, CHIEF]) for (let j = 0; j < N; j++) { const y = says[j]; if (!y || y.c !== c || y.a < 0) continue
+      const [p, q] = c === THIEF ? [j, y.a] : c === TECH ? [y.a, y.b] : [j, N + y.a]; if (at === p) { at = q; moved = true } else if (at === q) { at = p; moved = true } }
+    if (at < N) out[at].add(moved ? 'moved' : 'saw') }
+  return out
+}
 /** One story as an honest crew seat would tell it: a card by its count in the round, a random legal night, a believable sight. */
 export function story(N, mix, says, me, g, allies) {
   const crew = mix.filter((r) => !hidden(r)), other = (no = []) => { let t; do t = int(g, N); while (t === me || no.includes(t)); return t }
@@ -119,21 +136,26 @@ export function play(N, mix, g, how = () => 'bot', forced = null) {
   for (const i of owned) { says[i] = { c: MON, a: -1 }; if (OPT.ownIsChange) changed[i] = true }
   const pub = believe(N, mix, says, -1, null, rngOf(seedOf[0] ^ 77), OPT.steps, order, changed)
   const minds = own.map((o, i) => (how(i) === 'bot' ? believe(N, mix, says, i, o, dice[i], OPT.steps, order, changed) : null)), accused = new Array(N).fill(0)
+  const against = whys(N, mix, says)
   const target = (i, last) => {
     const q = minds[i], d = dice[i], next = (i + 1) % N, gum = () => -OPT.noise * Math.log(-Math.log(d() + 1e-12) + 1e-12)
     let best = next, bs = -1e9
     const calm = pub.quiet > Math.max(...pub.hit) // the table wants nobody out
     if (OPT.quitNext && q.selfQuit > 0.5 && calm) return last ? next : -1
+    if (OPT.calmNobody && q.selfBad > 0.5 && q.none <= 0.5 && calm) return last ? next : -1
     const noNext = OPT.breakNext && q.selfBad > 0.5 && q.none > 0.5
+    let held = null
+    if (OPT.half && (q.selfBad > 0.5 || q.selfQuit > 0.5)) { const l = against.map((x, j) => j).filter((j) => j !== i && against[j].size && (q.selfQuit > 0.5 || q.mon[j] < 0.5 && q.quit[j] < 0.5)); if (l.length && d() < OPT.half) held = l }
     const good = OPT.plainCrew ? q.mon : q.hit, pgood = OPT.plainCrew ? pub.mon : pub.hit, qq = OPT.plainCrew ? q.none : q.quiet, pq = OPT.plainCrew ? pub.none : pub.quiet
     if (OPT.fault === 'peek' && i === 1 && !hidden(fin[i])) { for (let j = 0; j < N; j++) if (j !== i && fin[j] === MON) return j }
     if (OPT.fault === 'peekall' && !hidden(fin[i])) { for (let j = 0; j < N; j++) if (j !== i && fin[j] === MON) return j }
-    for (let j = 0; j < N; j++) if (j !== i && !(noNext && j === next && N > 2)) {
+    for (let j = 0; j < N; j++) if (j !== i && !(noNext && j === next && N > 2) && (!held || held.includes(j))) {
       let s
       if (q.selfQuit > 0.5) s = -pub.hit[j]
       else if (q.selfBad > 0.5) s = pub.hit[j] + OPT.follow * accused[j] / N - 3 * q.mon[j] - 2 * q.quit[j]
       else s = (good[j] + OPT.herd * pgood[j]) / (1 + OPT.herd) + OPT.follow * accused[j] / N
       if (!says[j] && q.selfQuit <= 0.5) s *= N === 3 && OPT.quiet3 ? OPT.quiet3 : OPT.quiet
+      if (OPT.lean && against[j].size) s += OPT.lean
       s += gum(); if (s > bs) { bs = s; best = j }
     }
     if (q.selfBad <= 0.5 && q.selfQuit <= 0.5 && (qq + OPT.herd * pq) / (1 + OPT.herd) + gum() > bs) return last ? next : -1

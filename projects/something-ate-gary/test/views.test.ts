@@ -184,6 +184,12 @@ describe('what a Clone is told before the harmless question', () => {
   })
 })
 
+describe('a card that hears something at dawn', () => {
+  it.each(['monster', 'superfan', 'guard'] as const)('is not told that it sleeps: %s', (role) => {
+    expect(questionFor({ seats: [role, 'monster', 'crew'], vats: ['chief', 'crew', 'crew'] }, 0, () => 0).text).toMatch(/at dawn/)
+  })
+})
+
 describe('what the result says moved', () => {
   it('follows the cards, not their names', () => {
     const steal: NightEvent = { type: 'thief-steals', seat: 0, target: 1, got: 'monster', gave: 'thief' }

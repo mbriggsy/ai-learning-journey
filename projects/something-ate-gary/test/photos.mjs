@@ -21,8 +21,12 @@ const OLD = { width: 320, height: 454 }
 const BARS = { width: 390, height: 664 }
 /** One phone on the every-seat page (scripts/solo.html). */
 const SOLO = { width: 360, height: 600 }
-const NIGHT = [...PHONE, BARS, SOLO, OLD]
-const HAND = [...PHONE, BARS, SOLO]
+/** The biggest phones with their bars showing: taller than an ordinary one, and shorter than the same phone without them. */
+const BIG = [{ width: 430, height: 739 }, { width: 440, height: 763 }]
+/** An iPhone SE with its bars showing. */
+const SE = { width: 375, height: 553 }
+const NIGHT = [...PHONE, BARS, SOLO, OLD, ...BIG]
+const HAND = [...PHONE, BARS, SOLO, ...BIG]
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
 let cut = 0
 
@@ -41,11 +45,12 @@ const findCut = () => {
       for (let el = node.parentElement; el; el = el.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
-        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel')) && el !== document.body) {
+        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper')) && el !== document.body) {
           const r = el.getBoundingClientRect()
-          // A painted screen has a frame. Words belong on the glass inside it.
-          const frame = el.matches('.wall-screen') ? 1.1 * parseFloat(getComputedStyle(document.documentElement).fontSize) : 0
-          const b = { left: r.left + frame, top: r.top + frame, right: r.right - frame, bottom: r.bottom - frame }
+          // A painted screen has a frame, and the note has torn edges. Words belong inside them, and inside any border.
+          const frame = (el.matches('.wall-screen') ? 1.1 : el.matches('.note-paper') ? 0.7 : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize)
+          const left = r.left + el.clientLeft, top = r.top + el.clientTop
+          const b = { left: left + frame, top: top + frame, right: left + el.clientWidth - frame, bottom: top + el.clientHeight - frame }
           box = { left: Math.max(box.left, b.left), top: Math.max(box.top, b.top), right: Math.min(box.right, b.right), bottom: Math.min(box.bottom, b.bottom) }
         }
         if (position === 'fixed') break // nothing outside clips it
@@ -89,13 +94,15 @@ async function shoot(page, sizes, name) {
     await page.setViewportSize(size)
     await ready(page)
     await sleep(120)
-    await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size === BARS ? 'bars' : size === SOLO ? 'solo' : size.width}.png`) })
+    await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size === BARS ? 'bars' : size === SOLO ? 'solo' : size === SE || BIG.includes(size) ? `${size.width}x${size.height}` : size.width}.png`) })
     const bad = await page.evaluate(findCut)
     if (bad.length) { cut += bad.length; console.log(`CUT OFF in ${name} at ${size.width}:`, bad) }
   }
 }
 
+/** Gives back how high the question's box was at each size, while it was held open. */
 async function shootHeld(page, name, sizes = PHONE) {
+  const box = new Map()
   for (const size of sizes) {
     await page.setViewportSize(size)
     const bar = await page.locator('.hold').boundingBox()
@@ -104,12 +111,14 @@ async function shootHeld(page, name, sizes = PHONE) {
     await page.waitForSelector('.secret')
     await sleep(400) // longer than a tap, so letting go shuts it
     await shoot(page, [size], name)
+    if (await page.locator('.peek-box').count()) box.set(`${size.width}x${size.height}`, (await page.locator('.peek-box').boundingBox()).height)
     await page.mouse.up()
     await page.waitForSelector('.secret', { state: 'detached' })
   }
+  return box
 }
 
-/** With the bar held: the vats and the first row of names must be in full view, or people go looking for them. */
+/** With the bar held: the vats and the first names must be in full view, or people go looking for them. */
 async function answersInView(page, name) {
   for (const size of NIGHT) {
     await page.setViewportSize(size)
@@ -120,7 +129,7 @@ async function answersInView(page, name) {
     const hidden = await page.evaluate((names) => [...document.querySelectorAll('.vat'), ...[...document.querySelectorAll('.people .choice')].slice(0, names)].filter((el) => {
       const r = el.getBoundingClientRect(), list = document.querySelector('.choices').getBoundingClientRect()
       return r.bottom > list.bottom + 1 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 6))
-    }).map((el) => el.innerText.trim()), size === OLD ? 0 : 2)
+    }).map((el) => el.innerText.trim()), size === OLD ? 0 : size.height < 660 ? 2 : 4)
     await sleep(400)
     await page.mouse.up()
     if (hidden.length) { cut += hidden.length; console.log(`NOT IN VIEW in ${name} at ${size.width}x${size.height}:`, hidden) }
@@ -289,8 +298,11 @@ async function longest(browser) {
     const dealt = who.split('-')[0]
     await show('deal', { dealt })
     await shootHeld(page, `phone-long-deal-${who}`, [...PHONE, OLD])
-    await show('talk', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
-    await shootHeld(page, `phone-long-know-${who}`, [...PHONE, OLD])
+    // The vote has a headline the talk drops on a short phone, so the note has less room there.
+    for (const phase of ['talk', 'vote']) {
+      await show(phase, { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
+      await shootHeld(page, `phone-long-know-${phase}-${who}`, [...PHONE, OLD, ...BIG])
+    }
   }
   // With the bar shut, the page must be the same, letter for letter, whatever the player was dealt, asked or learned.
   const stopped = Date.now()
@@ -309,7 +321,7 @@ async function longest(browser) {
     if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}${done ? ', locked' : ''}:`, [...pages.values()]) }
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
-  const heights = new Set()
+  const heights = new Map()
   for (const [who, text] of [
     ['monster', 'You see the other Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
@@ -326,12 +338,11 @@ async function longest(browser) {
   ]) {
     if (!who.includes(only)) continue
     await show('night', { dealt: who.split('-')[0], question: { text, takes: ['one-player'] } })
-    await shootHeld(page, `phone-long-night-${who}`, NIGHT)
-    heights.add((await page.locator('.peek-box').boundingBox()).height)
+    for (const [size, high] of await shootHeld(page, `phone-long-night-${who}`, NIGHT)) heights.set(size, new Set([...(heights.get(size) ?? []), high]))
   }
-  if (heights.size > 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
-  await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
-  await shootHeld(page, 'phone-long-night')
+  for (const [size, high] of heights) if (high.size > 1) { cut++; console.log(`THE QUESTION BOX CHANGES SIZE WITH THE CARD at ${size}:`, [...high]) }
+  await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.', takes: ['two-players'] }, pick: { kind: 'seats', seats: [0, 1] }, done: true })
+  await shootHeld(page, 'phone-long-night', [...NIGHT, SE])
   await page.close()
 }
 
@@ -443,7 +454,7 @@ async function sizes(browser) {
     const now = Date.now()
     wire.send({ type: 'tv-view', now, laptop: null, view: {
       code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now - (more.at ?? 0), endsAt: phase === 'result' ? null : now + (more.left ?? 45_000), pausedAt: null, talkMinutes: 5, captain: 'p0', result: more.result ?? null,
-      mix: roles.slice(0, kinds).map((role) => ({ role, count: role === 'crew' || role === 'monster' ? 2 : 1 })), players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
+      mix: roles.slice(0, kinds).map((role) => ({ role, count: role === 'crew' || role === 'monster' ? 2 : 1 })), players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: !more.asleep, seat: i })),
     } })
   }
   for (const kinds of [3, 4, 5, 6, 7, 8]) {
@@ -459,10 +470,10 @@ async function sizes(browser) {
   await page.waitForSelector('.wake')
   await shoot(page, TV, 'tv-size-talk-wake')
   for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) {
-    const dealt = names.slice(0, n).map((_, i) => roles[i % 8])
+    const dealt = names.slice(0, n).map((_, i) => (i ? roles[i % 8] : 'superfan'))
     const final = dealt.map((_, i) => (i < 2 ? dealt[1 - i] : dealt[i]))
     const result = {
-      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: i !== 1, takenBy: null })),
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: true, takenBy: null })),
       vats: { dealt: ['crew', 'chief', 'crew'], final: ['crew', 'chief', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
       events: [{ type: 'monster-looks', seat: 0, vat: 1, saw: 'chief' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'thief' }], winner: ['crew', 'monster', 'nobody', 'superfan'][n % 4], why: 'monster-out',
     }
@@ -472,6 +483,11 @@ async function sizes(browser) {
     send('result', n, 3, { at: 60_000, result })
     await page.waitForFunction((k) => document.querySelectorAll('.ending .cards li').length === k, n)
     await shoot(page, TV, `tv-size-ending-${n}`)
+    // Everyone reads the story while their phones lock. And the crew won without a Monster: nobody is outside the window.
+    if (n < 10) continue
+    send('result', n, 3, { at: 60_000, asleep: true, result: { ...result, winner: 'crew', why: 'no-monster-nobody-out' } })
+    await page.waitForSelector('.won-by-crew')
+    await shoot(page, TV, 'tv-size-ending-asleep')
   }
   await page.close()
 }

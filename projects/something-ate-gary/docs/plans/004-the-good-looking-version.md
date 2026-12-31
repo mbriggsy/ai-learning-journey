@@ -29,7 +29,7 @@ The same game, looking and sounding like a cartoon. Every screen is a place on t
 3. **Buttons are things in the room too.** The bar is a thumb scanner. The big button is a lever. The clock is the station's clock. A name is a strip of tape. Same place, same size and same words as now.
 4. **Every player gets a helmet as their badge:** ten, one per badge number. Each has its own silly shape (a duck on top, a bent antenna, a propeller) that changes its outline. The number is the biggest thing on it, written by the page. Helmets are small. They never replace the cast in a painting.
 5. **Something moves in every frame:** a lamp swings, slime drips, steam rises. Each moving thing is its own picture on top of the painting. Only position, size and fade are animated, in CSS. The card inside a vat may drift; the button never moves. It all stops for people who ask their device for less motion.
-6. **The main board is a 16:9 area called `.board`,** centered, with dark around it on any other shape. (`.stage` is already the phone's reading area.)
+6. **The main board is a 16:9 area called `.tv`,** centered, with dark around it on any other shape. (`.stage` is already the phone's reading area.)
 
 ### The places
 | Phase | Main board | Phone |
@@ -72,7 +72,7 @@ From `CLAUDE.md` rule 2, plan 001 and Gary insights 002, 003 and 005. The review
 - **A line fits its phase or is cut.** Deal and vote lines have 60 letters at most, because those phases can end after 6 and 5 seconds. A new phase fades out whatever is still talking. A pause stops the narrator, who drops the line.
 - **Few repeats:** the line is picked from the room code and the rounds so far, `floor(phaseNo / 5)`, so a refresh gives the same one.
 - **A missing clip is skipped.** The game never waits for a sound, and every instruction is also on the screen.
-- **Turning it on:** browsers keep a page silent until someone clicks it or presses a key. The lobby says "Press any key on the laptop for sound" until sound really runs. In a round, a crossed-out speaker shows while it is off. Any key or click turns it on. `scripts/solo.html` gets `allow="autoplay"`.
+- **Turning it on:** browsers keep a page silent until someone clicks it or presses a key. The lobby says "Press any key on the laptop for sound" until sound really runs. In a round, a crossed-out speaker shows while it is off. Any key or click turns it on. The every-seat page is opened with `--autoplay-policy=no-user-gesture-required`, because a key pressed there never reaches the board's frame.
 - **Clips never go in git.** ElevenLabs forbids offering its sounds as separate files, and this repo is public. They live in `C:/wt/gary-sounds`, with a copy in the private records repo. `public/sound/` is ignored, and `scripts/swap.ps1` copies them in.
 
 | Moment | Narrator lines | Effect |
@@ -136,17 +136,17 @@ Nothing is bought before Briggsy says yes to this list. Prices are from the supp
 - **OpenAI takes 20 reference pictures a minute.** More than that bounces, free of charge.
 
 ## The steps
-**The rebuild lives on its own branch, `sag/look`, in `C:/wt/gary-look`.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so that branch stays playable: Briggsy's notes go there, are swapped from there, and are merged into `sag/look`. The rebuild goes onto it once, just before step 7.
+**The rebuild lives on its own branch, `sag/look`, in `C:/wt/gary-build`.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so that branch stays playable: Briggsy's notes go there, are swapped from there, and are merged into `sag/look`. The rebuild goes onto it once, just before step 7.
 
 **1. Three screens, all the way:** the phone's night, the held card, and the main board's talk.
 1. Briggsy says yes to the list.
 2. Paint the new Psychic with both models, on a clear background. Pick the model.
 3. Paint Regular Crew and the other six cast portraits. The reference sheet is made from these eight. `key.jpg` goes in only with the old Psychic covered.
 4. Paint what the three screens need: the argument, the swap machine, the night wall, the locker, a vat, the question screen, the name plate, the scanner, the lever, ten helmets, and their moving pieces. Crowd scenes hold the seven cast members and Regular Crew, never the three new characters.
-5. Build `art.ts`, `.board`, the helmet and the fittings in `parts.tsx` and `base.css`, then the three screens.
+5. Build `art.ts`, `.tv`, the helmet and the fittings in `parts.tsx` and `base.css`, then the three screens.
 6. Do `beats.ts`, both places that use it, and the test changes under Beats. Write `lines.ts`. Put an empty `sound.ts`, its call, the "press any key" line and the speaker into `tv.tsx`.
 7. Photograph the three screens at every size in `test/photos.mjs`, held, picked, locked and paused, with ten long names and eight kinds of card, the most any mix holds.
-8. **Show them on the real TV and Briggsy's own phone, in one sitting.** Start the copy with `pnpm start 8789` from `C:/wt/gary-look`. Windows asks about its firewall once: Allow. Briggsy holds the bar with one thumb and taps a vat with the other. Pictures sent to a phone don't count as this check. **The rest waits until they say the look is right.**
+8. **Show them on the real TV and Briggsy's own phone, in one sitting.** Start the copy with `pnpm start 8789` from `C:/wt/gary-build`. Windows asks about its firewall once: Allow. Briggsy holds the bar with one thumb and taps a vat with the other. Pictures sent to a phone don't count as this check. **The rest waits until they say the look is right.**
 
 **2. What the family showed us.** They may play the rough version on 2026-12-31. Write what they laughed at and tripped over into this plan, and reorder step 4 by it. If they haven't played yet, go on, and fold their notes in when they come. A note that changes a rule or a timer gets its own short plan.
 

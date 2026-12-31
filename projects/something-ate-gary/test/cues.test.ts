@@ -68,6 +68,14 @@ describe('the main board is heard', () => {
     expect(heard(cues({ view: stopped, now: 1_289_000 }, { view: again, now: 1_349_050 }))).toEqual(['resume'])
     expect(heard(cues({ view: again, now: 1_349_050 }, { view: again, now: 1_350_050 }))).toEqual(['ten-left'])
   })
+  it('and the ten seconds come again when a pause in the last of them gave the talk more time', () => {
+    const rang = cues({ view: look('talk'), now: 1_289_900 }, { view: look('talk'), now: 1_290_050 })
+    // Started again after three minutes: everyone gets twenty seconds, so the talk is longer than it was.
+    const longer = look('talk', { startedAt: 1_180_000, endsAt: 1_495_000 })
+    const again = cues({ view: longer, now: 1_484_900 }, { view: longer, now: 1_485_050 })
+    expect([heard(rang), heard(again)]).toEqual([['ten-left'], ['ten-left']])
+    expect(again[0]!.id).not.toBe(rang[0]!.id)
+  })
   it('for the result one beat at a time, never before the board shows it', () => {
     for (const [votes, out, last] of [[[1, 0, 1, 1], [1], 'somebody-out'], [[1, 2, 3, null], [], 'nobody-out']] as const) {
       const view = look('result', { result: result([...votes], [...out]) })

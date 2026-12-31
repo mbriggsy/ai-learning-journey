@@ -46,7 +46,7 @@ button { touch-action: manipulation; }
 
 .phone footer { display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: 0.25rem; }
 .problem { padding: 0.55rem 0.8rem; border-radius: 0.7rem; background: var(--ink); color: var(--cream); border: 0.12rem solid var(--cream); font-size: 1rem; }
-.banner { position: fixed; inset: auto 0 0; padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom)); background: var(--ink); color: var(--cream); text-align: center; z-index: 5; }
+.banner { position: fixed; background: var(--ink); color: var(--cream); text-align: center; z-index: 5; }
 
 /* --- Holding to look --- */
 .stage { position: relative; display: flex; flex-direction: column; overflow: hidden; }
@@ -55,18 +55,17 @@ button { touch-action: manipulation; }
   font-weight: 700; font-size: 1.1rem; line-height: 1.15; touch-action: none; background: var(--cream);
 }
 .holdable { touch-action: none; cursor: pointer; }
-.hold.held { background: var(--ink); color: var(--cream); }
 /* Left open, the bar runs empty: when it is gone, so is the secret. Told by its length, not by its color. */
 .hold { position: relative; overflow: hidden; }
 .hold > * { position: relative; }
 .hold > .drain { position: absolute; inset: 0; background: #7b5cab; transform-origin: 0 50%; animation: drain linear forwards; }
 @keyframes drain { to { transform: scaleX(0); } }
-.cover, .secret { position: absolute; inset: 0; border: var(--line) solid var(--ink); border-radius: 1rem; }
-.cover { display: flex; flex-direction: column; justify-content: space-evenly; padding: 1rem 1.1rem; background: var(--night); color: var(--cream); }
+.cover, .secret { position: absolute; inset: 0; }
+.cover { display: flex; flex-direction: column; justify-content: space-evenly; }
 .cover.back { padding: 0; overflow: hidden; }
 .cover-row { display: grid; gap: 0.5rem; }
 .cover-row b { font-size: 1.1rem; }
-.cover-row i { display: block; height: 1rem; border-radius: 0.25rem; background: #4a3866; }
+.cover-row i { display: block; border-radius: 0.25rem; }
 .cover-row i:last-child { width: 62%; }
 .secret { z-index: 2; padding: 0.8rem 0.9rem; background: var(--cream); color: var(--ink); overflow: hidden; }
 
@@ -109,27 +108,17 @@ button { touch-action: manipulation; }
 .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
 .choice { display: flex; align-items: center; gap: 0.45rem; min-height: clamp(3.1rem, 8.2vh, 4.4rem); padding: 0.25rem 0.5rem; text-align: left; font-size: 1.15rem; }
 .choice .badge { font-size: 1rem; }
-.vat { position: relative; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.3rem; white-space: nowrap; font-weight: 700; background: var(--mint); }
+.vat { position: relative; flex-direction: column; justify-content: center; white-space: nowrap; font-weight: 700; }
 .vat .tank { width: auto; height: clamp(2.6rem, 9.5vh, 5rem); }
 .choice[aria-pressed='true'] { background: var(--ink); color: var(--cream); border-color: var(--cream); box-shadow: 0 0 0 0.15rem var(--ink); }
 .choice[aria-pressed='true']::after { content: '✓'; margin-left: auto; font-weight: 700; }
 /* A browser's own bars take 180 of an iPhone's 844. The vats and the names must both show in what is left. */
 @media (max-height: 700px) {
-  .peek-box { height: 8rem; margin-bottom: 0.35rem; }
-  .peek-box .question p { font-size: 1.05rem; }
   .peek-box .question-who { font-size: 0.92rem; gap: 0.4rem; white-space: nowrap; }
-  .peek-box .question-who .face { width: 1.5rem; }
-  .night .hold { min-height: 3.2rem; }
-  .night .go { min-height: 3.1rem; }
-  .vat .tank { height: 2.5rem; }
   .vats ~ .choices-label { display: none; }
 }
 @media (max-height: 640px) { .night h1 { display: none; } }
 @media (max-height: 520px) { .choices-label { display: none; } }
-/* A full station: everyone in view at once on a normal phone. */
-.many .choice { min-height: 2.8rem; }
-.many .vat .tank { height: clamp(2.5rem, 6.5vh, 3.6rem); }
-.many .people { gap: 0.35rem; }
 .vat[aria-pressed='true']::after { position: absolute; top: 0.1rem; right: 0.45rem; margin: 0; font-size: 1.4rem; }
 
 /* --- Lists --- */
@@ -165,12 +154,9 @@ button { touch-action: manipulation; }
 
 /* Small phones: give the room to the words. */
 @media (max-height: 640px) {
-  .phone { gap: 0.45rem; padding-top: calc(0.9rem + env(safe-area-inset-top)); padding-bottom: calc(0.55rem + env(safe-area-inset-bottom)); }
-  .phone header { min-height: 1.9rem; }
-  .hold { min-height: 3rem; font-size: 1rem; }
-  .go { min-height: 3.1rem; font-size: 1.3rem; }
-  .secret { padding: 0.45rem 0.75rem; }
-  .card-face { gap: 0.3rem; line-height: 1.2; }
+  .phone { padding-bottom: calc(0.55rem + env(safe-area-inset-bottom)); }
+  .hold { font-size: 1rem; }
+  .go { font-size: 1.3rem; }
   .know { gap: 0.3rem; }
   .know p { font-size: 1rem; line-height: 1.17; }
   .know strong { font-size: 1.3rem; }
@@ -188,9 +174,9 @@ button { touch-action: manipulation; }
 @media (max-height: 500px) {
   /* A held card may cover everything but the two buttons. The night question may not: its answers are under it. */
   .stage > .secret { position: fixed; inset: 0.6rem 0.6rem calc(7.7rem + env(safe-area-inset-bottom)); }
-  .card-face h2 { font-size: 1.5rem; }
-  .know p { font-size: 0.94rem; line-height: 1.1; }
-  .know strong { font-size: 1.15rem; }
+  .know p { font-size: 0.88rem; line-height: 1.1; }
+  .know strong { font-size: 1rem; }
+  .painted.vote h1 { display: none; }
   .know-now .face { width: 2.4rem; }
 }
 
@@ -276,6 +262,13 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .choice[aria-pressed='true']::after { position: absolute; top: -0.35rem; right: -0.15rem; margin: 0; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 0.16rem solid var(--ink); border-radius: 50%; background: var(--cream); font-size: 1.05rem; line-height: 1; }
 .painted .choice { position: relative; }
 .painted .choices { gap: 0.35rem; padding-top: 0.4rem; }
+/* A full station: every name in view at once on a normal phone. */
+.painted .many .vats ~ .choices-label { display: none; }
+.painted .many .vat .tank { height: 4.6rem; }
+.painted .many .people { gap: 0.3rem 0.5rem; }
+.painted .many .people .choice { min-height: 2.75rem; }
+.painted .many .people .badge { font-size: 0.8rem; }
+.painted .many .people .name { margin-bottom: 0.35rem; }
 /* Locked in: the bunks come fully into view, and the wall under them holds one sign. */
 .painted.night:has(.locked) { --strip: 0.5; }
 .painted .locked { border: 0; border-radius: 0; background: none; justify-content: center; }
@@ -294,16 +287,24 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .card-plate { flex: none; width: 100%; min-height: 10.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.6rem 0.8rem 0.7rem; border-top: 0.22rem solid var(--ink); background: #f4e7c4; color: var(--ink); line-height: 1.25; }
 .painted .card-plate h2 { font-size: clamp(1.7rem, 8.4vw, 2.3rem); }
 
+/* The big phones, with their browser's bars showing: the names matter more at night than the bunks do. */
+@media (max-height: 800px) {
+  .painted.night { --strip: 0.325; }
+  .painted.night h1 { display: none; }
+  .painted .peek-box { height: 8.3rem; }
+  .painted .vat .tank { height: 5.1rem; }
+  .painted.night .hold, .painted.night .go { min-height: 3.2rem; }
+}
 @media (max-height: 700px) {
   .painted.phone { gap: 0.35rem; }
   .painted.phone { --strip: 0.325; }
   .painted.deal { --strip: 0.36; }
-  .painted.night h1 { display: none; }
-  .painted .peek-box { height: 8.3rem; }
   .painted .peek-box .question { gap: 0.2rem; }
   .painted .peek-box .question p { font-size: 1rem; }
-  .painted .vat .tank { height: 5.1rem; }
-  .painted.night .hold, .painted.night .go { min-height: 3.2rem; }
+  /* The question again, once it is locked in, with its answer under it. */
+  .painted.night .stage > .secret .question { gap: 0.4rem; }
+  .painted.night .stage > .secret .question p { font-size: 1.1rem; }
+  .painted.night .stage > .secret .question-who .face { width: 1.9rem; }
   .painted .card-plate { min-height: 9.4rem; padding-block: 0.4rem; }
 }
 @media (max-height: 640px) {
@@ -320,6 +321,8 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted:has(.watch) { --strip: 0.66; }
 .painted.result h1 { text-align: center; }
 .painted.result main { gap: 0.55rem; text-align: center; }
+/* The captain's picture is moved up, and then the first words can lie on it. */
+.painted.result main > p { paint-order: stroke; -webkit-text-stroke: 0.25rem var(--ink); }
 .painted .watch { justify-content: center; text-align: center; }
 .painted .watch p { font-size: 1.15rem; }
 .painted.outside { padding-top: calc(env(safe-area-inset-top) + var(--pw) * 0.6); }
@@ -347,7 +350,7 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .know .face { border-width: 0.16rem; border-radius: 0.3rem; background: #5a4f8f; }
 
 /* On a short phone it covers everything above the bar, as the held card does: what a player knows must never be cut off. */
-@media (min-height: 431px) and (max-height: 700px) {
+@media (min-height: 431px) and (max-height: 800px) {
   .painted.talk .stage, .painted.vote .stage { overflow: visible; }
   .painted.talk .stage > .secret, .painted.vote .stage > .secret { position: absolute; inset: calc(var(--pw) * var(--strip) * -1 - 1.6rem) 0 0; }
 }
@@ -441,12 +444,18 @@ body:has(.painted .room-art) { background: #1f1c22; }
   .painted.vote .people:not(:has(:nth-child(7))) .choice { min-height: 5rem; }
   .painted.vote .people:not(:has(:nth-child(7))) .badge { font-size: 1.4rem; margin-right: -0.4rem; }
 }
-@media (min-height: 760px) {
+@media (min-height: 801px) {
   .painted.vote .people .choice { min-height: 5rem; }
   .painted.vote .people .badge { font-size: 1.35rem; margin-right: -0.4rem; }
   .painted.vote .people:not(:has(:nth-child(7))) .choice { flex-direction: column; align-items: center; justify-content: flex-end; min-height: 8.6rem; padding-bottom: 0.7rem; }
   .painted.vote .people:not(:has(:nth-child(7))) .badge { font-size: 1.95rem; margin: 0 0 -0.55rem; }
   .painted.vote .people:not(:has(:nth-child(7))) .name { margin: 0; padding-inline: 0.8em; font-size: 1.2rem; max-width: 100%; z-index: 2; }
+}
+/* Ten players on a small phone: the tenth name is in view too. */
+@media (max-height: 700px) {
+  .painted.vote .people:has(> :nth-child(9)) { gap: 0.35rem 0.5rem; }
+  .painted.vote .people:has(> :nth-child(9)) .choice { min-height: 3rem; }
+  .painted.vote .people:has(> :nth-child(9)) .badge { font-size: 0.8rem; margin-right: -0.3rem; }
 }
 /* Locked: the judge has heard you, and comes closer. */
 body:has(.painted.vote .locked) { background-size: calc(var(--pw) * 1.34) auto; background-position: 62% calc(var(--pw) * -0.07); }
@@ -462,6 +471,13 @@ body:has(.painted.vote .locked) { background-size: calc(var(--pw) * 1.34) auto; 
 @media (max-height: 430px) {
   .phone > main, .door-body { flex: none; overflow: visible; }
   .painted.lobby main, .painted.result main:not(.watch) { -webkit-mask-image: none; mask-image: none; }
-  .painted.door { padding-top: calc(var(--pw) * 0.47); }
+  /* The first look must hold the words and the button, so the faces give way. */
+  .painted.door { padding-top: 0.6rem; }
+  body:has(.painted.door) { background-position-y: calc(var(--pw) * -0.54); }
+  .painted.phone, .painted.talk.phone, .painted.night:has(.locked), .painted.vote:has(.locked) { --strip: 0.13; }
+  .painted.deal h1 { display: block; }
   .title-art { width: 11rem; }
+  /* What you know, in two columns: your card now is on the right. */
+  .painted .know { display: grid; grid-template: auto 1fr / 2fr 3fr; column-gap: 1.2rem; align-content: start; padding: 1.7rem 6% 0.5rem 11.5%; }
+  .painted .know section:last-child { grid-area: 1 / 2 / 3 / 3; border: 0; padding: 0; }
 }

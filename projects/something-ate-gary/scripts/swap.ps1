@@ -51,7 +51,7 @@ if (-not $up) { throw 'the game did not come up in a minute: look at its window'
 
 $url = "file:///$($root -replace '\\', '/')/scripts/solo.html?phones=$Phones&port=8787"
 if ($Room) { $url += "#$Room" }
-Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList "--user-data-dir=$root\.chrome-solo", '--no-first-run', '--no-default-browser-check', '--start-maximized', "--app=`"$url`""
+Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList "--user-data-dir=$root\.chrome-solo", '--no-first-run', '--no-default-browser-check', '--start-maximized', '--autoplay-policy=no-user-gesture-required', "--app=`"$url`""
 Start-Sleep -Seconds 4
 $open = @(Get-Process chrome | Where-Object { $_.MainWindowTitle -match '^Something Ate Gary: every seat' }).Count
 Write-Output "game up, every-seat pages open: $open, rooms as they were: $saved"

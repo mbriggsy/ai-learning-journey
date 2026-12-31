@@ -40,9 +40,9 @@ const work = {
   /** Bots trained again from scratch and for longer, three times over, then fresh games shared among the three. One training
    * can land several points from the next, and a search that looks at a hundred mixes finds the lucky ones. */
   long({ n, cards, index, games }) {
-    const D = mk(n, cards), bots = [0, 1, 2].map((k) => train(D, 100, 300, 777000 + index + k * 100000))
+    const D = mk(n, cards), bots = [0, 1, 2].map((k) => train(D, 100, 300, 777000 + index + k * 1e9))
     const look = (seed, all, how) => {
-      const parts = bots.map((P, k) => measure(D, P, Math.round(all / 3), seed + index + k * 100000, how))
+      const parts = bots.map((P, k) => measure(D, P, Math.round(all / 3), seed + index + k * 1e9, how))
       return shares(D, Object.fromEntries(Object.keys(parts[0]).map((f) => [f, parts.reduce((t, s) => t + s[f], 0)])))
     }
     return { trained: look(31000, games), sloppy: look(47000, games, NOISE.sloppy), verySloppy: look(53000, 6000, NOISE.verySloppy) }

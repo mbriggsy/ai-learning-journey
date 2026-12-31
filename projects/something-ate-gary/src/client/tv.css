@@ -22,7 +22,7 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .stamp { padding: 0.02em 0.3em 0.06em; border: 0.14em solid currentColor; border-radius: 0.2em; color: #ff5a5a; font-family: var(--big); font-weight: 400; line-height: 1; rotate: -9deg; text-transform: uppercase; }
 
 /* Everyone's helmet, standing on the desk. */
-.painted .crew, .painted .crew.many { position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 11.2rem; margin: 0; display: flex; justify-content: space-evenly; align-items: stretch; gap: 0.3rem; font-size: 1.5rem; }
+.painted .crew { position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 11.2rem; margin: 0; display: flex; justify-content: space-evenly; align-items: stretch; gap: 0.3rem; font-size: 1.5rem; }
 .painted .crew li { flex: 0 1 12rem; min-width: 0; }
 /* All the helmets stand on one line; what is written under them starts there and grows down. */
 .painted .crew .player { height: 100%; display: grid; grid-template: 5.7rem auto auto / minmax(0, 1fr); align-content: start; justify-items: center; gap: 0; align-items: start; }
@@ -168,7 +168,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .voter .badge { font-size: 1.1rem; animation: slap 0.28s ease-out; }
 .votes ul:not(.many) .voter { font-size: 1.6rem; gap: 0.5rem; }
 .votes ul:not(.many) .voter .badge { font-size: min(1.35rem, calc(5.4rem / var(--rows))); }
-.votes .stamp { font-size: 2.1rem; animation: slap 0.3s ease-out; }
+/* Five rows are the lowest that still have the stamp under the number. */
+.votes .stamp { font-size: min(2.1rem, calc(8.5rem / var(--rows))); animation: slap 0.3s ease-out; }
 .votes .many li { grid-template: minmax(0, 1fr) minmax(0, 1fr) / 4.4rem minmax(0, 1fr) 4.6rem; gap: 0 0.5rem; padding: 0.3rem 0.6rem; }
 .votes .many .player { display: contents; }
 .votes .many .player .badge { grid-row: 1 / span 2; font-size: 1.7rem; }
@@ -253,9 +254,10 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .swap { display: flex; align-items: start; justify-content: center; gap: 0.4rem; }
 .swap > span:not(.to) { flex: 0 1 8rem; display: grid; justify-items: center; gap: 0.2rem; text-align: center; min-width: 0; }
 .swap i { font-style: normal; font-size: 1.4rem; line-height: 1.02; font-weight: 700; min-height: 2.04em; }
+.ending:not(.many) .cards .swap i { font-size: min(1.4rem, calc(6.3rem / var(--cols))); }
 .swap .face { width: min(6rem, calc(25.5rem / var(--cols, 1))); border-radius: 0.5rem; border-width: 0.18rem; }
 .swap .to { font-size: 1.4rem; margin-top: 2.1rem; }
-.tags { display: flex; gap: 0.3rem; justify-content: center; min-height: 2rem; font-size: min(1.4rem, calc(6.2rem / var(--cols))); }
+.tags { display: flex; gap: 0.2rem; justify-content: center; min-height: 2rem; font-size: min(1.4rem, calc(5rem / var(--cols))); }
 .tag { padding: 0.08em 0.4em; border-radius: 0.4rem; border: 0.13rem solid var(--ink); background: var(--cream); color: var(--ink); line-height: 1.2; white-space: nowrap; }
 .tag.swapped { background: var(--pink); }
 .tag.star { background: #ffcf4a; }

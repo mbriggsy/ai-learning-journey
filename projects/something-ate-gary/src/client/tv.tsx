@@ -152,7 +152,7 @@ function PausedSign({ view }: { view: PublicView }) {
 /** Everyone's helmet on the ledge, in join order. Says who is asleep or waiting; never who has finished. */
 function Crew({ view }: { view: PublicView }) {
   return (
-    <ul className={`crew ${view.players.length > 4 ? 'many' : ''}`}>
+    <ul className="crew">
       {view.players.map((p) => (
         <li key={p.id}><PlayerTag p={p} note={view.phase !== 'lobby' && p.seat === null ? 'next round' : p.id === view.captain ? 'captain' : undefined} /></li>
       ))}
@@ -161,10 +161,11 @@ function Crew({ view }: { view: PublicView }) {
 }
 
 /** One painting, filling the board: the room, then everyone in it, each on their own so that they can move. */
-function Scene({ of, children }: { of: keyof typeof CROWD; children?: ReactNode }) {
+/** `room` is another painting of the same room, for the same people to stand in. */
+function Scene({ of, room = of, children }: { of: keyof typeof CROWD; room?: string; children?: ReactNode }) {
   return (
     <div className="scene" aria-hidden="true">
-      <img className="room" src={`/art/scene/${of}.webp`} alt="" />
+      <img className="room" src={`/art/scene/${room}.webp`} alt="" />
       {children}
       {Object.entries(CROWD[of]).map(([who, [x, y, w, h]]) => (
         <img key={who} className={`who ${of}-${who}`} src={`/art/scene/${of}-${who}.webp`} alt="" style={{ left: `${x / 20}rem`, top: `${y / 20}rem`, width: `${w / 20}rem`, height: `${h / 20}rem` }} />
@@ -390,7 +391,8 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const why = whyText(r)
   return (
     <div className={`tv painted ending won-by-${r.winner} ${many ? 'many' : ''}`}>
-      <Scene of={`win-${r.winner}`} />
+      {/* With no Monster thrown out, nobody drifts past the window. */}
+      <Scene of={`win-${r.winner}`} room={r.winner === 'crew' && r.why !== 'monster-out' ? 'win-crew-safe' : undefined} />
       <section className={`win panel ${why.length > 110 ? 'long' : ''}`}><h1>{WINNER[r.winner]}</h1><p>{why}</p></section>
       <section className="story wall-screen panel">
         <h2>What really happened in the night</h2>

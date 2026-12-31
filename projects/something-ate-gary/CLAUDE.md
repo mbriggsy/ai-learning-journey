@@ -14,7 +14,7 @@ A hidden-role party game for the TV and phones, made for family game nights. Fun
 6. **Paid art, voices and services need a spending limit from Briggsy first.**
 
 ## The cast
-Eleven, all painted: the Monster (the thing that ate Gary), the Superfan (the intern), the Quitter, the Clone, the Psychic, the Brain Thief, the Swap Tech, the Chief, the Night Guard, the Safety Officer and the Regular Crew member. Briggsy settled the three newest names on 2026-12-31. The names on screen are written once, in `CARD` in `src/game/roles.ts`.
+Eleven, all painted: the Monster (the thing that ate Gary), the Superfan (the intern), the Quitter, the Clone, the Psychic, the Brain Thief, the Swap Tech, the Chief, the Night Guard, the Safety Officer and the Regular Crew member. Briggsy settled the three newest names on 2026-12-31. The names on screen are written once, in `CARD` in `src/game/roles.ts`. The narrator's three Superfan lines in `src/client/lines.ts` are recorded speech and name the card too.
 
 ## What to reuse (read it, don't change it)
 - `projects/burned/src/server/room.ts` and `projection.ts`: rooms, rejoining, and who may see what. This is the base, because it saves the game through a server restart.

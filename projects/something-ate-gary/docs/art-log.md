@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 144 pictures tried, $7.89 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 146 pictures tried, $8.00 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -104,6 +104,8 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | win-leaver-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
 | win-leaver-tech | gpt-image-2.6-sunburst | 3 | $0.16 |
 | win-leaver-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
+| end-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
 
 ## The prompts
 
@@ -635,3 +637,13 @@ Cut-out from the attached picture. Keep only the furious bald man in the middle.
 Shape 16:9, clear background. Sent with: win-leaver-openai-mybz7via0.png.
 
 Cut-out from the attached picture. Keep only the skinny wild-haired man with a mug in each hand. He ends in a straight horizontal cut where the counter begins. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### end-crew-safe
+Shape tall. Sent with: end-crew-won.webp.
+
+The attached picture, exactly as it is: every person, mug, piece of confetti, pipe, lamp and rust stain stays exactly where it is on the canvas, at the same size, line for line. One change only: the round window shows nothing but empty space. The slime monster, its drips and the floating blond wig are gone. Where they were there is the same dark blue night sky with small white stars and a faint purple nebula, painted in the same style. Nobody and nothing is outside. No words, no letters.
+
+### win-crew-safe
+Shape 16:9. Sent with: win-crew.webp.
+
+The attached picture, exactly as it is: every pipe, sheet of paper, panel, stripe and rust stain stays exactly where it is on the canvas, at the same size, line for line. One change only: the round window shows nothing but empty space. The pink slime monster and the floating blond wig are gone. Where they were there is the same dark blue night sky with small white stars and a faint purple nebula, painted in the same style. Nobody and nothing is outside. No words, no letters.

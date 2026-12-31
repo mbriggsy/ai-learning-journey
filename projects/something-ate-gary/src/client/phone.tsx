@@ -5,7 +5,7 @@ import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
-import { CARD_ART, endArt, endOf, FACE_ART } from './art'
+import { CARD_ART, ENDS, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
@@ -184,7 +184,7 @@ const KEPT_FOR = 15_000
  * for every card. The secret covers what is above the bar. With `box`, it shows in a box of its own at the top, and the
  * rest stays in view.
  */
-function Peek({ label, secret, children, wholeArea = false, box }: { label: string; secret: () => ReactNode; children: ReactNode; wholeArea?: boolean; box?: ReactNode }) {
+function Peek({ label, secret, children, wholeArea = false, box, done }: { label: string; secret: () => ReactNode; children: ReactNode; wholeArea?: boolean; box?: ReactNode; done?: boolean }) {
   const [held, setHeld] = useState(false)
   /** Opened with a quick tap, so it stays until the next one. */
   const [kept, setKept] = useState(false)
@@ -218,9 +218,10 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
     }
   }, [held, kept])
 
-  // Locking the answer takes the box away. Don't let the secret jump to the full screen under a thumb that is still down.
+  // Whoever says "done" puts the phone down, so the secret shuts. And locking the answer takes the box away: don't let the
+  // secret jump to the full screen under a thumb that is still down.
   const boxed = Boolean(box)
-  useLayoutEffect(hide, [boxed])
+  useLayoutEffect(hide, [boxed, done])
 
   const show = (at: number) => { since.current = at; setHeld(true) }
   const hold = {
@@ -354,8 +355,8 @@ function Sure({ children, sure, onClick, className = 'small' }: { children: Reac
   return <button type="button" className={`${className} ${asked ? 'asked' : ''}`} {...press}>{asked ? sure : children}</button>
 }
 
-/** Someone who ticked an answer and never locked it meant it. Send it just before the clock runs out. */
-function useLastSecond({ view, offset }: PhaseProps, lock: () => void) {
+/** Someone who ticked an answer and never locked it meant it. Send it just before the clock runs out, or at once when it is ticked later than that. */
+function useLastSecond({ view, offset }: PhaseProps, ticked: unknown, lock: () => void) {
   const latest = useRef(lock)
   latest.current = lock
   const { endsAt } = view
@@ -364,7 +365,7 @@ function useLastSecond({ view, offset }: PhaseProps, lock: () => void) {
     if (endsAt === null || paused) return
     const t = setTimeout(() => latest.current(), Math.max(0, endsAt - (Date.now() + offset) - 1200))
     return () => clearTimeout(t)
-  }, [endsAt, offset, paused])
+  }, [endsAt, offset, paused, ticked])
 }
 
 function TalkLength({ view, send }: { view: PhoneView; send: Send }) {
@@ -439,7 +440,7 @@ function DealPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
       <h1>Look at your card</h1>
-      <Peek label="Tap to see your card" wholeArea secret={() => <CardFace view={view} />}>
+      <Peek label="Tap to see your card" wholeArea done={view.you.done} secret={() => <CardFace view={view} />}>
         <div className="cover back" aria-hidden="true"><img src="/art/prop/planet.webp" alt="" draggable={false} /></div>
       </Peek>
       <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'ready', phaseNo: view.phaseNo })}>I have seen it</Go>
@@ -478,7 +479,7 @@ function NightPhase(props: PhaseProps) {
   const question = you.question!
   const lock = () => { if (pick) send({ type: 'choose', phaseNo: view.phaseNo, pick }) }
   const players = view.players.filter((p) => p.seat !== null).length
-  useLastSecond(props, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
+  useLastSecond(props, pick, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
   const secret = () => (
     <div className="question">
       <span className="question-who"><Face role={you.dealt!} />You were dealt {cardName(you.dealt!)}</span>
@@ -536,11 +537,11 @@ function VotePhase(props: PhaseProps) {
   const [seat, setSeat] = useState<number | null>(null)
   const { you } = view
   const lock = () => { if (seat !== null) send({ type: 'vote', phaseNo: view.phaseNo, seat }) }
-  useLastSecond(props, () => { if (!you.done) lock() })
+  useLastSecond(props, seat, () => { if (!you.done) lock() })
   return (
     <>
       <h1>{you.done ? 'Vote locked' : 'Who goes out?'}</h1>
-      <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
+      <Peek label="Tap to see what you know" done={you.done} secret={() => <WhatIKnow view={view} />}>
         {you.done ? <div className="locked"><p>Your vote is in. <span>No take-backs.</span></p></div> : (
           <div className="choices"><div className="people">
             {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}
@@ -564,7 +565,7 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   const short = shortOf(view)
   return (
     <>
-      <img className={`room-art ${captain ? 'short' : ''}`} src={endArt(endOf(r.winner, me))} alt="" />
+      <img className={`room-art ${captain ? 'short' : ''}`} src={endArt(endOf(r.winner, r.why, me))} alt="" />
       <main>
         <h1 className="verdict">{me ? (me.won ? 'You win' : 'You lose') : WINNER[r.winner]}</h1>
         <p>{me && <b>{WINNER[r.winner]}. </b>}{whyText(r)}</p>
@@ -593,8 +594,8 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
  * be thrown away, and then a peek waits for it, and asks the laptop for that one card by name.
  */
 const KEPT = [
-  ...Object.values(CARD_ART), ...Object.values(FACE_ART),
-  ...['scene/cardroom', 'scene/deal-phone', 'scene/night-phone', 'scene/phone-mess', 'scene/phone-court', 'scene/phone-airlock', 'prop/note', 'prop/cardback', 'prop/planet', 'prop/bigbutton', 'prop/screen'].map((art) => `/art/${art}.webp`),
+  ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...ENDS.map(endArt),
+  ...['scene/cardroom', 'scene/deal-phone', 'scene/night-phone', 'scene/phone-mess', 'scene/phone-court', 'scene/phone-airlock', 'prop/note', 'prop/cardback', 'prop/planet', 'prop/bigbutton', 'prop/screen', 'prop/vat', 'prop/monitor', 'prop/clockface', 'prop/scanner', 'scene/phone-suitroom'].map((art) => `/art/${art}.webp`),
 ]
 createRoot(document.getElementById('app')!).render(
   <StrictMode>

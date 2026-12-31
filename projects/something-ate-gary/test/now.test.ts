@@ -1,6 +1,6 @@
 // "Your card now": you only see your card if you're allowed.
 import { describe, expect, it } from 'vitest'
-import { eventText, goalText, learnedText, nowText, whyText, WINNER } from '../src/client/words'
+import { eventText, goalText, learnedText, movedText, nowText, whyText, WINNER } from '../src/client/words'
 import { deal, randomChoice, resolveNight } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { CARD, ROLES, type Role } from '../src/game/roles'
@@ -19,7 +19,7 @@ describe('what a phone says about the card you hold now', () => {
       dealt.seats.forEach((role, seat) => {
         const now = nowText(role, learned(night.events, seat), ROLES.map((r) => ({ role: r, count: cards.filter((c) => c === r).length })).filter((c) => c.count))
         expect(now.role).toBe(role === 'guard' ? night.final.seats[seat] : null)
-        if (now.role) told++
+        if (now.role) { told++; expect(now.headline).toBe(`You are ${CARD[now.role].name}`) }
       })
     }
     expect(told).toBeGreaterThan(1_000)
@@ -69,6 +69,26 @@ describe('what a phone says about the night', () => {
   })
 })
 
+describe('the facts in the sentences', () => {
+  const P = (seat: number) => `P${seat + 1}`
+  const told = (fact: Fact) => learnedText({ id: '', seat: 0, dealt: null, question: null, pick: { kind: 'vats', vats: [0] }, learned: [fact], vote: null, done: true }, P)
+  it.each<[Fact, RegExp]>([
+    [{ type: 'monsters-meet', others: [1] }, /^P2 was dealt a Monster/], [{ type: 'monster-looks', vat: 2, saw: 'chief' }, /Vat 3: The Chief/],
+    [{ type: 'superfan-sees', monsters: [] }, /^No player was dealt a Monster/], [{ type: 'superfan-sees', monsters: [1, 3] }, /^P2 and P4 were dealt Monsters/],
+    [{ type: 'psychic-player', target: 1, saw: 'chief' }, /P2 had The Chief/], [{ type: 'psychic-vats', vats: [0, 2], saw: ['chief', 'guard'] }, /Vat 1 held The Chief and Vat 3 held The Night Guard/],
+    [{ type: 'thief-steals', target: 1, got: 'chief' }, /with P2. You got The Chief/], [{ type: 'tech-swaps', targets: [1, 3] }, /P2’s card with P4’s/],
+    [{ type: 'chief-swaps', vat: 2 }, /with Vat 3/], [{ type: 'guard-checks', saw: 'chief' }, /The Chief/],
+  ])('on the phone: %o', (fact, words) => { expect(told(fact)).toMatch(words) })
+  it('on the main board, and which way each card went', () => {
+    expect(eventText({ type: 'thief-steals', seat: 0, target: 1, got: 'chief', gave: 'thief' }, P)).toMatch(/^P1 swapped their Brain Thief card with P2’s Chief card/)
+    expect(eventText({ type: 'tech-swaps', seat: 0, targets: [1, 3], cards: ['chief', 'guard'] }, P)).toMatch(/P2’s Chief card with P4’s Night Guard card/)
+    expect(eventText({ type: 'chief-swaps', seat: 0, vat: 2, got: 'guard', gave: 'chief' }, P)).toMatch(/^P1 swapped their Chief card with the Night Guard card in Vat 3/)
+    expect([WINNER.crew, WINNER.monster]).toEqual(['The crew win', 'The Monster side wins'])
+    expect(movedText('came-back', 'crew', 'crew')).toContain('swapped back')
+    expect(nowText('chief', [{ type: 'chief-swaps', vat: 2 }], null).detail).toContain('Vat 3')
+  })
+})
+
 describe('what the main board says at the end', () => {
   const P = (seat: number) => `P${seat + 1}`
   /** P1 is a Safety Officer who went out by the votes, and took P2 along. */
@@ -82,7 +102,7 @@ describe('what the main board says at the end', () => {
     expect(ended(['crew', 'monster', 'crew'], 'crew', 'monster-out', false)).not.toContain('went along')
   })
   it('says that a Quitter who went out wins too, and only then', () => {
-    expect(ended(['superfan', 'leaver', 'crew'], 'superfan', 'no-monster-crew-out')).toContain(`${quitter} wanted out, and wins too.`)
+    expect(ended(['superfan', 'leaver', 'crew'], 'superfan', 'no-monster-crew-out')).toContain(`${quitter} went out, and wins too.`)
     expect(ended(['monster', 'crew', 'leaver'], 'crew', 'monster-out')).not.toContain(quitter)
     expect(ended(['crew', 'leaver', 'crew'], 'leaver', 'leaver-out')).not.toContain('wins too')
   })

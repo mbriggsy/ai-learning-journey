@@ -81,7 +81,7 @@ The player who was robbed or swapped is told nothing.
 - `deal`, `night`, `dawn` and `vote` use one layout for every card: same colors, brightness, sizes and button places.
 - **One night picker for all.** Every phone always shows all the other players and all three vats. The question itself ("Swap your card with a vat") is hidden until a finger holds it, like the card. The server sends each phone a question: its words and which picks count as an answer (one player, two players, one vat, two vats; the Psychic's allows one player or two vats).
 - **Everyone taps.** Cards with nothing to choose get a harmless question of the same shape, picked from the shapes that cards in this round could really cause ("Which vat looks the least cursed?"). The server keeps that pick apart and hands the engine `{kind: 'none'}`, because the engine refuses anything else for those cards.
-- Secrets show only while a finger holds the panel down, and hide again on release. It works the same in `deal`, `night`, `dawn`, and under "What I know" in `talk` and `vote`.
+- Secrets show while a finger holds the panel down, and hide again on release. (Since 2026-12-31 a quick tap also opens one for 15 seconds, and anyone can pause: plan 002.) It works the same in `deal`, `night`, `dawn`, and under "What I know" in `talk` and `vote`.
 - No sound or buzz from a phone, ever.
 
 ## Making the swaps clear

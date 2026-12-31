@@ -1,12 +1,7 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**A rough game is built and waits for Briggsy to play it.** It lives on the branch `claude/werewolf-ultimate-clone-cfpjrh` on GitHub, not on main. How to start it and a two-minute check with one real phone: [README.md](README.md).
-
-**Next, in this order:**
-1. Briggsy plays it with the family.
-2. Fix what that turns up.
-3. **The cartoon ending**, `docs/big-bets/02-the-cartoon-ending.md`. The TV already shows the night as a numbered list, with everyone's card before and after.
+**What's next is in this file on `main`,** which is newer than this copy: Briggsy is playing, and his notes get built here as he gives them. This copy keeps what was built, what was checked, and his open calls.
 
 **Built** (plan: `docs/plans/001-rough-playable-game.md`): 3 to 10 players, a room on the TV, joining by phone, secret cards, one night, the talk, the vote, the result, next round. Eight kinds of card, dealt only in mixes that came out near even with practice players (`sim/RESULTS.md`).
 

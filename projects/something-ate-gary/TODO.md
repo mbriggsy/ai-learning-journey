@@ -19,7 +19,7 @@
 ## Briggsy's calls
 Built on these defaults. Each is easy to change.
 - The monster card is called **the Monster**. "The Thing" is a famous film about this very idea.
-- **The three newest cards' names** (plan 005): the Quitter (or the Lifer, the Short-Timer), the Safety Officer (or the Clinger, the Janitor), the Clone (or the Roommate, the Ex). A name is written once, in `CARD` in `src/game/roles.ts`; `docs/rules.md` and the cast list in `CLAUDE.md` follow by hand once he has picked.
+- The three newest cards' names are **settled** (2026-12-31: "Names are good"): the Quitter, the Safety Officer, the Clone.
 - The other card names, the one-line goals and the harmless night questions are drafts.
 - The Psychic shows an eye drawn in code until she is redrawn. Regular Crew gets a jumpsuit patch.
 - Everyone acts at once at night, instead of one card at a time.

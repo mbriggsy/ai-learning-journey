@@ -122,9 +122,9 @@ Nothing is bought before Briggsy says yes to this list. Prices are from the supp
 1. **The priced list.** This one waits for a yes.
 2. **The Psychic.** Default: a tired man whose third eye wears an eye patch. Or: a phone-line psychic in a headset, reading from a script. Or: someone in a colander hat with wires.
 3. **Regular Crew.** Default: a man so forgettable that even his name tag is blank. Or: a mop in a jumpsuit that nobody has questioned.
-4. **The Quitter.** Default: suitcase packed, travel pillow on, one hand already on the airlock handle. Other names: the Lifer, the Short-Timer.
-5. **The Safety Officer.** Default: far too much safety gear, and a rope tied to somebody out of frame. Other names: the Clinger, the Janitor.
-6. **The Clone.** Default: one person, still dripping from the vat, deeply offended to be asked. Other names: the Roommate, the Ex.
+4. **The Quitter.** Default: suitcase packed, travel pillow on, one hand already on the airlock handle. **Settled:** "Names are good" (2026-12-31).
+5. **The Safety Officer.** Default: far too much safety gear, and a rope tied to somebody out of frame. **Settled:** "Names are good" (2026-12-31).
+6. **The Clone.** Default: one person, still dripping from the vat, deeply offended to be asked. **Settled:** "Names are good" (2026-12-31).
 7. **The card list during the talk.** Default: faces, names, counts and side on the monitors; what each card does stays on the deal screen only. Or: today's full list. Nothing about the round is hidden either way.
 8. **The narrator's voice.** Default: polite and unimpressed. Briggsy picks from five voices saying the same three jokes.
 

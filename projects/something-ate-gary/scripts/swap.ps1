@@ -1,0 +1,53 @@
+# Puts the branch's newest version into the copy Briggsy plays (C:\wt\gary, port 8787) and brings his room back.
+#   powershell -ExecutionPolicy Bypass -File scripts\swap.ps1 -Room CTZD    his room, with its round, seats and cards
+#   powershell -ExecutionPolicy Bypass -File scripts\swap.ps1               a new room
+# Only on his "swap it". It stops nothing until it has found exactly one game window, and it copies the saved rooms first.
+param([ValidatePattern('^([BCDFGHJKLMNPQRSTVWXZ]{4})?$')][string]$Room = '', [int]$Phones = 4)
+$ErrorActionPreference = 'Stop'
+$repo = 'C:\wt\gary'
+$root = "$repo\projects\something-ate-gary"
+$branch = 'origin/claude/werewolf-ultimate-clone-cfpjrh'
+
+$game = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -match '/k title Something Ate Gary && pnpm start' })
+if ($game.Count -gt 1) { throw "found $($game.Count) game windows" }
+$page = @(Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match '^Something Ate Gary: every seat' })
+if ($page.Count -gt 1) { throw "found $($page.Count) every-seat pages" }
+
+$ErrorActionPreference = 'Continue' # git talks on stderr
+git -C $repo fetch -q
+if (git -C $repo status --porcelain --untracked-files=no) { throw "$repo has changes of its own" }
+$packages = git -C $repo diff --name-only HEAD $branch -- projects/something-ate-gary/package.json projects/something-ate-gary/pnpm-lock.yaml
+$ErrorActionPreference = 'Stop'
+
+if ($page) { [void]$page[0].CloseMainWindow(); [void]$page[0].WaitForExit(8000) }
+if ($game) { taskkill /PID $game[0].ProcessId /T /F | Out-Null; Start-Sleep -Milliseconds 700 }
+$busy = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
+if ($busy) { throw "port 8787 is still held by process $($busy[0].OwningProcess)" }
+$saved = Join-Path $env:TEMP 'gary-rooms-before-swap'
+if (Test-Path $saved) { Remove-Item $saved -Recurse -Force }
+Copy-Item "$root\.wrangler\state" $saved -Recurse
+
+$ErrorActionPreference = 'Continue'
+git -C $repo checkout -q --detach $branch
+if ($LASTEXITCODE) { throw 'git could not switch versions' }
+Write-Output "version: $(git -C $repo log --oneline -1)"
+if ($packages) { Push-Location $root; pnpm install; Pop-Location }
+
+# A window opened from a tool ignores Ctrl+C unless this flag is cleared first.
+Add-Type -Namespace Win -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'
+[void][Win.Console]::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
+Remove-Item Env:GARY_BUILT, Env:GARY_STATE -ErrorAction SilentlyContinue
+Start-Process cmd.exe -ArgumentList '/k title Something Ate Gary && pnpm start' -WorkingDirectory $root
+$up = $false
+foreach ($i in 1..120) {
+  try { if ((Invoke-WebRequest 'http://127.0.0.1:8787/tv' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { $up = $true; break } } catch { }
+  Start-Sleep -Milliseconds 500
+}
+if (-not $up) { throw 'the game did not come up in a minute: look at its window' }
+
+$url = "file:///$($root -replace '\\', '/')/scripts/solo.html?phones=$Phones&port=8787"
+if ($Room) { $url += "#$Room" }
+Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList "--user-data-dir=$root\.chrome-solo", '--no-first-run', '--no-default-browser-check', '--start-maximized', "--app=`"$url`""
+Start-Sleep -Seconds 4
+$open = @(Get-Process chrome | Where-Object { $_.MainWindowTitle -match '^Something Ate Gary: every seat' }).Count
+Write-Output "game up, every-seat pages open: $open, rooms as they were: $saved"

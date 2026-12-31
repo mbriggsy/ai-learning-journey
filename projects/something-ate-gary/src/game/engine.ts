@@ -75,7 +75,8 @@ export function acting(dealt: Deal, copied: number | null | undefined): Deal {
   if (!isInt(copied, dealt.seats.length) || copied === cat) throw new Error(`the Copycat at seat ${cat} has no other player to copy: ${copied}`)
   return { seats: dealt.seats.with(cat, copiedCard(dealt, copied)), vats: dealt.vats }
 }
-function copiedCard(dealt: Deal, seat: number): Counted {
+/** The card this player was dealt, for the Copycat that copies it. */
+export function copiedCard(dealt: Deal, seat: number): Counted {
   const card = dealt.seats[seat]!
   if (card === 'copycat') throw new Error('two Copycats in one round')
   return card

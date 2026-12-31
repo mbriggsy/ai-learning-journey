@@ -2,6 +2,7 @@
 //   pnpm start                    port 8787, address found by itself
 //   pnpm start 9000               another port
 //   pnpm start 192.168.1.20       another address (or set GARY_IP)
+//   GARY_CARD=copycat pnpm start  only rounds with that card on the list
 // Plain Node, no shell, so it runs the same on Windows, Mac and Linux.
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -15,6 +16,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const port = Number(args.find((a) => /^\d+$/.test(a)) ?? process.env.GARY_PORT ?? 8787)
 const chosenIp = args.find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a)) ?? process.env.GARY_IP
+
+/** Only for tests and for an evening with that card. swap.ps1 clears it, so the family's copy never gets it by accident. */
+const card = process.env.GARY_CARD
 
 const VIRTUAL = /docker|veth|^br-|bridge|vmnet|vmware|virtualbox|vbox|vethernet|wsl|hyper-v|tailscale|zerotier|^tun|^tap|^wg|utun|vpn|nord|wireguard|bluetooth|loopback|llw|awdl/i
 const HOME = [/^192\.168\./, /^10\./, /^172\.(1[6-9]|2\d|3[01])\./]
@@ -63,6 +67,7 @@ const server = spawn(process.execPath, [
   // Tests stay on this computer, so a copy in a new folder never makes Windows ask about its firewall.
   '--ip', process.env.GARY_STATE ? '127.0.0.1' : '0.0.0.0', '--port', String(port), '--log-level', 'error', '--show-interactive-dev-session=false',
   ...(ip ? ['--var', `GARY_IP:${ip}`] : []),
+  ...(card ? ['--var', `GARY_CARD:${card}`] : []),
   // Tests keep their rooms somewhere else. And each has a debug port of its own: Wrangler takes 9229 when it looks free, and
   // of two servers started in the same second, one then dies with "Address already in use".
   ...(process.env.GARY_STATE ? ['--persist-to', process.env.GARY_STATE, '--inspector-port', String(port + 1000)] : []),
@@ -84,5 +89,6 @@ while (!(await isUp())) await new Promise((r) => setTimeout(r, 200))
 
 const phones = `http://${ip ?? 'localhost'}:${port}`
 console.log(`\n  On this laptop, plugged into the TV:  http://localhost:${port}/tv\n  On phones:                            ${phones}   (or scan the code on the TV)\n`)
+if (card) console.log(`  Only rounds with "${card}" on the card list, where a table size has any.\n`)
 if (!ip) console.log('  No Wi-Fi address found, so phones can’t join yet. Is this laptop on the Wi-Fi?\n')
 else if (!chosenIp && found.length > 1) console.log(`  If phones can’t connect, stop with Ctrl+C and try: pnpm start ${found[1]}\n`)

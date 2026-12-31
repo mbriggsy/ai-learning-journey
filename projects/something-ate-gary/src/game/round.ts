@@ -1,14 +1,15 @@
 // The round: one room's whole state, and the one function that changes it.
 // Pure: the time, the dice and every id come in from outside. See docs/plans/001, and 003 for the phases.
 import {
-  choiceNeeded, counted, deal, judge, randomChoice, resolveNight,
+  acting, choiceNeeded, copiedCard, counted, deal, judge, randomChoice, resolveNight,
   type Deal, type Night, type Rng, type Verdict,
 } from './engine'
-import { answers, questionFor, toChoice, type Joke, type Pick, type Question } from './questions'
+import { answers, firstQuestion, questionFor, randomJoke, toChoice, type Joke, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Counted, type Role } from './roles'
 import type { Mix } from './mixes'
 
-const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
+const PHASES = ['lobby', 'deal', 'copy', 'night', 'talk', 'vote', 'result'] as const
+/** `copy` is question 1 of a night with two, and only in a round with the Copycat on its card list. */
 export type Phase = (typeof PHASES)[number]
 export const TALK_MINUTES = [3, 5, 7] as const
 export type TalkMinutes = (typeof TALK_MINUTES)[number]
@@ -17,9 +18,16 @@ const S = 1000
 /** Shortest and longest each phase can last. Talk is set by the captain. */
 export const LIMITS = {
   deal: { min: 6 * S, max: 40 * S },
+  /** Always the whole of it, whoever has answered: see phaseDeadline. */
+  copy: { min: 20 * S, max: 20 * S },
   night: { min: 12 * S, max: 45 * S },
   vote: { min: 5 * S, max: 60 * S },
 } as const
+/**
+ * The shortest night after question 1. Everybody else knew their question since the deal. The Copycat only now learns
+ * what it can do, so with a shorter night the morning would often come on its tap.
+ */
+export const NIGHT_AFTER_COPY = 20 * S
 /** How long we hold the game, and the captain's job, for a phone that went to sleep. */
 export const EXCUSE_AFTER = 20 * S
 /** Gone longer than this, a player is left out of the next deal, and gives up a full station's place or a wanted name. */
@@ -99,6 +107,13 @@ export type Event =
   /** The laptop slept, or the server was down, so nobody could play while the clock ran. */
   | { type: 'was-away' }
 
+/** Only the mixes with this card, for tests and for an evening with the cat. A size that has none keeps its usual ones. */
+export const mixesWith = (card: string, mixes: Outside['mixes']): Outside['mixes'] =>
+  Object.fromEntries(Object.entries(mixes).map(([n, list]) => {
+    const some = list.filter((m) => m.cards.some((c) => c === card))
+    return [n, some.length ? some : list]
+  }))
+
 export interface Outside { now: number; rng: Rng; mixes: Readonly<Record<number, readonly Mix[]>> }
 /** `problem` is a sentence for the one phone that asked. Late taps have none: they are just ignored. */
 export interface Result { room: Room; problem?: string }
@@ -176,10 +191,11 @@ export function nextDeadline(room: Room): number | null {
 function phaseDeadline(room: Room): number {
   if (room.endsAt === null || isPaused(room)) return Infinity
   const { round, phase } = room
-  if (!round || phase === 'talk' || phase === 'lobby' || phase === 'result') return room.endsAt
+  // Question 1 never ends early, not even after a pause: that would tell the table that everybody has answered.
+  if (!round || phase === 'copy' || phase === 'talk' || phase === 'lobby' || phase === 'result') return room.endsAt
   // Nobody has done anything yet: the phones may all be asleep, or the server just restarted. Wait it out.
   if (!round.done.some(Boolean)) return room.endsAt
-  let all = room.startedAt + LIMITS[phase].min
+  let all = room.startedAt + (phase === 'night' && round.first ? NIGHT_AFTER_COPY : LIMITS[phase].min)
   round.seats.forEach((seat, i) => {
     if (round.done[i]) return
     const player = room.players.find((p) => p.id === seat.id)
@@ -280,7 +296,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     }
     case 'choose': {
       const seat = seatOf(room, e.by)
-      if (seat === null || room.phase !== 'night') return
+      if (seat === null || (room.phase !== 'copy' && room.phase !== 'night')) return
       const round = room.round!
       if (round.done[seat]) return
       if (!answers(round.questions[seat]!, e.pick, seat, round.seats.length)) {
@@ -350,23 +366,27 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
   room.lastPlayed = here.map((p) => p.id)
   const options = mixes[n] ?? []
   const last = room.lastMix?.players === n ? room.lastMix.index : -1
-  const choices = options.map((_, i) => i).filter((i) => i !== last || options.length === 1)
+  // A mix with the Copycat counts twice, or at most sizes two evenings in five would go by without anybody holding it.
+  const choices = options.flatMap((o, i) => (o.cards.includes('copycat') ? [i, i] : [i])).filter((i) => i !== last || options.length === 1)
   const index = choices[Math.floor(rng() * choices.length)]
   if (index === undefined) return `The station has no cards for ${n} people.`
   room.lastMix = { players: n, index }
 
   const mix = [...options[index]!.cards]
   const dealt = deal(mix, n, rng)
+  // On the list is enough, also when it lies in a vat: the table can't know that.
+  const joke = mix.includes('copycat') ? randomJoke(rng) : null
   room.round = {
     seats: here.map(({ id, name, badge }) => ({ id, name, badge })),
     mix, dealt,
-    questions: here.map((_, i) => questionFor(dealt, i, rng)),
+    questions: here.map((_, i) => (joke ? firstQuestion(dealt.seats[i] === 'copycat', joke) : questionFor(dealt, i, rng))),
     picks: here.map(() => null),
     night: null,
     votes: here.map(() => null),
     verdict: null,
     done: [],
     lastPhaseAt: now,
+    ...(joke ? { first: { joke } } : {}),
   }
   enter(room, 'deal', now)
 }
@@ -375,12 +395,28 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
 function advance(room: Room, { now, rng }: Outside): void {
   const round = room.round!
   switch (room.phase) {
-    case 'deal': return enter(room, 'night', now)
+    case 'deal': return enter(room, round.first ? 'copy' : 'night', now)
+    case 'copy': {
+      const first = round.first!
+      const cat = round.dealt.seats.indexOf('copycat')
+      const pick = cat < 0 ? null : round.picks[cat]
+      const others = round.seats.map((_, i) => i).filter((i) => i !== cat)
+      const copied = cat < 0 ? null : pick?.kind === 'seats' ? pick.seats[0]! : others[Math.floor(rng() * others.length)]!
+      first.answers = round.picks
+      first.copied = copied === null ? null : { seat: copied, card: copiedCard(round.dealt, copied), byStation: !pick }
+      // An old answer must never count for the next question, and the next question goes by what was copied.
+      const roles = acting(round.dealt, copied)
+      round.picks = round.seats.map(() => null)
+      round.questions = round.seats.map((_, i) => questionFor(roles, i, rng))
+      return enter(room, 'night', now)
+    }
     case 'night': {
+      const copied = round.first?.copied?.seat
+      const roles = acting(round.dealt, copied)
       round.night = resolveNight(round.dealt, round.seats.map((_, i) => {
         const pick = round.picks[i]
-        return pick ? toChoice(choiceNeeded(round.dealt, i), pick) : randomChoice(round.dealt, i, rng)
-      }))
+        return pick ? toChoice(choiceNeeded(roles, i), pick) : randomChoice(roles, i, rng)
+      }), copied)
       return enter(room, 'talk', now)
     }
     case 'talk': return enter(room, 'vote', now)

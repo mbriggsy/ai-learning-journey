@@ -17,7 +17,7 @@ export interface Seen { view: PublicView; now: number }
 /** A page that was held up, or lost the station for a while, plays nothing it missed by more than this. */
 const TOO_LATE = 2_000
 const TEN = 10_000
-const PHASE = { deal: 'deal', night: 'night', talk: 'morning', vote: 'vote' } as const
+const PHASE = { deal: 'deal', copy: 'night', night: 'night', talk: 'morning', vote: 'vote' } as const
 
 /** The moments of a phase, in ms from its start. */
 function moments(view: PublicView): { at: number; cue: Omit<Cue, 'id'>; name: string }[] {

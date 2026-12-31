@@ -1,8 +1,7 @@
 // Every sentence that depends on the game. The voice: the station's computer. Polite. Unimpressed.
 import type { NightEvent } from '../game/engine'
-import { cardNow } from '../game/know'
 import { CARD, SIDE, type Role } from '../game/roles'
-import type { Fact, Moved, PhoneView, PublicPlayer, PublicView, RoundResult, You } from '../server/views'
+import type { Fact, Moved, PublicPlayer, PublicView, RoundResult, You } from '../server/views'
 
 export const cardName = (r: Role): string => CARD[r].name
 /** "Monster", for use in the middle of a sentence. */
@@ -45,34 +44,28 @@ function factText(f: Fact, name: (seat: number) => string): string {
 
 export interface Now { role: Role | null; headline: string; detail: string; goal: string }
 
-/** What a player can say about the card they hold now. Every word of it must be true: see src/game/know.ts. */
-export function nowText(view: PhoneView): Now {
-  const { mix, you } = view
-  const dealt = you.dealt!
-  const fact = you.learned?.[0]
+/**
+ * What a phone says about the card its player holds now. You only see your card if you're allowed: the Night Guard looked
+ * last, so the Guard is told. Everyone else gets the same doubt in every round, even when this round's cards rule a swap
+ * out. Working that out is the game, so nothing here may look at the round's cards.
+ */
+export function nowText(dealt: Role, learned: readonly Fact[]): Now {
+  const fact = learned[0]
+  const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : CARD[r].goal)
+  if (fact?.type === 'guard-checks') {
+    return { role: fact.saw, headline: `You are ${cardName(fact.saw)}`, detail: 'You looked last. Nothing moved after that.', goal: goal(fact.saw) }
+  }
   if (fact?.type === 'chief-swaps') {
     return { role: null, headline: 'You don’t know', detail: `You hold what was in ${vat(fact.vat)}. Someone may have looked in there.`, goal: 'Whatever it is decides your side.' }
   }
-  const players = view.players.filter((p) => p.seat !== null).length
-  const { role, movers } = cardNow(mix!, { dealt, learned: you.learned ?? [], players })
-  const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : CARD[r].goal)
-  if (role) {
-    const detail = fact?.type === 'guard-checks' ? 'You looked last. Nothing moved after that.'
-      : fact?.type === 'thief-steals' ? 'Nobody could have moved it after you got it.' : 'Nobody could have moved it.'
-    return { role, headline: `You are ${cardName(role)}`, detail, goal: goal(role) }
-  }
   const last = fact?.type === 'thief-steals' ? fact.got : dealt
-  const who = movers.map((m, i) => (i ? cardName(m).replace('The', 'the') : cardName(m))).join(' or ')
   return {
     role: null,
-    headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have moved',
-    detail: fact?.type === 'thief-steals' ? `${who} may have moved it after you got it.` : `${who} may have swapped it while you slept.`,
+    headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have been swapped',
+    detail: fact?.type === 'thief-steals' ? 'It may have been swapped again after you got it. Your phone won’t say.' : 'Cards can move while you sleep. Your phone won’t say if yours did.',
     goal: `If it is still ${cardName(last)}, you are on the ${SIDE[last] === 'crew' ? 'Crew' : 'Monster'} side. ${goal(last)}`,
   }
 }
-
-/** Can any card in this round move a card? */
-export const anyMovers = (view: PublicView): boolean => view.mix!.some((c) => ['thief', 'tech', 'chief'].includes(c.role))
 
 /** What became of the card a player was dealt. */
 export function movedText(moved: Moved, dealt: Role, final: Role): string {

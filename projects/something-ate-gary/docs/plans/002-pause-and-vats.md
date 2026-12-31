@@ -39,6 +39,12 @@ Same day, about the crew's harmless question: "is that just force every player t
 
 And about the Brain Thief's question: "do I get to see the card?" Yes, at dawn, and the question never said so. Now all five real questions say whether you see a card, and when. He asked again an hour later ("do I see the card I swap with?"), with the old words still on his screen: a round keeps the words it was dealt with. The questions now start with what you do, in his word, "swap", and end with what you see.
 
+## 4. You only see your card if you're allowed (added 2026-12-31)
+Briggsy, on "Nobody could have moved it": "I think that's too much info", and then, "you only see your card if you're allowed". The phone used to work out from the round's cards, and from what its player had seen, whether their card could have moved. Now:
+- Only the Night Guard, who looks last, is told what they hold. The Brain Thief is told the card they got, "maybe". The Chief is told which vat it came from.
+- Everyone else reads the same words in every round: "It may have been swapped. Cards can move while you sleep. Your phone won't say if yours did." Nothing on a phone or the TV says who could have moved a card, or that nobody could.
+- The TV still lists the round's exact cards before the night and during the talk, as the box game does with its tokens. Who has them, and which are in the vats, is the mystery.
+
 ## How we know it works
 - `test/round.test.ts`: a pause outlasts every time limit; everyone done while paused moves on only at resume; the time left is the same before and after; a phone that dropped before or during the pause still gets its 20 seconds; anyone can pause and anyone can resume, someone waiting included; two people tapping at once; at least 20 seconds left after; a pause at the last moment; calling the vote while paused; the laptop asleep during a pause; an old saved room.
 - `test/views.test.ts` and `test/play.mjs`: `pausedAt` is on the list of public fields, and a tap made during a pause reaches no other screen.

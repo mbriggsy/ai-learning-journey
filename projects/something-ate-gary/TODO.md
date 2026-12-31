@@ -6,7 +6,7 @@
 **Built** (plan: `docs/plans/001-rough-playable-game.md`): 3 to 10 players, a room on the TV, joining by phone, secret cards, one night, the talk, the vote, the result, next round. Eight kinds of card, dealt only in mixes that came out near even with practice players (`sim/RESULTS.md`).
 
 **Checked on Linux and on Briggsy's Windows laptop, with practice phones only:**
-- `pnpm test`: the rules against a second engine written blind, what each screen may know, and the words about your own card against every possible night of three players.
+- `pnpm test`: the rules against a second engine written blind, what each screen may know, and that only the Night Guard is told what card they hold now.
 - `pnpm play`: whole games at every size, with drop-outs, sleeping phones, a TV refresh and the plug pulled in the middle of a night. Every message searched for leaks.
 - `pnpm photos`: every screen at four sizes, looked at.
 - A review with 32 findings, all fixed except the two listed below. Then a second review of those fixes: four more small problems, all fixed.

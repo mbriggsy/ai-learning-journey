@@ -86,7 +86,7 @@ The player who was robbed or swapped is told nothing.
 
 ## Making the swaps clear
 Losing track of the swaps is this game's known weak spot. So:
-- At `dawn` every phone says three things, in the same places: "You were dealt X", "In the night you learned Y", and "Your card may have moved" with the cards in this round that could have moved it. For a player who knows more, such as a Brain Thief who took a card, the third line says so: "You took X. Someone may have moved it since."
+- At `dawn` every phone says three things, in the same places: "You were dealt X", "In the night you learned Y", and what they may know about the card they hold now. (Since 2026-12-31 that is the same doubt for everyone but the Night Guard: plan 002, part 4.)
 - "What I know" repeats that all through the talk.
 - At `result` the TV shows each player's card then and now side by side, with "SWAPPED" in words, and the night as a numbered list, in order.
 

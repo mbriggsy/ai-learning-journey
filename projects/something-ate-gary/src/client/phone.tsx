@@ -8,7 +8,7 @@ import type { PhoneView } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { anyMovers, asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
+import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -274,7 +274,7 @@ function CardFace({ view }: { view: PhoneView }) {
 const WHAT_I_KNOW = ['You were dealt', 'In the night', 'Your card now']
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
-  const now = nowText(view)
+  const now = nowText(role, view.you.learned ?? [])
   return (
     <div className="know">
       <section className="know-dealt"><Face role={role} /><div><h3>{WHAT_I_KNOW[0]}</h3><b>{cardName(role)}</b></div></section>
@@ -509,7 +509,7 @@ function NightPhase(props: PhaseProps) {
 function DawnPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
-      <h1>{anyMovers(view) ? 'Cards may have moved' : 'No cards moved'}</h1>
+      <h1>Cards may have moved</h1>
       <Peek label="Tap to see what you know" wholeArea secret={() => <WhatIKnow view={view} />}>
         <Cover lines={WHAT_I_KNOW} />
       </Peek>
@@ -524,9 +524,7 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
       <h1>Talk. Find the Monster.</h1>
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
-          <p>{anyMovers(view)
-            ? <>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</>
-            : <>No cards moved. You win or lose with the card you were dealt.</>}</p>
+          <p>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</p>
           <h2>Cards in this round</h2>
           <ul className="mix">
             {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b> ×{c.count}</b>}</span></li>)}

@@ -313,9 +313,9 @@ async function longestTv(browser) {
   const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
   for (const phase of ['deal', 'night', 'dawn', 'talk', 'vote']) {
     const now = Date.now()
-    for (const [name, cards] of [['all', mix], ['paused', mix], ['still', mix.filter((c) => !['thief', 'tech', 'chief'].includes(c.role))]]) {
+    for (const name of ['all', 'paused']) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: name === 'paused' ? now : null, talkMinutes: 5, captain: 'p0', mix: cards, result: null,
+        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: name === 'paused' ? now : null, talkMinutes: 5, captain: 'p0', mix, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)

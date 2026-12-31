@@ -7,7 +7,7 @@ import type { PublicView, RoundResult } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideTag, sideOf, useNow, useRoundNow } from './parts'
-import { anyMovers, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -193,23 +193,16 @@ function NightScreen({ view, offset }: Props) {
 }
 
 function DawnScreen({ view, offset }: Props) {
-  const movers = (['thief', 'tech', 'chief'] as const).filter((r) => view.mix!.some((c) => c.role === r))
   return (
     <div className="tv dawn split">
       <div className="lead">
         <Clock view={view} offset={offset} />
-        <h1>{anyMovers(view) ? 'Morning. You may be someone else.' : 'Morning. You are who you were.'}</h1>
+        <h1>Morning. You may be someone else.</h1>
         <p>Your phone knows what you learned. Tap the bar to read it.</p>
-        <p>{anyMovers(view) ? <><b>Your side is the card you hold now,</b> not the one you were dealt.</> : <b>Your side is the card you were dealt.</b>}</p>
+        <p><b>Your side is the card you hold now,</b> not the one you were dealt.</p>
         <Crew view={view} />
       </div>
-      <div className="side-stack">
-        <img className="panel" src={anyMovers(view) ? '/art/dawn.webp' : '/art/win-nobody.webp'} alt="" />
-        <section className="movers panel">
-          <h2>{movers.length ? 'What can move cards in this round' : 'Nothing in this round moves cards'}</h2>
-          <ul>{movers.map((r) => <li key={r}><Face role={r} /><div><strong>{cardName(r)}</strong><p>{CARD[r].power}</p></div></li>)}</ul>
-        </section>
-      </div>
+      <img className="panel side-art" src="/art/dawn.webp" alt="" />
     </div>
   )
 }
@@ -245,7 +238,7 @@ function VoteScreen({ view, offset }: Props) {
         <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
         <Crew view={view} />
       </div>
-      <img className="panel vote-art" src="/art/vote.webp" alt="" />
+      <img className="panel side-art" src="/art/vote.webp" alt="" />
     </div>
   )
 }

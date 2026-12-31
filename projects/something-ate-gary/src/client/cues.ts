@@ -5,8 +5,10 @@ import type { PublicView } from '../server/views'
 import { beatsFor, voteLands } from './beats'
 import type { Moment } from './lines'
 
-export type Effect = 'join' | 'deal' | 'night' | 'morning' | 'ten-left' | 'vote' | 'thud' | 'somebody-out' | 'nobody-out'
-  | 'win-crew' | 'win-monster' | 'win-superfan' | 'win-leaver' | 'win-nobody' | 'pause' | 'resume'
+/** Each is a file, `sound/effect/<name>.mp3`. */
+export const EFFECTS = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'somebody-out', 'nobody-out',
+  'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume'] as const
+export type Effect = (typeof EFFECTS)[number]
 /** `id` is the same every time the same moment is worked out, so nothing is played twice. */
 export interface Cue { id: string; effect: Effect; line?: Moment }
 /** What was on the board, and the round's time, which stands still in a pause. */
@@ -31,7 +33,9 @@ function moments(view: PublicView): { at: number; cue: Omit<Cue, 'id'>; name: st
     ]
   }
   const start = { at: 0, cue: both(PHASE[view.phase]), name: 'start' }
-  return view.phase === 'talk' ? [start, { at: view.endsAt! - view.startedAt - TEN, cue: both('ten-left'), name: 'ten-left' }] : [start]
+  // A pause in the last seconds gives the talk more time, and then the alarm is due again: so its length is in the name.
+  const long = view.endsAt! - view.startedAt
+  return view.phase === 'talk' ? [start, { at: long - TEN, cue: both('ten-left'), name: `ten-left-${long}` }] : [start]
 }
 
 /** Everything the room should hear between two looks at the board. After a load there is no `last`, and nothing to hear. */

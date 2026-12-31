@@ -17,6 +17,7 @@ export const bad = (r) => r === MONSTER || r === SUPERFAN
 export const hidden = (r) => r <= LEAVER
 
 export class Rng {
+  // Seed x + 1 is seed x one draw later: for a second opinion, take seeds at least 1e9 apart.
   constructor(x = 1) { let s = (BigInt(x) * 0x9E3779B97F4A7C15n + 0x1234567n) & 0xFFFFFFFFFFFFFFFFn; this.h = Number(s >> 32n); this.l = Number(s & 0xFFFFFFFFn); this.H = 0; this.L = 0 }
   mul(bh, bl) {
     const ah = this.H, al = this.L, a0 = al & 0xffff, a1 = al >>> 16, b0 = bl & 0xffff, b1 = bl >>> 16

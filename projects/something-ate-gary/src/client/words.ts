@@ -74,6 +74,12 @@ export function nowText(dealt: Role, learned: readonly Fact[], cards: PublicView
   const fact = learned[0]
   const goal = (r: Role): string => {
     if (fact?.type === 'superfan-sees' && fact.monsters.length === 0) return 'If no Monster turns up, get someone else thrown out. Not you.'
+    // Picked up in the night, so nobody told them whether there is a Monster to protect.
+    if (r === 'superfan' && (fact?.type === 'guard-checks' || fact?.type === 'thief-steals')) {
+      return cards?.some((c) => c.role === 'leaver')
+        ? `Keep the Monsters and ${the('leaver')} in. If every Monster is in the vats, get someone else out. Not you.`
+        : 'Protect the Monsters. If they are all in the vats, get someone else thrown out. Not you.'
+    }
     // Shorter than on the card: this panel is the fullest there is on a small phone.
     if (r === 'dragger') return 'Get a Monster thrown out, or nobody if all are in the vats. If you go out, so does whoever you vote for.'
     return goalText(r, cards)
@@ -105,7 +111,9 @@ export function movedText(moved: Moved, dealt: Role, final: Role): string {
 
 export const asleepText = (players: PublicPlayer[]): string | null => {
   const names = players.filter((p) => !p.connected).map((p) => p.name)
-  return names.length ? `Asleep: ${both(names)}. Wake ${names.length === 1 ? 'that phone' : 'those phones'} first.` : null
+  // Ten long names would push the line up over the cards.
+  const said = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names
+  return names.length ? `Asleep: ${both(said)}. Wake ${names.length === 1 ? 'that phone' : 'those phones'} first.` : null
 }
 
 /** The night as it really was, one line per event. Only shown once the round is over. */
@@ -118,28 +126,28 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
       ? `${name(e.seat)}, the only player dealt a Monster, found another one in ${vat(e.vat)}.`
       : `${name(e.seat)}, the only player dealt a Monster, looked in ${vat(e.vat)}: ${bare(e.saw)}.`
     case 'superfan-sees': return e.monsters.length === 0
-      ? `${name(e.seat)}, the Superfan, looked for Monsters. There were none. Sad.`
-      : `${name(e.seat)}, the Superfan, saw that ${both(e.monsters.map(name))} ${e.monsters.length === 1 ? 'was a Monster' : 'were Monsters'}.`
+      ? `${name(e.seat)}, ${the('superfan')}, looked for Monsters. There were none. Sad.`
+      : `${name(e.seat)}, ${the('superfan')}, saw that ${both(e.monsters.map(name))} ${e.monsters.length === 1 ? 'was a Monster' : 'were Monsters'}.`
     case 'pair-meets': return e.seats.length === 1
       ? `${name(e.seats[0]!)}, ${the('pair')}, looked for the other one. It was still in a vat.`
       : `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} dealt ${the('pair')}.`
-    case 'psychic-player': return `${name(e.seat)}, the Psychic, looked at ${name(e.target)}’s card: ${bare(e.saw)}.`
-    case 'psychic-vats': return `${name(e.seat)}, the Psychic, looked in ${vat(e.vats[0])}: ${bare(e.saw[0])}, and ${vat(e.vats[1])}: ${bare(e.saw[1])}.`
+    case 'psychic-player': return `${name(e.seat)}, ${the('psychic')}, looked at ${name(e.target)}’s card: ${bare(e.saw)}.`
+    case 'psychic-vats': return `${name(e.seat)}, ${the('psychic')}, looked in ${vat(e.vats[0])}: ${bare(e.saw[0])}, and ${vat(e.vats[1])}: ${bare(e.saw[1])}.`
     case 'thief-steals': return `${swapper(e, 'thief')} swapped their ${bare(e.gave)} card with ${name(e.target)}’s ${bare(e.got)} card.`
-    case 'tech-swaps': return `${name(e.seat)}, the Swap Tech, swapped ${name(e.targets[0])}’s ${bare(e.cards[0])} card with ${name(e.targets[1])}’s ${bare(e.cards[1])} card.`
+    case 'tech-swaps': return `${name(e.seat)}, ${the('tech')}, swapped ${name(e.targets[0])}’s ${bare(e.cards[0])} card with ${name(e.targets[1])}’s ${bare(e.cards[1])} card.`
     case 'chief-swaps': return `${swapper(e, 'chief')} swapped their ${bare(e.gave)} card with the ${bare(e.got)} card in ${vat(e.vat)}.`
-    case 'guard-checks': return `${name(e.seat)}, the Night Guard, checked their own card: ${bare(e.saw)}.`
+    case 'guard-checks': return `${name(e.seat)}, ${the('guard')}, checked their own card: ${bare(e.saw)}.`
   }
 }
 
 export const WINNER: Record<RoundResult['winner'], string> = {
-  crew: 'The crew win', monster: 'The Monster side wins', superfan: 'The Superfan wins', leaver: `${CARD.leaver.name} wins`, nobody: 'Nobody wins',
+  crew: 'The crew win', monster: 'The Monster side wins', superfan: `${CARD.superfan.name} wins`, leaver: `${CARD.leaver.name} wins`, nobody: 'Nobody wins',
 }
 
 /** Why it ended this way, then anything about who went out that the board's headline leaves open. */
 export function whyText(r: RoundResult): string {
   const lines = [endingText(r)]
-  if (r.winner !== 'leaver' && r.seats.some((s) => s.final === 'leaver' && s.out)) lines.push(`${CARD.leaver.name} wanted out, and wins too.`)
+  if (r.winner !== 'leaver' && r.seats.some((s) => s.final === 'leaver' && s.out)) lines.push(`${CARD.leaver.name} went out, and wins too.`)
   for (const s of r.seats) if (s.takenBy !== null) lines.push(`${s.name} ${alongText(r.seats[s.takenBy]!.name)}.`)
   return lines.join(' ')
 }
@@ -151,11 +159,11 @@ function endingText(r: RoundResult): string {
   switch (r.why) {
     case 'monster-out': return 'A Monster went out of the airlock. Gary would have liked that.'
     case 'monster-safe': return r.seats.some((s) => s.out)
-      ? 'No Monster went out. One is still aboard, and hungry.'
+      ? `No Monster went out. ${r.seats.filter((s) => s.final === 'monster').length > 1 ? 'They are' : 'One is'} still aboard, and hungry.`
       : 'Nobody went out. A Monster is still aboard, and hungry.'
-    case 'leaver-out': return `The one person who wanted to go, went. ${r.seats.some((s) => s.final === 'monster') ? 'No Monster went out, but that doesn’t count now.' : `${none}.`}`
+    case 'leaver-out': return `${CARD.leaver.name} got out, meaning to or not. ${r.seats.some((s) => s.final === 'monster') ? 'No Monster went out, but that doesn’t count now.' : `${none}.`}`
     case 'no-monster-nobody-out': return `${none}, and you threw nobody out. Remarkable.`
-    case 'no-monster-only-superfan-out': return `${none}. You only lost the Superfan. Acceptable.`
-    case 'no-monster-crew-out': return `${none}. You threw out an innocent person. It is on record.`
+    case 'no-monster-only-superfan-out': return `${none}. You only lost ${the('superfan')}. Acceptable.`
+    case 'no-monster-crew-out': return `${none}. You threw out ${r.seats.filter((s) => s.out && s.final !== 'superfan').length > 1 ? 'innocent people' : 'an innocent person'}. It is on record.`
   }
 }

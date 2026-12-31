@@ -9,7 +9,7 @@
 - `pnpm test`: the rules against a second engine written blind, what each screen may know, and that only the Night Guard is told what card they hold now.
 - `pnpm play`: whole games at every size, with drop-outs, sleeping phones, a TV refresh and the plug pulled in the middle of a night. Every message searched for leaks.
 - `pnpm photos`: every screen at four sizes, looked at.
-- A review with 32 findings, all fixed except the two listed below. Then a second review of those fixes: four more small problems, all fixed.
+- A review with 32 findings, all fixed except the one listed below. Then a second review of those fixes: four more small problems, all fixed.
 
 **Not checked:**
 - A real iPhone or Android phone, and a real TV.
@@ -21,11 +21,9 @@ Built on these defaults. Each is easy to change.
 - The monster card is called **the Monster**. "The Thing" is a famous film about this very idea.
 - The three newest cards' names are **settled** (2026-12-31: "Names are good"): the Quitter, the Safety Officer, the Clone.
 - The other card names, the one-line goals and the harmless night questions are drafts.
-- The Psychic shows an eye drawn in code until she is redrawn. Regular Crew gets a jumpsuit patch.
 - Everyone acts at once at night, instead of one card at a time.
 
 ## Small things from the review, not done
-- The votes appear all at once. Counting them in one by one would build tension; it fits better with the cartoon ending.
 - A name spelled with look-alike letters from another alphabet still gets in. Their number is different, and the captain can remove them.
 
 ## Later

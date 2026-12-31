@@ -2,6 +2,8 @@
 // A line adds a joke and never reads the screen aloud. It must be true whatever anybody was dealt or did, so it never
 // hints at who is slow, who is done, or whether a card moved. Deal and vote lines have 60 letters at most: those phases
 // can be over in 6 and 5 seconds. No player and no card is named, unless the main board is showing it in big letters.
+// A clip is found by its line's place in the list (`line/vote-2.mp3` is the second), so taking out or moving a line means
+// renaming the clips after it.
 export const LINES = {
   deal: [
     'Your cards are ready. Please do not eat them.',
@@ -66,7 +68,7 @@ export const LINES = {
   ],
   'win-leaver': [
     'Resignation accepted.',
-    'Somebody wanted out, and got out. Good for them.',
+    'Somebody got out of here. Good for them.',
     'An early retirement. Very early.',
   ],
   'win-nobody': [
@@ -75,7 +77,7 @@ export const LINES = {
     'No winners today. I will tell Gary’s mother.',
   ],
   pause: [
-    'Paused. Nobody eats anybody.',
+    'Paused. I will hold the airlock door.',
     'Holding. Take your time. I have nowhere to be.',
     'Paused. Please do not chew until we resume.',
   ],

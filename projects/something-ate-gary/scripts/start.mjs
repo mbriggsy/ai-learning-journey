@@ -63,8 +63,9 @@ const server = spawn(process.execPath, [
   // Tests stay on this computer, so a copy in a new folder never makes Windows ask about its firewall.
   '--ip', process.env.GARY_STATE ? '127.0.0.1' : '0.0.0.0', '--port', String(port), '--log-level', 'error', '--show-interactive-dev-session=false',
   ...(ip ? ['--var', `GARY_IP:${ip}`] : []),
-  // Tests keep their rooms somewhere else.
-  ...(process.env.GARY_STATE ? ['--persist-to', process.env.GARY_STATE] : []),
+  // Tests keep their rooms somewhere else. And each has a debug port of its own: Wrangler takes 9229 when it looks free, and
+  // of two servers started in the same second, one then dies with "Address already in use".
+  ...(process.env.GARY_STATE ? ['--persist-to', process.env.GARY_STATE, '--inspector-port', String(port + 1000)] : []),
 ], {
   cwd: root,
   stdio: ['ignore', 'inherit', 'inherit'],

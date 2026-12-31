@@ -2,7 +2,7 @@
 title: "A test that was moved, or that reads words off the screen, can stop testing and still pass"
 date: 2026-12-31
 modules: [test/round.test.ts, test/views.test.ts, test/play.mjs]
-tags: [testing, flaky, random-deal, wording, mutation, false-green]
+tags: [testing, flaky, random-deal, wording, mutation, false-green, photos, cut-off]
 ---
 
 ## Problem
@@ -27,3 +27,13 @@ The pause now starts 5 seconds into the deal. The browser game knows both wordin
 ## Also Applies To
 
 `test/photos.mjs` types the questions out by hand, so rewording one in `src/game/questions.ts` leaves the photo of the old words passing.
+
+## Extended (2026-12-31): photo checks that could not go red
+
+The review of the painted version planted faults, and these checks stayed green:
+- **"Cut off" measured to the outer edge of the frame.** The browser cuts at the inner one, so a whole line could hide under a painted border. With the inner edge it found two hidden lines, and a stamp hanging over its row that nobody had reported.
+- **"The question box changes size with the card" measured the box after the question was hidden,** when it holds the same cover for everybody. That is the leak it was there to catch.
+- **The made-up ending never had anybody who was swapped, out and a winner,** so the widest row of tags was never drawn.
+- **Nineteen wrong facts** ("Vat 1" for "Vat 3", the crew's win for the Monsters') passed, because the tests looked at the shape of a sentence and not at its fact.
+
+**Measure while the thing is on screen, at the edge where it is really cut, with the fullest data there can be.** Then plant one fault for each check and see it go red.

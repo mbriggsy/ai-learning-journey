@@ -3,9 +3,6 @@ import { SIDE, VATS, type Role, type Side } from './roles'
 
 export type Rng = () => number
 
-/** A place a card can lie: a seat 0..n-1, or a vat 0..2. */
-export type Spot = { seat: number } | { vat: number }
-
 /** What a player taps in the night. `none` is for cards with no choice to make. */
 export type NightChoice =
   | { kind: 'none' }

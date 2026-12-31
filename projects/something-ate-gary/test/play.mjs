@@ -2,6 +2,7 @@
 // Phones drop out and come back, the TV is refreshed, the server is killed in the middle of a night.
 // Every message to every screen is kept, and searched for anything that screen may not know.
 //   pnpm play [port] [tables|clicks]   "tables": only the practice phones. "clicks": only the one game in browser windows.
+// GARY_CARD=copycat plays only rounds with the Copycat on the list, at every size that has one.
 // To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -13,16 +14,19 @@ const SIZES = [3, 4, 5, 6, 7, 8, 9, 10]
 const ROLES = new Set(CARDS)
 /** Every card a player was dealt. One that never was has not been checked for leaks. */
 const inHand = new Set()
-const notYet = () => [...new Set(Object.values(MIXES).flatMap((mixes) => mixes.flatMap((m) => m.cards)))].filter((card) => !inHand.has(card))
+const CARD = process.env.GARY_CARD
+const notYet = () => [...new Set(Object.values(MIXES).flatMap((mixes) => mixes.filter((m) => !CARD || m.cards.includes(CARD)).flatMap((m) => m.cards)))].filter((card) => !inHand.has(card))
 const server = new GameServer(Number(process.argv[2] ?? 8790))
 let messages = 0
+/** Times a phone was asked question 1. */
+let asked1 = 0
 const say = (...words) => console.log(`${(performance.now() / 1000).toFixed(0).padStart(4)}s`, ...words)
 
 // --- What a screen may be told before the result -----------------------------------------------
 
 const PUBLIC = ['code', 'phase', 'phaseNo', 'startedAt', 'endsAt', 'pausedAt', 'talkMinutes', 'players', 'captain', 'mix', 'result']
 const YOU = ['id', 'seat', 'dealt', 'question', 'pick', 'learned', 'vote', 'done']
-/** From the plan's table: what the event's own player may know. */
+/** From the plan's table: what the event's own player may know. `copycat-looks` is missing on purpose: that player hears it as `copied`. */
 const FACT = {
   'monsters-meet': (e, seat) => ({ others: e.seats.filter((s) => s !== seat) }),
   'monster-looks': ({ vat, saw }) => ({ vat, saw }),
@@ -64,15 +68,20 @@ function checkScreen(screen, from, truth, tokens) {
     for (const p of m.view.players) assert.deepEqual(Object.keys(p), ['id', 'name', 'badge', 'connected', 'seat'])
     if (screen instanceof Tv) { assert.equal(you, undefined); continue }
 
-    assert.deepEqual(Object.keys(you), YOU)
-    if (you.seat === null) { assert.deepEqual(rolesIn(you), []); continue }
+    assert.deepEqual(Object.keys(you).filter((k) => k !== 'copied'), YOU)
+    if (you.seat === null) { assert.deepEqual(rolesIn(you), []); assert(!('copied' in you)); continue }
     const me = truth.seats[you.seat]
     assert.equal(me.name, screen.name)
     assert.equal(you.dealt, me.dealt)
     gotCard = true
-    if (['deal', 'night'].includes(m.view.phase)) assert.equal(you.learned, null)
+    // What was copied is on one phone only, and not before question 1 is over.
+    const look = truth.events.find((e) => e.type === 'copycat-looks')
+    if (me.dealt === 'copycat' && !['deal', 'copy'].includes(m.view.phase)) assert.deepEqual([you.copied.seat, you.copied.card, look.seat], [look.target, look.saw, you.seat])
+    else assert(!('copied' in you), `${screen.name} was told what the Copycat copied, in ${m.view.phase}`)
+    if (m.view.phase === 'copy') { asked1++; assert.match(you.question.text, me.dealt === 'copycat' ? /^Pick a player to copy/ : /^Just for fun: /) }
+    if (['deal', 'copy', 'night'].includes(m.view.phase)) assert.equal(you.learned, null)
     else {
-      const mine = truth.events.filter((e) => (e.seats ? e.seats.includes(you.seat) : e.seat === you.seat))
+      const mine = truth.events.filter((e) => e.type !== 'copycat-looks' && (e.seats ? e.seats.includes(you.seat) : e.seat === you.seat))
       assert.deepEqual(you.learned, mine.map((e) => ({ type: e.type, ...FACT[e.type](e, you.seat) })))
       gotNews = true
     }
@@ -122,11 +131,11 @@ class Table {
     await Promise.all([stops, starts].map((p) => p.untilPhase('night')))
     stops.tap('pause')
     for (const s of this.everyone) await s.until('the pause', (x) => x.view?.pausedAt, 5000)
-    await sleep(13_000) // everyone has answered, and the shortest night is over
+    await sleep(21_000) // everyone has answered, and the shortest night is over: 12 seconds, or 20 after question 1
     assert.equal(this.tv.view.phase, 'night', 'the round moved on while paused')
     assert(this.phones.every((p) => p.view.you.seat === null || p.view.you.done), 'a tap during the pause was lost')
     starts.tap('resume')
-    await this.tv.untilPhase('talk', 16_000) // the night still owes the rest of its shortest time
+    await this.tv.untilPhase('talk', 24_000) // the night still owes the rest of its shortest time
     assert.equal(this.tv.view.pausedAt, null)
   }
   async finish(missing = []) {
@@ -306,6 +315,26 @@ async function clicks() {
     await Promise.all(phones.map(go))
 
     await all('night')
+    // A round with the Copycat on its list asks everybody twice. The first page has no vats, and stays as it is once it is locked.
+    const twice = await tv.locator('.night.copy').count() > 0
+    if (twice) {
+      await phones[3].tap('.clock-button')
+      await tv.waitForSelector('.paused-sign')
+      const asked = []
+      for (const [i, page] of phones.entries()) {
+        asked.push(await holds(page, '.question p', '.people .choice'))
+        assert.equal(await page.locator('.vat').count(), 0)
+        await page.tap('.people .choice >> nth=2')
+        await go(page)
+        await page.waitForSelector('.go[aria-disabled=true]')
+        await page.tap('.people .choice >> nth=0') // too late: the tick must not move
+        assert.deepEqual(await page.locator('.choice').evaluateAll((all) => all.map((c) => c.getAttribute('aria-pressed'))), ['false', 'false', 'true'])
+        assert.equal(/^Pick a player to copy/.test(asked[i]), cards[i] === 'The Copycat')
+      }
+      say(`question 1: ${asked[cards.findIndex((c) => c !== 'The Copycat')]}`)
+      await captain.tap('.clock-button')
+    } else assert(!process.env.GARY_CARD, 'the switch dealt a round without the Copycat')
+    await all('night:not(.copy)')
     await phones[3].tap('.clock-button') // one pair of hands and four phones, like Briggsy: stop the clock
     await tv.waitForSelector('.paused-sign')
     for (const page of phones) {
@@ -376,7 +405,7 @@ async function clicks() {
     await sleep(600)
     // Every public moment once and in order, through a refresh, two pauses and a phone that left and came back. Nothing else.
     const said = heard.map((h) => h.replace(/^(some|no)body-out$/, 'out').replace(/^win-.*/, 'win'))
-    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud', 'out', 'win', 'deal'])
+    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', ...(twice ? ['pause', 'resume', 'deal'] : []), 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud', 'out', 'win', 'deal'])
   } finally { await browser.close() }
 }
 
@@ -476,7 +505,8 @@ try {
   }
   if (process.argv[3] !== 'clicks') {
     assert(messages > 1000)
-    say(`${messages} messages searched, no leaks`)
+    if (CARD === 'copycat') assert(asked1 > 100, `phones were asked question 1 only ${asked1} times`)
+    say(`${messages} messages searched, no leaks. Question 1 was asked ${asked1} times.`)
   }
 } finally {
   clearTimeout(giveUp)

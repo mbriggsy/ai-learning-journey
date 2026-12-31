@@ -178,7 +178,7 @@ async function table(browser, label, names) {
   const go = (page) => page.click('footer .go')
   const phase = async (name) => {
     for (const page of [tv, captain, last]) await page.waitForSelector(page === tv && name === 'result' ? '.votes' : `.${name}`, { timeout: 90_000 })
-    for (const p of others) await p.untilPhase(name)
+    if (name !== 'night') for (const p of others) await p.untilPhase(name)
   }
 
   await phase('deal')
@@ -188,6 +188,14 @@ async function table(browser, label, names) {
   others_do(); await go(captain); await go(last)
 
   await phase('night')
+  if (await tv.locator('.night.copy').count()) { // the Copycat is on this round's list: question 1 first
+    others_do()
+    for (const page of [captain, last]) { await page.click('.people .choice >> nth=0'); await go(page) }
+    await shoot(tv, [TV[0]], `tv-${label}-3-copy`)
+    await shoot(last, [PHONE[0]], `phone-${label}-3-copy-locked`)
+    for (const page of [tv, captain, last]) await page.waitForSelector('.night:not(.copy)', { timeout: 40_000 })
+  }
+  for (const p of others) await p.untilPhase('night')
   if (label === 'wide') { others[0].close(); await tv.waitForSelector('.asleep') }
   await shoot(tv, TV, `tv-${label}-3-night`)
   await shoot(last, NIGHT, `phone-${label}-3-night`)

@@ -8,7 +8,7 @@ import { CARD_ART, FACE_ART, helmet } from './art'
 import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
 import { filmOf, votedOut } from './film'
-import { FilmScreen } from './film-screen'
+import { FILM_ART, FilmScreen } from './film-screen'
 import { chooser } from './film-words'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
@@ -110,7 +110,7 @@ interface Props { view: PublicView; offset: number }
 const KEPT = [
   ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
   ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`),
-  ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
+  ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
 ]
 
 function Screen({ view, offset, origin }: Props & { origin: string }) {
@@ -344,7 +344,10 @@ function ResultScreen({ view, offset }: Props) {
   if (at >= beats.out) return <Out r={r} />
   const scene = film.scenes.findLast((s) => beats.film + s.at <= at)!
   if (scene.shape === 'title' && film.stamped.length === 0) return <Nobody />
-  return <FilmScreen film={film} scene={scene} seats={r.seats} choose={chooser(view.code, Math.floor(view.phaseNo / 5))} />
+  return (
+    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={chooser(view.code, Math.floor(view.phaseNo / 5))}
+      began={view.startedAt + beats.film + scene.at - offset} />
+  )
 }
 
 type SeatResult = RoundResult['seats'][number]

@@ -3,7 +3,9 @@
 ## START HERE
 **Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` on the branch.
 
-**Ready and tested, but NOT in the copy he plays yet** (branch at `d06e58669`; his copy, `C:/wt/gary` on port 8787, is at `165e813c2`): anyone can pause and start the clock; tap the bar to open a secret, or hold it, with a 15-second countdown on the bar; plainer words for "every Monster can be in the vats" and for the crew's harmless question. **He says "swap it" when he is between rounds.** Then: check that the newest room is in `lobby` or `result`, stop the "Something Ate Gary" window, and in `C:/wt/gary` run `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, `pnpm install` and `pnpm start` in its own window. Close his old every-seat page and open a fresh one with `pnpm solo`. He has to type the names again.
+**The copy he plays is up to date** (`C:/wt/gary`, port 8787, branch at `d06e58669`, swapped 2026-12-31): anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
+
+**To swap in a newer build, on his "swap it":** look for his newest room first (`.wrangler/state/v3/do/something-ate-gary-GaryRoom`). Close his every-seat page, stop the "Something Ate Gary" window, and in `C:/wt/gary` run `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, `pnpm install` and `pnpm start` in its own window. Then reopen the page with Chrome's `--app` on `scripts/solo.html?phones=4&port=8787#ROOM` and the profile `C:/wt/gary/projects/something-ate-gary/.chrome-solo`: with his room's letters on the end, he keeps his round, seats and cards. Plain `pnpm solo` opens a new room.
 
 **Build in `C:/wt/gary-dev`**, so his game never restarts under him.
 

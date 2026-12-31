@@ -281,7 +281,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
     <div className={`phone ${view.phase}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
-        <Clock view={view} offset={offset} tap={view.captain === view.you.id ? () => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo }) : undefined} />
+        <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
         {isPaused(view) ? <b className="paused-tag" role="status">Paused</b> : <span className="room">{view.code}</span>}
       </header>
       {view.phase === 'lobby' ? <Lobby {...props} />

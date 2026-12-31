@@ -49,7 +49,7 @@ export function useRoundNow(view: Timed, offset: number): number {
   return view.pausedAt ?? now
 }
 
-export function Clock({ view, offset, tap }: { view: Timed; offset: number; tap?: (() => void) | undefined }) {
+export function Clock({ view, offset, tap }: { view: Timed; offset: number; tap?: () => void }) {
   const now = useRoundNow(view, offset)
   const press = useTap(() => tap?.())
   if (view.endsAt === null) return null

@@ -200,7 +200,7 @@ describe('phones that go away', () => {
   })
 })
 
-describe('the captain stops the clock', () => {
+describe('somebody stops the clock', () => {
   const pause = (t: Table, by = 'p0', after = 0) => t.do({ type: 'pause', by, phaseNo: t.room.phaseNo }, after)
   const resume = (t: Table, by = 'p0', after = 0) => t.do({ type: 'resume', by, phaseNo: t.room.phaseNo }, after)
   const HOUR = 3_600_000
@@ -278,26 +278,25 @@ describe('the captain stops the clock', () => {
     t.room.round!.done[3] = false
     expect(nextDeadline(t.room)).toBe(t.room.endsAt)
   })
-  it('is for the captain, in a phase with a clock', () => {
-    const t = new Table(4).to('night')
-    expect(pause(t, 'p1').room.pausedAt).toBeNull()
-    pause(t)
-    expect(resume(t, 'p1').room.pausedAt).not.toBeNull()
+  it('is for anyone in the room, in a phase with a clock', () => {
+    const t = new Table(4).to('night').do({ type: 'join', id: 'late', token: 'tl', name: 'Late' })
+    for (const [stops, starts] of [['p1', 'p2'], ['p3', 'p0'], ['late', 'p1'], ['p2', 'late']] as const) {
+      expect(pause(t, stops).room.pausedAt).toBe(t.now)
+      expect(resume(t, starts, 1_000).room.pausedAt).toBeNull()
+    }
+    expect(pause(t, 'nobody').room.pausedAt).toBeNull()
     expect(pause(new Table(4)).room.pausedAt).toBeNull()
     expect(pause(new Table(4).to('result')).room.pausedAt).toBeNull()
   })
-  it('passes to the next captain when the first one’s phone goes dark', () => {
+  it('never waits for the phone that stopped it', () => {
     const t = new Table(4).to('talk')
-    pause(t).do({ type: 'disconnect', id: 'p0' }, 1_000)
-    expect(nextDeadline(t.room)).toBe(t.now + EXCUSE_AFTER)
-    t.wait()
-    expect(t.room.captain).toBe('p1')
-    expect(resume(t, 'p1').room.pausedAt).toBeNull()
+    pause(t, 'p2').do({ type: 'disconnect', id: 'p2' }, 1_000)
+    expect(resume(t, 'p3').room.pausedAt).toBeNull()
     // And if every phone goes dark, the first one back can start it.
     pause(t, 'p1')
-    for (const i of [1, 2, 3]) t.do({ type: 'disconnect', id: `p${i}` })
-    t.do({ type: 'tick' }, HOUR).do({ type: 'connect', id: 'p2' })
-    expect(resume(t, 'p2').room.pausedAt).toBeNull()
+    for (const i of [0, 1, 3]) t.do({ type: 'disconnect', id: `p${i}` })
+    t.do({ type: 'tick' }, HOUR).do({ type: 'connect', id: 'p3' })
+    expect(resume(t, 'p3').room.pausedAt).toBeNull()
   })
   it('leaves at least 20 seconds to wake a phone, however late it came', () => {
     const t = new Table(4).to('vote')
@@ -307,16 +306,14 @@ describe('the captain stops the clock', () => {
     t.do({ type: 'connect', id: 'p3' }, 15_000).do({ type: 'vote', by: 'p3', phaseNo: t.room.phaseNo, seat: 0 })
     expect(t.room.round!.votes[3]).toBe(0)
   })
-  it('can be ended by someone waiting, if nobody from the round comes back', () => {
-    const t = new Table(4).to('talk').do({ type: 'join', id: 'late', token: 'tl', name: 'Late' })
-    pause(t)
-    for (const i of [0, 1, 2, 3]) t.do({ type: 'disconnect', id: `p${i}` })
-    t.do({ type: 'tick' }, EXCUSE_AFTER)
-    expect(t.room.captain).toBe('late')
-    t.do({ type: 'connect', id: 'p2' })
-    expect(t.room.captain).toBe('p2')
-    t.do({ type: 'disconnect', id: 'p2' }).do({ type: 'tick' }, EXCUSE_AFTER)
-    expect(resume(t, 'late').room.pausedAt).toBeNull()
+  it('holds when two people tap at the same moment', () => {
+    const t = new Table(4).to('talk')
+    pause(t, 'p1')
+    pause(t, 'p2', 50) // this phone had not heard yet, and still said "stop"
+    expect(t.room.pausedAt).not.toBeNull()
+    resume(t, 'p1', 5_000)
+    resume(t, 'p2', 50)
+    expect(t.room.pausedAt).toBeNull()
   })
   it('comes too late once the time is up', () => {
     const t = new Table(4).to('vote')

@@ -111,14 +111,14 @@ class Table {
   }
   /** The clock stops for everyone. All of them finish meanwhile, and nothing moves until it runs again. */
   async pauseAtDawn() {
-    const captain = this.captain
-    await captain.untilPhase('dawn')
-    captain.tap('pause')
+    const [, stops, starts] = this.phones // anyone may, and it needn't be the same person
+    await Promise.all([stops, starts].map((p) => p.untilPhase('dawn')))
+    stops.tap('pause')
     for (const s of this.everyone) await s.until('the pause', (x) => x.view?.pausedAt, 5000)
     await sleep(9000) // everyone has tapped, and the shortest dawn is long over
     assert.equal(this.tv.view.phase, 'dawn', 'the round moved on while paused')
     assert(this.phones.every((p) => p.view.you.seat === null || p.view.you.done), 'a tap during the pause was lost')
-    captain.tap('resume')
+    starts.tap('resume')
     await this.tv.untilPhase('talk', 10_000) // dawn still owes the rest of its shortest time
     assert.equal(this.tv.view.pausedAt, null)
   }
@@ -316,17 +316,16 @@ async function clicks() {
     assert.equal(await holds(phones[2], '.know-dealt b'), cards[2])
     await tv.reload()
     await tv.waitForSelector('.talk')
-    // The captain's clock is a button. It stops everyone's.
-    const clock = await captain.locator('.clock-button').boundingBox()
+    // Every phone's clock is a button, and stops everyone's. Not the captain's here, because it doesn't have to be.
+    const clock = await phones[1].locator('.clock-button').boundingBox()
     const spot = [clock.x + clock.width - 8, clock.y + clock.height / 2]
-    await captain.touchscreen.tap(...spot)
+    await phones[1].touchscreen.tap(...spot)
     await tv.waitForSelector('.paused-sign')
-    await phones[1].waitForSelector('.paused-tag')
-    assert.equal(await phones[1].locator('.clock-button').count(), 0)
+    await captain.waitForSelector('.paused-tag')
     const stopped = await tv.locator('.clock').innerText()
     await sleep(1500)
     assert.equal(await tv.locator('.clock').innerText(), stopped)
-    await captain.touchscreen.tap(...spot) // the same spot: it must not have moved from under the thumb
+    await phones[1].touchscreen.tap(...spot) // the same spot: it must not have moved from under the thumb
     await tv.waitForSelector('.paused-sign', { state: 'detached' })
     await go(captain)
     await go(captain)

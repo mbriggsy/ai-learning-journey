@@ -37,7 +37,7 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
 .phone header { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
 .phone header .player { flex: 1; }
 .phone header .clock { font-size: 1.7rem; line-height: 1; }
-/* Only the captain's clock is a button. Everyone knows who the captain is, so it gives nothing away. */
+/* The clock is a button on every phone: anyone may stop it, and anyone may start it. */
 .clock-button { display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0 0.7rem 0 0.6rem; border: var(--line) solid var(--ink); border-radius: 99rem; background: var(--cream); color: var(--ink); font-size: 1.35rem; cursor: pointer; }
 .phone header .clock-button .clock { font-size: 1.45rem; }
 .clock-button:active { transform: scale(0.96); }

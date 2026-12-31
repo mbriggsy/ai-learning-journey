@@ -31,7 +31,7 @@ export interface PublicView {
   phaseNo: number
   startedAt: number
   endsAt: number | null
-  /** When the captain stopped the clock, or null while it runs. */
+  /** When somebody stopped the clock, or null while it runs. */
   pausedAt: number | null
   talkMinutes: TalkMinutes
   players: PublicPlayer[]

@@ -62,7 +62,7 @@ export interface Room {
   phaseNo: number
   startedAt: number
   endsAt: number | null
-  /** When the captain stopped the clock, or null while it runs. Missing in rooms saved before there was a pause. */
+  /** When somebody stopped the clock, or null while it runs. Missing in rooms saved before there was a pause. */
   pausedAt?: number | null
   talkMinutes: TalkMinutes
   players: Player[]
@@ -119,8 +119,8 @@ function chooseCaptain(room: Room, now: number): string | null {
     if (holder >= 0 && (first < 0 || holder < first) && goneFor(from[holder]!, now) < EXCUSE_AFTER) return room.captain
     return from[first]?.id ?? null
   }
-  // With nobody from the round here, anyone may take over between rounds, or start a stopped clock.
-  return choose(seated) ?? (room.phase === 'result' || isPaused(room) ? choose(room.players) : null)
+  // Between rounds, with nobody from the last one here, anyone may take over.
+  return choose(seated) ?? (room.phase === 'result' ? choose(room.players) : null)
 }
 
 /** Their phone now says "You are in next round". Keep that true if it locks while they wait: they have nothing to tap. */
@@ -245,12 +245,13 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       if (isPaused(room)) startClock(room, out.now) // so the pause doesn't count against sleeping phones
       enter(room, 'vote', out.now)
       return
+    // Anyone's to stop and to start, so a pause never waits for one phone to wake up.
     case 'pause':
       // Too late once the time is up: the phase is over, even if nobody has said so yet.
-      if (captain && room.endsAt !== null && !isPaused(room) && out.now < phaseDeadline(room)) room.pausedAt = out.now
+      if (room.endsAt !== null && !isPaused(room) && out.now < phaseDeadline(room)) room.pausedAt = out.now
       return
     case 'resume':
-      if (captain && isPaused(room)) startClock(room, out.now)
+      if (isPaused(room)) startClock(room, out.now)
       return
     case 'ready':
     case 'got-it': {

@@ -129,9 +129,10 @@ export function VatTank() {
 const SIDES: Record<Side, { word: string; shape: string }> = {
   crew: { word: 'Crew side', shape: 'M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z' },
   monster: { word: 'Monster side', shape: 'M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z' },
+  any: { word: 'Any side', shape: 'M3 2h11v3H6v12H3ZM8 7h13v15H8Z' },
   nobody: { word: 'Nobody’s side', shape: 'M3 2h11v5h-3V5H6v14h5v-2h3v5H3ZM14 7l8 5-8 5v-3.500H9v-3h5Z' },
 }
-/** Shield for crew, teeth for the monster side, a way out for nobody's. Always with the word. */
+/** Shield for crew, teeth for the monster side, a way out for nobody's, two cards for any. Always with the word. */
 export function SideTag({ side }: { side: Side }) {
   return <span className="side"><SideMark side={side} />{SIDES[side].word}</span>
 }

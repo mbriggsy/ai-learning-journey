@@ -60,7 +60,7 @@ function factText(f: Fact, name: (seat: number) => string): string {
   }
 }
 
-const ON_SIDE: Record<Side, string> = { crew: 'the Crew side', monster: 'the Monster side', nobody: 'nobody’s side' }
+const ON_SIDE: Record<Side, string> = { crew: 'the Crew side', monster: 'the Monster side', nobody: 'nobody’s side', any: 'any side' }
 
 /** `detail` is empty when the headline says it all. */
 export interface Now { role: Role | null; headline: string; detail: string; goal: string }
@@ -121,6 +121,7 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
   /** "P2" when the card they give away says who they were. "P2, the Chief," when somebody had swapped it before them. */
   const swapper = (by: { seat: number; gave: Role }, dealt: Role) => (by.gave === dealt ? name(by.seat) : `${name(by.seat)}, ${cardName(dealt).replace('The', 'the')},`)
   switch (e.type) {
+    case 'copycat-looks': return `${name(e.seat)}, ${the('copycat')}, copied ${name(e.target)}’s card: ${the(e.saw)}.`
     case 'monsters-meet': return `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} Monsters.`
     case 'monster-looks': return e.saw === 'monster'
       ? `${name(e.seat)}, the only player dealt a Monster, found another one in ${vat(e.vat)}.`

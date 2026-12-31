@@ -10,6 +10,8 @@ import { choiceNeeded, type ChoiceNeeded, type Deal, type NightChoice, type Rng 
 export type Pick = { kind: 'seats'; seats: number[] } | { kind: 'vats'; vats: number[] }
 export type Shape = 'one-player' | 'two-players' | 'one-vat' | 'two-vats'
 export interface Question { text: string; takes: Shape[] }
+/** What the whole table is asked first in a round with the Copycat. Just for fun. */
+export type Joke = 'money' | 'vats' | 'coffee' | 'cake'
 
 /** Each one says what you do, then whether you get to see the card, and when: a phone only shows it once the night is over. */
 const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {

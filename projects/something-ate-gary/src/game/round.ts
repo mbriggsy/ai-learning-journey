@@ -1,11 +1,11 @@
 // The round: one room's whole state, and the one function that changes it.
 // Pure: the time, the dice and every id come in from outside. See docs/plans/001, and 003 for the phases.
 import {
-  choiceNeeded, deal, judge, randomChoice, resolveNight,
+  choiceNeeded, counted, deal, judge, randomChoice, resolveNight,
   type Deal, type Night, type Rng, type Verdict,
 } from './engine'
-import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
-import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
+import { answers, questionFor, toChoice, type Joke, type Pick, type Question } from './questions'
+import { MAX_PLAYERS, MIN_PLAYERS, type Counted, type Role } from './roles'
 import type { Mix } from './mixes'
 
 const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
@@ -40,6 +40,15 @@ export interface Player {
 /** Players in a round are fixed when it starts, and copied, so removing someone can't break the result. */
 export interface Seat { id: string; name: string; badge: number }
 
+/** What came of question 1, in a round with the Copycat on its card list. */
+export interface First {
+  joke: Joke
+  /** Everybody's answers as they came, the Copycat's pick too. Missing until question 1 is over. */
+  answers?: (Pick | null)[]
+  /** What the Copycat copied: the card itself, which that player may not hold any more. Null when the Copycat was dealt to a vat. Missing until question 1 is over. */
+  copied?: { seat: number; card: Counted; byStation: boolean } | null
+}
+
 export interface Round {
   seats: Seat[]
   mix: Role[]
@@ -53,6 +62,8 @@ export interface Round {
   done: boolean[]
   /** When the phase before this one began. Whoever was still here then gets this phase's whole clock. */
   lastPhaseAt: number
+  /** Only in a round with the Copycat on its card list. */
+  first?: First
 }
 
 export interface Room {
@@ -374,7 +385,7 @@ function advance(room: Room, { now, rng }: Outside): void {
     }
     case 'talk': return enter(room, 'vote', now)
     case 'vote':
-      round.verdict = judge(round.night!.final, round.votes)
+      round.verdict = judge(counted(round.night!.final, round.first?.copied?.card), round.votes)
       return enter(room, 'result', now)
   }
 }

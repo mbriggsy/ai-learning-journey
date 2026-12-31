@@ -151,7 +151,7 @@ export function phoneView(room: Room, id: string): PhoneView {
   return { ...publicView(room), you }
 }
 
-/** The plan's event table, in code. An event not listed here is dropped. */
+/** The plan's event table, in code. An event not listed here is dropped, like `copycat-looks`: what was copied has a field of its own. */
 export function learned(events: readonly NightEvent[], seat: number): Fact[] {
   return events.flatMap((e): Fact[] => {
     if (e.type === 'monsters-meet' || e.type === 'pair-meets') {

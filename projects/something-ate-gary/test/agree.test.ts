@@ -4,7 +4,7 @@
 //   AGREE_GAMES=100000   games per table size (default 2000)
 //   AGREE_SEED=7         a different set of games (default 1)
 import { describe, expect, it } from 'vitest'
-import { choiceNeeded, deal, isLegalChoice, judge, resolveNight, shuffle, type NightChoice, type NightEvent } from '../src/game/engine'
+import { choiceNeeded, counted, deal, isLegalChoice, judge, resolveNight, shuffle, type NightChoice, type NightEvent } from '../src/game/engine'
 import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS, type Role } from '../src/game/roles'
 import { secondNeeds, secondNight, secondVerdict } from './second-engine'
 
@@ -26,14 +26,16 @@ function random(seed: number): () => number {
 }
 
 const below = (rng: () => number, n: number) => Math.floor(rng() * n)
+/** Until the second engine knows the Copycat (plan 007, U2). */
+const DEALT = ROLES.filter((r) => r !== 'copycat')
 
 /** Half the time any cards at all, repeats included, now and then most of them Safety Officers, or two in a row are too rare to test. Otherwise 0 to 3 Monsters, some powers once each, the pair as two, and Regular Crew. */
 function randomMix(size: number, rng: () => number): Role[] {
   const kind = rng()
-  if (kind < 0.5) return Array.from({ length: size }, () => (kind < 0.1 && rng() < 0.6 ? 'dragger' : ROLES[below(rng, ROLES.length)]!))
+  if (kind < 0.5) return Array.from({ length: size }, () => (kind < 0.1 && rng() < 0.6 ? 'dragger' : DEALT[below(rng, DEALT.length)]!))
   const mix: Role[] = Array.from({ length: below(rng, 4) }, () => 'monster')
   // In another order each time, or a small table never gets to the last ones.
-  for (const role of shuffle(ROLES, rng)) {
+  for (const role of shuffle(DEALT, rng)) {
     if (role === 'monster' || role === 'crew' || rng() < 0.25) continue
     if (role === 'pair' ? mix.length + 2 <= size : mix.length < size) mix.push(...(role === 'pair' ? [role, role] : [role]))
   }
@@ -78,6 +80,7 @@ function randomVotes(players: number, rng: () => number): (number | null)[] {
 function learnedFrom(events: readonly NightEvent[]): { seat: number; what: string }[] {
   return events.flatMap((e) => {
     switch (e.type) {
+      case 'copycat-looks': return [{ seat: e.seat, what: `copied ${e.target} = ${e.saw}` }]
       case 'monsters-meet':
         return e.seats.map((seat) => ({ seat, what: `sees monsters ${e.seats.filter((s) => s !== seat).join(',')}` }))
       case 'monster-looks': return [{ seat: e.seat, what: `sees vat ${e.vat} = ${e.saw}` }]
@@ -138,7 +141,7 @@ describe('the engine agrees with one written from docs/rules.md alone', () => {
         same('final cards', [night.final.seats, night.final.vats], [second.seats, second.vats])
         same('what players learned', learnedFrom(night.events), second.learned)
 
-        const verdict = judge(night.final, votes)
+        const verdict = judge(counted(night.final, null), votes)
         const secondSays = secondVerdict(second.seats, votes)
         same('who goes out', verdict.out, secondSays.out)
         same('who is taken along', verdict.taken, secondSays.taken)

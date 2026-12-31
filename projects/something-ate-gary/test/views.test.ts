@@ -13,6 +13,7 @@ const SECRET_PHASES = ['deal', 'night', 'talk', 'vote'] as const
 
 /** Which fields of an event its own player may know. Written from the plan's table, apart from the code. */
 const MAY_KNOW: Record<NightEvent['type'], string[]> = {
+  'copycat-looks': [], // the Copycat's phone hears it another way: `copied`
   'monsters-meet': ['seats'],
   'monster-looks': ['seat', 'vat', 'saw'],
   'superfan-sees': ['seat', 'monsters'],
@@ -80,7 +81,7 @@ describe('no screen learns what it may not know', () => {
       }
     }
     expect(compared).toBeGreaterThan(10_000)
-    expect([...dealt].sort(), 'every card was in somebody’s hand').toEqual([...ROLES].sort())
+    expect([...dealt].sort(), 'every card was in somebody’s hand').toEqual(ROLES.filter((r) => r !== 'copycat').sort()) // the Copycat has a loop of its own
   })
 
   it('never puts a card, a token or a finished count in what everyone gets', () => {
@@ -128,7 +129,7 @@ describe('each phone does get its own secret', () => {
       expect(result!.seats.map((s) => s.final)).toEqual(t.room.round!.night!.final.seats)
       expect(result!.events).toEqual(t.room.round!.night!.events)
     }
-    expect([...seen].sort()).toEqual(Object.keys(MAY_KNOW).sort())
+    expect([...seen].sort()).toEqual(Object.keys(MAY_KNOW).filter((type) => type !== 'copycat-looks').sort())
   })
 })
 

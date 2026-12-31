@@ -7,6 +7,7 @@ export type Role =
   | 'monster'
   | 'superfan'
   | 'leaver'
+  | 'copycat'
   | 'pair'
   | 'psychic'
   | 'thief'

@@ -2,6 +2,8 @@
 // read: the cards as dealt, the events, and who went out. Then its last scene is held against the engine's final cards.
 import { describe, expect, it } from 'vitest'
 import { filmOf, type Film, type Night } from '../src/client/film'
+import { bubblesOf, captionOf, chooser, closingOf } from '../src/client/film-words'
+import { cardName } from '../src/client/words'
 import { deal, judge, randomChoice, resolveNight, type Night as Played, type NightChoice } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { ROLES, VATS, type Role } from '../src/game/roles'
@@ -92,6 +94,72 @@ describe('on random nights', () => {
   })
 })
 
+const NAMES = ['Ann', 'Bo', 'Cy', 'Di', 'Ed', 'Fay', 'Gus', 'Hal', 'Ida', 'Jo']
+const name = (seat: number) => NAMES[seat]!
+/** Everything the board says in the film, scene by scene. */
+const told = ({ film, night, votes }: Round, choose = chooser('LPFD', 1)) => film.scenes.map((s) => (s.shape === 'closing'
+  ? closingOf(film, night.seats.map((seat, i) => ({ out: seat.out, vote: votes[i]! })), name, choose) : captionOf(film, s, name)))
+
+describe('the words, on random nights', () => {
+  const rounds = [...randomRounds(2000)]
+
+  it('call nobody by a card they were not dealt', () => {
+    for (const round of rounds) {
+      for (const line of told(round).flat()) {
+        for (const [, who, role] of line?.matchAll(/(\w+)(?:, | was dealt )the ([A-Z][a-z]+(?: [A-Z][a-z]+)*),/g) ?? []) {
+          expect(cardName(round.film.dealt[NAMES.indexOf(who!)]!)).toBe(`The ${role}`)
+        }
+      }
+    }
+  })
+
+  it('say "still" exactly when the card at the actor’s place has changed', () => {
+    for (const round of rounds) {
+      const lines = told(round)
+      round.film.scenes.forEach((s, i) => {
+        if (s.event && s.actors.length === 1) expect(lines[i]![0].includes(' still ')).toBe(s.before.cards[s.actors[0]!] !== s.actors[0])
+      })
+    }
+  })
+
+  it('tell news that is true: who has the card now, and who looked', () => {
+    for (const round of rounds) {
+      const lines = told(round)
+      round.film.scenes.forEach((s, i) => {
+        const [, who, card, looker] = lines[i]![1]?.match(/^(\w+) has (?:a |the )(.+?)(?: card)? now\.(?: (\w+) looked\.)?/) ?? []
+        if (!who) return
+        const seat = NAMES.indexOf(who)
+        expect(cardName(round.film.dealt[s.after.cards[seat]!]!).replace('The ', '')).toBe(card)
+        const e = s.event!
+        expect(looker).toBe((e.type === 'thief-steals' || e.type === 'guard-checks') && e.seat === seat ? who : undefined)
+      })
+    }
+  })
+
+  it('never close on a Monster in every vat after a player held one, nor on anything that gives away a card still face down', () => {
+    let vats = 0
+    for (const round of rounds) {
+      const [line] = told(round).at(-1)!
+      const down = round.film.scenes.at(-1)!.after.up.includes(false)
+      if (line.startsWith('Every Monster')) {
+        vats++
+        expect(round.film.scenes.some((s) => s.after.cards.slice(0, round.film.players).some((c) => round.film.dealt[c] === 'monster'))).toBe(false)
+      }
+      if (down) expect(line).not.toMatch(/^Every Monster|^Only /)
+    }
+    expect(vats).toBeGreaterThan(20)
+  })
+
+  it('always have a bubble, said by somebody on the board', () => {
+    for (const { film } of rounds) {
+      for (const s of film.scenes) for (const { place, text } of bubblesOf(s, chooser('LPFD', 3))) {
+        expect(text).toBeTruthy()
+        expect(place).toBeLessThan(film.players)
+      }
+    }
+  })
+})
+
 describe('one night, worked out by hand', () => {
   // Ann, Bo, Cy, Di, Ed. The votes throw out Di (plan 006, AE1).
   const played = resolveNight(deals(['monster', 'thief', 'tech', 'chief', 'guard'], ['superfan', 'crew', 'monster']), [
@@ -108,9 +176,44 @@ describe('one night, worked out by hand', () => {
     expect(film.scenes.at(-1)!.at + film.scenes.at(-1)!.ms).toBe(40_000)
   })
 
+  it('is told in these words', () => {
+    expect(told(roundOf(played, [3, 3, 3, 1, 3]))).toEqual([
+      ['You voted Di out. But who is Di now?', null],
+      ['Ann, the only Monster awake, opens Vat 1.', null],
+      ['Bo, the Brain Thief, swaps cards with Ann.', 'Bo has a Monster now. Bo looked.'],
+      ['Cy, the Swap Tech, swaps Bo’s card with Di’s.', 'Di has a Monster now. Nobody told Di.'],
+      ['Di was dealt the Chief, so Di still swaps with Vat 2.', 'Di put a Monster in Vat 2. Di didn’t look.'],
+      ['Ed, the Night Guard, checks their own card.', null],
+      ['Di had a Monster for a while.', 'Di never knew.'],
+    ])
+  })
+
   it('carries Ann’s Monster to Bo, to Di, and into Vat 2', () => {
     expect(film.scenes.map((s) => s.after.cards.indexOf(0))).toEqual([0, 0, 1, 3, 6, 6, 6])
     expect(film.stamped).toEqual([3])
+  })
+})
+
+describe('single lines', () => {
+  const tell = (seats: Role[], vats: [Role, Role, Role], choices: NightChoice[], votes: (number | null)[] = seats.map(() => null)) => told(roundOf(resolveNight(deals(seats, vats), choices), votes))
+
+  it('the Superfan finds nobody, one, or several', () => {
+    const line = (seats: Role[], choices: NightChoice[]) => tell(seats, ['monster', 'crew', 'crew'], choices).find(([l]) => l.includes('Superfan'))
+    expect(line(['superfan', 'crew', 'crew'], [none, none, none])).toEqual(['Ann, the Superfan, looks for the Monsters.', 'None of you was dealt one. Sad.'])
+    expect(line(['superfan', 'monster', 'crew'], [none, { kind: 'vat', vat: 0 }, none])).toEqual(['Ann, the Superfan, finds a Monster: Bo.', 'Bo never noticed.'])
+    expect(line(['superfan', 'monster', 'monster'], [none, none, none])).toEqual(['Ann, the Superfan, finds the Monsters: Bo and Cy.', 'They never noticed.'])
+  })
+
+  it('two cards that look the same', () => {
+    expect(tell(['tech', 'crew', 'crew'], ['monster', 'monster', 'chief'], [{ kind: 'pair', seats: [1, 2] }, none, none])[1]![1]).toBe('Two Regular Crew cards. Nobody will ever know.')
+  })
+
+  it('the Night Guard finds a card that isn’t theirs', () => {
+    expect(tell(['guard', 'tech', 'crew'], ['monster', 'monster', 'chief'], [none, { kind: 'pair', seats: [0, 2] }, none])[2]).toEqual(['Ann was dealt the Night Guard, so Ann still checks.', 'Ann has a Regular Crew card now. Ann looked.'])
+  })
+
+  it('the Chief takes a Monster out of a vat, and the closing says who has it', () => {
+    expect(tell(['chief', 'crew', 'crew'], ['monster', 'monster', 'thief'], [{ kind: 'vat', vat: 0 }, none, none]).at(-1)!.join(' ')).toContain('Ann')
   })
 })
 

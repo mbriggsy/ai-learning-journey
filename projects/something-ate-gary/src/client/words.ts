@@ -15,7 +15,7 @@ export const namer = (view: PublicView) => (seat: number): string =>
   view.players.find((p) => p.seat === seat)?.name ?? view.result?.seats[seat]?.name ?? 'Someone'
 
 /** In the middle of a sentence: "the Quitter". */
-const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
+export const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
 
 /** How a card wins. In a round with the Quitter the Monster side has one more thing to prevent; the list of cards is public. */
 export function goalText(role: Role, cards: PublicView['mix']): string {

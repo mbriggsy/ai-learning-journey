@@ -5,10 +5,10 @@ import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
-import { CARD_ART, endArt, endOf, preload } from './art'
+import { CARD_ART, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, Clock, Drip, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
+import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
 import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
@@ -118,11 +118,21 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
 
 // --- Getting in ---------------------------------------------------------------------------------
 
+/** Outside, looking in at the crew: the station is gone, the round started without you, or the votes are being read. */
+function Airlock({ children }: { children: ReactNode }) {
+  return <><img className="room-art" src="/art/scene/phone-airlock.webp" alt="" /><main className="watch">{children}</main></>
+}
+
+const Title = () => <img className="title-art" src="/art/prop/title.webp" alt="Something Ate Gary" />
+
 function Notice({ title, text, button, tap }: { title: string; text: string; button?: string; tap?: () => void }) {
+  const words = <><h1>{title}</h1><p>{text}</p></>
+  // Without a button it is only the blink before the door opens, so it is already the door's room.
+  if (!button) return <div className="phone painted door"><Title /><main>{words}</main></div>
   return (
-    <div className="phone lobby door">
-      <div className="door-body notice"><img src="/art/win-nobody.webp" alt="" /><h1>{title}</h1><p>{text}</p></div>
-      {button && <footer><button className="go" onClick={tap}>{button}</button></footer>}
+    <div className="phone painted outside">
+      <Airlock>{words}</Airlock>
+      <footer><button className="go" onClick={tap}>{button}</button></footer>
     </div>
   )
 }
@@ -131,8 +141,8 @@ function CodeForm({ enter, wrong }: { enter: (code: string) => void; wrong?: str
   const [text, setText] = useState('')
   const ok = ROOM_CODE.test(text)
   return (
-    <form className="phone lobby door" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ok) enter(text) }}>
-      <img className="title-art" src="/art/title.webp" alt="Something Ate Gary" />
+    <form className="phone painted door" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ok) enter(text) }}>
+      <Title />
       <div className="door-body">
         <label htmlFor="code">Four letters on the main board (the TV)</label>
         <input id="code" className="code-input" value={text} maxLength={4} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
@@ -148,12 +158,12 @@ function CodeForm({ enter, wrong }: { enter: (code: string) => void; wrong?: str
 function NameForm({ code, removed, problem, send }: { code: string; removed: boolean; problem?: string | undefined; send: Send }) {
   const [name, setName] = useState('')
   return (
-    <form className="phone lobby door" onSubmit={(e: FormEvent) => { e.preventDefault(); if (name.trim()) send({ type: 'join', name }) }}>
-      <img className="title-art" src="/art/title.webp" alt="Something Ate Gary" />
+    <form className="phone painted door" onSubmit={(e: FormEvent) => { e.preventDefault(); if (name.trim()) send({ type: 'join', name }) }}>
+      <Title />
       <div className="door-body">
         {removed && <p className="aside">The captain took you off the crew list. You may sign on again.</p>}
         <label htmlFor="name">Your name</label>
-        <input id="name" value={name} maxLength={12} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" onChange={(e) => setName(e.target.value)} />
+        <div className="name-strip"><input id="name" value={name} maxLength={12} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" onChange={(e) => setName(e.target.value)} /></div>
         {problem ? <p className="problem" role="alert">{problem}</p> : <p className="aside">Room {code}. Up to 12 letters.</p>}
       </div>
       <footer><button className="go" disabled={!name.trim()}>Come aboard</button></footer>
@@ -238,17 +248,9 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
         }}
         onKeyUp={(e) => { if (held && !kept && pointer.current === null) { if (e.timeStamp - since.current > QUICK) hide(); else setKept(true) } }}>
         {kept && <i className="drain" style={{ animationDuration: `${KEPT_FOR}ms` }} />}
-        <Thumb /><span>{!held ? label : long && !kept ? 'Let go to hide' : 'Tap to hide'}</span>
+        <span>{!held ? label : long && !kept ? 'Let go to hide' : 'Tap to hide'}</span>
       </button>
     </>
-  )
-}
-
-function Thumb() {
-  return (
-    <svg className="thumb" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M5 9a7.500 7.500 0 0 1 14 0c.7 2 .6 5 .3 7M8 20.500C7 17 6.800 14 7.300 11.500a4.800 4.800 0 0 1 9.400 0c.5 3 .3 6-.5 9M12 11.500c.4 3.500.2 7-.6 10M4 14c0 1.500.2 3 .6 4.500" />
-    </svg>
   )
 }
 
@@ -281,7 +283,7 @@ function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
   const now = nowText(role, view.you.learned ?? [])
   return (
-    <div className="know">
+    <div className="know note-paper">
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
       <section><h3>In the night</h3><p>{learnedText(view.you, namer(view))}</p></section>
       <section>
@@ -304,16 +306,17 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const me = view.players.find((p) => p.id === view.you.id)
   const now = useNow(offset, view.phase === 'result')
   const watchTv = view.phase === 'result' && now < view.startedAt + beatsFor(view.result!.seats.length).ending
+  const waiting = view.you.seat === null && view.phase !== 'lobby' && view.phase !== 'result'
   const props = { view, send, problem, offset, sending }
   return (
-    <div className={`phone ${view.phase} ${['deal', 'night', 'result'].includes(view.phase) ? 'painted' : ''}`} key={view.phaseNo}>
+    <div className={`phone painted ${waiting ? 'waiting' : view.phase}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
         <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
         {isPaused(view) ? <b className="paused-tag" role="status">Paused</b> : <span className="room">{view.code}</span>}
       </header>
       {view.phase === 'lobby' ? <Lobby {...props} />
-        : view.you.seat === null && view.phase !== 'result' ? <Waiting {...props} />
+        : waiting ? <Waiting {...props} />
           : view.phase === 'deal' ? <DealPhase {...props} />
             : view.phase === 'night' ? <NightPhase {...props} />
               : view.phase === 'talk' ? <TalkPhase {...props} />
@@ -405,15 +408,17 @@ function Lobby({ view, send, problem, sending }: PhaseProps) {
         <p>{captain ? 'Nobody else applied. Start when everyone is on the list.' : `${captainName(view)} starts the game. Get comfortable.`}</p>
         {captain && <TalkLength view={view} send={send} />}
         <CrewList view={view} send={send} canRemove={captain} />
-        <h2>How this works</h2>
-        <ol className="how">
-          <li>Everyone gets a secret card. Three spare cards go in the vats. Some cards are Monsters.</li>
-          <li>At night, some people may swap cards. Yours may change while you sleep.</li>
-          <li>Talk. Lie if it helps.</li>
-          <li>Vote. Whoever gets the most votes goes out of the airlock.</li>
-          <li>If a Monster goes out, the crew win. Now and then, every Monster is in the vats. Then the crew win by throwing out nobody.</li>
-          <li>The card you hold at the end decides your side.</li>
-        </ol>
+        <section className="note-paper rules">
+          <h2>How this works</h2>
+          <ol className="how">
+            <li>Everyone gets a secret card. Three spare cards go in the vats. Some cards are Monsters.</li>
+            <li>At night, some people may swap cards. Yours may change while you sleep.</li>
+            <li>Talk. Lie if it helps.</li>
+            <li>Vote. Whoever gets the most votes goes out of the airlock.</li>
+            <li>If a Monster goes out, the crew win. Now and then, every Monster is in the vats. Then the crew win by throwing out nobody.</li>
+            <li>The card you hold at the end decides your side.</li>
+          </ol>
+        </section>
       </main>
       {captain && <Go disabled={!!short} problem={problem} sending={sending} note={asleepText(view.players)} onClick={() => send({ type: 'start', phaseNo: view.phaseNo })}>{short ?? 'Start the round'}</Go>}
     </>
@@ -422,12 +427,11 @@ function Lobby({ view, send, problem, sending }: PhaseProps) {
 
 function Waiting({ view }: PhaseProps) {
   return (
-    <main className="middle">
-      <img src="/art/win-nobody.webp" alt="" />
+    <Airlock>
       <h1>You are in next round</h1>
       <p>This one started without you. Watch the main board and judge people.</p>
       <p className="aside">{view.players.filter((p) => p.seat !== null).length} people are playing now.</p>
-    </main>
+    </Airlock>
   )
 }
 
@@ -464,10 +468,6 @@ function toggle(pick: Pick | null, kind: Pick['kind'], n: number, question: Ques
 
 function pickText(pick: Pick, view: PhoneView): string {
   return pick.kind === 'seats' ? pick.seats.map(namer(view)).join(' and ') : pick.vats.map(vat).join(' and ')
-}
-
-function Locked({ art, children }: { art: string; children: ReactNode }) {
-  return <div className="locked"><img src={`/art/${art}.webp`} alt="" /><p>{children}</p></div>
 }
 
 function NightPhase(props: PhaseProps) {
@@ -519,7 +519,7 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
           <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
           <h2>Cards in this round</h2>
           <ul className="mix">
-            {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b> ×{c.count}</b>}</span></li>)}
+            {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b className="count"> ×{c.count}</b>}</span></li>)}
           </ul>
           <p className="aside">Three of these are in the vats. Now and then, that is every Monster.</p>
         </div>
@@ -541,7 +541,7 @@ function VotePhase(props: PhaseProps) {
     <>
       <h1>{you.done ? 'Vote locked' : 'Who goes out?'}</h1>
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
-        {you.done ? <Locked art="vote">Your vote is in. No take-backs.</Locked> : (
+        {you.done ? <div className="locked"><p>Your vote is in. <span>No take-backs.</span></p></div> : (
           <div className="choices"><div className="people">
             {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}
             <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={(s) => setSeat(s === seat ? null : s)} />
@@ -554,12 +554,7 @@ function VotePhase(props: PhaseProps) {
 }
 
 function WatchTv() {
-  return (
-    <>
-      <img className="room-art" src="/art/scene/phone-airlock.webp" alt="" />
-      <main className="watch"><h1>Check out the main board</h1><p>The votes are being read out.</p></main>
-    </>
-  )
+  return <Airlock><h1>Check out the main board</h1><p>The votes are being read out.</p></Airlock>
 }
 
 function ResultPhase({ view, send, problem, sending }: PhaseProps) {
@@ -593,6 +588,17 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   )
 }
 
-preload()
-new Image().src = '/art/win-nobody.webp' // for the screen that says the connection is gone
-createRoot(document.getElementById('app')!).render(<StrictMode><App /><div className="slime-top"><Drip /></div></StrictMode>)
+/**
+ * Every card, face, place and thing a phone will need, fetched at the start and kept on the page. A picture nobody holds may
+ * be thrown away, and then a peek waits for it, and asks the laptop for that one card by name.
+ */
+const KEPT = [
+  ...Object.values(CARD_ART), ...Object.values(FACE_ART),
+  ...['scene/cardroom', 'scene/deal-phone', 'scene/night-phone', 'scene/phone-mess', 'scene/phone-court', 'scene/phone-airlock', 'prop/note', 'prop/cardback', 'prop/planet', 'prop/bigbutton', 'prop/screen'].map((art) => `/art/${art}.webp`),
+]
+createRoot(document.getElementById('app')!).render(
+  <StrictMode>
+    <App />
+    <div hidden>{KEPT.map((src) => <img key={src} src={src} alt="" />)}</div>
+  </StrictMode>,
+)

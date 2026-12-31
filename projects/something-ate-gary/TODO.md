@@ -11,23 +11,28 @@
 - **The family may play tonight, 12-31.** `C:/wt/gary` stays untouched except on his own "swap it". What they laugh at and trip over shapes the plan.
 - Still his rules: "you only see your card if you're allowed" (plan 002, part 4), and phones call the TV "the main board".
 
-**Who has what.** Two sessions now. More builders open when the plan is locked, one per part that waits for nothing.
+**Who has what: three sessions, side by side.** The plan is `docs/plans/004-the-good-looking-version.md` on the branch `sag/look`. Read "The look", "Rules for secrets" and "Where it stands" before the first edit.
 
-**sag-3 led the look; the next session picks up here.** The plan is `docs/plans/004-the-good-looking-version.md` on the branch `sag/look` (newest `f908997b3`), checked out in `C:/wt/gary-build`. Read its "Where it stands" first. Test ports 8789 to 8792.
-- **Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone.
-- **Painted and working:** phones: the card, the night, the wait for the votes, six endings by side and result (their note). Main board: the morning and the talk, with the crew moving.
-- **Next, in this order:**
-  1. **Main board:** lobby, deal, night, vote, votes, out, ending, in `tv.tsx` and `tv.css`. Their pictures are in `public/art/scene` already. Lay the ending out with ten players first: it is the fullest. "Out" uses `prop/window.webp` with `CARD_ART` behind it, one to five windows.
-  2. **Phones:** door, lobby, talk, vote, in `phone.tsx` and `phone.css`. `phone-suitroom`, `phone-mess`, `phone-court` and `prop/note.webp` are waiting for them.
-  3. **Sound:** `cues.ts`, `sound.ts` and their call in `tv.tsx`, as the plan says. The fifty lines are in `src/client/lines.ts`. The voice waits for the ElevenLabs month ($6), which Briggsy buys.
-  4. **Bring in `ready/new-cards`** when sag-4 says it is ready, before 1 or after it. Then paint The Quitter, The Safety Officer and The Clone, the Quitter's win, and a won and a lost ending for the Quitter.
-  5. Then the review with an adversary, `/distill`, and Briggsy plays it on the real TV.
-- **1 and 2 can run side by side** in two checkouts. The shared files are `parts.tsx`, `base.css`, `art.ts` and `beats.ts`: one session owns them.
-- **Money:** $4.57 of the $30 for pictures. `scripts/paint.mjs` keeps the ledger and stops at $30; `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `log.py` (writes `docs/art-log.md`) and `batch.sh`. That folder is only on this laptop.
-- **Two branches, on purpose.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so the rebuild never goes there until it is finished. Briggsy's notes on the game they play now do: build them in `C:/wt/gary-dev`, swap on their "swap it", then merge them into `sag/look`.
-- **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box. `gary-look`'s rule says Block. To show Briggsy a version when they are alone, open the every-seat page on it: no firewall, no other phones.
-- **No server tests while the family plays tonight.** The laptop is theirs.
-- **ElevenLabs clips never go in git** (their terms, and this repo is public).
+**Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone. Painted and working: on phones the card, the night, the wait for the votes, and six endings by side and result (their note); on the main board the morning and the talk, with the crew moving. Every other place is painted and packed in `public/art/scene`, waiting to be used.
+
+**sag-5 leads: the main board, the shared files, then sound.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. `/brief` on main board screens first.
+1. **Lobby, deal, night, vote, votes, out, ending** in `tv.tsx` and `tv.css`, on `suitroom`, `gary-locker`, `corridor`, `court`, `airlock`, `nobody` and `win-*`. Copy how `TalkScreen` does it. Lay the ending out with ten players first: it is the fullest. "Out" is `prop/window.webp` with `CARD_ART` behind it, one to five windows. The title is cut out of `title.webp`.
+2. **You own `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `test/play.mjs` and `test/photos.mjs`.** sag-6 asks you for changes there.
+3. **Sound:** `cues.ts`, `sound.ts`, `test/cues.test.ts` and their call in `tv.tsx`, as the plan says. The fifty lines are in `lines.ts`. Build it with silent clips: the voice waits for the ElevenLabs month ($6), which Briggsy buys. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
+4. **Bring in `sag/phones`** when sag-6 says so, and **`ready/new-cards`** when sag-4 says so, never in the middle of a screen. Then paint The Quitter, The Safety Officer and The Clone, the Quitter's win on the main board, and a won and a lost ending for the Quitter.
+5. **Then, owed:** the whole-file review of everything since `a00382b83` with an adversary after the secret cards and every finding verified; `/distill`; and Briggsy plays it on the real TV.
+
+**sag-6: the phones.** `C:/wt/gary-phones`, branch `sag/phones`, test ports 8798 to 8801. `/brief` on phone screens first.
+1. **Door, lobby, talk, vote** in `phone.tsx` and `phone.css`, on `phone-suitroom`, `phone-mess`, `phone-court`. What you know is `prop/note.webp`. Also the locked vote, waiting for the next round, and lost. Copy how the night and the card do it, at every size in `photos.mjs`.
+2. **The secrets rules bite hardest here:** with the bar shut, every phone is the same page. `photos.mjs` checks it letter for letter.
+3. **Done:** push `sag/phones` and message sag-5.
+
+**For both:**
+- **Painting:** $4.57 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
+- **No server tests while the family plays tonight.** The laptop is theirs. Writing code is fine.
+- **Showing Briggsy a version when they are alone:** the every-seat page on that port. No firewall, no other phones. Don't build in a folder while its copy runs.
+- **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.
+- **`scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`,** so the rebuild never goes there until it is finished. Notes on the game they play now go there: build in `C:/wt/gary-dev`, swap on their "swap it", then sag-5 merges them into `sag/look`.
 
 **sag-4: the three new characters, rules and fair odds only.** Its own checkout, `C:/wt/gary-cards`, on its own branch `sag/new-cards` off the side branch. Test ports 8793 to 8797. No screens beyond the words and a stand-in face, so it never waits for the look. The whole flow: brief, plan 005 with three blind readers, build, a review with an adversary, distill.
 - **The rules to start from** (publisher's rulebook, https://cdn.shopify.com/s/files/1/0740/4855/files/ONUW_rules-updated_for_BGG.pdf, pages 4 and 5; it is pictures, so render it to read it; our own words only):
@@ -49,7 +54,8 @@
 **Check at start:**
 - Is he mid-round? Read his newest room before touching `C:/wt/gary`. Never build there.
 - Is his game up? `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again, in its own window.
-- Any leftover test server? `netstat -ano | grep -E ":(8789|879[0-7]) .*LISTEN"` should print nothing.
+- Any leftover test server? `netstat -ano | grep -E ":(8789|879[0-9]|880[01]) .*LISTEN"` should print only ports another session is using.
+- Has the family played yet? What they laughed at and tripped over goes into plan 004, step 2, and can reorder the work.
 
 A note from him that changes the rules or the timers gets the whole flow: brief, a short plan with three blind readers, the build, a review with an adversary and every finding checked, then distill. A wording or look change just gets built, photographed and tested.
 
@@ -68,6 +74,8 @@ A note from him that changes the rules or the timers gets the whole flow: brief,
 Briggsy's open calls (card names, the monster's name, the stand-in psychic) are in the branch's TODO; none holds anything up.
 
 ## Distill candidates
+- **A full-screen picture of a card leaks it by its light.** The first design filled the phone with each character's own background, so a held card would have lit up its holder's face in that card's color. Now one room sits behind all of them, and the finished cards are compared by average color.
+- **Moving people in a painting, for cents:** paint the scene, the same scene empty, then each group alone on a clear background "exactly where it is on the canvas", and stack them. They lined up to the pixel. The other supplier's layer tool refused the same harmless picture.
 - **A dead test run left its server behind, and the next run's phones joined it.** On Windows one program can hold `127.0.0.1:PORT` while another takes `0.0.0.0:PORT`, so a "port busy" probe must try both. It looked like a rare game bug for an hour. The guards are in `scripts/start.mjs` and `test/kit.mjs`.
 - **A test that grew slower ran out the game's own clock,** and read as "the lock button is broken". The browser game now pauses first.
 - **Every one of his confusions was the screen's fault:** the hidden vats, "No Monster here?", the crew's fake question. Reading the saved round, or the publisher's rules, settled each in minutes.

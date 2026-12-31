@@ -13,13 +13,12 @@
 
 **Who has what.** Two sessions now. More builders open when the plan is locked, one per part that waits for nothing.
 
-**sag-3 leads: the plan, the look, and Briggsy's notes.** Works in `C:/wt/gary-dev`, test ports 8789 to 8792. In order:
-1. **Write the real plan** for the good-looking version as `docs/plans/004-…` on the branch: `/brief gary`, the plan, three blind readers. It says what is kept and what is rebuilt. Suggested: keep the rules, the round, the server and their tests, which are checked and not rough; rebuild the screens. Lock it before any builder opens.
-2. **One screen first.** Take one phone screen and one main-board screen all the way to the bar ("could this be a frame from a hit adult cartoon?") and show Briggsy before the others are built. The shelved games here failed on looks, not code.
-3. **The priced list:** faces for the three new characters, the redrawn Psychic, a face for Regular Crew, whatever art the screens still lack, the narrator's lines and the sounds. Show him the total. Keys are in the root `.env`.
-4. **Sound must not leak.** It comes from the main board only, and it is the same whatever anybody was dealt or did. Mob Boss's narrator code is worth reading (`projects/undercover-mob-boss/src/client/audio`); its words and art are not ours to copy.
-5. **Get one real phone and the real TV into it early.** Nobody has tried either. Two minutes: hold the bar with one thumb and tap a vat with the other. Better to know before the screens are rebuilt.
-6. **His notes keep coming.** Build them on the branch as before, and swap on his "swap it".
+**sag-3 leads: the look, and Briggsy's notes.** Test ports 8789 to 8792.
+- **The plan is written and read by three blind readers:** `docs/plans/004-the-good-looking-version.md` on the branch `sag/look` (`594b54230`), checked out in `C:/wt/gary-look`. Its steps are the order of work; don't copy them here.
+- **Waiting on Briggsy, and nothing is painted until then:** a yes to the plan's priced list ($25.25 expected, stop and ask at $36) and their picks under "Briggsy's calls". Each has a default except the money.
+- **Next, after the yes:** step 1 of the plan, three screens all the way: the phone's night, the held card, the main board's talk. Shown on the real TV and Briggsy's own phone before anything else is built.
+- **Two branches, on purpose.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so the rebuild never goes there until it is finished. Briggsy's notes do: build them in `C:/wt/gary-dev`, swap on their "swap it", then merge them into `sag/look`.
+- **ElevenLabs clips never go in git** (their terms, and this repo is public). Our account is pay-as-you-go, which doesn't cover selling, so one $6 month comes before the first voice sample. That purchase is Briggsy's to make.
 
 **sag-4: the three new characters, rules and fair odds only.** Its own checkout, `C:/wt/gary-cards`, on its own branch `sag/new-cards` off the side branch. Test ports 8793 to 8797. No screens beyond the words and a stand-in face, so it never waits for the look. The whole flow: brief, plan 005 with three blind readers, build, a review with an adversary, distill.
 - **The rules to start from** (publisher's rulebook, https://cdn.shopify.com/s/files/1/0740/4855/files/ONUW_rules-updated_for_BGG.pdf, pages 4 and 5; it is pictures, so render it to read it; our own words only):

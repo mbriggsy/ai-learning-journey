@@ -4,9 +4,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
+import { CARD_ART } from './art'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideTag, sideOf, useNow, useRoundNow } from './parts'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
@@ -194,24 +195,54 @@ function NightScreen({ view, offset }: Props) {
 /** How long the talk opens with the morning. It asks everyone to look at once, so nobody's peek stands out. */
 const MORNING = 20_000
 
+/** The argument, in five groups that shove and point on their own. Left, top, width and height in a 1920 by 1080 picture. */
+const SHOUTING = { pair: [183, 263, 302, 517], goo: [581, 223, 422, 502], fan: [440, 282, 291, 460], right: [906, 295, 368, 608], chief: [15, 322, 411, 569] } as const
+
+/** One monitor for each kind of card in the round. What each card does was on the board when they were dealt. */
+function Monitors({ view }: { view: PublicView }) {
+  const mix = view.mix!
+  return (
+    <section className="mix panel">
+      <h2>The {mix.reduce((n, c) => n + c.count, 0)} cards in this round</h2>
+      <ul style={{ '--rows': Math.ceil(mix.length / 2) } as CSSProperties}>
+        {mix.map((c) => (
+          <li key={c.role} className={`on-${sideOf(c.role)}`}>
+            <span className="glass"><img src={CARD_ART[c.role]} alt="" /></span>
+            <i className="mark"><SideMark side={sideOf(c.role)} /></i>
+            {c.count > 1 && <b className="times">×{c.count}</b>}
+            <strong className="tape">{bare(c.role)}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function TalkScreen({ view, offset }: Props) {
   const now = useRoundNow(view, offset)
   const wake = secondsLeft(view.endsAt!, now) <= 10
   const morning = !wake && now - view.startedAt < MORNING
   return (
-    <div className="tv talk split">
-      <div className="lead">
-        <img className="panel talk-art" src={morning ? '/art/dawn.webp' : '/art/talk.webp'} alt="" />
-        <div className="talk-line">
-          <Clock view={view} offset={offset} />
-          {wake
-            ? <div><h1>Wake your phones</h1><p>The vote is about to open.</p></div>
-            : morning ? <div><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></div>
-            : <div><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></div>}
-        </div>
-        <Crew view={view} />
+    <div className={`tv talk painted ${wake ? 'wake' : ''} ${morning ? 'morning' : ''}`}>
+      <div className="scene" aria-hidden="true">
+        {morning ? <><img className="room" src="/art/scene/morning.webp" alt="" /><i className="spark" /></> : (
+          <>
+            <img className="room" src="/art/scene/talk-room.webp" alt="" />
+            <i className="lamp" />
+            {Object.entries(SHOUTING).map(([who, [x, y, w, h]]) => (
+              <img key={who} className={`who who-${who}`} src={`/art/scene/talk-${who}.webp`} alt="" style={{ left: `${x / 20}rem`, top: `${y / 20}rem`, width: `${w / 20}rem`, height: `${h / 20}rem` }} />
+            ))}
+          </>
+        )}
       </div>
-      <MixList view={view} />
+      <div className="hanging-clock"><Clock view={view} offset={offset} /></div>
+      <section className="sign panel">
+        {wake ? <><h1>Wake your phones</h1><p>The vote is about to open.</p></>
+          : morning ? <><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></>
+          : <><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></>}
+      </section>
+      <Monitors view={view} />
+      <Crew view={view} />
     </div>
   )
 }

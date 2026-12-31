@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SIDE, type Role, type Side } from '../game/roles'
 import type { PublicPlayer, PublicView } from '../server/views'
+import { FACE_ART, helmet } from './art'
 
 /** Ticks a few times a second while there is a clock to show. */
 export function useNow(offset: number, on = true): number {
@@ -68,9 +69,9 @@ export function PauseMark({ play = false }: { play?: boolean }) {
   )
 }
 
-/** A number on a colored disc. The number does the telling apart; the color only helps. */
+/** A player's helmet, with the number in the visor. On the screens not repainted yet, a number on a colored disc. */
 export function Badge({ n }: { n: number }) {
-  return <span className={`badge badge-${n}`}>{n}</span>
+  return <span className={`badge badge-${n}`}><img src={helmet(n)} alt="" draggable={false} /><b>{n}</b></span>
 }
 
 /** Shrinks to keep each word whole, down to 62% of its size. Only a word too long even then breaks. */
@@ -82,7 +83,8 @@ export function Name({ children }: { children: string }) {
     // Compared in fractions: a word too long by a hair rounds to "fits", then loses its last letter.
     const tooWide = () => {
       words.selectNodeContents(el)
-      return words.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05
+      const { paddingLeft, paddingRight } = getComputedStyle(el) // on a strip of tape, the torn ends hold no letters
+      return words.getBoundingClientRect().width > el.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight) + 0.05
     }
     const fit = () => {
       el.style.fontSize = ''
@@ -109,55 +111,8 @@ export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {
   )
 }
 
-const PORTRAITS: Partial<Record<Role, string>> = {
-  monster: '/art/monster.webp', superfan: '/art/superfan.webp', thief: '/art/thief.webp',
-  tech: '/art/tech.webp', chief: '/art/chief.webp', guard: '/art/guard.webp',
-}
-/** Fetched by every phone at the start, so a peek never waits and never shows up on the network. */
-export const preload = (): void => { for (const src of Object.values(PORTRAITS)) new Image().src = src }
-
 export function Face({ role }: { role: Role }) {
-  const src = PORTRAITS[role]
-  return (
-    <span className="face">
-      {src ? <img src={src} alt="" draggable={false} /> : role === 'psychic' ? <PsychicEye /> : <CrewPatch />}
-    </span>
-  )
-}
-
-/** Drawn here until the psychic is redrawn: one very awake eye, with a small planet in it. */
-function PsychicEye() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect width="100" height="100" fill="#a3176f" />
-      <g stroke="#1a1029" strokeWidth="5" strokeLinecap="round">
-        <path d="M22 30 14 18M39 21 35 8M61 21l4-13M78 30l8-12" />
-        <path d="M6 54C22 28 78 28 94 54 78 80 22 80 6 54Z" fill="#fff3d6" strokeLinejoin="round" />
-        <circle cx="50" cy="53" r="19" fill="#b4e3c8" />
-        <circle cx="50" cy="53" r="8.5" fill="#1a1029" />
-        <path d="M25 62C33 66 67 50 75 43" fill="none" strokeWidth="4" />
-        <path d="M30 88c9 5 31 5 40 0" fill="none" />
-      </g>
-      <circle cx="57" cy="46" r="4" fill="#fff3d6" />
-    </svg>
-  )
-}
-
-/** Regular Crew has no face yet, only the patch off a jumpsuit. */
-function CrewPatch() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect width="100" height="100" fill="#c9940f" />
-      <path d="M50-4V20M0 28 22 14M100 28 78 14" stroke="#1a1029" strokeWidth="5" fill="none" />
-      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round">
-        <circle cx="50" cy="45" r="27" fill="#211633" />
-        <circle cx="50" cy="45" r="13" fill="#ff5fa2" />
-        <ellipse cx="50" cy="45" rx="35" ry="8" fill="none" stroke="#fff3d6" transform="rotate(-18 50 45)" />
-        <rect x="17" y="77" width="66" height="17" rx="3" fill="#fff3d6" />
-      </g>
-      <path d="M26 86h34M66 86h8" stroke="#1a1029" strokeWidth="4" strokeLinecap="round" strokeDasharray="7 5" />
-    </svg>
-  )
+  return <span className="face"><img src={FACE_ART[role]} alt="" draggable={false} /></span>
 }
 
 /** The back of every card: the station's planet, with a bite out of it. */
@@ -188,34 +143,20 @@ export function CardBack() {
 
 /** A tank with a spare card adrift in it. The three are drawn alike: nothing about a vat says what it holds. */
 export function VatTank() {
-  return (
-    <svg className="tank" viewBox="0 0 100 92" aria-hidden="true">
-      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-        <rect x="16" y="14" width="68" height="64" rx="7" fill="#fff3d6" />
-        <path d="M18.500 27c8-5 14 4 22 0s13-4 21 0 13 3 20 0v43c0 3-2 5.500-5 5.500H23.500c-3 0-5-2.500-5-5.500Z" fill="#5fc795" stroke="none" />
-        <g transform="rotate(-14 50 50)">
-          <rect x="37" y="33" width="26" height="35" rx="3.500" fill="#211633" strokeWidth="4" />
-          <circle cx="50" cy="50.500" r="6.500" fill="#e9b01e" stroke="none" />
-          <path d="M40.500 53c5 3 14 2.500 19-4.500" fill="none" stroke="#fff3d6" strokeWidth="2.500" />
-        </g>
-        <rect x="16" y="14" width="68" height="64" rx="7" fill="none" />
-        <rect x="10" y="4" width="80" height="13" rx="4" fill="#e9b01e" />
-        <rect x="7" y="75" width="86" height="14" rx="4" fill="#a3176f" />
-      </g>
-      <g fill="#fff3d6"><circle cx="27" cy="60" r="3" /><circle cx="31" cy="45" r="2" /><circle cx="72" cy="66" r="2.500" /><circle cx="75" cy="40" r="3" /></g>
-    </svg>
-  )
+  return <span className="tank" aria-hidden="true"><img src="/art/prop/vat.webp" alt="" draggable={false} /><img className="adrift" src="/art/prop/cardback.webp" alt="" draggable={false} /></span>
 }
 
 /** Shield for crew, teeth for the monster side. Always with the word. */
 export function SideTag({ side }: { side: Side }) {
+  return <span className={`side side-${side}`}><SideMark side={side} />{side === 'crew' ? 'Crew side' : 'Monster side'}</span>
+}
+export function SideMark({ side }: { side: Side }) {
   return (
-    <span className={`side side-${side}`}>
+    <>
       {side === 'crew'
         ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z" fill="currentColor" /></svg>
         : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z" fill="currentColor" /></svg>}
-      {side === 'crew' ? 'Crew side' : 'Monster side'}
-    </span>
+    </>
   )
 }
 export const sideOf = (role: Role): Side => SIDE[role]

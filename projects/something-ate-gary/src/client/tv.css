@@ -210,3 +210,66 @@ img.panel { object-fit: cover; }
 .lost p { font-size: 2.2rem; }
 .lost button { padding: 1rem 2.4rem; border: var(--line) solid var(--ink); border-radius: 1.2rem; background: var(--mustard); color: var(--ink); font-family: var(--big); font-size: 2.6rem; cursor: pointer; }
 .banner { position: fixed; right: 2rem; bottom: 1.6rem; padding: 0.6rem 1.4rem; border-radius: 0.8rem; background: var(--ink); color: var(--cream); font-size: 1.5rem; z-index: 5; border: 0.15rem solid var(--cream); }
+
+/* === The painted board ==========================================================================
+   Always 96 by 54, whatever the shape of the TV, so words land on the painted thing they belong to. */
+body:has(.painted) { background: #0b0713; height: 100vh; display: grid; place-items: center; }
+body:has(.painted) .slime-top { display: none; }
+.tv.painted { position: relative; width: 96rem; height: 54rem; padding: 0; background: #1b1422; color: var(--cream); }
+.painted .panel { border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; }
+.painted .scene, .painted .scene .room { position: absolute; inset: 0; width: 100%; height: 100%; }
+.painted .who { position: absolute; transform-origin: 50% 100%; }
+
+/* Drawn on twos, like a cheap cartoon: hold, jab, hold. Everyone on their own beat. */
+.who-chief { animation: jab-right 2.9s steps(1) infinite; }
+.who-pair { animation: jab-right 3.7s steps(1) -1.2s infinite; }
+.who-fan { animation: bounce 1.7s steps(1) -0.4s infinite; }
+.who-right { animation: jab-left 2.3s steps(1) -0.7s infinite; }
+.who-goo { animation: sway 4.6s ease-in-out infinite; }
+@keyframes jab-right { 0%, 100% { transform: none; } 12% { transform: rotate(1.3deg) translateX(0.35rem); } 20% { transform: rotate(0.5deg); } 28% { transform: rotate(1.5deg) translateX(0.45rem); } 38%, 70% { transform: rotate(-0.5deg); } }
+@keyframes jab-left { 0%, 100% { transform: none; } 14% { transform: rotate(-1.4deg) translateX(-0.4rem); } 24% { transform: rotate(-0.4deg); } 33% { transform: rotate(-1.6deg) translateX(-0.5rem); } 45%, 74% { transform: rotate(0.5deg); } }
+@keyframes bounce { 0%, 100% { transform: none; } 25% { transform: translateY(-0.45rem) scaleY(1.012); } 50% { transform: rotate(-1deg); } 75% { transform: translateY(-0.3rem) rotate(1deg); } }
+@keyframes sway { 0%, 100% { transform: skewX(-0.7deg); } 50% { transform: skewX(0.9deg) scaleY(0.99); } }
+.wake .who { animation-duration: 0.9s; }
+
+/* The alarm lamp, and the brain in its ball. */
+.lamp, .spark { position: absolute; border-radius: 50%; mix-blend-mode: screen; pointer-events: none; }
+.lamp { left: 0; top: -8rem; width: 27rem; height: 34rem; background: radial-gradient(closest-side, rgb(255 40 140 / 0.55), transparent); animation: throb 2.6s ease-in-out infinite; }
+.wake .lamp { width: 70rem; height: 70rem; left: -21rem; top: -26rem; animation-duration: 0.8s; }
+.spark { left: 20.6rem; top: 17rem; width: 24rem; height: 24rem; background: radial-gradient(closest-side, rgb(110 190 255 / 0.65), transparent); animation: spark 1.9s steps(1) infinite; }
+@keyframes throb { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes spark { 0%, 100% { opacity: 0.2; } 8% { opacity: 1; } 14% { opacity: 0.35; } 20% { opacity: 0.9; } 30%, 80% { opacity: 0.15; } 88% { opacity: 0.8; } }
+
+.hanging-clock { position: absolute; left: 2.2rem; top: -0.5rem; width: 20rem; height: 7.25rem; background: url('/art/prop/clock.webp') center / 100% 100% no-repeat; display: grid; place-items: center; }
+.painted .hanging-clock .clock { margin-top: 1.9rem; font-size: 3.7rem; line-height: 1; color: #ffcf4a; letter-spacing: 0.04em; }
+.painted .sign { position: absolute; left: 23rem; top: 0.7rem; width: 43rem; height: 9.4rem; padding: 0.4rem 1rem; isolation: isolate; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #d6ffdc; }
+.painted .sign::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1.5rem solid transparent; border-image: url('/art/prop/screen.webp') 74 fill / 1.5rem stretch; }
+/* In the morning somebody is standing where the sign hangs, so it goes across their laps. */
+.painted.morning .sign { left: 13rem; top: 33.6rem; }
+.painted .sign h1 { font-size: 3.9rem; }
+.painted .sign p { font-size: 1.5rem; line-height: 1.2; white-space: nowrap; }
+
+/* The round's cards: a bank of monitors, one for each kind. */
+.painted .mix { position: absolute; left: 67.4rem; top: 0.9rem; width: 27.6rem; height: 41.6rem; padding: 0; gap: 0.7rem; }
+.painted .mix h2 { font-size: 2rem; text-align: center; color: var(--cream); }
+.painted .mix ul { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: calc((100% - (var(--rows) - 1) * 0.5rem) / var(--rows)); align-content: center; gap: 0.5rem 0.7rem; }
+.painted .mix li { position: relative; display: block; max-height: 13.2rem; border: 1.25rem solid transparent; border-image: url('/art/prop/monitor.webp') 58 / 1.25rem stretch; }
+.painted .mix .glass { position: absolute; inset: -0.2rem; overflow: hidden; border-radius: 0.5rem; background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #4a3f9a, #221b4d); }
+.painted .mix .on-monster .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #8f1a63, #3d0a2c); }
+.painted .mix .glass img { position: absolute; left: 50%; top: 0.25rem; width: min(84%, 10.5rem); height: auto; transform: translateX(-50%); }
+.painted .mix .tape { position: absolute; left: 50%; bottom: -0.75rem; transform: translateX(-50%) rotate(-1deg); font-size: 1.62rem; line-height: 1.15; white-space: nowrap; }
+.painted .mix li:nth-child(even) .tape { transform: translateX(-50%) rotate(1.2deg); }
+.painted .mix .mark { position: absolute; left: 0; top: 0; width: 2.1rem; height: 2.1rem; padding: 0.35rem; border-radius: 50%; background: var(--cream); color: var(--ink); border: 0.16rem solid var(--ink); }
+.painted .mix .times { position: absolute; right: 0; top: 0; min-width: 2.7rem; padding: 0.1rem 0.4rem; border: 0.16rem solid var(--ink); border-radius: 0.6rem; background: var(--mustard); color: var(--ink); font-family: var(--big); font-weight: 400; font-size: 1.75rem; line-height: 1.1; text-align: center; }
+
+/* Everyone's helmet, standing on the desk. */
+.painted .crew, .painted .crew.many { position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 11.2rem; margin: 0; display: flex; justify-content: space-evenly; align-items: stretch; gap: 0.3rem; font-size: 1.5rem; }
+.painted .crew li { flex: 0 1 12rem; min-width: 0; }
+/* All the helmets stand on one line; what is written under them starts there and grows down. */
+.painted .crew .player { height: 100%; display: grid; grid-template: 5.7rem auto auto / minmax(0, 1fr); align-content: start; justify-items: center; gap: 0; align-items: start; }
+.painted .crew .badge { grid-row: 1; align-self: end; font-size: 1.6rem; filter: drop-shadow(0 0.35rem 0.1rem rgb(0 0 0 / 0.55)); }
+.painted .crew .name, .painted .crew .player:has(.note) .name { grid-column: 1; grid-row: 2; align-self: start; max-width: 100%; margin-top: -0.25rem; text-align: center; }
+.painted .crew .note { grid-column: 1; grid-row: 3; margin-top: 0.1rem; font-size: 1.15rem; line-height: 1.15; opacity: 1; }
+.painted .paused-sign, .paused-sign.on-talk { z-index: 6; }
+body:has(.painted) .paused-sign.on-talk { left: 50%; top: 50%; width: 40rem; translate: -86% -48%; padding-block: 1rem 1.3rem; }
+body:has(.painted.morning) .paused-sign.on-talk { top: 10.5rem; translate: -86% 0; }

@@ -224,3 +224,106 @@ body:has(.result) { background: var(--cream); color: var(--ink); }
   .stage { flex: none; height: 20rem; }
   .title-art { max-height: 9rem; }
 }
+
+/* === The painted screens: the deal and the night =================================================
+   One tall painting is the room. Only its top strip has anybody in it; the rest is a plain wall for the page to hang things on.
+   --pw is how wide the painting is drawn: as wide as the phone, or wider when that is what it takes to reach the bottom. */
+:root { --pw: max(min(100vw, 34rem), 48svh); }
+body:has(.painted.night) { color: var(--cream); background: #2c3727 url('/art/scene/night-phone.webp') 50% calc(var(--pw) * -0.085) / var(--pw) auto no-repeat; }
+body:has(.painted.deal) { color: var(--cream); background: #825613 url('/art/scene/deal-phone.webp') 50% calc(var(--pw) * -0.05) / var(--pw) auto no-repeat; }
+body:has(.painted) .slime-top { display: none; }
+.painted.phone { gap: 0.5rem; padding-top: env(safe-area-inset-top); }
+.painted :focus-visible { outline-color: var(--cream); }
+
+/* The faces are above; your name, the clock and the room hang along the bottom of the strip. */
+.painted.phone header { gap: 0.4rem; align-items: flex-end; height: calc(var(--pw) * 0.375); min-height: 0; }
+.painted.deal header { height: calc(var(--pw) * 0.42); }
+.painted header .player { align-items: flex-end; gap: 0; font-size: 0.95rem; }
+.painted header .badge { font-size: 1.05rem; margin-right: -0.35rem; z-index: 1; }
+.painted header .player .name { margin-bottom: 0.3rem; padding-left: 0.95em; padding-right: 0.5em; max-width: 6.6rem; }
+.painted .clock-button { width: clamp(6.3rem, 31vw, 7.6rem); min-height: 2.9rem; padding: 0; justify-content: center; border: 0; border-radius: 0; background: url('/art/prop/clockface.webp') center / 100% 100% no-repeat; color: #ffcf4a; }
+.painted header .clock-button .clock { font-size: 1.5rem; }
+.painted header .room { width: auto; min-width: 0; margin: 0 0 0.3rem; padding: 0.22em 0.55em 0.26em; opacity: 1; letter-spacing: 0.06em; font-size: 0.95rem; }
+.painted.phone header .paused-tag { width: 4.9rem; margin-bottom: 0.3rem; }
+.painted.phone h1 { font-size: clamp(1.45rem, 6.6vw, 2rem); text-align: center; paint-order: stroke; -webkit-text-stroke: 0.3rem var(--ink); }
+
+/* The bar is a thumb scanner. Its pad is painted into the left end, so that end never stretches. */
+.painted .hold {
+  min-height: 3.7rem; padding: 0; border-radius: 0; border-style: solid; border-color: transparent; border-width: 0.7rem 1.2rem 0.7rem 3.1rem;
+  background: none; border-image: url('/art/prop/scanner.webp') 62 90 62 226 fill / 0.8rem 1.2rem 0.8rem 3.1rem stretch; color: var(--ink); overflow: visible;
+}
+.painted .hold .thumb { display: none; }
+.painted .hold.held { background: none; color: var(--ink); }
+.painted .hold.held { filter: brightness(1.08) saturate(1.15); }
+.painted .hold > span { text-align: center; }
+.painted .hold > .drain { inset: auto 0 -0.1rem; height: 0.4rem; border-radius: 0.2rem; background: var(--slime); }
+
+/* The big button. */
+.painted .go { position: relative; min-height: 3.7rem; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); isolation: isolate; }
+.painted .go::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0.9rem solid transparent; border-inline-width: 1.7rem; border-image: url('/art/prop/bigbutton.webp') 58 118 fill / 0.9rem 1.7rem stretch; }
+.painted .go:active { transform: scale(0.98); box-shadow: none; }
+.painted .go:active::before { filter: brightness(0.86); }
+.painted .go:disabled { color: var(--cream); transform: none; }
+.painted .go:disabled::before { filter: grayscale(1) brightness(0.42); }
+
+/* --- Night: a wall whose fittings are the controls --- */
+.painted .peek-box { height: 8.6rem; margin: 0; }
+.painted .peek-box::before { content: ''; position: absolute; inset: 0; border: 0.85rem solid transparent; border-image: url('/art/prop/screen.webp') 74 fill / 0.85rem stretch; }
+.painted .peek-box .cover, .painted .peek-box .secret { inset: 0.75rem 0.8rem; border: 0; border-radius: 0.2rem; background: none; color: #d6ffdc; padding: 0.15rem 0.5rem; }
+.painted .peek-box .cover-row i { height: 0.85rem; background: #2f6b45; }
+.painted .peek-box .cover-row b { font-size: 1.05rem; }
+.painted .peek-box:has(.secret) .cover { visibility: hidden; }
+.painted .peek-box .question p { font-size: 1.08rem; }
+.painted .peek-box .question-who .face { width: 1.7rem; border-width: 0.1rem; border-radius: 0.35rem; background: #4d8a63; }
+.painted .choices-label { opacity: 1; text-shadow: 0 0.1rem 0 var(--ink); }
+.painted .choice { border: 0; background: none; color: var(--ink); }
+.painted .vat { gap: 0; padding: 0; min-height: 0; }
+.painted .vat .tank { position: relative; display: block; height: clamp(4.7rem, 13.5vh, 7.4rem); aspect-ratio: 420 / 461; }
+.painted .vat .tank img { width: 100%; height: 100%; }
+/* The card drifts. The button it is in never moves. */
+.painted .vat .tank .adrift { position: absolute; left: 36%; top: 33%; width: 24%; height: auto; opacity: 0.88; animation: adrift 7s ease-in-out infinite; }
+@keyframes adrift { 0%, 100% { transform: translate(-22%, 12%) rotate(-14deg); } 50% { transform: translate(26%, -10%) rotate(11deg); } }
+.painted .vat > span:last-of-type { position: absolute; bottom: 0.1rem; padding: 0.05rem 0.6rem; border: 0.13rem solid var(--ink); border-radius: 0.25rem; background: #e3b64c; line-height: 1.25; }
+.painted .people { gap: 0.4rem 0.5rem; }
+.painted .people .choice { gap: 0; min-height: 3.5rem; padding: 0 0.4rem 0 0.3rem; border-radius: 0.5rem; background: rgb(10 16 10 / 0.42); box-shadow: inset 0 0.16rem 0 rgb(0 0 0 / 0.45); align-items: flex-end; }
+.painted .people .badge { font-size: 0.95rem; margin: -0.3rem -0.3rem 0.12rem 0; z-index: 1; }
+.painted .people .name { margin-bottom: 0.6rem; padding-left: 0.9em; font-size: 1.05rem; }
+/* Ticked: an outline and a check mark, the same whatever it is. No glow, nothing moves. */
+.painted .choice[aria-pressed='true'] { background: rgb(255 243 214 / 0.2); color: var(--ink); box-shadow: inset 0 0 0 0.22rem var(--cream); border-radius: 0.6rem; }
+.painted .choice[aria-pressed='true']::after { position: absolute; top: -0.35rem; right: -0.15rem; margin: 0; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 0.16rem solid var(--ink); border-radius: 50%; background: var(--cream); font-size: 1.05rem; line-height: 1; }
+.painted .choice { position: relative; }
+.painted .choices { gap: 0.35rem; padding-top: 0.4rem; }
+/* Locked in: the bunks come fully into view, and the wall under them holds one sign. */
+.painted.night:has(.locked) header { height: calc(var(--pw) * 0.5); }
+.painted .locked { border: 0; border-radius: 0; background: none; justify-content: center; }
+.painted .locked p { position: relative; margin: 0 0.4rem; padding: 1.7rem 1.6rem; color: #d6ffdc; isolation: isolate; }
+.painted .locked p::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1.05rem solid transparent; border-image: url('/art/prop/screen.webp') 74 fill / 1.05rem stretch; }
+
+/* --- The card --- */
+.painted .cover.back, .painted .stage > .secret { padding: 0; overflow: hidden; border: 1.05rem solid transparent; border-radius: 1.3rem; border-image: url('/art/prop/cardback.webp') 60 / 1.05rem stretch; background: #321a45 content-box; }
+.painted .cover.back img { width: 100%; height: 100%; object-fit: cover; }
+.painted .stage > .secret { background: #6f6378; }
+/* The question again, once it is locked in: on the same screen it was asked on. */
+.painted.night .stage > .secret { padding: 0.4rem 0.7rem; border: 1.05rem solid transparent; border-radius: 0; border-image: url('/art/prop/screen.webp') 74 fill / 1.05rem stretch; background: none; color: #d6ffdc; }
+.painted .card-face { position: relative; gap: 0; justify-content: flex-start; background: url('/art/scene/cardroom.webp') 50% 0 / cover; }
+.painted .card-photo { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; padding-top: 0.6rem; }
+.painted .card-photo img { height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; }
+.painted .card-plate { flex: none; width: 100%; min-height: 10.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.6rem 0.8rem 0.7rem; border-top: 0.22rem solid var(--ink); background: #f4e7c4; color: var(--ink); line-height: 1.25; }
+.painted .card-plate h2 { font-size: clamp(1.7rem, 8.4vw, 2.3rem); }
+
+@media (max-height: 700px) {
+  .painted.phone { gap: 0.35rem; }
+  .painted.phone header { height: calc(var(--pw) * 0.325); }
+  .painted.deal header { height: calc(var(--pw) * 0.36); }
+  .painted.night h1 { display: none; }
+  .painted .peek-box { height: 8.3rem; }
+  .painted .peek-box .question { gap: 0.2rem; }
+  .painted .peek-box .question p { font-size: 1rem; }
+  .painted .vat .tank { height: 5.1rem; }
+  .painted.night .hold, .painted.night .go { min-height: 3.2rem; }
+  .painted .card-plate { min-height: 9.4rem; padding-block: 0.4rem; }
+}
+@media (max-height: 640px) {
+  .painted.deal h1 { display: none; }
+  .painted.phone header { height: calc(var(--pw) * 0.3); }
+}

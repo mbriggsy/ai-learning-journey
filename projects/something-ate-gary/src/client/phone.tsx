@@ -5,9 +5,10 @@ import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
+import { CARD_ART, preload } from './art'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
+import { Badge, Clock, Drip, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
 import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
@@ -262,11 +263,14 @@ function CardFace({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
   return (
     <div className="card-face">
-      <Face role={role} />
-      <h2>{cardName(role)}</h2>
-      <SideTag side={sideOf(role)} />
-      <p>{CARD[role].power}</p>
-      <p><b>To win:</b> {CARD[role].goal}</p>
+      {/* The same room, light and frame behind every card, so its glow on a face tells the couch nothing. */}
+      <div className="card-photo"><img src={CARD_ART[role]} alt="" draggable={false} /></div>
+      <div className="card-plate">
+        <h2>{cardName(role)}</h2>
+        <SideTag side={sideOf(role)} />
+        <p>{CARD[role].power}</p>
+        <p><b>To win:</b> {CARD[role].goal}</p>
+      </div>
     </div>
   )
 }
@@ -300,7 +304,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const watchTv = view.phase === 'result' && now < view.startedAt + BEATS.ending
   const props = { view, send, problem, offset, sending }
   return (
-    <div className={`phone ${view.phase}`} key={view.phaseNo}>
+    <div className={`phone ${view.phase} ${view.phase === 'deal' || view.phase === 'night' ? 'painted' : ''}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
         <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
@@ -430,7 +434,7 @@ function DealPhase({ view, send, problem, sending }: PhaseProps) {
     <>
       <h1>Look at your card</h1>
       <Peek label="Tap to see your card" wholeArea secret={() => <CardFace view={view} />}>
-        <div className="cover back"><CardBack /></div>
+        <div className="cover back" aria-hidden="true"><img src="/art/prop/planet.webp" alt="" draggable={false} /></div>
       </Peek>
       <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'ready', phaseNo: view.phaseNo })}>I have seen it</Go>
     </>
@@ -484,7 +488,7 @@ function NightPhase(props: PhaseProps) {
     <>
       <h1>{locked ? 'Locked in' : 'Night. Everyone picks.'}</h1>
       <Peek label="Tap to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
-        {locked ? <Locked art="night">Your answer is in. Look sleepy. Your phone tells you more at dawn.</Locked> : (
+        {locked ? <div className="locked"><p>Your answer is in. Look sleepy. Your phone tells you more at dawn.</p></div> : (
           <div className={`choices ${players > 7 ? 'many' : ''}`}>
             <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
             <div className="vats">

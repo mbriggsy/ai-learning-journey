@@ -15,8 +15,11 @@
 
 **sag-3 leads: the look, and Briggsy's notes.** Test ports 8789 to 8792.
 - **The plan is written and read by three blind readers:** `docs/plans/004-the-good-looking-version.md` on the branch `sag/look` (`594b54230`), checked out in `C:/wt/gary-look`. Its steps are the order of work; don't copy them here.
-- **Waiting on Briggsy, and nothing is painted until then:** a yes to the plan's priced list ($25.25 expected, stop and ask at $36) and their picks under "Briggsy's calls". Each has a default except the money.
-- **Next, after the yes:** step 1 of the plan, three screens all the way: the phone's night, the held card, the main board's talk. Shown on the real TV and Briggsy's own phone before anything else is built.
+- **Briggsy said yes to the pictures on 12-31, up to $30.** $2.58 spent, 47 tries, every one in `docs/art-log.md`. `scripts/paint.mjs` stops at $30. OpenAI's model beat Google's on the Psychic and paints everything.
+- **Step 1 is built and waits for Briggsy's eyes** (`cc6a73b5a`): the phone's night and card, the main board's morning and talk. It runs on port 8789 from `C:/wt/gary-look`, in its own window. **Don't build or test in that folder while it runs**: that restarts it. They judge it on the real TV and their own phone (plan 004, step 1.8). Nothing else is painted until they say the look is right.
+- **Phones can't reach 8789 until somebody clicks Allow** in the Windows firewall box: the rule for `gary-look`'s `workerd` says Block, and `gary`'s says Allow. Changing it by hand needs an administrator.
+- **Still to do in step 1:** an empty `sound.ts` with its call, the "press any key" line and the speaker sign in `tv.tsx`. The fifty narrator lines are in `src/client/lines.ts`.
+- **After the yes on the look:** their picks for the three new characters' looks and names, then the ElevenLabs month, then plan step 3.
 - **Two branches, on purpose.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so the rebuild never goes there until it is finished. Briggsy's notes do: build them in `C:/wt/gary-dev`, swap on their "swap it", then merge them into `sag/look`.
 - **ElevenLabs clips never go in git** (their terms, and this repo is public). Our account is pay-as-you-go, which doesn't cover selling, so one $6 month comes before the first voice sample. That purchase is Briggsy's to make.
 

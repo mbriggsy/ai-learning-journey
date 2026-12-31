@@ -82,6 +82,8 @@ export const asleepText = (players: PublicPlayer[]): string | null => {
 
 /** The night as it really was, one line per event. Only shown once the round is over. */
 export function eventText(e: NightEvent, name: (seat: number) => string): string {
+  /** "P2" when the card they give away says who they were. "P2, the Chief," when somebody had swapped it before them. */
+  const swapper = (by: { seat: number; gave: Role }, dealt: Role) => (by.gave === dealt ? name(by.seat) : `${name(by.seat)}, ${cardName(dealt).replace('The', 'the')},`)
   switch (e.type) {
     case 'monsters-meet': return `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} Monsters.`
     case 'monster-looks': return e.saw === 'monster'
@@ -92,9 +94,9 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
       : `${name(e.seat)}, the Superfan, saw that ${both(e.monsters.map(name))} ${e.monsters.length === 1 ? 'was a Monster' : 'were Monsters'}.`
     case 'psychic-player': return `${name(e.seat)}, the Psychic, looked at ${name(e.target)}’s card: ${bare(e.saw)}.`
     case 'psychic-vats': return `${name(e.seat)}, the Psychic, looked in ${vat(e.vats[0])}: ${bare(e.saw[0])}, and ${vat(e.vats[1])}: ${bare(e.saw[1])}.`
-    case 'thief-steals': return `${name(e.seat)}, the Brain Thief, took ${name(e.target)}’s ${bare(e.got)} card and left ${bare(e.gave)}.`
-    case 'tech-swaps': return `${name(e.seat)}, the Swap Tech, swapped ${name(e.targets[0])}’s ${bare(e.cards[0])} with ${name(e.targets[1])}’s ${bare(e.cards[1])}.`
-    case 'chief-swaps': return `${name(e.seat)}, the Chief, put ${bare(e.gave)} in ${vat(e.vat)} and took out ${bare(e.got)}.`
+    case 'thief-steals': return `${swapper(e, 'thief')} swapped their ${bare(e.gave)} card with ${name(e.target)}’s ${bare(e.got)} card.`
+    case 'tech-swaps': return `${name(e.seat)}, the Swap Tech, swapped ${name(e.targets[0])}’s ${bare(e.cards[0])} card with ${name(e.targets[1])}’s ${bare(e.cards[1])} card.`
+    case 'chief-swaps': return `${swapper(e, 'chief')} swapped their ${bare(e.gave)} card with the ${bare(e.got)} card in ${vat(e.vat)}.`
     case 'guard-checks': return `${name(e.seat)}, the Night Guard, checked their own card: ${bare(e.saw)}.`
   }
 }

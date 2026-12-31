@@ -133,11 +133,11 @@ function CodeForm({ enter, wrong }: { enter: (code: string) => void; wrong?: str
     <form className="phone lobby door" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ok) enter(text) }}>
       <img className="title-art" src="/art/title.webp" alt="Something Ate Gary" />
       <div className="door-body">
-        <label htmlFor="code">Four letters on the TV</label>
+        <label htmlFor="code">Four letters on the main board (the TV)</label>
         <input id="code" className="code-input" value={text} maxLength={4} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
           onChange={(e) => setText(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} />
-        {text.length === 4 && !ok ? <p className="problem" role="alert">One of those can’t be right. Codes never use A, E, I, O, U or Y. Check the TV.</p>
-          : wrong && <p className="problem" role="alert">No room called {wrong}. Check the TV.</p>}
+        {text.length === 4 && !ok ? <p className="problem" role="alert">One of those can’t be right. Codes never use A, E, I, O, U or Y. Check the main board.</p>
+          : wrong && <p className="problem" role="alert">No room called {wrong}. Check the main board.</p>}
       </div>
       <footer><button className="go" disabled={!ok}>Find the room</button></footer>
     </form>
@@ -419,7 +419,7 @@ function Waiting({ view }: PhaseProps) {
     <main className="middle">
       <img src="/art/win-nobody.webp" alt="" />
       <h1>You are in next round</h1>
-      <p>This one started without you. Watch the TV and judge people.</p>
+      <p>This one started without you. Watch the main board and judge people.</p>
       <p className="aside">{view.players.filter((p) => p.seat !== null).length} people are playing now.</p>
     </main>
   )
@@ -548,7 +548,7 @@ function VotePhase(props: PhaseProps) {
 }
 
 function WatchTv() {
-  return <main className="middle"><img src="/art/talk.webp" alt="" /><h1>Look at the TV</h1><p>The votes are being read out.</p></main>
+  return <main className="middle"><img src="/art/talk.webp" alt="" /><h1>Check out the main board</h1><p>The votes are being read out.</p></main>
 }
 
 function ResultPhase({ view, send, problem, sending }: PhaseProps) {
@@ -575,7 +575,7 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
             <CrewList view={view} send={send} canRemove />
             <Sure className="plain" sure="Tap again to go back" onClick={() => send({ type: 'back-to-lobby', phaseNo: view.phaseNo })}>Back to the lobby</Sure>
           </>
-        ) : <p className="aside">{captainName(view)} starts the next round. The TV shows what really happened.</p>}
+        ) : <p className="aside">{captainName(view)} starts the next round. The main board shows what really happened.</p>}
       </main>
       {captain && <Go disabled={!!short} problem={problem} sending={sending} sure="Tap again to deal" note={asleepText(view.players)} onClick={() => send({ type: 'next', phaseNo: view.phaseNo })}>{short ?? 'Next round'}</Go>}
     </>

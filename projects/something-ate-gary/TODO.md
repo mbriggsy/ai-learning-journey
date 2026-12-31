@@ -48,7 +48,7 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 1. **Build U3 next, then U4 to U6.** In U3, `beatsFor` and its three readers change together. `chooser(code, round)` in `film-words.ts` picks the jokes; `sound.ts` gets the round from `Math.floor(phaseNo / 5)`.
 2. **At the end of U4,** send Briggsy one picture of each kind of scene, the joke list and the plan's open questions with their defaults. Go on without waiting.
 3. After U6: steps 5 and 6 below for U1 to U6, show him the film, tell sag-7. U7 waits until the Copycat and the computer players are in `sag/look`.
-- Run the tests in that folder as `node node_modules/vitest/vitest.mjs run` and `node node_modules/typescript/bin/tsc --noEmit`: the short commands in `node_modules/.bin` fail from Git Bash there.
+- `pnpm test` and `pnpm typecheck` work in that folder; `npx` fails there from Git Bash.
 - `C:/wt/gary-notes/plan-006/`: `mocks/` (still mock-ups of seven screens at true size, `all.jpg` first, `2.png` is the bar), `deepen-layout.md` (their sizes), `browser-facts.md` (the card turn and the time-setting function, tested), `deepen-units.md` (what breaks in the test scripts), `art-and-sound.md`, `read.mjs` (prints twenty nights in words).
 
 ### sag-9: its build

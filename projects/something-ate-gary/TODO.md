@@ -15,18 +15,18 @@
 
 **Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone.
 
-**Every screen is painted now, on `sag/look` (`077599625`, pushed), with the phones merged in.** On the main board everyone in a painting moves. The sounds are built and play stand-in effects; there is no narrator yet. "Where it stands" in the plan says how the layers and the clips work. All checks passed at that commit's parts: typecheck, 108 unit tests, every photo, the browser game, and the table games (2,480 messages, no leaks).
+**The whole good-looking version is on `sag/look` (`39d4030fd`, pushed): every screen painted, on the board and the phones, with the three new cards merged and painted.** On the main board everyone in a painting moves. The sounds are built and play stand-in effects; there is no narrator yet. "Where it stands" in the plan says how the layers and the clips work. sag-6 tried to learn a secret card from the board and its sounds and couldn't.
 
 **sag-5 leads.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. Owns `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `test/play.mjs` and `test/photos.mjs`. Next, in order:
-1. **What sag-6 finds** in the hunt for a secret card on the main board and in its sounds. Fix it, with a check that can fail.
-2. **Bring in `ready/new-cards`** when sag-4 says so. The three portraits are painted and picked: `python cards.py` in `C:/wt/gary-art` (with numpy and pillow) cuts them into `public/art/card` and `face`. Then paint the Quitter's win for the main board (`win-leaver`, laid out like `win-nobody`, in layers), and a won and a lost ending for the Quitter's phone. Shoot five windows with "The Safety Officer": it is longer than any card name now, and the test pins `thief` as the longest.
-3. **The voice,** once Briggsy has bought the ElevenLabs month ($6): five voices saying the same three jokes, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
-4. **Then, owed:** the whole-file review of everything since `a00382b83` with an adversary after the secret cards and every finding verified; `/distill`; and Briggsy plays it on the real TV.
+1. **The whole-file review** of everything since `a00382b83`, with an adversary after the secret cards and every finding verified. sag-6 runs it if there is room in that window, and reports to sag-5, who fixes. Then `/distill`.
+2. **The voice,** once Briggsy has bought the ElevenLabs month ($6): five voices saying the same three jokes, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
+3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
+4. **Once he has settled the three names,** `docs/rules.md` and the cast list in `CLAUDE.md` follow them. The screens read them from `CARD`.
 
-**sag-6: the phones are done** (`sag/phones`, merged). Now hunting for a secret card on the main board, from `C:/wt/gary-phones`, ports 8798 to 8801. Reports to sag-5; edits nothing there.
+**sag-4:** the three new cards are in, dealt from 3 to 8 players. A small follow-up comes for nine and ten (`sim/results` and `src/game/mixes.ts` only).
 
 **For both:**
-- **Painting:** $7.15 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
+- **Painting:** $7.89 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
 - **No server tests while the family plays tonight.** The laptop is theirs. Writing code is fine.
 - **Showing Briggsy a version when they are alone:** the every-seat page on that port. No firewall, no other phones. Don't build in a folder while its copy runs.
 - **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.
@@ -66,6 +66,9 @@ A note from him that changes the rules or the timers gets the whole flow: brief,
 Briggsy's open calls (card names, the monster's name, the stand-in psychic) are in the branch's TODO; none holds anything up.
 
 ## Distill candidates
+- **A picture fetched with `new Image()` is not kept.** The browser may drop it, and the page asks for it again when it is needed. On a phone that asked the laptop for the player's card by name; on the main board it opened a screen on a bare wall. Both now hold every picture in a hidden element, and `photos.mjs peeks` forces the cleanup and fails if anything is fetched again.
+- **A name that measures itself must not be inside something that is moving.** The votes slammed down with a scale, the name measured itself in the middle of it, and stayed tiny.
+- **A driven test browser counts as a click,** so it never shows the "press any key for sound" sign. Only a Chrome that nobody drives does.
 - **A picture fetched early and held by nobody gets thrown away.** `new Image().src = ...` looked like a preload, and passed on a quiet laptop. With the laptop busy, the browser had dropped the pictures, and a peek asked the laptop for that player's card by name. Keep them on the page in a hidden element, and test with a forced cleanup.
 - **A full-screen picture of a card leaks it by its light.** The first design filled the phone with each character's own background, so a held card would have lit up its holder's face in that card's color. Now one room sits behind all of them, and the finished cards are compared by average color.
 - **Moving people in a painting, for cents:** paint the scene, the same scene empty, then each group alone on a clear background "exactly where it is on the canvas", and stack them. They lined up to the pixel. The other supplier's layer tool refused the same harmless picture.

@@ -3,7 +3,7 @@
 // time is in film.css, in seconds from the cut. Every size is in rem, on the board's grid of 96 by 54.
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { NightEvent } from '../game/engine'
-import type { Role } from '../game/roles'
+import { MAX_PLAYERS, type Role } from '../game/roles'
 import type { RoundResult } from '../server/views'
 import { CARD_ART } from './art'
 import type { Film, Room, Scene } from './film'
@@ -21,8 +21,11 @@ const PAINTING: Record<Room, string> = {
 const PILLOW = '/art/film/pillow.webp', BLANKET = '/art/film/blanket.webp'
 const GOO = '/art/scene/corridor-goo.webp', SPACESUIT = '/art/scene/suitroom-goo.webp', LEVER = '/art/scene/airlock-tech.webp'
 const BACK = '/art/prop/cardback.webp', TANK = '/art/prop/vat.webp'
+const pose = (who: string): string => `/art/film/${who}.webp`
+/** The same ten helmets, sharp enough for a head in a chair. */
+const bigHelmet = (n: number): string => `/art/film/helmet-${n}.webp`
 /** Everything only the film shows, for the board to fetch while people are still joining. */
-export const FILM_ART = [PAINTING.bunk, PAINTING.vats, PAINTING.machine, PILLOW, BLANKET, BACK, TANK]
+export const FILM_ART = [PAINTING.bunk, PAINTING.vats, PAINTING.machine, PILLOW, BLANKET, BACK, TANK, ...['monster', 'chief', 'thief', 'psychic', 'guard'].map(pose), ...Array.from({ length: MAX_PLAYERS }, (_, i) => bigHelmet(i + 1))]
 
 interface Spot { x: number; y: number }
 /** The shelf's top edge. Whoever is drawn deeper than their legs go stands behind it. */
@@ -61,7 +64,10 @@ const SPYING: readonly Figure[][] = [
 ]
 const CLONES: readonly Figure[] = [{ src: CARD_ART.pair, x: 2, high: 34 }, { src: CARD_ART.pair, x: 32, high: 34, flip: true }]
 /** What somebody does with their hands. Everybody else is their portrait. */
-const POSE: Partial<Record<Role, Figure>> = { tech: { src: LEVER, x: -3.5, high: 33 } }
+const POSE: Partial<Record<Role, Figure>> = {
+  tech: { src: LEVER, x: -3.5, high: 33 }, monster: { src: pose('monster'), x: -0.5, high: 38, sunk: 5 }, chief: { src: pose('chief'), x: 0, high: 34 },
+  thief: { src: pose('thief'), x: 0, high: 34 }, psychic: { src: pose('psychic'), x: 0, high: 34 }, guard: { src: pose('guard'), x: 0, high: 34 },
+}
 
 /** Who stands where. The game's mixes never bring more than three Monsters together. */
 function castOf(film: Film, { event: e, actors }: Scene): (Figure & { seat: number })[] {
@@ -128,6 +134,9 @@ const OneLine = ({ children }: { children: string }) => <Name>{children.replaceA
 
 const Tape = ({ children, size, wide, when = '' }: { children: string; size: number; wide: number; when?: string }) =>
   <b className={`tape ${when}`}><Fit size={size} wide={wide - size}>{children}</Fit></b>
+
+/** A helmet with somebody in it. */
+const Head = ({ n }: { n: number }) => <span className="badge"><img src={bigHelmet(n)} alt="" /><b>{n}</b></span>
 
 /** A player's helmet, then the name on tape. */
 function Plate({ seat, seats, style }: { seat: number; seats: Seats; style?: CSSProperties }) {
@@ -267,8 +276,8 @@ export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; 
   return (
     <div ref={root} className={`tv painted film is-${scene.shape}`} data-scene={scene.no} data-shape={scene.shape}>
       <Whole src={PAINTING[scene.room]} />
-      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Badge n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} /></>}
-      {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Badge n={seats[place]!.badge} /></span>)}
+      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} /></>}
+      {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Head n={seats[place]!.badge} /></span>)}
       {scene.room === 'vats' && [0, 1, 2].map((i) => <b key={i} className="tank-name" style={box(tank(i) - 2.4, 40, 4.8)}>{vat(i)}</b>)}
       {scene.shape === 'title' && <><b className="last-night">Last<br />night</b><b className="stamp big">Out</b></>}
       {castOf(film, scene).map(({ seat, src, x, high, sunk = 0, flip, plate = 19 }) => (

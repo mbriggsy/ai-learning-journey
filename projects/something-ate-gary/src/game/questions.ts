@@ -21,11 +21,11 @@ const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
 
 /** What the card says before a harmless question. Some cards do learn something, but only at dawn. */
 const INTRO: Partial<Record<Role, string>> = {
-  monster: 'You will see the other Monsters at dawn. For now:',
-  superfan: 'You will hear about the Monsters at dawn. For now:',
-  guard: 'You will see your card again at dawn. For now:',
+  monster: 'You see the other Monsters at dawn. Play along:',
+  superfan: 'You hear about the Monsters at dawn. Play along:',
+  guard: 'You see your card again at dawn. Play along:',
 }
-const NOTHING = 'Nothing for you to do. So:'
+const NOTHING = 'You sleep tonight. Play along, so nobody can tell:'
 
 /** Harmless questions that tap just like a real one. */
 const HARMLESS: Record<Exclude<ChoiceNeeded, 'none'>, string[]> = {

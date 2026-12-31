@@ -11,6 +11,10 @@ export const pickOne = (list) => list[Math.floor(Math.random() * list.length)]
 export const roomCode = () => Array.from({ length: 4 }, () => pickOne([...'BCDFGHJKLMNPQRSTVWXZ'])).join('')
 export const chrome = () => ({ executablePath: process.env.GARY_CHROME ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined) })
 
+/** Servers this run started. A run that dies must not leave one behind: the next run's phones would find it. */
+const running = new Set()
+process.on('exit', () => { for (const s of running) s.end() })
+
 export class GameServer {
   constructor(port) {
     this.port = port
@@ -21,6 +25,7 @@ export class GameServer {
     this.child = spawn(process.execPath, ['scripts/start.mjs', String(this.port)], {
       cwd: root, detached: true, env: { ...process.env, GARY_STATE: this.state }, stdio: ['ignore', 'pipe', 'inherit'],
     })
+    running.add(this)
     await new Promise((ok, no) => {
       let said = ''
       this.child.stdout.on('data', (d) => { said += d; if (said.includes('On phones:')) ok() })
@@ -30,18 +35,25 @@ export class GameServer {
   /** Pull the plug: no goodbyes. */
   async kill() {
     const gone = new Promise((r) => this.child.once('exit', r))
+    running.delete(this)
     this.child.removeAllListeners('exit')
     this.child.once('exit', () => {})
+    this.end()
+    await Promise.race([gone, sleep(500)])
+  }
+  end() {
     // Windows has no process groups, so ask it to end the whole tree.
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(this.child.pid), '/T', '/F'])
-    else process.kill(-this.child.pid, 'SIGKILL')
-    await Promise.race([gone, sleep(500)])
+    else try { process.kill(-this.child.pid, 'SIGKILL') } catch { /* already gone */ }
   }
 }
 
 /** One socket that comes back by itself, and remembers every word it was sent. */
 class Screen {
   log = []
+  /** Every try, open, close and message, with its time, for the day one comes back late. */
+  diary = []
+  note(what) { this.diary.push(`${(performance.now() / 1000).toFixed(1)} ${what}`) }
   view = null
   watchers = new Set()
   constructor(url, code) {
@@ -55,16 +67,18 @@ class Screen {
     const slow = setTimeout(() => { if (ws.readyState === WebSocket.CONNECTING) ws.close() }, 6000)
     slow.unref?.()
     this.ws = ws
-    ws.onopen = () => { this.log.push({ type: '(opened)' }); ws.send(JSON.stringify(this.hello())) }
+    this.note('try')
+    ws.onopen = () => { this.note('open'); this.log.push({ type: '(opened)' }); ws.send(JSON.stringify(this.hello())) }
     ws.onmessage = ({ data }) => {
       const m = JSON.parse(data)
       if (m.type === 'ping') return ws.send('{"type":"pong"}')
       this.log.push(m)
+      this.note(m.type + (m.view ? ' ' + m.view.phase : ''))
       if (m.view) this.view = m.view
       this.onmessage?.(m)
       for (const w of [...this.watchers]) w()
     }
-    ws.onclose = () => { if (this.wanted && this.ws === ws) setTimeout(() => this.wanted && this.open(), 400) }
+    ws.onclose = (e) => { this.note(`close ${e.code}`); if (this.wanted && this.ws === ws) setTimeout(() => this.wanted && this.open(), 400) }
     ws.onerror = () => {}
     return this
   }

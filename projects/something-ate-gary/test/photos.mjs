@@ -86,6 +86,7 @@ async function shootHeld(page, name, sizes = PHONE) {
     await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
     await page.mouse.down()
     await page.waitForSelector('.secret')
+    await sleep(400) // longer than a tap, so letting go shuts it
     await shoot(page, [size], name)
     await page.mouse.up()
     await page.waitForSelector('.secret', { state: 'detached' })
@@ -104,6 +105,7 @@ async function answersInView(page, name) {
       const r = el.getBoundingClientRect(), list = document.querySelector('.choices').getBoundingClientRect()
       return r.bottom > list.bottom + 1 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 6))
     }).map((el) => el.innerText.trim()), size === OLD ? 0 : 2)
+    await sleep(400)
     await page.mouse.up()
     if (hidden.length) { cut += hidden.length; console.log(`NOT IN VIEW in ${name} at ${size.width}x${size.height}:`, hidden) }
   }
@@ -273,9 +275,10 @@ async function longest(browser) {
   // The longest question each card can be asked, in a box that is the same size for all of them.
   const heights = new Set()
   for (const [dealt, text] of [
-    ['monster', 'You will see the other Monsters at dawn. For now: who never read the safety manual? Pick one player.'],
-    ['superfan', 'You will hear about the Monsters at dawn. For now: which two should never share a bunk? Pick two players.'],
-    ['guard', 'You will see your card again at dawn. For now: what is the creepiest? Pick one player, or two vats.'],
+    ['monster', 'You see the other Monsters at dawn. Play along: who never read the safety manual? Pick one player.'],
+    ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
+    ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
+    ['crew', 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.'],
     ['chief', 'Which vat will you swap your card with? Pick one vat.'],
   ]) {
     await show('night', { dealt, question: { text, takes: ['one-player'] } })
@@ -283,7 +286,7 @@ async function longest(browser) {
     heights.add((await page.locator('.peek-box').boundingBox()).height)
   }
   if (heights.size !== 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
-  await show('night', { dealt: 'crew', question: { text: 'Nothing for you to do. Who has never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
+  await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
   await shootHeld(page, 'phone-long-night')
   await page.close()
 }

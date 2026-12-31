@@ -206,7 +206,12 @@ class Table {
   async nightAfterTheCrash() {
     // The old views were cleared while the server was down (see pulling the plug). Clearing them here would
     // wipe the new view of any phone that is already back, and nothing else is sent until the night ends.
-    for (const p of this.phones) await p.until('its seat back', (s) => s.view?.you)
+    // Once, phones came back to an old server that a dead run had left on this port. If one is late again, say who and why.
+    const back = performance.now()
+    await Promise.all(this.phones.map(async (p) => {
+      await p.until('its seat back', (s) => s.view?.you)
+      if (performance.now() - back > 8000) console.log(`LATE after the crash: ${p.name} of ${this.size}.`, p.diary.slice(-30).join(' | '))
+    }))
     this.phones.forEach((p, i) => {
       assert.equal(p.view.phase, 'night')
       const { dealt, question, pick, seat } = p.view.you
@@ -358,12 +363,13 @@ async function secondThumb(page, what, then) {
   await touch('touchEnd', [other]) // only this finger lifts
   await page.waitForSelector(then, { timeout: 3000 }).catch(() => assert.fail(`a second thumb on ${what} did not lead to ${then}`))
   const stillUp = await page.locator('.secret').count()
+  await sleep(400) // longer than a tap
   await touch('touchEnd', [])
   await page.waitForSelector('.secret', { state: 'detached' })
   return stillUp
 }
 
-/** Hold the bar with a finger, then with a mouse. It must hide on release, on cancel, and when the page loses focus. */
+/** Hold the bar: it must hide on release, on cancel, and when the page loses focus. Tap it: it stays, until the next tap. */
 async function holds(page, what, stillThere) {
   const bar = await page.locator('.hold').boundingBox()
   const at = { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 }
@@ -389,9 +395,17 @@ async function holds(page, what, stillThere) {
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
   await page.waitForSelector('.secret')
+  await sleep(400)
   await page.mouse.move(at.x, 5)
   await page.mouse.up()
   await hidden()
+  for (const tap of [() => page.touchscreen.tap(at.x, at.y), () => page.mouse.click(at.x, at.y)]) {
+    await tap()
+    await sleep(600)
+    assert.equal(await page.locator('.secret').count(), 1, 'a tap must leave it open')
+    await tap()
+    await hidden()
+  }
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
   await page.waitForSelector('.secret')

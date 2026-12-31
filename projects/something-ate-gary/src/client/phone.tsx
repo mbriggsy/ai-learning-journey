@@ -162,43 +162,61 @@ function NameForm({ code, removed, problem, send }: { code: string; removed: boo
 
 // --- Holding to look ----------------------------------------------------------------------------
 
+/** A press shorter than this is a tap: it opens the secret and leaves it open. */
+const QUICK = 350
+/** A secret left open shuts by itself, so a phone put down on the couch doesn't show it to everyone. */
+const KEPT_FOR = 15_000
+
 /**
- * Secrets show only while a finger (or mouse button, or the space bar) is down, and are not on the page otherwise.
- * The same bar, in the same place, in every phase, for every card.
- * The secret covers what is above the bar. With `box`, it shows in a box of its own at the top, and the rest stays in view.
+ * A quick tap opens the secret, and the next tap shuts it. Holding shows it only while the finger (or mouse button, or
+ * space bar) is down. While it is shut it is not on the page at all. The same bar, in the same place, in every phase,
+ * for every card. The secret covers what is above the bar. With `box`, it shows in a box of its own at the top, and the
+ * rest stays in view.
  */
 function Peek({ label, secret, children, wholeArea = false, box }: { label: string; secret: () => ReactNode; children: ReactNode; wholeArea?: boolean; box?: ReactNode }) {
   const [held, setHeld] = useState(false)
+  /** Opened with a quick tap, so it stays until the next one. */
+  const [kept, setKept] = useState(false)
   const pointer = useRef<number | null>(null)
+  const since = useRef(0)
+  const hide = () => { pointer.current = null; setHeld(false); setKept(false) }
 
   useEffect(() => {
     if (!held) return
-    const hide = () => { pointer.current = null; setHeld(false) }
-    const lift = (e: PointerEvent) => { if (pointer.current === null || e.pointerId === pointer.current) hide() }
+    const lift = (e: PointerEvent) => {
+      if (e.pointerId !== pointer.current) return
+      if (e.type === 'pointercancel' || e.timeStamp - since.current > QUICK) return hide()
+      pointer.current = null
+      setKept(true)
+    }
+    const forgotten = kept ? setTimeout(hide, KEPT_FOR) : undefined
     window.addEventListener('pointerup', lift)
     window.addEventListener('pointercancel', lift)
     window.addEventListener('blur', hide)
     window.addEventListener('pagehide', hide)
     document.addEventListener('visibilitychange', hide)
     return () => {
+      clearTimeout(forgotten)
       window.removeEventListener('pointerup', lift)
       window.removeEventListener('pointercancel', lift)
       window.removeEventListener('blur', hide)
       window.removeEventListener('pagehide', hide)
       document.removeEventListener('visibilitychange', hide)
     }
-  }, [held])
+  }, [held, kept])
 
   // Locking the answer takes the box away. Don't let the secret jump to the full screen under a thumb that is still down.
   const boxed = Boolean(box)
-  useLayoutEffect(() => { pointer.current = null; setHeld(false) }, [boxed])
+  useLayoutEffect(hide, [boxed])
 
+  const show = (at: number) => { since.current = at; setHeld(true) }
   const hold = {
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button !== 0 || pointer.current !== null) return
+      if (held) return hide()
       pointer.current = e.pointerId
       try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* the finger is already gone */ }
-      setHeld(true)
+      show(e.timeStamp)
     },
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   }
@@ -207,12 +225,16 @@ function Peek({ label, secret, children, wholeArea = false, box }: { label: stri
       <div className={`stage ${wholeArea ? 'holdable' : ''}`} {...(wholeArea ? hold : {})}>
         {box && <div className="peek-box holdable" {...hold}>{box}{held && <div className="secret">{secret()}</div>}</div>}
         {children}
-        {held && !box && <div className="secret">{secret()}</div>}
+        {held && !box && <div className={`secret ${wholeArea ? '' : 'holdable'}`} {...(wholeArea ? {} : hold)}>{secret()}</div>}
       </div>
       <button type="button" className={`hold ${held ? 'held' : ''}`} {...hold}
-        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setHeld(true) } }}
-        onKeyUp={() => { if (pointer.current === null) setHeld(false) }}>
-        <Thumb />{held ? 'Let go to hide' : label}
+        onKeyDown={(e) => {
+          if (e.key !== ' ' && e.key !== 'Enter') return
+          e.preventDefault()
+          if (!e.repeat) { if (held) hide(); else show(e.timeStamp) }
+        }}
+        onKeyUp={(e) => { if (held && !kept && pointer.current === null) { if (e.timeStamp - since.current > QUICK) hide(); else setKept(true) } }}>
+        <Thumb />{kept ? 'Tap to hide' : held ? 'Let go to hide' : label}
       </button>
     </>
   )
@@ -408,7 +430,7 @@ function DealPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
       <h1>Look at your card</h1>
-      <Peek label="Hold to see your card" wholeArea secret={() => <CardFace view={view} />}>
+      <Peek label="Tap to see your card" wholeArea secret={() => <CardFace view={view} />}>
         <div className="cover back"><CardBack /></div>
       </Peek>
       <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'ready', phaseNo: view.phaseNo })}>I have seen it</Go>
@@ -462,7 +484,7 @@ function NightPhase(props: PhaseProps) {
   return (
     <>
       <h1>{locked ? 'Locked in' : 'Night. Everyone picks.'}</h1>
-      <Peek label="Hold to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
+      <Peek label="Tap to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
         {locked ? <Locked art="night">Your answer is in. Look sleepy.</Locked> : (
           <div className={`choices ${players > 7 ? 'many' : ''}`}>
             <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
@@ -487,7 +509,7 @@ function DawnPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
       <h1>{anyMovers(view) ? 'Cards may have moved' : 'No cards moved'}</h1>
-      <Peek label="Hold to see what you know" wholeArea secret={() => <WhatIKnow view={view} />}>
+      <Peek label="Tap to see what you know" wholeArea secret={() => <WhatIKnow view={view} />}>
         <Cover lines={WHAT_I_KNOW} />
       </Peek>
       <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'got-it', phaseNo: view.phaseNo })}>Got it</Go>
@@ -499,7 +521,7 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
   return (
     <>
       <h1>Talk. Find the Monster.</h1>
-      <Peek label="Hold to see what you know" secret={() => <WhatIKnow view={view} />}>
+      <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
           <p>{anyMovers(view)
             ? <>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</>
@@ -527,7 +549,7 @@ function VotePhase(props: PhaseProps) {
   return (
     <>
       <h1>{you.done ? 'Vote locked' : 'Who goes out?'}</h1>
-      <Peek label="Hold to see what you know" secret={() => <WhatIKnow view={view} />}>
+      <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         {you.done ? <Locked art="vote">Your vote is in. No take-backs.</Locked> : (
           <div className="choices"><div className="people">
             {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}

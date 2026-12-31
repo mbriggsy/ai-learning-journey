@@ -265,7 +265,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       const round = room.round!
       if (round.done[seat]) return
       if (!answers(round.questions[seat]!, e.pick, seat, round.seats.length)) {
-        return 'That doesn’t answer the question. Hold to read it again.'
+        return 'That doesn’t answer the question. Tap the bar to read it again.'
       }
       round.picks[seat] = e.pick
       round.done[seat] = true

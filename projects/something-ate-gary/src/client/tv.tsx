@@ -168,7 +168,7 @@ function DealScreen({ view, offset }: Props) {
       <div className="lead">
         <Clock view={view} offset={offset} />
         <h1>Look at your card</h1>
-        <p>It is on your phone. Hold the bar to see it. Let go to hide it.</p>
+        <p>It is on your phone. Tap the bar to see it. Tap again to hide it.</p>
         <p>Don’t show anyone. Not even the person you came with.</p>
         {view.players.length <= 8 && <div className="fan" aria-hidden="true"><CardBack /><CardBack /><CardBack /></div>}
         <Crew view={view} />
@@ -185,7 +185,7 @@ function NightScreen({ view, offset }: Props) {
       <Clock view={view} offset={offset} />
       <div className="caption">
         <h1>Night. Everyone picks at once.</h1>
-        <p>Hold the bar on your phone to read your question. Then tap your answer and lock it in.</p>
+        <p>Tap the bar on your phone to read your question. Then tap your answer and lock it in.</p>
         <Crew view={view} />
       </div>
     </div>
@@ -199,7 +199,7 @@ function DawnScreen({ view, offset }: Props) {
       <div className="lead">
         <Clock view={view} offset={offset} />
         <h1>{anyMovers(view) ? 'Morning. You may be someone else.' : 'Morning. You are who you were.'}</h1>
-        <p>Your phone knows what you learned. Hold the bar to read it.</p>
+        <p>Your phone knows what you learned. Tap the bar to read it.</p>
         <p>{anyMovers(view) ? <><b>Your side is the card you hold now,</b> not the one you were dealt.</> : <b>Your side is the card you were dealt.</b>}</p>
         <Crew view={view} />
       </div>
@@ -242,7 +242,7 @@ function VoteScreen({ view, offset }: Props) {
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> Vote for anyone but yourself.</p>
         <p>Most votes goes out, and so does everyone tied. If nobody gets two votes, nobody goes.</p>
-        <p><b>Is every Monster in the vats?</b> Then the crew win by throwing out nobody. Each vote for the player on your left.</p>
+        <p><b>Every Monster in the vats?</b> Then throw out nobody: each vote for the player on your left.</p>
         <Crew view={view} />
       </div>
       <img className="panel vote-art" src="/art/vote.webp" alt="" />

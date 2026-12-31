@@ -36,7 +36,7 @@ Do this before the family sits down.
 
 1. Start the game, open the TV page, and scan the code with a real phone. Type a name. It should show up on the TV.
 2. Open the phone address in two tabs on the laptop: one normal, one private. Type the four letters from the TV and join with two more names. You now have three players.
-3. On the phone, tap **Start the round**. Hold the bar to see your card, and let go: the card must vanish at once. Nothing should get selected, and no menu should pop up.
+3. On the phone, tap **Start the round**. Tap the bar to see your card, and tap again to hide it. Then hold the bar and let go: the card must vanish at once. Nothing should get selected, and no menu should pop up.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
 5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, who went out, then who won.
 

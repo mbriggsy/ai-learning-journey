@@ -32,6 +32,11 @@ From Briggsy's first round (2026-12-29): "We need to be able to pause timers. An
 - **The vats look like vats:** a glass tank with a card floating in it, drawn in code. Above them, "The vats. One spare card in each." Above the names, "The players."
 - The same on every phone, whatever its question, as now.
 
+## 3. Tap or hold (added 2026-12-31)
+Briggsy, playing: "the hold to read your question - can it be a toggle?" A press under 350 ms opens the secret and leaves it open; the next tap shuts it. A longer press shows it only while the finger is down, as before. It is the same for the card, the question and "what you know". A secret left open shuts by itself after 15 seconds, when the phone sleeps or loses focus, and when the phase moves on or the answer is locked.
+
+Same day, about the crew's harmless question: "is that just force every player to do something?" It is, and the question now says so: "You sleep tonight. Play along, so nobody can tell:".
+
 ## How we know it works
 - `test/round.test.ts`: a pause outlasts every time limit; everyone done while paused moves on only at resume; the time left is the same before and after; a phone that dropped before or during the pause still gets its 20 seconds; anyone can pause and anyone can resume, someone waiting included; two people tapping at once; at least 20 seconds left after; a pause at the last moment; calling the vote while paused; the laptop asleep during a pause; an old saved room.
 - `test/views.test.ts` and `test/play.mjs`: `pausedAt` is on the list of public fields, and a tap made during a pause reaches no other screen.

@@ -89,7 +89,7 @@ describe('taps that must not count', () => {
     const takes = t.room.round!.questions[0]!.takes
     const pick = takes.includes('two-players') ? { kind: 'vats' as const, vats: [0] } : { kind: 'seats' as const, seats: [1, 2] }
     t.do({ type: 'choose', by: 'p0', phaseNo: t.room.phaseNo, pick })
-    expect(t.problem).toMatch(/Hold to read it again/)
+    expect(t.problem).toMatch(/Tap the bar to read it again/)
     expect(t.room.round!.done[0]).toBe(false)
   })
   it('lets only the captain run things', () => {

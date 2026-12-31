@@ -32,12 +32,15 @@ function addresses() {
     .map((a) => a.address)
 }
 
-const isBusy = () => new Promise((done) => {
+// Both addresses, one at a time: Windows lets one program take 0.0.0.0 while another already has 127.0.0.1, and then
+// each phone that joins gets one game or the other.
+const taken = (address) => new Promise((done) => {
   const probe = createServer()
   probe.once('error', () => done(true))
   probe.once('listening', () => probe.close(() => done(false)))
-  probe.listen(port, '0.0.0.0')
+  probe.listen(port, address)
 })
+const isBusy = async () => await taken('0.0.0.0') || await taken('127.0.0.1')
 
 if (!(port > 0 && port < 65536)) {
   console.error(`"${port}" is not a port number. Try: pnpm start 8788`)

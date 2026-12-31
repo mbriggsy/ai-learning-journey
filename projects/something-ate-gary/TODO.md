@@ -13,22 +13,20 @@
 
 **Who has what: three sessions, side by side.** The plan is `docs/plans/004-the-good-looking-version.md` on the branch `sag/look`. Read "The look", "Rules for secrets" and "Where it stands" before the first edit.
 
-**Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone. Painted and working: on phones the card, the night, the wait for the votes, and six endings by side and result (their note); on the main board the morning and the talk, with the crew moving. Every other place is painted and packed in `public/art/scene`, waiting to be used.
+**Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone.
 
-**sag-5 leads: the main board, the shared files, then sound.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. `/brief` on main board screens first.
-1. **Lobby, deal, night, vote, votes, out, ending** in `tv.tsx` and `tv.css`, on `suitroom`, `gary-locker`, `corridor`, `court`, `airlock`, `nobody` and `win-*`. Copy how `TalkScreen` does it. Lay the ending out with ten players first: it is the fullest. "Out" is `prop/window.webp` with `CARD_ART` behind it, one to five windows. The title is cut out of `title.webp`.
-2. **You own `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `test/play.mjs` and `test/photos.mjs`.** sag-6 asks you for changes there.
-3. **Sound:** `cues.ts`, `sound.ts`, `test/cues.test.ts` and their call in `tv.tsx`, as the plan says. The fifty lines are in `lines.ts`. Build it with silent clips: the voice waits for the ElevenLabs month ($6), which Briggsy buys. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
-4. **Bring in `sag/phones`** when sag-6 says so, and **`ready/new-cards`** when sag-4 says so, never in the middle of a screen. Then paint The Quitter, The Safety Officer and The Clone, the Quitter's win on the main board, and a won and a lost ending for the Quitter.
-5. **Then, owed:** the whole-file review of everything since `a00382b83` with an adversary after the secret cards and every finding verified; `/distill`; and Briggsy plays it on the real TV.
+**Every screen is painted now, on `sag/look` (`077599625`, pushed), with the phones merged in.** On the main board everyone in a painting moves. The sounds are built and play stand-in effects; there is no narrator yet. "Where it stands" in the plan says how the layers and the clips work. All checks passed at that commit's parts: typecheck, 108 unit tests, every photo, the browser game, and the table games (2,480 messages, no leaks).
 
-**sag-6: the phones are done.** `sag/phones` at `c1b5a9737`, pushed, for sag-5 to bring in. Every phone screen is painted: door, lobby, talk, vote, locked vote, waiting, lost. Checked at six sizes and in Safari's engine, not yet on a real phone. Only `phone.tsx`, `phone.css` and the new `public/art/prop/title.webp` changed. For sag-5 at the merge:
-1. **`photos.mjs`:** the five shots sag-6 asked for (locked phones compared too, talk and vote at `BARS` and `SOLO`, a held vote, waiting and lost, the door at `BARS` and `SOLO`). On a phone, waiting is now `.waiting`, lost and moved are `.outside`, the code and name screens are `.door`.
-2. **`art.ts`:** delete `preload()`, nothing calls it now. The phone keeps every picture on the page itself (`KEPT` in `phone.tsx`).
-3. **Worth adding to `photos.mjs`:** after a forced cleanup of the browser's memory, a peek must ask for no picture. `C:/wt/gary-art/secrets.mjs` does it, and compares shut phones pixel for pixel.
+**sag-5 leads.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. Owns `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `test/play.mjs` and `test/photos.mjs`. Next, in order:
+1. **What sag-6 finds** in the hunt for a secret card on the main board and in its sounds. Fix it, with a check that can fail.
+2. **Bring in `ready/new-cards`** when sag-4 says so. The three portraits are painted and picked: `python cards.py` in `C:/wt/gary-art` (with numpy and pillow) cuts them into `public/art/card` and `face`. Then paint the Quitter's win for the main board (`win-leaver`, laid out like `win-nobody`, in layers), and a won and a lost ending for the Quitter's phone. Shoot five windows with "The Safety Officer": it is longer than any card name now, and the test pins `thief` as the longest.
+3. **The voice,** once Briggsy has bought the ElevenLabs month ($6): five voices saying the same three jokes, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
+4. **Then, owed:** the whole-file review of everything since `a00382b83` with an adversary after the secret cards and every finding verified; `/distill`; and Briggsy plays it on the real TV.
+
+**sag-6: the phones are done** (`sag/phones`, merged). Now hunting for a secret card on the main board, from `C:/wt/gary-phones`, ports 8798 to 8801. Reports to sag-5; edits nothing there.
 
 **For both:**
-- **Painting:** $4.57 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
+- **Painting:** $7.15 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
 - **No server tests while the family plays tonight.** The laptop is theirs. Writing code is fine.
 - **Showing Briggsy a version when they are alone:** the every-seat page on that port. No firewall, no other phones. Don't build in a folder while its copy runs.
 - **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.

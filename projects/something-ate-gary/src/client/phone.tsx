@@ -486,7 +486,7 @@ function NightPhase(props: PhaseProps) {
     <>
       <h1>{locked ? 'Locked in' : 'Night. Everyone picks.'}</h1>
       <Peek label="Tap to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
-        {locked ? <Locked art="night">Your answer is in. Look sleepy.</Locked> : (
+        {locked ? <Locked art="night">Your answer is in. Look sleepy. Your phone tells you more at dawn.</Locked> : (
           <div className={`choices ${players > 7 ? 'many' : ''}`}>
             <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
             <div className="vats">

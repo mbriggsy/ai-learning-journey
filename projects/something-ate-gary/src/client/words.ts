@@ -36,7 +36,7 @@ function factText(f: Fact, name: (seat: number) => string): string {
         : `${both(f.monsters.map(name))} were dealt Monsters.`
     case 'psychic-player': return `Before any swaps, ${name(f.target)} had ${cardName(f.saw)}.`
     case 'psychic-vats': return `Before any swaps, ${vat(f.vats[0])} held ${cardName(f.saw[0])} and ${vat(f.vats[1])} held ${cardName(f.saw[1])}.`
-    case 'thief-steals': return `You took ${name(f.target)}’s card: ${cardName(f.got)}. They got yours.`
+    case 'thief-steals': return `You swapped cards with ${name(f.target)}. You got ${cardName(f.got)}.`
     case 'tech-swaps': return `You swapped ${name(f.targets[0])}’s card with ${name(f.targets[1])}’s. You didn’t see them.`
     case 'chief-swaps': return `You swapped your card with ${vat(f.vat)}. You didn’t see it.`
     case 'guard-checks': return `You checked your card just before dawn: ${cardName(f.saw)}.`
@@ -58,7 +58,7 @@ export function nowText(view: PhoneView): Now {
   const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : CARD[r].goal)
   if (role) {
     const detail = fact?.type === 'guard-checks' ? 'You looked last. Nothing moved after that.'
-      : fact?.type === 'thief-steals' ? 'Nobody could have moved it after you took it.' : 'Nobody could have moved it.'
+      : fact?.type === 'thief-steals' ? 'Nobody could have moved it after you got it.' : 'Nobody could have moved it.'
     return { role, headline: `You are ${cardName(role)}`, detail, goal: goal(role) }
   }
   const last = fact?.type === 'thief-steals' ? fact.got : dealt
@@ -66,7 +66,7 @@ export function nowText(view: PhoneView): Now {
   return {
     role: null,
     headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have moved',
-    detail: fact?.type === 'thief-steals' ? `${who} may have moved it after you took it.` : `${who} may have swapped it while you slept.`,
+    detail: fact?.type === 'thief-steals' ? `${who} may have moved it after you got it.` : `${who} may have swapped it while you slept.`,
     goal: `If it is still ${cardName(last)}, you are on the ${SIDE[last] === 'crew' ? 'Crew' : 'Monster'} side. ${goal(last)}`,
   }
 }

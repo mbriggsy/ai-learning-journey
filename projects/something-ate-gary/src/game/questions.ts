@@ -11,13 +11,13 @@ export type Pick = { kind: 'seats'; seats: number[] } | { kind: 'vats'; vats: nu
 export type Shape = 'one-player' | 'two-players' | 'one-vat' | 'two-vats'
 export interface Question { text: string; takes: Shape[] }
 
-/** Each one says whether you get to see the card, and when: a phone only shows it from dawn on. */
+/** Each one says what you do, then whether you get to see the card, and when: a phone only shows it from dawn on. */
 const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
-  'psychic': { text: 'Whose card will you look at? You see it at dawn. Pick one player, or two vats.', takes: ['one-player', 'two-vats'] },
-  'steal': { text: 'Whose card will you take? They get yours. At dawn you see the card you took. Pick one player.', takes: ['one-player'] },
-  'swap-two': { text: 'Whose cards will you swap with each other? You don’t get to see them. Pick two players.', takes: ['two-players'] },
-  'look-vat': { text: 'You are the only Monster here. Which vat will you look in? You see its card at dawn. Pick one vat.', takes: ['one-vat'] },
-  'swap-vat': { text: 'Which vat will you swap your card with? You don’t get to see your new card. Pick one vat.', takes: ['one-vat'] },
+  'psychic': { text: 'Pick one player, or two vats. At dawn, you see what they have.', takes: ['one-player', 'two-vats'] },
+  'steal': { text: 'Pick a player to swap cards with. At dawn, you see the card you got.', takes: ['one-player'] },
+  'swap-two': { text: 'Pick two players to swap cards with each other. You don’t get to see the cards.', takes: ['two-players'] },
+  'look-vat': { text: 'You are the only Monster here. Pick a vat to look in. At dawn, you see its card.', takes: ['one-vat'] },
+  'swap-vat': { text: 'Pick a vat to swap your card with. You don’t get to see the card you got.', takes: ['one-vat'] },
 }
 
 /** What the card says before a harmless question. Some cards do learn something, but only at dawn. */

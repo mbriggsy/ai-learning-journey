@@ -279,11 +279,11 @@ async function longest(browser) {
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
     ['crew', 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.'],
-    ['psychic', 'Whose card will you look at? You see it at dawn. Pick one player, or two vats.'],
-    ['thief', 'Whose card will you take? They get yours. At dawn you see the card you took. Pick one player.'],
-    ['tech', 'Whose cards will you swap with each other? You don’t get to see them. Pick two players.'],
-    ['monster-alone', 'You are the only Monster here. Which vat will you look in? You see its card at dawn. Pick one vat.'],
-    ['chief', 'Which vat will you swap your card with? You don’t get to see your new card. Pick one vat.'],
+    ['psychic', 'Pick one player, or two vats. At dawn, you see what they have.'],
+    ['thief', 'Pick a player to swap cards with. At dawn, you see the card you got.'],
+    ['tech', 'Pick two players to swap cards with each other. You don’t get to see the cards.'],
+    ['monster-alone', 'You are the only Monster here. Pick a vat to look in. At dawn, you see its card.'],
+    ['chief', 'Pick a vat to swap your card with. You don’t get to see the card you got.'],
   ]) {
     await show('night', { dealt: who.split('-')[0], question: { text, takes: ['one-player'] } })
     await shootHeld(page, `phone-long-night-${who}`, NIGHT)

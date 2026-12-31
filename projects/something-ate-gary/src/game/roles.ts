@@ -14,7 +14,7 @@ export const CARD: Record<Role, { name: string; power: string; goal: string }> =
   monster: { name: 'The Monster', power: 'Ate Gary. Knows the other Monsters.', goal: 'Don’t let a Monster go out of the airlock.' },
   superfan: { name: 'The Superfan', power: 'Knows who the Monsters are. Adores them.', goal: 'Protect the Monsters. Get thrown out for them if you must.' },
   psychic: { name: 'The Psychic', power: 'Looks at one player’s card, or two vats.', goal: CREW_GOAL },
-  thief: { name: 'The Brain Thief', power: 'Swaps cards with a player, and looks.', goal: CREW_GOAL },
+  thief: { name: 'The Brain Thief', power: 'Swaps with a player, then sees the new card.', goal: CREW_GOAL },
   tech: { name: 'The Swap Tech', power: 'Swaps two other players’ cards, blind.', goal: CREW_GOAL },
   chief: { name: 'The Chief', power: 'Swaps their own card with a vat, blind.', goal: CREW_GOAL },
   guard: { name: 'The Night Guard', power: 'Checks their own card just before dawn.', goal: CREW_GOAL },

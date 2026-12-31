@@ -52,7 +52,8 @@ if (await isBusy()) {
 }
 
 console.log('Waking the station up...')
-await build({ root, logLevel: 'warn' })
+// Tests that run side by side share one build: pnpm build first, then set GARY_BUILT for each.
+if (!process.env.GARY_BUILT) await build({ root, logLevel: 'warn' })
 
 const found = addresses()
 const ip = chosenIp ?? found[0]

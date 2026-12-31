@@ -1,7 +1,8 @@
 // Whole games against the real server: 3 to 10 practice phones and a TV per room, all sizes at once.
 // Phones drop out and come back, the TV is refreshed, the server is killed in the middle of a night.
 // Every message to every screen is kept, and searched for anything that screen may not know.
-//   pnpm play [port] [clicks]   with "clicks", only the one game in browser windows
+//   pnpm play [port] [tables|clicks]   "tables": only the practice phones. "clicks": only the one game in browser windows.
+// To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
@@ -438,8 +439,10 @@ try {
     await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
     await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
   }
-  await clicks()
-  say('one whole game in browser windows, by taps alone')
+  if (process.argv[3] !== 'tables') {
+    await clicks()
+    say('one whole game in browser windows, by taps alone')
+  }
   if (process.argv[3] !== 'clicks') {
     assert(messages > 1000)
     say(`${messages} messages searched, no leaks`)

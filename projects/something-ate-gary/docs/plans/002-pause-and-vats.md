@@ -37,6 +37,8 @@ Briggsy, playing: "the hold to read your question - can it be a toggle?" A press
 
 Same day, about the crew's harmless question: "is that just force every player to do something?" It is, and the question now says so: "You sleep tonight. Play along, so nobody can tell:".
 
+And about the Brain Thief's question: "do I get to see the card?" Yes, at dawn, and the question never said so. Now all five real questions say whether you see a card, and when.
+
 ## How we know it works
 - `test/round.test.ts`: a pause outlasts every time limit; everyone done while paused moves on only at resume; the time left is the same before and after; a phone that dropped before or during the pause still gets its 20 seconds; anyone can pause and anyone can resume, someone waiting included; two people tapping at once; at least 20 seconds left after; a pause at the last moment; calling the vote while paused; the laptop asleep during a pause; an old saved room.
 - `test/views.test.ts` and `test/play.mjs`: `pausedAt` is on the list of public fields, and a tap made during a pause reaches no other screen.

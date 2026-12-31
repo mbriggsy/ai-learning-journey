@@ -274,15 +274,19 @@ async function longest(browser) {
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
   const heights = new Set()
-  for (const [dealt, text] of [
+  for (const [who, text] of [
     ['monster', 'You see the other Monsters at dawn. Play along: who never read the safety manual? Pick one player.'],
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
     ['crew', 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.'],
-    ['chief', 'Which vat will you swap your card with? Pick one vat.'],
+    ['psychic', 'Whose card will you look at? You see it at dawn. Pick one player, or two vats.'],
+    ['thief', 'Whose card will you take? They get yours. At dawn you see the card you took. Pick one player.'],
+    ['tech', 'Whose cards will you swap with each other? You don’t get to see them. Pick two players.'],
+    ['monster-alone', 'You are the only Monster here. Which vat will you look in? You see its card at dawn. Pick one vat.'],
+    ['chief', 'Which vat will you swap your card with? You don’t get to see your new card. Pick one vat.'],
   ]) {
-    await show('night', { dealt, question: { text, takes: ['one-player'] } })
-    await shootHeld(page, `phone-long-night-${dealt}`, NIGHT)
+    await show('night', { dealt: who.split('-')[0], question: { text, takes: ['one-player'] } })
+    await shootHeld(page, `phone-long-night-${who}`, NIGHT)
     heights.add((await page.locator('.peek-box').boundingBox()).height)
   }
   if (heights.size !== 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }

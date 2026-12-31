@@ -1,14 +1,20 @@
 import type { NightEvent } from '../game/engine'
 
-/**
- * The result comes in three beats, counted in ms from the start of the phase, so a refreshed TV lands on the right one.
- * The votes land one at a time, so a full table needs longer. Count the seats of that round, never the people in the
- * room: somebody can join while the votes are read, and the beats would jump.
- */
+/** The votes land one at a time, so a full table needs longer. */
 export const voteLands = (i: number): number => 1_000 + i * 700
-export function beatsFor(seats: number): { out: number; ending: number } {
-  const out = Math.max(7_000, 3_000 + seats * 700)
-  return { out, ending: out + 8_000 }
+const AIRLOCK = 6_000
+
+/**
+ * The result comes in four beats: the votes, last night's film, the airlock, the winner. This is when the last three
+ * start, in ms from the start of the phase, so a refreshed board lands on the right one. With nobody out, the airlock has
+ * no length. Count the seats of that round, never the people in the room: somebody can join while the votes are read, and
+ * the beats would jump.
+ */
+export function beatsFor(r: { seats: readonly { out: boolean }[]; events: readonly NightEvent[] }): { film: number; out: number; ending: number } {
+  const film = Math.max(7_000, 3_000 + r.seats.length * 700)
+  const { closing } = sceneStarts(r.events, r.seats.length)
+  const out = film + closing.at + closing.ms
+  return { film, out, ending: out + (r.seats.some((s) => s.out) ? AIRLOCK : 0) }
 }
 
 // --- The film -----------------------------------------------------------------------------------

@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { beatsFor } from '../src/client/beats.ts'
 import { CARD } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep } from './kit.mjs'
 
@@ -241,9 +242,10 @@ async function table(browser, label, names) {
   await tv.waitForSelector('.votes.landed')
   await shoot(tv, TV, `tv-${label}-7-votes`)
   await shoot(last, PHONE, `phone-${label}-7-watch`)
-  await tv.waitForSelector('.out')
-  await shoot(tv, TV, `tv-${label}-7-out`)
-  await tv.waitForSelector('.ending')
+  // Only the film may have opened with a screen that says nobody goes. Then there is no airlock to wait for.
+  await tv.waitForSelector('.out:not(.nobody), .ending', { timeout: 90_000 })
+  if (await tv.locator('.out').count()) await shoot(tv, TV, `tv-${label}-7-out`)
+  await tv.waitForSelector('.ending', { timeout: 90_000 })
   await shoot(tv, TV, `tv-${label}-8-ending`)
   await captain.waitForSelector('.verdict')
   await last.waitForSelector('.verdict')
@@ -394,10 +396,11 @@ async function peeks(browser) {
   asked.length = 0
   const seats = players.map((p, i) => ({ ...p, dealt: 'crew', final: 'monster', moved: 'swapped', vote: (i + 1) % 3, out: i === 0, won: false, takenBy: null }))
   const result = (winner) => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why: 'monster-out' })
-  for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', 8_000, 'crew'], ['result', 60_000, 'crew'], ['result', 60_000, 'monster'], ['result', 60_000, 'superfan'], ['result', 60_000, 'leaver'], ['result', 60_000, 'nobody']].entries()) {
+  const { film, out, ending } = beatsFor(result('crew'))
+  for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', film + 1_000, 'crew'], ['result', out + 1_000, 'crew'], ...['crew', 'monster', 'superfan', 'leaver', 'nobody'].map((winner) => ['result', ending + 1_000, winner])].entries()) {
     const now = Date.now()
     board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase, phaseNo: i + 2, startedAt: now - at, endsAt: phase === 'lobby' || phase === 'result' ? null : now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: end ? result(end) : null } })
-    await tv.waitForSelector(phase === 'result' ? (at < 2_000 ? '.votes' : at < 9_000 ? '.out' : `.won-by-${end}`) : `.${phase}`)
+    await tv.waitForSelector(phase === 'result' ? (at < film ? '.votes' : at < out ? '.film' : at < ending ? '.out' : `.won-by-${end}`) : `.${phase}`)
     await sleep(150)
   }
   const again = asked.filter((path) => path.startsWith('/art/'))
@@ -480,12 +483,21 @@ async function sizes(browser) {
     send('result', n, 3, { at: 1_100 + (n - 1) * 700, result })
     await page.waitForFunction((k) => document.querySelectorAll('.votes.landed li').length === k, n)
     await shoot(page, TV, `tv-size-votes-${n}`)
-    send('result', n, 3, { at: 60_000, result })
+    const { ending } = beatsFor(result)
+    send('result', n, 3, { at: ending + 1_000, result })
     await page.waitForFunction((k) => document.querySelectorAll('.ending .cards li').length === k, n)
     await shoot(page, TV, `tv-size-ending-${n}`)
+    // Nobody goes out: the closing is still up a second before the winner, and nothing comes between them.
+    if (n === 4) {
+      const safe = { ...result, seats: result.seats.map((s, i) => ({ ...s, vote: (i + 1) % n, out: false })), winner: 'monster', why: 'monster-safe' }
+      send('result', n, 3, { at: beatsFor(safe).ending - 1_000, result: safe })
+      await page.waitForSelector('.film[data-shape=closing]')
+      await page.waitForSelector('.film, .out', { state: 'detached', timeout: 5_000 })
+      await page.waitForSelector('.won-by-monster')
+    }
     // Everyone reads the story while their phones lock. And the crew won without a Monster: nobody is outside the window.
     if (n < 10) continue
-    send('result', n, 3, { at: 60_000, asleep: true, result: { ...result, winner: 'crew', why: 'no-monster-nobody-out' } })
+    send('result', n, 3, { at: ending + 1_000, asleep: true, result: { ...result, winner: 'crew', why: 'no-monster-nobody-out' } })
     await page.waitForSelector('.won-by-crew')
     await shoot(page, TV, 'tv-size-ending-asleep')
   }
@@ -522,16 +534,17 @@ async function longestTv(browser) {
       await shoot(page, TV, `tv-long-${phase}-${name}`)
     }
   }
-  /** `more` changes the result: `final` cards, `takenBy` for a seat, `winner`, `why`, `events`, and `n` seats instead of ten. */
-  const show = async (selector, sinceStart, vote, isOut, more = {}) => {
+  /** `at` is a time since the start, or a part of the result, one second in. `more` changes the result: `final` cards, `takenBy` for a seat, `winner`, `why`, `events`, and `n` seats instead of ten. */
+  let phaseNo = 9
+  const show = async (selector, at, vote, isOut, more = {}) => {
     const now = Date.now()
+    const result = {
+      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
+      vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
+    }
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-      code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
-      players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
-      result: {
-        seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
-        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
-      },
+      code: 'WWWW', phase: 'result', phaseNo: phaseNo++, startedAt: now - (typeof at === 'number' ? at : beatsFor(result)[at] + 1_000), endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
+      players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })), result,
     } }))
     await page.waitForSelector(selector)
   }
@@ -546,16 +559,16 @@ async function longestTv(browser) {
     await shoot(page, TV, `tv-long-votes-of-${n}`)
   }
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
+    await show(n ? '.out:not(.nobody)' : '.nobody', n ? 'out' : 'film', () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
   }
-  await show('.ending', 60_000, () => null, () => true)
+  await show('.ending', 'ending', () => null, () => true)
   await shoot(page, TV, 'tv-long-ending')
 
   // The most that can happen in one night with eight kinds of card: the pair, and everybody who acts but the Night Guard.
   const pairMeets = { type: 'pair-meets', seats: [0, 1] }
-  await show('.ending', 60_000, () => null, () => true, { events: [events[0], events[1], pairMeets, ...events.slice(2, 6)] })
+  await show('.ending', 'ending', () => null, () => true, { events: [events[0], events[1], pairMeets, ...events.slice(2, 6)] })
   await shoot(page, TV, 'tv-long-ending-pair')
 
   // Somebody taken along, by whoever sits in the first seat. With the Quitter and the Safety Officer in, three others can act.
@@ -564,14 +577,14 @@ async function longestTv(browser) {
   await shoot(page, TV, 'tv-long-votes-along')
   if (await page.locator('.votes .leader').count() !== 1 || await page.locator('.votes .stamp').count() !== 1) { cut++; console.log('THE VOTES MARK THE WRONG PEOPLE AS OUT') }
   for (const n of [2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n, along)
+    await show('.out', 'out', () => null, (i) => i < n, along)
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}-along`)
     if (await page.locator('.out .along').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHO WENT ALONG') }
   }
-  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
+  await show('.ending', 'ending', () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
   await shoot(page, TV, 'tv-long-ending-along')
-  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, final: [...along.final.slice(0, 9), 'monster'], winner: 'leaver', why: 'leaver-out', events: [pairMeets] })
+  await show('.ending', 'ending', () => null, (i) => i < 2, { ...along, final: [...along.final.slice(0, 9), 'monster'], winner: 'leaver', why: 'leaver-out', events: [pairMeets] })
   await shoot(page, TV, 'tv-long-ending-leaver')
   await page.close()
 }

@@ -146,6 +146,8 @@ img.panel { object-fit: cover; }
 .out .many p { display: none; }
 .out .many strong { font-size: 2.1rem; margin: 0.4rem 0; }
 .out .many .side { font-size: 1.4rem; }
+.along { display: block; margin-top: 0.8rem; font-size: 2rem; line-height: 1.15; }
+.out .many .along { margin-top: 0.4rem; font-size: 1.5rem; }
 
 /* --- The ending --- */
 .ending { position: relative; display: grid; grid-template-columns: 34rem minmax(0, 1fr) 18.8rem; grid-template-rows: 25rem minmax(0, 1fr) auto; gap: 1.3rem 1.5rem; padding: 3.1rem 2.4rem 1.1rem; }

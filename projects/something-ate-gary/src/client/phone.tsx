@@ -7,8 +7,8 @@ import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PlayerTag, preload, SideTag, sideOf, useNow, useTap, VatTank, WIN_ART } from './parts'
+import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -266,14 +266,14 @@ function CardFace({ view }: { view: PhoneView }) {
       <h2>{cardName(role)}</h2>
       <SideTag side={sideOf(role)} />
       <p>{CARD[role].power}</p>
-      <p><b>To win:</b> {CARD[role].goal}</p>
+      <p><b>To win:</b> {goalText(role, view.mix)}</p>
     </div>
   )
 }
 
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
-  const now = nowText(role, view.you.learned ?? [])
+  const now = nowText(role, view.you.learned ?? [], view.mix)
   return (
     <div className="know">
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
@@ -559,7 +559,7 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   return (
     <>
       <main>
-        {!captain && <img className="win-art" src={`/art/win-${r.winner}.webp`} alt="" />}
+        {!captain && <img className="win-art" src={WIN_ART[r.winner]} alt="" />}
         <h1 className="verdict">{me ? (me.won ? 'You win' : 'You lose') : WINNER[r.winner]}</h1>
         <p>{me && <b>{WINNER[r.winner]}. </b>}{whyText(r)}</p>
         {me && (

@@ -6,8 +6,8 @@ import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { BEATS } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideTag, sideOf, useNow, useRoundNow } from './parts'
-import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideTag, sideOf, useNow, useRoundNow, WIN_ART } from './parts'
+import { alongText, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -223,7 +223,7 @@ function VoteScreen({ view, offset }: Props) {
         <Clock view={view} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
-        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.</p>
+        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is their pick.</>}</p>
         <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
         <Crew view={view} />
       </div>
@@ -244,6 +244,8 @@ function ResultScreen({ view, offset }: Props) {
 type SeatResult = RoundResult['seats'][number]
 /** Columns that fill the row, whether there are three of you or ten. */
 const columns = (n: number, oneRow: number) => ({ '--cols': n <= oneRow ? n : Math.ceil(n / 2) }) as CSSProperties
+/** Not somebody who was only taken along: they didn't lose the vote. The next screen says so. */
+const votedOut = (s: SeatResult) => s.out && s.takenBy === null
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
 function Votes({ r }: { r: RoundResult }) {
@@ -254,9 +256,9 @@ function Votes({ r }: { r: RoundResult }) {
       <div className="judge"><img className="panel" src="/art/vote.webp" alt="" /><h1>The votes</h1></div>
       <ul className={r.seats.length > 6 ? 'many' : ''} style={columns(r.seats.length, 3)}>
         {got.map(({ s, from }) => (
-          <li key={s.id} className={`panel ${s.out ? 'leader' : ''}`}>
+          <li key={s.id} className={`panel ${votedOut(s) ? 'leader' : ''}`}>
             <Who s={s} />
-            <span className="count-line"><strong className="count">{from.length}</strong>{s.out && <b className="tag">Out</b>}</span>
+            <span className="count-line"><strong className="count">{from.length}</strong>{votedOut(s) && <b className="tag">Out</b>}</span>
             {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
             <span className="voters">{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < (r.seats.length > 6 ? 3 : 4) && <Name>{v.name}</Name>}</span>)}</span>
           </li>
@@ -277,7 +279,9 @@ function Out({ r }: { r: RoundResult }) {
           {out.map((s) => (
             <li key={s.id} className="panel">
               <Face role={s.final} />
-              <div><Who s={s} /><p>was</p><strong>{cardName(s.final)}</strong><SideTag side={sideOf(s.final)} /></div>
+              <div><Who s={s} /><p>was</p><strong>{cardName(s.final)}</strong><SideTag side={sideOf(s.final)} />
+                {s.takenBy !== null && <b className="along">{alongText(r.seats[s.takenBy]!.name)}</b>}
+              </div>
             </li>
           ))}
         </ul>
@@ -297,7 +301,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   return (
     <div className={`tv ending ${many ? 'many' : ''}`}>
       <section className="win panel">
-        <img src={`/art/win-${r.winner}.webp`} alt="" />
+        <img src={WIN_ART[r.winner]} alt="" />
         <div><h1>{WINNER[r.winner]}</h1><p>{whyText(r)}</p></div>
       </section>
       <section className="story panel">

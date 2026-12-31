@@ -20,10 +20,13 @@ describe('the mixes the game deals', () => {
       const count = (role: string) => cards.filter((c) => c === role).length
       for (const c of cards) expect(ROLES).toContain(c)
       for (const role of ROLES) {
-        const [least, most] = role === 'monster' ? [1, 3] : role === 'crew' ? [0, n === 10 ? 5 : 4] : [0, 1]
+        const [least, most] = role === 'monster' ? [1, 3] : role === 'crew' ? [0, n === 10 ? 5 : 4] : [0, role === 'pair' ? 2 : 1]
         expect(count(role), role).toBeGreaterThanOrEqual(least!)
         expect(count(role), role).toBeLessThanOrEqual(most!)
       }
+      expect(count('pair'), 'both cards of the pair, or neither').not.toBe(1)
+      expect((['leaver', 'dragger', 'pair'] as const).filter(count).length, 'one or two of the newest at a time').toBeLessThan(3)
+      expect(new Set(cards).size, 'the main board’s list has been photographed with eight kinds').toBeLessThanOrEqual(8)
       expect(deal(cards, n, () => 0.5).seats).toHaveLength(n)
     }
     // Nobody else can move the Night Guard's card, so without one of these two there is nothing to check.

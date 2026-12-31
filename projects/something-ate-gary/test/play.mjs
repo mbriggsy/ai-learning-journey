@@ -5,10 +5,15 @@
 // To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { MIXES } from '../src/game/mixes.ts'
+import { ROLES as CARDS } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
 
 const SIZES = [3, 4, 5, 6, 7, 8, 9, 10]
-const ROLES = new Set(['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'])
+const ROLES = new Set(CARDS)
+/** Every card a player was dealt. One that never was has not been checked for leaks. */
+const inHand = new Set()
+const notYet = () => [...new Set(Object.values(MIXES).flatMap((mixes) => mixes.flatMap((m) => m.cards)))].filter((card) => !inHand.has(card))
 const server = new GameServer(Number(process.argv[2] ?? 8790))
 let messages = 0
 const say = (...words) => console.log(`${(performance.now() / 1000).toFixed(0).padStart(4)}s`, ...words)
@@ -22,6 +27,7 @@ const FACT = {
   'monsters-meet': (e, seat) => ({ others: e.seats.filter((s) => s !== seat) }),
   'monster-looks': ({ vat, saw }) => ({ vat, saw }),
   'superfan-sees': ({ monsters }) => ({ monsters }),
+  'pair-meets': (e, seat) => ({ others: e.seats.filter((s) => s !== seat) }),
   'psychic-player': ({ target, saw }) => ({ target, saw }),
   'psychic-vats': ({ vats, saw }) => ({ vats, saw }),
   'thief-steals': ({ target, got }) => ({ target, got }),
@@ -66,7 +72,7 @@ function checkScreen(screen, from, truth, tokens) {
     gotCard = true
     if (['deal', 'night'].includes(m.view.phase)) assert.equal(you.learned, null)
     else {
-      const mine = truth.events.filter((e) => (e.type === 'monsters-meet' ? e.seats.includes(you.seat) : e.seat === you.seat))
+      const mine = truth.events.filter((e) => (e.seats ? e.seats.includes(you.seat) : e.seat === you.seat))
       assert.deepEqual(you.learned, mine.map((e) => ({ type: e.type, ...FACT[e.type](e, you.seat) })))
       gotNews = true
     }
@@ -127,6 +133,7 @@ class Table {
     await this.tv.untilPhase('result')
     const truth = this.tv.view.result
     const cards = [...truth.seats.map((s) => s.dealt), ...truth.vats.dealt].sort()
+    for (const s of truth.seats) inHand.add(s.dealt)
     assert.deepEqual([...truth.seats.map((s) => s.final), ...truth.vats.final].sort(), cards, 'cards went missing')
     assert.deepEqual(this.tv.view.mix.flatMap((c) => Array(c.count).fill(c.role)).sort(), cards)
     const tokens = this.phones.map((p) => p.token)
@@ -222,6 +229,13 @@ class Table {
     await this.callVote()
     const truth = await this.finish()
     this.before.forEach((you, i) => assert.equal(truth.seats[you.seat].name, this.phones[i].name))
+  }
+
+  /** One more, for the cards nobody has held yet. */
+  async anotherRound() {
+    await this.startRound('next')
+    await this.callVote()
+    await this.finish()
   }
 
   /** The lobby again: the captain removes someone, and a second tab takes over a seat. */
@@ -435,6 +449,12 @@ try {
     for (const t of tables) for (const p of t.phones) p.view = null
     await server.start()
     await all('round 3 finished after the restart, same cards, same picks', (t) => t.nightAfterTheCrash())
+    for (let more = 0; notYet().length > 0; more++) {
+      assert(more < 6, `never dealt to a player: ${notYet()}`)
+      const what = `another round, because nobody had held: ${notYet().join(', ')}`
+      await all(what, (t) => t.anotherRound())
+    }
+    say(`cards players held: ${[...inHand].sort().join(', ')}`)
     await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
   }
   if (process.argv[3] !== 'tables') {

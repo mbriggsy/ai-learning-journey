@@ -21,6 +21,8 @@ export type NightEvent =
   | { type: 'monsters-meet'; seats: number[] }
   | { type: 'monster-looks'; seat: number; vat: number; saw: Role }
   | { type: 'superfan-sees'; seat: number; monsters: number[] }
+  /** Everyone dealt a card of the pair. One seat means the other card is in the vats. */
+  | { type: 'pair-meets'; seats: number[] }
   | { type: 'psychic-player'; seat: number; target: number; saw: Role }
   | { type: 'psychic-vats'; seat: number; vats: [number, number]; saw: [Role, Role] }
   | { type: 'thief-steals'; seat: number; target: number; got: Role; gave: Role }
@@ -31,13 +33,17 @@ export type NightEvent =
 export interface Deal { seats: Role[]; vats: Role[] }
 export interface Night { dealt: Deal; final: Deal; events: NightEvent[] }
 
-export type Winner = 'crew' | 'monster' | 'superfan' | 'nobody'
+/** Who the round is named after. `leaver` only when that card wins alone; beside another winner it is just in `winners`. */
+export type Winner = 'crew' | 'monster' | 'superfan' | 'leaver' | 'nobody'
 export interface Verdict {
+  /** Everyone who went out, by the votes or taken along. */
   out: number[]
+  /** Who went out only because a `dragger` who went out had voted for them. Missing in rooms saved before that card. */
+  taken?: { seat: number; by: number }[]
   winner: Winner
   /** Seats that won, judged by the card held at the end. */
   winners: number[]
-  why: 'monster-out' | 'monster-safe' | 'no-monster-nobody-out' | 'no-monster-crew-out' | 'no-monster-only-superfan-out'
+  why: 'monster-out' | 'monster-safe' | 'leaver-out' | 'no-monster-nobody-out' | 'no-monster-crew-out' | 'no-monster-only-superfan-out'
 }
 
 export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
@@ -114,6 +120,8 @@ export function resolveNight(dealt: Deal, choices: readonly NightChoice[]): Nigh
     if (c.kind === 'vat') events.push({ type: 'monster-looks', seat: s, vat: c.vat, saw: vats[c.vat]! })
   }
   for (const s of seatsWith(dealt.seats, 'superfan')) events.push({ type: 'superfan-sees', seat: s, monsters })
+  const pair = seatsWith(dealt.seats, 'pair')
+  if (pair.length > 0) events.push({ type: 'pair-meets', seats: pair })
   for (const s of seatsWith(dealt.seats, 'psychic')) {
     const c = choices[s]!
     if (c.kind === 'player') events.push({ type: 'psychic-player', seat: s, target: c.seat, saw: seats[c.seat]! })
@@ -148,25 +156,40 @@ export function resolveNight(dealt: Deal, choices: readonly NightChoice[]): Nigh
   return { dealt, final: { seats, vats }, events }
 }
 
-/** votes[i] is the seat player i voted for, or null for no vote. */
-export function judge(final: Deal, votes: readonly (number | null)[]): Verdict {
+/** Who goes out: whoever has the most votes, then anyone a `dragger` among them voted for, until nobody new goes. */
+function whoGoes(final: Deal, votes: readonly (number | null)[]): Required<Pick<Verdict, 'out' | 'taken'>> {
   const n = final.seats.length
+  /** The vote of this seat, if it counts. */
+  const voteOf = (i: number): number | null => { const v = votes[i]; return isInt(v, n) && v !== i ? v : null }
   const tally = new Array<number>(n).fill(0)
-  votes.forEach((v, i) => { if (v !== null && isInt(v, n) && v !== i) tally[v]!++ })
+  for (let i = 0; i < n; i++) { const v = voteOf(i); if (v !== null) tally[v]!++ }
   const most = Math.max(...tally)
   const out = most > 1 ? tally.flatMap((t, i) => (t === most ? [i] : [])) : []
+  const taken: { seat: number; by: number }[] = []
+  for (const by of out) { // the list grows while it is read, so someone taken along takes their own along too
+    const seat = final.seats[by] === 'dragger' ? voteOf(by) : null
+    if (seat === null || out.includes(seat)) continue
+    out.push(seat)
+    taken.push({ seat, by })
+  }
+  return { out: out.sort((a, b) => a - b), taken }
+}
+
+/** votes[i] is the seat player i voted for, or null for no vote. */
+export function judge(final: Deal, votes: readonly (number | null)[]): Verdict {
+  const { out, taken } = whoGoes(final, votes)
   const monsters = seatsWith(final.seats, 'monster')
   const fans = seatsWith(final.seats, 'superfan')
+  const leaversOut = seatsWith(final.seats, 'leaver').filter((s) => out.includes(s))
   const on = (side: Side) => final.seats.flatMap((r, i) => (SIDE[r] === side ? [i] : []))
+  /** A `leaver` who went out wins, whoever else does. */
+  const end = (winner: Winner, winners: number[], why: Verdict['why']): Verdict =>
+    ({ out, taken, winner, winners: [...winners, ...leaversOut].sort((a, b) => a - b), why })
 
-  if (monsters.length > 0) {
-    return monsters.some((t) => out.includes(t))
-      ? { out, winner: 'crew', winners: on('crew'), why: 'monster-out' }
-      : { out, winner: 'monster', winners: on('monster'), why: 'monster-safe' }
-  }
-  if (out.length === 0) return { out, winner: 'crew', winners: on('crew'), why: 'no-monster-nobody-out' }
-  if (out.every((s) => fans.includes(s))) return { out, winner: 'crew', winners: on('crew'), why: 'no-monster-only-superfan-out' }
-  return fans.length > 0
-    ? { out, winner: 'superfan', winners: fans, why: 'no-monster-crew-out' }
-    : { out, winner: 'nobody', winners: [], why: 'no-monster-crew-out' }
+  if (monsters.some((s) => out.includes(s))) return end('crew', on('crew'), 'monster-out')
+  if (monsters.length > 0) return leaversOut.length > 0 ? end('leaver', [], 'leaver-out') : end('monster', on('monster'), 'monster-safe')
+  if (out.length === 0) return end('crew', on('crew'), 'no-monster-nobody-out')
+  if (out.every((s) => fans.includes(s))) return end('crew', on('crew'), 'no-monster-only-superfan-out')
+  if (fans.length > 0) return end('superfan', fans, 'no-monster-crew-out')
+  return leaversOut.length > 0 ? end('leaver', [], 'leaver-out') : end('nobody', [], 'no-monster-crew-out')
 }

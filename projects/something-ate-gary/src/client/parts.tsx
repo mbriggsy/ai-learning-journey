@@ -1,5 +1,6 @@
 // Pieces both screens use.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { Winner } from '../game/engine'
 import { SIDE, type Role, type Side } from '../game/roles'
 import type { PublicPlayer, PublicView } from '../server/views'
 
@@ -109,19 +110,81 @@ export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {
   )
 }
 
-const PORTRAITS: Partial<Record<Role, string>> = {
+/** A picture, or a drawing made here until there is one. */
+const PORTRAITS: Record<Role, string | (() => ReactNode)> = {
   monster: '/art/monster.webp', superfan: '/art/superfan.webp', thief: '/art/thief.webp',
   tech: '/art/tech.webp', chief: '/art/chief.webp', guard: '/art/guard.webp',
+  psychic: PsychicEye, leaver: LeaverBox, pair: PairInVat, dragger: DraggerHat, crew: CrewPatch,
 }
 /** Fetched by every phone at the start, so a peek never waits and never shows up on the network. */
-export const preload = (): void => { for (const src of Object.values(PORTRAITS)) new Image().src = src }
+export const preload = (): void => { for (const src of Object.values(PORTRAITS)) if (typeof src === 'string') new Image().src = src }
 
 export function Face({ role }: { role: Role }) {
-  const src = PORTRAITS[role]
+  const face = PORTRAITS[role]
+  return <span className="face">{typeof face === 'string' ? <img src={face} alt="" draggable={false} /> : face()}</span>
+}
+
+/** The picture for each ending. The `leaver` borrows one until theirs is drawn. */
+export const WIN_ART: Record<Winner, string> = {
+  crew: '/art/win-crew.webp', monster: '/art/win-monster.webp', superfan: '/art/win-superfan.webp',
+  leaver: '/art/win-nobody.webp', nobody: '/art/win-nobody.webp',
+}
+
+/** Stand-in: a desk packed into a box, with the plant on top. */
+function LeaverBox() {
   return (
-    <span className="face">
-      {src ? <img src={src} alt="" draggable={false} /> : role === 'psychic' ? <PsychicEye /> : <CrewPatch />}
-    </span>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" fill="#5fc795" />
+      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M38 50V26" fill="none" />
+        <path d="M38 34C22 34 18 20 20 12 34 12 40 22 38 34ZM38 28C40 14 50 8 60 10 60 22 50 30 38 28Z" fill="#b8d94a" />
+        <rect x="60" y="30" width="17" height="24" rx="3" fill="#ff5fa2" />
+        <path d="M77 36c10 0 10 13 0 13" fill="none" />
+        <path d="M12 50h76l-6 42H18Z" fill="#c9940f" />
+        <path d="M8 48h84v11H8Z" fill="#e9b01e" />
+        <rect x="40" y="69" width="20" height="8" rx="4" fill="#1a1029" stroke="none" />
+      </g>
+    </svg>
+  )
+}
+
+/** Stand-in: one face, twice, in one tank. */
+function PairInVat() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" fill="#211633" />
+      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+        <rect x="8" y="16" width="84" height="68" rx="8" fill="#5fc795" />
+        <rect x="4" y="6" width="92" height="13" rx="4" fill="#e9b01e" />
+        <rect x="2" y="81" width="96" height="14" rx="4" fill="#a3176f" />
+        {[31, 69].map((x) => (
+          <g key={x} transform={`translate(${x} 52)`}>
+            <path d="M-15-4C-15-24 15-24 15-4V8C15 26-15 26-15 8Z" fill="#fff3d6" />
+            <path d="M0-19c-2-6 3-9 6-7" fill="none" strokeWidth="4" />
+            <path d="M-7-3v3M7-3v3M-6 11c4 3 8 3 12 0" fill="none" strokeWidth="4.500" />
+          </g>
+        ))}
+      </g>
+      <g fill="#fff3d6"><circle cx="50" cy="32" r="3" /><circle cx="50" cy="70" r="2.500" /><circle cx="17" cy="73" r="2.500" /><circle cx="84" cy="30" r="2.500" /></g>
+    </svg>
+  )
+}
+
+/** Stand-in: a hard hat, and the strap that clips you to somebody. */
+function DraggerHat() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" fill="#a3176f" />
+      <g stroke="#1a1029" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M18 50C18 14 82 14 82 50Z" fill="#e9b01e" />
+        <path d="M41 23C41 14 59 14 59 23V48H41Z" fill="#fff3d6" />
+        <rect x="8" y="47" width="84" height="12" rx="6" fill="#e9b01e" />
+        <path d="M4 82C16 70 24 94 36 80" fill="none" strokeWidth="13" />
+        <path d="M4 82C16 70 24 94 36 80" fill="none" stroke="#ff5fa2" strokeWidth="5" />
+        <rect x="38" y="68" width="38" height="22" rx="11" fill="none" strokeWidth="13" />
+        <rect x="38" y="68" width="38" height="22" rx="11" fill="none" stroke="#b4e3c8" strokeWidth="5" />
+      </g>
+    </svg>
   )
 }
 
@@ -207,14 +270,17 @@ export function VatTank() {
   )
 }
 
-/** Shield for crew, teeth for the monster side. Always with the word. */
+const SIDES: Record<Side, { word: string; shape: string }> = {
+  crew: { word: 'Crew side', shape: 'M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z' },
+  monster: { word: 'Monster side', shape: 'M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z' },
+  nobody: { word: 'Nobody’s side', shape: 'M3 2h11v5h-3V5H6v14h5v-2h3v5H3ZM14 7l8 5-8 5v-3.500H9v-3h5Z' },
+}
+/** Shield for crew, teeth for the monster side, a way out for nobody's. Always with the word. */
 export function SideTag({ side }: { side: Side }) {
   return (
     <span className={`side side-${side}`}>
-      {side === 'crew'
-        ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7c0 5 4 8.500 9 10 5-1.500 9-5 9-10V5Z" fill="currentColor" /></svg>
-        : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 5h22v6l-3.700 6-3.600-6L12 19l-3.700-8-3.600 6L1 11Z" fill="currentColor" /></svg>}
-      {side === 'crew' ? 'Crew side' : 'Monster side'}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIDES[side].shape} fill="currentColor" /></svg>
+      {SIDES[side].word}
     </span>
   )
 }

@@ -1,6 +1,6 @@
 // Every sentence that depends on the game. The voice: the station's computer. Polite. Unimpressed.
 import type { NightEvent } from '../game/engine'
-import { CARD, SIDE, type Role } from '../game/roles'
+import { CARD, SIDE, type Role, type Side } from '../game/roles'
 import type { Fact, Moved, PublicPlayer, PublicView, RoundResult, You } from '../server/views'
 
 export const cardName = (r: Role): string => CARD[r].name
@@ -14,12 +14,29 @@ export const both = (names: string[]): string =>
 export const namer = (view: PublicView) => (seat: number): string =>
   view.players.find((p) => p.seat === seat)?.name ?? view.result?.seats[seat]?.name ?? 'Someone'
 
+/** In the middle of a sentence: "the Quitter". */
+const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
+
+/** How a card wins. In a round with the Quitter the Monster side has one more thing to prevent; the list of cards is public. */
+export function goalText(role: Role, cards: PublicView['mix']): string {
+  const quitter = cards?.some((c) => c.role === 'leaver')
+  if (quitter && role === 'monster') return `Don’t let a Monster go out of the airlock, or ${the('leaver')}.`
+  if (quitter && role === 'superfan') return `${CARD.superfan.goal} Don’t let ${the('leaver')} go out.`
+  return CARD[role].goal
+}
+
+/** Which of these a player tapped for. The others come with the card. */
+const CHOSEN: Record<Fact['type'], boolean> = {
+  'monsters-meet': false, 'superfan-sees': false, 'pair-meets': false, 'guard-checks': false,
+  'monster-looks': true, 'psychic-player': true, 'psychic-vats': true, 'thief-steals': true, 'tech-swaps': true, 'chief-swaps': true,
+}
+
 /** What one player found out, told to that player. */
 export function learnedText(you: You, name: (seat: number) => string): string {
   const lines = (you.learned ?? []).map((f) => factText(f, name))
   if (lines.length === 0) return 'You slept through it. You learned nothing.'
   // An answer that mattered, and never came.
-  const chose = you.learned!.some((f) => !['monsters-meet', 'superfan-sees', 'guard-checks'].includes(f.type))
+  const chose = you.learned!.some((f) => CHOSEN[f.type])
   if (chose && !you.pick) lines.push('You ran out of time, so the station chose for you.')
   return lines.join(' ')
 }
@@ -33,6 +50,7 @@ function factText(f: Fact, name: (seat: number) => string): string {
     case 'superfan-sees': return f.monsters.length === 0 ? 'No player was dealt a Monster. They were all in the vats when you looked.'
       : f.monsters.length === 1 ? `${name(f.monsters[0]!)} was dealt a Monster.`
         : `${both(f.monsters.map(name))} were dealt Monsters.`
+    case 'pair-meets': return f.others.length === 0 ? `The other ${bare('pair')} was in a vat.` : `${both(f.others.map(name))} was dealt the other ${bare('pair')}.`
     case 'psychic-player': return `Before any swaps, ${name(f.target)} had ${cardName(f.saw)}.`
     case 'psychic-vats': return `Before any swaps, ${vat(f.vats[0])} held ${cardName(f.saw[0])} and ${vat(f.vats[1])} held ${cardName(f.saw[1])}.`
     case 'thief-steals': return `You swapped cards with ${name(f.target)}. You got ${cardName(f.got)}.`
@@ -42,17 +60,19 @@ function factText(f: Fact, name: (seat: number) => string): string {
   }
 }
 
+const ON_SIDE: Record<Side, string> = { crew: 'the Crew side', monster: 'the Monster side', nobody: 'nobody’s side' }
+
 /** `detail` is empty when the headline says it all. */
 export interface Now { role: Role | null; headline: string; detail: string; goal: string }
 
 /**
  * What a phone says about the card its player holds now. You only see your card if you're allowed: the Night Guard looked
  * last, so the Guard is told. Everyone else gets the same doubt in every round, even when this round's cards rule a swap
- * out. Working that out is the game, so nothing here may look at the round's cards.
+ * out. Working that out is the game, so nothing here may look at the round's cards, but for how the card wins.
  */
-export function nowText(dealt: Role, learned: readonly Fact[]): Now {
+export function nowText(dealt: Role, learned: readonly Fact[], cards: PublicView['mix']): Now {
   const fact = learned[0]
-  const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : CARD[r].goal)
+  const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : r === 'dragger' ? 'Get a Monster thrown out. If this card goes out, so does your pick.' : goalText(r, cards))
   if (fact?.type === 'guard-checks') {
     return { role: fact.saw, headline: `You are ${cardName(fact.saw)}`, detail: 'You looked last. Nothing moved after that.', goal: goal(fact.saw) }
   }
@@ -64,7 +84,10 @@ export function nowText(dealt: Role, learned: readonly Fact[]): Now {
     role: null,
     headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have been swapped',
     detail: fact?.type === 'thief-steals' ? 'It may have been swapped again after you got it.' : '',
-    goal: `If it is still ${cardName(last)}, you are on the ${SIDE[last] === 'crew' ? 'Crew' : 'Monster'} side. ${goal(last)}`,
+    // The one card whose goal is the worst thing to do once it has moved.
+    goal: last === 'leaver'
+      ? `If it is still ${cardName(last)}, you are on ${ON_SIDE.nobody} and win only by going out of the airlock. If it was swapped away, going out may lose you the round.`
+      : `If it is still ${cardName(last)}, you are on ${ON_SIDE[SIDE[last]]}. ${goal(last)}`,
   }
 }
 
@@ -92,6 +115,9 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
     case 'superfan-sees': return e.monsters.length === 0
       ? `${name(e.seat)}, the Superfan, looked for Monsters. There were none. Sad.`
       : `${name(e.seat)}, the Superfan, saw that ${both(e.monsters.map(name))} ${e.monsters.length === 1 ? 'was a Monster' : 'were Monsters'}.`
+    case 'pair-meets': return e.seats.length === 1
+      ? `${name(e.seats[0]!)}, a ${bare('pair')}, looked for the other one. It was still in a vat.`
+      : `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} ${bare('pair')}s.`
     case 'psychic-player': return `${name(e.seat)}, the Psychic, looked at ${name(e.target)}’s card: ${bare(e.saw)}.`
     case 'psychic-vats': return `${name(e.seat)}, the Psychic, looked in ${vat(e.vats[0])}: ${bare(e.saw[0])}, and ${vat(e.vats[1])}: ${bare(e.saw[1])}.`
     case 'thief-steals': return `${swapper(e, 'thief')} swapped their ${bare(e.gave)} card with ${name(e.target)}’s ${bare(e.got)} card.`
@@ -102,10 +128,19 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
 }
 
 export const WINNER: Record<RoundResult['winner'], string> = {
-  crew: 'The crew win', monster: 'The Monster side wins', superfan: 'The Superfan wins', nobody: 'Nobody wins',
+  crew: 'The crew win', monster: 'The Monster side wins', superfan: 'The Superfan wins', leaver: `${CARD.leaver.name} wins`, nobody: 'Nobody wins',
 }
 
+/** Why it ended this way, then anything about who went out that the board's headline leaves open. */
 export function whyText(r: RoundResult): string {
+  const lines = [endingText(r)]
+  if (r.winner !== 'leaver' && r.seats.some((s) => s.final === 'leaver' && s.out)) lines.push(`${CARD.leaver.name} wanted out, and wins too.`)
+  for (const s of r.seats) if (s.takenBy !== null) lines.push(`${s.name} ${alongText(r.seats[s.takenBy]!.name)}.`)
+  return lines.join(' ')
+}
+export const alongText = (by: string): string => `went along with ${by}`
+
+function endingText(r: RoundResult): string {
   // The Chief may have put the last Monster in a vat. Then somebody here remembers being one.
   const none = r.seats.some((s) => s.dealt === 'monster') ? 'By morning, no Monster was left among you' : 'There was no Monster among you'
   switch (r.why) {
@@ -113,6 +148,7 @@ export function whyText(r: RoundResult): string {
     case 'monster-safe': return r.seats.some((s) => s.out)
       ? 'No Monster went out. One is still aboard, and hungry.'
       : 'Nobody went out. A Monster is still aboard, and hungry.'
+    case 'leaver-out': return `The one person who wanted to go, went. ${r.seats.some((s) => s.final === 'monster') ? 'No Monster went out, but that doesn’t count now.' : `${none}.`}`
     case 'no-monster-nobody-out': return `${none}, and you threw nobody out. Remarkable.`
     case 'no-monster-only-superfan-out': return `${none}. You only lost the Superfan. Acceptable.`
     case 'no-monster-crew-out': return `${none}. You threw out an innocent person. It is on record.`

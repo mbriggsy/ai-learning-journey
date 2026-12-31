@@ -2,7 +2,7 @@
 //   node sim/run.mjs search 5          looks for fair mixes with the newest cards for 5 players, into sim/results/5-new.json
 //   node sim/run.mjs show 5 SEED COUNT card card ...   prints games in words, to see how silly the bots are
 import { writeFileSync } from 'node:fs'
-import { CARD, Game, LEAVER, lies, measure, mk, NEWEST, newMixes, noMonsterDealt, PAIR, passes, PSYCHIC, Rng, THIEF, train } from './gary.mjs'
+import { CARD, Game, LEAVER, lies, measure, mk, NEWEST, newMixes, noMonsterAtEnd, PAIR, passes, PSYCHIC, Rng, stepOf, THIEF, train } from './gary.mjs'
 import { pool } from './pool.mjs'
 
 const [what, players, ...rest] = process.argv.slice(2)
@@ -12,9 +12,9 @@ const n = Number(players)
 async function search() {
   const started = Date.now(), rng = new Rng(n)
   const crew = (cards) => cards.filter((c) => c === 'crew').length
-  const all = newMixes(n).map((cards, index) => ({ n, cards, index, luck: rng.u(), who: NEWEST.filter((c) => cards.includes(c)) }))
+  const all = newMixes(n).map((cards, index) => ({ n, cards, index, luck: rng.u(), step: stepOf(noMonsterAtEnd(n, cards)), who: NEWEST.filter((c) => cards.includes(c)) }))
   const groups = Object.values(Object.groupBy(all, (m) => m.who.join())).map((g) => g.sort((a, b) =>
-    Math.floor(noMonsterDealt(n, a.cards) * 10 + 1e-9) - Math.floor(noMonsterDealt(n, b.cards) * 10 + 1e-9) || crew(a.cards) - crew(b.cards) || a.luck - b.luck))
+    a.step - b.step || crew(a.cards) - crew(b.cards) || a.luck - b.luck))
   const rows = []
   const passed = () => rows.filter((r) => r.trained && passes(r.trained, r.sloppy))
   for (;;) {

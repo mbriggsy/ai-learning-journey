@@ -257,7 +257,7 @@ export function uniform(D) { const mix = []; for (let k = 0; k < NK; k++) { mix.
 export function measure(D, P, n, seed, o) {
   const G = new Game(D, P, new Rng(seed), o), s = { n: 0, crew: 0, monster: 0, nobody: 0, noMonster: 0, held: 0, won: 0, dealtHeld: 0, dealtWon: 0, takenHeld: 0, takenWon: 0, quitOnly: 0, rc: 0, rcOut: 0, drag: 0, dragOut: 0, taken: 0, hyps: 0, quiet: 0 }
   for (let i = 0; i < n; i++) { const r = G.play(), v = r.v; s.n++; s.crew += v.crew; s.monster += v.monster; s.quitOnly += !v.crew && !v.monster && v.quit; s.nobody += !v.crew && !v.monster && !v.quit; s.noMonster += !v.any; s.taken += v.taken > 0; s.hyps += G.h1; s.quiet += r.quiet
-    for (let j = 0; j < D.N; j++) { const f = r.fin[j]; if (f === LEAVER) { s.held++; s.won += v.out[j]; if (r.orig[j] === LEAVER) { s.dealtHeld++; s.dealtWon += v.out[j] } else if (r.orig[j] === THIEF) { s.takenHeld++; s.takenWon += v.out[j] } } else if (f === CREW) { s.rc++; s.rcOut += v.out[j] } else if (f === DRAGGER) { s.drag++; s.dragOut += v.out[j] } } }
+    for (let j = 0; j < D.N; j++) { const f = r.fin[j]; if (f === LEAVER) { s.held++; s.won += v.out[j]; if (r.orig[j] === LEAVER) { s.dealtHeld++; s.dealtWon += v.out[j] } else if (r.orig[j] === THIEF) { s.takenHeld++; s.takenWon += v.out[j] } } else if (!hidden(f)) { s.rc++; s.rcOut += v.out[j]; if (f === DRAGGER) { s.drag++; s.dragOut += v.out[j] } } } }
   return s
 }
 // Self-play. Liars shift weight to the lies that win: for the monster side, that their side wins; for the Quitter, that they
@@ -306,6 +306,38 @@ export function outnumbered(N, cards) {
 /** Share of deals where no player gets a Monster. */
 export const noMonsterDealt = (N, cards) => choose(N + 3 - has(cards, 'monster'), N) / choose(N + 3, N)
 
+/** The same at the end of the night, when the Chief may have brought one up from a vat, or put the last one in. Played, not worked out. */
+export function noMonsterAtEnd(N, cards, games = 20000) {
+  const D = mk(N, cards), g = new Rng(3), G = new Game(D, uniform(D), g), orig = new Int8Array(MX), fin = new Int8Array(MX), act = new Array(MX).fill(false)
+  let none = 0
+  for (let k = 0; k < games; k++) {
+    const c = [...D.cards]
+    for (let i = N + 2; i > 0; i--) { const j = g.i(i + 1), t = c[i]; c[i] = c[j]; c[j] = t }
+    for (let i = 0; i < N; i++) { orig[i] = c[i]; act[i] = !hidden(c[i]); G.cl[i] = claim(); G.cl[i].c = c[i]; if (act[i]) G.pick(i, G.cl[i], false) }
+    G.night(orig, c.slice(N), act, true, fin, [0, 0, 0], 1)
+    none += !fin.subarray(0, N).includes(MONSTER)
+  }
+  return none / games
+}
+/** Which step of 10 points a share falls in. Many small tables sit right on a step, so luck must not decide it. */
+export const stepOf = (share) => Math.floor((share + 0.005) * 10)
+
+/**
+ * Chance that a player seen tapping one vat was dealt a Monster. A Monster on its own always taps one; so does the Chief,
+ * and a sleeper now and then. With no Chief and few sleepers, that tap would tell the neighbors. Exact, from the counts.
+ */
+export function vatTell(cards) {
+  const asking = ['monster', 'psychic', 'thief', 'tech', 'chief'].filter((c) => has(cards, c)), monsters = has(cards, 'monster')
+  const oneVat = asking.filter((c) => c === 'monster' || c === 'chief').length / asking.length // of the harmless questions
+  let alone = 1
+  for (let i = 0; i < cards.length - 4; i++) alone *= (cards.length - monsters - i) / (cards.length - 1 - i)
+  const sleepers = cards.length - asking.reduce((n, c) => n + has(cards, c), 0)
+  const fromMonsters = monsters * (alone + (1 - alone) * oneVat)
+  return fromMonsters / (fromMonsters + has(cards, 'chief') + sleepers * oneVat)
+}
+/** The most any mix reached before the newest cards. */
+const MOST_TOLD = 0.55
+
 export const NEWEST = ['leaver', 'pair', 'dragger']
 /** Every mix with one or two of the newest characters that keeps to plan 005's table limits, by name. */
 export function newMixes(N) {
@@ -315,17 +347,17 @@ export function newMixes(N) {
     const cards = [...Array(m).fill('monster'), ...powers, ...newest.flatMap((x) => (x === 'pair' ? [x, x] : [x])), ...Array(c).fill('crew')]
     if (cards.length !== N + 3 || new Set(cards).size > 8) continue
     if (powers.includes('guard') && !powers.includes('thief') && !powers.includes('tech')) continue
-    if (outnumbered(N, cards) > 0.2 + 1e-9 || noMonsterDealt(N, cards) > 0.2 + 1e-9) continue
+    if (outnumbered(N, cards) > 0.2 + 1e-9 || noMonsterDealt(N, cards) > 0.2 + 1e-9 || vatTell(cards) > MOST_TOLD) continue
     all.push(cards.sort((a, b) => CARD.indexOf(a) - CARD.indexOf(b)))
   }
   return all
 }
 const between = (x, least, most) => x >= least && x <= most
-/** Plan 005's limits, for bots that are trained and for the same ones voting sloppily. `slack` widens them, to pick what deserves a longer look. The Quitter must go
- * out at least as often as a Regular Crew member, give or take a point: with sloppy voting the two come close, and the games are not that exact. */
+/** Plan 005's limits, for bots that are trained and for the same ones voting sloppily. `slack` widens them, to pick what deserves a longer look. Whoever
+ * holds the Quitter must go out at least as often as somebody with a crew card, or wanting to go is worth nothing. */
 export function passes(trained, sloppy, slack = 0) {
   return [[trained, 0.25], [sloppy, 0.3]].every(([s, monsterLeast]) =>
     between(s.crew, 0.4 - slack, 0.6 + slack) && s.monster >= monsterLeast - slack &&
-    (s.quitterWins === undefined || (between(s.quitterWins, 0.1 - slack, 0.5 + slack) && s.quitterWins >= s.crewOut - 0.01 - slack)))
+    (s.quitterWins === undefined || (between(s.quitterWins, 0.1 - slack, 0.5 + slack) && s.quitterWins >= s.crewOut - slack)))
 }
 export const lies = (P, k) => [...P.mix[k]].map((x, a) => [x, a]).filter(([x]) => x > .04).sort((a, b) => b[0] - a[0]).map(([x, a]) => `${a === ACCUSE ? 'accuse' : a === FAKE_VATS ? 'vats' : a === SAY_SAW ? 'cardItSaw' : CARD[a]} ${x.toFixed(2)}`).join(', ')

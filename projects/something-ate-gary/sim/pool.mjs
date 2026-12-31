@@ -25,7 +25,7 @@ function shares(D, s) {
   const x = (a, b) => (b ? Math.round((a / b) * 1e4) / 1e4 : 0)
   return {
     crew: x(s.crew, s.n), monster: x(s.monster, s.n), nobody: x(s.nobody, s.n), noMonster: x(s.noMonster, s.n), games: s.n,
-    // quitterAlone: only the Quitter wins. quitterWins: of the players who end up holding it. crewOut: how often a Regular Crew member goes.
+    // quitterAlone: only the Quitter wins. quitterWins: of the players who end up holding it. crewOut: how often somebody with a crew card goes.
     ...(D.cnt[LEAVER] ? { quitterAlone: x(s.quitOnly, s.n), quitterWins: x(s.won, s.held), dealtQuitterWins: x(s.dealtWon, s.dealtHeld), crewOut: x(s.rcOut, s.rc) } : {}),
     ...(D.cnt[DRAGGER] ? { takenAlong: x(s.taken, s.n) } : {}),
   }
@@ -37,12 +37,17 @@ const work = {
     const D = mk(n, cards), P = train(D, 50, 300, 1000 + index)
     return { quick: shares(D, measure(D, P, 6000, 5000 + index)), quickSloppy: shares(D, measure(D, P, 6000, 9000 + index, NOISE.sloppy)) }
   },
-  /** Bots trained again from scratch and for longer, then fresh games. */
+  /** Bots trained again from scratch and for longer, three times over, then fresh games shared among the three. One training
+   * can land several points from the next, and a search that looks at a hundred mixes finds the lucky ones. */
   long({ n, cards, index, games }) {
-    const D = mk(n, cards), P = train(D, 100, 300, 777000 + index)
-    return { trained: shares(D, measure(D, P, games, 31000 + index)), sloppy: shares(D, measure(D, P, games, 47000 + index, NOISE.sloppy)), verySloppy: shares(D, measure(D, P, 5000, 53000 + index, NOISE.verySloppy)) }
+    const D = mk(n, cards), bots = [0, 1, 2].map((k) => train(D, 100, 300, 777000 + index + k * 100000))
+    const look = (seed, all, how) => {
+      const parts = bots.map((P, k) => measure(D, P, Math.round(all / 3), seed + index + k * 100000, how))
+      return shares(D, Object.fromEntries(Object.keys(parts[0]).map((f) => [f, parts.reduce((t, s) => t + s[f], 0)])))
+    }
+    return { trained: look(31000, games), sloppy: look(47000, games, NOISE.sloppy), verySloppy: look(53000, 6000, NOISE.verySloppy) }
   },
-  /** The same as `long`, with the seeds of the old program: a mix's place in its sorted list. */
+  /** One training, with the seeds of the old program: a mix's place in its sorted list. */
   old({ n, cards, index, place }) {
     const D = mk(n, cards), P = train(D, 100, 300, 777000 + index)
     return { trained: shares(D, measure(D, P, 50000, 31000 + place)), sloppy: shares(D, measure(D, P, 50000, 47000 + place, NOISE.sloppy)) }

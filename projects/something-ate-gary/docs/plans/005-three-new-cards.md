@@ -66,17 +66,19 @@ The list is worked through best first (rarest missing Monster, then fewest Regul
 **What passes:**
 - the crew win 40% to 60%, with trained bots and with sloppy ones, as today;
 - the monster side win at least 25% with trained bots and 30% with sloppy ones. (The first draft said 30% for both. The reader measured a sample, and that left four players without a Quitter.)
-- the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as a Regular Crew member goes out, give or take a point. (The point was added after the first search. Without it no four-player mix with the Quitter passed, and the best one missed only this, by half a point with sloppy bots: closer than the games can tell.)
+- the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as somebody with a crew card goes out.
+
+Every mix that comes close is measured with bots trained three times over, and the three are averaged: one training can land several points from the next, and a search finds the lucky ones. (From the review. The first picks at three and four players had passed only by luck.)
 
 **And one limit against a tell** (from the review): somebody seen tapping one vat was dealt a Monster at most 55% of the time, the most in any mix so far. With no Chief and few sleepers it would have been 85% in one mix that passed everything else.
 
-**What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them; one that is best for two characters counts for both. Then the next best new ones until there are six, then today's. So about half the rounds use a new card, and in a third to two fifths of all rounds somebody is holding one. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
+**What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them; one that is best for two characters counts for both. Then the next best new ones until there are six, then today's. So about half the rounds use a new card, and in a third to a half of all rounds somebody is dealt one. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
 
 **Checks before any percentage counts:**
 - 20,000 games, old mixes and new, replayed through the real engine: same cards, same looks (the Clones' too), same players out and taken along, every winning seat the same. Every reason in `Verdict` must come up, and a Quitter winning beside the crew.
 - Beliefs within 3 points of what really happens on mixes with each new card, also "I hold the Quitter" and "that player holds the Quitter"; the truth is never ruled out.
 - The old mixes give the old numbers again, within 2 points.
-- What the bots do, not only the score: over a size's passing mixes, a Quitter who still holds the card goes out more often than a Regular Crew member.
+- What the bots do, not only the score: over a size's passing mixes, a Quitter who still holds the card goes out more often than somebody with a crew card.
 
 `sim/RESULTS.md` says what the bots still can't do, and how often a Safety Officer really takes somebody along. Two Monsters posing as the Clones together was tried: it cost the crew less than a point, against bots who expect it. A family that doesn't will lose more.
 

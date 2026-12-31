@@ -1,13 +1,14 @@
 // Is the practice program right? Run this before believing a percentage.
 //   node sim/check.mjs rules     20,000 of its games again through the real engine
 //   node sim/check.mjs beliefs   when the bots say 30%, does it happen 30% of the time?
+//   node sim/check.mjs bots      does a Quitter in the results really get out more often than the crew?
 //   node sim/check.mjs old       the mixes of the first eight cards still give the numbers in sim/results/ (3 minutes)
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
-import { bad, CARD, Game, judge as simJudge, LEAVER, mk, newMixes, oldMixes, Rng, uniform } from './gary.mjs'
+import { bad, CARD, Game, judge as simJudge, LEAVER, mk, newMixes, oldMixes, passes, Rng, uniform } from './gary.mjs'
 import { pool } from './pool.mjs'
 
-const parts = { rules, beliefs, old }
+const parts = { rules, beliefs, old, bots }
 const chosen = process.argv[2]
 if (!parts[chosen]) { console.error(`node sim/check.mjs ${Object.keys(parts).join(' | ')}`); process.exit(1) }
 await parts[chosen]()
@@ -93,5 +94,16 @@ async function old() {
     worst = Math.max(worst, gap); exact += gap < 0.0001
   })
   console.log(`${jobs.length} mixes of the first eight cards: ${exact} the same to the digit, worst gap ${(worst * 100).toFixed(1)} points`)
-  if (worst > 0.02) process.exit(1)
+  if (worst > 0.02 || jobs.length < 20) process.exit(1)
+}
+
+/** What the bots do, not only the score. A Quitter who learned to stay aboard would pass every other check. */
+async function bots() {
+  for (let n = 3; n <= 10; n++) {
+    const rows = JSON.parse(readFileSync(new URL(`results/${n}-new.json`, import.meta.url), 'utf8')).filter((r) => r.trained?.quitterWins !== undefined && passes(r.trained, r.sloppy))
+    const mean = (f) => rows.reduce((t, r) => t + r.trained[f], 0) / rows.length
+    const ok = rows.length > 0 && mean('dealtQuitterWins') > mean('crewOut')
+    if (!ok) process.exitCode = 1
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${n} players, ${rows.length} mixes: a Quitter who still holds the card goes out ${mean('dealtQuitterWins').toFixed(2)}, somebody with a crew card ${mean('crewOut').toFixed(2)}`)
+  }
 }

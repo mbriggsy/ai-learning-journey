@@ -2,7 +2,7 @@
 // Usage: node --experimental-strip-types sim/write-mixes.ts
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CARD, ROLES } from '../src/game/roles.ts'
-import { NEWEST, outnumbered as outnumberedIn, passes } from './gary.mjs'
+import { NEWEST, outnumbered as outnumberedIn, passes, stepOf } from './gary.mjs'
 
 interface Share { crew: number; monster: number; nobody: number; noMonster: number; games: number; quitterWins?: number; takenAlong?: number }
 interface Row { players: number; cards: string[]; quick: Share; quickSloppy: Share; trained?: Share; sloppy?: Share; verySloppy?: Share }
@@ -14,7 +14,7 @@ const fair = (x: number) => x >= 0.4 && x <= 0.6
 const off = (r: Done) => Math.max(Math.abs(r.trained.crew - 0.5), Math.abs(r.sloppy.crew - 0.5))
 const count = (r: Row, card: string) => r.cards.filter((c) => c === card).length
 // Rarer missing Monster first (in steps of 10 points: 1% or 6% makes no odds at the table), then fewer Regular Crew, then closest to even.
-const step = (r: Done) => Math.floor(r.trained.noMonster * 10)
+const step = (r: Done) => stepOf(r.trained.noMonster)
 const better = (a: Done, b: Done) => step(a) - step(b) || count(a, 'crew') - count(b, 'crew') || off(a) - off(b)
 
 const outnumbered = (r: Row): number => outnumberedIn(r.players, r.cards)
@@ -24,22 +24,6 @@ const MOST_OUTNUMBERED = 0.2
 /** Only the Brain Thief and the Swap Tech can move someone else's card. Without either, the Night Guard checks for nothing. */
 const idleGuard = (r: Row) => count(r, 'guard') > 0 && count(r, 'thief') + count(r, 'tech') === 0
 
-/**
- * Chance that a player seen tapping one vat was dealt a Monster. A Monster on its own always taps one; so does the Chief,
- * and a sleeper now and then. With no Chief and few sleepers, that tap would tell the neighbors. Exact, from the counts.
- */
-function vatTell(cards: readonly string[]): number {
-  const has = (c: string) => cards.filter((x) => x === c).length
-  const asking = ['monster', 'psychic', 'thief', 'tech', 'chief'].filter(has), monsters = has('monster')
-  const oneVat = asking.filter((c) => c === 'monster' || c === 'chief').length / asking.length // of the harmless questions
-  let alone = 1
-  for (let i = 0; i < cards.length - 4; i++) alone *= (cards.length - monsters - i) / (cards.length - 1 - i)
-  const sleepers = cards.length - asking.reduce((n, c) => n + has(c), 0)
-  const fromMonsters = monsters * (alone + (1 - alone) * oneVat)
-  return fromMonsters / (fromMonsters + has('chief') + sleepers * oneVat)
-}
-/** The most any mix reached before the newest cards. */
-const MOST_TOLD = 0.55
 const isNew = (r: Row) => r.cards.some((c) => NEWEST.includes(c))
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const range = (xs: number[]) => { const a = pct(Math.min(...xs)), b = pct(Math.max(...xs)); return a === b ? a : `${a} to ${b}` }
@@ -49,7 +33,10 @@ const inWords = (cards: string[]) => [...new Set(cards)].map((c) => { const n = 
 /** The best mix for each of the newest characters. One that is best for two counts for both. */
 const oneEach = (usable: Done[]): Done[] => {
   const picked: Done[] = []
-  for (const who of NEWEST) if (!picked.some((r) => r.cards.includes(who))) picked.push(...usable.filter((r) => r.cards.includes(who)).slice(0, 1))
+  for (const who of NEWEST) {
+    const best = usable.find((r) => r.cards.includes(who))
+    if (best && !picked.includes(best)) picked.push(best)
+  }
   return picked
 }
 const OLD_KEPT = 3
@@ -65,7 +52,7 @@ for (let n = 3; n <= 10; n++) {
   // The files with the newest characters hold only mixes inside the table limits. Up to three old mixes, one for each new
   // character, then the next best new ones, then old ones again.
   const looked = JSON.parse(readFileSync(new URL(`results/${n}-new.json`, here), 'utf8')) as Row[]
-  const fresh = looked.filter((r): r is Done => r.trained !== undefined && passes(r.trained, r.sloppy) && vatTell(r.cards) <= MOST_TOLD).sort(better)
+  const fresh = looked.filter((r): r is Done => r.trained !== undefined && passes(r.trained, r.sloppy)).sort(better)
   for (const who of NEWEST) if (!fresh.some((r) => r.cards.includes(who))) missing.push(`${n} players: no mix with the ${NAMES[who]} passes.`)
   const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1)
     : [...new Set([...usable.slice(0, OLD_KEPT), ...oneEach(fresh), ...fresh, ...usable])].slice(0, KEEP).sort((a, b) => Number(isNew(a)) - Number(isNew(b)) || better(a, b))

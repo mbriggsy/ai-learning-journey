@@ -1,6 +1,6 @@
 // Pieces both screens use.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { SIDE, type Role, type Side } from '../game/roles'
+import { SIDE, type Counted, type Role, type Side } from '../game/roles'
 import type { PublicPlayer, PublicView } from '../server/views'
 import { FACE_ART, helmet } from './art'
 
@@ -117,8 +117,9 @@ export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {
   )
 }
 
-export function Face({ role }: { role: Role }) {
-  return <span className="face"><img src={FACE_ART[role]} alt="" draggable={false} /></span>
+/** `as` is for the Copycat on the two endings: the face of what it counts as, on the paper it holds over its own. */
+export function Face({ role, as }: { role: Role; as?: Counted | undefined }) {
+  return <span className="face"><img src={FACE_ART[role]} alt="" draggable={false} />{as && <img className="paper" src={FACE_ART[as]} alt="" draggable={false} />}</span>
 }
 
 /** A tank with a spare card adrift in it. The three are drawn alike: nothing about a vat says what it holds. */

@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes] [word]   the third picks some of them; the word, for "phone", only cards with it in their name
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,cat,cattv] [word]   the third picks some of them; the word, for "phone", only cards with it in their name
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -77,7 +77,7 @@ const findCut = () => {
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
-  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face')) {
+  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .out .counts, .out .side, .out .along, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }
@@ -576,10 +576,191 @@ async function longestTv(browser) {
   await page.close()
 }
 
+// --- A round with the Copycat on its list (plan 007) ---
+/** Thirteen cards for ten players, with the longest names among them. */
+const CAT_MIX = ['monster', 'superfan', 'leaver', 'copycat', 'thief', 'tech', 'guard', 'dragger', 'crew'].map((role) => ({ role, count: role === 'monster' || role === 'crew' ? 3 : 1 }))
+const OTHERS = Object.keys(CARD).filter((role) => role !== 'copycat')
+
+async function copycatPhone(browser) {
+  const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
+  const page = await phonePage(browser, 'about:blank')
+  const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+  let phaseNo = 1
+  const show = async (phase, you, { at = Date.now(), pausedAt = null, result = null, captain = 'p0' } = {}) => {
+    wire.send({ type: 'phone-view', now: at, view: {
+      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: at - (result ? 60_000 : 0), endsAt: result ? null : at + 45_000, pausedAt, talkMinutes: 5, players, captain, mix: CAT_MIX, result,
+      you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
+    } })
+    await sleep(150)
+    await page.waitForSelector(phase === 'copy' ? '.night.copy' : phase === 'night' ? '.night:not(.copy)' : `.${phase}`)
+  }
+  const copied = (card, byStation = true) => ({ seat: 0, card, byStation })
+  await show('deal', { dealt: 'copycat' })
+  await shootHeld(page, 'phone-cat-deal-held', [...PHONE, OLD])
+
+  // Question 1: open, ticked, locked. The box is as high for every card, and stays when the answer is in.
+  const mine = { text: 'Pick a player to copy. You see their card next: keep a straight face. The others are asked who never refills the coffee.', takes: ['one-player'] }
+  const theirs = { text: 'Just for fun: who never refills the coffee? Pick one player. The main board tells at the end.', takes: ['one-player'] }
+  const sameBox = async (name, asks) => {
+    const heights = new Map()
+    for (const [who, phase, you] of asks) {
+      await show(phase, you)
+      for (const [size, high] of await shootHeld(page, `phone-cat-${name}-${who}`, NIGHT)) heights.set(size, new Set([...(heights.get(size) ?? []), high]))
+    }
+    for (const [size, high] of heights) if (high.size > 1) { cut++; console.log(`THE BOX OF ${name} CHANGES SIZE WITH THE CARD at ${size}:`, [...high]) }
+  }
+  await sameBox('copy-held', [['copycat', 'copy', { dealt: 'copycat', question: mine }], ['dragger', 'copy', { dealt: 'dragger', question: theirs }],
+    ['locked', 'copy', { dealt: 'copycat', question: mine, done: true, pick: { kind: 'seats', seats: [1] } }]])
+  await show('copy', { dealt: 'copycat', question: mine })
+  await answersInView(page, 'phone-cat-copy')
+  await shoot(page, NIGHT, 'phone-cat-copy')
+  await page.click('.people .choice >> nth=1')
+  await shoot(page, NIGHT, 'phone-cat-copy-ticked')
+  const look = () => page.evaluate(() => [document.querySelector('.stage').innerHTML, document.querySelector('h1').textContent, getComputedStyle(document.querySelector('.go'), '::before').filter, getComputedStyle(document.querySelector('.go')).color].join('\n'))
+  const ticked = await look()
+  await show('copy', { dealt: 'copycat', question: mine, done: true, pick: { kind: 'seats', seats: [1] } })
+  await shoot(page, NIGHT, 'phone-cat-copy-locked')
+  if (await look() !== ticked) { cut++; console.log('A LOCKED QUESTION 1 LOOKS DIFFERENT FROM A TICKED ONE') }
+  await page.click('.people .choice >> nth=3')
+  if (await look() !== ticked) { cut++; console.log('A TAP CHANGES A LOCKED QUESTION 1') }
+
+  // Question 2: the Copycat reads what it counts as, in the same box as everybody else.
+  const nap = 'Play along: which two should never share a bunk? Pick two players.'
+  await sameBox('night-held', [
+    ['copied-dragger', 'night', { dealt: 'copycat', copied: copied('dragger'), question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
+    ['copied-thief', 'night', { dealt: 'copycat', copied: copied('thief'), question: { text: 'Pick a player to swap cards with. At dawn, you see the card you got.', takes: ['one-player'] } }],
+    ['copied-pair', 'night', { dealt: 'copycat', copied: copied('pair'), question: { text: `You hear about the other Clone at dawn. ${nap}`, takes: ['two-players'] } }],
+    ['dragger', 'night', { dealt: 'dragger', question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
+  ])
+  await shoot(page, NIGHT, 'phone-cat-night')
+
+  // Everything the Copycat can have learned, then whoever finds or takes its card. The first is the fullest there is.
+  const know = {
+    'thief-superfan': ['copycat', { type: 'thief-steals', target: 1, got: 'superfan' }, copied('thief')],
+    'thief-leaver': ['copycat', { type: 'thief-steals', target: 1, got: 'leaver' }, copied('thief')],
+    chief: ['copycat', { type: 'chief-swaps', vat: 2 }, copied('chief')],
+    tech: ['copycat', { type: 'tech-swaps', targets: [0, 1] }, copied('tech')],
+    psychic: ['copycat', { type: 'psychic-vats', vats: [0, 2], saw: ['thief', 'dragger'] }, copied('psychic')],
+    monster: ['copycat', { type: 'monsters-meet', others: [0, 1, 6] }, copied('monster')],
+    superfan: ['copycat', { type: 'superfan-sees', monsters: [0, 1, 6] }, copied('superfan')],
+    'superfan-alone': ['copycat', { type: 'superfan-sees', monsters: [] }, copied('superfan')],
+    pair: ['copycat', { type: 'pair-meets', others: [0] }, copied('pair')],
+    'guard-kept': ['copycat', { type: 'guard-checks', saw: 'copycat' }, copied('guard')],
+    'guard-dragger': ['copycat', { type: 'guard-checks', saw: 'dragger' }, copied('guard')],
+    leaver: ['copycat', null, copied('leaver')],
+    dragger: ['copycat', null, copied('dragger')],
+    'found-by-guard': ['guard', { type: 'guard-checks', saw: 'copycat' }],
+    'taken-by-thief': ['thief', { type: 'thief-steals', target: 1, got: 'copycat' }],
+    'real-superfan': ['superfan', { type: 'superfan-sees', monsters: [0, 1, 6] }],
+    'real-thief': ['thief', { type: 'thief-steals', target: 1, got: 'superfan' }],
+  }
+  const only = process.argv[5] ?? ''
+  for (const [who, [dealt, fact, copy]] of Object.entries(know)) {
+    if (!who.includes(only)) continue
+    for (const phase of ['talk', 'vote']) {
+      await show(phase, { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, ...(copy ? { copied: copy } : {}) })
+      await shootHeld(page, `phone-cat-know-${phase}-${who}`, [...PHONE, OLD, ...BIG])
+    }
+  }
+
+  // With the bar shut, every phone is the same, letter for letter: the Copycat's, whatever it copied, and everybody else's.
+  const stopped = Date.now()
+  for (const [phase, done] of [['deal', false], ['copy', false], ['copy', true], ['night', false], ['night', true], ['talk', false], ['vote', false], ['vote', true]]) {
+    const pages = new Map()
+    const later = phase !== 'deal' && phase !== 'copy'
+    for (const [i, [dealt, as]] of [...OTHERS.map((card) => [card]), ...OTHERS.map((card) => ['copycat', card])].entries()) {
+      const question = phase === 'copy' ? (dealt === 'copycat' ? mine : theirs) : { text: `A question only for ${dealt} ${as}.`, takes: ['one-player'] }
+      // In question 1 the tick stays in view, so it is the same answer on every phone here. It is no secret: it is theirs.
+      const pick = done ? { kind: 'seats', seats: [phase === 'copy' ? 2 : i % 9] } : null
+      await show(phase, { dealt, question, done, pick, vote: done && phase === 'vote' ? i % 9 : null, learned: phase === 'talk' || phase === 'vote' ? [] : null, ...(as && later ? { copied: copied(as) } : {}) }, { at: stopped, pausedAt: stopped })
+      const html = await page.locator('.phone').evaluate((el) => el.outerHTML)
+      pages.set(html, [...(pages.get(html) ?? []), `${dealt} ${as ?? ''}`])
+    }
+    if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}${done ? ', locked' : ''}, with the Copycat on the list:`, [...pages.values()]) }
+  }
+
+  // The warning about the Copycat is on the page before anybody scrolls.
+  for (const captain of ['p0', 'p9']) {
+    await show('talk', { dealt: 'crew', learned: [] }, { captain })
+    for (const size of [...HAND, OLD, SE]) {
+      await shoot(page, [size], `phone-cat-talk${captain === 'p9' ? '-captain' : ''}`)
+      const seen = await page.evaluate(() => {
+        const p = [...document.querySelectorAll('.talk-body p')].find((el) => /goes first/.test(el.textContent)).getBoundingClientRect(), box = document.querySelector('.talk-body').getBoundingClientRect()
+        return p.top >= box.top - 1 && p.bottom <= box.bottom - 8
+      })
+      if (!seen) { cut++; console.log(`THE WARNING ABOUT THE COPYCAT IS BELOW THE FOLD at ${size.width}x${size.height}`) }
+    }
+  }
+
+  // The end, for whoever was dealt the card and kept it, and for whoever got it.
+  for (const [who, dealt, final, moved, as] of [['kept', 'copycat', 'copycat', 'stayed', 'dragger'], ['got', 'dragger', 'copycat', 'swapped', 'monster'], ['lost', 'copycat', 'superfan', 'swapped', 'thief'], ['from-a-vat', 'chief', 'copycat', 'swapped', null]]) {
+    const seats = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: i === 9 ? dealt : 'crew', final: i === 9 ? final : 'crew', moved, vote: null, out: i === 9, won: i !== 9, takenBy: null }))
+    for (const captain of ['p0', 'p9']) {
+      await show('result', { dealt, learned: [] }, { captain, result: { seats, vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'crew', why: 'monster-out', copied: as, joke: { about: 'coffee', most: null } } })
+      await page.waitForSelector('.then-now')
+      await shoot(page, [...HAND, SE], `phone-cat-ending-${who}${captain === 'p9' ? '-captain' : ''}`)
+    }
+  }
+  await page.close()
+}
+
+async function copycatTv(browser) {
+  const page = await browser.newPage({ viewport: TV[0] })
+  const wire = await wired(page, `${server.url}/tv?room=${roomCode()}`)
+  let phaseNo = 1
+  const send = (phase, { at = 0, paused = false, n = 10, result = null, names = WIDE, mix = CAT_MIX } = {}) => {
+    const now = Date.now()
+    wire.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now - at, endsAt: result ? null : now + 45_000, pausedAt: paused ? now : null, talkMinutes: 5, captain: 'p0', mix, result,
+      players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })) } })
+  }
+  for (const [name, phase, more] of [['deal', 'deal'], ['copy', 'copy'], ['copy-paused', 'copy', { paused: true }], ['night', 'night'], ['morning', 'talk'], ['talk', 'talk', { at: 60_000 }], ['vote', 'vote']]) {
+    send(phase, more)
+    await page.waitForSelector(phase === 'copy' ? '.night.copy' : phase === 'night' ? '.night:not(.copy)' : `.${phase}`)
+    await sleep(200)
+    await shoot(page, TV, `tv-cat-${name}`)
+  }
+  const result = (n, as, names, more = {}) => {
+    const dealt = ['copycat', as, 'monster', 'monster', 'superfan', 'thief', 'tech', 'psychic', 'guard', 'crew'].slice(0, n)
+    const final = more.final ?? dealt
+    return {
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: final[i] === dealt[i] ? 'stayed' : 'swapped', vote: null, out: i < (more.out ?? 1), won: i !== 2, takenBy: more.takenBy?.(i) ?? null })),
+      vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
+      events: more.events ?? [{ type: 'copycat-looks', seat: 0, target: 1, saw: as }], winner: more.winner ?? 'crew', why: more.why ?? 'monster-out', copied: as, joke: more.joke ?? { about: 'coffee', most: { seat: n - 1, votes: 2 } }, ...(more.result ?? {}),
+    }
+  }
+  // The airlock: a Copycat on its own, and among up to five, with somebody taken along.
+  for (const n of [1, 2, 3, 4, 5]) for (const as of ['dragger', 'thief']) {
+    send('result', { at: 14_000, result: result(10, as, WIDE, { out: n, takenBy: (i) => (i === 1 ? 0 : null) }) })
+    await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
+    await shoot(page, TV, `tv-cat-out-${n}-${as}`)
+    if (await page.locator('.out .counts').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHAT THE COPYCAT COUNTS AS') }
+  }
+  // The fullest night there is: ten long names, and everybody who can act does.
+  const fullest = [
+    { type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, { type: 'tech-swaps', seat: 0, targets: [1, 9], cards: ['tech', 'dragger'] }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'superfan-sees', seat: 4, monsters: [2, 3] },
+    { type: 'thief-steals', seat: 5, target: 0, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [2, 3], cards: ['monster', 'monster'] }, { type: 'chief-swaps', seat: 7, vat: 2, got: 'crew', gave: 'chief' }, { type: 'guard-checks', seat: 8, saw: 'guard' },
+  ]
+  for (const [name, at] of [['full', { events: fullest, final: ['thief', 'crew', 'monster', 'monster', 'superfan', 'copycat', 'tech', 'psychic', 'guard', 'tech'] }], ['kept', {}], ['quitters', { winner: 'superfan', why: 'no-monster-crew-out', out: 2 }]]) {
+    send('result', { at: 60_000, result: result(10, name === 'full' ? 'tech' : name === 'quitters' ? 'leaver' : 'dragger', WIDE, at) })
+    await page.waitForSelector('.ending')
+    await sleep(200)
+    await shoot(page, TV, `tv-cat-ending-${name}`)
+  }
+  // Every card on the paper, at both sizes a card has, with ordinary names.
+  for (const n of [4, 5, 10]) for (const as of OTHERS) {
+    const moved = n === 5
+    const final = moved ? [as, 'copycat', 'monster', 'monster', 'superfan'] : undefined
+    send('result', { at: 60_000, n, names: [...FIVE, ...FIVE], result: result(n, as, [...FIVE, ...FIVE], { final }) })
+    await page.waitForFunction(([k, src]) => document.querySelectorAll('.ending .cards li').length === k && document.querySelector('.paper')?.src.includes(src), [n, `/${as}.`])
+    await shoot(page, [TV[0]], `tv-cat-paper-${n}-${as}`)
+  }
+  await page.close()
+}
+
 const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), cat: () => copycatPhone(browser), cattv: () => copycatTv(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
-import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
+import { CARD, countsAs, MAX_PLAYERS, MIN_PLAYERS, type Role } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
@@ -10,7 +10,7 @@ import { beatsFor, voteLands } from './beats'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
-import { alongText, asleepText, bare, both, cardName, namer, storyOf, vat, whyText, winnerText } from './words'
+import { alongText, asleepText, bare, both, cardName, copycatOn, copyOf, countsText, namer, smallName, storyOf, vat, whyText, winnerText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -114,6 +114,7 @@ function Screen({ view, offset, origin }: Props & { origin: string }) {
   switch (view.phase) {
     case 'lobby': return <Lobby view={view} origin={origin} />
     case 'deal': return <DealScreen view={view} offset={offset} />
+    case 'copy':
     case 'night': return <NightScreen view={view} offset={offset} />
     case 'talk': return <TalkScreen view={view} offset={offset} />
     case 'vote': return <VoteScreen view={view} offset={offset} />
@@ -141,7 +142,7 @@ function SoundOff({ inLobby }: { inLobby: boolean }) {
 /** Hung over the painting. The clock, the names and the list of cards stay readable around it. */
 function PausedSign({ view }: { view: PublicView }) {
   return (
-    <section className={`paused-sign panel on-${view.phase}`} role="status">
+    <section className={`paused-sign panel on-${view.phase === 'copy' ? 'night' : view.phase}`} role="status">
       <h1><PauseMark />Paused</h1>
       <p>Nobody eats anybody.</p>
       <p className="how">You can still look and answer on your phone. Anyone can tap their clock to start it again.</p>
@@ -237,13 +238,15 @@ function DealScreen({ view, offset }: Props) {
 }
 
 function NightScreen({ view, offset }: Props) {
+  const first = view.phase === 'copy'
   return (
-    <div className="tv painted night">
+    <div className={`tv painted night ${first ? 'copy' : ''}`}>
       <Scene of="corridor"><i className="lamp" /><i className="fog" /></Scene>
       <HangingClock view={view} offset={offset} />
       <section className="sign wall-screen panel">
-        <h1>Night. Everyone picks at once.</h1>
-        <p>Tap the bar on your phone to read your question. Then tap your answer and lock it in.</p>
+        <h1>{first ? 'Night. Everyone picks twice.' : copycatOn(view.mix) ? 'Question 2. Everyone picks again.' : 'Night. Everyone picks at once.'}</h1>
+        <p>{first ? `${cardName('copycat')} is on the list. Tap the bar on your phone to read question 1, and lock in your answer.`
+          : 'Tap the bar on your phone to read your question. Then tap your answer and lock it in.'}</p>
       </section>
       <Crew view={view} />
     </div>
@@ -281,10 +284,10 @@ function TalkScreen({ view, offset }: Props) {
     <div className={`tv talk painted ${wake ? 'wake' : ''} ${morning ? 'morning' : ''}`}>
       {morning ? <Scene of="morning"><i className="spark" /></Scene> : <Scene of="talk"><i className="lamp" /></Scene>}
       <HangingClock view={view} offset={offset} />
-      <section className="sign wall-screen panel">
+      <section className={`sign wall-screen panel ${copycatOn(view.mix) ? 'two-lines' : ''}`}>
         {wake ? <><h1>Wake your phones</h1><p>The vote is about to open.</p></>
           : morning ? <><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></>
-          : <><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></>}
+          : <><h1>Find the Monster</h1><p>What were you dealt? What did you do? {copycatOn(view.mix) ? <><br />{cardName('copycat')} may be one more Monster.</> : 'Who went quiet?'}</p></>}
       </section>
       <Monitors view={view} />
       <Crew view={view} />
@@ -301,7 +304,7 @@ function VoteScreen({ view, offset }: Props) {
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
         <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is whoever they voted for.</>}</p>
-        <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
+        <p><b>{copycatOn(view.mix) ? 'No Monster among you?' : 'Every Monster in the vats?'}</b> Then throw out nobody: everyone votes to their left.</p>
       </section>
       <Crew view={view} />
     </div>
@@ -370,7 +373,8 @@ function Out({ r }: { r: RoundResult }) {
             <span className="window" aria-hidden="true"><img className="drifter" src={CARD_ART[s.final]} alt="" /><img className="frame" src="/art/prop/window.webp" alt="" /></span>
             <Who s={s} />
             <span className="was"><i>was</i><strong>{cardName(s.final)}</strong></span>
-            <SideTag side={sideOf(s.final)} />
+            {countsText(s.final, r) && <span className="counts">{countsText(s.final, r)}</span>}
+            <SideTag side={sideOf(countsAs(s.final, r.copied))} />
             {s.takenBy !== null && <b className="along">{alongText(r.seats[s.takenBy]!.name)}</b>}
           </li>
         ))}
@@ -396,13 +400,13 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
       <section className={`win panel ${why.length > 110 ? 'long' : ''}`}><h1>{winnerText(r)}</h1><p>{why}</p></section>
       <section className="story wall-screen panel">
         <h2>What really happened in the night</h2>
-        {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
+        {story.length ? <ol className={length > 580 ? 'longest most' : length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
       </section>
       <ul className="cards" style={{ '--cols': many ? Math.ceil(r.seats.length / 2) : r.seats.length } as CSSProperties}>
         {r.seats.map((s) => (
           <li key={s.id} className={`panel ${s.won ? 'won' : ''}`}>
             <Who s={s} />
-            {s.moved === 'stayed' ? <Still card={s.final} /> : <Swap from={s.dealt} to={s.final} />}
+            {s.moved === 'stayed' ? <Still card={s.final} r={r} /> : <Swap from={s.dealt} to={s.final} r={r} />}
             <span className="tags">
               {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Swapped ×2'}</b>}
               {s.out && <b className="tag">Out</b>}
@@ -426,14 +430,18 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   )
 }
 
-const Still = ({ card }: { card: SeatResult['final'] }) => <span className="still"><Face role={card} /><i>{bare(card)}</i></span>
+/** With `r`, a player holds this card, so a Copycat shows what it counts as. In a vat it is only itself: nobody wins from there. */
+const Small = ({ card, r }: { card: Role; r?: RoundResult | undefined }) => (
+  <><Face role={card} as={r && copyOf(card, r)} /><i>{r && copyOf(card, r) ? <small>{smallName(card, r)}</small> : bare(card)}</i></>
+)
+const Still = ({ card, r }: { card: Role; r?: RoundResult }) => <span className="still"><Small card={card} r={r} /></span>
 
-function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final'] }) {
+function Swap({ from, to, r }: { from: Role; to: Role; r?: RoundResult }) {
   return (
     <span className="swap">
-      <span><Face role={from} /><i>{bare(from)}</i></span>
+      <span><Small card={from} r={r} /></span>
       <span className="to" aria-label="then">▶</span>
-      <span><Face role={to} /><i>{bare(to)}</i></span>
+      <span><Small card={to} r={r} /></span>
     </span>
   )
 }

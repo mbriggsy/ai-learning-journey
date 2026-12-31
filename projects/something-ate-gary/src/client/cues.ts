@@ -4,6 +4,7 @@
 import type { PublicView } from '../server/views'
 import { beatsFor, voteLands } from './beats'
 import type { Moment } from './lines'
+import { copycatOn } from './words'
 
 /** Each is a file, `sound/effect/<name>.mp3`. */
 export const EFFECTS = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'somebody-out', 'nobody-out',
@@ -17,7 +18,7 @@ export interface Seen { view: PublicView; now: number }
 /** A page that was held up, or lost the station for a while, plays nothing it missed by more than this. */
 const TOO_LATE = 2_000
 const TEN = 10_000
-const PHASE = { deal: 'deal', copy: 'night', night: 'night', talk: 'morning', vote: 'vote' } as const
+const PHASE = { deal: 'deal', night: 'night', talk: 'morning', vote: 'vote' } as const
 
 /** The moments of a phase, in ms from its start. */
 function moments(view: PublicView): { at: number; cue: Omit<Cue, 'id'>; name: string }[] {
@@ -32,7 +33,9 @@ function moments(view: PublicView): { at: number; cue: Omit<Cue, 'id'>; name: st
       { at: beats.ending, cue: both(`win-${view.result!.winner}`), name: 'win' },
     ]
   }
-  const start = { at: 0, cue: both(PHASE[view.phase]), name: 'start' }
+  const start = { at: 0, name: 'start', cue: view.phase === 'copy' ? { effect: 'night' as const, line: 'copy' as const }
+    // The lights are out already. Something short, so that whoever put their phone down looks up. No line: this isn't a deal.
+    : view.phase === 'night' && copycatOn(view.mix) ? { effect: 'deal' as const } : both(PHASE[view.phase]) }
   // A pause in the last seconds gives the talk more time, and then the alarm is due again: so its length is in the name.
   const long = view.endsAt! - view.startedAt
   return view.phase === 'talk' ? [start, { at: long - TEN, cue: both('ten-left'), name: `ten-left-${long}` }] : [start]

@@ -1,15 +1,15 @@
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CARD, MIN_PLAYERS } from '../game/roles'
+import { CARD, countsAs, MIN_PLAYERS, type Role } from '../game/roles'
 import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
-import type { PhoneView } from '../server/views'
+import type { PhoneView, RoundResult } from '../server/views'
 import { CARD_ART, ENDS, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, whyText, winnerText } from './words'
+import { asleepText, cardName, copycatOn, copyOf, countsText, goalText, learnedText, movedText, namer, nowText, vat, whyText, winnerText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -284,13 +284,13 @@ function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
   const now = nowText(role, view.you.learned ?? [], view.mix, view.you.copied?.card)
   return (
-    <div className="know note-paper">
+    <div className={`know note-paper ${view.you.copied ? 'longer' : ''}`}>
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
       <section><h3>In the night</h3><p>{learnedText(view.you, namer(view), view.mix)}</p></section>
       <section>
         <h3>Your card now</h3>
         {now.role
-          ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(now.role)} /></div></div>
+          ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(view.you.copied ? countsAs(now.role, view.you.copied.card) : now.role)} /></div></div>
           : <strong>{now.headline}</strong>}
         {now.detail && <p>{now.detail}</p>}
         <p>{now.role && <b>To win: </b>}{now.goal}</p>
@@ -310,7 +310,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const waiting = view.you.seat === null && view.phase !== 'lobby' && view.phase !== 'result'
   const props = { view, send, problem, offset, sending }
   return (
-    <div className={`phone painted ${waiting ? 'waiting' : view.phase}`} key={view.phaseNo}>
+    <div className={`phone painted ${waiting ? 'waiting' : view.phase === 'copy' ? 'night copy' : view.phase}`} key={view.phaseNo}>
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
         <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
@@ -319,7 +319,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
       {view.phase === 'lobby' ? <Lobby {...props} />
         : waiting ? <Waiting {...props} />
           : view.phase === 'deal' ? <DealPhase {...props} />
-            : view.phase === 'night' ? <NightPhase {...props} />
+            : view.phase === 'copy' || view.phase === 'night' ? <NightPhase {...props} />
               : view.phase === 'talk' ? <TalkPhase {...props} />
                 : view.phase === 'vote' ? <VotePhase {...props} />
                   : watchTv ? <WatchTv /> : <ResultPhase {...props} />}
@@ -327,18 +327,21 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
   )
 }
 
-/** The big button. Once the server has heard, it says so; nothing on it ever depends on the card. */
-function Go({ children, done, disabled, sure, onClick, problem, sending, note }: {
-  children: ReactNode; done?: boolean; disabled?: boolean; sure?: string; onClick: () => void; problem?: string | undefined; sending: boolean; note?: string | null
+/**
+ * The big button. Once the server has heard, it says so; nothing on it ever depends on the card.
+ * With `bright`, that is all that changes: it keeps its color, so nobody can see from the couch who has finished.
+ */
+function Go({ children, done, bright, disabled, sure, onClick, problem, sending, note }: {
+  children: ReactNode; done?: boolean; bright?: string | undefined; disabled?: boolean; sure?: string; onClick: () => void; problem?: string | undefined; sending: boolean; note?: string | null
 }) {
-  const words = done ? 'Done. Waiting for the rest.' : sending ? 'Sending…' : children
+  const words = done ? bright ?? 'Done. Waiting for the rest.' : sending ? 'Sending…' : children
   const press = useTap(onClick)
   return (
     <footer>
       {problem && !done && <p className="problem" role="alert">{problem}</p>}
       {note && <p className="aside">{note}</p>}
       {sure && !disabled ? <Sure className="go" sure={sure} onClick={onClick}>{words}</Sure>
-        : <button type="button" className="go" disabled={done || disabled} {...press}>{words}</button>}
+        : <button type="button" className="go" disabled={(done && !bright) || disabled} aria-disabled={done} {...press}>{words}</button>}
     </footer>
   )
 }
@@ -471,34 +474,49 @@ function pickText(pick: Pick, view: PhoneView): string {
   return pick.kind === 'seats' ? pick.seats.map(namer(view)).join(' and ') : pick.vats.map(vat).join(' and ')
 }
 
+/**
+ * The night's question. In a round with the Copycat there are two. The first is the phase `copy`: one player, the same tap
+ * for everybody. Once it is locked, only the box shuts and the rest of the page stays as it was, until the 20 seconds are
+ * over: from across the room, the one phone that isn't locked yet would be the Copycat's.
+ */
 function NightPhase(props: PhaseProps) {
   const { view, send, problem, sending } = props
-  const [pick, setPick] = useState<Pick | null>(null)
+  const [ticked, setTicked] = useState<Pick | null>(null)
   const { you } = view
+  const first = view.phase === 'copy'
+  const two = copycatOn(view.mix)
   const locked = you.done
   const question = you.question!
-  const lock = () => { if (pick) send({ type: 'choose', phaseNo: view.phaseNo, pick }) }
+  /** What the server has, once it is locked: a later tap must not show a choice it never got. */
+  const pick = locked ? you.pick : ticked
+  const setPick = (next: Pick | null) => { if (!locked) setTicked(next) }
+  const lock = () => { if (pick && !locked) send({ type: 'choose', phaseNo: view.phaseNo, pick }) }
   const players = view.players.filter((p) => p.seat !== null).length
-  useLastSecond(props, pick, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
+  useLastSecond(props, ticked, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
   const secret = () => (
     <div className="question">
-      <span className="question-who"><Face role={you.dealt!} />You were dealt {cardName(you.dealt!)}</span>
+      {you.copied ? <span className="question-who"><Face role={you.copied.card} />You count as {cardName(you.copied.card)}</span>
+        : <span className="question-who"><Face role={you.dealt!} />You were dealt {cardName(you.dealt!)}</span>}
       <p>{question.text}</p>
-      {you.pick && <p className="aside">Your answer: {pickText(you.pick, view)}.</p>}
+      {you.pick && !first && <p className="aside">Your answer: {pickText(you.pick, view)}.</p>}
     </div>
   )
   return (
     <>
-      <h1>{locked ? 'Locked in' : 'Night. Everyone picks.'}</h1>
-      <Peek label="Tap to read your question" secret={secret} box={!locked && <Cover lines={['Your question']} />}>
-        {locked ? <div className="locked"><p>Your answer is in. Look sleepy. Your phone tells you more at dawn.</p></div> : (
+      <h1>{first ? 'Question 1 of 2' : locked ? 'Locked in' : two ? 'Question 2 of 2' : 'Night. Everyone picks.'}</h1>
+      {/* The number is on the bar and the cover too: phones that aren't tall have no room for the headline. */}
+      <Peek label={first ? 'Tap to read question 1' : two ? 'Tap to read question 2' : 'Tap to read your question'} secret={secret} done={locked}
+        box={(first || !locked) && <Cover lines={[first ? 'Question 1' : two ? 'Question 2' : 'Your question']} />}>
+        {locked && !first ? <div className="locked"><p>Your answer is in. Look sleepy. Your phone tells you more at dawn.</p></div> : (
           <div className={`choices ${players > 7 ? 'many' : ''}`}>
-            <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
-            <div className="vats">
-              {[0, 1, 2].map((v) => (
-                <Choice key={v} className="vat" chosen={pick?.kind === 'vats' && pick.vats.includes(v)} tap={() => setPick(toggle(pick, 'vats', v, question))}><VatTank /><span>{vat(v)}</span></Choice>
-              ))}
-            </div>
+            {!first && <>
+              <p className="choices-label"><b>The vats.</b> One spare card in each.</p>
+              <div className="vats">
+                {[0, 1, 2].map((v) => (
+                  <Choice key={v} className="vat" chosen={pick?.kind === 'vats' && pick.vats.includes(v)} tap={() => setPick(toggle(pick, 'vats', v, question))}><VatTank /><span>{vat(v)}</span></Choice>
+                ))}
+              </div>
+            </>}
             <p className="choices-label"><b>The players.</b></p>
             <div className="people">
               <PlayerButtons view={view} chosen={pick?.kind === 'seats' ? pick.seats : []} tap={(s) => setPick(toggle(pick, 'seats', s, question))} />
@@ -506,7 +524,7 @@ function NightPhase(props: PhaseProps) {
           </div>
         )}
       </Peek>
-      <Go done={locked} disabled={!pick} problem={problem} sending={sending} onClick={lock}>Lock it in</Go>
+      <Go done={locked} bright={first ? 'Done. Question 2 comes next.' : undefined} disabled={!pick} problem={problem} sending={sending} onClick={lock}>Lock it in</Go>
     </>
   )
 }
@@ -518,6 +536,7 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
           <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
+          {copycatOn(view.mix) && <p>{cardName('copycat')} goes first, and counts as the card it copied. That can be one more Monster. If it came from a vat, it is crew.</p>}
           <h2>Cards in this round</h2>
           <ul className="mix">
             {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b className="count"> ×{c.count}</b>}</span></li>)}
@@ -558,6 +577,8 @@ function WatchTv() {
   return <Airlock><h1>Check out the main board</h1><p>The votes are being read out.</p></Airlock>
 }
 
+const CountsAs = ({ card, r }: { card: Role; r: RoundResult }) => { const words = countsText(card, r); return words && <em className="counts">{words}</em> }
+
 function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   const r = view.result!
   const me = r.seats.find((s) => s.id === view.you.id)
@@ -572,8 +593,8 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
         {me && (
           <div className="then-now">
             <span className="arrow">{movedText(me.moved, me.dealt, me.final)}</span>
-            <figure><figcaption>Dealt</figcaption><Face role={me.dealt} /><strong>{cardName(me.dealt)}</strong><SideTag side={sideOf(me.dealt)} /></figure>
-            <figure><figcaption>At the end</figcaption><Face role={me.final} /><strong>{cardName(me.final)}</strong><SideTag side={sideOf(me.final)} /></figure>
+            <figure><figcaption>Dealt</figcaption><Face role={me.dealt} as={copyOf(me.dealt, r)} /><strong>{cardName(me.dealt)}</strong><CountsAs card={me.dealt} r={r} /><SideTag side={sideOf(countsAs(me.dealt, r.copied))} /></figure>
+            <figure><figcaption>At the end</figcaption><Face role={me.final} as={copyOf(me.final, r)} /><strong>{cardName(me.final)}</strong><CountsAs card={me.final} r={r} /><SideTag side={sideOf(countsAs(me.final, r.copied))} /></figure>
           </div>
         )}
         {captain ? (

@@ -128,6 +128,7 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 
 .talk .sign { padding-inline: 1rem; }
 .talk .sign p { white-space: nowrap; }
+.talk .two-lines:has(br) h1 { font-size: 2.9rem; }
 /* In the morning somebody is standing where the sign hangs, so it goes across their laps. */
 .morning .sign { left: 13rem; top: 33.6rem; }
 
@@ -138,6 +139,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .talk .mix li { position: relative; display: block; max-height: 13.2rem; border: 1.25rem solid transparent; border-image: url('/art/prop/monitor.webp') 58 / 1.25rem stretch; }
 .talk .mix .glass { position: absolute; inset: -0.2rem; overflow: hidden; border-radius: 0.5rem; background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #4a3f9a, #221b4d); }
 .talk .mix .on-nobody .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #27807a, #0d3a3c); }
+/* Either side: the crew's glass and the Monster's, half and half. */
+.talk .mix .on-any .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, linear-gradient(115deg, #40368a 50%, #7c1656 50.3%); }
 .talk .mix .on-monster .glass { background: linear-gradient(rgb(255 255 255 / 0.09) 50%, transparent 0) 0 0 / 100% 0.3rem, radial-gradient(circle at 50% 35%, #8f1a63, #3d0a2c); }
 .talk .mix .glass img { position: absolute; left: 50%; top: 0.25rem; width: min(84%, 10.5rem); height: auto; transform: translateX(-50%); }
 .talk .mix .tape { position: absolute; left: 50%; bottom: -0.75rem; transform: translateX(-50%) rotate(-1deg); font-size: 1.62rem; line-height: 1.15; white-space: nowrap; }
@@ -195,6 +198,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 
 /* --- Out --- */
 .out ul { --win: 27.6rem; position: absolute; inset: 3.4rem 0 auto; display: flex; justify-content: center; gap: 1.2rem; }
+/* One line more, and the sign hangs right under it. */
+.out .of-1:has(.counts) { --win: 24.2rem; top: 2.6rem; }
 .out .of-2 { --win: 23.5rem; gap: 2rem; top: 5.4rem; }
 .out .of-3 { --win: 18.4rem; gap: 0.8rem; top: 3.6rem; }
 .out .of-4 { --win: 15.4rem; gap: 2.2rem; }
@@ -218,6 +223,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .was i { font-style: normal; font-size: 1.5rem; }
 .was strong { font-family: var(--big); font-weight: 400; font-size: 2.1rem; line-height: 1; color: #ffcf4a; white-space: nowrap; }
 .out .side { font-size: 1.5rem; }
+.out .counts { margin: -0.15rem 0 0.45rem; font-size: 1.5rem; font-weight: 700; line-height: 1.05; }
+.of-1 .counts { font-size: 2.2rem; } .of-2 .counts { font-size: 1.8rem; } :is(.of-4, .of-5) .counts { font-size: 1.25rem; }
 .out .of-5 .player { font-size: 1.4rem; }
 .out .of-1 li { width: 42rem; }
 .of-1 .player { font-size: 2.6rem; } .of-1 .player .badge { font-size: 2rem; }
@@ -244,6 +251,7 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .story .short li { font-size: 1.75rem; }
 .story .long li { font-size: 1.24rem; line-height: 1.08; }
 .story .longest li { font-size: 1.12rem; line-height: 1.06; }
+.story .most li { font-size: 1.02rem; line-height: 1.04; }
 .story li::before { content: counter(n); font-family: var(--big); line-height: 1; color: #ffcf4a; }
 .cards { position: absolute; left: 1rem; top: 32.5rem; width: 75rem; height: 19.5rem; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.6rem; }
 .cards li, .vat-row { border: 0.2rem solid var(--ink); border-radius: 0.8rem; background: linear-gradient(#4a4450, #38323d); box-shadow: inset 0 0.16rem 0 rgb(255 255 255 / 0.14), 0 0.28rem 0 rgb(0 0 0 / 0.4); }
@@ -284,6 +292,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .vat-row .swap .to { font-size: 1.2rem; margin-top: 1rem; }
 .still { display: flex; align-items: center; gap: 0.6rem; }
 .still .face { width: 4.2rem; border-radius: 0.5rem; border-width: 0.18rem; }
+.cards i small { font-size: 0.88em; }
+.many .cards .still i small { font-size: 0.76em; }
 .still i { font-style: normal; font-weight: 700; font-size: 1.4rem; line-height: 1.05; }
 /* A card that never moved is one big face. Two faces mean it did. */
 .cards .still { flex-direction: column; gap: 0.4rem; text-align: center; }

@@ -22,9 +22,9 @@ const has = (cards: PublicView['mix'], role: Role): boolean => cards?.some((c) =
 /**
  * Is the Copycat on the round's public card list? Then some sentences have a second wording, because there may be one more
  * of a card, and a Monster among the players whose card is in a vat. It goes by the list and never by what happened, so
- * the wording itself tells nobody anything (plan 007, R13).
+ * the wording itself tells nobody anything (plan 007, R13). It is also how both screens know that the night has two questions.
  */
-const copycatOn = (cards: PublicView['mix']): boolean => has(cards, 'copycat')
+export const copycatOn = (cards: PublicView['mix']): boolean => has(cards, 'copycat')
 
 const NO_VATS = 'Get a Monster thrown out, or nobody if none is among you.'
 /** How a card wins. In a round with the Quitter the Monster side has one more thing to prevent; the list of cards is public. */
@@ -173,10 +173,12 @@ export const asleepText = (players: PublicPlayer[]): string | null => {
 type Copied = Pick<RoundResult, 'copied'>
 const withCopycat = (r: Copied): boolean => r.copied !== undefined
 
-/** "counts as The Monster", under a Copycat that a player holds at the end. Null for any other card, which counts as itself. */
-export const countsText = (card: Role, r: Copied): string | null => (card === 'copycat' ? `counts as ${cardName(countsAs(card, r.copied))}` : null)
+/** What a Copycat that a player holds counts as. Undefined for any other card: that is only ever itself. */
+export const copyOf = (card: Role, r: Copied): Counted | undefined => (card === 'copycat' ? countsAs(card, r.copied) : undefined)
+/** "counts as The Monster", under a Copycat that a player holds at the end. Null for any other card. */
+export const countsText = (card: Role, r: Copied): string | null => { const as = copyOf(card, r); return as ? `counts as ${cardName(as)}` : null }
 /** "Monster", under a small picture of a card. "as Monster" for the Copycat a player holds: that is what matters now. */
-export const smallName = (card: Role, r: Copied): string => (card === 'copycat' ? `as ${bare(countsAs(card, r.copied))}` : bare(card))
+export const smallName = (card: Role, r: Copied): string => { const as = copyOf(card, r); return as ? `as ${bare(as)}` : bare(card) }
 
 /** The whole story of the night, line by line: what the Copycat copied first, what the table said to question 1 last. */
 export function storyOf(r: RoundResult, name: (seat: number) => string): string[] {

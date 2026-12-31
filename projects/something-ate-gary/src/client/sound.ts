@@ -4,7 +4,7 @@ import type { PublicView } from '../server/views'
 import { EFFECTS, cues, type Cue, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
-const HUMS = { night: 'night', lobby: 'lobby' } as const
+const HUMS = { copy: 'night', night: 'night', lobby: 'lobby' } as const
 /** The effect goes first, then he speaks. */
 const BREATH = 0.55
 const FADE = 0.35
@@ -33,7 +33,7 @@ export class Sound {
     this.ctx.onstatechange = () => { this.onChange(this.on); if (this.on && this.last) this.setHum(this.last.view) }
     for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, this.wake)
     const lines = Object.entries(LINES).flatMap(([moment, list]) => list.map((_, i) => `line/${moment}-${i + 1}`))
-    for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...Object.values(HUMS).map((h) => `hum/${h}`), ...lines]) void this.load(name)
+    for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...new Set(Object.values(HUMS).map((h) => `hum/${h}`)), ...lines]) void this.load(name)
   }
 
   get on(): boolean { return this.ctx.state === 'running' }
@@ -61,6 +61,7 @@ export class Sound {
   private play(cue: Cue, view: PublicView): void {
     if (this.played.has(cue.id)) return // the clock was set back a little
     this.played.add(cue.id)
+    // Five phases a round. One with the Copycat has six, so now and then a line comes back a little early.
     const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, Math.floor((view.phaseNo + (view.pausedAt ?? 0)) / 5)) + 1}`
     console.info('[sound]', cue.id, cue.effect, line ?? '')
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()

@@ -58,6 +58,21 @@ describe('the main board is heard', () => {
     expect(listen(look('talk'), 0, 300_000)).toEqual(['ten-left'])
     expect(listen(look('talk'), 0, 289_750)).toEqual([])
   })
+  it('with one lights-out and one short sound in a night with two questions, and as before in any other', () => {
+    const night = (mix: PublicView['mix']) => {
+      const said: (string | undefined)[][] = []
+      let last: Seen = { view: look('deal', { mix, phaseNo: 6 }), now: 999_900 }
+      const phases = mix!.some((c) => c.role === 'copycat') ? (['copy', 'night'] as const) : (['night'] as const)
+      phases.forEach((phase, i) => {
+        const startedAt = 1_000_000 + i * 20_000
+        const view = look(phase, { mix, phaseNo: 7 + i, startedAt, endsAt: startedAt + (phase === 'copy' ? 20_000 : 45_000) })
+        for (let t = 0; t < 20_000; t += 250) { const next = { view, now: startedAt + t }; for (const c of cues(last, next)) said.push([c.effect, c.line]); last = next }
+      })
+      return said
+    }
+    expect(night([{ role: 'copycat', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'copy'], ['deal', undefined]])
+    expect(night([{ role: 'monster', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'night']])
+  })
   it('when the clock stops and starts, and the ten seconds still come once', () => {
     const run = look('talk')
     const stopped = look('talk', { pausedAt: 1_289_000 })

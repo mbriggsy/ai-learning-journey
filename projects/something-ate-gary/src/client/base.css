@@ -40,6 +40,9 @@ b, strong { font-weight: 700; }
 
 .face { display: block; flex: none; aspect-ratio: 1; overflow: hidden; background: var(--ink); border: var(--line) solid var(--ink); border-radius: 0.6rem; }
 .face img { width: 100%; height: 100%; object-fit: cover; }
+/* Over the Copycat's own paper, where it is in the picture. */
+.face:has(.paper) { position: relative; }
+.face .paper { position: absolute; left: 17.5%; top: 30.5%; width: 65%; height: 65%; border: max(1px, 0.09rem) solid var(--ink); border-radius: 5%; background: #f7e3b3; }
 
 .side { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.15em 0.6em 0.15em 0.45em; border-radius: 99em; background: var(--ink); color: var(--cream); font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .side svg { width: 1.05em; height: 1.05em; }

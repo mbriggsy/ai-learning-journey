@@ -17,7 +17,7 @@ A hidden-role party game for the TV and phones, made for family game nights. Fun
 Steps 1 to 5 of the [playbook](../../playbook/README.md), in order: brief, a plan that three blind readers have checked, the build, a whole-file review, distill. Size each step to the job, and never skip one for new game logic. Plans go in `docs/plans/`, lessons in `docs/insights/`. The review always includes someone trying to learn a secret role from a phone or the TV. Then Briggsy plays it: a game isn't done until people have played it on the real TV.
 
 ## The cast
-The monster (the thing that ate Gary), the superfan intern, the psychic, the brain thief, the swap-machine technician, the chief scientist, the night guard. The plain crew member has no character yet. **Redraw the psychic:** the key art makes her a stock fortune-teller, and the rest of the crew is more original than that.
+Eleven, all painted: the Monster (the thing that ate Gary), the Superfan (the intern), the Quitter, the Clone, the Psychic, the Brain Thief, the Swap Tech, the Chief, the Night Guard, the Safety Officer and the Regular Crew member. Briggsy settled the three newest names on 2026-12-31. The names on screen are written once, in `CARD` in `src/game/roles.ts`.
 
 ## What to reuse (read it, don't change it)
 - `projects/burned/src/server/room.ts` and `projection.ts`: rooms, rejoining, and who may see what. This is the base, because it saves the game through a server restart.

@@ -21,7 +21,6 @@
 1. **The whole-file review** of everything since `a00382b83`, with an adversary after the secret cards and every finding verified. sag-6 runs it if there is room in that window, and reports to sag-5, who fixes. Then `/distill`.
 2. **The voice,** once Briggsy has bought the ElevenLabs month ($6): five voices saying the same three jokes, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`. Our account is pay-as-you-go, which doesn't cover selling. Clips never go in git.
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
-4. **Once he has settled the three names,** `docs/rules.md` and the cast list in `CLAUDE.md` follow them. The screens read them from `CARD`.
 
 **sag-4:** the three new cards are in, dealt from 3 to 8 players. A small follow-up comes for nine and ten (`sim/results` and `src/game/mixes.ts` only).
 
@@ -34,7 +33,7 @@
 
 **sag-4: the three new characters. Pushed as `ready/new-cards`,** and sag-5 has the message with what must survive the merge. The Quitter, the Safety Officer and the Clones are dealt from 3 to 8 players (plan 005 and `sim/RESULTS.md` on the branch).
 - **Still running:** mixes for nine and ten players, `node sim/run.mjs search 9` and `10` in `C:/wt/gary-cards`, hours each. When `sim/results/9-new.json` and `10-new.json` exist: `node sim/check.mjs bots`, `node sim/write-mixes.ts`, put its tables in `sim/RESULTS.md`, `pnpm test`, push. Until then those two sizes get the old mixes. If a restart stops the searches, start them again.
-- **Names are his call** and hold nothing up: the Quitter (or the Lifer, the Short-Timer), the Safety Officer (or the Clinger, the Janitor), the Clone (or the Roommate, the Ex). Change `CARD` in `src/game/roles.ts`; then `docs/rules.md` and the cast list in `CLAUDE.md` by hand.
+- **The names are settled** (Briggsy, 2026-12-31: "Names are good"): the Quitter, the Safety Officer, the Clone.
 - **At the swap:** only between rounds, and reload the main board and every phone first. A page still on the old build goes blank when it meets a new card, and in the deal only for whoever holds one.
 
 **One build waits for his "swap it"**: `a00382b83`. "Main board" on the phones, and plainer swap lines in the night's replay ("P2 swapped their Brain Thief card with P4's Regular Crew card."). Screen words only, so they show in the round he is in.
@@ -63,7 +62,7 @@ A note from him that changes the rules or the timers gets the whole flow: brief,
 - When he says something was confusing, read the saved round first: `.wrangler/state/v3/do/something-ate-gary-GaryRoom/*.sqlite`, key `room` (copy the files first; `select value from _cf_KV where key='room'` with `node:sqlite`, then `v8.deserialize`). It holds every card, question, answer and vote.
 - The branch also edits this file. When it merges, keep whichever START HERE is newer.
 
-Briggsy's open calls (card names, the monster's name, the stand-in psychic) are in the branch's TODO; none holds anything up.
+Briggsy's other open calls (the monster's name, the first eight cards' names, the one-line goals) are in the branch's TODO; none holds anything up.
 
 ## Distill candidates
 - **A picture fetched with `new Image()` is not kept.** The browser may drop it, and the page asks for it again when it is needed. On a phone that asked the laptop for the player's card by name; on the main board it opened a screen on a bare wall. Both now hold every picture in a hidden element, and `photos.mjs peeks` forces the cleanup and fails if anything is fetched again.

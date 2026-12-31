@@ -22,7 +22,7 @@
 2. **The voice: sag-6 has it.** Briggsy bought the ElevenLabs month on 2026-12-31 (Starter, 33,954 letters on our key). Five voices saying the same three jokes go to his phone, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`, after the review has checked every line. He should cancel the plan so it doesn't renew. Clips never go in git.
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
 
-**sag-4:** the three new cards are in, dealt from 3 to 8 players. A small follow-up comes for nine and ten (`sim/results` and `src/game/mixes.ts` only).
+**sag-4:** the three new cards are in. One follow-up to merge: `76b1d9ff3` on `ready/new-cards`, their mixes for nine and ten players.
 
 **For both:**
 - **Painting:** $7.89 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
@@ -31,10 +31,9 @@
 - **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.
 - **`scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`,** so the rebuild never goes there until it is finished. Notes on the game they play now go there: build in `C:/wt/gary-dev`, swap on their "swap it", then sag-5 merges them into `sag/look`.
 
-**sag-4: the three new characters. Pushed as `ready/new-cards`,** and sag-5 has the message with what must survive the merge. The Quitter, the Safety Officer and the Clones are dealt from 3 to 8 players (plan 005 and `sim/RESULTS.md` on the branch).
-- **Still running:** mixes for nine and ten players, `node sim/run.mjs search 9` and `10` in `C:/wt/gary-cards`, hours each. When `sim/results/9-new.json` and `10-new.json` exist: `node sim/check.mjs bots`, `node sim/write-mixes.ts`, put its tables in `sim/RESULTS.md`, `pnpm test`, push. Until then those two sizes get the old mixes. If a restart stops the searches, start them again.
-- **The names are settled** (Briggsy, 2026-12-31: "Names are good"): the Quitter, the Safety Officer, the Clone.
+**sag-4 is done: the three new characters are dealt at every size, 3 to 10.** The last bit, mixes for nine and ten players, is `76b1d9ff3` on `ready/new-cards` (`sim/` and `src/game/mixes.ts` only; it merges cleanly with `sag/look`). Once that is in, the folder `C:/wt/gary-cards` and the branches `sag/new-cards` and `ready/new-cards` can go.
 - **At the swap:** only between rounds, and reload the main board and every phone first. A page still on the old build goes blank when it meets a new card, and in the deal only for whoever holds one.
+- **New card mixes** need no compiler any more: `node sim/run.mjs search 5`, from under a minute a size at three or four players to about an hour at ten (`sim/RESULTS.md`, "Run it again").
 
 **One build waits for his "swap it"**: `a00382b83`. "Main board" on the phones, and plainer swap lines in the night's replay ("P2 swapped their Brain Thief card with P4's Regular Crew card."). Screen words only, so they show in the round he is in.
 

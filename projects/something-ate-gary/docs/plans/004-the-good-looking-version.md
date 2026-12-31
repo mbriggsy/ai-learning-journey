@@ -129,10 +129,10 @@ Nothing is bought before Briggsy says yes to this list. Prices are from the supp
 8. **The narrator's voice.** Default: polite and unimpressed. Briggsy picks from five voices saying the same three jokes.
 
 ## Where it stands, 2026-12-31
-- **Briggsy: "look is good."** Judged on the every-seat page on the laptop, not on the TV or a real phone. That check (step 1.8) is still owed.
-- **Done on `sag/look`:** step 1 but for the empty `sound.ts`; all the pictures of step 3; and on the phones the card, the night, the wait for the votes and the end. On the main board, the morning and the talk.
-- **Painted and packed, not yet used:** main board `suitroom`, `gary-locker`, `corridor`, `court`, `airlock`, `nobody`, `win-crew`, `win-monster`, `win-superfan`; phone `phone-suitroom`, `phone-mess`, `phone-court`; things `note` and `window`. All in `public/art/scene` and `public/art/prop`.
-- **What worked, so do it again:** the painting has its faces in one part and a plain wall in the rest, asked for in fractions. To make people move, paint the same scene with nobody in it, then once for each group on a clear background ("stays exactly where it is on the canvas"), and stack them (`argument-empty`, `arg-*` in `docs/art-log.md`). They line up to the pixel.
+- **Briggsy: "look is good."** Said of the first painted screens, on the every-seat page on the laptop, not on the TV or a real phone. That check (step 1.8) is still owed, and nobody but us has seen the rest yet.
+- **Every screen is painted,** on the main board and on the phones, on `sag/look`. On the board everyone in a painting is a picture of their own, so they move: `src/client/crowd.ts` says who stands where, and `C:/wt/gary-art/crowd.py` writes it and cuts them out.
+- **Sound is built and has no voice.** `cues.ts` decides, `sound.ts` plays, `play.mjs` counts. `C:/wt/gary-sounds` holds stand-in effects made from plain waves (`make.py`, ours, free); a bought one replaces them file by file: `effect/<name>.mp3`, `hum/night.mp3`, `hum/lobby.mp3`, `line/<moment>-<number>.mp3`, numbered from 1 in the order of `lines.ts`. To hear them in a copy of your own, put that folder in `public/sound` before the build.
+- **What worked, so do it again:** the painting has its faces in one part and a plain wall in the rest, asked for in fractions. To make people move, paint the same scene with nobody in it, then once for each of them on a clear background ("stays exactly where it is on the canvas"), and stack them. They line up to a few pixels. Say where somebody ends ("a straight cut where the counter begins"), or the painter gives them legs.
 - **OpenAI takes 20 reference pictures a minute.** More than that bounces, free of charge.
 
 ## The steps

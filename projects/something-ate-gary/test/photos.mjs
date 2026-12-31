@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,states,tv,sizes]   the last picks some of them
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes]   the last picks some of them
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -332,6 +332,35 @@ async function wired(page, address) {
 /** Waits between tries pass 40 times faster, so "gave up" takes seconds. */
 const hurry = (page) => page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, ms > 300 ? ms / 40 : ms, ...a) })
 
+/** A peek must not ask the laptop for a picture, even after the browser has cleaned up: the name of the file is the card. */
+async function peeks(browser) {
+  const page = await phonePage(browser, 'about:blank')
+  const asked = []
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname))
+  const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+  await page.waitForLoadState('networkidle')
+  const players = THREE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
+  for (const [i, phase] of ['deal', 'night', 'talk', 'vote'].entries()) {
+    const now = Date.now()
+    wire.send({ type: 'phone-view', now, view: {
+      code: 'WWWW', phase, phaseNo: i + 2, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: null,
+      you: { id: 'p0', seat: 0, dealt: 'guard', question: { text: 'Pick one player.', takes: ['one-player'] }, pick: null, learned: i > 1 ? [{ type: 'guard-checks', saw: 'thief' }] : null, vote: null, done: false },
+    } })
+    await page.waitForSelector(`.${phase}`)
+    await sleep(300)
+    await page.evaluate(async () => { for (let k = 0; k < 5; k++) { globalThis.gc(); await new Promise((r) => setTimeout(r, 100)) } })
+    asked.length = 0
+    const bar = await page.locator('.hold').boundingBox()
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
+    await page.mouse.down()
+    await page.waitForSelector('.secret')
+    await sleep(500) // longer than a tap, so letting go shuts it
+    await page.mouse.up()
+    if (asked.length) { cut++; console.log(`A PEEK ASKS THE LAPTOP FOR THE CARD in ${phase}:`, asked) }
+  }
+  await page.context().close()
+}
+
 /** What a phone and the TV say when there is no round to show: sitting one out, dropped, given up, taken over. */
 async function states(browser) {
   const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i === 9 ? null : i }))
@@ -442,13 +471,13 @@ async function longestTv(browser) {
       await shoot(page, TV, `tv-long-${phase}-${name}`)
     }
   }
-  const show = async (selector, sinceStart, vote, isOut) => {
+  const show = async (selector, sinceStart, vote, isOut, card = (i) => final[i], n = 10) => {
     const now = Date.now()
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
       code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
       players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
       result: {
-        seats: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true })),
+        seats: WIDE.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: card(i), moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true })),
         vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events, winner: 'superfan', why: 'no-monster-crew-out',
       },
     } }))
@@ -458,8 +487,14 @@ async function longestTv(browser) {
   await shoot(page, TV, 'tv-long-votes-one')
   await show('.votes.landed', 7_500, (i) => (i < 5 ? 0 : i < 8 ? 1 : null), () => false)
   await shoot(page, TV, 'tv-long-votes-silent')
+  // Small tables name the voters. Two long names at once, on two people.
+  for (const n of [3, 4, 5]) {
+    await show('.votes.landed', 1_000 + n * 700, (i) => [1, 0, 1, 0, 3][i], () => true, undefined, n)
+    await page.waitForFunction((k) => document.querySelectorAll('.votes.landed li').length === k, n)
+    await shoot(page, TV, `tv-long-votes-of-${n}`)
+  }
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n)
+    await show('.out', 11_000, () => null, (i) => i < n, () => 'thief') // the longest name of a card
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
   }
@@ -468,10 +503,10 @@ async function longestTv(browser) {
   await page.close()
 }
 
-const browser = await chromium.launch(chrome())
+const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

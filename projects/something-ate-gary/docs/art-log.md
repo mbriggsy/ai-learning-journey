@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 125 pictures tried, $6.78 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 131 pictures tried, $7.15 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -93,6 +93,9 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | win-superfan-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
 | win-superfan-fan | gpt-image-2.6-sunburst | 1 | $0.05 |
 | win-superfan-crew | gpt-image-2.6-sunburst | 1 | $0.05 |
+| leaver | gpt-image-2.6-sunburst | 2 | $0.12 |
+| dragger | gpt-image-2.6-sunburst | 2 | $0.12 |
+| pair | gpt-image-2.6-sunburst | 2 | $0.12 |
 
 ## The prompts
 
@@ -557,3 +560,30 @@ Cut-out from the attached picture. Keep only the ponytailed young woman with bot
 Shape 16:9, clear background. Sent with: win-superfan-openai-mybwsblr0.png.
 
 Cut-out from the attached picture. Keep only the bland beige-haired man clapping politely. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### leaver
+Shape 3:4, clear background. Sent with: psychic-kept.png.
+
+The first attached picture sets the art style, the framing and the size of the figure: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby mustard-yellow crew jumpsuit with a round ringed-planet patch. Do not draw that man.
+
+Draw a NEW character in that style and uniform. The quitter: a woman of about fifty who handed in her notice this morning and has never been happier. Light brown skin, freckles, an enormous frizzy ginger perm squashed under sunglasses, a grey travel pillow round her neck, heavy eyelids and the smug closed-lipped smile of somebody whose problems now belong to others. One hand rests on a big red airlock door handle that comes in from the edge of the frame. The other arm hugs a battered brown suitcase that is too full, with a sock and a snow globe sticking out of it.
+
+Half-length portrait, one figure, facing us, head and both hands in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere. Isolated on a transparent background.
+
+### dragger
+Shape 3:4, clear background. Sent with: psychic-kept.png.
+
+The first attached picture sets the art style, the framing and the size of the figure: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby mustard-yellow crew jumpsuit with a round ringed-planet patch. Do not draw that man.
+
+Draw a NEW character in that style and uniform. The safety officer: a short, tense man of about sixty, brown skin, thin black moustache, eyes wide with rules. He wears far too much safety gear at once over his jumpsuit: an orange hard hat with a second smaller white hard hat on top of it, big round goggles, a whistle clenched in his teeth, an orange hi-vis vest, thick padded gloves, elbow pads. A thick rope is knotted round his waist and pulled tight toward the side of the frame, tied to somebody we can't see. He holds the rope with one glove and raises one warning finger with the other.
+
+Half-length portrait, one figure, facing us, head and both hands in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere. Isolated on a transparent background.
+
+### pair
+Shape 3:4, clear background. Sent with: psychic-kept.png.
+
+The first attached picture sets the art style, the framing and the size of the figure: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby mustard-yellow crew jumpsuit with a round ringed-planet patch. Do not draw that man.
+
+Draw a NEW character in that style and uniform. The clone: a person fresh out of a growing tank, deeply offended that anybody would ask. Pale greenish-white skin, a wet flat bowl cut of colorless hair stuck to the forehead with bright green slime dripping off it, no eyebrows, small sharp eyes narrowed in insult, lips pressed together. A thin beige towel hangs round the neck over a jumpsuit that is clean and still has a fold crease down the middle. A short piece of clear plastic tube is still stuck to one cheek. Arms crossed tightly, one hand visible with a single green drop falling from a finger.
+
+Half-length portrait, one figure, facing us, head and both hands in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere. Isolated on a transparent background.

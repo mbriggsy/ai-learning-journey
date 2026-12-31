@@ -31,8 +31,3 @@ export function endOf(winner: RoundResult['winner'], me?: { final: Role; won: bo
   return winner === 'monster' ? 'crew-lost' : 'nobody'
 }
 export const endArt = (end: End): string => `/art/scene/end-${end}.webp`
-
-/** Fetched by every phone at the start, so a peek never waits and never shows up on the network. */
-export const preload = (): void => {
-  for (const src of [...Object.values(CARD_ART), ...Object.values(FACE_ART), '/art/scene/cardroom.webp']) new Image().src = src
-}

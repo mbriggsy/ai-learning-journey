@@ -333,8 +333,8 @@ function Votes({ r, at }: { r: RoundResult; at: number }) {
         {got.map(({ s, from }) => (
           <li key={s.id} className={`panel ${landed && s.out ? 'leader' : ''}`}>
             <Who s={s} />
-            {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
-            <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{!many && from.length < 4 && <Name>{v.name}</Name>}</span>)}</span>
+            {/* Three or more get numbers only: every number is beside its name on this screen. */}
+            <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{!many && from.length < 3 && <Name>{v.name}</Name>}</span>)}</span>
             <span className="tally"><strong key={from.length} className="count">{from.length}</strong>{landed && s.out && <b className="stamp">Out</b>}</span>
           </li>
         ))}

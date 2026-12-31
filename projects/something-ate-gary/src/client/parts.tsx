@@ -69,7 +69,7 @@ export function PauseMark({ play = false }: { play?: boolean }) {
   )
 }
 
-/** A player's helmet, with the number in the visor. On the screens not repainted yet, a number on a colored disc. */
+/** A player's helmet, with the number in the visor. */
 export function Badge({ n }: { n: number }) {
   return <span className={`badge badge-${n}`}><img src={helmet(n)} alt="" draggable={false} /><b>{n}</b></span>
 }
@@ -115,32 +115,6 @@ export function Face({ role }: { role: Role }) {
   return <span className="face"><img src={FACE_ART[role]} alt="" draggable={false} /></span>
 }
 
-/** The back of every card: the station's planet, with a bite out of it. */
-export function CardBack() {
-  return (
-    <svg className="card-back" viewBox="0 0 200 280" aria-hidden="true">
-      <rect width="200" height="280" fill="#211633" />
-      <rect x="12" y="12" width="176" height="256" rx="12" fill="none" stroke="#e9b01e" strokeWidth="5" />
-      <clipPath id="planet"><circle cx="98" cy="142" r="62" /></clipPath>
-      <circle cx="98" cy="142" r="62" fill="#e9b01e" stroke="#1a1029" strokeWidth="14" />
-      <g clipPath="url(#planet)">
-        <rect width="200" height="280" fill="#e9b01e" />
-        <circle cx="66" cy="112" r="9" fill="#c9940f" /><circle cx="84" cy="180" r="12" fill="#c9940f" />
-        <g fill="#a3176f" stroke="#a3176f" strokeWidth="11" strokeLinecap="round">
-          <circle cx="152" cy="94" r="30" /><circle cx="128" cy="82" r="18" /><circle cx="164" cy="122" r="20" />
-          <path d="M118 96v20M131 112v40M145 124v20M157 136v34" />
-        </g>
-      </g>
-      <g fill="#211633"><circle cx="152" cy="94" r="30" /><circle cx="128" cy="82" r="18" /><circle cx="164" cy="122" r="20" /></g>
-      <g fill="none" strokeLinecap="round" transform="rotate(-16 98 142)">
-        <path d="M22 133C4 140 8 160 98 160S192 140 174 133" stroke="#1a1029" strokeWidth="17" />
-        <path d="M22 133C4 140 8 160 98 160S192 140 174 133" stroke="#fff3d6" strokeWidth="7" />
-      </g>
-      <g fill="#fff3d6"><circle cx="38" cy="46" r="3" /><circle cx="160" cy="52" r="4" /><circle cx="106" cy="36" r="2" /><circle cx="44" cy="232" r="4" /><circle cx="150" cy="238" r="3" /><circle cx="98" cy="246" r="2" /></g>
-    </svg>
-  )
-}
-
 /** A tank with a spare card adrift in it. The three are drawn alike: nothing about a vat says what it holds. */
 export function VatTank() {
   return <span className="tank" aria-hidden="true"><img src="/art/prop/vat.webp" alt="" draggable={false} /><img className="adrift" src="/art/prop/cardback.webp" alt="" draggable={false} /></span>
@@ -160,12 +134,3 @@ export function SideMark({ side }: { side: Side }) {
   )
 }
 export const sideOf = (role: Role): Side => SIDE[role]
-
-/** Slime running down from an edge, like the letters in the title. */
-export function Drip() {
-  return (
-    <svg className="drip" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 0H1200V22C1185 22 1180 34 1168 34 1150 34 1152 18 1130 18 1108 18 1112 62 1090 62 1070 62 1076 20 1050 20 1010 20 1012 30 985 30 960 30 964 84 940 84 918 84 922 26 890 26 850 26 846 16 800 16 762 16 768 48 744 48 722 48 728 20 690 20 640 20 640 28 600 28 566 28 572 70 548 70 526 70 532 22 496 22 440 22 442 14 390 14 356 14 360 40 338 40 316 40 322 20 288 20 246 20 252 78 228 78 206 78 212 24 176 24 130 24 128 16 92 16 62 16 66 52 42 52 20 52 26 20 0 20Z" />
-    </svg>
-  )
-}

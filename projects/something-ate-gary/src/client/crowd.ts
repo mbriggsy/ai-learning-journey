@@ -1,7 +1,8 @@
 /**
  * Who stands where in each painting of the main board, so that everyone can move on their own.
  * Left, top, width and height in a 1920 by 1080 picture, back to front. The room is `/art/scene/<scene>.webp` with nobody
- * in it; each of them is `/art/scene/<scene>-<who>.webp`. Written by `crowd.py`, which cuts them out (docs/art-log.md).
+ * in it; each of them is `/art/scene/<scene>-<who>.webp`. Written whole by `C:/wt/gary-art/crowd.py`, which cuts them out:
+ * change it there, a hand edit here is lost (plan 004, Where it stands).
  */
 type Box = readonly [left: number, top: number, width: number, height: number]
 export const CROWD = {

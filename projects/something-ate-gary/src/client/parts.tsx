@@ -46,7 +46,8 @@ export const isPaused = (view: Timed): boolean => view.pausedAt != null
 
 /** The time by the round's clock, which stands still while it is paused. */
 export function useRoundNow(view: Timed, offset: number): number {
-  const now = useNow(offset, view.endsAt !== null && !isPaused(view))
+  // It ticks on in a pause, though nothing shows it: or the first thing drawn after one is the moment it began.
+  const now = useNow(offset, view.endsAt !== null)
   return view.pausedAt ?? now
 }
 
@@ -71,7 +72,7 @@ export function PauseMark({ play = false }: { play?: boolean }) {
 
 /** A player's helmet, with the number in the visor. */
 export function Badge({ n }: { n: number }) {
-  return <span className={`badge badge-${n}`}><img src={helmet(n)} alt="" draggable={false} /><b>{n}</b></span>
+  return <span className="badge"><img src={helmet(n)} alt="" draggable={false} /><b>{n}</b></span>
 }
 
 /** Shrinks to keep each word whole, down to 62% of its size. Only a word too long even then breaks. */
@@ -96,7 +97,12 @@ export function Name({ children }: { children: string }) {
     let on = true
     void document.fonts.ready.then(() => { if (on) fit() })
     window.addEventListener('resize', fit)
-    return () => { on = false; window.removeEventListener('resize', fit) }
+    // The strip gets narrower when somebody joins, and a name gets taller when its real letters arrive late (Safari says
+    // the fonts are ready before they are). Measured in the next frame: Safari calls it an error inside this one.
+    const box = new ResizeObserver(() => requestAnimationFrame(() => { if (on) fit() }))
+    box.observe(el)
+    box.observe(el.parentElement!)
+    return () => { on = false; window.removeEventListener('resize', fit); box.disconnect() }
   }, [children])
   return <span ref={ref} className="name">{children}</span>
 }
@@ -127,7 +133,7 @@ const SIDES: Record<Side, { word: string; shape: string }> = {
 }
 /** Shield for crew, teeth for the monster side, a way out for nobody's. Always with the word. */
 export function SideTag({ side }: { side: Side }) {
-  return <span className={`side side-${side}`}><SideMark side={side} />{SIDES[side].word}</span>
+  return <span className="side"><SideMark side={side} />{SIDES[side].word}</span>
 }
 export const SideMark = ({ side }: { side: Side }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIDES[side].shape} fill="currentColor" /></svg>
 export const sideOf = (role: Role): Side => SIDE[role]

@@ -18,19 +18,25 @@ export const FACE_ART: Record<Role, string> = {
 /** One helmet for each badge number, 1 to 10. Each has its own shape on top. */
 export const helmet = (n: number): string => `/art/helmet/${n}.webp`
 
-type End = 'crew-won' | 'crew-lost' | 'monster-won' | 'monster-lost' | 'superfan-won' | 'leaver-won' | 'leaver-lost' | 'nobody'
+export const ENDS = ['crew-won', 'crew-safe', 'crew-lost', 'monster-won', 'monster-lost', 'superfan-won', 'leaver-won', 'leaver-lost', 'nobody'] as const
+type End = (typeof ENDS)[number]
 /** What everyone sees who held no card in the round, by who won it. */
 const END_FOR: Record<RoundResult['winner'], End> = { crew: 'crew-won', monster: 'monster-won', superfan: 'superfan-won', leaver: 'leaver-won', nobody: 'nobody' }
 /**
  * The picture on a phone when the round is over. Briggsy, 2026-12-31: winners and losers "should be different and should
- * be also based if your crew vs monster". By the card held at the end, as the rules count it.
+ * be also based if your crew vs monster". By the card held at the end, as the rules count it. A Monster drifts past the
+ * window only when one went out.
  */
-export function endOf(winner: RoundResult['winner'], me?: { final: Role; won: boolean }): End {
+export function endOf(winner: RoundResult['winner'], why: RoundResult['why'], me?: { final: Role; won: boolean }): End {
+  const end = pictureOf(winner, why, me)
+  return end === 'crew-won' && why !== 'monster-out' ? 'crew-safe' : end
+}
+function pictureOf(winner: RoundResult['winner'], why: RoundResult['why'], me?: { final: Role; won: boolean }): End {
   // The Quitter plays alone: won or lost, whoever else won.
   if (me?.final === 'leaver') return me.won ? 'leaver-won' : 'leaver-lost'
   if (!me || winner === 'nobody') return END_FOR[winner]
   if (me.won) return winner === 'superfan' ? 'superfan-won' : SIDE[me.final] === 'crew' ? 'crew-won' : 'monster-won'
-  if (SIDE[me.final] !== 'crew') return 'monster-lost'
+  if (SIDE[me.final] !== 'crew') return why === 'monster-out' ? 'monster-lost' : 'nobody'
   // The soup has a Monster stirring it. When the Superfan wins alone, there was no Monster: the crew threw out one of their own.
   return winner === 'monster' ? 'crew-lost' : 'nobody'
 }

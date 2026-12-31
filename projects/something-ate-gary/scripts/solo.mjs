@@ -31,7 +31,8 @@ if (!chrome) {
   console.log(`Chrome wasn't found. Open this in any browser:\n${page}`)
   process.exit(0)
 }
-// A profile of its own, so everyday tabs and settings stay out of it.
-spawn(chrome, [`--user-data-dir=${resolve(here, '../.chrome-solo')}`, '--no-first-run', '--no-default-browser-check', '--start-maximized', `--app=${page}`],
+// A profile of its own, so everyday tabs and settings stay out of it. Sound is let through: a key pressed on this page
+// never reaches the board's frame, so the board could wait for one all evening.
+spawn(chrome, [`--user-data-dir=${resolve(here, '../.chrome-solo')}`, '--no-first-run', '--no-default-browser-check', '--start-maximized', '--autoplay-policy=no-user-gesture-required', `--app=${page}`],
   { detached: true, stdio: 'ignore' }).unref()
 console.log(`Opened: one TV and ${phones} phones. Type a name in each.`)

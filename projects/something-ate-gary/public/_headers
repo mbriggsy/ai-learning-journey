@@ -1,0 +1,4 @@
+# Safari checks every picture again after a refresh, and then a peek asks the laptop for that player's card by name.
+# So a phone may keep a picture for 12 hours. A picture that is painted again needs a new file name to be seen sooner.
+/art/*
+  Cache-Control: public, max-age=43200

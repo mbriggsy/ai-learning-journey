@@ -1,10 +1,9 @@
 // The main board's sounds: effects over the top, and one narrator who never talks over himself. Phones stay silent.
 // Clips are not in this public repo (plan 004, Sound). One that is missing is skipped: every word is on the screen too.
 import type { PublicView } from '../server/views'
-import { cues, type Cue, type Effect, type Seen } from './cues'
+import { EFFECTS, cues, type Cue, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
-const EFFECTS: Effect[] = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume']
 const HUMS = { night: 'night', lobby: 'lobby' } as const
 /** The effect goes first, then he speaks. */
 const BREATH = 0.55
@@ -64,7 +63,7 @@ export class Sound {
     this.played.add(cue.id)
     const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, Math.floor((view.phaseNo + (view.pausedAt ?? 0)) / 5)) + 1}`
     console.info('[sound]', cue.id, cue.effect, line ?? '')
-    if (cue.effect === 'pause') this.hush()
+    if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
     const effect = this.clips.get(`effect/${cue.effect}`)
     if (effect) this.start(effect, LOUD.effect)

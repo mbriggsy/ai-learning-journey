@@ -356,8 +356,15 @@ async function clicks() {
     await all('vote')
     // The last one ticks a name and never locks it. The phone sends it before the clock runs out.
     for (const page of phones) { await page.tap('.people .choice >> nth=0'); if (page !== phones[3]) await go(page) }
-    await tv.waitForSelector('.votes.landed', { timeout: 70_000 }) // before that, nobody is said to have stayed silent
+    // Nothing shows before its beat: no stamp while votes are landing, and no phone knows the end before the board tells it.
+    await tv.waitForSelector('.votes', { timeout: 70_000 })
+    assert.equal(await tv.locator('.votes:not(.landed) .leader, .votes:not(.landed) .stamp').count(), 0)
+    const early = async () => { for (const page of phones) { await page.waitForSelector('.result'); assert.equal(await page.locator('.verdict').count(), 0) } }
+    await early()
+    await tv.waitForSelector('.votes.landed') // before that, nobody is said to have stayed silent
     assert(!(await tv.locator('.votes').innerText()).includes('Did not vote'))
+    await tv.waitForSelector('.out')
+    await early()
     await tv.waitForSelector('.ending', { timeout: 60_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)
     await captain.waitForSelector('.verdict')

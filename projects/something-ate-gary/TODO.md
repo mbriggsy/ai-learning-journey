@@ -32,16 +32,10 @@
 - **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box.
 - **`scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`,** so the rebuild never goes there until it is finished. Notes on the game they play now go there: build in `C:/wt/gary-dev`, swap on their "swap it", then sag-5 merges them into `sag/look`.
 
-**sag-4: the three new characters, rules and fair odds only.** Its own checkout, `C:/wt/gary-cards`, on its own branch `sag/new-cards` off the side branch. Test ports 8793 to 8797. No screens beyond the words and a stand-in face, so it never waits for the look. The whole flow: brief, plan 005 with three blind readers, build, a review with an adversary, distill.
-- **The rules to start from** (publisher's rulebook, https://cdn.shopify.com/s/files/1/0740/4855/files/ONUW_rules-updated_for_BGG.pdf, pages 4 and 5; it is pictures, so render it to read it; our own words only):
-  - *Wants out:* on nobody's side. Wins only if thrown out. If they go out and no Monster does, the Monster side does not win. If a Monster goes out too, the crew win as well. If no Monster is at the table and they go out, the crew lose.
-  - *Takes one with them:* crew. If they are thrown out, whoever they voted for goes out too, however few votes that player got.
-  - *The pair:* crew. Always both cards in a round. Each learns who the other is, or that the other card is in the vats.
-  - What counts is the card held at the end, as for every other card. Work out by hand what happens when these meet each other and the Superfan; the rulebook leaves some of it open.
-- **Every place a card lives:** `src/game/roles.ts`, `engine.ts`, `questions.ts` (nobody new has a choice, so each needs a harmless question that fits the round), `src/server/views.ts` (what each may learn), `src/client/words.ts`, `docs/rules.md`, the second engine in `test/second-engine.ts` (written by a helper who has not seen the first), `test/play.mjs`, `test/photos.mjs`, and the practice games in `sim/`.
-- **Fair mixes:** the rulebook says to add one or two new cards at a time, so no mix should hold all three. The main board's card list has been photographed with eight kinds; more needs sag-3's say. This laptop has no C++ compiler: the first practice games ran in the cloud on Linux. Do the same, or ask before installing one.
-- **Names are his taste call.** Offer two or three for each, with the joke, and build with the best one meanwhile.
-- **Done:** a pushed branch `ready/new-cards`, and a message to sag-3, who brings it in.
+**sag-4: the three new characters. Pushed as `ready/new-cards`,** and sag-5 has the message with what must survive the merge. The Quitter, the Safety Officer and the Clones are dealt from 3 to 8 players (plan 005 and `sim/RESULTS.md` on the branch).
+- **Still running:** mixes for nine and ten players, `node sim/run.mjs search 9` and `10` in `C:/wt/gary-cards`, hours each. When `sim/results/9-new.json` and `10-new.json` exist: `node sim/check.mjs bots`, `node sim/write-mixes.ts`, put its tables in `sim/RESULTS.md`, `pnpm test`, push. Until then those two sizes get the old mixes. If a restart stops the searches, start them again.
+- **Names are his call** and hold nothing up: the Quitter (or the Lifer, the Short-Timer), the Safety Officer (or the Clinger, the Janitor), the Clone (or the Roommate, the Ex). Change `CARD` in `src/game/roles.ts`; then `docs/rules.md` and the cast list in `CLAUDE.md` by hand.
+- **At the swap:** only between rounds, and reload the main board and every phone first. A page still on the old build goes blank when it meets a new card, and in the deal only for whoever holds one.
 
 **One build waits for his "swap it"**: `a00382b83`. "Main board" on the phones, and plainer swap lines in the night's replay ("P2 swapped their Brain Thief card with P4's Regular Crew card."). Screen words only, so they show in the round he is in.
 

@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { CARD } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep } from './kit.mjs'
 
 const folder = resolve(process.argv[2] ?? 'dist-photos')
@@ -280,8 +281,10 @@ async function longest(browser) {
   for (const [who, text] of [
     ['monster', 'You see the other Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
-    ['pair', 'You hear about the other Clone at dawn. Play along: which two should never share a bunk? Pick two players.'],
+    ['pair', `You hear about ${CARD.pair.name.replace('The', 'the other')} at dawn. Play along: which two should never share a bunk? Pick two players.`],
     ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
+    ['leaver', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
+    ['dragger', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['crew', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['psychic', 'Pick one player, or two vats. At dawn, you see what they have.'],
     ['thief', 'Pick a player to swap cards with. At dawn, you see the card you got.'],
@@ -364,10 +367,12 @@ async function longestTv(browser) {
   const along = { final: ['dragger', 'leaver', 'crew', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'], takenBy: (i) => (i === 1 ? 0 : null) }
   await show('.votes', 0, (i) => (i === 0 ? 1 : i < 6 ? 0 : 7), (i) => i < 2, along)
   await shoot(page, TV, 'tv-long-votes-along')
+  if (await page.locator('.votes .leader').count() !== 1) { cut++; console.log('THE VOTES MARK THE WRONG PEOPLE AS OUT') }
   for (const n of [2, 5]) {
     await show('.out', 8000, () => null, (i) => i < n, along)
     await sleep(300)
     await shoot(page, TV, `tv-long-out-${n}-along`)
+    if (await page.locator('.out .along').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHO WENT ALONG') }
   }
   await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
   await shoot(page, TV, 'tv-long-ending-along')

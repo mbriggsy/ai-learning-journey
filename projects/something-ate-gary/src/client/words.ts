@@ -72,7 +72,12 @@ export interface Now { role: Role | null; headline: string; detail: string; goal
  */
 export function nowText(dealt: Role, learned: readonly Fact[], cards: PublicView['mix']): Now {
   const fact = learned[0]
-  const goal = (r: Role) => (fact?.type === 'superfan-sees' && fact.monsters.length === 0 ? 'If no Monster turns up, get someone else thrown out. Not you.' : r === 'dragger' ? 'Get a Monster thrown out. If this card goes out, so does your pick.' : goalText(r, cards))
+  const goal = (r: Role): string => {
+    if (fact?.type === 'superfan-sees' && fact.monsters.length === 0) return 'If no Monster turns up, get someone else thrown out. Not you.'
+    // Shorter than on the card: this panel is the fullest there is on a small phone.
+    if (r === 'dragger') return 'Get a Monster thrown out, or nobody if all are in the vats. If you go out, so does whoever you vote for.'
+    return goalText(r, cards)
+  }
   if (fact?.type === 'guard-checks') {
     return { role: fact.saw, headline: `You are ${cardName(fact.saw)}`, detail: 'You looked last. Nothing moved after that.', goal: goal(fact.saw) }
   }
@@ -83,7 +88,7 @@ export function nowText(dealt: Role, learned: readonly Fact[], cards: PublicView
   return {
     role: null,
     headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have been swapped',
-    detail: fact?.type === 'thief-steals' ? 'It may have been swapped again after you got it.' : '',
+    detail: fact?.type === 'thief-steals' ? 'It may have been swapped since.' : '',
     // The one card whose goal is the worst thing to do once it has moved.
     goal: last === 'leaver'
       ? `If it is still ${cardName(last)}, you are on ${ON_SIDE.nobody} and win only by going out of the airlock. If it was swapped away, going out may lose you the round.`
@@ -116,8 +121,8 @@ export function eventText(e: NightEvent, name: (seat: number) => string): string
       ? `${name(e.seat)}, the Superfan, looked for Monsters. There were none. Sad.`
       : `${name(e.seat)}, the Superfan, saw that ${both(e.monsters.map(name))} ${e.monsters.length === 1 ? 'was a Monster' : 'were Monsters'}.`
     case 'pair-meets': return e.seats.length === 1
-      ? `${name(e.seats[0]!)}, a ${bare('pair')}, looked for the other one. It was still in a vat.`
-      : `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} ${bare('pair')}s.`
+      ? `${name(e.seats[0]!)}, ${the('pair')}, looked for the other one. It was still in a vat.`
+      : `${both(e.seats.map(name))} saw that they were ${e.seats.length === 2 ? 'both' : 'all'} dealt ${the('pair')}.`
     case 'psychic-player': return `${name(e.seat)}, the Psychic, looked at ${name(e.target)}’s card: ${bare(e.saw)}.`
     case 'psychic-vats': return `${name(e.seat)}, the Psychic, looked in ${vat(e.vats[0])}: ${bare(e.saw[0])}, and ${vat(e.vats[1])}: ${bare(e.saw[1])}.`
     case 'thief-steals': return `${swapper(e, 'thief')} swapped their ${bare(e.gave)} card with ${name(e.target)}’s ${bare(e.got)} card.`

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { choiceNeeded, deal, type NightEvent } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { questionFor } from '../src/game/questions'
-import { ROLES, type Role } from '../src/game/roles'
+import { CARD, ROLES, type Role } from '../src/game/roles'
 import type { Room } from '../src/game/round'
 import { parseMessage } from '../src/server/messages'
 import { learned, phoneView, publicView, whatMoved } from '../src/server/views'
@@ -175,6 +175,12 @@ describe('questions', () => {
       // And nobody who really acts stands out: every shape a real question has, a sleeper can have too.
       expect([...harmless].sort()).toEqual([...real].sort())
     }
+  })
+})
+
+describe('what a Clone is told before the harmless question', () => {
+  it('is that there is news at dawn, not that it sleeps', () => {
+    expect(questionFor({ seats: ['pair', 'crew', 'crew'], vats: ['chief', 'crew', 'crew'] }, 0, () => 0).text).toContain(`${CARD.pair.name.replace('The', 'other')} at dawn`)
   })
 })
 

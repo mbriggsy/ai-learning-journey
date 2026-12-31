@@ -9,9 +9,9 @@ The rules are in [rules.md](../rules.md), already changed. That file decides; th
 ## The cards
 | Key in the code | Name, for now | The joke | Side | On the main board's list |
 |---|---|---|---|---|
-| `leaver` | **The Quitter** | Hates this job. The airlock is quicker than the paperwork. | Nobody's | Wins by going out. That isn't a crew win. |
+| `leaver` | **The Quitter** | Hates this job. The airlock is quicker than the paperwork. | Nobody's | Wins by going out. Crew still need a Monster. |
 | `dragger` | **The Safety Officer** | Invented the buddy system. Nobody leaves this station alone. | Crew | Goes out? So does whoever they voted for. |
-| `pair` | **The Clone**, always two | The vats grow people too. Each says the other one is the copy. | Crew | Told who the other Clone is, if anyone is. |
+| `pair` | **The Clone**, always two | The vats grow people too. Each says the other one is the copy. | Crew | Told who the other one is, if anyone is. |
 
 Names are Briggsy's call and he may change them. So the keys say what a card does, never its name; a name is written once, in `CARD` in `src/game/roles.ts`, and every sentence that needs it reads it from there. Other names on offer: the Lifer or the Short-Timer; the Clinger or the Janitor; the Roommate or the Ex (one word that also works after "the other").
 
@@ -22,10 +22,10 @@ Names are Briggsy's call and he may change them. So the keys say what a card doe
 - **The night.** None of the three has a choice, so each gets a harmless question like every other sleeper. The Clone's begins "You hear about the other Clone at dawn. Play along:". The other two get the usual "You sleep tonight."
 - **What a Clone learned:** "P3 was dealt the other Clone." or "The other Clone was in a vat." As dealt, before any swap, as for the Monsters. A Clone who ran out of time is not told that the station chose for them: there was nothing to choose.
 - **Your card now:** no change to who is told what. For the Quitter, dealt or stolen: "If it is still The Quitter, you are on nobody's side and win only by going out of the airlock. If it was swapped away, going out may lose you the round."
-- **The vote on the main board:** in a round with the Safety Officer, one more line after the rule about most votes: "Safety Officer out? So is their pick."
+- **The vote on the main board:** in a round with the Safety Officer, one more line after the rule about most votes: "Safety Officer out? So is whoever they voted for."
 - **The votes on the main board:** a player taken along didn't lose the vote, so they are not marked "Out" there. The next screen, "Out of the airlock", says "went along with P1", also when three or more go out (that layout hides every `<p>` today).
 - **The end.** Only the Quitter wins: "The one person who wanted to go, went.", then "No Monster went out, but that doesn't count now." when one is still aboard, or that there was no Monster among you. The Quitter wins beside somebody: the usual ending, plus "The Quitter wanted out, and wins too." Somebody was taken along: a sentence says who and by whom.
-- **The night's replay:** "P2 and P4 saw that they were both Clones." or "P2, a Clone, looked for the other one. It was still in a vat."
+- **The night's replay:** "P2 and P4 saw that they were both dealt the Clone." or "P2, the Clone, looked for the other one. It was still in a vat."
 - **Stand-ins:** three small drawings in the code, like the Psychic's eye, and the "nobody wins" picture for "The Quitter wins". No paid art. sag-3 draws the real ones.
 
 ## Rules in code
@@ -47,7 +47,7 @@ Names are Briggsy's call and he may change them. So the keys say what a card doe
 - **Break it on purpose:** each new rule gets broken once, and a test must go red.
 
 ## Practice games
-**One program, in JavaScript, on this laptop.** The old one is C++ and needs a compiler this laptop doesn't have. Checking this plan, a reader carried it over to JavaScript, with the new cards in. On the old cards it gives the old program's numbers to the last digit for 444 of 720 mixes. The rest differ by rounding that flips a vote now and then: at most 1.8 points in the long look at the 41 mixes the game deals. So that becomes `sim/gary.mjs` and the C++ goes (git keeps it). The files in `sim/results/` stay as they are: today's mixes keep the numbers they have.
+**One program, in JavaScript, on this laptop.** The old one is C++ and needs a compiler this laptop doesn't have. Checking this plan, a reader carried it over to JavaScript, with the new cards in. On the old cards it gives the old program's numbers to the last digit for 444 of 720 mixes. The rest differ, most likely by rounding that flips a vote now and then, and then by all the training after it: at most 1.8 points in the long look at the 41 mixes the game deals. So that becomes `sim/gary.mjs` and the C++ goes (git keeps it). The files in `sim/results/` stay as they are: today's mixes keep the numbers they have.
 
 **How the bots treat the new cards:**
 1. **Clones** tell the truth: who was dealt the other one, or nobody. A liar who claims to be a Clone always says the other one is in the vats, and is a tenth as likely to say it once somebody else has claimed to be one.
@@ -67,6 +67,8 @@ The list is worked through best first (rarest missing Monster, then fewest Regul
 - the crew win 40% to 60%, with trained bots and with sloppy ones, as today;
 - the monster side win at least 25% with trained bots and 30% with sloppy ones. (The first draft said 30% for both. The reader measured a sample, and that left four players without a Quitter.)
 - the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as a Regular Crew member goes out, give or take a point. (The point was added after the first search. Without it no four-player mix with the Quitter passed, and the best one missed only this, by half a point with sloppy bots: closer than the games can tell.)
+
+**And one limit against a tell** (from the review): somebody seen tapping one vat was dealt a Monster at most 55% of the time, the most in any mix so far. With no Chief and few sleepers it would have been 85% in one mix that passed everything else.
 
 **What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them; one that is best for two characters counts for both. Then the next best new ones until there are six, then today's. So about half the rounds use a new card, and in a third to two fifths of all rounds somebody is holding one. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
 

@@ -223,7 +223,7 @@ function VoteScreen({ view, offset }: Props) {
         <Clock view={view} offset={offset} />
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
-        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is their pick.</>}</p>
+        <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is whoever they voted for.</>}</p>
         <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
         <Crew view={view} />
       </div>

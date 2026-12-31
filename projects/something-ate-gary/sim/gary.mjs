@@ -1,6 +1,6 @@
 // Practice games for Something Ate Gary: the night, the vote, bots that reason over every deal that fits what was said,
 // and liars who learn which lies work. The rules are docs/rules.md; check.mjs plays its games again through the real
-// engine. Until 2026-12-31 this was a C++ program (in git: sim/gary.hpp). It gives the same numbers, but for rounding.
+// engine. Until 2026-12-31 this was a C++ program (in git: sim/gary.hpp). It gives the same numbers within 2 points, many to the digit; the rest is most likely rounding.
 
 // Same order as ROLES in src/game/roles.ts.
 export const CARD = ['monster', 'superfan', 'leaver', 'pair', 'psychic', 'thief', 'tech', 'chief', 'guard', 'dragger', 'crew']

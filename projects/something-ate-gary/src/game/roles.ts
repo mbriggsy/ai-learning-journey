@@ -16,8 +16,8 @@ const CREW_GOAL = 'Get a Monster thrown out. If every Monster is in the vats, th
 export const CARD: Record<Role, { name: string; power: string; goal: string }> = {
   monster: { name: 'The Monster', power: 'Ate Gary. Knows the other Monsters.', goal: 'Don’t let a Monster go out of the airlock.' },
   superfan: { name: 'The Superfan', power: 'Knows who the Monsters are. Adores them.', goal: 'Protect the Monsters. Get thrown out for them if you must.' },
-  leaver: { name: 'The Quitter', power: 'Wins by going out. That isn’t a crew win.', goal: 'Go out of the airlock. Nothing else counts.' },
-  pair: { name: 'The Clone', power: 'Told who the other Clone is, if anyone is.', goal: CREW_GOAL },
+  leaver: { name: 'The Quitter', power: 'Wins by going out. Crew still need a Monster.', goal: 'Go out of the airlock. Nothing else counts.' },
+  pair: { name: 'The Clone', power: 'Told who the other one is, if anyone is.', goal: CREW_GOAL },
   psychic: { name: 'The Psychic', power: 'Looks at one player’s card, or two vats.', goal: CREW_GOAL },
   thief: { name: 'The Brain Thief', power: 'Swaps with a player, then sees the new card.', goal: CREW_GOAL },
   tech: { name: 'The Swap Tech', power: 'Swaps two other players’ cards, blind.', goal: CREW_GOAL },

@@ -1,7 +1,7 @@
 // Throwaway: can a seat reason from its own view plus what was said, when people are silent, wrong or lying?
 // A walk over possible deals (swap two cards, keep by weight), instead of sim/gary.mjs's exact list.
 export const CARD = ['monster', 'superfan', 'leaver', 'pair', 'psychic', 'thief', 'tech', 'chief', 'guard', 'dragger', 'crew']
-export const OPTB = { share: true, vats: 1 / 3, still: 0.04, gone: 0.35 }
+export const OPTB = { night: null, share: true, vats: 1 / 3, still: 0.04, gone: 0.35 }
 export const [MON, FAN, QUIT, PAIR, PSY, THIEF, TECH, CHIEF, GUARD, DRAG, CREW] = CARD.keys()
 const hidden = (r) => r <= QUIT, bad = (r) => r <= FAN
 export function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -25,7 +25,8 @@ export function night(N, cards, p, out) {
 export function believe(N, mix, says, me, own, g, steps = 6000, order = null, changed = null) {
   const T = N + 3, cnt = new Array(11).fill(0); for (const r of mix) cnt[r]++
   const kinds = []; for (let r = 3; r < 11; r++) if (cnt[r]) kinds.push(r)
-  const cards = new Int8Array(T).fill(-1), fixed = new Array(T).fill(false), fin = new Int8Array(T)
+  const cards = new Int8Array(T).fill(-1), fixed = new Array(T).fill(false), fin0 = new Int8Array(T), fin1 = new Int8Array(T), dusk = OPTB.night ?? night
+  let fin = fin0, cur = fin1 // fin: the deal being weighed. cur: the deal the walk stands on.
   const left = [...cnt], fix = (i, r) => { if (cards[i] < 0 && left[r] > 0) { cards[i] = r; fixed[i] = true; left[r]-- } }
   let noMonster = false, W = null, pairAt = -2, guardSaw = -1
   if (me >= 0) {
@@ -58,7 +59,7 @@ export function believe(N, mix, says, me, own, g, steps = 6000, order = null, ch
   const crewN = kinds.reduce((t, r) => t + cnt[r], 0), share = (r) => (OPTB.share ? cnt[r] / crewN : 1 / kinds.length)
   const weigh = () => {
     if (me >= 0) for (let i = 0; i < N; i++) if (!fixed[i] && onlyVat(cards[i])) return 0
-    night(N, cards, picks(), fin)
+    dusk(N, cards, picks(), fin)
     let w = 1
     if (guardSaw >= 0 && fin[me] !== guardSaw) w *= 1e-5
     for (let i = 0; i < N; i++) {
@@ -87,26 +88,28 @@ export function believe(N, mix, says, me, own, g, steps = 6000, order = null, ch
     return w
   }
   const r = { mon: new Float64Array(N), hit: new Float64Array(N), quit: new Float64Array(N), none: 0, quiet: 0, selfBad: 0, selfQuit: 0 }
-  let w = weigh(), n = 0
+  const keep = () => { const t = fin; fin = cur; cur = t }
+  let w = weigh(), n = 0; if (w === 0) dusk(N, cards, picks(), fin); keep()
   const warm = Math.floor(steps / 5), F = free.length
+  let stale = false
   for (let k = 0; k < steps; k++) {
     const u = g()
     if (u < 0.75 && F > 1) {
       const i = free[int(g, F)], j = free[int(g, F)]
-      if (cards[i] !== cards[j]) { const t = cards[i]; cards[i] = cards[j]; cards[j] = t; const v = weigh(); if (v >= w || g() * w < v) w = v; else { cards[j] = cards[i]; cards[i] = t } }
+      if (cards[i] !== cards[j]) { const t = cards[i]; cards[i] = cards[j]; cards[j] = t; const v = weigh(); if (v >= w || g() * w < v) { w = v; if (v > 0) keep(); else stale = true } else { cards[j] = cards[i]; cards[i] = t } }
       else { g() }
     } else {
       const o1 = p.thief, o2 = p.t1, o3 = p.t2, o4 = p.chief
       if (u < 0.84) p.thief = int(g, N); else if (u < 0.92) rePick(); else p.chief = int(g, 3)
-      const v = weigh(); if (v >= w || g() * w < v) w = v; else { p.thief = o1; p.t1 = o2; p.t2 = o3; p.chief = o4 }
+      const v = weigh(); if (v >= w || g() * w < v) { w = v; if (v > 0) keep(); else stale = true } else { p.thief = o1; p.t1 = o2; p.t2 = o3; p.chief = o4 }
     }
     if (k < warm) continue
     n++
-    night(N, cards, picks(), fin)
+    if (stale) { dusk(N, cards, picks(), cur); stale = false }
     let any = false, fan = false
-    for (let i = 0; i < N; i++) { if (fin[i] === MON) { any = true; r.mon[i]++; r.hit[i]++ } else if (fin[i] === QUIT) r.quit[i]++; else if (fin[i] === FAN) fan = true }
-    if (!any) { r.none++; if (!fan) r.quiet++; for (let i = 0; i < N; i++) if (fin[i] === FAN) r.hit[i]++ }
-    if (me >= 0) { if (bad(fin[me])) r.selfBad++; else if (fin[me] === QUIT) r.selfQuit++ }
+    for (let i = 0; i < N; i++) { if (cur[i] === MON) { any = true; r.mon[i]++; r.hit[i]++ } else if (cur[i] === QUIT) r.quit[i]++; else if (cur[i] === FAN) fan = true }
+    if (!any) { r.none++; if (!fan) r.quiet++; for (let i = 0; i < N; i++) if (cur[i] === FAN) r.hit[i]++ }
+    if (me >= 0) { if (bad(cur[me])) r.selfBad++; else if (cur[me] === QUIT) r.selfQuit++ }
   }
   for (const a of [r.mon, r.hit, r.quit]) for (let i = 0; i < N; i++) a[i] /= n
   r.none /= n; r.quiet /= n; r.selfBad /= n; r.selfQuit /= n

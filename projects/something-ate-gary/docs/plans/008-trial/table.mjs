@@ -5,7 +5,14 @@ const { judge } = await import(new URL('../../../sim/gary.mjs', import.meta.url)
 export const { MIXES } = await import(new URL('../../../src/game/mixes.ts', import.meta.url).href)
 const hidden = (r) => r <= QUIT, bad = (r) => r <= FAN
 const int = (g, k) => Math.floor(g() * k)
-export const OPT = { steps: 4000, pub: 1500, K: 10, temp: 0.08, qtemp: 0.08, qmode: 'mid', herd: 0.5, follow: 0.25, noise: 0.08, own: 0.4, gate: true, vats: 1 / 3, shy: 0.8, quiet: 1, free: false }
+/** The trial as it was: every switch off. */
+export const TRIAL = { still: 0.8, quiet: 1, quiet3: 0, lone: 0, fan0: false, breakNext: false, voteLast: false, notAlly: false, quitNext: false, pairOnce: false }
+/** The improved version is the default. ownIsChange and plainCrew stay off: they are Appendix B read word for word, and both play worse. */
+export const OPT = { steps: 4000, pub: 1500, K: 10, temp: 0.08, qtemp: 0.08, qmode: 'mid', herd: 0.5, follow: 0.25, noise: 0.08, own: 0.4, gate: true, vats: 1 / 3, shy: 0.8, quiet: 0.85, free: false,
+  // the rules of Appendix B that the trial left out, each with its own switch; all off = the trial (TRIAL)
+  lone: 1, fan0: true, breakNext: true, voteLast: true, notAlly: true, ownIsChange: false, plainCrew: false, still: 0.85, quiet3: 0.8, quitNext: true, pairOnce: true, pairRule: true, tellerK: 0,
+  // faults put in on purpose
+  fault: '' }
 
 /** One story as an honest crew seat would tell it: a card by its count in the round, a random legal night, a believable sight. */
 export function story(N, mix, says, me, g, allies) {
@@ -22,14 +29,23 @@ export function story(N, mix, says, me, g, allies) {
   if (c === THIEF) { const t = other(); return { c, a: t, b: -1, x: said(t) >= 0 ? said(t) : drawCrew(c) } }
   if (c === TECH) { const a = other(), b = other([a]); return { c, a: Math.min(a, b), b: Math.max(a, b) } }
   if (c === CHIEF) return { c, a: int(g, 3) }
-  if (c === GUARD) return { c, a: -1, x: g() < 0.8 ? GUARD : drawCrew(c) }
+  if (c === GUARD) return { c, a: -1, x: g() < OPT.still ? GUARD : drawCrew(c) }
   return { c, a: -1 }
 }
 /** Ten of one kind. The kind falls as it would for an honest seat; only who and what is chosen. */
-function stories(N, mix, says, i, d, allies) {
+function stories(N, mix, says, i, d, allies, seen = -1) {
+  if (OPT.fault === 'chief' && mix.includes(CHIEF) && OPT.liar === MON) { const l = []; while (l.length < OPT.K) l.push({ c: CHIEF, a: int(d, 3) }); return l }
+  if (OPT.lone && seen >= 0 && !hidden(seen) && !(seen === PAIR && (OPT.lone === 2 || OPT.pairOnce && says.some((s, j) => j !== i && s && s.c === PAIR)))) { // alone, and saw a crew card in a vat: nobody else was dealt that one
+    const list = []; let sh = ''
+    if (seen === PAIR) return Array.from({ length: OPT.K }, () => ({ c: PAIR, a: -1 }))
+    for (let k = 0; k < 4000 && list.length < OPT.K; k++) { const s = story(N, mix, says, i, d, allies); if (s.c !== seen) continue; if (!sh) sh = shape(s); if (shape(s) === sh) list.push(s) }
+    while (list.length < OPT.K) list.push(list[0])
+    return list }
   if (OPT.free) return Array.from({ length: OPT.K }, () => story(N, mix, says, i, d, allies))
-  let one; for (let k = 0; k < 20; k++) { one = story(N, mix, says, i, d, allies)
-    if (one.c === PAIR && d() > 3 / (N + 2)) continue // that one would need a partner
+  let one; for (let k = 0; k < (OPT.pairOnce || OPT.notAlly ? 200 : 20); k++) { one = story(N, mix, says, i, d, allies)
+    if (one.c === PAIR && OPT.pairRule && d() > 3 / (N + 2)) continue // that one would need a partner
+    if (one.c === PAIR && OPT.pairOnce && says.some((s, j) => j !== i && s && s.c === PAIR)) continue // only one Clone can have the other in a vat
+    if (OPT.notAlly && allies.some((j) => says[j] && says[j].c === one.c) && mix.filter((r) => r === one.c).length < 3) continue
     const used = says.filter((s, j) => j !== i && s && s.c === one.c).length; if (used >= mix.filter((r) => r === one.c).length && d() < OPT.shy) continue // taken already
     break }
   const list = [one], sh = shape(one); for (let k = 0; k < 400 && list.length < OPT.K; k++) { const s = story(N, mix, says, i, d, allies); if (shape(s) === sh) list.push(s) }
@@ -69,10 +85,10 @@ export function play(N, mix, g, how = () => 'bot', forced = null) {
     let say
     if (!hidden(o.c)) say = honest(i)
     else {
-      const allies = o.W ? o.W.filter((j) => j !== i) : [], list = stories(N, mix, says, i, d, allies)
+      const allies = o.W ? o.W.filter((j) => j !== i) : [], list = (OPT.liar = o.c, stories(N, mix, says, i, d, allies, o.lone >= 0 ? o.loneSaw : -1))
       const gum = (t) => -t * Math.log(-Math.log(d() + 1e-12) + 1e-12)
       const v = list.map((s) => { says[i] = s; const pub = believe(N, mix, says, -1, null, d, OPT.pub, order, changed)
-        return o.c === QUIT ? pub.hit[i] : o.c === FAN ? 0.2 * pub.hit[i] - W.reduce((t, j) => t + pub.hit[j], 0) / Math.max(1, W.length) : -pub.hit[i] - 0.5 * allies.reduce((t, j) => t + pub.hit[j], 0) })
+        return o.c === QUIT ? pub.hit[i] : o.c === FAN && OPT.fan0 && !W.length ? Math.max(...pub.hit.filter((_, j) => j !== i)) - pub.hit[i] : o.c === FAN ? 0.2 * pub.hit[i] - W.reduce((t, j) => t + pub.hit[j], 0) / Math.max(1, W.length) : -pub.hit[i] - 0.5 * allies.reduce((t, j) => t + pub.hit[j], 0) })
       if (o.c === QUIT && OPT.qmode === 'mid') { const at = list.map((_, j) => j).sort((x, y) => v[x] - v[y]); say = list[at[Math.floor(OPT.K * 0.6) + int(d, Math.max(1, Math.round(OPT.K * 0.3)))]] } // more suspicious than most, never the worst
       else { const t = o.c === QUIT ? OPT.qtemp : OPT.temp; let b = 0, bs = -1e9; v.forEach((x, j) => { const y = x + gum(t); if (y > bs) { bs = y; b = j } }); say = list[b] }
     }
@@ -88,36 +104,45 @@ export function play(N, mix, g, how = () => 'bot', forced = null) {
   }
   const before = new Set()
   for (const i of turn) { ownUp(i) } for (const i of owned) before.add(i)
-  const fished = []
+  const fished = [], told = []
   for (let i = 0; i < N; i++) { const kind = how(i)
     if (kind === 'wild') { says[i] = story(N, mix, says, i, dice[i], []); order[i] = 50 }
     if (kind === 'confess') { says[i] = { c: MON, a: -1 }; order[i] = 50 }
     if (kind === 'honest') { says[i] = honest(i); order[i] = 50 }
+    if (kind === 'fishT') { let n = 0 // the same trick with the Swap Tech: "I swapped you with somebody"
+      for (const x of turn) if (x !== i && !owned.has(x) && mix.includes(TECH)) { const y = turn.find((j) => j !== i && j !== x); says[i] = { c: TECH, a: Math.min(x, y), b: Math.max(x, y) }; order[i] = 50; if (OPT.memory !== false) changed[i] = n > 0; told.push(x); ownUp(x); n++ } }
     if (kind === 'fish' || kind === 'fish1') { let n = 0
       for (const x of turn) if (x !== i && !owned.has(x)) { const s = says[x], saw = s && !hidden(s.c) && s.c !== THIEF ? s.c : mix.includes(CREW) ? CREW : CHIEF
-        says[i] = { c: THIEF, a: x, b: -1, x: saw }; order[i] = 50; if (OPT.memory !== false) changed[i] = n > 0; const had = owned.size; ownUp(x); if (owned.size > had) fished.push(x); n++; if (kind === 'fish1') break } }
+        says[i] = { c: THIEF, a: x, b: -1, x: saw }; order[i] = 50; if (OPT.memory !== false) changed[i] = n > 0; const had = owned.size; told.push(x); ownUp(x); if (owned.size > had) fished.push(x); n++; if (kind === 'fish1') break } }
   }
   for (const i of turn) ownUp(i)
-  for (const i of owned) says[i] = { c: MON, a: -1 }
+  for (const i of owned) { says[i] = { c: MON, a: -1 }; if (OPT.ownIsChange) changed[i] = true }
   const pub = believe(N, mix, says, -1, null, rngOf(seedOf[0] ^ 77), OPT.steps, order, changed)
   const minds = own.map((o, i) => (how(i) === 'bot' ? believe(N, mix, says, i, o, dice[i], OPT.steps, order, changed) : null)), accused = new Array(N).fill(0)
   const target = (i, last) => {
     const q = minds[i], d = dice[i], next = (i + 1) % N, gum = () => -OPT.noise * Math.log(-Math.log(d() + 1e-12) + 1e-12)
     let best = next, bs = -1e9
-    for (let j = 0; j < N; j++) if (j !== i) {
+    const calm = pub.quiet > Math.max(...pub.hit) // the table wants nobody out
+    if (OPT.quitNext && q.selfQuit > 0.5 && calm) return last ? next : -1
+    const noNext = OPT.breakNext && q.selfBad > 0.5 && q.none > 0.5
+    const good = OPT.plainCrew ? q.mon : q.hit, pgood = OPT.plainCrew ? pub.mon : pub.hit, qq = OPT.plainCrew ? q.none : q.quiet, pq = OPT.plainCrew ? pub.none : pub.quiet
+    if (OPT.fault === 'peek' && i === 1 && !hidden(fin[i])) { for (let j = 0; j < N; j++) if (j !== i && fin[j] === MON) return j }
+    if (OPT.fault === 'peekall' && !hidden(fin[i])) { for (let j = 0; j < N; j++) if (j !== i && fin[j] === MON) return j }
+    for (let j = 0; j < N; j++) if (j !== i && !(noNext && j === next && N > 2)) {
       let s
       if (q.selfQuit > 0.5) s = -pub.hit[j]
       else if (q.selfBad > 0.5) s = pub.hit[j] + OPT.follow * accused[j] / N - 3 * q.mon[j] - 2 * q.quit[j]
-      else s = (q.hit[j] + OPT.herd * pub.hit[j]) / (1 + OPT.herd) + OPT.follow * accused[j] / N
-      if (!says[j] && q.selfQuit <= 0.5) s *= OPT.quiet
+      else s = (good[j] + OPT.herd * pgood[j]) / (1 + OPT.herd) + OPT.follow * accused[j] / N
+      if (!says[j] && q.selfQuit <= 0.5) s *= N === 3 && OPT.quiet3 ? OPT.quiet3 : OPT.quiet
       s += gum(); if (s > bs) { bs = s; best = j }
     }
-    if (q.selfBad <= 0.5 && q.selfQuit <= 0.5 && (q.quiet + OPT.herd * pub.quiet) / (1 + OPT.herd) + gum() > bs) return last ? next : -1
+    if (q.selfBad <= 0.5 && q.selfQuit <= 0.5 && (qq + OPT.herd * pq) / (1 + OPT.herd) + gum() > bs) return last ? next : -1
     return best
   }
-  for (const i of turn) if (minds[i]) { const t = target(i, false); if (t >= 0) accused[t]++ }
-  const vote = own.map((_, i) => { if (minds[i]) return target(i, true); let t; do t = int(dice[i], N); while (t === i); return t })
-  return { v: judge(N, fin, vote), fin, cards, vote, says, own, owned, before, fished, openers, W }
+  const said = new Array(N).fill(-2)
+  for (const i of turn) if (minds[i]) { const t = target(i, false); said[i] = t; if (t >= 0) accused[t]++ }
+  const vote = own.map((_, i) => { if (minds[i]) return OPT.voteLast ? (said[i] >= 0 ? said[i] : (i + 1) % N) : target(i, true); let t; do t = int(dice[i], N); while (t === i); return t })
+  return { v: judge(N, fin, vote), fin, cards, vote, says, own, owned, before, fished, told, openers, W, said, turnOrder: turn, minds }
 }
 export const shape = (s) => CARD[s.c] + (s.c === PSY ? (s.b >= 0 ? ' two vats' : s.x === MON ? ' saw Monster' : ' saw other') : s.c === PAIR ? (s.a >= 0 ? ' names other' : ' alone') : s.c === GUARD ? (s.x === GUARD ? ' still' : ' changed') : '')
 

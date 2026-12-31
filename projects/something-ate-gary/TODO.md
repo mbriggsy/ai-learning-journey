@@ -6,7 +6,7 @@
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
-| sag-8 | The Copycat, plan `007` | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
+| sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-9 | Computer players for empty chairs, plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 | sag-10 | The cartoon ending, plan `006` | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
@@ -35,7 +35,15 @@ Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secret
    - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom?
 
-### sag-8, sag-9, sag-10: one build each
+### sag-11: build the Copycat
+The plan is done: brief, `ce-plan`, the full document check, three blind readers, faults fixed. `docs/plans/007-the-copycat.md` on `sag/copycat` at `c220f2232`; its commit message says what each step caught. `sag/look` at `75cbcc1d7` is merged in, typecheck and 161 tests green, no code of the Copycat yet.
+1. **Build U1 to U8 from the plan,** in this order: U1, U2, U4, U5, U7 steps 1 to 3, U6, U7 step 4, U3's `mixes.ts`, U8. U3's games can run any time after U2, 20 to 30 minutes, when nobody plays.
+2. **U2's helper** sees only `docs/rules.md`, `test/second-engine.ts` and a page of names: never the plan or `src/`.
+3. **Before U7 paints,** one line to Briggsy about the name: the box game's publisher has a Copycat in its vampire game that does nearly the same. Default: keep it. Don't wait for the answer.
+4. Then steps 5 and 6 below, and the message to Briggsy that the plan's Definition of Done names.
+- Working notes behind the plan: `C:/wt/gary-notes/plan-007/` (`u3-trial/` is U3 built once on copies). The builder needs only the plan.
+
+### sag-9, sag-10: one build each
 What is in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. The maps, the readers' faults and the trial programs behind the drafts are in `C:/wt/gary-notes`, one folder for each plan. Plan 008's draft never got its readers' 27 faults fixed; sag-9 is working from them. In order:
 1. `/brief` on your build.
 2. `ce-plan` from start to finish with the draft as its origin, over the same file. The draft is committed, so the two can be compared: `playbook/TODO.md` wants to know what the full step caught.

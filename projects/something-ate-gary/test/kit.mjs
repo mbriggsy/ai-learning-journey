@@ -23,7 +23,8 @@ export class GameServer {
   }
   async start() {
     this.child = spawn(process.execPath, ['scripts/start.mjs', String(this.port)], {
-      cwd: root, detached: true, env: { ...process.env, GARY_STATE: this.state }, stdio: ['ignore', 'pipe', 'inherit'],
+      // Its own process group, to end it whole. Windows has none, and there "detached" opens a Terminal window every time.
+      cwd: root, detached: process.platform !== 'win32', windowsHide: true, env: { ...process.env, GARY_STATE: this.state }, stdio: ['ignore', 'pipe', 'inherit'],
     })
     running.add(this)
     await new Promise((ok, no) => {
@@ -43,7 +44,7 @@ export class GameServer {
   }
   end() {
     // Windows has no process groups, so ask it to end the whole tree.
-    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(this.child.pid), '/T', '/F'])
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(this.child.pid), '/T', '/F'], { windowsHide: true })
     else try { process.kill(-this.child.pid, 'SIGKILL') } catch { /* already gone */ }
   }
 }

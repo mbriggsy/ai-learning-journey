@@ -119,7 +119,6 @@ export class Phone extends Screen {
   act() {
     const { phase, you } = this.view
     if (phase === 'deal') this.tap('ready')
-    if (phase === 'dawn') this.tap('got-it')
     if (phase === 'night') this.tap('choose', { pick: this.goodPick() })
     if (phase === 'vote') this.tap('vote', { seat: pickOne(this.others()) })
   }

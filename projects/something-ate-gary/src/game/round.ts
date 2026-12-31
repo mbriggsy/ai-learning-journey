@@ -1,5 +1,5 @@
 // The round: one room's whole state, and the one function that changes it.
-// Pure: the time, the dice and every id come in from outside. See docs/plans/001.
+// Pure: the time, the dice and every id come in from outside. See docs/plans/001, and 003 for the phases.
 import {
   choiceNeeded, deal, judge, randomChoice, resolveNight,
   type Deal, type Night, type Rng, type Verdict,
@@ -8,7 +8,8 @@ import { answers, questionFor, toChoice, type Pick, type Question } from './ques
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
 import type { Mix } from './mixes'
 
-export type Phase = 'lobby' | 'deal' | 'night' | 'dawn' | 'talk' | 'vote' | 'result'
+const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
+export type Phase = (typeof PHASES)[number]
 export const TALK_MINUTES = [3, 5, 7] as const
 export type TalkMinutes = (typeof TALK_MINUTES)[number]
 
@@ -17,7 +18,6 @@ const S = 1000
 export const LIMITS = {
   deal: { min: 6 * S, max: 40 * S },
   night: { min: 12 * S, max: 45 * S },
-  dawn: { min: 8 * S, max: 45 * S },
   vote: { min: 5 * S, max: 60 * S },
 } as const
 /** How long we hold the game, and the captain's job, for a phone that went to sleep. */
@@ -81,7 +81,7 @@ export type Event =
   | { type: 'disconnect'; id: string }
   | { type: 'talk-length'; by: string; minutes: TalkMinutes }
   | { type: 'remove'; by: string; phaseNo: number; id: string }
-  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready' | 'got-it'; by: string; phaseNo: number }
+  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready'; by: string; phaseNo: number }
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
   | { type: 'tick' }
@@ -97,6 +97,16 @@ export function newRoom(code: string, now: number): Room {
     code, phase: 'lobby', phaseNo: 1, startedAt: now, endsAt: null, pausedAt: null, talkMinutes: 5,
     players: [], captain: null, round: null, lastPlayed: [], restarted: 0, lastMix: null,
   }
+}
+
+/**
+ * A room as it was saved, maybe by an older version. That one may lack a field, or stand in a phase that is gone, like the
+ * old `dawn`: then it starts again in its lobby. A phase nobody knows would hang the server as soon as its clock ran.
+ */
+export function readSaved(saved: Room, now: number): Room {
+  const room = { ...newRoom(saved.code, now), ...saved }
+  if (PHASES.includes(room.phase)) return room
+  return { ...room, phase: 'lobby', phaseNo: room.phaseNo + 1, startedAt: now, endsAt: null, pausedAt: null, round: null }
 }
 
 export const isPaused = (room: Room): boolean => room.pausedAt != null
@@ -167,8 +177,7 @@ function phaseDeadline(room: Room): number {
     // A pick or a vote is worth waiting for: the clock on the TV is the truth for anyone who was here the phase before.
     const choosing = phase === 'night' || phase === 'vote'
     if (choosing && player.droppedAt >= round.lastPhaseAt) { all = Infinity; return }
-    const from = phase === 'dawn' ? player.droppedAt : Math.max(player.droppedAt, room.startedAt)
-    all = Math.max(all, from + EXCUSE_AFTER)
+    all = Math.max(all, Math.max(player.droppedAt, room.startedAt) + EXCUSE_AFTER)
   })
   return Math.min(room.endsAt, all)
 }
@@ -253,10 +262,9 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     case 'resume':
       if (isPaused(room)) startClock(room, out.now)
       return
-    case 'ready':
-    case 'got-it': {
+    case 'ready': {
       const seat = seatOf(room, e.by)
-      if (seat !== null && room.phase === (e.type === 'ready' ? 'deal' : 'dawn')) room.round!.done[seat] = true
+      if (seat !== null && room.phase === 'deal') room.round!.done[seat] = true
       return
     }
     case 'choose': {
@@ -362,9 +370,8 @@ function advance(room: Room, { now, rng }: Outside): void {
         const pick = round.picks[i]
         return pick ? toChoice(choiceNeeded(round.dealt, i), pick) : randomChoice(round.dealt, i, rng)
       }))
-      return enter(room, 'dawn', now)
+      return enter(room, 'talk', now)
     }
-    case 'dawn': return enter(room, 'talk', now)
     case 'talk': return enter(room, 'vote', now)
     case 'vote':
       round.verdict = judge(round.night!.final, round.votes)

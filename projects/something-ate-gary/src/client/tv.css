@@ -17,7 +17,6 @@ body:has(.vote) .drip, body:has(.ending) .drip { fill: var(--ink); }
 img.panel { object-fit: cover; }
 
 .deal { background: var(--mustard); color: var(--ink); }
-.dawn { background: var(--pink); color: var(--ink); }
 .talk { background: var(--mint); color: var(--ink); }
 .vote { background: #5d1048; }
 /* Outside: stars, and the airlock's hazard stripe. */
@@ -90,8 +89,6 @@ img.panel { object-fit: cover; }
 .night .caption h1 { font-size: 4.2rem; }
 .night .caption p { font-size: 1.9rem; }
 .night .crew { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 0.5rem; gap: 0.3rem 1rem; }
-
-/* --- Dawn --- */
 
 /* --- The clock is stopped --- */
 .paused-sign { position: fixed; z-index: 4; left: 3.6rem; top: 12.5rem; width: 42rem; padding: 1.7rem 2.2rem 2rem; text-align: center; font-size: 2.2rem; line-height: 1.25; rotate: -2.5deg; }

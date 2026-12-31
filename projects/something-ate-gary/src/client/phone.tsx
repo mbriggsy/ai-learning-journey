@@ -271,16 +271,15 @@ function CardFace({ view }: { view: PhoneView }) {
   )
 }
 
-const WHAT_I_KNOW = ['You were dealt', 'In the night', 'Your card now']
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
   const now = nowText(role, view.you.learned ?? [])
   return (
     <div className="know">
-      <section className="know-dealt"><Face role={role} /><div><h3>{WHAT_I_KNOW[0]}</h3><b>{cardName(role)}</b></div></section>
-      <section><h3>{WHAT_I_KNOW[1]}</h3><p>{learnedText(view.you, namer(view))}</p></section>
+      <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
+      <section><h3>In the night</h3><p>{learnedText(view.you, namer(view))}</p></section>
       <section>
-        <h3>{WHAT_I_KNOW[2]}</h3>
+        <h3>Your card now</h3>
         {now.role
           ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(now.role)} /></div></div>
           : <strong>{now.headline}</strong>}
@@ -311,10 +310,9 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
         : view.you.seat === null && view.phase !== 'result' ? <Waiting {...props} />
           : view.phase === 'deal' ? <DealPhase {...props} />
             : view.phase === 'night' ? <NightPhase {...props} />
-              : view.phase === 'dawn' ? <DawnPhase {...props} />
-                : view.phase === 'talk' ? <TalkPhase {...props} />
-                  : view.phase === 'vote' ? <VotePhase {...props} />
-                    : watchTv ? <WatchTv /> : <ResultPhase {...props} />}
+              : view.phase === 'talk' ? <TalkPhase {...props} />
+                : view.phase === 'vote' ? <VotePhase {...props} />
+                  : watchTv ? <WatchTv /> : <ResultPhase {...props} />}
     </div>
   )
 }
@@ -506,25 +504,13 @@ function NightPhase(props: PhaseProps) {
   )
 }
 
-function DawnPhase({ view, send, problem, sending }: PhaseProps) {
-  return (
-    <>
-      <h1>Cards may have moved</h1>
-      <Peek label="Tap to see what you know" wholeArea secret={() => <WhatIKnow view={view} />}>
-        <Cover lines={WHAT_I_KNOW} />
-      </Peek>
-      <Go done={view.you.done} problem={problem} sending={sending} onClick={() => send({ type: 'got-it', phaseNo: view.phaseNo })}>Got it</Go>
-    </>
-  )
-}
-
 function TalkPhase({ view, send, sending }: PhaseProps) {
   return (
     <>
       <h1>Talk. Find the Monster.</h1>
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
-          <p>You win or lose with the card you hold <b>now</b>, not the one you were dealt.</p>
+          <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
           <h2>Cards in this round</h2>
           <ul className="mix">
             {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b> ×{c.count}</b>}</span></li>)}

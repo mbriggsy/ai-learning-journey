@@ -21,7 +21,6 @@ button { touch-action: manipulation; }
 }
 /* Everyone's phone is the same color at the same time, whatever they hold. The TV wears the same one. */
 body:has(.deal) { background: var(--mustard); color: var(--ink); }
-body:has(.dawn) { background: var(--pink); color: var(--ink); }
 body:has(.talk) { background: var(--mint); color: var(--ink); }
 body:has(.vote) { background: #5d1048; }
 body:has(.result) { background: var(--cream); color: var(--ink); }

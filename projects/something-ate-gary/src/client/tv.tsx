@@ -88,7 +88,6 @@ function Screen({ view, offset, origin }: Props & { origin: string }) {
     case 'lobby': return <Lobby view={view} origin={origin} />
     case 'deal': return <DealScreen view={view} offset={offset} />
     case 'night': return <NightScreen view={view} offset={offset} />
-    case 'dawn': return <DawnScreen view={view} offset={offset} />
     case 'talk': return <TalkScreen view={view} offset={offset} />
     case 'vote': return <VoteScreen view={view} offset={offset} />
     case 'result': return <ResultScreen view={view} offset={offset} />
@@ -192,32 +191,22 @@ function NightScreen({ view, offset }: Props) {
   )
 }
 
-function DawnScreen({ view, offset }: Props) {
-  return (
-    <div className="tv dawn split">
-      <div className="lead">
-        <Clock view={view} offset={offset} />
-        <h1>Morning. You may be someone else.</h1>
-        <p>Your phone knows what you learned. Tap the bar to read it.</p>
-        <p><b>Your side is the card you hold now,</b> not the one you were dealt.</p>
-        <Crew view={view} />
-      </div>
-      <img className="panel side-art" src="/art/dawn.webp" alt="" />
-    </div>
-  )
-}
+/** How long the talk opens with the morning. It asks everyone to look at once, so nobody's peek stands out. */
+const MORNING = 20_000
 
 function TalkScreen({ view, offset }: Props) {
   const now = useRoundNow(view, offset)
   const wake = secondsLeft(view.endsAt!, now) <= 10
+  const morning = !wake && now - view.startedAt < MORNING
   return (
     <div className="tv talk split">
       <div className="lead">
-        <img className="panel talk-art" src="/art/talk.webp" alt="" />
+        <img className="panel talk-art" src={morning ? '/art/dawn.webp' : '/art/talk.webp'} alt="" />
         <div className="talk-line">
           <Clock view={view} offset={offset} />
           {wake
             ? <div><h1>Wake your phones</h1><p>The vote is about to open.</p></div>
+            : morning ? <div><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></div>
             : <div><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></div>}
         </div>
         <Crew view={view} />

@@ -186,21 +186,15 @@ async function table(browser, label, names) {
   if (label === 'wide') await others[0].open().until('the night', (s) => s.view)
   others_do()
 
-  await phase('dawn')
-  await shoot(tv, TV, `tv-${label}-4-dawn`)
-  await shoot(last, PHONE, `phone-${label}-4-dawn`)
-  await shootHeld(last, `phone-${label}-4-dawn-held`)
-  others_do(); await go(captain); await go(last)
-
   await phase('talk')
-  await shoot(tv, TV, `tv-${label}-5-talk`)
+  await shoot(tv, TV, `tv-${label}-4-morning`)
   await shoot(last, PHONE, `phone-${label}-5-talk`)
   await shoot(captain, PHONE, `phone-${label}-5-talk-captain`)
   await shootHeld(last, `phone-${label}-5-talk-held`)
   await captain.click('.clock-button')
   await last.waitForSelector('.paused-tag')
   await tv.waitForSelector('.paused-sign')
-  await shoot(tv, TV, `tv-${label}-5-talk-paused`)
+  await shoot(tv, TV, `tv-${label}-4-morning-paused`)
   await shoot(captain, PHONE, `phone-${label}-5-talk-paused-captain`)
   await shoot(last, PHONE, `phone-${label}-5-talk-paused`)
   await captain.click('.clock-button')
@@ -269,16 +263,16 @@ async function longest(browser) {
     const dealt = who.split('-')[0]
     await show('deal', { dealt })
     await shootHeld(page, `phone-long-deal-${who}`, [...PHONE, OLD])
-    await show('dawn', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
-    await shootHeld(page, `phone-long-dawn-${who}`, [...PHONE, OLD])
+    await show('talk', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
+    await shootHeld(page, `phone-long-know-${who}`, [...PHONE, OLD])
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
   const heights = new Set()
   for (const [who, text] of [
-    ['monster', 'You see the other Monsters at dawn. Play along: who never read the safety manual? Pick one player.'],
+    ['monster', 'You see the other Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
     ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
-    ['crew', 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.'],
+    ['crew', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['psychic', 'Pick one player, or two vats. At dawn, you see what they have.'],
     ['thief', 'Pick a player to swap cards with. At dawn, you see the card you got.'],
     ['tech', 'Pick two players to swap cards with each other. You don’t get to see the cards.'],
@@ -311,11 +305,12 @@ async function longestTv(browser) {
   await page.goto(`${server.url}/tv?room=${roomCode()}`)
   while (!wire) await sleep(50)
   const mix = ['monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew'].map((role) => ({ role, count: role === 'crew' ? 5 : role === 'monster' ? 2 : 1 }))
-  for (const phase of ['deal', 'night', 'dawn', 'talk', 'vote']) {
+  for (const phase of ['deal', 'night', 'talk', 'vote']) {
     const now = Date.now()
-    for (const name of ['all', 'paused']) {
+    // The talk opens with the morning, so it is shot twice.
+    for (const name of phase === 'talk' ? ['morning', 'morning-paused', 'all', 'paused'] : ['all', 'paused']) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: now, endsAt: now + 45_000, pausedAt: name === 'paused' ? now : null, talkMinutes: 5, captain: 'p0', mix, result: null,
+        code: 'WWWW', phase, phaseNo: 5, startedAt: phase === 'talk' && !name.startsWith('morning') ? now - 60_000 : now, endsAt: now + 45_000, pausedAt: name.endsWith('paused') ? now : null, talkMinutes: 5, captain: 'p0', mix, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)

@@ -43,6 +43,8 @@ The server holds one phase at a time. Every phase has an end time, so nobody can
 | `vote` | every seat voted, and at least 5 s passed | 60 s; no vote counts as no vote |
 | `result` | the captain taps Next round, which goes straight to `deal` with everyone who is connected, played the last round, or was here waiting for the next one (gone for 5 minutes at most; for someone who waited, that counts from the result), or Back to lobby. With fewer than 3 connected, Next round is off and says why | none |
 
+**Since 2026-12-31 there is no `dawn`:** the night goes straight to the talk, and what this page says about `dawn` happens there (plan 003).
+
 - **Phases wait for sleeping phones.** In `night` and `vote`, a phone that was here at any time in the phase before gets the whole clock, so the time on the TV is the truth. One that was already gone gets 20 s. `deal` and `dawn` wait 20 s for a dropped phone. If nobody at all has acted, a phase runs to its limit. The TV says "Wake your phones" in the last 10 s of the talk and all through the vote.
 - **If the laptop slept or the server was down** and the clock ran out meanwhile, everyone gets a fresh one, once per phase.
 - **An answer ticked but not locked** is sent by the phone in the last second.

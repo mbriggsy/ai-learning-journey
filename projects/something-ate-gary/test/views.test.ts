@@ -9,7 +9,7 @@ import { learned, phoneView, publicView, whatMoved } from '../src/server/views'
 import { Table } from './helpers'
 import { mulberry } from './rng'
 
-const SECRET_PHASES = ['deal', 'night', 'dawn', 'talk', 'vote'] as const
+const SECRET_PHASES = ['deal', 'night', 'talk', 'vote'] as const
 
 /** Which fields of an event its own player may know. Written from the plan's table, apart from the code. */
 const MAY_KNOW: Record<NightEvent['type'], string[]> = {
@@ -108,14 +108,15 @@ describe('each phone does get its own secret', () => {
       t.seats.forEach((s, i) => expect(phoneView(t.room, s.id).you).toMatchObject({ seat: i, dealt: t.room.round!.dealt.seats[i], question: null, learned: null }))
       t.to('night').allDo()
       t.seats.forEach((s, i) => expect(phoneView(t.room, s.id).you).toMatchObject({ question: t.room.round!.questions[i], pick: t.room.round!.picks[i], done: true, learned: null }))
-      t.to('vote').allDo()
+      t.to('talk')
       t.seats.forEach((s, i) => {
         const { you } = phoneView(t.room, s.id)
-        expect(you.vote).toBe(t.room.round!.votes[i])
         const mine = t.room.round!.night!.events.filter((e) => (e.type === 'monsters-meet' ? e.seats.includes(i) : e.seat === i))
         expect(you.learned!.map((f) => f.type)).toEqual(mine.map((e) => e.type))
         for (const f of you.learned!) seen.add(f.type)
       })
+      t.to('vote').allDo()
+      t.seats.forEach((s, i) => expect(phoneView(t.room, s.id).you.vote).toBe(t.room.round!.votes[i]))
       t.to('result')
       const { result } = publicView(t.room)
       expect(result!.seats.map((s) => s.final)).toEqual(t.room.round!.night!.final.seats)

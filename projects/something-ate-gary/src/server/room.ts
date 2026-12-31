@@ -2,7 +2,7 @@
 // Export only the class and the default handler: anything else crashes the runner at boot (BURNED insight 022).
 import { routePartykitRequest, Server, type Connection } from 'partyserver'
 import { MIXES } from '../game/mixes'
-import { isConnected, newRoom, nextDeadline, step, type Event, type Room } from '../game/round'
+import { isConnected, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
 import { parseMessage, ROOM_CODE, type FromScreen, type ToScreen } from './messages'
 import { phoneView, publicView } from './views'
 
@@ -41,7 +41,7 @@ export class GaryRoom extends Server<Env> {
     const saved = await this.ctx.storage.get<Room>('room')
     // Fresh start, so no socket is open. Everyone counts as gone from now; their phones come back by themselves.
     if (!saved) return
-    this.room = { ...newRoom(this.name, Date.now()), ...saved } // a room saved by an older version may lack a field
+    this.room = readSaved(saved, Date.now())
     // The time the server was off doesn't count against anyone.
     this.room = step(this.room, { type: 'was-away' }, this.outside()).room
     const gone = this.room.players.filter(isConnected)

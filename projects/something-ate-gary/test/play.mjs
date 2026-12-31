@@ -111,16 +111,16 @@ class Table {
     await this.tv.untilPhase('vote')
   }
   /** The clock stops for everyone. All of them finish meanwhile, and nothing moves until it runs again. */
-  async pauseAtDawn() {
+  async pauseAtNight() {
     const [, stops, starts] = this.phones // anyone may, and it needn't be the same person
-    await Promise.all([stops, starts].map((p) => p.untilPhase('dawn')))
+    await Promise.all([stops, starts].map((p) => p.untilPhase('night')))
     stops.tap('pause')
     for (const s of this.everyone) await s.until('the pause', (x) => x.view?.pausedAt, 5000)
-    await sleep(9000) // everyone has tapped, and the shortest dawn is long over
-    assert.equal(this.tv.view.phase, 'dawn', 'the round moved on while paused')
+    await sleep(13_000) // everyone has answered, and the shortest night is over
+    assert.equal(this.tv.view.phase, 'night', 'the round moved on while paused')
     assert(this.phones.every((p) => p.view.you.seat === null || p.view.you.done), 'a tap during the pause was lost')
     starts.tap('resume')
-    await this.tv.untilPhase('talk', 10_000) // dawn still owes the rest of its shortest time
+    await this.tv.untilPhase('talk', 16_000) // the night still owes the rest of its shortest time
     assert.equal(this.tv.view.pausedAt, null)
   }
   async finish(missing = []) {
@@ -152,7 +152,7 @@ class Table {
       await late.open().until('a place to wait', (s) => s.view?.you)
       assert.equal(late.view.you.seat, null)
     }
-    await this.pauseAtDawn()
+    await this.pauseAtNight()
     await this.callVote()
     const truth = await this.finish()
     assert.equal(truth.seats.length, this.size)
@@ -286,6 +286,7 @@ async function clicks() {
     // Looking the same from across the couch: nothing on the page differs between cards while nobody holds.
     const looks = await Promise.all(phones.map((p) => p.evaluate(() => document.querySelector('.stage').outerHTML + document.querySelector('.hold').outerHTML + document.querySelector('footer').outerHTML)))
     assert.equal(new Set(looks).size, 1, 'phones with different cards look different')
+    say(`dealt: ${cards.join(', ')}`) // the taps below depend on it
     await Promise.all(phones.map(go))
 
     await all('night')
@@ -294,7 +295,7 @@ async function clicks() {
     for (const page of phones) {
       const question = await holds(page, '.question p', '.vat')
       const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
-        : /one player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
+        : /(one|a) player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
       // Two thumbs: one holds the bar, the other ticks a vat. Then take the tick back.
       if (page === phones[0]) {
         assert.equal(await secondThumb(page, '.vat', '.vat:first-child[aria-pressed=true]'), 1, 'the question must stay up while the first thumb holds')
@@ -311,11 +312,8 @@ async function clicks() {
     }
     await captain.tap('.clock-button')
 
-    await all('dawn')
-    for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-dealt b'), cards[i])
-    await Promise.all(phones.map(go))
-
     await all('talk')
+    for (const [i, page] of phones.entries()) assert.equal(await holds(page, '.know-dealt b'), cards[i])
     // A phone is closed and opened again: same seat, same card. The TV is refreshed: same room, same phase.
     const context = phones[2].context()
     await phones[2].close()

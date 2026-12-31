@@ -7,7 +7,7 @@ From Briggsy's first round (2026-12-29): "We need to be able to pause timers. An
 - The clock at the top of every phone is a button with a pause sign. Anyone can stop the clock for everyone, and anyone can start it again. (First built for the captain only. Briggsy, 2026-12-31: "I think any player should have that option not just the cap.")
 - While it is stopped, every phone's clock stands still and says "Paused". The TV says it big: "Paused. Nobody eats anybody. You can still look and answer on your phone. Anyone can tap their clock to start it again." The names on the TV stay in view, so everyone can see whose phone is asleep.
 - **Taps still count while paused.** Anyone can look at their card, answer and vote. The round just doesn't move on until the clock runs again.
-- It works in the five phases with a clock: `deal`, `night`, `dawn`, `talk`, `vote`. Not in the lobby or on the result, where nothing runs.
+- It works in every phase with a clock: `deal`, `night`, `talk`, `vote` (and `dawn`, until plan 003 took it out). Not in the lobby or on the result, where nothing runs.
 
 **Rules, in `src/game/round.ts`**
 - The room gets `pausedAt: number | null`. A room saved before this change has no such field: treat it as not paused.

@@ -35,7 +35,7 @@ export class Table {
     this.now = Math.max(this.now, due)
     return this.do({ type: 'tick' })
   }
-  tap(type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready' | 'got-it', by = 'p0'): this {
+  tap(type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready', by = 'p0'): this {
     return this.do({ type, by, phaseNo: this.room.phaseNo })
   }
   get seats() { return this.room.round!.seats }
@@ -45,7 +45,6 @@ export class Table {
     for (const [i, seat] of this.seats.entries()) {
       if (this.room.phaseNo !== phaseNo) break
       if (phase === 'deal') this.tap('ready', seat.id)
-      if (phase === 'dawn') this.tap('got-it', seat.id)
       if (phase === 'night') this.do({ type: 'choose', by: seat.id, phaseNo, pick: this.goodPick(i) })
       if (phase === 'vote') this.do({ type: 'vote', by: seat.id, phaseNo, seat: (i + 1 + Math.floor(this.rng() * (this.seats.length - 1))) % this.seats.length })
     }

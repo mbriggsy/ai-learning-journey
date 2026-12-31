@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline } from '../src/game/round'
+import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline, readSaved } from '../src/game/round'
 import { Table } from './helpers'
 
 describe('a whole round', () => {
@@ -21,7 +21,7 @@ describe('a whole round', () => {
 
   it('ends no phase before its shortest time, even when everyone is done', () => {
     const t = new Table(4).tap('start')
-    for (const phase of ['deal', 'night', 'dawn', 'vote'] as const) {
+    for (const phase of ['deal', 'night', 'vote'] as const) {
       if (t.room.phase === 'talk') t.tap('call-vote')
       expect(t.room.phase).toBe(phase)
       const { startedAt } = t.room
@@ -35,7 +35,7 @@ describe('a whole round', () => {
 
   it('ends every phase at its time limit when nobody does anything', () => {
     const t = new Table(5).tap('start')
-    for (const phase of ['deal', 'night', 'dawn', 'talk', 'vote'] as const) {
+    for (const phase of ['deal', 'night', 'talk', 'vote'] as const) {
       expect(t.room.phase).toBe(phase)
       expect(nextDeadline(t.room)! - t.room.startedAt).toBe(phase === 'talk' ? 300_000 : LIMITS[phase].max)
       t.wait()
@@ -52,7 +52,7 @@ describe('a whole round', () => {
     picks.forEach((pick, i) => t.do({ type: 'choose', by: `p${i}`, phaseNo: t.room.phaseNo, pick }))
     expect(nextDeadline(t.room)).toBe(t.room.endsAt)
     t.wait()
-    expect(t.room.phase).toBe('dawn')
+    expect(t.room.phase).toBe('talk')
     expect(t.room.round!.picks).toEqual([...picks, null])
   })
 })
@@ -61,8 +61,8 @@ describe('taps that must not count', () => {
   it('ignores a tap meant for an earlier phase', () => {
     const t = new Table(4).to('deal')
     const old = t.room.phaseNo
-    t.to('dawn')
-    t.do({ type: 'got-it', by: 'p1', phaseNo: old })
+    t.to('vote')
+    t.do({ type: 'vote', by: 'p1', phaseNo: old, seat: 0 })
     expect(t.room.round!.done).toEqual([false, false, false, false])
     t.to('result')
     t.do({ type: 'next', by: 'p0', phaseNo: old })
@@ -132,15 +132,12 @@ describe('phones that go away', () => {
     expect(t.room.round!.votes).toEqual([null, null, 1, null, null])
   })
   it('does not skip ahead when a restart drops everybody at once', () => {
-    for (const phase of ['deal', 'dawn'] as const) {
-      const t = new Table(3).to(phase)
-      t.tap(phase === 'deal' ? 'ready' : 'got-it', 'p0')
-      for (const i of [0, 1, 2]) t.do({ type: 'disconnect', id: `p${i}` }, 3_000)
-      t.do({ type: 'connect', id: 'p0' }, 2_000)
-      expect(t.room.phase).toBe(phase)
-      t.do({ type: 'connect', id: 'p1' }, 500).do({ type: 'connect', id: 'p2' })
-      expect(nextDeadline(t.room)).toBe(t.room.endsAt)
-    }
+    const t = new Table(3).to('deal').tap('ready', 'p0')
+    for (const i of [0, 1, 2]) t.do({ type: 'disconnect', id: `p${i}` }, 3_000)
+    t.do({ type: 'connect', id: 'p0' }, 2_000)
+    expect(t.room.phase).toBe('deal')
+    t.do({ type: 'connect', id: 'p1' }, 500).do({ type: 'connect', id: 'p2' })
+    expect(nextDeadline(t.room)).toBe(t.room.endsAt)
   })
   it('deals in a phone that dozed off after playing, for five minutes, and never someone removed', () => {
     const t = new Table(6).to('result')
@@ -206,7 +203,7 @@ describe('somebody stops the clock', () => {
   const HOUR = 3_600_000
 
   it('stands still through every time limit, then gives back the same time', () => {
-    for (const phase of ['deal', 'night', 'dawn', 'talk', 'vote'] as const) {
+    for (const phase of ['deal', 'night', 'talk', 'vote'] as const) {
       const t = new Table(4).to(phase)
       pause(t, 'p0', 7_000)
       const left = t.room.endsAt! - t.now
@@ -229,7 +226,7 @@ describe('somebody stops the clock', () => {
     t.do({ type: 'tick' }, HOUR)
     expect(t.room.phase).toBe('night')
     resume(t)
-    expect(t.room.phase).toBe('dawn')
+    expect(t.room.phase).toBe('talk')
   })
   it('counts only running time toward the shortest a phase may be', () => {
     const t = new Table(4).to('night')
@@ -237,7 +234,7 @@ describe('somebody stops the clock', () => {
     resume(t, 'p0', HOUR)
     expect(t.room.phase).toBe('night')
     t.wait()
-    expect(t.room.phase).toBe('dawn')
+    expect(t.room.phase).toBe('talk')
   })
   it('works twice in one phase, and a second tap of the same kind changes nothing', () => {
     const t = new Table(4).to('talk')
@@ -260,10 +257,10 @@ describe('somebody stops the clock', () => {
     t.room.round!.done[3] = false // allDo answers for sleepers too
     resume(t, 'p0', HOUR)
     expect(nextDeadline(t.room)).toBe(nightAt + HOUR + EXCUSE_AFTER)
-    // At dawn, one drops while the clock stands still. Its 20 seconds start with the clock.
-    const u = new Table(4).to('dawn')
-    pause(u).do({ type: 'disconnect', id: 'p3' }, 1_000)
-    for (const id of ['p0', 'p1', 'p2']) u.tap('got-it', id)
+    // Over the cards, one drops while the clock stands still. Its 20 seconds start with the clock.
+    const u = new Table(4).to('deal')
+    pause(u, 'p0', 5_000).do({ type: 'disconnect', id: 'p3' }, 1_000)
+    for (const id of ['p0', 'p1', 'p2']) u.tap('ready', id)
     resume(u, 'p0', HOUR)
     expect(nextDeadline(u.room)).toBe(u.now + EXCUSE_AFTER)
   })
@@ -415,5 +412,27 @@ describe('coming and going', () => {
     t.tap('next')
     expect(t.problem).toMatch(/3 people/)
     expect(t.room.phase).toBe('result')
+  })
+})
+
+describe('a room saved by an older version', () => {
+  it('goes back to its lobby from a phase that is gone, and can play again', () => {
+    for (const [pausedAt, away] of [[null, 0], [null, 3_600_000], [0, 3_600_000]] as const) {
+      const t = new Table(4).to('talk')
+      const old = { ...t.room, phase: 'dawn' as never, pausedAt: pausedAt === null ? null : t.now, endsAt: t.now + 45_000 }
+      t.now += away
+      t.room = readSaved(old, t.now)
+      expect(t.room).toMatchObject({ phase: 'lobby', phaseNo: old.phaseNo + 1, round: null, endsAt: null, pausedAt: null, players: old.players, captain: old.captain })
+      t.do({ type: 'was-away' }).tap('start')
+      expect(t.room.phase).toBe('deal')
+      t.to('result')
+    }
+  })
+  it('keeps every phase it still knows, and fills in what was missing', () => {
+    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const) {
+      const { room, now } = phase === 'lobby' ? new Table(4) : new Table(4).to(phase)
+      const { pausedAt: _, ...older } = room
+      expect(readSaved(older, now + 5_000)).toEqual(room)
+    }
   })
 })

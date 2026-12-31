@@ -11,7 +11,7 @@ export type Pick = { kind: 'seats'; seats: number[] } | { kind: 'vats'; vats: nu
 export type Shape = 'one-player' | 'two-players' | 'one-vat' | 'two-vats'
 export interface Question { text: string; takes: Shape[] }
 
-/** Each one says what you do, then whether you get to see the card, and when: a phone only shows it from dawn on. */
+/** Each one says what you do, then whether you get to see the card, and when: a phone only shows it once the night is over. */
 const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
   'psychic': { text: 'Pick one player, or two vats. At dawn, you see what they have.', takes: ['one-player', 'two-vats'] },
   'steal': { text: 'Pick a player to swap cards with. At dawn, you see the card you got.', takes: ['one-player'] },

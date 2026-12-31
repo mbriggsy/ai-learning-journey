@@ -62,7 +62,7 @@ export interface You {
   question: Question | null
   /** Your own locked answer. */
   pick: Pick | null
-  /** From dawn on. Empty for a card that slept. */
+  /** From the talk on. Empty for a card that slept. */
   learned: Fact[] | null
   /** Your own vote, once locked. */
   vote: number | null
@@ -128,7 +128,7 @@ export function whatMoved(events: readonly NightEvent[], players: number, vatCou
   return { seats: moved.slice(0, players), vats: moved.slice(players) }
 }
 
-const AFTER_NIGHT: readonly Phase[] = ['dawn', 'talk', 'vote', 'result']
+const AFTER_NIGHT: readonly Phase[] = ['talk', 'vote', 'result']
 
 export function phoneView(room: Room, id: string): PhoneView {
   const seat = seatOf(room, id)

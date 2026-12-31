@@ -3,7 +3,9 @@
 ## START HERE
 **Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` and `003-no-morning-stop.md` on the branch. The rules were checked against the publisher's rulebook on 12-31; where we differ on purpose is at the end of `docs/rules.md`.
 
-**The copy he plays is up to date** (`C:/wt/gary`, port 8787, at `9cb72f5ea`, swapped 2026-12-31 at 12:04 PM, in a new room). Newest first: the night goes straight to the talk, which opens with "Morning, everyone" on the TV (plan 003); only the Night Guard is told what card they hold now (his rule: "you only see your card if you're allowed", plan 002, part 4); each night question says what you do, then whether you see the card, and when; no Night Guard in a round where nobody can move the Guard's card; anyone can pause; tap the bar to open a secret, or hold it.
+**One build waits for his "swap it"**: the branch's newest commit. Phones call the TV "the main board" (his word, 2026-12-31; only the join screen adds "(the TV)"), and the swap lines in the night's replay read "P2 swapped their Brain Thief card with P4's Regular Crew card." Screen words only, so they show in the round he is in.
+
+**The copy he plays** (`C:/wt/gary`, port 8787, at `9cb72f5ea`, swapped 2026-12-31 at 12:04 PM, in a new room). Newest first: the night goes straight to the talk, which opens with "Morning, everyone" on the TV (plan 003); only the Night Guard is told what card they hold now (his rule: "you only see your card if you're allowed", plan 002, part 4); each night question says what you do, then whether you see the card, and when; no Night Guard in a round where nobody can move the Guard's card; anyone can pause; tap the bar to open a secret, or hold it.
 
 **Open with him, not holding anything up:** should the TV keep listing the round's exact cards? He was asked 2026-12-31 and didn't pick, so it does, like the box game's tokens. Hiding any of it needs new practice games.
 

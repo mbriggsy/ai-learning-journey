@@ -13,15 +13,21 @@
 
 **Who has what.** Two sessions now. More builders open when the plan is locked, one per part that waits for nothing.
 
-**sag-3 leads: the look, and Briggsy's notes.** Test ports 8789 to 8792.
-- **The plan is written and read by three blind readers:** `docs/plans/004-the-good-looking-version.md` on the branch `sag/look` (`594b54230`), checked out in `C:/wt/gary-look`. Its steps are the order of work; don't copy them here.
-- **Briggsy said yes to the pictures on 12-31, up to $30.** $2.58 spent, 47 tries, every one in `docs/art-log.md`. `scripts/paint.mjs` stops at $30. OpenAI's model beat Google's on the Psychic and paints everything.
-- **Step 1 is built and waits for Briggsy's eyes** (`cc6a73b5a`): the phone's night and card, the main board's morning and talk. It runs on port 8789 from `C:/wt/gary-look`, in its own window. **Don't build or test in that folder while it runs**: that restarts it. They judge it on the real TV and their own phone (plan 004, step 1.8). Nothing else is painted until they say the look is right.
-- **Phones can't reach 8789 until somebody clicks Allow** in the Windows firewall box: the rule for `gary-look`'s `workerd` says Block, and `gary`'s says Allow. Changing it by hand needs an administrator.
-- **Still to do in step 1:** an empty `sound.ts` with its call, the "press any key" line and the speaker sign in `tv.tsx`. The fifty narrator lines are in `src/client/lines.ts`.
-- **After the yes on the look:** their picks for the three new characters' looks and names, then the ElevenLabs month, then plan step 3.
-- **Two branches, on purpose.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so the rebuild never goes there until it is finished. Briggsy's notes do: build them in `C:/wt/gary-dev`, swap on their "swap it", then merge them into `sag/look`.
-- **ElevenLabs clips never go in git** (their terms, and this repo is public). Our account is pay-as-you-go, which doesn't cover selling, so one $6 month comes before the first voice sample. That purchase is Briggsy's to make.
+**sag-3 led the look; the next session picks up here.** The plan is `docs/plans/004-the-good-looking-version.md` on the branch `sag/look` (newest `f908997b3`), checked out in `C:/wt/gary-build`. Read its "Where it stands" first. Test ports 8789 to 8792.
+- **Briggsy, 2026-12-31: "look is good."** Said after playing the first painted screens on the laptop. Not yet on the real TV or a real phone.
+- **Painted and working:** phones: the card, the night, the wait for the votes, six endings by side and result (their note). Main board: the morning and the talk, with the crew moving.
+- **Next, in this order:**
+  1. **Main board:** lobby, deal, night, vote, votes, out, ending, in `tv.tsx` and `tv.css`. Their pictures are in `public/art/scene` already. Lay the ending out with ten players first: it is the fullest. "Out" uses `prop/window.webp` with `CARD_ART` behind it, one to five windows.
+  2. **Phones:** door, lobby, talk, vote, in `phone.tsx` and `phone.css`. `phone-suitroom`, `phone-mess`, `phone-court` and `prop/note.webp` are waiting for them.
+  3. **Sound:** `cues.ts`, `sound.ts` and their call in `tv.tsx`, as the plan says. The fifty lines are in `src/client/lines.ts`. The voice waits for the ElevenLabs month ($6), which Briggsy buys.
+  4. **Bring in `ready/new-cards`** when sag-4 says it is ready, before 1 or after it. Then paint The Quitter, The Safety Officer and The Clone, the Quitter's win, and a won and a lost ending for the Quitter.
+  5. Then the review with an adversary, `/distill`, and Briggsy plays it on the real TV.
+- **1 and 2 can run side by side** in two checkouts. The shared files are `parts.tsx`, `base.css`, `art.ts` and `beats.ts`: one session owns them.
+- **Money:** $4.57 of the $30 for pictures. `scripts/paint.mjs` keeps the ledger and stops at $30; `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `log.py` (writes `docs/art-log.md`) and `batch.sh`. That folder is only on this laptop.
+- **Two branches, on purpose.** `scripts/swap.ps1` takes the newest commit of `claude/werewolf-ultimate-clone-cfpjrh`, so the rebuild never goes there until it is finished. Briggsy's notes on the game they play now do: build them in `C:/wt/gary-dev`, swap on their "swap it", then merge them into `sag/look`.
+- **Phones can't reach a copy run from a new folder** until somebody clicks Allow in the Windows firewall box. `gary-look`'s rule says Block. To show Briggsy a version when they are alone, open the every-seat page on it: no firewall, no other phones.
+- **No server tests while the family plays tonight.** The laptop is theirs.
+- **ElevenLabs clips never go in git** (their terms, and this repo is public).
 
 **sag-4: the three new characters, rules and fair odds only.** Its own checkout, `C:/wt/gary-cards`, on its own branch `sag/new-cards` off the side branch. Test ports 8793 to 8797. No screens beyond the words and a stand-in face, so it never waits for the look. The whole flow: brief, plan 005 with three blind readers, build, a review with an adversary, distill.
 - **The rules to start from** (publisher's rulebook, https://cdn.shopify.com/s/files/1/0740/4855/files/ONUW_rules-updated_for_BGG.pdf, pages 4 and 5; it is pictures, so render it to read it; our own words only):
@@ -36,7 +42,7 @@
 
 **One build waits for his "swap it"**: `a00382b83`. "Main board" on the phones, and plainer swap lines in the night's replay ("P2 swapped their Brain Thief card with P4's Regular Crew card."). Screen words only, so they show in the round he is in.
 
-**The copy he plays:** `C:/wt/gary`, port 8787, at `9cb72f5ea`, room LPFD since 12:04 PM on 12-31. What his notes changed is in plans 002 and 003 on the branch; where we differ from the rulebook on purpose is at the end of `docs/rules.md`.
+**The copy he plays:** `C:/wt/gary`, port 8787, at `9cb72f5ea`, started again at about 2 PM on 12-31 in a minimized window. The old saved rooms don't matter ("they were just us kicking the tires"). What his notes changed is in plans 002 and 003 on the branch; where we differ from the rulebook on purpose is at the end of `docs/rules.md`.
 
 **To swap in a newer build, on his "swap it":** find the room he is in (the saved-round landmine below has the query), then run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-dev/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his room's letters: he keeps his round, seats and cards. Without `-Room` it opens a new room. Words on a screen change in the round he is in; night questions and card mixes only from the next round he deals.
 

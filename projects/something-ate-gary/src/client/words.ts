@@ -42,6 +42,7 @@ function factText(f: Fact, name: (seat: number) => string): string {
   }
 }
 
+/** `detail` is empty when the headline says it all. */
 export interface Now { role: Role | null; headline: string; detail: string; goal: string }
 
 /**
@@ -56,13 +57,13 @@ export function nowText(dealt: Role, learned: readonly Fact[]): Now {
     return { role: fact.saw, headline: `You are ${cardName(fact.saw)}`, detail: 'You looked last. Nothing moved after that.', goal: goal(fact.saw) }
   }
   if (fact?.type === 'chief-swaps') {
-    return { role: null, headline: 'You don’t know', detail: `You hold what was in ${vat(fact.vat)}. Someone may have looked in there.`, goal: 'Whatever it is decides your side.' }
+    return { role: null, headline: 'You don’t know', detail: `You hold what was in ${vat(fact.vat)}. Someone may have looked in there.`, goal: 'Could be crew. Could be the thing that ate Gary. Good luck.' }
   }
   const last = fact?.type === 'thief-steals' ? fact.got : dealt
   return {
     role: null,
     headline: fact?.type === 'thief-steals' ? `${cardName(last)}, maybe` : 'It may have been swapped',
-    detail: fact?.type === 'thief-steals' ? 'It may have been swapped again after you got it. Your phone won’t say.' : 'Cards can move while you sleep. Your phone won’t say if yours did.',
+    detail: fact?.type === 'thief-steals' ? 'It may have been swapped again after you got it.' : '',
     goal: `If it is still ${cardName(last)}, you are on the ${SIDE[last] === 'crew' ? 'Crew' : 'Monster'} side. ${goal(last)}`,
   }
 }

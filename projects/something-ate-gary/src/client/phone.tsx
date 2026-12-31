@@ -284,7 +284,7 @@ function WhatIKnow({ view }: { view: PhoneView }) {
         {now.role
           ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(now.role)} /></div></div>
           : <strong>{now.headline}</strong>}
-        <p>{now.detail}</p>
+        {now.detail && <p>{now.detail}</p>}
         <p>{now.role && <b>To win: </b>}{now.goal}</p>
       </section>
     </div>

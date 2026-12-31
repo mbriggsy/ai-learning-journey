@@ -42,7 +42,7 @@ And about the Brain Thief's question: "do I get to see the card?" Yes, at dawn, 
 ## 4. You only see your card if you're allowed (added 2026-12-31)
 Briggsy, on "Nobody could have moved it": "I think that's too much info", and then, "you only see your card if you're allowed". The phone used to work out from the round's cards, and from what its player had seen, whether their card could have moved. Now:
 - Only the Night Guard, who looks last, is told what they hold. The Brain Thief is told the card they got, "maybe". The Chief is told which vat it came from.
-- Everyone else reads the same words in every round: "It may have been swapped. Cards can move while you sleep. Your phone won't say if yours did." Nothing on a phone or the TV says who could have moved a card, or that nobody could.
+- Everyone else reads the same words in every round: "It may have been swapped." (A longer version went the same day: "Cards may have moved covers it.") Nothing on a phone or the TV says who could have moved a card, or that nobody could.
 - The TV still lists the round's exact cards before the night and during the talk, as the box game does with its tokens. Who has them, and which are in the vats, is the mystery.
 
 ## How we know it works

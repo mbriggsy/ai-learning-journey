@@ -22,7 +22,7 @@
 2. **The voice: sag-6 has it.** Briggsy bought the ElevenLabs month on 2026-12-31 (Starter, 33,954 letters on our key). Five voices saying the same three jokes go to his phone, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`, after the review has checked every line. He should cancel the plan so it doesn't renew. Clips never go in git.
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
 
-**sag-4:** the three new cards are in. One follow-up to merge: `76b1d9ff3` on `ready/new-cards`, their mixes for nine and ten players.
+**sag-4 is done.** The new cards are dealt at every size, 3 to 10, and all of it is in `sag/look` (`e7f6e0ab5`). `C:/wt/gary-cards`, `sag/new-cards` and `ready/new-cards` can go once that session is closed. The whole-file review runs on a frozen copy, `C:/wt/gary-review`, from just before the nine- and ten-player mixes; that folder goes too when the fixes are in.
 
 **For both:**
 - **Painting:** $7.89 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.

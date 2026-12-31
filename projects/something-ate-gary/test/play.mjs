@@ -340,7 +340,7 @@ async function clicks() {
     await all('vote')
     // The last one ticks a name and never locks it. The phone sends it before the clock runs out.
     for (const page of phones) { await page.tap('.people .choice >> nth=0'); if (page !== phones[3]) await go(page) }
-    await tv.waitForSelector('.votes', { timeout: 70_000 })
+    await tv.waitForSelector('.votes.landed', { timeout: 70_000 }) // before that, nobody is said to have stayed silent
     assert(!(await tv.locator('.votes').innerText()).includes('Did not vote'))
     await tv.waitForSelector('.ending', { timeout: 60_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)

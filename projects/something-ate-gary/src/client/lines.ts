@@ -1,0 +1,83 @@
+// What the station's computer says out loud, on the main board only. Polite. Unimpressed.
+// A line adds a joke and never reads the screen aloud. It must be true whatever anybody was dealt or did, so it never
+// hints at who is slow, who is done, or whether a card moved. Deal and vote lines have 60 letters at most: those phases
+// can be over in 6 and 5 seconds. No player and no card is named, unless the main board is showing it in big letters.
+export const LINES = {
+  deal: [
+    'Your cards are ready. Please do not eat them.',
+    'Check your card. Then check your face.',
+    'Here is who you are today. No refunds.',
+    'New cards. Same crew. Lower expectations.',
+    'Cards are out. Look surprised.',
+  ],
+  night: [
+    'Lights out. If you hear chewing, that is the pipes.',
+    'Good night. The doors do not lock. They never did.',
+    'Quiet hours have begun. Screaming is still free.',
+    'Night mode. The station saves power by not caring.',
+    'Sleep well. Your emergency contact was Gary.',
+  ],
+  morning: [
+    'Good morning. Please check that you are still you.',
+    'Rise and shine. Breakfast is grey again.',
+    'Good morning. Gary has not reported for his shift.',
+    'Good morning. The coffee is safe. I checked twice.',
+    'It is morning, technically. There is no sun here.',
+  ],
+  'ten-left': [
+    'Ten seconds. Finish your lie.',
+    'Ten seconds. Say something you can take back.',
+    'Time is nearly up. So is somebody else’s.',
+  ],
+  vote: [
+    'Please vote. The airlock has other appointments.',
+    'Time to vote. Try not to make it personal. Or do.',
+    'Voting is open. So is the door.',
+    'Choose somebody. The airlock is not picky.',
+    'Please point at a friend.',
+  ],
+  'somebody-out': [
+    'Goodbye. Please leave your badge at the door.',
+    'Thank you for choosing the airlock.',
+    'That leaves more breakfast for everyone.',
+    'Safe travels. It is cold. It is very, very cold.',
+    'Your last paycheck will be mailed to space.',
+  ],
+  'nobody-out': [
+    'Nobody goes. The airlock was warmed up for this.',
+    'Nobody. How brave of you all.',
+    'No one was thrown out. I will put the broom away.',
+    'The airlock closes hungry. It is used to that.',
+  ],
+  'win-crew': [
+    'The crew wins. Gary would have been mildly pleased.',
+    'The crew wins. Please mop up.',
+    'Well done, crew. Your reward is another shift.',
+  ],
+  'win-monster': [
+    'The Monsters win. Dinner is at seven. It is you.',
+    'The Monsters win. I always liked the hair.',
+    'The Monsters win. Updating the menu.',
+  ],
+  'win-superfan': [
+    'The Superfan wins. There will be a scrapbook.',
+    'The Superfan wins. Nobody planned for this.',
+    'The Superfan wins. I blame the intern program.',
+  ],
+  'win-leaver': [
+    'Resignation accepted.',
+    'Somebody wanted out, and got out. Good for them.',
+    'An early retirement. Very early.',
+  ],
+  'win-nobody': [
+    'Nobody wins. That is also a kind of teamwork.',
+    'Nobody wins. I made a small bet, though.',
+    'No winners today. I will tell Gary’s mother.',
+  ],
+  pause: [
+    'Paused. Nobody eats anybody.',
+    'Holding. Take your time. I have nowhere to be.',
+    'Paused. The Monsters have been asked to wait.',
+  ],
+} as const satisfies Record<string, readonly string[]>
+export type Moment = keyof typeof LINES

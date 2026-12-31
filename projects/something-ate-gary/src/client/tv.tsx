@@ -5,7 +5,7 @@ import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART } from './art'
-import { BEATS } from './beats'
+import { beatsFor, voteLands } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
@@ -269,7 +269,8 @@ function ResultScreen({ view, offset }: Props) {
   const now = useNow(offset)
   const at = now - view.startedAt
   const r = view.result!
-  return at < BEATS.out ? <Votes r={r} /> : at < BEATS.ending ? <Out r={r} /> : <Ending view={view} r={r} />
+  const beats = beatsFor(r.seats.length)
+  return at < beats.out ? <Votes r={r} at={at} /> : at < beats.ending ? <Out r={r} /> : <Ending view={view} r={r} />
 }
 
 type SeatResult = RoundResult['seats'][number]
@@ -277,17 +278,21 @@ type SeatResult = RoundResult['seats'][number]
 const columns = (n: number, oneRow: number) => ({ '--cols': n <= oneRow ? n : Math.ceil(n / 2) }) as CSSProperties
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
-function Votes({ r }: { r: RoundResult }) {
-  const silent = r.seats.filter((s) => s.vote === null).map((s) => s.name)
-  const got = r.seats.map((s, seat) => ({ s, from: r.seats.filter((v) => v.vote === seat) }))
+/** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */
+function Votes({ r, at }: { r: RoundResult; at: number }) {
+  const voters = r.seats.filter((s) => s.vote !== null)
+  const landed = at >= voteLands(voters.length - 1)
+  const down = voters.filter((_, i) => at >= voteLands(i))
+  const silent = landed ? r.seats.filter((s) => s.vote === null).map((s) => s.name) : []
+  const got = r.seats.map((s, seat) => ({ s, from: down.filter((v) => v.vote === seat) }))
   return (
-    <div className="tv vote votes">
+    <div className={`tv vote votes ${landed ? 'landed' : ''}`}>
       <div className="judge"><img className="panel" src="/art/vote.webp" alt="" /><h1>The votes</h1></div>
       <ul className={r.seats.length > 6 ? 'many' : ''} style={columns(r.seats.length, 3)}>
         {got.map(({ s, from }) => (
-          <li key={s.id} className={`panel ${s.out ? 'leader' : ''}`}>
+          <li key={s.id} className={`panel ${landed && s.out ? 'leader' : ''}`}>
             <Who s={s} />
-            <span className="count-line"><strong className="count">{from.length}</strong>{s.out && <b className="tag">Out</b>}</span>
+            <span className="count-line"><strong className="count">{from.length}</strong>{landed && s.out && <b className="tag">Out</b>}</span>
             {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
             <span className="voters">{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < (r.seats.length > 6 ? 3 : 4) && <Name>{v.name}</Name>}</span>)}</span>
           </li>

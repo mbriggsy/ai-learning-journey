@@ -6,7 +6,7 @@ import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView } from '../server/views'
 import { CARD_ART, preload } from './art'
-import { BEATS } from './beats'
+import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Drip, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
 import { asleepText, cardName, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
@@ -301,7 +301,7 @@ interface PhaseProps { view: PhoneView; send: Send; offset: number; sending: boo
 function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const me = view.players.find((p) => p.id === view.you.id)
   const now = useNow(offset, view.phase === 'result')
-  const watchTv = view.phase === 'result' && now < view.startedAt + BEATS.ending
+  const watchTv = view.phase === 'result' && now < view.startedAt + beatsFor(view.result!.seats.length).ending
   const props = { view, send, problem, offset, sending }
   return (
     <div className={`phone ${view.phase} ${view.phase === 'deal' || view.phase === 'night' ? 'painted' : ''}`} key={view.phaseNo}>

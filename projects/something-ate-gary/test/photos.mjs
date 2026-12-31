@@ -212,7 +212,7 @@ async function table(browser, label, names) {
   others_do()
 
   await phase('result')
-  await tv.waitForSelector('.votes')
+  await tv.waitForSelector('.votes.landed')
   await shoot(tv, TV, `tv-${label}-7-votes`)
   await shoot(last, PHONE, `phone-${label}-7-watch`)
   await tv.waitForSelector('.out')
@@ -250,10 +250,10 @@ async function longest(browser) {
   await page.goto(`${server.url}/?room=${roomCode()}`)
   while (!wire) await sleep(50)
   let phaseNo = 1
-  const show = async (phase, you) => {
-    const now = Date.now()
+  const show = async (phase, you, pausedAt = null) => {
+    const now = pausedAt ?? Date.now()
     wire.send(JSON.stringify({ type: 'phone-view', now, view: {
-      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix, result: null,
+      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players, captain: 'p0', mix, result: null,
       you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
     } }))
     await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
@@ -265,6 +265,19 @@ async function longest(browser) {
     await shootHeld(page, `phone-long-deal-${who}`, [...PHONE, OLD])
     await show('talk', { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, pick: null })
     await shootHeld(page, `phone-long-know-${who}`, [...PHONE, OLD])
+  }
+  // With the bar shut, the page must be the same, letter for letter, whatever the player was dealt, asked or learned.
+  const stopped = Date.now()
+  for (const phase of ['deal', 'night', 'talk', 'vote']) {
+    const pages = new Map()
+    for (const [who, fact] of Object.entries(facts)) {
+      const dealt = who.split('-')[0]
+      const question = { text: `A question only for ${who}.`, takes: [who === 'chief' || who === 'monster-alone' ? 'one-vat' : who === 'tech' ? 'two-players' : 'one-player'] }
+      await show(phase, { dealt, question, learned: phase === 'talk' || phase === 'vote' ? (fact ? [fact] : []) : null }, stopped)
+      const page_ = await page.locator('.phone').evaluate((el) => el.outerHTML)
+      pages.set(page_, [...(pages.get(page_) ?? []), who])
+    }
+    if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}:`, [...pages.values()]) }
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
   const heights = new Set()
@@ -329,12 +342,12 @@ async function longestTv(browser) {
     } }))
     await page.waitForSelector(selector)
   }
-  await show('.votes', 0, (i) => (i === 9 ? null : 9), () => false)
+  await show('.votes.landed', 7_500, (i) => (i === 9 ? null : 9), () => false) // the tenth vote lands at 7.3 seconds
   await shoot(page, TV, 'tv-long-votes-one')
-  await show('.votes', 0, (i) => (i < 5 ? 0 : i < 8 ? 1 : null), () => false)
+  await show('.votes.landed', 7_500, (i) => (i < 5 ? 0 : i < 8 ? 1 : null), () => false)
   await shoot(page, TV, 'tv-long-votes-silent')
   for (const n of [0, 2, 5]) {
-    await show('.out', 8000, () => null, (i) => i < n)
+    await show('.out', 12_000, () => null, (i) => i < n)
     await sleep(300)
     await shoot(page, TV, `tv-long-out-${n}`)
   }

@@ -29,14 +29,14 @@ Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secret
 2. **The voice and the sounds.** Two answers wait on Briggsy, in sag-6's session: a voice, 1 to 6, and which new effects are bad.
    - **Voice:** ids, model (`eleven_v4`, stability 0.5) and script are in `C:/wt/gary-sounds/auditions/audition.py`. Number 6 is his "HAL vibe": the feeling only, never an imitation. The lines in `src/client/lines.ts` are settled. When he picks, record the fifty lines as `line/<moment>-<number>.mp3`, numbered from 1 in that file's order. One pass is 2,114 of the 33,954 letters; 659 are used.
    - **Effects:** 15 new ones in `C:/wt/gary-sounds/new/effect/`, heard on his phone as `new/reel.mp3`. On a yes, copy the good ones over the same names in `effect/`. The ten-second alarm and both hums stay stand-ins. `make.py` makes every stand-in again; `mix.py` and `look.py` build and draw the new ones; more tries come through the ElevenLabs connection in Claude (flow `fwQuwrKpyCmESJBX0Pjq`), because our own key only makes speech.
-   - That folder is on this laptop alone: once chosen, copy it to the private records repo. What may be sold: `LICENCE-CHECK.md` there.
+   - That folder is in no repo. A copy from 12-31 went to the private vault (`gary-sounds`); send it again once he has chosen. What may be sold: `LICENCE-CHECK.md` there.
 3. **His "swap it".** First put `sag/look` onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what the script takes. Run the script from `C:/wt/gary-build`, not the old one in `C:/wt/gary-dev`: only the new one brings the sounds. Only between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build then means a new room.
    - Find his room (the saved-round landmine has the query), then `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his letters: he keeps his round, seats and cards. Without `-Room` it opens a new room.
    - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom?
 
 ### sag-8, sag-9, sag-10: one build each
-What is in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. In order:
+What is in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. The maps, the readers' faults and the trial programs behind the drafts are in `C:/wt/gary-notes`, one folder for each plan. Plan 008's draft never got its readers' 27 faults fixed; sag-9 is working from them. In order:
 1. `/brief` on your build.
 2. `ce-plan` from start to finish with the draft as its origin, over the same file. The draft is committed, so the two can be compared: `playbook/TODO.md` wants to know what the full step caught.
 3. The three blind readers (`playbook/plan-readers.workflow.js`), faults fixed, and a commit that says what ran. No code before that commit.

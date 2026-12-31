@@ -6,7 +6,7 @@
 **His calls for the build, 2026-12-31:**
 - **At most $50 for art and voices together.** It is a cap, not a plan to spend it. He sees a priced list before the first dollar, and we stop and ask when close.
 - **Three new characters, eleven in all:** one who wins only by being thrown out; one who takes the player they voted for out with them; and a pair who know each other. Our own names, jokes and faces. The copycat waits.
-- **The first good-looking version is the look, sound effects and a narrator** (the station's computer). The cartoon ending comes after people have played it.
+- **The first good-looking version is the look, sound effects and a narrator** (the station's computer). The cartoon ending is being built since the evening of 12-31, on his word.
 - **It stays in this public repo for now** ("nah - it's fine for now. No one knows it exists."). Selling it is a talk for after the family has played, nothing more yet. To keep that open, buy only art, voices and sounds whose terms allow selling the result.
 - **The family may play tonight, 12-31.** `C:/wt/gary` stays untouched except on his own "swap it". What they laugh at and trip over shapes the plan.
 - Still his rules: "you only see your card if you're allowed" (plan 002, part 4), and phones call the TV "the main board".
@@ -19,8 +19,8 @@
 
 **sag-5 leads.** `C:/wt/gary-build`, branch `sag/look`, test ports 8789 to 8792. Owns `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `test/play.mjs` and `test/photos.mjs`. Next, in order:
 1. **The whole-file review** of everything since `a00382b83`, with an adversary after the secret cards and every finding verified. sag-5 is running it on a frozen copy in `C:/wt/gary-review`; the session after sag-5 fixes what it finds. Then `/distill`.
-2. **The voice and the sounds.** Two answers are waiting on Briggsy: a voice (1 to 6) and which new effects are bad. Briggsy bought the ElevenLabs month on 2026-12-31 (Starter, 33,954 letters on our key). Five voices saying the same three jokes go to his phone, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`, after the review has checked every line. He should cancel the plan so it doesn't renew. Clips never go in git.
-   - **Voice:** six are on his phone since 2026-12-31, waiting for a number. The sixth is calm and too polite, at his ask for "a HAL vibe": the feeling only, never an imitation of that voice or its lines. Voice ids, model (`eleven_v4`, stability 0.5) and script: `C:/wt/gary-sounds/auditions/audition.py`. One pass of the fifty lines is 2,114 letters; 276 are used. Cancel the plan only after everything is recorded.
+2. **The voice and the sounds.** Two answers are waiting on Briggsy: a voice (1 to 6) and which new effects are bad. Briggsy bought the ElevenLabs month on 2026-12-31 (Starter, 33,954 letters on our key). Five voices saying the same three jokes go to his phone, he picks, then the fifty lines and better effects into `C:/wt/gary-sounds`, after the review has checked every line. It runs through January: don't remind him to cancel. Clips never go in git.
+   - **Voice:** six are on his phone since 2026-12-31, waiting for a number. The sixth is calm and too polite, at his ask for "a HAL vibe": the feeling only, never an imitation of that voice or its lines. Voice ids, model (`eleven_v4`, stability 0.5) and script: `C:/wt/gary-sounds/auditions/audition.py`. One pass of the fifty lines is 2,114 letters; 276 are used.
    - **When the voice is picked:** write the id, model and settings here. Then record the final lines (`src/client/lines.ts`, after the review's verdict) as `C:/wt/gary-sounds/line/<moment>-<number>.mp3`, numbered from 1 in that file's order.
    - **Effects:** 15 new ones are mixed in `C:/wt/gary-sounds/new/effect/`, and `new/reel.mp3` (each called by number) went to Briggsy's phone on 2026-12-31. They were judged by picture and measurement only, so Briggsy's ears decide. `C:/wt/gary-sounds` is on this laptop alone: once chosen, copy it to the private records repo, as plan 004 says. On a yes, copy the good ones over the same names in `effect/`, and keep the stand-in for any that is bad. The ten-second alarm and both hums stay stand-ins: the bought tries were no better. `make.py` makes every stand-in again.
    - **To change one:** `mix.py` builds them from `tries/`, `look.py` draws and measures them (Python with `numpy lameenc miniaudio pillow`). New tries come through the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`; `collect.py` saves them out of the session's transcript. Our own key can only make speech. All of it so far cost 659 of the 33,954.
@@ -28,6 +28,16 @@
 3. **Briggsy plays it** on the real TV with real phones, on his "swap it". Before that, `sag/look` goes onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what `swap.ps1` takes. Swap only between rounds, and reload the main board and every phone first: a page still on the old build goes blank when it meets a new card. Going back to the older build then means a new room.
 
 **sag-4 is done.** The new cards are dealt at every size, 3 to 10, and all of it is in `sag/look` (`e7f6e0ab5`). `C:/wt/gary-cards`, `sag/new-cards` and `ready/new-cards` can go once that session is closed. The whole-file review runs on a frozen copy, `C:/wt/gary-review`, from just before the nine- and ten-player mixes; that folder goes too when the fixes are in.
+
+**Briggsy, 2026-12-31: build the "later" list now.** "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." This replaces "after people have played it". Three builds side by side, each on its own branch and folder off `sag/look` (`74a00dbc5`), merged one after another in this order, and only after the painted version is safe to swap in:
+
+| Build | Folder, branch | Plan |
+|---|---|---|
+| The Copycat | `C:/wt/gary-copycat`, `sag/copycat` | `docs/plans/007-the-copycat.md` |
+| Computer players for empty chairs | `C:/wt/gary-crew`, `sag/crew` | `docs/plans/008-computer-players.md` |
+| The cartoon ending | `C:/wt/gary-cartoon`, `sag/cartoon` | `docs/plans/006-the-cartoon-ending.md` |
+
+sag-5 started the three plans as one run, each read by three blind readers; the plan files appear in those folders. No money beyond the $30 for pictures and the ElevenLabs month without his yes, so computer players must cost nothing per game. ElevenLabs is fine through January (his words): don't remind him to cancel.
 
 **For both:**
 - **Painting:** $7.89 of the $30 is spent. `C:/wt/gary-art` has the raw tries, `pack.py` (cuts and shrinks), `crowd.py` (the main board's people, one by one), `layers.sh` (paints a list, 15 a minute), `log.py` (writes `docs/art-log.md`), `batch.sh` and the prompts. `scripts/paint.mjs` keeps the ledger and stops at $30. At most 20 reference pictures a minute.
@@ -84,10 +94,10 @@ Briggsy's other open calls (the monster's name, the first eight cards' names, th
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
 3. **The good-looking version.** Started 2026-12-31 (START HERE).
-4. **The cartoon ending.** After people have played number 3. `docs/big-bets/02-the-cartoon-ending.md`. A plain step-by-step replay of the night is already on the main board.
+4. **The cartoon ending.** Being built (START HERE). `docs/big-bets/02-the-cartoon-ending.md`. A plain step-by-step replay of the night is already on the main board.
 
 ## Later
-- **The copycat,** the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once. **Briggsy's idea, 2026-12-31: do both right away.** The Copycat picks a player, sees that card at once, and gets that card's question straight after, in the same night. That is safe to show early: it is the card as dealt, before any swap. To keep it from giving them away, every phone gets a second question in a round with the Copycat on the card list. Still to settle: whoever ends up holding the Copycat card counts as what it copied, and may not know it.
+- **The copycat** (being built, START HERE), the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once. **Briggsy's idea, 2026-12-31: do both right away.** The Copycat picks a player, sees that card at once, and gets that card's question straight after, in the same night. That is safe to show early: it is the card as dealt, before any swap. To keep it from giving them away, every phone gets a second question in a round with the Copycat on the card list. Still to settle: whoever ends up holding the Copycat card counts as what it copied, and may not know it.
 - **Two small word gaps the rulebook check found:** the TV never tells the table that a Monster on its own looks in a vat, and a Brain Thief who takes the Superfan isn't told that being thrown out alone loses when there is no Monster (`src/game/roles.ts`, `goal` in `src/client/words.ts`).
-- **AI crew for the empty chairs** (`docs/big-bets/03-ai-crew.md`): wait to see what the Mob Boss AI players teach us.
+- **AI crew with live voices** (`docs/big-bets/03-ai-crew.md`): the version that talks out loud and listens. The quiet version, computer players, is being built (START HERE).
 - **Friends drawn as the crew** (`docs/big-bets/08-friends-as-crew.md`): keep photos and names out of this public repo.

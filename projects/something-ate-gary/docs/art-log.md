@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 146 pictures tried, $8.00 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 147 pictures tried, $8.06 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -106,6 +106,7 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | win-leaver-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
 | end-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
 | win-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
+| copycat | gpt-image-2.6-sunburst | 1 | $0.06 |
 
 ## The prompts
 
@@ -647,3 +648,12 @@ The attached picture, exactly as it is: every person, mug, piece of confetti, pi
 Shape 16:9. Sent with: win-crew.webp.
 
 The attached picture, exactly as it is: every pipe, sheet of paper, panel, stripe and rust stain stays exactly where it is on the canvas, at the same size, line for line. One change only: the round window shows nothing but empty space. The pink slime monster and the floating blond wig are gone. Where they were there is the same dark blue night sky with small white stars and a faint purple nebula, painted in the same style. Nobody and nothing is outside. No words, no letters.
+
+### copycat
+Shape 3:4, clear background. Sent with: psychic-openai-mybv2o8z0.png.
+
+The first attached picture sets the art style, the framing and the size of the figure: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby mustard-yellow crew jumpsuit with a round ringed-planet patch. Do not draw that man.
+
+Draw a NEW character in that style and uniform. The station cat: a real scruffy grey tabby cat standing upright on two legs like a person, in a mustard crew jumpsuit two sizes too big for it, sleeves rolled up in thick folds, absolutely sure that nobody has noticed it is a cat. Tied over its face with a piece of string is a flat square sheet of cream-colored paper, as wide as the cat's head, held flat and level and facing us straight on, not tilted. On the paper somebody has drawn a clumsy human smile and a clumsy human nose in thick red and brown crayon, and cut two rough round holes through which the cat's own big yellow eyes with slit pupils look out. The cat's ragged grey ears, one with a bite missing, stick up above the paper, and long white whiskers stick out on both sides of it. One furry grey paw holds a stub of red crayon, the other paw rests on its hip.
+
+Half-length portrait, one figure, facing us, head and both paws in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere, and none on the paper. Isolated on a transparent background.

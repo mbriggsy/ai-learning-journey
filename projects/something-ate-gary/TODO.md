@@ -3,7 +3,9 @@
 ## START HERE
 **Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` on the branch.
 
-**The copy he plays is up to date** (`C:/wt/gary`, port 8787, at `d06e58669`, swapped 2026-12-31 at 9:25 AM; the branch is one docs-only commit ahead): anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
+**One build waits for his "swap it"**: the branch's newest commit. Each night question now says whether you see a card, and when (his Brain Thief note, 2026-12-31). A round already dealt keeps its old words, because they are saved with the round.
+
+**The copy he plays** (`C:/wt/gary`, port 8787, at `d06e58669`, swapped 2026-12-31 at 9:25 AM): anyone can pause; tap the bar to open a secret, or hold it, with a 15-second countdown; plainer words about the vats.
 
 **To swap in a newer build, on his "swap it":** look for his newest room first (`.wrangler/state/v3/do/something-ate-gary-GaryRoom`). Close his every-seat page, stop the "Something Ate Gary" window, and in `C:/wt/gary` run `git checkout --detach origin/claude/werewolf-ultimate-clone-cfpjrh`, `pnpm install` and `pnpm start` in its own window. Then reopen the page with Chrome's `--app` on `scripts/solo.html?phones=4&port=8787#ROOM` and the profile `C:/wt/gary/projects/something-ate-gary/.chrome-solo`: with his room's letters on the end, he keeps his round, seats and cards. Plain `pnpm solo` opens a new room.
 
@@ -24,7 +26,7 @@ Next, in order. A note from him that changes the rules or the timers gets the wh
 - Start the game in its own window, never as a Claude background task: those get stopped when memory runs low, and that would end the game. A window opened from a tool ignores Ctrl+C unless the launcher clears that flag first (`SetConsoleCtrlHandler(0, false)`).
 - Building, or starting a second copy, in the same folder restarts a running game. So does editing `src/server` or `src/game` there.
 - The Windows firewall rule for `workerd` belongs to the exact folder `C:/wt/gary`. Another folder, or a new wrangler version, can ask again: click Allow; private networks are enough. With `GARY_STATE` set, the game listens to this laptop only and Windows never asks.
-- `pnpm play` and `pnpm photos` need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright` on this laptop. They take about 5 and 2 minutes and share one build folder, so never both at once.
+- `pnpm play` and `pnpm photos` need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright` on this laptop. To run them side by side (about 3 minutes for everything): `pnpm build`, then `GARY_BUILT=1` and a port of its own for each of `test/play.mjs PORT tables`, `test/play.mjs PORT clicks` and `test/photos.mjs FOLDER PORT`. Without `GARY_BUILT` each one rebuilds the shared folder under the others.
 - When he says something was confusing, read the saved round first: `.wrangler/state/v3/do/something-ate-gary-GaryRoom/*.sqlite`, key `room` (copy the files first; `select value from _cf_KV where key='room'` with `node:sqlite`, then `v8.deserialize`). It holds every card, question, answer and vote.
 - The branch also edits this file. When it merges, keep whichever START HERE is newer.
 

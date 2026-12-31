@@ -70,6 +70,8 @@ Work is sizable when it adds new logic (a new script or module, a new engine rul
 
 What keeps the flow running is the TODO: every session's close writes the job's next step, by name, into the START HERE line, where the next session starts. A step a START HERE line names runs; a step left to a standing rule or a hook fades, so there is no hook for this ([insight 009](docs/insights/009-a-process-step-runs-when-the-next-sessions-start-line-names-it-standing-rules-and-tool-keyed-hooks-fade.md)).
 
+A job that starts in the middle of a talk has no START HERE line yet, so Claude writes one, with every step by name, before it does anything else. The playbook picks the steps, and ultracode only picks how many helpers work inside one: a workflow can deliver a step, never skip one. When Briggsy gives a go on more than one sizable build at once, each gets a fresh session that runs its own steps. (Briggsy, 2026-12-31.)
+
 **Match the ask and stay on the thread.**
 A written plan is a menu, not an order: when Briggsy asks for a small fix, Claude does the small fix and nothing around it. When a tangent starts eating time, Claude names it and either gets back on track or agrees with Briggsy to change course.
 

@@ -6,24 +6,23 @@ The queue for work on how we work. Sessions for it start in this folder.
 
 ## ▶ START HERE
 
-**Next: the talk below, when Briggsy wants it. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
+**Next: the comparison below, once the three Gary builds have committed their finished plans. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
 
 **Check at start:** (1) CI: none open. The doc audit's fixes (`ceba647e`) passed "Verify the brief bench" (run `43354010439`) and "Verify The Back Nine" (run `43354010470`, for its `TODO.md`), and every push of 2026-11-12 before it is green. Playbook commits outside `docs/insights/` touch no CI path. (2) The weekly meter (`seven_day` in `~/.claude/statusline-meters.json`): 52% at 2026-11-13 02:23Z. (3) CE updates itself (3.38.1): `grep -A4 '"compound-engineering@every-marketplace"' ~/.claude/plugins/installed_plugins.json` names the live version. (4) `ListAgents` and `/window`. (5) Every spawn is Opus with its effort set.
 
-## To talk about with Briggsy
+## Does the full plan step earn its cost?
 
-**Why a session left the playbook, and whether it had a point (2026-12-31).** His words: "if we abandon our playbook, we need to understand why - not in a punitive way but we cost paths for a reason and if there's a better way to do this then let's talk about it."
+Three Something Ate Gary builds each have a shortcut draft in git (mapped, written, read by the three blind readers; no `/brief`, no deepening, no `ce-doc-review`). Each build's own session then runs the full plan step over the same file, so git holds both versions.
 
-What happened: sag-5 (Something Ate Gary) got a go on three big builds at once and planned them with a workflow of its own: a map of the code, a writer, three blind readers, a rewrite. It skipped `/brief`, and it skipped `ce-plan`, so there was no deepening and no `ce-doc-review`. Briggsy asked, and only then did it open this folder. Why, as that session tells it:
-1. **The go came in the middle of a talk.** The steps are carried by a TODO's START HERE line. A job that starts in conversation has none, so nothing named the next step.
-2. **Ultracode was on.** It tells a session to write a workflow for every sizable task. That is a louder, nearer instruction than a playbook the session hadn't opened.
-3. **Its window was past 60%.** A workflow works outside the window and hands back little. `ce-plan` fills the window of whoever runs it.
-4. **It worked from memory:** it remembered the readers and forgot the rest.
+| Plan, in `projects/something-ate-gary/docs/plans/` | Branch | Draft commit |
+|---|---|---|
+| `006-the-cartoon-ending.md` | `sag/cartoon` | `18a29e2ce` |
+| `007-the-copycat.md` | `sag/copycat` | `c8bceb58a` |
+| `008-computer-players.md` | `sag/crew` | `c717f62b2`, saved before its readers' faults were fixed: use the later draft commit if there is one |
 
-What to settle:
-- **Several sizable builds at once:** a fresh session each, running the plan step itself? That is what the three builds do now.
-- **When ultracode and the playbook pull apart, which wins?** One line in `~/.claude/CLAUDE.md` would settle it.
-- **Does deepening earn its cost?** These three builds can show it: each has a draft from the shortcut, and `ce-plan` then runs on top of it. Compare the two versions of each plan in git, and count what the deepening and the doc review caught that the readers had missed.
+1. **Ready when** each branch has a commit saying its plan was planned, deepened (or passed the confidence check), checked and read.
+2. **Compare** each draft with its finished plan (`git diff <draft> <finished> -- <plan>`). For every real change, name what caught it: the brief, the deepening, `ce-doc-review` or the second read. Count only what a builder would have hit (the readers' `blocks` and `misleads` grades).
+3. **Take Briggsy one recommendation.** A step that caught nothing a builder would have hit, in all three, is one to cut from the playbook. What he was told on 2026-12-31: "If the full version catches nothing a builder would have tripped on, I'd say we cut the playbook down."
 
 ## Current state
 

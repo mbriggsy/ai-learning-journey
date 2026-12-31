@@ -8,7 +8,7 @@ Sessions about how we work start in this folder: open the terminal in `playbook/
 
 For sizable work, steps 1 to 5 are required, in this order: brief, a deepened, checked and read plan, the build, the whole-file review, and distill. Sizable means new logic, or work that will take more than one session ([the full line](principles.md#how-we-work)). Steps 6 and 7 close the session: squeaky when you call it (or, once a successor is named, in words or by its number, when the session calls it itself at the window's wrap line), and the handoff to that successor (step 7). Which tool delivers a step is Claude's call, made job by job, and it can change when a better tool comes along.
 
-What keeps the steps running: each session's close writes the job's next step, by name, into the TODO's START HERE line, where the next session starts.
+What keeps the steps running: each session's close writes the job's next step, by name, into the TODO's START HERE line, where the next session starts. When you say go on something big in the middle of a talk, Claude writes the job and its steps there first, then starts. These plays pick the steps; ultracode (the setting that has Claude hand big jobs to a team of helpers) only picks how many helpers work inside one. More than one big build at once gets a fresh session each.
 
 ### 1. Brief
 

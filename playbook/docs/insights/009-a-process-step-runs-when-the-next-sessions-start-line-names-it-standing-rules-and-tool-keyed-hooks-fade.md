@@ -44,3 +44,9 @@ To make a recurring step stick, put its name in the hand-off the next session ex
 A read of 19 session starts found that the start check's cost came from its wording, not from the checking. "Verify every claim", read literally, launched two whole-queue sweeps (4.42M and 1.15M helper tokens) that found no item whose status had changed. 16 of the 19 starts found nothing wrong at all, and the rest found small slips made at close time that only opening the item's own files catches. The rule since 2026-11-08 (Briggsy's ruling): START HERE, the close's "Check at start" line, git since the close, and the item's own files and lines before building it; no whole-queue sweep unless he asks.
 
 What it adds: the same literal reading that makes a START HERE step run makes its words its cost. A session does what the line says, at the size the line says, so word a start check by its scope.
+
+## Extended (2026-12-31): a job that starts mid-talk has no START HERE line
+
+sag-5 (Something Ate Gary) got a go on three sizable builds in the middle of a conversation. It planned all three with one workflow of its own: a code map, a writer, the three blind readers, a rewrite. `/brief`, the deepening and `ce-doc-review` never ran, though the memory line naming the flow was loaded. By its own account, no START HERE line named the next step, ultracode's standing order to run a workflow for every substantive task was the nearest instruction, its window was past 60% (one `ce-plan` run can fill most of a window), and it worked from memory. The readers were the one step it kept.
+
+What it adds: the close is not the only place a job is born. When a go comes mid-talk, write the START HERE line first, with every step by name, then start from it. A mode that says how to work (ultracode) never says which steps to run. Several sizable builds need a session each, because the plan step does not fit three times in one window.

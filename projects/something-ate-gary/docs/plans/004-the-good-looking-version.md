@@ -114,7 +114,7 @@ Nothing is bought before Briggsy says yes to this list. Prices are from the supp
 **Stop and ask at $30 for pictures, so $36 in all.** The cap is $50.
 
 - **Why 7 cents:** a picture costs 5 cents from Google's `gemini-nano-banana-3` at 2K, and 4 to 7 cents from OpenAI's `gpt-image-2.6-sunburst`, before the reference pictures we send with it.
-- **Why the month:** our ElevenLabs account is pay-as-you-go, and their terms allow commercial use only on a paid subscription plan. Buy it before the first voice sample, and cancel it the same day so it doesn't renew. It includes 75,000 letters of speech and 150 sound effects. We need about 18,000 and 90.
+- **Why the month:** our ElevenLabs account is pay-as-you-go, and their terms allow commercial use only on a paid subscription plan. Buy it before the first voice sample, and cancel it the same day so it doesn't renew. **Bought 2026-12-31.** Our account shows 33,954 letters a month, not the 75,000 first written here. The fifty lines are 2,112 letters a pass, and with auditions and retakes we planned on about 18,000. The sound effects, about 90 tries, get priced against what is left before any is made.
 - **Selling it one day:** OpenAI's agreement says the customer owns the output. Google says it won't claim ownership, and that it may make similar pictures for others. ElevenLabs is as above.
 - **A log of every purchase** goes in `docs/art-log.md`: the picture or clip, the model, the prompt, the tries and the cost.
 

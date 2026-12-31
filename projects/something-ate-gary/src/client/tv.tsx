@@ -7,6 +7,7 @@ import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
 import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
+import { votedOut } from './film'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
@@ -319,8 +320,6 @@ function ResultScreen({ view, offset }: Props) {
 }
 
 type SeatResult = RoundResult['seats'][number]
-/** Not somebody who was only taken along: they didn't lose the vote. The next screen says so. */
-const votedOut = (s: SeatResult) => s.out && s.takenBy === null
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
 /** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */

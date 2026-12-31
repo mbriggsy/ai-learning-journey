@@ -1,5 +1,7 @@
 # Plan 005: three new cards
 
+*Locked 2026-12-31, after three blind readers: rules, build and leaks, practice games.*
+
 Briggsy chose them on 2026-12-31: one who wins only by being thrown out, one who takes the player they voted for out with them, and a pair who know each other. Eleven kinds of card in all. This plan is rules, words and fair odds. The look belongs to plan 004, so the only screen changes here are the ones the new rules can't be understood without.
 
 The rules are in [rules.md](../rules.md), already changed. That file decides; this one says how it gets built.
@@ -7,7 +9,7 @@ The rules are in [rules.md](../rules.md), already changed. That file decides; th
 ## The cards
 | Key in the code | Name, for now | The joke | Side | On the main board's list |
 |---|---|---|---|---|
-| `leaver` | **The Quitter** | Hates this job. The airlock is quicker than the paperwork. | Nobody's | Wins by going out. The crew still need a Monster out. |
+| `leaver` | **The Quitter** | Hates this job. The airlock is quicker than the paperwork. | Nobody's | Wins by going out. That isn't a crew win. |
 | `dragger` | **The Safety Officer** | Invented the buddy system. Nobody leaves this station alone. | Crew | Goes out? So does whoever they voted for. |
 | `pair` | **The Clone**, always two | The vats grow people too. Each says the other one is the copy. | Crew | Told who the other Clone is, if anyone is. |
 
@@ -15,12 +17,12 @@ Names are Briggsy's call and he may change them. So the keys say what a card doe
 
 ## What people see
 - **Card and side.** The Quitter's tag says "Nobody's side", with its own shape (an open door) beside the crew's shield and the Monsters' teeth. Same pill, same colors: today the sides differ by shape and word only.
-- **To win.** Quitter: "Go out of the airlock. Nothing else counts." (Being taken along counts too, so never "thrown out".) Safety Officer: the crew's line, then "If you go out holding this card, so does whoever you voted for." Clone: the crew's line.
+- **To win.** Quitter: "Go out of the airlock. Nothing else counts." (Being taken along counts too, so never "thrown out".) Safety Officer: the crew's line, then "If this card goes out, so does whoever you voted for." Clone: the crew's line.
 - **The Monster's and the Superfan's "to win" lines change in a round that has the Quitter,** or they would steer their own players into losing: "Don't let a Monster go out of the airlock, or the Quitter." and "Protect the Monsters. Get thrown out for them if you must. Don't let the Quitter go out." The card list is public, so this gives nothing away. The Superfan who saw no Monster keeps today's line, which stays true.
 - **The night.** None of the three has a choice, so each gets a harmless question like every other sleeper. The Clone's begins "You hear about the other Clone at dawn. Play along:". The other two get the usual "You sleep tonight."
 - **What a Clone learned:** "P3 was dealt the other Clone." or "The other Clone was in a vat." As dealt, before any swap, as for the Monsters. A Clone who ran out of time is not told that the station chose for them: there was nothing to choose.
 - **Your card now:** no change to who is told what. For the Quitter, dealt or stolen: "If it is still The Quitter, you are on nobody's side and win only by going out of the airlock. If it was swapped away, going out may lose you the round."
-- **The vote on the main board:** in a round with the Safety Officer, one more line under the rule about most votes: "If the Safety Officer goes, so does whoever they voted for."
+- **The vote on the main board:** in a round with the Safety Officer, one more line after the rule about most votes: "Safety Officer out? So is their pick."
 - **The votes on the main board:** a player taken along didn't lose the vote, so they are not marked "Out" there. The next screen, "Out of the airlock", says "went along with P1", also when three or more go out (that layout hides every `<p>` today).
 - **The end.** Only the Quitter wins: "The one person who wanted to go, went.", then "No Monster went out, but that doesn't count now." when one is still aboard, or that there was no Monster among you. The Quitter wins beside somebody: the usual ending, plus "The Quitter wanted out, and wins too." Somebody was taken along: a sentence says who and by whom.
 - **The night's replay:** "P2 and P4 saw that they were both Clones." or "P2, a Clone, looked for the other one. It was still in a vat."
@@ -45,37 +47,44 @@ Names are Briggsy's call and he may change them. So the keys say what a card doe
 - **Break it on purpose:** each new rule gets broken once, and a test must go red.
 
 ## Practice games
-The program is `sim/`: C++, run on Linux in the cloud, because this laptop has no compiler. A cloud builder gets this section after the engine is pushed.
-
-**Nothing already measured may move.** The 41 mixes the game deals today keep their numbers. The program's old search, on the old cards, must give the numbers in `sim/results/` again, digit for digit, or within half a point if the processor rounds differently. That is the proof that the new cards didn't disturb the old bots.
+**One program, in JavaScript, on this laptop.** The old one is C++ and needs a compiler this laptop doesn't have. Checking this plan, a reader carried it over to JavaScript, with the new cards in. On the old cards it gives the old program's numbers to the last digit for 444 of 720 mixes. The rest differ by rounding that flips a vote now and then: at most 1.8 points in the long look at the 41 mixes the game deals. So that becomes `sim/gary.mjs` and the C++ goes (git keeps it). The files in `sim/results/` stay as they are: today's mixes keep the numbers they have.
 
 **How the bots treat the new cards:**
-1. **Clones** tell the truth: who the other one is, or that it is in the vats. A liar who claims to be a Clone always says the other one is in the vats, and is a tenth as likely to say it once somebody else has claimed to be one.
+1. **Clones** tell the truth: who was dealt the other one, or nobody. A liar who claims to be a Clone always says the other one is in the vats, and is a tenth as likely to say it once somebody else has claimed to be one.
 2. **The Safety Officer** says so, and votes like any crew member.
-3. **The Quitter** lies like the monster side, and learns which claims get them thrown out. They don't know who the Monsters are. They may also say "I'm the Quitter", and so may every Monster and Superfan. The crew know how often each kind of player says each thing, as they do today.
-4. **Nobody admits to taking the Quitter's card,** just as nobody admits to taking a Monster's.
-5. **Votes.** Someone who thinks they hold the Quitter votes for the player least likely to be thrown out, so as not to push anybody past themselves. The monster side avoids voting for a likely Quitter while there is a Monster to protect. The crew need no change: for them, throwing out the Quitter is one more way to miss.
+3. **The Quitter** is a fifth kind of liar. They don't know who the Monsters are, so they may accuse one by accident. They learn which claims get them out, counting only rounds where they still hold the card. "I'm the Quitter" is one of the lies every liar can learn, the Quitter too, and never counts as proof.
+4. **Nobody admits to picking up the Quitter,** just as nobody admits to a Monster: not the Brain Thief, not the Night Guard. A Psychic who made up what they saw may name it.
+5. **People act on what they think they hold now,** not on what they were dealt. Whoever thinks they are the Quitter votes for the player least likely to go, so as not to push anybody past themselves; but when the table agrees to throw out nobody they join in, because breaking that vote gains them nothing. A Monster who may have become the Quitter doesn't own up. While there is a Monster to protect, the monster side treats a likely Quitter like a fellow Monster and doesn't vote for them.
 
-**What gets searched:** every mix with one or two of the three new characters, one to three Monsters, the old cards at most once each, up to four Regular Crew (five at ten players), and at most eight kinds of card. The two table limits (crew dealt fewer seats in at most 20% of rounds; no Night Guard without somebody to move the card) are applied before measuring, to save time. Results go in new files beside the old ones.
+**Which mixes are looked at:** one or two of the three new characters, one to three Monsters, the old cards at most once each, up to four Regular Crew (five at ten players), at most eight kinds of card, and three limits worked out from the counts before anything is measured:
+- the crew are dealt fewer seats than the Monsters and the Superfan in at most 20% of rounds, as today; the Quitter doesn't count as crew;
+- no Night Guard without somebody to move the card, as today;
+- **new:** no player is dealt a Monster in at most 20% of rounds. Without this, the only four-player mixes with the Quitter that pass have one Monster, and a third of their rounds have none at the table.
 
-**What passes,** set before seeing any number:
+The list is worked through best first (rarest missing Monster, then fewest Regular Crew, taking the six ways to combine the new characters in turn) until every character has enough passing mixes. It is not worked through to the end: that would take hours and only find more of the same.
+
+**What passes:**
 - the crew win 40% to 60%, with trained bots and with sloppy ones, as today;
-- the monster side win at least 30%, both ways, so the Quitter never eats their share;
-- when a player ends the round holding the Quitter, they win 10% to 50% of the time, both ways. Less is a dud card; more, and everybody else is an extra.
+- the monster side win at least 25% with trained bots and 30% with sloppy ones. (The first draft said 30% for both. The reader measured a sample, and that left four players without a Quitter.)
+- the Quitter: when a player ends the round holding it, they win 10% to 50% of the time, both ways, and at least as often as a Regular Crew member goes out.
 
-**What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them. Then the next best new ones until there are six, then today's. So about half the rounds have somebody new. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
+**What the game deals:** up to six mixes a table size, as today. Up to three of today's mixes, best first. Then, for each new character, the best passing mix that has them; one that is best for two characters counts for both. Then the next best new ones until there are six, then today's. So about half the rounds use a new card, and in a third to two fifths of all rounds somebody is holding one. If a character has no passing mix at a size, the table in `sim/RESULTS.md` says so; the limits don't bend.
 
-**Checks before any percentage counts:** hand-worked verdicts; 20,000 games replayed through the real engine with the same cards, looks, players out and winners; beliefs within 3 points of what really happens on mixes with each new card; and what the bots do, not only the score: a Quitter must get thrown out more often than a Regular Crew member, and Clones who name each other must be believed.
+**Checks before any percentage counts:**
+- 20,000 games, old mixes and new, replayed through the real engine: same cards, same looks (the Clones' too), same players out and taken along, every winning seat the same. Every reason in `Verdict` must come up, and a Quitter winning beside the crew.
+- Beliefs within 3 points of what really happens on mixes with each new card, also "I hold the Quitter" and "that player holds the Quitter"; the truth is never ruled out.
+- The old mixes give the old numbers again, within 2 points.
+- What the bots do, not only the score: over a size's passing mixes, a Quitter who still holds the card goes out more often than a Regular Crew member.
 
-`sim/RESULTS.md` says what the bots still can't do: two Monsters posing as Clones together, and voting with the Safety Officer in mind.
+`sim/RESULTS.md` says what the bots still can't do, and how often a Safety Officer really takes somebody along. Two Monsters posing as the Clones together was tried: it cost the crew less than a point, against bots who expect it. A family that doesn't will lose more.
 
 ## Order
 1. This plan, checked by three blind readers, then locked.
 2. Rules, server and words here; the second engine by its helper.
-3. Pushed; the cloud builder does `sim/`, and its results become `src/game/mixes.ts`.
+3. The practice games, and their results become `src/game/mixes.ts`.
 4. Photos and whole games in the browser with the new mixes.
 5. A whole-file review, one of the reviewers trying to learn a secret card from a phone or the main board.
-6. Lessons, the project's TODO, `ready/new-cards`, and a message to sag-3.
+6. Lessons, the project's TODO, `ready/new-cards`, and a message to sag-3, which says: swap only between rounds, and reload the main board and every phone first. A page still running the old build goes blank when it meets a card it doesn't know, and in the deal that happens only to whoever holds one. Going back to an older build means a new room.
 
 ## Not in this plan
 The copycat; any redrawn screen; paid art; changes to the clock, the talk or the vote.

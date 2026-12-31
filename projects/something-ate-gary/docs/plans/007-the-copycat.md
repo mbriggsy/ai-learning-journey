@@ -5,6 +5,7 @@ date: 2026-12-31
 artifact_contract: ce-unified-plan/v1
 product_contract_source: ce-plan-bootstrap
 execution: code
+deepened: 2026-12-31
 ---
 
 # The Copycat - Plan
@@ -71,7 +72,7 @@ This is the only character that must see something before it can choose, so it n
 
 **What people see**
 
-- R14. During the talk, the phone and the board both say that the Copycat goes first, counts as the card it copied, and may be one more Monster. The phone adds that one from a vat is crew.
+- R14. During the talk, the board says that the Copycat may be one more Monster. The phone says that too, and that it goes first, counts as the card it copied, and is crew if it came from a vat.
 - R15. No sentence on a screen is false or loses somebody the round. The words are in "The words" below.
 - R16. At the end, both screens show what the Copycat counts as, in words and with a picture.
 
@@ -114,41 +115,38 @@ P1 is the Copycat in every row but the last. All of them become tests in U1.
 
 Every row holds only when the Copycat is on the public list (R13). Without it, today's wording stays, letter for letter. Two verbs everywhere: it **copied** a card and **counts as** it. Never "became".
 
-**The card.** Key `copycat`, listed between the Quitter and the Clone. Name "The Copycat". Side tag "Any side", with its own shape: two cards, one behind the other. On the board's list: "Copies a player's card, and counts as it." To win: "Win the way the card you copied wins."
+**The card.** Key `copycat`, listed between the Quitter and the Clone. Name "The Copycat". Side tag "Any side", with its own shape: two cards, one behind the other. On the board's list: "Copies a player's card, and counts as it." To win: "Win the way the card you copy wins."
 
 **The night**
 
 | Where | Question 1 | Question 2 |
 |---|---|---|
 | Board, heading | "Night. Everyone picks twice." | "Question 2. Everyone picks again." |
-| Board, below | "The Copycat is on the list. Tap the bar on your phone to read question 1, and lock in your answer. Question 2 comes to everyone at once." | Today's sentence |
+| Board, below | "The Copycat is on the list. Tap the bar on your phone to read question 1, and lock in your answer." | Today's sentence |
 | Phone, heading | "Question 1 of 2" | "Question 2 of 2" |
 | Phone, bar | "Tap to read question 1" | "Tap to read question 2" |
 | Phone, cover over the shut box | "Question 1" | "Question 2" |
-| Phone, locked | "Your answer is in. Question 2 comes in a moment." | Today's |
+| Phone, locked | "Your answer is in." | Today's |
 | Phone, button when done | "Done. Question 2 comes next." | Today's |
 | In the box, the Copycat | "Pick a player to copy. You see their card next: keep a straight face. The others are asked who still owes Gary money." | Top row: the copied card's plain face and "You count as The Brain Thief". Then that card's question |
 | In the box, everybody else | "Just for fun: who still owes Gary money? Pick one player. The main board tells at the end." | As today |
 
 - The jokes: who still owes Gary money, talks to the vats, never refills the coffee, or ate the emergency cake.
-- If the station picked whom to copy, the Copycat's question 2 starts with: "You ran out of time, so the station had you copy P2."
 
 **In the talk and the vote**
-- Board, second line of the talk sign: "The Copycat goes first, and counts as the card it copied. That can be one more Monster."
-- Phone, talk page, after "Three of these are in the vats…": the same two sentences, then "If it came from a vat, it is crew."
+- Board, talk sign, in place of its second line once the morning is over: "The Copycat may be one more Monster."
+- Phone, talk page, right under "You win or lose with the card you hold **now**", where every phone shows it without scrolling: "The Copycat goes first, and counts as the card it copied. That can be one more Monster. If it came from a vat, it is crew."
 - Board, vote sign: "**No Monster among you?** Then throw out nobody: everyone votes to their left." Today's "Every Monster in the vats?" makes the crew lose AE5.
 
 **What each player learned**
 
 | Who | Words |
 |---|---|
-| The Copycat, first | "You copied P2's card: The Brain Thief." Or, by the station: "You ran out of time, so the station had you copy P2's card: The Brain Thief." Then the usual sentence for what it did. If there is none, only this, never "You slept through it" |
+| The Copycat, first | "You copied P2's card: The Brain Thief." Or: "The station had you copy P2's card: The Brain Thief." Then the usual sentence for what it did. If there is none, only this, never "You slept through it". A second answer that mattered and never came, on this phone: "The station chose for you." |
 | Monsters | "P4 started out as a Monster too." / "P4 and P5 started out as Monsters too." |
 | Superfan | "P1 and P4 started out as Monsters." None: "No player was dealt a Monster." |
 | Clones | "P2 started out as a Clone too." / "P2 and P4 started out as Clones too." Alone: "No other player was dealt a Clone." |
 | Psychic | "When you looked, P2 had The Copycat." / "When you looked, Vat 1 held … and Vat 2 held …" |
-
-"You ran out of time, so the station chose for you." belongs to a missing second answer that mattered, as today. It says nothing about question 1.
 
 **Your card now**
 
@@ -157,25 +155,25 @@ Every row holds only when the Copycat is on the public list (R13). Without it, t
 | The Copycat, normally | "It may have been swapped" / "If it is still The Copycat, you count as The Safety Officer, on the Crew side." Then how that card wins. For the Quitter: "… you count as The Quitter, on nobody's side, and win only by going out of the airlock. If it was swapped away, going out may lose you the round." |
 | It copied the Brain Thief | What the Brain Thief reads today |
 | It copied the Chief | "You don't know" / "You took what was in Vat 2 before anybody else moved. It may have been swapped since." / today's last line |
-| It copied the Night Guard | Still its own card: "You are The Copycat" / "You count as The Night Guard. Nothing moved after you looked." Another card: as the Night Guard reads today |
+| It copied the Night Guard | Still its own card: "You are The Copycat" / "You count as The Night Guard. Nothing moved after you looked." / how the Night Guard wins. Another card: as the Night Guard reads today |
 | A Brain Thief who took it | "The Copycat, maybe" / "It may have been swapped since." / "If it is still The Copycat, you have the side of the card it copied. Find out which, before you say you have it." |
 | A Night Guard who finds it | "You are The Copycat" / "Nothing moved after you looked." / "You have the side of the card it copied. Find out which, before you say you have it." |
 | Every Night Guard | "Nothing moved after you looked." instead of "You looked last. Nothing moved after that." |
 
 **How a card wins**
-- Crew cards: "Get a Monster thrown out. If no Monster is among you, throw out nobody." The Safety Officer's short form: "Get a Monster thrown out, or nobody if none is among you. …"
+- Every crew card, and the first half of both of the Safety Officer's lines: "Get a Monster thrown out, or nobody if none is among you."
 - With the Quitter on the list too, the Monster's and the Superfan's lines say "a Quitter".
 - A Superfan who saw no Monster: "If no Monster turns up, get somebody thrown out who isn't a Superfan."
-- A Superfan card picked up in the night: "Protect the Monsters. If none is among you, get somebody thrown out who isn't a Superfan." With the Quitter on the list: "Keep the Monsters and any Quitter in. If no Monster is among you, get somebody thrown out who isn't a Superfan."
+- A Superfan card picked up in the night: "Protect the Monsters. If none is among you, get somebody thrown out who isn't a Superfan." With the Quitter on the list: "Keep Monsters and Quitters in. No Monster? Get out anybody but a Superfan."
 
 **The end**
-- The story's first line: "P1, the Copycat, copied P2's card: the Brain Thief." Or: "The Copycat was in Vat 2. It copied nobody." After that P1 is "P1, the Copycat," in every line that names a card's owner.
+- The story's first line: "P1, the Copycat, copied P2's card: the Brain Thief." Or: "The Copycat was in Vat 2. It copied nobody." In the lines after that, P1 is just "P1", never "the Psychic".
 - Story lines: "saw that they both started out as Monsters" (or "all"; the same for Clones), "saw that P3 started out as a Monster", "looked for Monsters. No player was dealt one. Sad.", "looked for the other one and found nobody."
 - The story's last line, the joke: "And 4 of you say P3 still owes Gary money." If nobody got two votes, or two players tie: "The table can't agree on who still owes Gary money."
 - No Monster at the end: "By morning, there was no Monster among you", then as today.
 - Only Superfans out: "You lost nobody but Superfans. Acceptable."
-- Quitters out beside another winner: "A Quitter went out, and wins too." / "Both Quitters went out, and win too." If only Quitters win: "A Quitter got out, meaning to or not."
-- Airlock: the name, then a line of its own, "counts as The Monster". On the phone's ending, the same line under "Dealt" and "At the end". Small cards on the board: "as Monster".
+- Quitters out beside another winner: "Every Quitter who went out wins too." If only Quitters win: "A Quitter got out, meaning to or not."
+- Airlock: the name, then a line of its own, "counts as The Monster". On the phone's ending, the same line under "Dealt" and "At the end". Small cards on the board: "as Monster" **instead of** "Copycat", slightly smaller. The vats stay plain "Copycat": nobody wins from a vat.
 
 **The narrator** opens these nights with one of four lines of their own: "There is a cat on tonight's list. Nobody hired it." / "Two questions tonight. You are not paid for the extra one." / "Lights out. Whoever let the cat in, let it out." / "Good night. The cat has a badge now. I did not approve it."
 
@@ -187,14 +185,14 @@ Every row holds only when the Copycat is on the public list (R13). Without it, t
 
 - KTD1. **Question 1 is a phase of its own, `copy`, between `deal` and `night`.** The phase number already makes a late or double tap harmless and builds the page afresh, and pauses, naps and restarts come with it. A second step inside `night` would let a late tap for question 1 answer question 2. Letting each phone go on by itself would show who is still on question 1. `phaseDeadline` must return `endsAt` for `copy`, as it does for the talk. An equal shortest and longest time isn't enough: the shortest is counted from the start, so after a pause the phase would end early only when everybody had answered, and tell the table so.
 - KTD2. **The engine works on the "acting" deal: the copied card put in the Copycat's seat.** `choiceNeeded`, `isLegalChoice`, `randomChoice` and `questionFor` then need no Copycat case. Cards that move keep the printed card.
-- KTD3. **One function says what a card counts as.** `Night` gets an optional `copied` (the card, or null). A card counts as itself; the Copycat as `copied`, or as Regular Crew. `judge` stays as it is and is handed the counted cards. The result gets the same one field, `copied`, and every screen asks this function.
-- KTD4. **The round gets one optional field, `first`.** It holds which joke, from the deal on; everybody's answers and what was copied, once `copy` ends. Optional, because saved rooms don't have it. Before the night, nothing may read what was copied: "not yet" and "it lies in a vat" look alike.
-- KTD5. **The Copycat's phone gets one field, `copied`: the seat, the card, and whether the station picked.** It goes only to the seat that was dealt the Copycat, and only from the night on. The event `copycat-looks` is left out of `learned()`, so `nowText` and `learnedText` can go on reading the other facts as they do.
-- KTD6. **Rough practice-game bots choose the mixes, before the merge.** The Copycat plays as the card it copied, and the table weighs every card it may have copied. A prototype passed its own checks and ran six candidates inside the limits it measured. Bots that also claim whom they copied would take hours more and still be bots. Hand-written, unmeasured mixes would put an invented number into `src/game/mixes.ts`.
+- KTD3. **One function says what a card counts as.** `countsAs(card, copied)` in `src/game/roles.ts`, which the engine and the client already import from: a card counts as itself; the Copycat as what was copied, or as Regular Crew. `judge` takes only counted cards. Its type leaves the Copycat out, so that a call with printed cards fails the typecheck: forgetting this gives a wrong winner and turns no test red.
+- KTD4. **The round gets one optional field, `first`.** It is `{ joke, answers?, copied? }`: the joke from the deal on, the other two once `copy` ends. `copied` is `{ seat, card, byStation }`, or null when the Copycat lies in a vat. It is the one place where the copy is stored, with the card itself and not a look at that seat. Optional, because saved rooms don't have it.
+- KTD5. **What was copied has two ways out.** The Copycat's own phone gets `copied` as stored, only for the seat that was dealt the card, and only from the night on. The result gets `copied` as a card: null when it lay in a vat, and left out in a round without the Copycat, so that the ending's texts need no card list. The event `copycat-looks` is left out of `learned()`, so `nowText` and `learnedText` can go on reading the other facts as they do.
+- KTD6. **Rough practice-game bots choose the mixes, before the merge.** The Copycat plays as the card it copied, and the table weighs every card it may have copied. It was built once on copies: all eighteen candidates passed a short look, some of them close to a limit. Bots that also claim whom they copied would take hours more and still be bots. Hand-written, unmeasured mixes would put an invented number into `src/game/mixes.ts`.
 - KTD7. **The switch is `GARY_CARD=copycat`,** passed on by `scripts/start.mjs` with its own `--var`, as `GARY_IP` is. `start.mjs` leaves it out on port 8787 and says so. That one place covers both ways the family's copy gets started. Where a size has no such mix, the usual ones are dealt.
 - KTD8. **The shortest night is 16 seconds in a Copycat round, not 12.** The Copycat has a line of news to read before its question, so it would often be the last to lock. Four seconds is about the time to read that line.
-- KTD9. **The second engine is written by a helper who never sees this plan.** It gets `docs/rules.md`, `test/second-engine.ts` and a page of names and formats. This plan gives away KTD2, and two engines with the same trick share its mistakes.
-- KTD10. **The picture: one portrait, two tries at most, about 12 cents.** The Copycat wears a paper face over its own. Where a screen may say what it counts as, the page draws a cream, bordered square on that paper with the copied card's face in it. A mock at true sizes (`C:/wt/gary-notes/plan-007/paper-mock.png`) looks good from about 50 px up. So: the ending on both screens, and "Your card now". Not in the airlock (plain cat, second line) and not in the night box (27 px; the copied card's plain face).
+- KTD9. **The second engine is written by a helper who never sees this plan.** It opens only `docs/rules.md`, `test/second-engine.ts` and a page of names and formats, nothing else in the repo. This plan and `src/game/engine.ts` give away KTD2, and two engines with the same trick share its mistakes.
+- KTD10. **The picture: one portrait, two tries at most, about 12 cents.** The Copycat wears a paper face over its own. Where a screen may say what it counts as, the page draws a cream, bordered square on that paper with the copied card's face in it. A mock at true sizes (`C:/wt/gary-notes/plan-007/paper-mock.png`) looks good from about 50 px up. It is used at the ending, on both screens. Everywhere else the plain cat stands, or in the night box the copied card's plain face.
 
 ### How it runs
 
@@ -210,19 +208,11 @@ stateDiagram-v2
 ```
 
 **When `copy` ends, in one step:**
-1. If a player was dealt the Copycat and picked nobody, the station picks one.
-2. `first` takes everybody's answers and what was copied. If the Copycat lies in a vat, nothing was copied.
+1. If a player was dealt the Copycat and picked nobody, the station picks one, and `byStation` is true.
+2. `first` takes the answers as they came, without the station's pick, and what was copied.
 3. `picks` is emptied. `enter()` doesn't do that today, and an old answer would count as question 2's.
 4. Question 2 is made for everybody from the acting deal, and replaces question 1. So a Monster that was copied is never told "You are the only Monster here".
 5. The night begins.
-
-**Who may know what was copied**
-
-| | in `deal` and `copy` | in `night`, `talk`, `vote` | at the result |
-|---|---|---|---|
-| Player dealt the Copycat | nothing yet | yes, `copied` | yes |
-| Whoever holds or sees the card | no | no | yes |
-| Everybody else, and the board | no | no | yes |
 
 ### Assumptions
 
@@ -235,7 +225,7 @@ Nobody confirmed these. Each is a default that is easy to change.
 ### Risks
 
 - **An old sentence turns false in the new rounds** (insight 009). In U5, read every line of "The words" and every line it doesn't list as each of the eleven other cards.
-- **The practice bots are rough:** about 5 points either way, and they never say whom they copied. `sim/RESULTS.md` says so.
+- **The practice bots are rough:** about 5 points either way, and they never say whom they copied. If a size loses all its candidates, it has no Copycat for now (R17).
 - **Going back to an older build in a Copycat round needs a new room.** A room saved in `copy` returns to its lobby there; in the later phases the older build doesn't know the card. Rooms saved by today's build open in the new one in every phase. After a swap to the new build, reload every screen first.
 
 ### For the two builds that merge after this one
@@ -252,14 +242,15 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Goal:** the rules page and the engine know the Copycat.
 - **Requirements:** R1 to R7, AE1 to AE10, KTD2, KTD3.
 - **Dependencies:** none.
-- **Files:** `docs/rules.md`, `src/game/roles.ts`, `src/game/engine.ts`, `src/client/art.ts`, `src/client/parts.tsx` (`SIDES`), `src/client/words.ts` (only what the compiler asks for), `test/engine.test.ts`.
+- **Files:** `docs/rules.md`, `src/game/roles.ts`, `src/game/engine.ts`, `src/client/art.ts`, `src/client/parts.tsx` (`SIDES`), `src/client/words.ts` (only what the compiler asks for), `test/engine.test.ts`, `test/agree.test.ts`, `test/views.test.ts`, `test/second-engine.ts` (only the key `copycat` in its `Role`).
 - **Approach:**
   1. `docs/rules.md` first, in its own commit, because U2 is written from it: the card, R1 to R7, the new order of turns, and "The Psychic sees cards before any swap" gets "except one the Copycat made". Under "where we differ": it must use the power it copied, a vat's Copycat is crew, none with three players, the station picks. The line about only the Superfan going out becomes "one or both".
   2. `roles.ts`: the role, its words, and a fourth `Side`, `any`. Only the printed card has it; after counting, nothing does.
   3. `engine.ts`: the event `copycat-looks` (seat, target, saw), always the first. `resolveNight` takes the copied seat as an optional last argument and throws if a dealt Copycat has none, or a seat that isn't another player. A copied Psychic, Brain Thief, Swap Tech or Chief acts right after that event; a copied Night Guard after the real one.
   4. Regular Crew's pictures stand in for the cat until U7, marked as such.
+  5. Keep the old tests honest and green: until U2, `randomMix` in `agree.test.ts` leaves the Copycat out. In `views.test.ts`, "every card was in a hand" and "every event was learned" leave it out for good; U4 has its own loop for it.
 - **Test scenarios:** AE1 to AE10 as one table, written from the rules: final cards, who saw what, who wins. Copying yourself, a vat or a missing seat throws.
-- **Verification:** `pnpm typecheck` passes and all ten rows are green.
+- **Verification:** all ten rows are green.
 
 ### U2. The second engine agrees
 
@@ -268,7 +259,7 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Dependencies:** U1.
 - **Files:** `test/second-engine.ts`, `test/agree.test.ts`.
 - **Approach:**
-  1. The helper extends `second-engine.ts` and returns what the Copycat counts as, for seats and vats. The page of names offers: the copied seat as an argument, and a result line for what was copied. The `L14`-style notes there point at lines in `rules.md`, so the helper renumbers them.
+  1. This session wires `agree.test.ts`; the helper of KTD9 writes the engine. It extends `second-engine.ts` and returns what the Copycat counts as, for seats and vats. The page of names offers: the copied seat as an argument, and a result line for what was copied. The `L14`-style notes there point at lines in `rules.md`, so the helper renumbers them.
   2. The second engine's verdict uses its own counted cards, never the real engine's.
   3. `randomMix` keeps the first Copycat it draws and turns the others into Regular Crew.
 - **Test scenarios:** `MUST_HAPPEN` gets, at sizes where it can: each of the eleven cards copied; the only Monster copied; the Copycat changes hands; the Chief brings it up from a vat; a Copycat that copied the Night Guard looks once at itself and once at another card; one that counts as the Quitter goes out, and one that counts as the Safety Officer.
@@ -278,28 +269,41 @@ Nobody confirmed these. Each is a default that is easy to change.
 
 - **Goal:** each size from 4 to 10 gets one or two measured mixes with the Copycat, or none.
 - **Requirements:** R6, R17, KTD6.
-- **Dependencies:** U1. It can run while U4 to U7 are built.
-- **Files:** `sim/gary.mjs`, `sim/gary.d.mts`, `sim/check.mjs`, `sim/pool.mjs`, `sim/run.mjs`, `sim/write-mixes.ts`, `sim/RESULTS.md`, `src/game/mixes.ts`, `test/mixes.test.ts`, new `sim/copycat.mjs`.
-- **Approach:**
-  1. Start from the prototype in `C:/wt/gary-notes/plan-007/rough-bots/est.mjs`. `CARD` in `gary.mjs` must list the twelve cards in the order of `ROLES`.
-  2. Replay its nights through the real engine, as `check.mjs rules` does for the others.
-  3. Run the candidates below through the normal long look, three trainings, with seeds at least 1e9 apart as in `pool.mjs`. Add up to two more a size from the measured mixes, with one Regular Crew changed into the Copycat, choosing ones that hold a Quitter, Clones or a Safety Officer, so that those get copied too.
-  4. Put the best passing mix, and a second if one passes, at the **end** of each size's list: `lastMix` stores a position. `write-mixes.ts` must keep them when it writes the file again.
-  5. `RESULTS.md`: the numbers, marked as rough, and what was left out.
+- **Dependencies:** U1 and U2. It can run while U4 to U7 are built.
+- **Files:** `sim/gary.mjs`, new `sim/copycat.mjs`, `sim/pool.mjs`, `sim/run.mjs`, `sim/check.mjs`, `sim/write-mixes.ts`, new `sim/results/copycat.json`, `sim/RESULTS.md`, `src/game/mixes.ts`, `test/mixes.test.ts`, `test/now.test.ts`.
+- **Approach:** all of it was built once on copies, with a stand-in for U1's engine: `C:/wt/gary-notes/plan-007/u3-trial/`. Start from those files.
+  1. `gary.mjs`, three small edits: the card in the list, in the order of `ROLES`; twelve roles; and the game's class can be swapped. The old mixes' numbers stay the same to the last digit.
+  2. `copycat.mjs`: a subclass of the game, in which the Copycat plays as the card it copied and the table weighs every card it may have copied; and the candidates below.
+  3. `pool.mjs` uses it for every job, and `run.mjs copycat` gives each candidate the long look: three trainings with seeds 1e9 apart, a result written after each one.
+  4. `check.mjs rules` replays Copycat games through the real engine. One difference is known and skipped: a lone Monster looking at the vat a copied Chief has just used. The bots see that vat as dealt.
+  5. `write-mixes.ts` adds up to two passing mixes at the **end** of each size's list, because `lastMix` stores a position: the best, then the best of the other kind (with or without a Quitter, Clones or Safety Officer).
+  6. `now.test.ts` plays the real mixes, so it must pick a player to copy when the Copycat was dealt.
+  7. `RESULTS.md`: every candidate, passed or not, marked as rough, and what was left out.
 
-  | Players | Beside the Copycat |
+  | Players | Beside the Copycat. Each line of a size is one mix |
   |---|---|
   | 4 | 2 Monsters, Brain Thief, Chief, 2 Regular Crew |
-  | 5 | 2 Monsters, Swap Tech, Chief, Night Guard, 2 Regular Crew. Or 2 Monsters, Psychic, Brain Thief, Chief, 2 Regular Crew |
+  | | 2 Monsters, 2 Clones, Chief, Regular Crew |
+  | | 2 Monsters, Swap Tech, Chief, Safety Officer, Regular Crew |
+  | 5 | 2 Monsters, Swap Tech, Chief, Night Guard, 2 Regular Crew |
+  | | 2 Monsters, Quitter, 2 Clones, Psychic, Swap Tech |
+  | | 2 Monsters, 2 Clones, Chief, Safety Officer, Regular Crew |
   | 6 | 2 Monsters, Superfan, Psychic, Brain Thief, Chief, 2 Regular Crew |
-  | 7 | 2 Monsters, Superfan, Brain Thief, Swap Tech, Chief, Night Guard, 2 Regular Crew. Or 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Night Guard, 2 Regular Crew |
+  | | 2 Monsters, Superfan, 2 Clones, Brain Thief, Swap Tech, Chief |
+  | 7 | 2 Monsters, Superfan, Brain Thief, Swap Tech, Chief, Night Guard, 2 Regular Crew |
+  | | 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Night Guard, 2 Regular Crew |
+  | | 2 Monsters, Superfan, 2 Clones, Brain Thief, Swap Tech, Chief, Night Guard |
   | 8 | 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Night Guard, 3 Regular Crew |
-  | 9 | 2 Monsters, Quitter, 2 Clones, Psychic, Brain Thief, Chief, 3 Regular Crew. Or 3 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Chief, 3 Regular Crew |
-  | 10 | 3 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Chief, 4 Regular Crew |
+  | | 2 Monsters, Quitter, 2 Clones, Psychic, Brain Thief, Night Guard, 2 Regular Crew |
+  | 9 | 2 Monsters, Quitter, 2 Clones, Psychic, Brain Thief, Chief, 3 Regular Crew |
+  | | 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Night Guard, 4 Regular Crew |
+  | | 2 Monsters, Superfan, Brain Thief, Swap Tech, Night Guard, Safety Officer, 4 Regular Crew |
+  | 10 | 2 Monsters, Superfan, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew |
+  | | 2 Monsters, Quitter, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew |
 
-- **Execution note:** low priority, 8 workers, never while somebody plays on port 8787.
-- **Test scenarios:** `mixes.test.ts`: at most eight mixes a size, at most one Copycat in a mix, none at three players, today's first six unchanged and in place. Its one-vat limit is measured on question 2, from the acting deal.
-- **Verification:** `node sim/check.mjs rules` passes with the Copycat. Without the Copycat, three known mixes give their recorded numbers within 2 points. The table's beliefs are within 5 points of what happened, on one Copycat mix at 4, 6 and 8 players.
+- **Execution note:** 20 to 30 minutes on 8 workers at low priority, never while somebody plays on port 8787.
+- **Test scenarios:** `mixes.test.ts`: at most eight mixes a size; at most one Copycat in a mix, those mixes last in the list, none at three players; the one-vat limit counted on the acting deal.
+- **Verification:** `node sim/check.mjs rules`, `beliefs` and `old` pass. `rules` throws unless each of the eleven cards, and nobody, was copied. `beliefs` covers one Copycat mix at 4 and one at 5 players, with its own limits: the true deal is never ruled out, and no gap is over 3 points. The diff of `src/game/mixes.ts` has only added lines.
 
 ### U4. The night with two questions
 
@@ -309,24 +313,26 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Files:** `src/game/questions.ts`, `src/game/round.ts`, `src/server/views.ts`, `src/server/room.ts`, `scripts/start.mjs`, `test/helpers.ts`, `test/round.test.ts`, `test/views.test.ts`.
 - **Approach:** the compiler finds only three of the places that must know `copy`. The others, by hand:
   1. `round.ts` `advance`: without a case for `copy` the loop in `step` never ends and the server hangs. The case does the five steps in "How it runs".
-  2. `round.ts` `phaseDeadline`: KTD1, and KTD8's 16 seconds for the night.
-  3. `round.ts` `choose`: let answers in during `copy`.
-  4. `round.ts` `startRound`: question 1 for everybody when the Copycat is on the list. R18 as one number on the room, with its default in `newRoom`.
-  5. `views.ts`: `questions[seat]` goes out in every phase but the deal. That is right only because question 1 stays there until `copy` ends. Never leave it empty: `phoneView` would throw.
-  6. `views.ts`: `copied` for the Copycat's phone, `copied` and the joke's outcome in the result, `copycat-looks` left out of `learned()`.
-  7. `room.ts` and `start.mjs`: KTD7.
+  2. `round.ts` `advance`, the other cases: at the end of `night`, `choiceNeeded` and `randomChoice` get the acting deal, and `resolveNight` the printed one with the copied seat. At the end of `vote`, `judge` gets the counted cards.
+  3. `round.ts` `phaseDeadline`: KTD1, and KTD8's 16 seconds for the night.
+  4. `round.ts` `choose`: let answers in during `copy`.
+  5. `round.ts` `startRound`: question 1 for everybody when the Copycat is on the list. R18 as one number on the room, with its default in `newRoom`.
+  6. `views.ts`: `questions[seat]` goes out in every phase but the deal. That is right only because question 1 stays there until `copy` ends. Never leave it empty: `phoneView` would throw.
+  7. `views.ts`: KTD5, and the joke's outcome in the result: which joke, who, and how many. Never who answered what.
+  8. `room.ts` and `start.mjs`: KTD7.
 - **Test scenarios:**
   - `helpers.ts`: a second table of decks, `copycatMixes`, kept apart so that no seeded test deals differently. Its players answer in `copy` too.
-  - The phase loops already in `round.test.ts` (order of phases, pause, nap, restart) also run over `copycatMixes`.
+  - The phase loops already in `round.test.ts` (order of phases, pause, nap, restart) also run over `copycatMixes`, with two numbers of their own: any pause in `copy` gives back 20 seconds, and the shortest night is 16.
   - `copy` ends at 20 seconds with nobody, some and all done. Paused at 15 seconds with all done, it still has 20 seconds after the resume.
   - Time runs out in question 1, in question 2, and in both. After `copy`, `picks` is empty and the question is question 2.
+  - An answer to question 1 that arrives after the 20 seconds, in the step that ends `copy`, counts for question 1 and isn't in `picks`.
+  - In `deal` and `copy`, `round.questions` holds nothing but the two texts of question 1.
+  - The joke's outcome: the Copycat's pick and missing answers aren't counted. A tie, or nobody with two votes, gives none.
   - The only Monster is copied: its question 2 is a harmless one.
   - Fourth round after three without the Copycat: it has it. Three rounds at three players count for nothing.
   - A room saved without `first` or the new number opens in every phase.
-  - `views.test.ts`, a second scramble loop over `copycatMixes` in `deal`, `copy`, `night`, `talk` and `vote`. `scramble` also changes the other seats' first answers; the copied card and seat, unless this phone was dealt the Copycat and `copy` is over; and this phone's own question 2 while the phase is `deal` or `copy`.
+  - `views.test.ts`, a second scramble loop over `copycatMixes` in `deal`, `copy`, `night`, `talk` and `vote`. `scramble` also changes the other seats' first answers, and the copied card and seat unless this phone was dealt the Copycat. It is built from a typed table with one entry for each field of `Round` and of `first`, "public" or a function that changes it, so that a new field fails the typecheck until somebody decides.
   - The loop must have met a seat that holds the Copycat without having been dealt it, and a Night Guard who saw it.
-  - In `copy`, the scrambled room has the same next deadline as the real one, also after a pause.
-  - Beside `scramble`, a list that marks every field of `Round` public or secret, so that a new field fails the typecheck until somebody decides.
   - The shapes of question 2, one Copycat mix at a time (insight 003).
 - **Verification:** `pnpm typecheck` and `pnpm test` pass. Each new rule is broken once on purpose, and a test goes red (insight 008).
 
@@ -337,15 +343,14 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Dependencies:** U4.
 - **Files:** `src/client/words.ts`, `src/client/art.ts` (`endOf`), `test/now.test.ts`, `test/end.test.ts`.
 - **Approach:**
-  1. The rows in "The words". One flag, "the Copycat is on the list", is handed to the functions that need it.
-  2. Ask KTD3's function wherever a side, a goal, an ending or a picture is chosen: `endOf`, `endingText`, `whyText`, the dealt Copycat's "if it is still". Keep the printed card in `movedText`, in what somebody saw, got or gave, and in the card lists.
-  3. `eventText` names the Copycat by its seat, because its lines name the Psychic, the Superfan, the Swap Tech and the Night Guard by the event's type.
+  1. The rows in "The words". `learnedText` can't see the card list today: hand it whether the Copycat is on it. `eventText` and `whyText` go by whether the result has `copied`.
+  2. Ask `countsAs` wherever a side, a goal, an ending or a picture is chosen: `pictureOf` in `art.ts`; in `words.ts` the Quitter who "wins too", "They are" or "One is" still aboard, "innocent people", "No Monster went out, but…", and the dealt Copycat's "if it is still". Keep the printed card in `movedText`, in what somebody saw, got or gave, and in the card lists.
+  3. `eventText` writes "the Psychic", "the Superfan", "the Swap Tech" and "the Night Guard" from the event's type. For the seat that was dealt the Copycat it must write only the name.
 - **Test scenarios:**
   - Only a Night Guard, and a Copycat that copied it, are told their card.
   - A real Night Guard who finds the Copycat, also the one that copied that very card, isn't told what it counts as.
   - The Brain Thief takes the card of a Copycat that copied the Chief: nothing on the Copycat's phone is false.
-  - Question 1 missed and question 2 answered: only the copy is put down to the station. The other way round: only the second choice.
-  - A Copycat that copied Regular Crew doesn't read "You slept through it".
+  - Question 1 missed, question 2 missed, both, neither: each time only what the station picked is put down to it, and a Copycat that copied Regular Crew never reads "You slept through it".
   - Each second wording appears with the Copycat on the list, whether or not it was dealt to a player, and never without it.
   - `endOf`: a Copycat that counts as the Monster, as crew and as the Quitter gets that card's picture, won and lost.
 - **Verification:** the tests, and every line read aloud once as each of the other eleven cards.
@@ -359,16 +364,17 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Approach:**
   1. Phone: `NightPhase` gets a flag for question 1, which swaps the words and leaves out the vats. It keeps today's `Peek` with its `box`, so that locking shuts the secret, and `useLastSecond` with the ticked answer.
   2. An unknown phase falls through to the result page and goes blank on the phone, and draws nothing on the board. The compiler doesn't say so.
-  3. The night's styles hang on the class `night`, so the new page carries `night copy`. On the board the same goes for the sign and the paused sign. New rules go beside the `.painted` ones they change (insight 016).
+  3. The night's styles hang on the class `night`, so the new page carries `night copy`. On the board only the paused sign goes by the phase's name. New rules go beside the `.painted` ones they change (insight 016).
   4. The heading is hidden on phones up to 800 px high, so the number of the question is also on the bar and the cover.
   5. The airlock name line can't wrap: "counts as …" is a line of its own.
-  6. `Face` gets an optional second card for the paper face. A monitor needs a glass for side "any", or it looks like the crew's.
-  7. Sound: lights out and the four new lines when `copy` starts. When question 2 opens, only the short `deal` effect, so that people who put their phone down look up. The hum runs through both.
+  6. `Face` gets an optional second card for the paper face, used on the two endings. A monitor needs a glass for side "any", or it looks like the crew's.
+  7. Sound: lights out and the four new lines when `copy` starts. When question 2 opens, only the short `deal` effect, so that people who put their phone down look up. `both()` in `cues.ts` would add a spoken deal line: leave it out. The hum runs through both.
+  8. The story at the end can reach nine lines with ten players: one more, smaller size step for it.
 - **Test scenarios:**
   - `cues.test.ts`: a night with two questions has one lights-out and one short effect; other nights are as before.
   - `photos.mjs`, a shut phone is the same letter for letter for every card, in `copy` open and locked, and in the night after it.
   - `photos.mjs`, the box keeps one height within each question.
-  - `photos.mjs`, nothing is cut off: the fullest "what you know" on the smallest phone (copied the Swap Tech, two long names, out of time twice), the talk page with its three new sentences, the airlock with one and with five out, and the ending with ten players and the joke's line.
+  - `photos.mjs`, nothing is cut off: the fullest "what you know" on the smallest phone (the station had them copy the Brain Thief, they got the Superfan, the Quitter is on the list), the talk page, the airlock with one and with five out, and the ending with ten players and nine lines of story.
   - Its real tables answer question 1 too.
 - **Verification:** `test/photos.mjs` passes, and every new screen was looked at, at every size.
 
@@ -379,12 +385,12 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Dependencies:** none for painting; U6 for the paper face.
 - **Files:** `public/art/card/copycat.webp`, `public/art/face/copycat.webp`, `src/client/art.ts`, `docs/art-log.md`.
 - **Approach:**
-  1. Paint with `scripts/paint.mjs`, which keeps the ledger. The recipe is `### pair` in `docs/art-log.md`.
+  1. Paint with `scripts/paint.mjs`, which keeps the ledger. The recipe is `### pair` in `docs/art-log.md`. Phones keep a picture for 12 hours, so one painted again after somebody has seen it needs a new file name.
   2. The look: a scruffy grey station cat standing upright, in a mustard crew jumpsuit two sizes too big, sure that nobody has noticed. Over its face, on a string, a flat square of cream paper, as wide as the head and facing us, with a clumsy human smile in crayon and two holes its yellow eyes look through. Ears above the paper, whiskers at both sides, a crayon in one paw. Blank name tag, no words. The prompt names no show and no known cat.
   3. Cut it with `C:/wt/gary-art/cards.py`. That file and `log.py` write into `C:/wt/gary-build`: point them at this folder first.
   4. If the paper comes out tilted, the page's own square covers it. If the portrait still doesn't work after two tries, keep the better cat and show the copied face in a small framed square at its lower right.
 - **Test expectation:** none, it is a picture. Somebody looks.
-- **Verification:** next to the other eleven, the cat doesn't stick out in size, brightness or color, and each of the eleven faces sits well on its paper.
+- **Verification:** next to the other eleven, the cat doesn't stick out in size, and the average color of its whole held card lies among theirs (insight 012). Each of the eleven faces sits well on its paper.
 
 ### U8. Whole games
 
@@ -393,7 +399,7 @@ Nobody confirmed these. Each is a default that is easy to change.
 - **Dependencies:** U3 to U7.
 - **Files:** `test/kit.mjs`, `test/play.mjs`, `CLAUDE.md` (twelve cards in the cast).
 - **Approach:**
-  1. `kit.mjs` and the browser game answer in `copy`. The browser game's deliberate wrong answer taps a vat, which question 1 doesn't have.
+  1. `kit.mjs` and the browser game answer in `copy`. The browser game's deliberate wrong answer taps a vat, which question 1 doesn't have, and its wait for `.night` must not match question 1's page.
   2. `play.mjs` lists: `copied` may be on the Copycat's phone only, from the night on. News is allowed in every phase but `deal`, `copy` and `night`.
   3. With `GARY_CARD` set, the run waits only for the cards in those mixes.
 - **Test scenarios:**
@@ -409,7 +415,7 @@ Nobody confirmed these. Each is a default that is easy to change.
 | Check | When | Passes when |
 |---|---|---|
 | `pnpm typecheck`, `pnpm test` | after every unit | green |
-| `node sim/check.mjs rules` | U3 | the practice games and the engine agree |
+| `node sim/check.mjs rules`, `beliefs`, `old` | U3 | the practice games agree with the engine and with the recorded results |
 | `test/play.mjs PORT clicks`, `test/play.mjs PORT tables` | U8 | green with and without `GARY_CARD=copycat` |
 | `test/photos.mjs FOLDER PORT PARTS` | U6, U8 | green, and somebody looked at the pictures |
 

@@ -91,7 +91,7 @@ From `CLAUDE.md` rule 2, plan 001 and Gary insights 002, 003 and 005. The review
 
 That is 50 lines, 16 effects and two hums (night and lobby). Three samples:
 - Night: "Lights out. If you hear chewing, that is the pipes."
-- Morning: "Good morning. Most of you are still who you were."
+- Morning: "Good morning. Please check that you are still you."
 - Vote: "Please vote. The airlock has other appointments."
 
 ## The art table

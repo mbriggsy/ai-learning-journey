@@ -17,4 +17,5 @@ export const CROWD = {
   'win-monster': { goo: [0, 0, 488, 651], fan: [471, 85, 281, 571], tied: [182, 223, 814, 442] },
   'win-superfan': { crew: [539, 121, 320, 505], fan: [151, 0, 419, 629] },
   'win-nobody': { chief: [213, 189, 353, 378], guard: [513, 204, 238, 357], thief: [724, 219, 258, 340], tech: [0, 189, 268, 368] },
+  'win-leaver': { quitter: [469, 12, 517, 336], chief: [3, 243, 393, 411], tech: [332, 294, 313, 361], guard: [586, 300, 296, 354] },
 } satisfies Record<string, Record<string, Box>>

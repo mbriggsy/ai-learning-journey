@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 83 pictures tried, $4.57 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 125 pictures tried, $6.78 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -56,6 +56,43 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | end-nobody | gpt-image-2.6-sunburst | 1 | $0.05 |
 | note | gpt-image-2.6-sunburst | 1 | $0.06 |
 | window | gpt-image-2.6-sunburst | 1 | $0.06 |
+| win-nobody | gpt-image-2.6-sunburst | 2 | $0.11 |
+| suitroom-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| suitroom-goo | gpt-image-2.6-sunburst | 1 | $0.05 |
+| suitroom-fan | gpt-image-2.6-sunburst | 1 | $0.05 |
+| suitroom-crew | gpt-image-2.6-sunburst | 1 | $0.05 |
+| gary-locker-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| gary-locker-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
+| gary-locker-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
+| corridor-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| corridor-guard | gpt-image-2.6-sunburst | 3 | $0.16 |
+| corridor-goo | gpt-image-2.6-sunburst | 1 | $0.05 |
+| court-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| court-judge | gpt-image-2.6-sunburst | 1 | $0.05 |
+| court-jury | gpt-image-2.6-sunburst | 1 | $0.05 |
+| airlock-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| airlock-tech | gpt-image-2.6-sunburst | 1 | $0.05 |
+| airlock-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
+| nobody-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| nobody-left | gpt-image-2.6-sunburst | 1 | $0.05 |
+| nobody-right | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-crew-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-crew-tech | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-crew-chief | gpt-image-2.6-sunburst | 3 | $0.16 |
+| win-crew-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-crew-crew | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-monster-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-monster-goo | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-monster-fan | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-monster-tied | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-nobody-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-nobody-tech | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-nobody-chief | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-nobody-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-nobody-thief | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-superfan-empty | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-superfan-fan | gpt-image-2.6-sunburst | 1 | $0.05 |
+| win-superfan-crew | gpt-image-2.6-sunburst | 1 | $0.05 |
 
 ## The prompts
 
@@ -335,3 +372,188 @@ Adult animated TV comedy background and character art: bold black ink outlines, 
 Shape 1:1, clear background. Sent with: cast-no-psychic.png.
 
 Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. One object, straight from the front, isolated on a transparent background: a heavy round station window frame, a thick ring of dented grey steel with twelve big bolts and a few yellow and black hazard marks, thick black outline inside and outside. The round hole in the middle is completely empty and transparent, with no glass and nothing in it. No words, letters, numbers or signs with writing anywhere.
+
+### win-nobody
+Shape 16:9. Sent with: cast.png.
+
+Adult animated TV comedy background and character art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture shows the whole cast: a magenta slime monster in a blond wig, a ponytailed intern with braces, a big walrus-moustached psychic with an eye patch on his forehead, a black-bobbed brain thief, a bald sweaty technician, the chief in a pink bathrobe with goggles, a skinny bug-eyed night guard, and a bland beige-haired crew member. Keep each of them exactly the same person, clothes and drawing style, and draw only the ones named below. Scene: nobody has won. The chief, the technician, the night guard and the brain thief stand behind the counter in guilty silence, all looking in four different directions so that nobody has to look at anybody else: the chief glares at her mug, the technician tugs at his collar and sweats, the night guard bites his fingernails, the brain thief whistles at the ceiling. Behind them, in a round window, small, the bland beige-haired crew member floats away in space in his yellow jumpsuit, still holding his mug, calm, giving a small polite wave. LAYOUT, important: everybody is in the top left of the picture, inside the left 40 percent and the top 46 percent, seen from the waist up behind a long metal counter. The front of that counter is plain, dark and empty and fills the whole lower half of the picture across the full width. The right 58 percent of the upper half is plain, dark, empty flat metal wall. Nobody and nothing else is there. No words, letters, numbers or signs with writing anywhere.
+
+### suitroom-empty
+Shape 16:9. Sent with: suitroom-openai-mybwsb540.png.
+
+The attached picture, unchanged in every way except one: the three characters are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark metal wall with its pipes, cables and hazard stripes, the rail with the hanging spacesuits, and the plain metal ledge along the bottom. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### suitroom-goo
+Shape 16:9, clear background. Sent with: suitroom-openai-mybwsb540.png.
+
+Cut-out from the attached picture. Keep only the magenta slime monster in the blond wig and the spacesuit, far left. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### suitroom-fan
+Shape 16:9, clear background. Sent with: suitroom-openai-mybwsb540.png.
+
+Cut-out from the attached picture. Keep only the ponytailed young woman with braces and both arms in the air, in the middle. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### suitroom-crew
+Shape 16:9, clear background. Sent with: suitroom-openai-mybwsb540.png.
+
+Cut-out from the attached picture. Keep only the bland beige-haired man with the mug, waving, on the right. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### gary-locker-empty
+Shape 16:9. Sent with: gary-locker-openai-mybwsb7l0.png.
+
+The attached picture, unchanged in every way except one: the two living characters are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the open locker with its towels, flask and coat hangers, the framed staff photo of the smiling blond man exactly as it is, the cardboard box with its clothes on the floor, the pipes, and the plain metal wall on the right. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### gary-locker-chief
+Shape 16:9, clear background. Sent with: gary-locker-openai-mybwsb7l0.png.
+
+Cut-out from the attached picture. Keep only the angry woman in the pink bathrobe with the big grey bun and goggles, together with the heart-pattern shorts she holds up, but without the cardboard box. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### gary-locker-guard
+Shape 16:9, clear background. Sent with: gary-locker-openai-mybwsb7l0.png.
+
+Cut-out from the attached picture. Keep only the skinny wild-haired man with the hair dryer and the hairbrush, together with the hair dryer's cable. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### corridor-empty
+Shape 16:9. Sent with: corridor-openai-mybwsb990.png.
+
+The attached picture, unchanged in every way except one: the two characters are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark corridor, the pipes, the door frame on the left, the green lamp, the oval mirror with the reflection inside it exactly as it is, the empty boots and the bitten sandwich on the wet floor, and the plain ledge along the bottom. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### corridor-guard
+Shape 16:9, clear background. Sent with: corridor-openai-mybwsb990.png.
+
+Cut-out from the attached picture. Keep only the horrified wild-haired man on the far left who peeks round the corner with the shaking mug, together with the spilled coffee drops. Everything else is gone: every other character, the room, the wall, the pipes, the furniture, shadows and reflections. The background is fully transparent. What is kept is a plain copy of the pixels that are visible in the attached picture: exactly the same place on the canvas, exactly the same size, pose, colors and ink outlines, line for line. He leans in from the left edge of the canvas, very large, his face as tall as a quarter of the canvas. Where a pipe, a machine or the left edge covers him in the attached picture, he simply ends there. No feet, no boots, no second leg. Nothing is moved, centred, enlarged, completed or invented.
+
+### corridor-goo
+Shape 16:9, clear background. Sent with: corridor-openai-mybwsb990.png.
+
+Cut-out from the attached picture. Keep only the magenta slime monster in the blond wig and yellow jumpsuit, together with its drips and the slime puddle at its feet. Not its reflection in the mirror. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### court-empty
+Shape 16:9. Sent with: court-openai-mybwsbc00.png.
+
+The attached picture, unchanged in every way except one: the judge and the five frightened people are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the red courtroom wall, the banner, the lamp and pipes, the very high wooden bench complete with its top edge, the round wooden block for the gavel, the empty wooden dock with its front rail, and the ledge along the bottom. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### court-judge
+Shape 16:9, clear background. Sent with: court-openai-mybwsbc00.png.
+
+Cut-out from the attached picture. Keep only the furious green alien judge in the white curly wig and black robe, together with the gavel. The judge ends in a straight cut where the wooden bench begins. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### court-jury
+Shape 16:9, clear background. Sent with: court-openai-mybwsbc00.png.
+
+Cut-out from the attached picture. Keep only the five frightened people in the dock at the bottom left. They end in a straight cut where the wooden rail begins, with their hands kept. The rail, the dock and the bench are gone. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### airlock-empty
+Shape 16:9. Sent with: airlock-openai-mybwsbdx0.png.
+
+The attached picture, unchanged in every way except one: the two characters and the red lever with its base are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the riveted metal wall, the hazard stripes along the top, the pipes and the rust. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### airlock-tech
+Shape 16:9, clear background. Sent with: airlock-openai-mybwsbdx0.png.
+
+Cut-out from the attached picture. Keep only the grinning bald man in the bottom left, together with the big red lever he leans on and its base. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### airlock-chief
+Shape 16:9, clear background. Sent with: airlock-openai-mybwsbdx0.png.
+
+Cut-out from the attached picture. Keep only the woman in the pink bathrobe in the bottom right, waving, with her mug. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### nobody-empty
+Shape 16:9. Sent with: nobody-openai-mybwsbh41.png.
+
+The attached picture, unchanged in every way except one: the four characters and the bowls and spoons in front of them are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the canteen wall, the round window with the planet, the pipes, all five red chairs drawn complete, the long metal table with the one bowl in the middle and the lock of blond hair, and everything under the table. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### nobody-left
+Shape 16:9, clear background. Sent with: nobody-openai-mybwsbh41.png.
+
+Cut-out from the attached picture. Keep only the big man with the grey moustache and the eye patch on his forehead, and the skinny wild-haired man beside him, each with their own bowl and spoon. The chairs and the table are gone. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### nobody-right
+Shape 16:9, clear background. Sent with: nobody-openai-mybwsbh41.png.
+
+Cut-out from the attached picture. Keep only the bald man and the woman with the black bob, each with their own bowl and spoon. The chairs and the table are gone. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-crew-empty
+Shape 16:9. Sent with: win-crew-openai-mybwsbj41.png.
+
+The attached picture, unchanged in every way except one: the four cheering characters with their mugs and mop are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark wall with its pipes, the round window with the tiny slime monster and its wig drifting in space exactly as they are, the falling scraps of paper, and the plain metal counter that fills the lower half. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### win-crew-tech
+Shape 16:9, clear background. Sent with: win-crew-openai-mybwsbj41.png.
+
+Cut-out from the attached picture. Keep only the bald man on the far left, with his raised mug and its splash. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-crew-chief
+Shape 16:9, clear background. Sent with: win-crew-openai-mybwsbj41.png.
+
+Cut-out from the attached picture. Keep only the woman in the pink bathrobe with the big grey bun, second from the left, with the mop she holds up and her mug. Everything else is gone: every other character, the room, the wall, the pipes, the furniture, shadows and reflections. The background is fully transparent. What is kept is a plain copy of the pixels that are visible in the attached picture: exactly the same place on the canvas, exactly the same size, pose, colors and ink outlines, line for line. She is seen from the waist up only: she ends in a straight horizontal cut at the exact height where the metal counter begins, a little above the middle of the canvas. The lower half of the canvas is completely empty. No legs, no belt, no lower part of the bathrobe. Nothing is moved, centred, enlarged, completed or invented.
+
+### win-crew-guard
+Shape 16:9, clear background. Sent with: win-crew-openai-mybwsbj41.png.
+
+Cut-out from the attached picture. Keep only the skinny wild-haired man, with his raised mug and its splash. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-crew-crew
+Shape 16:9, clear background. Sent with: win-crew-openai-mybwsbj41.png.
+
+Cut-out from the attached picture. Keep only the beige-haired man on the right, with his raised mug and its splash. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-monster-empty
+Shape 16:9. Sent with: win-monster-openai-mybwsbjx0.png.
+
+The attached picture, unchanged in every way except one: the four characters are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark wall with its pipes, hazard stripes and big round door, and the plain metal counter that fills the lower half. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### win-monster-goo
+Shape 16:9, clear background. Sent with: win-monster-openai-mybwsbjx0.png.
+
+Cut-out from the attached picture. Keep only the magenta slime monster in the blond wig and party hat, with its knife, fork and napkin. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-monster-fan
+Shape 16:9, clear background. Sent with: win-monster-openai-mybwsbjx0.png.
+
+Cut-out from the attached picture. Keep only the ponytailed young woman with her hands pressed together, crying with joy. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-monster-tied
+Shape 16:9, clear background. Sent with: win-monster-openai-mybwsbjx0.png.
+
+Cut-out from the attached picture. Keep only the bald man and the woman in the pink bathrobe, both tied up in red ribbon with an apple in the mouth. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-nobody-empty
+Shape 16:9. Sent with: win-nobody-openai-myby95f40.png.
+
+The attached picture, unchanged in every way except one: the four guilty characters behind the counter are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark wall with its pipes and hazard stripes, the round window with the tiny beige-haired man drifting and waving in space exactly as he is, and the plain metal counter that fills the lower half. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### win-nobody-tech
+Shape 16:9, clear background. Sent with: win-nobody-openai-myby95f40.png.
+
+Cut-out from the attached picture. Keep only the sweating bald man on the far left, tugging at his collar. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-nobody-chief
+Shape 16:9, clear background. Sent with: win-nobody-openai-myby95f40.png.
+
+Cut-out from the attached picture. Keep only the woman in the pink bathrobe with the big grey bun, holding her mug in both hands. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-nobody-guard
+Shape 16:9, clear background. Sent with: win-nobody-openai-myby95f40.png.
+
+Cut-out from the attached picture. Keep only the skinny wild-haired man biting his fingernails. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-nobody-thief
+Shape 16:9, clear background. Sent with: win-nobody-openai-myby95f40.png.
+
+Cut-out from the attached picture. Keep only the woman with the black bob and folded arms. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-superfan-empty
+Shape 16:9. Sent with: win-superfan-openai-mybwsblr0.png.
+
+The attached picture, unchanged in every way except one: the two characters are gone, and so are their shadows and reflections. Paint in what is behind them. What stays: the dark wall with its pipes and hazard stripes, the paper streamers and confetti in the air exactly as they are, and the plain metal counter that fills the lower half. Keep the camera and the size and position of every single thing that stays exactly the same as in the attached picture, line for line. Same light, same ink outlines and colors. The plain dark areas stay as plain and dark as they are. No words, letters or numbers anywhere.
+
+### win-superfan-fan
+Shape 16:9, clear background. Sent with: win-superfan-openai-mybwsblr0.png.
+
+Cut-out from the attached picture. Keep only the ponytailed young woman with both fists in the air, together with the toy monster on her head and her sash. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.
+
+### win-superfan-crew
+Shape 16:9, clear background. Sent with: win-superfan-openai-mybwsblr0.png.
+
+Cut-out from the attached picture. Keep only the bland beige-haired man clapping politely. Everything else is gone: every other character, the room, the floor, the wall, the furniture, shadows and reflections. The background is fully transparent. What is kept stays exactly where it is on the canvas, at exactly the same size, in exactly the same pose, colors and ink outlines, line for line. Parts of them that somebody else was standing in front of are drawn in complete. Nothing is moved, centred or enlarged.

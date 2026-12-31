@@ -248,6 +248,8 @@ async function clicks() {
   const browser = await chromium.launch(chrome())
   try {
     const tv = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const heard = [] // the board writes each sound to the console, whether or not the clip is there
+    tv.on('console', (m) => { if (m.text().startsWith('[sound]')) heard.push(m.text().split(' ')[2]) })
     await tv.goto(`${server.url}/tv`)
     const code = await tv.locator('.code').innerText()
     assert.equal(new URL(tv.url()).searchParams.get('room'), code)
@@ -350,6 +352,10 @@ async function clicks() {
     assert.equal(await tv.locator('.ending').count(), 1)
     await go(captain)
     await all('deal')
+    await sleep(600)
+    // Every public moment once and in order, through a refresh, two pauses and a phone that left and came back. Nothing else.
+    const said = heard.map((h) => h.replace(/^(some|no)body-out$/, 'out').replace(/^win-.*/, 'win'))
+    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud', 'out', 'win', 'deal'])
   } finally { await browser.close() }
 }
 

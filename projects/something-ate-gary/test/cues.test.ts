@@ -1,0 +1,90 @@
+// What the main board may be heard to do. Every sound reaches the whole room, so a wrong one is a leak.
+import { describe, expect, it } from 'vitest'
+import { beatsFor, voteLands } from '../src/client/beats'
+import { cues, type Seen } from '../src/client/cues'
+import { LINES } from '../src/client/lines'
+import { lineNo } from '../src/client/sound'
+import type { PublicView } from '../src/server/views'
+
+const heard = (list: ReturnType<typeof cues>) => list.map((c) => c.effect)
+/** Looks at the board every quarter of a second, the way the page does, and gives everything heard. */
+function listen(view: PublicView, from: number, to: number) {
+  const out: string[] = []
+  let last: Seen = { view, now: view.startedAt + from }
+  for (let t = from + 250; t <= to; t += 250) { const next = { view, now: view.startedAt + t }; out.push(...heard(cues(last, next))); last = next }
+  return out
+}
+function look(phase: PublicView['phase'], more: Partial<PublicView> = {}): PublicView {
+  const players = ['Ann', 'Bo', 'Cy', 'Di'].map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
+  return { code: 'WKDM', phase, phaseNo: 7, startedAt: 1_000_000, endsAt: phase === 'lobby' || phase === 'result' ? null : 1_300_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: null, result: null, ...more }
+}
+const result = (votes: (number | null)[], out: number[]): PublicView['result'] => ({
+  seats: votes.map((vote, i) => ({ id: `p${i}`, name: `P${i}`, badge: i + 1, dealt: 'crew', final: 'crew', moved: 'stayed', vote, out: out.includes(i), won: false })),
+  vats: { dealt: ['monster', 'crew', 'crew'], final: ['monster', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'nobody', why: 'no-monster-crew-out',
+})
+
+describe('the main board stays quiet', () => {
+  it('when a phone falls asleep, wakes up, or the captain changes, in every phase', () => {
+    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) {
+      const a = look(phase)
+      const b = look(phase, { captain: 'p2', players: a.players.map((p) => ({ ...p, connected: p.id !== 'p1' })) })
+      for (const [x, y] of [[a, b], [b, a]] as const) expect(cues({ view: x, now: 1_020_000 }, { view: y, now: 1_020_250 })).toEqual([])
+    }
+  })
+  it('after a load or a reconnect, whatever is on the board', () => {
+    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) expect(cues(null, { view: look(phase), now: 1_000_000 })).toEqual([])
+    expect(cues(null, { view: look('result', { result: result([1, 0, 1, 1], [1]) }), now: 1_000_100 })).toEqual([])
+  })
+  it('about anything it missed while the page was held up', () => {
+    const view = look('result', { result: result([1, 0, 1, 1], [1]) })
+    expect(cues({ view, now: view.startedAt }, { view, now: view.startedAt + 60_000 })).toEqual([])
+  })
+  it('when somebody joins in the middle of a round', () => {
+    const a = look('night')
+    const b = look('night', { players: [...a.players, { id: 'p9', name: 'Ed', badge: 5, connected: true, seat: null }] })
+    expect(cues({ view: a, now: 1_020_000 }, { view: b, now: 1_020_250 })).toEqual([])
+  })
+})
+
+describe('the main board is heard', () => {
+  it('once for each new player in the lobby', () => {
+    const a = look('lobby')
+    const b = look('lobby', { players: [...a.players, { id: 'p8', name: 'Ed', badge: 5, connected: true, seat: null }, { id: 'p9', name: 'Flo', badge: 6, connected: true, seat: null }] })
+    expect(heard(cues({ view: a, now: 1_000_100 }, { view: b, now: 1_000_200 }))).toEqual(['join', 'join'])
+  })
+  it('at the start of each phase, and ten seconds before the talk ends', () => {
+    const before = { view: look('lobby', { phaseNo: 6 }), now: 999_900 }
+    for (const [phase, effect] of [['deal', 'deal'], ['night', 'night'], ['talk', 'morning'], ['vote', 'vote']] as const) expect(heard(cues(before, { view: look(phase), now: 1_000_050 }))).toEqual([effect])
+    expect(listen(look('talk'), 0, 300_000)).toEqual(['ten-left'])
+    expect(listen(look('talk'), 0, 289_750)).toEqual([])
+  })
+  it('when the clock stops and starts, and the ten seconds still come once', () => {
+    const run = look('talk')
+    const stopped = look('talk', { pausedAt: 1_289_000 })
+    // Stopped for a minute: the server moves both ends of the phase on by as much.
+    const again = look('talk', { startedAt: 1_060_000, endsAt: 1_360_000 })
+    expect(heard(cues({ view: run, now: 1_288_900 }, { view: stopped, now: 1_289_000 }))).toEqual(['pause'])
+    expect(heard(cues({ view: stopped, now: 1_289_000 }, { view: stopped, now: 1_289_000 }))).toEqual([])
+    expect(heard(cues({ view: stopped, now: 1_289_000 }, { view: again, now: 1_349_050 }))).toEqual(['resume'])
+    expect(heard(cues({ view: again, now: 1_349_050 }, { view: again, now: 1_350_050 }))).toEqual(['ten-left'])
+  })
+  it('for the result one beat at a time, never before the board shows it', () => {
+    for (const [votes, out, last] of [[[1, 0, 1, 1], [1], 'somebody-out'], [[1, 2, 3, null], [], 'nobody-out']] as const) {
+      const view = look('result', { result: result([...votes], [...out]) })
+      const beats = beatsFor(votes.length)
+      const cast = votes.filter((v) => v !== null).length
+      expect(cues({ view: look('vote', { phaseNo: 6 }), now: 999_900 }, { view, now: 1_000_100 })).toEqual([]) // the phase itself says nothing
+      expect(listen(view, 0, voteLands(cast - 1) + 250)).toEqual(Array(cast).fill('thud'))
+      expect(listen(view, voteLands(cast - 1) + 250, beats.out - 250)).toEqual([])
+      expect(listen(view, beats.out - 250, beats.ending - 250)).toEqual([last])
+      expect(listen(view, beats.ending - 250, beats.ending + 60_000)).toEqual(['win-nobody'])
+    }
+  })
+})
+
+it('no line comes back before the others of its kind were heard', () => {
+  for (const moment of Object.keys(LINES) as (keyof typeof LINES)[]) {
+    const n = LINES[moment].length
+    for (const code of ['WKDM', 'BCDF']) expect(new Set(Array.from({ length: n }, (_, round) => lineNo(moment, code, round))).size).toBe(n)
+  }
+})

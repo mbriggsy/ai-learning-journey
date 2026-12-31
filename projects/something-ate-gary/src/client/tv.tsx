@@ -1,13 +1,15 @@
-import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { StrictMode, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
 import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
-import { CARD_ART } from './art'
+import { CARD_ART, FACE_ART, helmet } from './art'
+import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
 import { Link, type LinkState } from './link'
-import { Badge, CardBack, Clock, Drip, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
+import { Sound } from './sound'
+import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
 import './tv.css'
 
@@ -51,6 +53,15 @@ function App() {
   const [laptop, setLaptop] = useState<string | null>(null)
   const [offset, setOffset] = useState(0)
   const link = useRef<Link | null>(null)
+  const [sound, setSound] = useState<Sound | null>(null)
+  const [loud, setLoud] = useState(false)
+
+  useEffect(() => {
+    const s = new Sound(setLoud)
+    setSound(s)
+    setLoud(s.on)
+    return () => s.close()
+  }, [])
 
   useEffect(() => {
     const l = new Link(code, { type: 'tv' }, 40, (m) => {
@@ -65,24 +76,36 @@ function App() {
 
   if (state === 'lost') {
     return (
-      <div className="tv lost">
-        <h1>The station went quiet</h1>
-        <p>Is the game still running on the laptop? The round is being kept.</p>
-        <button onClick={() => link.current?.again()}>Reconnect</button>
+      <div className="tv painted lost">
+        <Scene of="corridor" />
+        <section className="sign wall-screen panel">
+          <h1>The station went quiet</h1>
+          <p>Is the game still running on the laptop? The round is being kept.</p>
+          <button onClick={() => link.current?.again()}>Reconnect</button>
+        </section>
       </div>
     )
   }
-  if (!view) return <div className="tv lost"><h1>One moment</h1><p>Waking the station.</p></div>
+  if (!view) return <div className="tv painted lost"><Scene of="corridor" /><section className="sign wall-screen panel"><h1>One moment</h1><p>Waking the station.</p></section></div>
   return (
     <>
       <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
       {isPaused(view) && <PausedSign view={view} />}
+      {sound && <Listen view={view} offset={offset} sound={sound} />}
+      {!loud && <SoundOff inLobby={view.phase === 'lobby'} />}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
 }
 
 interface Props { view: PublicView; offset: number }
+
+/** Every picture the board can show, fetched while people are still joining, so no screen opens on a bare wall. */
+const PICTURES = [
+  ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
+  ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`),
+  ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
+].map((src) => { const picture = new Image(); picture.src = src; return picture })
 
 function Screen({ view, offset, origin }: Props & { origin: string }) {
   switch (view.phase) {
@@ -95,7 +118,24 @@ function Screen({ view, offset, origin }: Props & { origin: string }) {
   }
 }
 
-/** Hung over the picture or the headline. The clock, the names and the list of cards stay readable around it. */
+/** Holds the sound to what the board shows: every new view, and every tick of the round's clock. */
+function Listen({ view, offset, sound }: Props & { sound: Sound }) {
+  const now = useNow(offset, view.phase !== 'lobby')
+  useEffect(() => sound.look({ view, now: view.pausedAt ?? now }), [view, now, sound])
+  return null
+}
+
+/** Browsers keep a page silent until somebody touches it, and nobody touches the laptop once a game is on. */
+function SoundOff({ inLobby }: { inLobby: boolean }) {
+  return (
+    <p className={`sound-off ${inLobby ? 'sign-up' : ''}`} role="status">
+      <svg viewBox="0 0 24 24" role="img" aria-label="Sound is off"><path d="M3 9h4l5-4.500v15L7 15H3Z" fill="currentColor" /><path d="m15.500 9.500 5.500 5.500m0-5.500-5.500 5.500" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" /></svg>
+      {inLobby && 'Press any key on the laptop for sound'}
+    </p>
+  )
+}
+
+/** Hung over the painting. The clock, the names and the list of cards stay readable around it. */
 function PausedSign({ view }: { view: PublicView }) {
   return (
     <section className={`paused-sign panel on-${view.phase}`} role="status">
@@ -106,7 +146,7 @@ function PausedSign({ view }: { view: PublicView }) {
   )
 }
 
-/** Everyone, in join order. Says who is asleep or waiting; never who has finished. */
+/** Everyone's helmet on the ledge, in join order. Says who is asleep or waiting; never who has finished. */
 function Crew({ view }: { view: PublicView }) {
   return (
     <ul className={`crew ${view.players.length > 4 ? 'many' : ''}`}>
@@ -117,13 +157,28 @@ function Crew({ view }: { view: PublicView }) {
   )
 }
 
-function MixList({ view }: { view: PublicView }) {
-  const total = view.mix!.reduce((n, c) => n + c.count, 0)
+/** One painting, filling the board: the room, then everyone in it, each on their own so that they can move. */
+function Scene({ of, children }: { of: keyof typeof CROWD; children?: ReactNode }) {
   return (
-    <section className="mix panel">
-      <h2>The {total} cards in this round</h2>
-      <ul>
-        {view.mix!.map((c) => (
+    <div className="scene" aria-hidden="true">
+      <img className="room" src={`/art/scene/${of}.webp`} alt="" />
+      {children}
+      {Object.entries(CROWD[of]).map(([who, [x, y, w, h]]) => (
+        <img key={who} className={`who ${of}-${who}`} src={`/art/scene/${of}-${who}.webp`} alt="" style={{ left: `${x / 20}rem`, top: `${y / 20}rem`, width: `${w / 20}rem`, height: `${h / 20}rem` }} />
+      ))}
+    </div>
+  )
+}
+
+const HangingClock = ({ view, offset }: Props) => <div className="hanging-clock"><Clock view={view} offset={offset} /></div>
+
+function MixList({ view }: { view: PublicView }) {
+  const mix = view.mix!
+  return (
+    <section className="mix wall-screen panel">
+      <h2>The {mix.reduce((n, c) => n + c.count, 0)} cards in this round</h2>
+      <ul style={{ '--rows': mix.length } as CSSProperties}>
+        {mix.map((c) => (
           <li key={c.role}>
             <Face role={c.role} />
             <div>
@@ -142,61 +197,57 @@ function Lobby({ view, origin }: { view: PublicView; origin: string }) {
   const n = view.players.filter((p) => p.connected).length
   const captain = view.players.find((p) => p.id === view.captain)
   return (
-    <div className="tv lobby">
-      <img className="title-art panel" src="/art/title.webp" alt="Something Ate Gary" />
-      <section className="join panel">
+    <div className="tv painted lobby">
+      <Scene of="suitroom" />
+      <img className="title-art" src="/art/prop/title.webp" alt="Something Ate Gary" />
+      <section className="aboard wall-screen panel">
+        {n === 0 ? <><h2>Nobody is aboard</h2><p>The station is patient.</p></>
+          : <><h2>{n} aboard</h2>{n < MIN_PLAYERS ? <p>{MIN_PLAYERS - n} more needed.</p> : captain && <p><Name>{captain.name}</Name> can start the game.</p>}</>}
+      </section>
+      <section className="join wall-screen panel">
         <h2>Point your phone here</h2>
         <div className="qr"><QRCodeSVG value={`${origin}/?room=${view.code}`} marginSize={2} size={512} bgColor="#fff3d6" fgColor="#1a1029" /></div>
         <p>or open <b className="address">{origin}</b> and type</p>
         <strong className="code">{view.code}</strong>
       </section>
-      <section className="aboard">
-        <h2>
-          {n === 0 ? 'Nobody is aboard. The station is patient.'
-            : n < MIN_PLAYERS ? `${n} aboard. ${MIN_PLAYERS - n} more needed.`
-              : `${n} aboard. ${captain ? `${captain.name} can start the game.` : ''}`}
-        </h2>
-        {view.players.length > 0 ? <Crew view={view} /> : <p>{MIN_PLAYERS} to {MAX_PLAYERS} people. Something on this ship ate Gary, and now it looks like one of you.</p>}
-      </section>
+      {view.players.length > 0 ? <Crew view={view} />
+        : <p className="on-ledge">{MIN_PLAYERS} to {MAX_PLAYERS} people. Something on this ship ate Gary, and now it looks like one of you.</p>}
     </div>
   )
 }
 
 function DealScreen({ view, offset }: Props) {
   return (
-    <div className="tv deal split">
-      <div className="lead">
-        <Clock view={view} offset={offset} />
+    <div className="tv painted deal">
+      <Scene of="gary-locker" />
+      <section className="sign wall-screen panel">
         <h1>Look at your card</h1>
         <p>It is on your phone. Tap the bar to see it. Tap again to hide it.</p>
         <p>Don’t show anyone. Not even the person you came with.</p>
-        {view.players.length <= 8 && <div className="fan" aria-hidden="true"><CardBack /><CardBack /><CardBack /></div>}
-        <Crew view={view} />
-      </div>
+      </section>
+      <HangingClock view={view} offset={offset} />
       <MixList view={view} />
+      <Crew view={view} />
     </div>
   )
 }
 
 function NightScreen({ view, offset }: Props) {
   return (
-    <div className="tv night">
-      <img className="scene" src="/art/night.webp" alt="" />
-      <Clock view={view} offset={offset} />
-      <div className="caption">
+    <div className="tv painted night">
+      <Scene of="corridor"><i className="lamp" /><i className="fog" /></Scene>
+      <HangingClock view={view} offset={offset} />
+      <section className="sign wall-screen panel">
         <h1>Night. Everyone picks at once.</h1>
         <p>Tap the bar on your phone to read your question. Then tap your answer and lock it in.</p>
-        <Crew view={view} />
-      </div>
+      </section>
+      <Crew view={view} />
     </div>
   )
 }
 
 /** How long the talk opens with the morning. It asks everyone to look at once, so nobody's peek stands out. */
 const MORNING = 20_000
-
-/** The argument, in five groups that shove and point on their own. Left, top, width and height in a 1920 by 1080 picture. */
-const SHOUTING = { pair: [183, 263, 302, 517], goo: [581, 223, 422, 502], fan: [440, 282, 291, 460], right: [906, 295, 368, 608], chief: [15, 322, 411, 569] } as const
 
 /** One monitor for each kind of card in the round. What each card does was on the board when they were dealt. */
 function Monitors({ view }: { view: PublicView }) {
@@ -224,19 +275,9 @@ function TalkScreen({ view, offset }: Props) {
   const morning = !wake && now - view.startedAt < MORNING
   return (
     <div className={`tv talk painted ${wake ? 'wake' : ''} ${morning ? 'morning' : ''}`}>
-      <div className="scene" aria-hidden="true">
-        {morning ? <><img className="room" src="/art/scene/morning.webp" alt="" /><i className="spark" /></> : (
-          <>
-            <img className="room" src="/art/scene/talk-room.webp" alt="" />
-            <i className="lamp" />
-            {Object.entries(SHOUTING).map(([who, [x, y, w, h]]) => (
-              <img key={who} className={`who who-${who}`} src={`/art/scene/talk-${who}.webp`} alt="" style={{ left: `${x / 20}rem`, top: `${y / 20}rem`, width: `${w / 20}rem`, height: `${h / 20}rem` }} />
-            ))}
-          </>
-        )}
-      </div>
-      <div className="hanging-clock"><Clock view={view} offset={offset} /></div>
-      <section className="sign panel">
+      {morning ? <Scene of="morning"><i className="spark" /></Scene> : <Scene of="talk"><i className="lamp" /></Scene>}
+      <HangingClock view={view} offset={offset} />
+      <section className="sign wall-screen panel">
         {wake ? <><h1>Wake your phones</h1><p>The vote is about to open.</p></>
           : morning ? <><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></>
           : <><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></>}
@@ -249,16 +290,16 @@ function TalkScreen({ view, offset }: Props) {
 
 function VoteScreen({ view, offset }: Props) {
   return (
-    <div className="tv vote split">
-      <div className="lead">
-        <Clock view={view} offset={offset} />
+    <div className="tv painted vote">
+      <Scene of="court" />
+      <HangingClock view={view} offset={offset} />
+      <section className="sign wall-screen panel">
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
         <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.</p>
         <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
-        <Crew view={view} />
-      </div>
-      <img className="panel side-art" src="/art/vote.webp" alt="" />
+      </section>
+      <Crew view={view} />
     </div>
   )
 }
@@ -274,8 +315,6 @@ function ResultScreen({ view, offset }: Props) {
 }
 
 type SeatResult = RoundResult['seats'][number]
-/** Columns that fill the row, whether there are three of you or ten. */
-const columns = (n: number, oneRow: number) => ({ '--cols': n <= oneRow ? n : Math.ceil(n / 2) }) as CSSProperties
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
 /** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */
@@ -285,39 +324,51 @@ function Votes({ r, at }: { r: RoundResult; at: number }) {
   const down = voters.filter((_, i) => at >= voteLands(i))
   const silent = landed ? r.seats.filter((s) => s.vote === null).map((s) => s.name) : []
   const got = r.seats.map((s, seat) => ({ s, from: down.filter((v) => v.vote === seat) }))
+  const many = r.seats.length > 5
   return (
-    <div className={`tv vote votes ${landed ? 'landed' : ''}`}>
-      <div className="judge"><img className="panel" src="/art/vote.webp" alt="" /><h1>The votes</h1></div>
-      <ul className={r.seats.length > 6 ? 'many' : ''} style={columns(r.seats.length, 3)}>
+    <div className={`tv painted vote votes bang-${down.length % 2} ${landed ? 'landed' : ''}`}>
+      <Scene of="court" />
+      <h1>The votes</h1>
+      <ul className={many ? 'many' : ''} style={{ '--rows': many ? Math.ceil(r.seats.length / 2) : r.seats.length } as CSSProperties}>
         {got.map(({ s, from }) => (
           <li key={s.id} className={`panel ${landed && s.out ? 'leader' : ''}`}>
             <Who s={s} />
-            <span className="count-line"><strong className="count">{from.length}</strong>{landed && s.out && <b className="tag">Out</b>}</span>
             {/* A pile-on gets numbers only: every number is beside its name on this screen. */}
-            <span className="voters">{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{from.length < (r.seats.length > 6 ? 3 : 4) && <Name>{v.name}</Name>}</span>)}</span>
+            <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{!many && from.length < 4 && <Name>{v.name}</Name>}</span>)}</span>
+            <span className="tally"><strong key={from.length} className="count">{from.length}</strong>{landed && s.out && <b className="stamp">Out</b>}</span>
           </li>
         ))}
       </ul>
-      {silent.length > 0 && <p>Did not vote: {both(silent)}.</p>}
+      {silent.length > 0 && <p className="on-ledge">Did not vote: {both(silent)}.</p>}
     </div>
   )
 }
 
+/** Everyone thrown out, at a window of their own, on the wrong side of it. Then space takes them. */
 function Out({ r }: { r: RoundResult }) {
   const out = r.seats.filter((s) => s.out)
+  if (out.length === 0) {
+    return (
+      <div className="tv painted out nobody">
+        <Scene of="nobody" />
+        <section className="sign wall-screen panel"><h1>Nobody goes out</h1><p>Nobody got two votes. The airlock is disappointed.</p></section>
+      </div>
+    )
+  }
   return (
-    <div className="tv out">
-      <h1>{out.length ? 'Out of the airlock' : 'Nobody goes out'}</h1>
-      {out.length === 0 ? <><img className="panel" src="/art/win-nobody.webp" alt="" /><p>Nobody got two votes. The airlock is disappointed.</p></> : (
-        <ul className={out.length > 2 ? 'many' : ''}>
-          {out.map((s) => (
-            <li key={s.id} className="panel">
-              <Face role={s.final} />
-              <div><Who s={s} /><p>was</p><strong>{cardName(s.final)}</strong><SideTag side={sideOf(s.final)} /></div>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="tv painted out">
+      <Scene of="airlock" />
+      <ul className={`of-${out.length}`}>
+        {out.map((s) => (
+          <li key={s.id} className="panel">
+            <span className="window" aria-hidden="true"><img className="drifter" src={CARD_ART[s.final]} alt="" /><img className="frame" src="/art/prop/window.webp" alt="" /></span>
+            <Who s={s} />
+            <span className="was"><i>was</i><strong>{cardName(s.final)}</strong></span>
+            <SideTag side={sideOf(s.final)} />
+          </li>
+        ))}
+      </ul>
+      <section className="sign wall-screen panel"><h1>Out of the airlock</h1></section>
     </div>
   )
 }
@@ -325,26 +376,24 @@ function Out({ r }: { r: RoundResult }) {
 function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const name = (seat: number) => r.seats[seat]?.name ?? namer(view)(seat)
   const captain = view.players.find((p) => p.id === view.captain)
-  const many = r.seats.length > 4
+  const many = r.seats.length > 5
   const story = r.events.map((e) => eventText(e, name))
   const length = story.join('').length
   const awake = view.players.filter((p) => p.connected).length
   const short = MIN_PLAYERS - awake
   return (
-    <div className={`tv ending ${many ? 'many' : ''}`}>
-      <section className="win panel">
-        <img src={`/art/win-${r.winner}.webp`} alt="" />
-        <div><h1>{WINNER[r.winner]}</h1><p>{whyText(r)}</p></div>
-      </section>
-      <section className="story panel">
+    <div className={`tv painted ending won-by-${r.winner} ${many ? 'many' : ''}`}>
+      <Scene of={`win-${r.winner}`} />
+      <section className="win panel"><h1>{WINNER[r.winner]}</h1><p>{whyText(r)}</p></section>
+      <section className="story wall-screen panel">
         <h2>What really happened in the night</h2>
         {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}
       </section>
-      <ul className="cards" style={columns(r.seats.length, 4)}>
+      <ul className="cards" style={{ '--cols': many ? Math.ceil(r.seats.length / 2) : r.seats.length } as CSSProperties}>
         {r.seats.map((s) => (
           <li key={s.id} className={`panel ${s.won ? 'won' : ''}`}>
             <Who s={s} />
-            <Swap from={s.dealt} to={s.final} />
+            {s.moved === 'stayed' ? <Still card={s.final} /> : <Swap from={s.dealt} to={s.final} />}
             <span className="tags">
               {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Swapped ×2'}</b>}
               {s.out && <b className="tag">Out</b>}
@@ -357,7 +406,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
         {r.vats.dealt.map((c, i) => (
           <div key={i}>
             <b>{vat(i)}{r.vats.moved[i] === 'swapped' && <span className="tag swapped">Swapped</span>}</b>
-            {r.vats.moved[i] === 'swapped' ? <Swap from={c} to={r.vats.final[i]!} /> : <span className="still"><Face role={c} /><i>{bare(c)}</i></span>}
+            {r.vats.moved[i] === 'swapped' ? <Swap from={c} to={r.vats.final[i]!} /> : <Still card={c} />}
           </div>
         ))}
       </section>
@@ -367,6 +416,8 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
     </div>
   )
 }
+
+const Still = ({ card }: { card: SeatResult['final'] }) => <span className="still"><Face role={card} /><i>{bare(card)}</i></span>
 
 function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final'] }) {
   return (
@@ -378,4 +429,4 @@ function Swap({ from, to }: { from: SeatResult['dealt']; to: SeatResult['final']
   )
 }
 
-createRoot(document.getElementById('app')!).render(<StrictMode><App /><div className="slime-top"><Drip /></div></StrictMode>)
+createRoot(document.getElementById('app')!).render(<StrictMode><App /></StrictMode>)

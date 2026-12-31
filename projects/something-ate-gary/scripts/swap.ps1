@@ -31,6 +31,8 @@ $ErrorActionPreference = 'Continue'
 git -C $repo checkout -q --detach $branch
 if ($LASTEXITCODE) { throw 'git could not switch versions' }
 Write-Output "version: $(git -C $repo log --oneline -1)"
+# The narrator and the effects are not in this public repo. Without them the game is silent, and otherwise the same.
+if (Test-Path 'C:\wt\gary-sounds') { New-Item -ItemType Directory -Force "$root\public\sound" | Out-Null; Copy-Item 'C:\wt\gary-sounds\*' "$root\public\sound" -Recurse -Force }
 if ($packages) { Push-Location $root; pnpm install; Pop-Location }
 
 # A window opened from a tool ignores Ctrl+C unless this flag is cleared first.

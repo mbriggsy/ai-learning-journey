@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,tv]   the last picks some of them
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,states,tv,sizes]   the last picks some of them
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -21,6 +21,7 @@ const BARS = { width: 390, height: 664 }
 /** One phone on the every-seat page (scripts/solo.html). */
 const SOLO = { width: 360, height: 600 }
 const NIGHT = [...PHONE, BARS, SOLO, OLD]
+const HAND = [...PHONE, BARS, SOLO]
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
 let cut = 0
 
@@ -40,7 +41,10 @@ const findCut = () => {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
         if (!scrolls && (overflowX === 'hidden' || el.matches('.panel')) && el !== document.body) {
-          const b = el.getBoundingClientRect()
+          const r = el.getBoundingClientRect()
+          // A painted screen has a frame. Words belong on the glass inside it.
+          const frame = el.matches('.wall-screen') ? 1.1 * parseFloat(getComputedStyle(document.documentElement).fontSize) : 0
+          const b = { left: r.left + frame, top: r.top + frame, right: r.right - frame, bottom: r.bottom - frame }
           box = { left: Math.max(box.left, b.left), top: Math.max(box.top, b.top), right: Math.min(box.right, b.right), bottom: Math.min(box.bottom, b.bottom) }
         }
         if (position === 'fixed') break // nothing outside clips it
@@ -66,12 +70,23 @@ const findCut = () => {
     const wide = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), tall = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
+  // What the room needs to read must be on top: no person, lamp or stamp in front of it.
+  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face')) {
+    const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+    if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
+  }
   return bad
 }
+
+/** Pictures and letters are in. A photo of a half-loaded page proves nothing. */
+const ready = (page) => page.waitForFunction(() => document.fonts.status === 'loaded' && [...document.images].every((i) => i.complete && i.naturalWidth)
+  // Helmets have landed and votes have settled. What moves for ever, and whoever is drifting off, may go on.
+  && document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity || a.effect.target.matches('.drifter')))
 
 async function shoot(page, sizes, name) {
   for (const size of sizes) {
     await page.setViewportSize(size)
+    await ready(page)
     await sleep(120)
     await page.screenshot({ path: join(folder, `${name}-${size === OLD ? 'old' : size === BARS ? 'bars' : size === SOLO ? 'solo' : size.width}.png`) })
     const bad = await page.evaluate(findCut)
@@ -126,11 +141,11 @@ async function table(browser, label, names) {
   await shoot(tv, TV, `tv-${label}-1-lobby-empty`)
 
   const blank = await phonePage(browser, server.url)
-  await shoot(blank, PHONE, `phone-${label}-0-code`)
+  await shoot(blank, HAND, `phone-${label}-0-code`)
   await blank.context().close()
   const captain = await phonePage(browser, `${server.url}/?room=${code}`)
   await captain.fill('#name', names[0])
-  await shoot(captain, PHONE, `phone-${label}-0-name`)
+  await shoot(captain, HAND, `phone-${label}-0-name`)
   await captain.click('.go')
   await captain.waitForSelector('.crew-list')
   const others = []
@@ -188,9 +203,9 @@ async function table(browser, label, names) {
 
   await phase('talk')
   await shoot(tv, TV, `tv-${label}-4-morning`)
-  await shoot(last, PHONE, `phone-${label}-5-talk`)
+  await shoot(last, HAND, `phone-${label}-5-talk`)
   await shoot(captain, PHONE, `phone-${label}-5-talk-captain`)
-  await shootHeld(last, `phone-${label}-5-talk-held`)
+  await shootHeld(last, `phone-${label}-5-talk-held`, HAND)
   await captain.click('.clock-button')
   await last.waitForSelector('.paused-tag')
   await tv.waitForSelector('.paused-sign')
@@ -204,7 +219,8 @@ async function table(browser, label, names) {
   await phase('vote')
   await shoot(tv, TV, `tv-${label}-6-vote`)
   await last.click('.people .choice >> nth=0')
-  await shoot(last, PHONE, `phone-${label}-6-vote`)
+  await shoot(last, HAND, `phone-${label}-6-vote`)
+  await shootHeld(last, `phone-${label}-6-vote-held`, HAND)
   await go(last)
   await captain.click('.people .choice >> nth=-1')
   await go(captain)
@@ -268,16 +284,19 @@ async function longest(browser) {
   }
   // With the bar shut, the page must be the same, letter for letter, whatever the player was dealt, asked or learned.
   const stopped = Date.now()
-  for (const phase of ['deal', 'night', 'talk', 'vote']) {
+  for (const [phase, done] of [['deal', false], ['night', false], ['night', true], ['talk', false], ['vote', false], ['vote', true]]) {
     const pages = new Map()
-    for (const [who, fact] of Object.entries(facts)) {
+    for (const [i, [who, fact]] of Object.entries(facts).entries()) {
       const dealt = who.split('-')[0]
-      const question = { text: `A question only for ${who}.`, takes: [who === 'chief' || who === 'monster-alone' ? 'one-vat' : who === 'tech' ? 'two-players' : 'one-player'] }
-      await show(phase, { dealt, question, learned: phase === 'talk' || phase === 'vote' ? (fact ? [fact] : []) : null }, stopped)
+      const takes = who === 'chief' || who === 'monster-alone' ? 'one-vat' : who === 'tech' ? 'two-players' : 'one-player'
+      const question = { text: `A question only for ${who}.`, takes: [takes] }
+      // Once it is locked, every card has answered something else.
+      const pick = !done ? null : takes === 'one-vat' ? { kind: 'vats', vats: [i % 3] } : { kind: 'seats', seats: takes === 'two-players' ? [0, 1] : [i % 9] }
+      await show(phase, { dealt, question, done, pick, vote: done && phase === 'vote' ? i % 9 : null, learned: phase === 'talk' || phase === 'vote' ? (fact ? [fact] : []) : null }, stopped)
       const page_ = await page.locator('.phone').evaluate((el) => el.outerHTML)
       pages.set(page_, [...(pages.get(page_) ?? []), who])
     }
-    if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}:`, [...pages.values()]) }
+    if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}${done ? ', locked' : ''}:`, [...pages.values()]) }
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
   const heights = new Set()
@@ -299,6 +318,99 @@ async function longest(browser) {
   if (heights.size !== 1) { cut++; console.log('THE QUESTION BOX CHANGES SIZE WITH THE CARD:', [...heights]) }
   await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: who never read the safety manual? Pick one player.', takes: ['one-player'] }, pick: { kind: 'seats', seats: [0] }, done: true })
   await shootHeld(page, 'phone-long-night')
+  await page.close()
+}
+
+/** Made-up rooms on a wire this script holds. `cut` drops it, for good or until the page comes back. */
+async function wired(page, address) {
+  const held = { wire: null, refuse: false }
+  await page.routeWebSocket(/parties/, (ws) => { if (held.refuse) ws.close(); else ws.onMessage(() => { held.wire = ws }) }) // it says hello first
+  await page.goto(address)
+  while (!held.wire) await sleep(50)
+  return { send: (m) => held.wire.send(JSON.stringify(m)), cut: (forGood) => { held.refuse = forGood; const w = held.wire; held.wire = { send() {} }; w.close() } }
+}
+/** Waits between tries pass 40 times faster, so "gave up" takes seconds. */
+const hurry = (page) => page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, ms > 300 ? ms / 40 : ms, ...a) })
+
+/** What a phone and the TV say when there is no round to show: sitting one out, dropped, given up, taken over. */
+async function states(browser) {
+  const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i === 9 ? null : i }))
+  const room = (phase, now) => ({ code: 'WWWW', phase, phaseNo: 3, startedAt: now - 60_000, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: [{ role: 'monster', count: 2 }, { role: 'crew', count: 11 }], result: null })
+  for (const end of ['waiting', 'moved', 'lost']) {
+    const page = await phonePage(browser, 'about:blank')
+    if (end === 'lost') await hurry(page)
+    const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+    const now = Date.now()
+    wire.send({ type: 'phone-view', now, view: { ...room('night', now), you: { id: 'p9', seat: null, dealt: null, question: null, pick: null, learned: null, vote: null, done: false } } })
+    await page.waitForSelector('.waiting, .night')
+    if (end === 'waiting') {
+      await shoot(page, HAND, 'phone-state-waiting')
+      wire.cut(false)
+      await page.waitForSelector('.banner')
+      await shoot(page, HAND, 'phone-state-finding')
+    } else {
+      if (end === 'moved') wire.send({ type: 'replaced' }); else wire.cut(true)
+      await page.waitForSelector('text=/Your seat moved|Station lost/', { timeout: 60_000 })
+      await shoot(page, HAND, `phone-state-${end}`)
+    }
+    await page.context().close()
+  }
+  const tv = await browser.newPage({ viewport: TV[0] })
+  await hurry(tv)
+  const wire = await wired(tv, `${server.url}/tv?room=${roomCode()}`)
+  await shoot(tv, TV, 'tv-state-first')
+  const now = Date.now()
+  wire.send({ type: 'tv-view', now, laptop: null, view: { ...room('talk', now) } })
+  await tv.waitForSelector('.talk')
+  wire.cut(true)
+  await tv.waitForSelector('.banner')
+  await shoot(tv, TV, 'tv-state-finding')
+  await tv.waitForSelector('.lost button', { timeout: 60_000 })
+  await shoot(tv, TV, 'tv-state-lost')
+  await tv.close()
+}
+
+/** The main board at every table size and with every number of kinds of card: real names, a made-up round. */
+async function sizes(browser) {
+  const names = ['Dad', 'Grandma', 'Kit', 'Uncle Joe', 'Maggie', 'Theo', 'Aunt Pat', 'Christopher', 'Al', 'Bartholomew']
+  const roles = ['monster', 'thief', 'crew', 'superfan', 'psychic', 'tech', 'chief', 'guard']
+  const page = await browser.newPage({ viewport: TV[0] })
+  const wire = await wired(page, `${server.url}/tv?room=${roomCode()}`)
+  let phaseNo = 1
+  const send = (phase, n, kinds, more = {}) => {
+    const now = Date.now()
+    wire.send({ type: 'tv-view', now, laptop: null, view: {
+      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now - (more.at ?? 0), endsAt: phase === 'result' ? null : now + (more.left ?? 45_000), pausedAt: null, talkMinutes: 5, captain: 'p0', result: more.result ?? null,
+      mix: roles.slice(0, kinds).map((role) => ({ role, count: role === 'crew' || role === 'monster' ? 2 : 1 })), players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
+    } })
+  }
+  for (const kinds of [3, 4, 5, 6, 7, 8]) {
+    const n = Math.min(10, kinds + 2)
+    send('deal', n, kinds)
+    await page.waitForFunction((k) => document.querySelectorAll('.deal .mix li').length === k, kinds)
+    await shoot(page, TV, `tv-size-deal-${kinds}`)
+    send('talk', n, kinds, { at: 60_000 })
+    await page.waitForFunction((k) => document.querySelectorAll('.talk .mix li').length === k, kinds)
+    await shoot(page, TV, `tv-size-talk-${kinds}`)
+  }
+  send('talk', 6, 6, { at: 60_000, left: 9_900 })
+  await page.waitForSelector('.wake')
+  await shoot(page, TV, 'tv-size-talk-wake')
+  for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) {
+    const dealt = names.slice(0, n).map((_, i) => roles[i % 8])
+    const final = dealt.map((_, i) => (i < 2 ? dealt[1 - i] : dealt[i]))
+    const result = {
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: i !== 1 })),
+      vats: { dealt: ['crew', 'chief', 'crew'], final: ['crew', 'chief', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
+      events: [{ type: 'monster-looks', seat: 0, vat: 1, saw: 'chief' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'thief' }], winner: ['crew', 'monster', 'nobody', 'superfan'][n % 4], why: 'monster-out',
+    }
+    send('result', n, 3, { at: 1_100 + (n - 1) * 700, result })
+    await page.waitForFunction((k) => document.querySelectorAll('.votes.landed li').length === k, n)
+    await shoot(page, TV, `tv-size-votes-${n}`)
+    send('result', n, 3, { at: 60_000, result })
+    await page.waitForFunction((k) => document.querySelectorAll('.ending .cards li').length === k, n)
+    await shoot(page, TV, `tv-size-ending-${n}`)
+  }
   await page.close()
 }
 
@@ -346,9 +458,9 @@ async function longestTv(browser) {
   await shoot(page, TV, 'tv-long-votes-one')
   await show('.votes.landed', 7_500, (i) => (i < 5 ? 0 : i < 8 ? 1 : null), () => false)
   await shoot(page, TV, 'tv-long-votes-silent')
-  for (const n of [0, 2, 5]) {
-    await show('.out', 12_000, () => null, (i) => i < n)
-    await sleep(300)
+  for (const n of [0, 1, 2, 3, 4, 5]) {
+    await show('.out', 11_000, () => null, (i) => i < n)
+    await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
   }
   await show('.ending', 60_000, () => null, () => true)
@@ -359,7 +471,7 @@ async function longestTv(browser) {
 const browser = await chromium.launch(chrome())
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), tv: () => longestTv(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

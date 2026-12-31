@@ -6,3 +6,5 @@ dist-photos/
 .env.*
 !.env.example
 .wrangler/
+# Bought sounds may not be passed on, and this repo is public (plan 004).
+public/sound/

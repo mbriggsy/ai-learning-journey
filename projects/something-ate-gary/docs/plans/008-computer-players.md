@@ -1,170 +1,542 @@
-# Plan 008: computer players for the empty chairs
+---
+title: Computer Players for Empty Chairs - Plan
+type: feat
+date: 2026-12-31
+artifact_contract: ce-unified-plan/v1
+product_contract_source: ce-plan-bootstrap
+execution: code
+---
 
-*Draft, 2026-12-31, written against `74a00dbc5`. No blind reader has checked it yet, and no code is written.*
+# Computer Players for Empty Chairs - Plan
 
-Briggsy, 2026-12-31: "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." The idea is in [03-ai-crew.md](../big-bets/03-ai-crew.md). This version has no voices, no microphone and no paid model. Where this plan and `CLAUDE.md` differ, `CLAUDE.md` wins.
+## Goal Capsule
 
-## What we get
-One person with one phone can play a full round, and so can two. The captain fills empty chairs with computer players, 3 to 10 seats in all. They are dealt cards like anybody, answer at night, talk in speech bubbles on the main board, lie when their card calls for it, accuse, answer back, and vote. It starts at once, works without internet and costs nothing per game.
+- **Objective:** one or two people can sit down and play a full, funny round of Something Ate Gary, right away and for free.
+- **Means:** the station's machines take the empty chairs. They think in plain code from what a phone in their seat would show (KTD1, KTD6), and talk on the main board through a public record of claims (KTD4).
+- **Authority:** the project's `CLAUDE.md`, then the requirements here, then the KTDs, then the units. `docs/rules.md` decides what a card does.
+- **Delivery:** one branch, `sag/crew`, merged by sag-7 after the Copycat and before the cartoon ending. The builder reviews, distills and pushes it, then tells sag-7.
+- **Stop and ask Briggsy:** before spending over $3 on this build, or if the first solo round (U4) shows that playing alone isn't fun at any pace.
 
-## Settled first: what thinks for them
-**Plain code, alone.** Claude, through the `claude` command, is left out, also as an extra.
-- **Why not Claude:** the game's server runs in a sandbox that can't start a program, so it would need a second one beside it. It also needs internet and Briggsy's sign-in. An extra that a game never waits for could only add jokes, and Claude can write those once, now, while we build.
-- **Why not the practice players in `sim/gary.mjs` as they are:** they list every deal that fits what was said, and take it that the crew never lie or slip up. When one seat told a random crew story, another seat was left with no possible deal in 29% to 37% of games. They also need every seat to speak, and the Copycat makes their list up to 16 times longer.
-- **What instead:** a computer player deals the cards again in its head, thousands of times, always keeping what it knows for certain, and stays longer on the deals that fit what was said. A story that doesn't fit makes a deal unlikely, never impossible. So it can't get stuck on a person who lies, slips up or says nothing.
-- **How it lies:** it weighs about ten stories, asks of each "what would somebody who knows nothing think of me then?", and picks one of the best. Nothing is trained, and a new card needs no new table.
+---
 
-**Tried, in a throwaway program,** 1,500 rounds a size with the mixes the game deals:
+## Product Contract
 
-| Seats | Crew win | Monster side wins | Crew votes that land on a Monster | The same, voting blind |
-|---|---|---|---|---|
-| 3 | 46% | 46% | 78% | 60% |
-| 5 | 45% | 50% | 56% | 36% |
-| 8 | 43% | 50% | 47% | 24% |
-| 10 | 44% | 48% | 47% | 22% |
+### Summary
 
-Over all eight sizes the crew won 40% to 46%. When everybody votes blind they win about 35%, and with the sloppy practice players 41% to 56%. So: no saints, no fools. One line, with ten stories weighed, takes 7 to 14 thousandths of a second.
+The captain fills empty chairs with up to nine talking machines: the coffee maker, the printer, the smoke alarm and so on. They are dealt cards, answer at night, tell their stories in speech bubbles on the main board, accuse, reply, lie when their card calls for it, and vote. They can't hear the room, so a phone gets two buttons to tell them what you claim and whom you suspect. Everything said that way is kept in one public record, which the cartoon ending reads too.
 
-## Who they are
-**The station's machines.** Nobody else applied. A machine can't be mistaken for a card, because every card is alive, and no machine's name starts with "The". Each wears a numbered helmet like everybody.
+### Problem Frame
+
+The game needs three people and is best with five or more. Briggsy is often alone or with one other person, so most evenings nobody can play it, and nobody can try out a change without holding every phone.
+
+### Key Decisions
+
+- **Machines, not people.** The crew are the station's appliances. A machine can't be mistaken for a card, since every card is alive, and it gives the jokes a premise. Governs R1, R2.
+- **Tables without a machine stay exactly as they are.** People at a table of their own should look at each other, not at a phone. Governs R7.
+- **People talk to the machines with buttons.** No typing and no microphone. Few choices are easier than many, and being answered is what people miss most in games with bots (Sources, web). Governs R22 to R25.
+- **Being quiet is never held against anybody.** In Mob Boss's bot games quiet people were shot about three times as often as gangsters. Governs R20, R31.
+
+### Requirements
+
+**Seats**
+
+- R1. The captain can fill the table in the lobby and at the result: "Fill the table to 5" while there are fewer than five players, then "Add a computer player" one at a time, up to ten. The button stands below the list and disappears at ten.
+- R2. Machines come in random order, each at most once. Wherever a person's tag could carry a note, a machine's says what it is ("coffee machine"), and its helmet carries a small plug wherever a helmet is drawn. Never color alone.
+- R3. A machine is never captain, never asleep, and never dropped by a restart. The captain can remove it like anybody. It stays for the next round.
+- R4. When the station is full and a person joins between rounds, the newest machine gives up its chair. A person who types a machine's name between rounds gets the name, and that machine leaves. During a round they read "Every chair is taken until this round ends. Try again then."
+- R5. A phase ends early only on what people do: a machine being finished never counts as "somebody is finished". A machine is always finished within the phase's shortest time.
+- R6. A round never starts by itself. With every person gone, a running round plays out on its clocks and stops at its result.
+- R7. At a table without a machine every screen, sound, timer, message and card deal is as today, except for the button of R1.
+
+**Secrets**
+
+- R8. A machine is given exactly what a phone in its seat would be sent, and the dice of the moment. Nothing else reaches its thinking.
+- R9. When a machine speaks, and which of them speaks, follows from public things only.
+- R10. Whether a claim "fits", and the reason for an accusation, come from the public record alone. A reply that says a story can't be true always names a reason.
+- R11. No kind of opening story gives its teller away (marks in the Verification Contract).
+- R12. A joke is picked by public things only, and never says anything about the round except a name already said in the same bubble.
+- R13. With exactly two people and at least one machine, the night's shortest time is 18 to 35 seconds instead of 12, so its end doesn't tell one of them how long the other took.
+
+**The talk**
+
+- R14. No machine speaks in the talk's first 20 seconds or starts a line in its last 12, and none speaks during a pause.
+- R15. Each machine opens once: the card it says it was dealt, and what it did. After every third opening comes a line that turns to a person or accuses somebody, so nobody just watches for more than about 30 seconds.
+- R16. Every claim by a person gets one reply, at the earliest four seconds later, from the machine it names or else the next in order. If that machine hasn't opened yet, its opening is the reply. Until all have opened, at least one opening comes between two replies.
+- R17. After the openings each machine has at most two more lines: an accusation, "it was nobody", or a question. Short of time, these go first, then the jokes. Every machine gets to open, in a three-minute talk too.
+- R18. Every line stays on the main board for its reading time before another takes its place, a person's line included. A person's newer claim replaces their own older one that is still waiting.
+- R19. When no machine has anything left to say, the board and the captain's button say so.
+- R20. Each person who has claimed nothing is asked once, in words that never say "your card". Silence is never given as a reason.
+- R21. A machine changes the card it claims only to own up to having been dealt a Monster it now believes was taken. Anybody who changes the card they claim, person or machine, starts with "I lied before."
+
+**Phones**
+
+- R22. In the talk a phone has two buttons: "Say what I was" and "Say who I suspect". They look the same for every card, and the steps that follow depend on the card you say, never on the card you hold.
+- R23. You can name a card and leave out what you did. Every fact a real phone can be told can also be claimed, "there was nobody" included. The phone says "It doesn't have to be true."
+- R24. At most ten claims a person a round. A refused claim says why, on the talk page too.
+- R25. "What everyone said" lists each seat's newest claim without jokes, on the phone in the talk, and under each name in the vote.
+- R26. Under each name on the main board, in the talk and the vote, stands the newest card that player claimed, with a speech mark. Nothing for those who claimed none.
+- R27. To throw out nobody, everyone votes for the next player in the round's order, the last for the first. The phone names that player, on every phone in the same words. The board says to look there.
+
+**Playing well enough**
+
+- R28. Machines play by the card they believe they hold now (Appendix B). They never open as a Monster, a Superfan or a Quitter.
+- R29. A machine votes for the player it last accused, unless a claim made after that changed its mind.
+- R30. A person can't make machine Monsters confess one after another by changing their story.
+- R31. A person who says nothing, and one who is honest, go out about as often as a machine in the same position.
+- R32. If a machine's thinking fails, the game goes on: it makes a random legal move, or says a line with only a joke.
+
+**The end**
+
+- R33. A machine that goes out has a last word under its name on the airlock screen, chosen by machine and round only.
+
+### Acceptance Examples
+
+- AE1. **Covers R1, R6.** Vic is alone. One tap makes a table of five, one more starts the round, and it reaches its result with nobody else touching anything. No second round starts until Vic asks.
+- AE2. **Covers R30, R21.** Ann, Regular Crew, taps "I was dealt the Brain Thief. I took Decaf's card: Regular Crew." Decaf was dealt a Monster and may own up. Ann then says the same of Chirp. Chirp doesn't own up, because Ann has told two stories.
+- AE3. **Covers R10.** Decaf, the only Monster, saw the Chief in Vat 2 and says "Regular Crew". Vic claims the Chief. Decaf's reply is the one a real Regular Crew member would give: "Vic, that fits so far."
+- AE4. **Covers R27.** Ann, Vic, Decaf and Chirp all want nobody out. Ann votes Vic, Vic votes Decaf, Decaf votes Chirp, Chirp votes Ann. Nobody has two votes, and nobody goes.
+- AE5. **Covers R14, R18.** The laptop sleeps for ten minutes in the middle of the talk. One machine speaks after it wakes, and the next only once that line has had its time.
+- AE6. **Covers R4.** Two people and eight machines sit at the result, and one of those people has been gone for six minutes. A guest joins. The newest machine leaves, not the person.
+- AE7. **Covers R10.** Bo says he was the Psychic and saw the Monster at Vic. Di says she was the Swap Tech and swapped Vic and Ann. The reason points at Ann, naming Bo and Di, and no longer at Vic.
+- AE8. **Covers R32, R7.** A room saved by today's build, standing at its result, opens in the new build, takes machines and plays on.
+- AE9. **Covers R13.** At a table of two people, the night ends at the same moment whether the second person locks after 5 or after 18 seconds.
+
+### Success Criteria
+
+- A round played alone at normal speed, on the every-seat page, has no stretch over 35 seconds in which nothing new happens and nothing is asked of the player.
+- The marks in the Verification Contract hold at all eight table sizes.
+- Then Briggsy plays it. No number here says whether it is fun.
+
+### Scope Boundaries
+
+**Considered and not built**
+
+- *A mark on the board when a card is claimed too often.* The reason "two of you say Chief" says it aloud. Change this if people miss it.
+- *A machine that leaves when a person joins a table that isn't full.* The captain can remove one.
+- *Saved dice for each machine.* A move is worked out once, when it is due, and saved as what was done, so nothing needs repeating.
+- *The same thinking time for every line.* Thinking takes a few hundredths of a second and the moment of a line is fixed before it. Nobody can see the difference.
+- *Making up for a second nap inside one phase.* Machines that had not voted yet would then cast no vote. It takes two naps in a minute.
+
+**Outside this build**
+
+- Voices, a microphone, any AI service, typed chat.
+- Machines that stand in for a sleeping phone, remember last round, or have a difficulty setting.
+- Any new rule or new card.
+
+---
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. **A machine is a `Player` with a `bot` key, and all its moves are ordinary events.** `Player`, `Seat` and the result's seats get an optional `bot` (the machine's key). It must be on the result too: a machine can be removed while the result is up, and the votes, the airlock, the ending and the film draw helmets from there. Its token can't match the pattern a phone's token must have.
+- KTD2. **`src/server/bots.ts` answers two questions from the saved room alone: when is the next machine due, and what do the due ones do.** Nothing is remembered between calls. A line counts as said when it is in the record. The due moves travel inside the `tick` event, and `step` applies all of them before it looks at the clock. One late move therefore can't end a phase before the others are in, and there is one save and one send.
+- KTD3. **The room's alarm can neither die nor spin.**
+  - The alarm is the earlier of the round's own deadline and the next machine's moment. A machine's moment is never set less than one second ahead, so a move that changes nothing can't ring without end.
+  - Each machine's thinking is caught on its own and replaced by the fallback of R32.
+  - If working out the next moment throws inside `save`, the round's own deadline is used. `onStart` saves too, and an error there would keep the room shut for good.
+  - If the alarm's work throws, the alarm is set again five seconds later. Today `enqueue` swallows the error, and Cloudflare retries only an alarm that throws, so the room would wait for a tap.
+  - The nap check keeps comparing with the round's own deadline, never with a machine's moment.
+- KTD4. **The claim record is one list on the round, public as it stands.** Shape and helpers are below. Plan 006 reads `view.claims` through `lastCard`, so they are built first and don't change afterwards without telling sag-10.
+- KTD5. **Sentences and reading times live in `src/game`, not in the client.** The server needs a line's length to know when the next is due, and the board works out what to show from the same record. A reload shows the same bubble, and there is no second clock.
+- KTD6. **Belief is re-dealing: walk through possible deals, keep what the seat knows for certain, stay longer on deals that fit what was said.** A story that doesn't fit makes a deal unlikely, never impossible. Of three ways tried (Sources, brain), the practice players of `sim/gary.mjs` are left with no possible deal in 26% to 45% of rounds when one person slips, and plain rules win less and go after quiet people. The night inside the head is the engine's own `resolveNight`, about a millionth of a second each time, so there is no second set of rules to keep in step.
+- KTD7. **A liar's kind of story falls as it would for an honest seat. Only who and what is chosen.** Picking the best of all stories gave the teller away: "I looked in two vats" came from a Monster 70% of the time. With this rule the same check gives 0.6 to 1.5 times the share dealt nearly everywhere.
+- KTD8. **The starting point is the trial program in `docs/plans/008-trial/`,** which holds the weights and rules that gave the numbers in this plan. U5 turns it into `think.ts` and `play.ts` and then deletes the folder.
+- KTD9. **R13 is one number in `phaseDeadline`,** worked out from the room code and the phase number. No machine plays for time. It doesn't touch the Copycat's first question, which always lasts its full 20 seconds, and it is never below plan 007's 16 seconds.
+- KTD10. **Until U7, a round with a machine is dealt only cards the machines know.** The set of known cards is typed, so the typecheck names what is missing when the Copycat arrives.
+- KTD11. **The guard against a tap counting twice belongs to the page, not to one button.** `useTap` acts when the finger lifts, and the browser's click then lands on whatever button has replaced the first one. The claim steps would be the first screens where that happens.
+
+### The claim record, for this build and plan 006
+
+`src/game/claims.ts`. On `Round` as `claims`, on every screen as `view.claims`, oldest first, from the talk through the result.
+
+```ts
+export type Said =
+  | { is: 'dealt'; role: Role }                                       // I was dealt the Psychic.
+  | { is: 'copied'; seat: number; role: Role }                        // I copied Vic's card: the Chief.
+  | { is: 'night'; fact: Fact }                                       // I looked at Vic's card: the Monster.
+  | { is: 'suspect'; seat: number; why: Why | null }                  // I think it's Vic.
+  | { is: 'nobody' }                                                  // I think every Monster is in the vats.
+  | { is: 'ask'; seat: number }                                       // Vic, I can't hear you.
+  | { is: 'reply'; seat: number; fits: boolean; why: Why | null }     // Vic, that fits so far.
+export interface Why { type: 'two-claims' | 'saw-monster' | 'monster-moved' | 'stories-clash'; by: number[] }
+export interface Claim { by: number; at: number; says: Said[]; joke: string | null }
+```
+
+- `by` and `seat` are places in the round. `at` is milliseconds from the start of the talk by the round's clock, using the moment of the pause during one. `says` holds none to four things in the order said; none only in the fallback line.
+- `Fact` is the type in `src/server/views.ts`, imported as a type only. `copied` stands apart because plan 007 keeps the copied card out of the facts.
+- `lastCard(claims, seat)` gives the newest card that seat claimed to have been dealt, or null.
+- From a phone, `joke` is null, `why` is null, and only `dealt`, `copied`, `night`, `suspect` and `nobody` are accepted.
+- Nothing marks a claim as a lie before the result.
+- **The four reasons** follow the cards through every claimed swap, in the night order of `docs/rules.md`. The swap of a seat that claims the Copycat comes first.
+
+| Reason | When | Said as |
+|---|---|---|
+| `two-claims` | More seats claim a card than the round has of it | "Toner says Chief too, and there is one." |
+| `saw-monster` | A claimed look found a Monster there, and no claimed swap has moved that card since | "Bo saw the Monster there." |
+| `monster-moved` | A claimed look and claimed swaps put a Monster there now | "Bo saw it at Vic, and Di swapped it to you." |
+| `stories-clash` | Two claims about the same dealt card can't both be true | "Bo says you were the Chief." |
+
+### How it runs
+
+```mermaid
+sequenceDiagram
+  participant A as Alarm
+  participant R as room.ts
+  participant B as server/bots.ts
+  participant S as step (round.ts)
+  A->>R: rings
+  R->>R: noticeNap, by the round's own deadline
+  R->>B: due moves for this room, now
+  B->>B: turns.ts: who is due (public view only)
+  B->>B: play.ts: what each does (phoneView of that seat, dice)
+  B-->>R: moves, a fallback for any that threw
+  R->>S: tick with the moves
+  S->>S: apply every move, then advance the clock
+  S-->>R: new room
+  R->>R: save, set the alarm to the earlier of the two moments
+  R->>R: send to all if anything public changed
+```
+
+```mermaid
+flowchart TB
+  T[A line is due] --> A{A person's claim without a reply, and the last line wasn't a reply or all have opened?}
+  A -->|yes| REP[Reply, or that machine's opening]
+  A -->|no| B{Somebody hasn't opened?}
+  B -->|yes| C{Three openings since the last turn to a person?}
+  C -->|no| OPEN[Next opening]
+  C -->|yes| D{A person who has claimed nothing and wasn't asked?}
+  D -->|yes| ASK[Ask them]
+  D -->|no| SUS[Accuse]
+  B -->|no| E{Lines left, and time for them?}
+  E -->|yes| MORE[Accuse, ask or say nobody; whoever was accused since they last spoke goes first]
+  E -->|no| DONE[The machines have nothing to add]
+```
+
+This tree is `turns.ts`, and its only input is the public view. **Pace:** a line stays 1.5 seconds plus 0.055 for each letter, 9 at most. A joke is at most 45 letters and appears as a second beat below the sentence; from six machines on, every second opening goes without one. The next line starts 1.2 seconds after the last one is over during the openings, and 5 seconds after that, so people can talk. All of these numbers stand together at the top of the file, because U4 will change them.
+
+### Assumptions
+
+- Nine machines are enough: with one person that is a full station of ten.
+- "Fill the table to 5" is the right first step: the trial treats people fairly from five seats up, and a quiet person fares worse at three.
+- Two buttons and ten claims are enough for one evening's play. U4 tests it.
+
+### Risks
+
+| Risk | What we do |
+|---|---|
+| They talk too long, or feel stupid to a person | The first real-time solo round comes in U4, before the thinking is tuned. Pace is a handful of numbers |
+| A sentence is false in some round (insight 009) | U6: read every sentence as every card, and U7 again with the Copycat |
+| The Copycat's plan is still being checked and may change | KTD10 keeps the two apart until U7. Only `copied` in the record depends on it |
+| Three builds change the same files | Changes to shared files are additions. This branch takes in `sag/look` before U7 and again before its review |
+
+### Sources
+
+- **Brain:** three ways of thinking were written and played against each other, 480 to 1,500 rounds a size. Re-dealing cards won 45% to 49% for the crew, plain rules 34% to 42%. The settled trial then gave 51% to 59% over all eight sizes, on a rerun with fresh dice.
+- **Mob Boss's AI players,** branch `origin/claude/big-bets-resume-c3ai8h`, `projects/undercover-mob-boss/docs/v3/ai-players/SPEC.md`: the cover story, the secrecy exam, quiet people shot. Its longest wait for one person alone was 63 seconds. Don't copy its timers, which live in memory.
+- **Web:** [onuw-online's bots](https://onuw-online.com/guides/bots/) fill one-night seats the same way: claim, contradict, say the vote, vote that way. In [a 2025 study](https://dl.digra.org/index.php/dl/article/view/2423), 30 students played Avalon with four bots that talk in templates: 90% said the lines made it more fun, and short rude ones were popular. [Eger and Martens 2018](https://convivial.tools/PapersPublic/AIIDE-2018-ONUW.pdf): how strong the wolves are depends on the exact cards, so each mix is measured by itself. Reading speeds are inside [Netflix's limit for children](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide).
+- **Insights:** 001 (naps), 002 (own events leak), 003 (a decoy must fit this round), 007 (saved rooms), 009, 010.
+
+---
+
+## Implementation Units
+
+### U1. The claim record
+
+- **Goal:** what players claim is kept, checked and sent, and plan 006 can build on it.
+- **Requirements:** R10, R21, R23, R24, KTD4, KTD5, AE7.
+- **Dependencies:** none.
+- **Files:** `src/game/claims.ts`, `src/game/said.ts` (new); `src/game/round.ts`, `src/server/messages.ts`, `src/server/views.ts`; `test/claims.test.ts` (new), `test/views.test.ts`, `test/cues.test.ts`, `test/photos.mjs`, `test/play.mjs`.
+- **Approach:**
+  1. `claims.ts`: the types above, `lastCard`, and one function that gives every reason the record holds against a seat.
+  2. `said.ts`: a claim as a sentence, its reading time, and what the board shows at a given moment (R18).
+  3. `round.ts`: `claims` on `Round`; the event `say`, accepted only in the talk, only while a machine sits in the round, and at most ten times a person. `readSaved` fills in an old round's missing record.
+  4. `messages.ts`: `say` read field by field with a reader of its own. `isList` takes one or two numbers, but a Superfan may have seen none or three and a Clone nobody.
+  5. `views.ts`: `claims` at the end of the public view. Nothing in `You`.
+  6. The hand-written views in `cues.test.ts` and `photos.mjs` get an empty record, and the exact field list in `play.mjs` gets `claims`.
+- **Test scenarios:**
+  - `lastCard` with no claim, one, and three where the second names another card.
+  - Covers AE7. The reason points at Ann and names Bo and Di; without Di's claim it points at Vic.
+  - A Brain Thief who says he took Vic's Monster is himself the one with the Monster.
+  - A seat that claims a copied Swap Tech swaps before the Psychic looks.
+  - A claim is refused outside the talk, for a card not in this round, about oneself, after ten, and at a table of people only. Each refusal has a sentence, except the last and late ones.
+  - A phone that sends a joke, a reason, a reply or a question gets nothing recorded.
+  - Every fact `learned()` can return can be sent as a claim and comes back unchanged.
+  - The record is kept through the vote and the result, and is empty in the next round.
+  - Two of a person's claims within a second: the board shows the newer, once the line before has had its time.
+  - A room saved without a record opens, and shows an empty one.
+  - The two old checks "no card's name in what everyone gets" stay strict at a table of people, and allow only `claims` elsewhere.
+- **Verification:** typecheck and unit tests pass, and sag-10 has been told that the record is settled.
+
+### U2. Seats for machines
+
+- **Goal:** the captain can fill the table, and the round treats machines rightly.
+- **Requirements:** R1 to R7, R13, KTD1, KTD9, KTD10, AE6, AE8, AE9.
+- **Dependencies:** U1.
+- **Files:** `src/bots/crew.ts` (new: the nine, their keys, names and what they are), `src/game/round.ts`, `src/server/messages.ts`, `src/server/room.ts`, `src/server/views.ts`; `test/round.test.ts`, `test/now.test.ts`.
+- **Approach:**
+  1. The event `fill` carries the wanted number of players in all, so a double tap does nothing more. `room.ts` makes the ids and tokens, as it does for `join`.
+  2. `chooseCaptain`, `disconnect` and `phaseDeadline`'s "nobody has done anything yet" leave machines out.
+  3. A full station: the newest machine first, then today's rule about people long gone. A wanted name works the same way.
+  4. `phaseDeadline` gets R13's shortest night.
+  5. "Players" instead of "people" in the three server messages, and R4's sentence, only in a room that has a machine.
+  6. `bot` on the public player and on the result's seat, copied from the round's seat.
+- **Test scenarios:**
+  - `fill` to 5 with one person gives four different machines; the same event again changes nothing; from anybody but the captain, or in the talk, it does nothing.
+  - A machine is never captain, also when every person has been gone for a minute.
+  - A restart drops the people and not the machines.
+  - Only machines done in the night: the phase waits its full time. The one person done, then the machines: it ends at the shortest time.
+  - Covers AE6. The newest machine leaves; with no machine left, today's rule applies.
+  - A guest called Chirp gets the name between rounds, and the machine Chirp is gone. During a round they are refused.
+  - Covers AE9. Two people and three machines: the same end for a lock at 5 and at 18 seconds, between 18 and 35. With one person or three it is 12.
+  - Covers AE8, for a room saved in each phase by today's build.
+  - A machine removed at the result keeps its `bot` on the result's seat.
+  - A table of people draws exactly the dice it draws today: the same seed gives the same deal, before and after this unit.
+- **Verification:** the unit tests pass, and every all-people test from before passes unchanged.
+
+### U3. Turns, and a server that keeps going
+
+- **Goal:** machines act and speak on time on the real server, with simple moves.
+- **Requirements:** R5, R8, R9, R14 to R17, R19, R20, R32, KTD2, KTD3, AE1, AE5.
+- **Dependencies:** U1, U2.
+- **Files:** `src/bots/turns.ts`, `src/bots/play.ts`, `src/server/bots.ts` (new); `src/game/round.ts`, `src/server/room.ts`; `test/bots.test.ts` (new), `test/play.mjs`, `test/kit.mjs`.
+- **Approach:**
+  1. `turns.ts`: the tree above, plus the moments in the other phases: 1.5 to 5 seconds into the deal, 3 to 11 into the night and into the Copycat's first question, 2 to 4.5 into the vote. Its spread comes from the room code, the phase number and the seat.
+  2. `play.ts`, for now: a random legal pick, an honest opening for a crew card, a random legal crew story for the others, an accusation at random, a vote at random.
+  3. `server/bots.ts` and the alarm: KTD2 and KTD3.
+  4. `play.mjs` gets a table class of its own for machines, because the existing one takes every seat for a phone.
+- **Execution note:** write the failure tests of KTD3 first. They are the ones that would end somebody's evening.
+- **Test scenarios:**
+  - Covers AE1, at every size with one and with two people who never tap after the start.
+  - Thinking that throws, for one machine and for all: the round still reaches its result.
+  - Working out the next moment throws: the room opens, and the round's clock still runs.
+  - A move that changes nothing: the alarm rings at most once a second.
+  - Covers AE5, in the talk with three lines waiting, and with a pause in place of the nap.
+  - Three machines overdue past the vote's end: all three votes count.
+  - Nobody speaks before 0:20, during a pause, or starts in the last 12 seconds, in talks of 3, 5 and 7 minutes at every size. In all of them every machine opens.
+  - Two people claim within four seconds: each gets a reply. The same person is never asked twice.
+  - Order and moments are the same when every card, pick and fact the public can't see is changed.
+  - On the real server: one phone and four machines, two phones and eight, the plug pulled in the middle of the talk. No screen gets the same view twice in a row, and a silent machine move reaches no screen.
+- **Verification:** `pnpm play` passes with the new tables, next to the old ones.
+
+### U4. The screens, and the first round alone
+
+- **Goal:** a person can play a round alone from the first tap to the ending, and the pace is right.
+- **Requirements:** R1, R2, R18, R19, R22 to R27, KTD11.
+- **Dependencies:** U3.
+- **Files:** `src/client/phone.tsx`, `src/client/phone.css`, `src/client/tv.tsx`, `src/client/tv.css`, `src/client/parts.tsx`, `src/client/words.ts`, `src/client/cues.ts`, `scripts/solo.html`, `scripts/solo.mjs`; `test/photos.mjs`, `test/cues.test.ts`.
+- **Approach:**
+  1. `parts.tsx`: the plug on `Badge`, a machine's kind in `PlayerTag`'s note, and one tap guard for the whole page.
+  2. Phone, lobby and result: the button of R1 below the list.
+  3. Phone, talk: the two buttons and "What everyone said" above the card list. The claim steps take the place of the page's body, because on a small phone the talk page is already full. Steps for each card are in Appendix A. `TalkPhase` shows a refusal.
+  4. Phone, vote: R25 and R27.
+  5. Board, talk: the newest line in a large bubble with its speaker's helmet, name and kind, the one before it smaller above, in the free area left of the monitors and above the ledge. Hidden in the morning and in a pause. Only a line that is new since the last view plays its entrance.
+  6. Board, ledge: R26. "Safety Officer" fits under a helmet at ten players without the word "says", so the speech mark stands for it.
+  7. One soft sound when a machine's bubble opens, on the board only.
+  8. `solo.html`'s lower limit goes from three phones to one.
+  9. Play two whole rounds in real time on the every-seat page, one as one person and one as two. Write down every stretch of waiting and every bubble that couldn't be read. Change the numbers in `turns.ts`, and only then go on.
+- **Test scenarios:**
+  - One tap on "Say it" sends one claim, and doesn't arm "Call the vote" under the finger. A tap that opens a step ticks nothing in it.
+  - The claim pages are the same, letter for letter, whatever card the phone holds.
+  - A new view in the middle of a claim keeps the half-made claim.
+  - A changed record plays the bubble's sound once, and no other sound. After a reload it plays none.
+  - Photos: the longest bubble with ten long names; the board with ten claims under ten helmets; every claim step, and the captain's lobby with ten, on the smallest and the two largest phones; the vote list with ten claims.
+  - Every all-people photo is unchanged, except for the button of R1.
+- **Verification:** `pnpm photos` passes, every new picture has been looked at, and the two real-time rounds are done with their notes acted on.
+
+### U5. Thinking
+
+- **Goal:** the machines are worth playing against, and their stories don't give them away.
+- **Requirements:** R8, R11, R28 to R31, KTD6 to KTD8, AE2, AE3, AE4.
+- **Dependencies:** U4.
+- **Files:** `src/bots/think.ts` (new), `src/bots/play.ts`; `sim/crew.mjs` (new); `test/bots.test.ts`, `test/views.test.ts`; `docs/plans/008-trial/` (deleted).
+- **Approach:**
+  1. `think.ts`: the trial's walk over deals with its weights, and `resolveNight` in place of its own night.
+  2. The vote and honest claims, then stories, accusations, owning up and replies, by Appendix B.
+  3. `sim/crew.mjs`: whole rounds through the real `step`, reporting every mark in the Verification Contract. It needs the import hook that `sim/check.mjs` uses. Seeds at least a billion apart.
+  4. Tune until the marks hold. The known miss: at ten seats, in rounds with the Quitter, "the other Clone is in a vat" comes from a Monster twice as often as chance.
+- **Test scenarios:**
+  - It can't cheat, for every size, phase and machine: change everything that seat can't know, and with the same dice its move and its words stay the same. The test counts how many of the changes really changed something.
+  - It isn't blind: change a fact it does know, and most of its lines change.
+  - Covers AE2, AE3 and AE4 by name. AE4 at every size.
+  - A Superfan with no Monster about accuses somebody else, and never votes for the next seat to keep everybody in.
+  - A machine that believes it is on the Monster side doesn't vote for a likely Quitter while it believes a Monster is aboard.
+  - A machine's vote equals its last accusation when nobody has claimed anything since.
+  - Break it on purpose: hand the brain the final cards; let the order depend on a card. A test goes red each time.
+- **Verification:** `sim/crew.mjs` meets every mark at every size, and the tests of U3 still pass.
+
+### U6. Their words
+
+- **Goal:** nine characters who are funny the third time too.
+- **Requirements:** R2, R12, R20, R21, R33.
+- **Dependencies:** U5.
+- **Files:** `src/bots/crew.ts`, `src/game/said.ts`, `src/game/round.ts`, `src/client/tv.tsx`; `test/bots.test.ts`, `docs/rules.md`, `README.md`.
+- **Approach:**
+  1. For each machine: 8 jokes for openings, 8 for accusations, 4 for replies, 2 for questions, 1 for "nobody", 2 last words. Accusation and reply jokes may hold the name already said. Some of them are rude to the other players; none is about a family member's looks, age or body.
+  2. The room counts, for each machine and kind, how many jokes it has told, across rounds. The count picks the next one, so a machine goes through its list before it repeats itself.
+  3. Last words under the name on the airlock screen.
+  4. Read every sentence aloud as every card. Throw out the weak jokes and write new ones.
+  5. One paragraph in `docs/rules.md` and in `README.md`: a computer player is a player like any other.
+- **Test scenarios:**
+  - No joke is longer than 45 letters with a name of twelve, names a card, a side or a vat, or starts a claim.
+  - The joke is the same whatever the seat was dealt.
+  - Eight rounds in a row: no opening joke comes twice from the same machine.
+  - The longest possible line fits its nine seconds at 17 letters a second.
+- **Verification:** all 225 lines have been read aloud once in a real-time round or from the list, and `pnpm photos` passes.
+
+### U7. The Copycat
+
+- **Goal:** machines play in rounds with the Copycat.
+- **Requirements:** R8, R28, KTD10.
+- **Dependencies:** U6, and the Copycat merged into `sag/look` and taken in here.
+- **Files:** `src/bots/think.ts`, `src/bots/play.ts`, `src/game/claims.ts`, `src/game/said.ts`, `src/client/phone.tsx`; `sim/crew.mjs`, `test/bots.test.ts`, `test/play.mjs`.
+- **Approach:**
+  1. Belief gets one more unknown: whom the Copycat copied. A machine reads `you.copied` for its own.
+  2. The claim: "I was dealt the Copycat. I copied Vic's card: the Chief.", then what that card did.
+  3. The claim step on the phone, and the Copycat added to the known cards.
+  4. Read every sentence again as the Copycat and next to one.
+- **Test scenarios:**
+  - A machine answers both questions, with a pause between them and with the plug pulled between them.
+  - It can't cheat, also in the first question: before the night, nothing it does depends on what was copied.
+  - Whoever took the Copycat's card isn't told what it counts as, and its lines don't show that it knows.
+  - One phone and four machines with `GARY_CARD=copycat`, to the end.
+- **Verification:** the marks hold for the Copycat's mixes too, and `pnpm play` passes with and without it.
+
+### U8. Faces and noises
+
+- **Goal:** you know who is talking before you read a word.
+- **Requirements:** R2.
+- **Dependencies:** U6.
+- **Files:** `public/art/bot/` (new), `src/client/art.ts`, `src/client/tv.tsx`, `src/client/cues.ts`; `docs/art-log.md`, `test/photos.mjs`.
+- **Approach:**
+  1. Nine small portraits beside the bubble, painted like the cast and never framed like a card. About $1.60, inside the project's $30; stop at $3.
+  2. One short noise for each machine in place of U4's shared sound: a chirp, a gurgle, a paper jam. From the ElevenLabs month that is already paid, or a stand-in. Clips stay out of git, as the others do.
+- **Test scenarios:**
+  - The portraits are held on the page like the others, and nothing is fetched again when a bubble opens.
+  - Each machine's effect has a name in `EFFECTS`, and plays only for its own line.
+- **Verification:** every portrait looked at on the board at its true size, beside the cast.
+
+---
+
+## Verification Contract
+
+| Gate | Command | When |
+|---|---|---|
+| Types | `pnpm typecheck` | Every unit |
+| Unit tests | `pnpm test` | Every unit |
+| Whole games in a browser | `node test/play.mjs 8796 tables` and `node test/play.mjs 8797 clicks`, with `GARY_CHROME` set and `GARY_BUILT=1` after one `vite build` | U3 on |
+| Photos | `node test/photos.mjs <folder> 8798`, then look at each new one | U4, U6, U8 |
+| The marks | `node sim/crew.mjs`, all eight sizes side by side | U5, U7 |
+
+Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing. Port 8787 and `C:/wt/gary` are never touched.
+
+**The marks.** Fixed here, from the trial's own numbers; they don't move to fit a result. 1,500 rounds a size, unless a row says otherwise.
+
+| What | Mark | The trial gave |
+|---|---|---|
+| Crew win, each size | 42% to 64% | 51% to 59% |
+| Each single mix, 600 rounds | Crew at least 35%, Monster side at least 18% | 41% and 22% at the lowest |
+| Crew votes on a Monster, against voting blind | 1.2 times at three and four seats, 1.5 at five and six, 1.8 from seven | 1.42 to 2.73 |
+| All but one of the crew vote alike, from eight seats | At most 75% of rounds | 63% to 66% |
+| Each kind of opening heard at least 100 times: share dealt a Monster, and share dealt the Quitter | 0.5 to 1.5 times the share dealt. A Clone who names the other Clone is let off | 0.6 to 1.4, with the misses named in U5 |
+| A person dealt a crew card who tells the truth goes out | At most 1.3 times as often as a machine dealt one | 0.6 to 1.1 |
+| A person dealt a crew card who says nothing goes out | 0.4 to 1.3 times as often | 0.5 to 0.8 |
+| One false Brain Thief story told to one machine Monster | Raises owning up by at most 6 points, and the crew's wins not at all | 5.5 points at three seats, none at five and eight |
+| The same trick on every machine in turn | No more than the first one alone | The same |
+| A Monster who still holds its card votes for the Quitter | At most 6% of its votes | 2% to 4% |
+
+## Definition of Done
+
+- Every requirement has a test or a photo that would fail without it, and each unit's verification is met.
+- The marks hold at all eight sizes, with the Copycat's mixes too.
+- An all-people table is unchanged, shown by the old tests and photos.
+- `/ultramode-code-review` has gone over the whole branch, with somebody trying to learn a card from what the machines say, when they say it, a phone or the board. What it found is fixed.
+- The trial folder, the first simple moves of U3 and anything else tried and dropped are gone.
+- `/distill` is done, with insights numbered from 020. sag-7 has been told that the branch is ready, and sag-10 that the record is settled.
+
+---
+
+## Appendix
+
+### A. The claim steps, card by card
+
+After "Say what I was" the phone lists the cards of this round in the board's order. Every card can be sent at once with "Just say that". The rest is what you can add.
+
+| Card | What you add |
+|---|---|
+| Monster | The other Monsters: one or more players, or "I was the only one", then a vat and its card |
+| Superfan | The Monsters: up to three players, or "There were none" |
+| Quitter, Safety Officer, Regular Crew | Nothing |
+| Clone | The other one: a player, or "It was in a vat" |
+| Psychic | A player and their card, or two vats and their cards |
+| Brain Thief | A player, and the card you got |
+| Swap Tech | Two players |
+| Chief | A vat |
+| Night Guard | The card you saw at dawn |
+| Copycat (U7) | The player you copied and their card, then that card's own row |
+
+"Say who I suspect": a player, or "Nobody. They are all in the vats."
+
+### B. How a machine plays
+
+It works out before each line, and before the vote, which side it believes it is on now.
+
+**What a story is for.** The kind of story falls as for an honest seat (KTD7). Of ten stories of that kind, it takes one that serves this goal, judged by what somebody who knows only the record would then think:
+
+| It was dealt | It wants |
+|---|---|
+| Monster | Little suspicion on itself, and half as much weight on the other Monsters. Never the other Monster's story, never an accusation against them. If it was alone and saw a crew card in a vat, it claims that card: nobody else was dealt it |
+| Superfan, with Monsters about | Suspicion away from the Monsters, onto itself if need be |
+| Superfan, without | Little on itself, and somebody else thrown out |
+| Quitter | More suspicion than most, never the worst of the ten, so it doesn't stand out |
+
+**Honest cards that found something bad.** A Brain Thief who took a Monster, a Superfan or the Quitter says "Brain Thief" and names the card that player already claimed, or else a harmless one. A Night Guard who saw one of those says it is still the Night Guard. Everybody else who was dealt a crew card tells the truth.
+
+**Owning up.** Only a machine that was dealt a Monster, only after its opening, and only when all of these hold: it believes with more than 60% that it no longer holds a card of that side or the Quitter; whoever says they took it has told one story all round; and no more players claim the Brain Thief than the round has. "I lied before. I was dealt the Monster. Vic took my card."
+
+**Whom it accuses and votes for:**
+
+| It believes it is | It goes for |
+|---|---|
+| Crew | The player most likely to hold a Monster: its own view, half as much the table's, a little for whoever was accused most. If "every Monster is in the vats" scores higher, it says so and votes for the next seat |
+| Monster side | The player the table suspects most who is neither a Monster nor a likely Quitter |
+| Superfan, no Monster about | The most suspected other player, also when the table wants nobody out |
+| Quitter | The least suspected player. The next seat if the table wants nobody out |
+
+**A changed story.** Once a seat has changed the card it claims, its claims count for very little for the rest of the round, whoever it is.
+
+**At night** it picks at random among the legal picks. A Psychic looks in two vats one time in three.
+
+### C. The nine
 
 | Name | What it is | How it talks |
 |---|---|---|
-| Decaf | the coffee machine | Tired. "I have been up since I was built." |
-| Paper Jam | the printer | Office revenge. "Please clear tray two and your conscience." |
-| Chirp | the smoke alarm | Panic. "I am not shouting. This is my only volume." |
-| Leftovers | the break room fridge | Cold. "I keep things. Mostly grudges." |
-| Wet Floor | the mopping robot | Few words. "I clean up after this. Every time." |
-| Scale | the bathroom scale | No tact. "I know what everybody weighs. I am saving it." |
-| Snooze | the alarm clock | Late. "Can we do this in nine more minutes?" |
-| Treadmill | the gym | Cheers for everything. "Great arguing, everyone! Ten more!" |
-| Tumbles | the dryer | Lost socks. "One goes missing every load. Nobody votes about socks." |
+| Decaf | coffee machine | Tired. "I have been up since I was built." |
+| Toner | printer | Office revenge. "Please clear tray two and your conscience." |
+| Chirp | smoke alarm | Panic. "I am not shouting. This is my only volume." |
+| Moldy | break room fridge | Cold. "I keep things. Mostly grudges." |
+| Puddles | mopping robot | Few words. "I clean up after this. Every time." |
+| Ounce | bathroom scale | No tact. "I weigh my words. I weigh yours too." |
+| Snooze | alarm clock | Late. "Can we do this in nine more minutes?" |
+| Burpee | treadmill | Cheers for everything. "Great arguing! Ten more!" |
+| Lint | dryer | Lost socks. "One goes missing every load." |
 
-- **A bubble is a plain sentence, then a joke.** The sentence has the same words for people and machines: "I was dealt the Psychic. I looked at Vic's card: the Monster." The joke comes from that machine's own list and is picked by public things only, so a liar and an honest player with the same turn tell the same joke.
-- **A joke never says anything about the round.** At most 60 letters, twenty for each machine, in five kinds: a claim, an accusation, an answer, a question, "it was nobody". A machine goes through its list before it repeats itself.
-- A personality changes the jokes and nothing else. No toaster, lift, vending machine, door or vacuum cleaner: other people's stories own those.
+Nine first letters, and at most seven letters each, so every name fits on one line at ten players. No toaster, lift, vending machine, door or vacuum cleaner: other people's stories own those.
 
-## The public claim record
-Shared with the cartoon ending (plan 006). It lives in `src/game/claims.ts`, and every screen gets it as `view.claims`, oldest first.
-```ts
-export type Said =
-  | { is: 'dealt'; role: Role }                      // "I was dealt the Psychic."
-  | { is: 'night'; fact: Fact }                      // what they say they did or saw: the same shapes a phone is told
-  | { is: 'accuse'; seat: number; why: Why | null }  // "I think it's Vic."
-  | { is: 'nobody' }                                 // "I think every Monster is in the vats."
-  | { is: 'ask'; seat: number }                      // "I can't hear you, Vic."
-export type Why = 'one-card-two-claims' | 'seen-as-monster' | 'stories-differ'
-export interface Claim { by: number; at: number; says: Said[]; joke: string | null }
-```
-- `by` and `seat` are places in the round. `says` holds one to four things, in the order said. `at` is milliseconds from the start of the talk by the round's clock, so a pause moves nothing. For people `joke` and `why` are null, and they can't send `ask`.
-- **The newest card a seat claims is the one that counts.** `lastCard(claims, seat)` gives it, or null. That is what the film asks for.
-- The record is kept through the vote and the result, and a new round starts an empty one. A claim is never checked against the truth, and nothing marks a lie before the end.
+### D. A talk, as it should sound
 
-## The talk
-**When, and who, depends on public things only.** One function decides it, and it is handed the main board's view, never a seat's. So no pause, order or silence can give a card away.
-1. Nobody speaks in the first 20 seconds, while everyone reads their phone, or starts in the last 12.
-2. First each machine says what it was dealt and did, in an order made from the room code and the round.
-3. Then up to ten more lines, at most two from each: an accusation, a question, a changed story. Whoever was accused since they last spoke goes first.
-4. When a person taps a claim, a machine answers about four seconds later: the one they named, or else the next in order. At most two extra answers from each.
+One person, Vic, and four machines.
 
-- **Pace:** a line stays 1.5 seconds plus 0.055 for each letter, 9 at most. The next one comes 1.2 seconds later in the first round, and 6 seconds later after that, so people can talk. With four machines the cards are out by about 0:50 and the talking is done by about 2:25. With nine: about 1:25 and 3:25. The captain can call the vote at any time, as now.
-- **An accusation gives a reason only if the record shows it:** two claims to a card there is one of, somebody who says they saw a Monster there, or two stories that can't both be true. Otherwise: "Just a feeling."
-- **Being quiet is never a reason.** A person who has tapped nothing is asked once: "I can't hear you, Vic. Tap your card on your phone."
+> **Decaf:** I was dealt the Chief. I swapped my card with Vat 2. *I have been up since I was built.*
+> **Chirp:** I was dealt the Regular Crew. *I am not shouting. This is my only volume.*
+> **Toner:** I was dealt the Brain Thief. I took Decaf's card: the Chief.
+> **Chirp:** Vic, I can't hear you. Tap "Say what I was" on your phone. It doesn't have to be true.
+> **Vic** (from the phone): I was dealt the Chief. I swapped my card with Vat 1.
+> **Moldy:** Vic, that can't be true if Decaf is right. There is one Chief. *I keep things. Mostly grudges.*
+> **Decaf:** I think it's Vic. We both say Chief. *Vic smells like instant.*
 
-## People talk back
-The machines can't hear the room, so a phone gets two buttons in the talk. They are optional, and what you tap goes on the main board as your claim.
-- **"What I was":** pick a card from this round's list. If that card does something at night, pick who or which vat, and what you saw. Then "Say it". **"Who I suspect":** a player, or "Nobody. They are all in the vats."
-- **The buttons are the same for every card,** in the order of the public list. What comes after "What I was" follows the card you say, never the card you hold. You can say something new; the newest counts. Ten claims a round.
-- **Only at a table with a computer player.** People at a table of their own should look at each other and not at a phone, and that game stays exactly as it is. The film works without claims.
+### E. Calls that are Briggsy's, with the default this is built on
 
-## At night, the vote, and the clock
-- **Night:** a legal pick at random. Nobody knows anything yet, so there is nothing to be clever about. They answer whatever question their seat is shown until it is done, so the two questions of plan 007 need only its `step` in the tap.
-- **Vote:** they weigh what they believe, then what the table believes, then a little for whoever was accused most. The monster side votes for the best target who isn't one of theirs. Somebody who thinks they hold the Quitter votes for the player least likely to go. If "nobody" looks best, they vote to their left, as the board says.
-- **A machine never holds anybody up.** It is done 1.5 to 5 seconds into the deal, 3 to 11 into the night, 2 to 4.5 into the vote: always inside the phase's shortest time.
-- **With two people, each can tell that the other was last.** A full table hides that; two people can't. Every phone has a question to answer, so it says who is slow, not what they hold.
-
-## Hard cases, worked out
-The percentages come from the throwaway program, with a real five-player mix: two Monsters, Superfan, Brain Thief, Swap Tech, Chief, Night Guard, Regular Crew.
-
-| Case | What happens |
-|---|---|
-| Decaf was dealt a Monster. Vic says: "I took Decaf's card: Regular Crew." | Decaf thought it was still on the Monster side at 76%. Now 31%, and Vic 68%. Its next line owns up and accuses Vic: it is crew now |
-| Chirp, the Brain Thief, took a Monster | It is on the Monster side and knows it. It says "Brain Thief" and names another card |
-| Two people say Chief, there is one | 35% and 36%, against 26% to 28% for the two who said nothing. "Two claims" is now a reason, not proof |
-| Everybody's story fits, so every Monster was dealt to a vat | The Chief goes to 58%, though he told the truth: he swapped blind with a vat, and two of the three held a Monster |
-| A person says "I was dealt the Monster" | 19%, less than the quiet ones: people rarely say so while they still hold it. With the Quitter in the round it proves nothing |
-| A person never taps | Asked once, and never accused for it. In the trial they went out about as often as the others from four seats up, but 41% against 24% at three. So the lobby says that five or more plays best |
-| The only person's phone falls asleep in the talk | The talk goes on. After 20 seconds nobody is captain; they are again when it wakes. A vote waits its full 60 seconds for them |
-| Everybody has left | The round runs out on its clocks, shows its result and stops there. Machines never start a round |
-| The room is paused | The machines stop too. A person can still tap a claim, and gets an answer after the pause |
-
-## The seat, and what it may know
-- A computer player is a `Player` with a `bot` name and no phone. It is never asleep, never captain, never dropped by a restart, and its seat's token can't be typed by any phone.
-- **It is handed `phoneView(room, id)`, exactly what a phone in that seat would be sent,** and one secret number for its dice, drawn at the start of the round, after the deal, only at tables that have machines. It keeps no memory of its own: what it said is in the record. So after a restart the talk goes on where it was, one line at a time, never in a burst.
-- **Every line is the same amount of work.** An honest player weighs the same ten stories and doesn't use them, or a liar would be a hair slower.
-- **Adding:** the captain taps "Add a computer player", in the lobby and at the result. Each tap adds one that isn't here yet and whose name nobody has. "Remove" works as on anybody. They stay for the next round. If the station is full, a person who joins between rounds gets the newest machine's chair. During a round they read: "Every chair is taken until this round ends."
-- **The early end of a phase counts people only.** Today a phase waits its full time until somebody has done something, in case every phone is asleep. A machine being done must not count as somebody.
-- **If the thinking fails,** the seat makes a random legal move, or says a line with only a joke in it. Every machine's move must finish its phase or add a line, or its alarm would ring for ever.
-
-## What people see
-- **A small plug on the helmet,** everywhere a helmet is shown, and the word "computer" in the lists. Never a color. No new sound: adding one plays the helmet sound, as for a person.
-- **Lobby, captain's phone:** the button above the list, and "Five or more at the table plays best." With too few: "2 more needed. A computer player counts." **Main board:** "The captain can add computer players."
-- **Talk, main board:** the newest line in a big bubble with its speaker's helmet and name, the one before it smaller above. They stay until others push them off. They cover the lower part of the crowd, never a face, and stay clear of the sign and the monitors. Both hide during the morning and a pause.
-- **Under each name in the talk and the vote:** "says Psychic", the newest card they claimed. Nothing for those who claimed none. People lose track of who said what, so this helps them too.
-- **Talk, phone:** "The computer players can't hear you. Tap it here.", then the two buttons, above the list of cards.
-
-## Every file that changes
-**New, and only ours:** `src/bots/crew.ts` (the nine and their jokes), `turns.ts` (when), `think.ts` (what a seat believes), `play.ts` (what it does and says); `src/server/bots.ts` (the next move in a room, worked out from the saved room alone); `src/client/said.ts` (a claim as a sentence); `sim/crew.mjs`; `test/bots.test.ts`, `test/claims.test.ts`; `public/art/bot/`. New and shared: `src/game/claims.ts`.
-
-| Shared file | What changes |
-|---|---|
-| `src/game/round.ts` | `bot` on a player and a seat; `claims` and the dice on a round; events `add-bot` and `say`; captain, disconnect, a full station, the early end; "players" for "people" in two messages. While a machine sits, only mixes whose cards it knows are dealt. `readSaved` gives an old round an empty record |
-| `src/server/room.ts` | The alarm is the earlier of the round's and the next machine's. When it rings, the machines that are due move, then the clock ticks. Noticing a nap still goes by the round's clock |
-| `src/server/views.ts` | `claims` at the end of the public view, `bot` (a name or null) at the end of a player. Nothing in `You` |
-| `src/server/messages.ts` | `add-bot` and `say`, read field by field. A phone can't send a joke or a reason |
-| `src/client/phone.tsx`, `phone.css` | The lobby and result button; the two talk buttons and their steps, all with `useTap` (insight 006) |
-| `src/client/tv.tsx`, `tv.css` | The bubbles in `TalkScreen`, "says" on the ledge, one line in the lobby |
-| `src/client/parts.tsx`, `art.ts` | The plug on `Badge`, "computer" in `PlayerTag`, nine pictures |
-| `test/helpers.ts`, `views.test.ts`, `round.test.ts`, `play.mjs`, `photos.mjs` | Below |
-| `docs/rules.md`, `README.md`, `scripts/solo.html` | One paragraph: a computer player is a player like any other. "Try it alone" starts with one phone. `pnpm solo 1` and `2` work |
-
-**When the Copycat is in:** the tables over cards and facts (the phone's steps, the sentences, what a seat believes) are typed, so `pnpm typecheck` names each one that lacks it. `think.ts` learns the copying, the machines learn to say "I was dealt the Copycat. I looked at Vic's card and became the Chief.", and its mixes open up at their tables. Until then those tables aren't dealt it, so nothing breaks in between.
-
-## Build order
-1. **The claim record.** `claims.ts`, `say`, the view, old rooms, their tests. *Done when the secrecy tests pass and plan 006's builder has the file.*
-2. **Seats that play badly.** Add, remove, captain, full station, restart, and random legal moves without talk. *Done when one person and two to nine machines finish a round in a test, with nobody tapping but the captain.*
-3. **Turns, and the alarm in `room.ts`.** *Done when a whole room runs on the real server, through a pause and a pulled plug.*
-4. **Belief and the vote.** Its own quick night first, checked against the real engine. *Done when the secrecy and night tests pass.*
-5. **Stories, accusations, reasons, answers,** then `sim/crew.mjs`. *Done when the marks below are met. The marks don't move to fit the result.*
-6. **Sentences and jokes.** *Done when somebody has read all 180 jokes aloud and thrown out the weak ones.*
-7. **The screens.** *Done when `pnpm photos` passes and one solo round has been played in real time on the every-seat page.*
-8. **Bring in the Copycat** and teach it to them. *Done when `sim/crew.mjs` and `pnpm play` pass again, also with `GARY_CARD=copycat`.*
-9. **Nine small portraits** beside the bubble, painted like the cast and never framed like a card. About $1.60, inside the $30; stop at $3. Until then the helmet stands there alone.
-10. **The whole-file review,** with somebody trying to learn a card from what the machines say, when they say it, a phone or the board. Then distill. Then Briggsy plays it, alone.
-
-## How we know it works
-- **It can't cheat** (`bots.test.ts`): `scramble` moves from `views.test.ts` to `helpers.ts`, and also changes the other seats' dice. For every size, phase and machine: change everything that seat can't know, and its move, its words, its moment and the number of deals it tried stay the same. A tenth of the usual thinking is enough for this.
-- **It isn't blind either:** change a fact it does know, and most of its lines change. **Its night is the real night:** 5,000 random nights give the same final cards as `engine.ts`.
-- **It always finishes:** every size with one and with two people who never tap; thinking that throws an error; a room with only machines left.
-- **Seats** (`round.test.ts`): a machine is never captain; a restart doesn't drop it; a full station gives a person its chair between rounds and not during one; a phase with only machines done still waits; a table of people draws the same dice as today.
-- **Claims** (`claims.test.ts`): refused outside the talk, for a card not in the round, for yourself, after ten, and at a table of people only. Kept through the result, gone in the next round. A room saved without them still draws. Every reason is worked out again from the record by a second function. The joke is the same whatever the seat was dealt.
-- **Two old checks are loosened, for `claims` alone:** "no card's name in what everyone gets", in `views.test.ts` and `play.mjs`. `play.mjs` checks instead that a person's claim is word for word what that phone sent. The exact lists of fields there gain `claims` and `bot`, and nothing else.
-- **Marks for `sim/crew.mjs`,** fixed now, 1,500 rounds a size through the real `step`: the crew win 37% to 60%, and the monster side at least 30%. Crew votes land on a Monster 1.2 times as often as blind ones at three and four seats, 1.4 times from five. A person who says nothing goes out at most 1.3 times as often as the others from five seats. From five seats, all but one vote for the same player in at most 35% of rounds. A machine dealt a Monster never opens by saying so.
-- **Browser** (`play.mjs`): one phone and four machines, two phones and eight, the plug pulled in the middle of the talk. No screen is sent the same view twice.
-- **Photos:** the longest bubble with ten long names, on the crowd and beside the wake-up sign; "says Safety Officer" under ten helmets; every step of the claim buttons on the smallest phone; the captain's lobby with ten; a shut phone still the same, letter for letter, for every card, now also with machines at the table.
-- **Break it on purpose:** hand the brain the final cards, let the order of speaking depend on a card, count a machine as somebody who is done. A test must go red each time.
-- **Somebody must look:** can each bubble be read from the couch before the next one? Is it funny the third time?
-
-## What could go wrong
-- **They talk too much, or feel stupid to a person.** Rounds between machines find faults; they are no score. What Briggsy says after playing decides, and every number about pace stands in `turns.ts`.
-- **A sentence is false in some round** (insight 009). Read each one as every card, and with the Copycat, before step 7.
-- **Three builds in the same files.** Step 1 goes to plan 006 early, and this branch takes in the Copycat before it is merged.
-
-## Briggsy's calls, with the default we build on
-1. **Who they are.** Default: the nine machines above. Or: strike any, or name others.
-2. **Claim buttons at tables of people only.** Default: off. Or: on, and then the film can show what everybody said.
-3. **How much they talk.** Default: about three lines each, and an answer when you tap.
-4. **Nine small portraits, about $1.60 of the $30.** Default: yes, as the last step.
-
-## Left out on purpose
-Voices, a microphone, any model, the `claude` command. Machines that listen to the room, stand in for a sleeping phone, gloat at the end, or remember last round. Personalities that play differently, and a difficulty setting: in the trial, sloppier voting changed the results by 3 points at most. Vouching for somebody. Any new rule.
+1. **The nine names.** Default: the table in C. Each is one word in one file.
+2. **Claim buttons at tables of people only.** Default: off. On would let the cartoon ending show what everybody claimed.
+3. **Faces and noises (U8).** Default: yes, last, at most $3.

@@ -1,6 +1,6 @@
 // Turns the measurements in sim/results/ into src/game/mixes.ts, and prints the tables for RESULTS.md.
 // Usage: node --experimental-strip-types sim/write-mixes.ts
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { CARD, ROLES } from '../src/game/roles.ts'
 import { NEWEST, outnumbered as outnumberedIn, passes, stepOf } from './gary.mjs'
 
@@ -51,9 +51,10 @@ for (let n = 3; n <= 10; n++) {
   const exception = usable.length === 0
   // The files with the newest characters hold only mixes inside the table limits. Up to three old mixes, one for each new
   // character, then the next best new ones, then old ones again.
-  const looked = JSON.parse(readFileSync(new URL(`results/${n}-new.json`, here), 'utf8')) as Row[]
+  const file = new URL(`results/${n}-new.json`, here)
+  const looked = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Row[] : []
   const fresh = looked.filter((r): r is Done => r.trained !== undefined && passes(r.trained, r.sloppy)).sort(better)
-  for (const who of NEWEST) if (!fresh.some((r) => r.cards.includes(who))) missing.push(`${n} players: no mix with the ${NAMES[who]} passes.`)
+  for (const who of NEWEST) if (!fresh.some((r) => r.cards.includes(who))) missing.push(looked.length ? `${n} players: no mix with the ${NAMES[who]} passes.` : `${n} players: mixes with the ${NAMES[who]} have not been looked at yet.`)
   const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1)
     : [...new Set([...usable.slice(0, OLD_KEPT), ...oneEach(fresh), ...fresh, ...usable])].slice(0, KEEP).sort((a, b) => Number(isNew(a)) - Number(isNew(b)) || better(a, b))
   blocks.push(`  ${n}: [\n${kept.map((r) => `    { cards: [${r.cards.map((c) => `'${c}'`).join(', ')}], crew: ${r.trained.crew.toFixed(3)}${exception ? ', exception: true' : ''} },\n`).join('')}  ],`)

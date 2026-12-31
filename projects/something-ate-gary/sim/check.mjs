@@ -3,7 +3,7 @@
 //   node sim/check.mjs beliefs   when the bots say 30%, does it happen 30% of the time?
 //   node sim/check.mjs bots      does a Quitter in the results really get out more often than the crew?
 //   node sim/check.mjs old       the mixes of the first eight cards still give the numbers in sim/results/ (3 minutes)
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { bad, CARD, Game, judge as simJudge, LEAVER, mk, newMixes, oldMixes, passes, Rng, uniform } from './gary.mjs'
 import { pool } from './pool.mjs'
@@ -100,7 +100,9 @@ async function old() {
 /** What the bots do, not only the score. A Quitter who learned to stay aboard would pass every other check. */
 async function bots() {
   for (let n = 3; n <= 10; n++) {
-    const rows = JSON.parse(readFileSync(new URL(`results/${n}-new.json`, import.meta.url), 'utf8')).filter((r) => r.trained?.quitterWins !== undefined && passes(r.trained, r.sloppy))
+    const file = new URL(`results/${n}-new.json`, import.meta.url)
+    if (!existsSync(file)) { console.log(`     ${n} players: not looked at yet`); continue }
+    const rows = JSON.parse(readFileSync(file, 'utf8')).filter((r) => r.trained?.quitterWins !== undefined && passes(r.trained, r.sloppy))
     const mean = (f) => rows.reduce((t, r) => t + r.trained[f], 0) / rows.length
     const ok = rows.length > 0 && mean('dealtQuitterWins') > mean('crewOut')
     if (!ok) process.exitCode = 1

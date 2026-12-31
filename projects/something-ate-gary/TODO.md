@@ -1,28 +1,51 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Briggsy is playing it alone and likes it so far (2026-12-29 and 12-31).** The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`. His notes are built there as he gives them: `docs/plans/002-pause-and-vats.md` and `003-no-morning-stop.md` on the branch. The rules were checked against the publisher's rulebook on 12-31; where we differ on purpose is at the end of `docs/rules.md`.
+**Briggsy said go on the good-looking version (2026-12-31): "ok, I think we're ready for the build."** He has played the rough game alone and likes it. The rough game is on the side branch `claude/werewolf-ultimate-clone-cfpjrh`, newest commit `a00382b83`.
 
-**One build waits for his "swap it"**: the branch's newest commit. Phones call the TV "the main board" (his word, 2026-12-31; only the join screen adds "(the TV)"), and the swap lines in the night's replay read "P2 swapped their Brain Thief card with P4's Regular Crew card." Screen words only, so they show in the round he is in.
+**His calls for the build, 2026-12-31:**
+- **At most $50 for art and voices together.** It is a cap, not a plan to spend it. He sees a priced list before the first dollar, and we stop and ask when close.
+- **Three new characters, eleven in all:** one who wins only by being thrown out; one who takes the player they voted for out with them; and a pair who know each other. Our own names, jokes and faces. The copycat waits.
+- **The first good-looking version is the look, sound effects and a narrator** (the station's computer). The cartoon ending comes after people have played it.
+- Still his rules: "you only see your card if you're allowed" (plan 002, part 4), and phones call the TV "the main board".
 
-**The copy he plays** (`C:/wt/gary`, port 8787, at `9cb72f5ea`, swapped 2026-12-31 at 12:04 PM, in a new room). Newest first: the night goes straight to the talk, which opens with "Morning, everyone" on the TV (plan 003); only the Night Guard is told what card they hold now (his rule: "you only see your card if you're allowed", plan 002, part 4); each night question says what you do, then whether you see the card, and when; no Night Guard in a round where nobody can move the Guard's card; anyone can pause; tap the bar to open a secret, or hold it.
+**Who has what.** Two sessions now. More builders open when the plan is locked, one per part that waits for nothing.
 
-**Open with him, not holding anything up:** should the TV keep listing the round's exact cards? He was asked 2026-12-31 and didn't pick, so it does, like the box game's tokens. Hiding any of it needs new practice games.
+**sag-3 leads: the plan, the look, and Briggsy's notes.** Works in `C:/wt/gary-dev`, test ports 8789 to 8792. In order:
+1. **Write the real plan** for the good-looking version as `docs/plans/004-…` on the branch: `/brief gary`, the plan, three blind readers. It says what is kept and what is rebuilt. Suggested: keep the rules, the round, the server and their tests, which are checked and not rough; rebuild the screens. Lock it before any builder opens.
+2. **One screen first.** Take one phone screen and one main-board screen all the way to the bar ("could this be a frame from a hit adult cartoon?") and show Briggsy before the others are built. The shelved games here failed on looks, not code.
+3. **The priced list:** faces for the three new characters, the redrawn Psychic, a face for Regular Crew, whatever art the screens still lack, the narrator's lines and the sounds. Show him the total. Keys are in the root `.env`.
+4. **Sound must not leak.** It comes from the main board only, and it is the same whatever anybody was dealt or did. Mob Boss's narrator code is worth reading (`projects/undercover-mob-boss/src/client/audio`); its words and art are not ours to copy.
+5. **Get one real phone and the real TV into it early.** Nobody has tried either. Two minutes: hold the bar with one thumb and tap a vat with the other. Better to know before the screens are rebuilt.
+6. **His notes keep coming.** Build them on the branch as before, and swap on his "swap it".
 
-**To swap in a newer build, on his "swap it":** find the room he is in (the saved-round landmine below has the query), then run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-dev/projects/something-ate-gary/scripts/swap.ps1 -Room CTZD` with his room's letters: he keeps his round, seats and cards. Without `-Room` it opens a new room. Words on a screen change in the round he is in; night questions and card mixes only from the next round he deals.
+**sag-4: the three new characters, rules and fair odds only.** Its own checkout, `C:/wt/gary-cards`, on its own branch `sag/new-cards` off the side branch. Test ports 8793 to 8797. No screens beyond the words and a stand-in face, so it never waits for the look. The whole flow: brief, plan 005 with three blind readers, build, a review with an adversary, distill.
+- **The rules to start from** (publisher's rulebook, https://cdn.shopify.com/s/files/1/0740/4855/files/ONUW_rules-updated_for_BGG.pdf, pages 4 and 5; it is pictures, so render it to read it; our own words only):
+  - *Wants out:* on nobody's side. Wins only if thrown out. If they go out and no Monster does, the Monster side does not win. If a Monster goes out too, the crew win as well. If no Monster is at the table and they go out, the crew lose.
+  - *Takes one with them:* crew. If they are thrown out, whoever they voted for goes out too, however few votes that player got.
+  - *The pair:* crew. Always both cards in a round. Each learns who the other is, or that the other card is in the vats.
+  - What counts is the card held at the end, as for every other card. Work out by hand what happens when these meet each other and the Superfan; the rulebook leaves some of it open.
+- **Every place a card lives:** `src/game/roles.ts`, `engine.ts`, `questions.ts` (nobody new has a choice, so each needs a harmless question that fits the round), `src/server/views.ts` (what each may learn), `src/client/words.ts`, `docs/rules.md`, the second engine in `test/second-engine.ts` (written by a helper who has not seen the first), `test/play.mjs`, `test/photos.mjs`, and the practice games in `sim/`.
+- **Fair mixes:** the rulebook says to add one or two new cards at a time, so no mix should hold all three. The main board's card list has been photographed with eight kinds; more needs sag-3's say. This laptop has no C++ compiler: the first practice games ran in the cloud on Linux. Do the same, or ask before installing one.
+- **Names are his taste call.** Offer two or three for each, with the joke, and build with the best one meanwhile.
+- **Done:** a pushed branch `ready/new-cards`, and a message to sag-3, who brings it in.
 
-**Build in `C:/wt/gary-dev`**, so his game never restarts under him.
+**One build waits for his "swap it"**: `a00382b83`. "Main board" on the phones, and plainer swap lines in the night's replay ("P2 swapped their Brain Thief card with P4's Regular Crew card."). Screen words only, so they show in the round he is in.
+
+**The copy he plays:** `C:/wt/gary`, port 8787, at `9cb72f5ea`, room LPFD since 12:04 PM on 12-31. What his notes changed is in plans 002 and 003 on the branch; where we differ from the rulebook on purpose is at the end of `docs/rules.md`.
+
+**To swap in a newer build, on his "swap it":** find the room he is in (the saved-round landmine below has the query), then run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-dev/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his room's letters: he keeps his round, seats and cards. Without `-Room` it opens a new room. Words on a screen change in the round he is in; night questions and card mixes only from the next round he deals.
 
 **Check at start:**
-- Is he mid-round? Read his newest room (the landmine below has the query) before touching `C:/wt/gary`.
+- Is he mid-round? Read his newest room before touching `C:/wt/gary`. Never build there.
 - Is his game up? `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again, in its own window.
 - Any leftover test server? `netstat -ano | grep -E ":(8789|879[0-7]) .*LISTEN"` should print nothing.
 
-Next, in order. A note from him that changes the rules or the timers gets the whole flow: `/brief gary`, a short plan read by three blind readers, the build, a review with an adversary and every finding checked, then `/distill`. A wording or look change just gets built, photographed and tested.
-1. **Fix what else his solo rounds turn up.** `pnpm solo` opens the TV and four phones on one page.
-2. **The two-minute check with one real phone** (`README.md` on the branch). No real phone or real TV has touched it yet. Try holding the bar with one thumb and tapping a vat with the other: it works in Chrome, and nobody has seen it on an iPhone.
-3. **Stop, and let the family play it.** At least three players. Watch for where people laugh, and where they reach for their phones out of boredom. Two spots to watch: the night for a player with nothing to do, and three-player rounds where nobody was a Monster.
-4. **If it's fun:** write the real plan and lock the spec before building the good-looking version. The rough code must not quietly become the real one. If it isn't fun, find out why before building anything.
+A note from him that changes the rules or the timers gets the whole flow: brief, a short plan with three blind readers, the build, a review with an adversary and every finding checked, then distill. A wording or look change just gets built, photographed and tested.
+
+**The family still hasn't played it.** At least three people. Watch for where they laugh, and where they reach for their phones out of boredom: the night for a player with nothing to do, and three-player rounds where nobody was a Monster. The rough game is good enough for this, and what they do should shape the plan.
+
+**Open with him, not holding anything up:** should the main board keep listing the round's exact cards? Asked 2026-12-31, not picked, so it does, like the box game's tokens. Hiding any of it needs new practice games.
 
 **Landmines:**
 - Start the game in its own window, never as a Claude background task: those get stopped when memory runs low, and that would end the game. A window opened from a tool ignores Ctrl+C unless the launcher clears that flag first (`SetConsoleCtrlHandler(0, false)`).
@@ -40,12 +63,13 @@ Briggsy's open calls (card names, the monster's name, the stand-in psychic) are 
 - **Every one of his confusions was the screen's fault:** the hidden vats, "No Monster here?", the crew's fake question. Reading the saved round, or the publisher's rules, settled each in minutes.
 
 ## The jobs
-1. **Playable rough game.** The scope is `docs/big-bets/01-the-game.md`: rooms, joining by phone, secret roles, the night, the talk timer, the vote, who won. Use the art we have and plain screens. No paid art or voices. Then stop for Briggsy to play it. (Built, on the branch.)
+1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
-3. **The cartoon ending.** `docs/big-bets/02-the-cartoon-ending.md`. Start with a plain step-by-step replay of the night, then make it a cartoon.
+3. **The good-looking version.** Started 2026-12-31 (START HERE).
+4. **The cartoon ending.** After people have played number 3. `docs/big-bets/02-the-cartoon-ending.md`. A plain step-by-step replay of the night is already on the main board.
 
 ## Later
-- **More cards** (he asked 2026-12-31; suggested to him, not ruled yet). Everyone taps at once because no card we have needs to see something before choosing; the copycat would, so that one needs a second turn in the night. The box game has twelve characters and we have eight. Missing: one who wins only by being thrown out; one who takes the player they voted for out with them; a pair who know each other; and a copycat who becomes a card they look at. Suggested: the first three in the good-looking version, after the family has played, one or two new cards at a time, and the copycat last. Each needs our own name, joke and face, a hand-worked night, and new practice games for the mixes (`sim/RESULTS.md`).
+- **The copycat,** the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once.
 - **Two small word gaps the rulebook check found:** the TV never tells the table that a Monster on its own looks in a vat, and a Brain Thief who takes the Superfan isn't told that being thrown out alone loses when there is no Monster (`src/game/roles.ts`, `goal` in `src/client/words.ts`).
 - **AI crew for the empty chairs** (`docs/big-bets/03-ai-crew.md`): wait to see what the Mob Boss AI players teach us.
 - **Friends drawn as the crew** (`docs/big-bets/08-friends-as-crew.md`): keep photos and names out of this public repo.

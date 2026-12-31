@@ -7,7 +7,7 @@
 |---|---|---|---|
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
-| sag-9 | Computer players for empty chairs, plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
+| sag-13 | Computer players for empty chairs: three readers, then the build, plan `008` (sag-9 planned it) | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 | sag-12 | The cartoon ending: the build from U3 on, plan `006` (sag-10 planned it and built U1 and U2) | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, and sounds with stand-in effects and no narrator yet. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
@@ -51,11 +51,16 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 - `pnpm test` and `pnpm typecheck` work in that folder; `npx` fails there from Git Bash.
 - `C:/wt/gary-notes/plan-006/`: `mocks/` (still mock-ups of seven screens at true size, `all.jpg` first, `2.png` is the bar), `deepen-layout.md` (their sizes), `browser-facts.md` (the card turn and the time-setting function, tested), `deepen-units.md` (what breaks in the test scripts), `art-and-sound.md`, `read.mjs` (prints twenty nights in words).
 
-### sag-9: its build
-What was in your plan file is **a draft**: mapped, written, and read by three blind readers, but without `/brief`, and never through `ce-plan`, so not deepened and not checked by `ce-doc-review`. The maps, the readers' faults and the trial programs behind the drafts are in `C:/wt/gary-notes`, one folder for each plan. Plan 008's draft never got its readers' 27 faults fixed; sag-9 is working from them. In order:
-1. `/brief` on your build.
-2. `ce-plan` from start to finish with the draft as its origin, over the same file. The draft is committed, so the two can be compared: `playbook/TODO.md` wants to know what the full step caught.
-3. The three blind readers (`playbook/plan-readers.workflow.js`), faults fixed, and a commit that says what ran. No code before that commit.
+### sag-13: computer players
+The plan is written, deepened by running it, and checked by the full document review with seven reviewers: `docs/plans/008-computer-players.md` on `sag/crew` at `29cfe53c7`. Its commit message says what each step caught. `sag/look` at `75cbcc1d7` is merged in, typecheck and 161 tests green. No code yet, and none before step 1 is committed.
+1. **The three blind readers** (`playbook/how-to/plan-step.md`, "How Claude launches them"). The planner's request word for word is `C:/wt/gary-notes/plan-008/sag-9/request.md`, the brief is `brief.md` beside it. The plan's last line with text starts "3. **Faces and noises (U8).**". Check each fault against the code, fix the `blocks` and `misleads` ones in the plan, list the `minor` ones there, and commit with what ran.
+2. **Build U1 to U6 in order.** U1 is the claim record: sag-12's film (its U7) waits for it, so tell sag-12 when it is pushed. The working starts for U3 and U5 are in `docs/plans/008-trial/`: `node marks.mjs 5 600` there prints every mark for one table size in about five seconds.
+3. **Two rounds are Briggsy's:** after U4 (pace and buttons only) and after U5 (is it fun alone?). Offer each on the every-seat page, port 8796, and go on building. His second answer decides about U6 to U8.
+4. U7 only if the Copycat is in `sag/look` by the end of U6. Then steps 5 and 6 below.
+- **A trap from planning:** five playing rules that each looked harmless cost the crew 10 points together. Measure every change with all the rules in.
+- Everything behind the plan (research, the seven reviews): `C:/wt/gary-notes/plan-008/sag-9/`. The builder needs only the plan.
+
+### Every build, after its plan
 4. The build, in the plan's steps, tested as it goes. Every new screen photographed at every size and looked at.
 5. `/ultramode-code-review` over the whole branch, with somebody hunting for a secret card, every finding verified, and the fixes.
 6. `/distill`, push, and a message to whoever leads `sag/look`.

@@ -40,6 +40,17 @@ describe('the picture on a phone at the end', () => {
     expect(endOf('leaver', 'leaver-out', { final: 'crew', won: false })).toBe('nobody')
     expect(endOf('leaver', 'leaver-out')).toBe('leaver-won')
   })
+  it('is the one of what a Copycat counts as, won and lost', () => {
+    for (const [as, why, won, end] of [
+      ['monster', 'monster-safe', true, 'monster-won'], ['monster', 'monster-out', false, 'monster-lost'],
+      ['chief', 'monster-out', true, 'crew-won'], ['crew', 'monster-safe', false, 'crew-lost'], [null, 'monster-out', true, 'crew-won'],
+      ['leaver', 'leaver-out', true, 'leaver-won'], ['leaver', 'monster-out', false, 'leaver-lost'],
+    ] as const) {
+      const winner = why === 'monster-safe' ? 'monster' : why === 'leaver-out' ? 'leaver' : 'crew'
+      expect(endOf(winner, why, { final: 'copycat', won }, as), `${as}, ${why}`).toBe(end)
+      if (as) expect(endOf(winner, why, { final: as, won })).toBe(end)
+    }
+  })
   it('exists as a file, for every winner', () => {
     for (const end of ENDS) expect(existsSync(join('public', endArt(end))), end).toBe(true)
   })

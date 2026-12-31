@@ -9,7 +9,7 @@ import { CARD_ART, ENDS, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
+import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, whyText, winnerText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -282,11 +282,11 @@ function CardFace({ view }: { view: PhoneView }) {
 
 function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
-  const now = nowText(role, view.you.learned ?? [], view.mix)
+  const now = nowText(role, view.you.learned ?? [], view.mix, view.you.copied?.card)
   return (
     <div className="know note-paper">
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
-      <section><h3>In the night</h3><p>{learnedText(view.you, namer(view))}</p></section>
+      <section><h3>In the night</h3><p>{learnedText(view.you, namer(view), view.mix)}</p></section>
       <section>
         <h3>Your card now</h3>
         {now.role
@@ -565,10 +565,10 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
   const short = shortOf(view)
   return (
     <>
-      <img className={`room-art ${captain ? 'short' : ''}`} src={endArt(endOf(r.winner, r.why, me))} alt="" />
+      <img className={`room-art ${captain ? 'short' : ''}`} src={endArt(endOf(r.winner, r.why, me, r.copied))} alt="" />
       <main>
-        <h1 className="verdict">{me ? (me.won ? 'You win' : 'You lose') : WINNER[r.winner]}</h1>
-        <p>{me && <b>{WINNER[r.winner]}. </b>}{whyText(r)}</p>
+        <h1 className="verdict">{me ? (me.won ? 'You win' : 'You lose') : winnerText(r)}</h1>
+        <p>{me && <b>{winnerText(r)}. </b>}{whyText(r)}</p>
         {me && (
           <div className="then-now">
             <span className="arrow">{movedText(me.moved, me.dealt, me.final)}</span>

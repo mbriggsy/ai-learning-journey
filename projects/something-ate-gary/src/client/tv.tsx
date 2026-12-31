@@ -10,7 +10,7 @@ import { beatsFor, voteLands } from './beats'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
-import { alongText, asleepText, bare, both, cardName, eventText, namer, vat, WINNER, whyText } from './words'
+import { alongText, asleepText, bare, both, cardName, namer, storyOf, vat, whyText, winnerText } from './words'
 import './tv.css'
 
 /** The TV makes the room, and keeps its code in the address, so a refresh comes back to the same one. */
@@ -384,7 +384,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   const name = (seat: number) => r.seats[seat]?.name ?? namer(view)(seat)
   const captain = view.players.find((p) => p.id === view.captain)
   const many = r.seats.length > 5
-  const story = r.events.map((e) => eventText(e, name))
+  const story = storyOf(r, name)
   const length = story.join('').length
   const awake = view.players.filter((p) => p.connected).length
   const short = MIN_PLAYERS - awake
@@ -393,7 +393,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
     <div className={`tv painted ending won-by-${r.winner} ${many ? 'many' : ''}`}>
       {/* With no Monster thrown out, nobody drifts past the window. */}
       <Scene of={`win-${r.winner}`} room={r.winner === 'crew' && r.why !== 'monster-out' ? 'win-crew-safe' : undefined} />
-      <section className={`win panel ${why.length > 110 ? 'long' : ''}`}><h1>{WINNER[r.winner]}</h1><p>{why}</p></section>
+      <section className={`win panel ${why.length > 110 ? 'long' : ''}`}><h1>{winnerText(r)}</h1><p>{why}</p></section>
       <section className="story wall-screen panel">
         <h2>What really happened in the night</h2>
         {story.length ? <ol className={length > 480 ? 'longest' : length > 330 ? 'long' : length < 200 ? 'short' : ''}>{story.map((line, i) => <li key={i}>{line}</li>)}</ol> : <p>Nothing. Everyone slept.</p>}

@@ -64,7 +64,7 @@ Sides are decided by the card you hold **at the end**, not the one you were deal
 - **A Monster went out:** the crew win. The monster side loses, even if crew went out too.
 - **There is a Monster among the players and none went out:**
   - No Quitter went out: the monster side wins, Monsters and Superfan both. The Superfan may go out and still win.
-  - A Quitter went out: the monster side loses, and so do the crew. Only the Quitter wins.
+  - A Quitter went out: the monster side loses, and so do the crew. Only a Quitter who went out wins.
 - **No Monster among the players** (no player's card counts as one, wherever the Monster cards lie):
   - Nobody went out: the crew win. Every Superfan loses.
   - Only Superfans went out, one or more: the crew win. Every Superfan loses.

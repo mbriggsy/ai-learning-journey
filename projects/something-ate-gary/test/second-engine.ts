@@ -1,6 +1,6 @@
 // A second rules engine, written only from docs/rules.md, to check the real one against.
 // It shares no code with src/ on purpose. If the two disagree, docs/rules.md decides which is wrong.
-// "L14" and so on are line numbers in docs/rules.md, kept where the wording needed a reading.
+// "L15" and so on are line numbers in docs/rules.md, kept where the wording needed a reading.
 
 // 'leaver' is the Quitter, 'dragger' is the Safety Officer, 'pair' is the Clone.
 export type Role =
@@ -25,24 +25,53 @@ export type Choice =
   | { kind: 'vat'; vat: number }
   | { kind: 'pair'; seats: [number, number] }
 
-// What each player must choose, going by the card they were dealt.
+// The seat that was dealt the Copycat, or -1 if none was. L9: there is never more than one.
+function findCopycat(seats: Role[]): number {
+  for (let seat = 0; seat < seats.length; seat++) {
+    if (seats[seat] === 'copycat') return seat
+  }
+  return -1
+}
+
+// The card each player goes by in the night: the one they were dealt, or the one they copied (L44).
+// L29: the copied card is the one that player was dealt. L41: a Copycat dealt to a vat copied nobody.
+function cardsToActOn(seats: Role[], copied: number | null): Role[] {
+  const acts = seats.slice()
+  const copycat = findCopycat(seats)
+  if (copycat === -1) {
+    if (copied !== null) throw new Error('No player was dealt the Copycat, so nobody can copy seat ' + copied)
+    return acts
+  }
+  // L29: they must look, and at another player. L48: the caller picks if they ran out of time.
+  if (copied === null || copied === copycat || seats[copied] === undefined) {
+    throw new Error('Seat ' + copycat + ' (copycat) must copy another player, not ' + copied)
+  }
+  acts[copycat] = seats[copied]!
+  return acts
+}
+
+// What each player must choose, going by the card they were dealt or copied.
 export function secondNeeds(
   seats: Role[],
   seat: number,
+  copied: number | null,
 ): 'none' | 'psychic' | 'steal' | 'swap-two' | 'look-vat' | 'swap-vat' {
-  const card = seats[seat]
+  const acts = cardsToActOn(seats, copied)
+  const card = acts[seat]
   if (card === 'psychic') return 'psychic'
   if (card === 'thief') return 'steal'
   if (card === 'tech') return 'swap-two'
   if (card === 'chief') return 'swap-vat'
   if (card === 'monster') {
-    // L14: "no other Monster among the players" means as dealt; nothing has moved yet.
-    for (let other = 0; other < seats.length; other++) {
-      if (other !== seat && seats[other] === 'monster') return 'none'
+    // L15: a Monster looks at a vat only if no other player was dealt or copied one. So a Monster who was
+    // copied never looks at a vat, and neither does the Copycat who copied one: they have each other.
+    for (let other = 0; other < acts.length; other++) {
+      if (other !== seat && acts[other] === 'monster') return 'none'
     }
     return 'look-vat'
   }
-  // The Quitter and the Safety Officer sleep (L16, L23). The Clone looks, but has nothing to choose (L17).
+  // The Quitter and the Safety Officer sleep (L17, L25), also when they were copied (L39).
+  // The Superfan, the Clone and the Night Guard look, but have nothing to choose (L16, L19, L24).
   return 'none'
 }
 
@@ -50,15 +79,27 @@ export function secondNight(
   seats: Role[],
   vats: Role[],
   choices: Choice[],
-): { seats: Role[]; vats: Role[]; learned: { seat: number; what: string }[] } {
+  copied: number | null,
+): {
+  seats: Role[]
+  vats: Role[]
+  learned: { seat: number; what: string }[]
+  countsAs: { seats: Role[]; vats: Role[] }
+} {
   const dealt = seats.slice()
   const held = seats.slice()
   const inVats = vats.slice()
   const learned: { seat: number; what: string }[] = []
 
-  // L31: the caller picks for anyone who ran out of time, so a wrong choice here is a mistake.
+  // Everybody's card for the night, and where the Copycat was dealt (-1 if to no player).
+  const acts = cardsToActOn(seats, copied)
+  const copycat = findCopycat(seats)
+
+  // L48: the caller picks for anyone who ran out of time, so a wrong choice here is a mistake.
   function wrong(seat: number): never {
-    throw new Error('Seat ' + seat + ' (' + dealt[seat] + ') has a choice that does not fit the card')
+    throw new Error(
+      'Seat ' + seat + ' (' + dealt[seat] + ', acts as ' + acts[seat] + ') has a choice that does not fit the card',
+    )
   }
   function checkOtherPlayer(seat: number, target: number) {
     if (target === seat || target < 0 || target >= dealt.length) wrong(seat)
@@ -67,49 +108,9 @@ export function secondNight(
     if (vat < 0 || vat >= inVats.length) wrong(seat)
   }
 
-  // Monsters.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'monster') continue
-    const others: number[] = []
-    for (let other = 0; other < dealt.length; other++) {
-      if (other !== seat && dealt[other] === 'monster') others.push(other)
-    }
-    if (others.length > 0) {
-      learned.push({ seat: seat, what: 'sees monsters ' + others.join(',') })
-    } else {
-      const choice = choices[seat]!
-      if (choice.kind !== 'vat') wrong(seat)
-      checkVat(seat, choice.vat)
-      learned.push({ seat: seat, what: 'sees vat ' + choice.vat + ' = ' + inVats[choice.vat] })
-    }
-  }
-
-  // Superfan.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'superfan') continue
-    const monsters: number[] = []
-    for (let other = 0; other < dealt.length; other++) {
-      if (dealt[other] === 'monster') monsters.push(other)
-    }
-    // L15: with no Monsters among the players, the Superfan learns that there are none.
-    if (monsters.length > 0) learned.push({ seat: seat, what: 'sees monsters ' + monsters.join(',') })
-    else learned.push({ seat: seat, what: 'sees no monsters' })
-  }
-
-  // Clones. L17: "were dealt a Clone" goes by the deal. Nothing has moved yet at this point anyway.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'pair') continue
-    const others: number[] = []
-    for (let other = 0; other < dealt.length; other++) {
-      if (other !== seat && dealt[other] === 'pair') others.push(other)
-    }
-    if (others.length > 0) learned.push({ seat: seat, what: 'sees pair ' + others.join(',') })
-    else learned.push({ seat: seat, what: 'sees no pair' })
-  }
-
-  // Psychic.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'psychic') continue
+  // The four powers that the Copycat uses early (L36). Everybody else uses them in the card's own turn.
+  // L31: "held" and "inVats" keep the Copycat as 'copycat', so whoever looks at it or takes it sees that.
+  function usePsychic(seat: number) {
     const choice = choices[seat]!
     if (choice.kind === 'player') {
       checkOtherPlayer(seat, choice.seat)
@@ -119,7 +120,7 @@ export function secondNight(
       const second = choice.vats[1]
       checkVat(seat, first)
       checkVat(seat, second)
-      // L18: two different vats.
+      // L20: two different vats.
       if (first === second) wrong(seat)
       learned.push({ seat: seat, what: 'sees vat ' + first + ' = ' + inVats[first] })
       learned.push({ seat: seat, what: 'sees vat ' + second + ' = ' + inVats[second] })
@@ -127,10 +128,8 @@ export function secondNight(
       wrong(seat)
     }
   }
-
-  // Brain Thief. L29: "their card" (L19) is whatever they hold by then.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'thief') continue
+  // L46: "their card" (L21) is whatever they hold by then.
+  function useThief(seat: number) {
     const choice = choices[seat]!
     if (choice.kind !== 'player') wrong(seat)
     checkOtherPlayer(seat, choice.seat)
@@ -140,10 +139,7 @@ export function secondNight(
     held[choice.seat] = mine
     learned.push({ seat: seat, what: 'took from ' + choice.seat + ' = ' + theirs })
   }
-
-  // Swap Tech.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'tech') continue
+  function useTech(seat: number) {
     const choice = choices[seat]!
     if (choice.kind !== 'pair') wrong(seat)
     const a = choice.seats[0]
@@ -156,10 +152,8 @@ export function secondNight(
     held[a] = cardB
     held[b] = cardA
   }
-
-  // Chief. L29: "their own card" (L21) is whatever they hold by then.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'chief') continue
+  // L46: "their own card" (L23) is whatever they hold by then.
+  function useChief(seat: number) {
     const choice = choices[seat]!
     if (choice.kind !== 'vat') wrong(seat)
     checkVat(seat, choice.vat)
@@ -168,15 +162,100 @@ export function secondNight(
     inVats[choice.vat] = mine
   }
 
-  // Night Guard.
-  for (let seat = 0; seat < dealt.length; seat++) {
-    if (dealt[seat] !== 'guard') continue
-    learned.push({ seat: seat, what: 'is ' + held[seat] })
+  // Copycat. L36: a copied power is used right after looking, before anybody else acts.
+  // The power may be aimed at any player its card allows, the one who was copied too: no line forbids it.
+  if (copycat !== -1) {
+    learned.push({ seat: copycat, what: 'copied ' + copied + ' = ' + acts[copycat] })
+    if (acts[copycat] === 'psychic') usePsychic(copycat)
+    if (acts[copycat] === 'thief') useThief(copycat)
+    if (acts[copycat] === 'tech') useTech(copycat)
+    if (acts[copycat] === 'chief') useChief(copycat)
   }
 
-  return { seats: held, vats: inVats, learned: learned }
+  // Monsters. L37: a Copycat who copied one acts among them, in seat order. They see each other's seats,
+  // and nothing here tells them which of them is the Copycat.
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (acts[seat] !== 'monster') continue
+    const others: number[] = []
+    for (let other = 0; other < dealt.length; other++) {
+      if (other !== seat && acts[other] === 'monster') others.push(other)
+    }
+    if (others.length > 0) {
+      learned.push({ seat: seat, what: 'sees monsters ' + others.join(',') })
+    } else {
+      // L46: the Copycat may have swapped a vat already, so this is the vat as it lies now.
+      const choice = choices[seat]!
+      if (choice.kind !== 'vat') wrong(seat)
+      checkVat(seat, choice.vat)
+      learned.push({ seat: seat, what: 'sees vat ' + choice.vat + ' = ' + inVats[choice.vat] })
+    }
+  }
+
+  // Superfan. L37: a Copycat who copied one acts here too, and the other Superfan isn't told.
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (acts[seat] !== 'superfan') continue
+    const monsters: number[] = []
+    for (let other = 0; other < dealt.length; other++) {
+      if (acts[other] === 'monster') monsters.push(other)
+    }
+    // L16: with no Monsters among the players, the Superfan learns that there are none.
+    if (monsters.length > 0) learned.push({ seat: seat, what: 'sees monsters ' + monsters.join(',') })
+    else learned.push({ seat: seat, what: 'sees no monsters' })
+  }
+
+  // Clones. L44: who is a Clone goes by the card dealt or copied, even if the Copycat has moved it by now.
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (acts[seat] !== 'pair') continue
+    const others: number[] = []
+    for (let other = 0; other < dealt.length; other++) {
+      if (other !== seat && acts[other] === 'pair') others.push(other)
+    }
+    if (others.length > 0) learned.push({ seat: seat, what: 'sees pair ' + others.join(',') })
+    else learned.push({ seat: seat, what: 'sees no pair' })
+  }
+
+  // Psychic, Brain Thief, Swap Tech, Chief. These go by the deal: the Copycat had its turn already (L36).
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (dealt[seat] === 'psychic') usePsychic(seat)
+  }
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (dealt[seat] === 'thief') useThief(seat)
+  }
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (dealt[seat] === 'tech') useTech(seat)
+  }
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (dealt[seat] === 'chief') useChief(seat)
+  }
+
+  // Night Guard. L38: a Copycat who copied one looks after all of them, whatever its seat.
+  // L31: a player who still holds the Copycat, or was given it, sees the Copycat and not what it counts as.
+  for (let seat = 0; seat < dealt.length; seat++) {
+    if (dealt[seat] === 'guard') learned.push({ seat: seat, what: 'is ' + held[seat] })
+  }
+  if (copycat !== -1 && acts[copycat] === 'guard') {
+    learned.push({ seat: copycat, what: 'is ' + held[copycat] })
+  }
+
+  // L30: the Copycat counts as the copied card wherever it lies now, in a vat too.
+  // L41: one that was dealt to a vat counts as Regular Crew, also when a player holds it now.
+  let copycatIs: Role = 'crew'
+  if (copycat !== -1) copycatIs = acts[copycat]!
+  const seatsCount: Role[] = []
+  for (let seat = 0; seat < held.length; seat++) {
+    if (held[seat] === 'copycat') seatsCount.push(copycatIs)
+    else seatsCount.push(held[seat]!)
+  }
+  const vatsCount: Role[] = []
+  for (let vat = 0; vat < inVats.length; vat++) {
+    if (inVats[vat] === 'copycat') vatsCount.push(copycatIs)
+    else vatsCount.push(inVats[vat]!)
+  }
+
+  return { seats: held, vats: inVats, learned: learned, countsAs: { seats: seatsCount, vats: vatsCount } }
 }
 
+// L51: here a card is what it counts as, so the caller passes countsAs.seats, never the printed cards.
 export function secondVerdict(
   finalSeats: Role[],
   votes: (number | null)[],
@@ -186,7 +265,9 @@ export function secondVerdict(
   winners: number[]
   winner: 'crew' | 'monster' | 'superfan' | 'leaver' | 'nobody'
 } {
-  // Keep only the votes that count. L34: a vote for yourself doesn't, and a player may fail to vote.
+  if (findCopycat(finalSeats) !== -1) throw new Error('The verdict needs what the Copycat counts as')
+
+  // Keep only the votes that count. L52: a vote for yourself doesn't, and a player may fail to vote.
   const counted: (number | null)[] = []
   for (let voter = 0; voter < finalSeats.length; voter++) {
     const target = votes[voter]
@@ -207,7 +288,7 @@ export function secondVerdict(
   }
 
   // Everyone who goes out, in the order they go: first those out by the votes, in seat order.
-  // L36: "more than one vote" is read as more than one vote that counts.
+  // L54: "more than one vote" is read as more than one vote that counts.
   const order: number[] = []
   if (most > 1) {
     for (let seat = 0; seat < counts.length; seat++) {
@@ -215,16 +296,17 @@ export function secondVerdict(
     }
   }
 
-  // The Safety Officers, by the card held at the end (L37), in the order they go out (L38).
-  // L37's "it happens again" is read with L38's order: a player taken along joins the back of the line,
+  // The Safety Officers, by the card held at the end (L55), in the order they go out (L56).
+  // L55's "it happens again" is read with L56's order: a player taken along joins the back of the line,
   // so everyone out by the votes has their turn first. The list grows while this loop runs.
+  // With the Copycat there can be two Safety Officers in a real round, in spite of L8.
   const taken: { seat: number; by: number }[] = []
   for (let i = 0; i < order.length; i++) {
     const officer = order[i]!
     if (finalSeats[officer] !== 'dragger') continue
     const target = counted[officer] as number | null
     if (target === null) continue
-    // L38: somebody already going out isn't taken along.
+    // L56: somebody already going out isn't taken along.
     if (order.includes(target)) continue
     order.push(target)
     taken.push({ seat: target, by: officer })
@@ -235,7 +317,7 @@ export function secondVerdict(
     if (order.includes(seat)) out.push(seat)
   }
 
-  // L42: from here on, only the card held at the end matters.
+  // L60: from here on, only the card held at the end matters.
   let monsterPlaying = false
   let superfanPlaying = false
   for (let seat = 0; seat < finalSeats.length; seat++) {
@@ -243,7 +325,7 @@ export function secondVerdict(
     if (finalSeats[seat] === 'superfan') superfanPlaying = true
   }
 
-  // L39: "went out" means by the votes or taken along.
+  // L57: "went out" means by the votes or taken along.
   let monsterOut = false
   let quitterOut = false
   let someoneButSuperfanOut = false
@@ -258,20 +340,19 @@ export function secondVerdict(
   let monstersWin = false
   let superfansWin = false
   if (monsterOut) {
-    // L46.
+    // L64.
     crewWin = true
   } else if (monsterPlaying) {
-    // L48 and L49: the monster side wins, Superfans too, unless a Quitter went out.
+    // L66 and L67: the monster side wins, Superfans too, unless a Quitter went out.
     if (!quitterOut) {
       monstersWin = true
       superfansWin = true
     }
   } else if (someoneButSuperfanOut) {
-    // L53: a Quitter counts as "anybody else". It doesn't matter whether a Superfan went out too.
-    // "The Superfan wins" is read as every player who holds one.
+    // L71: a Quitter counts as "anybody else". It doesn't matter whether a Superfan went out too.
     if (superfanPlaying) superfansWin = true
   } else {
-    // L51 and L52: nobody went out, or only Superfans did.
+    // L69 and L70: nobody went out, or only Superfans did.
     crewWin = true
   }
 
@@ -283,15 +364,15 @@ export function secondVerdict(
     } else if (card === 'superfan') {
       if (superfansWin) winners.push(seat)
     } else if (card === 'leaver') {
-      // L44: each Quitter wins by going out themselves. Another Quitter going out doesn't help them.
+      // L62: each Quitter wins by going out themselves. Another Quitter going out doesn't help them,
+      // so L67's "only the Quitter wins" is read as every Quitter who went out.
       if (out.includes(seat)) winners.push(seat)
     } else {
       if (crewWin) winners.push(seat)
     }
   }
 
-  // L55. "The crew when they win" is read as the crew's side winning by L46, L51 or L52,
-  // even if no player holds a crew card and so nobody is on that side.
+  // L73. The crew can win by L64, L69 or L70 with no crew card among the players: it is still named after them.
   let winner: 'crew' | 'monster' | 'superfan' | 'leaver' | 'nobody' = 'nobody'
   if (crewWin) winner = 'crew'
   else if (monstersWin) winner = 'monster'

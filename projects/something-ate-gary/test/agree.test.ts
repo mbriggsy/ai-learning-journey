@@ -4,8 +4,8 @@
 //   AGREE_GAMES=100000   games per table size (default 2000)
 //   AGREE_SEED=7         a different set of games (default 1)
 import { describe, expect, it } from 'vitest'
-import { choiceNeeded, counted, deal, isLegalChoice, judge, resolveNight, shuffle, type NightChoice, type NightEvent } from '../src/game/engine'
-import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS, type Role } from '../src/game/roles'
+import { acting, choiceNeeded, counted, deal, isLegalChoice, judge, resolveNight, shuffle, type NightChoice, type NightEvent } from '../src/game/engine'
+import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS, type Counted, type Role } from '../src/game/roles'
 import { secondNeeds, secondNight, secondVerdict } from './second-engine'
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
@@ -26,22 +26,24 @@ function random(seed: number): () => number {
 }
 
 const below = (rng: () => number, n: number) => Math.floor(rng() * n)
-/** Until the second engine knows the Copycat (plan 007, U2). */
-const DEALT = ROLES.filter((r) => r !== 'copycat')
 
 /** Half the time any cards at all, repeats included, now and then most of them Safety Officers, or two in a row are too rare to test. Otherwise 0 to 3 Monsters, some powers once each, the pair as two, and Regular Crew. */
-function randomMix(size: number, rng: () => number): Role[] {
+function anyMix(size: number, rng: () => number): Role[] {
   const kind = rng()
-  if (kind < 0.5) return Array.from({ length: size }, () => (kind < 0.1 && rng() < 0.6 ? 'dragger' : DEALT[below(rng, DEALT.length)]!))
+  if (kind < 0.5) return Array.from({ length: size }, () => (kind < 0.1 && rng() < 0.6 ? 'dragger' : ROLES[below(rng, ROLES.length)]!))
   const mix: Role[] = Array.from({ length: below(rng, 4) }, () => 'monster')
   // In another order each time, or a small table never gets to the last ones.
-  for (const role of shuffle(DEALT, rng)) {
+  for (const role of shuffle(ROLES, rng)) {
     if (role === 'monster' || role === 'crew' || rng() < 0.25) continue
     if (role === 'pair' ? mix.length + 2 <= size : mix.length < size) mix.push(...(role === 'pair' ? [role, role] : [role]))
   }
   while (mix.length < size) mix.push('crew')
   return mix
 }
+
+/** There is never more than one Copycat: the first one stays, and any other is Regular Crew. */
+const randomMix = (size: number, rng: () => number): Role[] =>
+  anyMix(size, rng).map((r, i, mix) => (r === 'copycat' && mix.indexOf('copycat') !== i ? 'crew' : r))
 
 function otherSeat(players: number, not: number[], rng: () => number): number {
   for (;;) {
@@ -105,6 +107,10 @@ const MUST_HAPPEN = [
   'monster-out', 'monster-safe', 'no-monster-nobody-out', 'no-monster-crew-out', 'no-monster-only-superfan-out', 'leaver-out',
   'superfan wins', 'leaver wins', 'nobody wins', 'a leaver wins beside others', 'a tie goes out', 'a vote is missing',
   'someone is taken along', 'someone taken along takes another',
+  ...ROLES.flatMap((r) => (r === 'copycat' ? [] : [`copied: ${r}`])),
+  'the only Monster is copied', 'the Copycat changes hands', 'the Copycat comes up from a vat',
+  'a copied Night Guard sees the Copycat', 'a copied Night Guard sees another card',
+  'a Copycat that counts as the Quitter goes out', 'a Copycat that counts as the Safety Officer goes out',
 ]
 
 /** Did two or more tie for the most votes, and more than one each? From the votes alone. */
@@ -123,26 +129,31 @@ describe('the engine agrees with one written from docs/rules.md alone', () => {
       for (let game = 0; game < GAMES; game++) {
         const mix = randomMix(players + VATS, rng)
         const dealt = deal(mix, players, rng)
-        const needs = dealt.seats.map((_, seat) => secondNeeds(dealt.seats, seat))
-        const choices = dealt.seats.map((role, seat) => legalChoice(role, needs[seat] === 'look-vat', seat, players, rng))
+        const cat = dealt.seats.indexOf('copycat')
+        const copied = cat < 0 ? null : otherSeat(players, [cat], rng)
+        const needs = dealt.seats.map((_, seat) => secondNeeds(dealt.seats, seat, copied))
+        const choices = dealt.seats.map((role, seat) => legalChoice(seat === cat ? dealt.seats[copied!]! : role, needs[seat] === 'look-vat', seat, players, rng))
         const votes = randomVotes(players, rng)
-        const about = () => `game ${game}, seed ${SEED}: ${JSON.stringify({ dealt, choices, votes })}`
+        const about = () => `game ${game}, seed ${SEED}: ${JSON.stringify({ dealt, copied, choices, votes })}`
         const same = (what: string, real: unknown, second: unknown) => {
           // Comparing text first keeps 100,000 games quick; expect() then gives the readable failure.
           if (JSON.stringify(real) !== JSON.stringify(second)) expect(real, `${what} differs in ${about()}`).toEqual(second)
         }
 
         same('cards dealt', [...dealt.seats, ...dealt.vats].sort(), [...mix].sort())
-        same('choice needed', dealt.seats.map((_, seat) => choiceNeeded(dealt, seat)), needs)
-        same('legal choice', choices.map((c, seat) => isLegalChoice(dealt, seat, c)), choices.map(() => true))
+        same('choice needed', dealt.seats.map((_, seat) => choiceNeeded(acting(dealt, copied), seat)), needs)
+        same('legal choice', choices.map((c, seat) => isLegalChoice(acting(dealt, copied), seat, c)), choices.map(() => true))
 
-        const night = resolveNight(dealt, choices)
-        const second = secondNight(dealt.seats, dealt.vats, choices)
+        const night = resolveNight(dealt, choices, copied)
+        const second = secondNight(dealt.seats, dealt.vats, choices, copied)
         same('final cards', [night.final.seats, night.final.vats], [second.seats, second.vats])
         same('what players learned', learnedFrom(night.events), second.learned)
 
-        const verdict = judge(counted(night.final, null), votes)
-        const secondSays = secondVerdict(second.seats, votes)
+        // Each engine judges by its own idea of what the cards count as.
+        const cards = counted(night.final, copied === null ? null : dealt.seats[copied] as Counted)
+        same('what the cards count as', [cards.seats, cards.vats], [second.countsAs.seats, second.countsAs.vats])
+        const verdict = judge(cards, votes)
+        const secondSays = secondVerdict(second.countsAs.seats, votes)
         same('who goes out', verdict.out, secondSays.out)
         same('who is taken along', verdict.taken, secondSays.taken)
         same('who wins', [verdict.winner, verdict.winners], [secondSays.winner, secondSays.winners])
@@ -150,9 +161,18 @@ describe('the engine agrees with one written from docs/rules.md alone', () => {
         for (const e of night.events) happened.add(e.type !== 'pair-meets' ? e.type : e.seats.length > 1 ? 'one of the pair finds the other' : 'one of the pair is alone')
         if (secondSays.taken.length > 0) happened.add('someone is taken along')
         if (secondSays.taken.some((t) => secondSays.taken.some((u) => u.by === t.seat))) happened.add('someone taken along takes another')
-        if (secondSays.winner !== 'leaver' && secondSays.winners.some((s) => second.seats[s] === 'leaver')) happened.add('a leaver wins beside others')
+        if (secondSays.winner !== 'leaver' && secondSays.winners.some((s) => second.countsAs.seats[s] === 'leaver')) happened.add('a leaver wins beside others')
         happened.add(verdict.why).add(`${secondSays.winner} wins`)
         if (isTie(votes)) happened.add('a tie goes out')
+        if (copied !== null) {
+          const as = dealt.seats[copied]!
+          happened.add(`copied: ${as}`)
+          if (as === 'monster' && dealt.seats.filter((r) => r === 'monster').length === 1) happened.add('the only Monster is copied')
+          if (second.seats.some((r, s) => r === 'copycat' && s !== cat)) happened.add('the Copycat changes hands')
+          if (as === 'guard') happened.add(second.seats[cat] === 'copycat' ? 'a copied Night Guard sees the Copycat' : 'a copied Night Guard sees another card')
+          if (as === 'leaver' && secondSays.out.some((s) => second.seats[s] === 'copycat')) happened.add('a Copycat that counts as the Quitter goes out')
+          if (as === 'dragger' && secondSays.out.some((s) => second.seats[s] === 'copycat')) happened.add('a Copycat that counts as the Safety Officer goes out')
+        } else if (second.seats.includes('copycat')) happened.add('the Copycat comes up from a vat')
         if (votes.includes(null)) happened.add('a vote is missing')
       }
 

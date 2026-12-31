@@ -26,6 +26,8 @@ describe('the mixes the game deals', () => {
       }
       expect(deal(cards, n, () => 0.5).seats).toHaveLength(n)
     }
+    // Nobody else can move the Night Guard's card, so without one of these two there is nothing to check.
+    for (const { cards } of MIXES[n]!) if (cards.includes('guard')) expect(cards.includes('thief') || cards.includes('tech'), cards.join()).toBe(true)
     expect(new Set(MIXES[n]!.map((m) => [...m.cards].sort().join())).size).toBe(MIXES[n]!.length)
   })
 

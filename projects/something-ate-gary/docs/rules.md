@@ -4,6 +4,7 @@ The one place the rules are written down. `src/game/engine.ts` does what this sa
 
 ## Setup
 - 3 to 10 players. Deal one card to each player and put three spare cards in the vats, so a round uses players + 3 cards.
+- The Night Guard is only in a round that has the Brain Thief or the Swap Tech. Nobody else can move the Guard's card.
 - The TV shows which cards are in the round, never who has them.
 
 ## The cards
@@ -39,3 +40,12 @@ Sides are decided by the card you hold **at the end**, not the one you were deal
   - Nobody went out: the crew win. The Superfan, if any player holds it, loses.
   - Someone other than a Superfan went out, alone or along with the Superfan: the crew lose. If a player holds the Superfan, the Superfan wins. If not, nobody wins.
   - Only the Superfan went out: the crew win.
+
+## Where we differ from the box game, on purpose
+Checked against the publisher's rulebook on 2026-12-31, rule by rule, by three separate readers. Everything else matches for the eight cards we have.
+- The Brain Thief and the Swap Tech must swap. In the box they may choose not to. The Psychic and a Monster on its own must look, too.
+- If a player with a choice runs out of time, the station picks. In the box, nothing moves (only the Chief must act).
+- A player may fail to vote. In the box, everyone votes.
+- If no Monster is at the table and only the Superfan goes out, the crew win. By the box's lists, nobody does.
+- Some rounds have three Monsters, and big tables have four or five Regular Crew. The box holds two and three.
+- The box's own starter deck (two Monsters, Psychic, Brain Thief, Swap Tech, Regular Crew) is never dealt: the crew won about 70% to 79% of its practice games.

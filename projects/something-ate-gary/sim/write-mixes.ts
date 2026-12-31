@@ -26,6 +26,9 @@ const outnumbered = (r: Row) => {
 // Mixes where that happens more often than this are left out. Without it, 3 and 5 players get only three-Monster mixes.
 const MOST_OUTNUMBERED = 0.2
 
+/** Only the Brain Thief and the Swap Tech can move someone else's card. Without either, the Night Guard checks for nothing. */
+const idleGuard = (r: Row) => count(r, 'guard') > 0 && count(r, 'thief') + count(r, 'tech') === 0
+
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const range = (xs: number[]) => { const a = pct(Math.min(...xs)), b = pct(Math.max(...xs)); return a === b ? a : `${a} to ${b}` }
 const NAMES: Record<string, string> = { monster: 'Monster', superfan: 'Superfan', psychic: 'Psychic', thief: 'Brain Thief', tech: 'Swap Tech', chief: 'Chief', guard: 'Night Guard', crew: 'Regular Crew' }
@@ -37,7 +40,7 @@ for (let n = 3; n <= 10; n++) {
   const done = rows.filter((r): r is Done => r.trained !== undefined)
   const first = rows.filter((r) => fair(r.quick.crew) && fair(r.quickSloppy.crew)).length
   const passed = done.filter((r) => fair(r.trained.crew) && fair(r.sloppy.crew))
-  const usable = passed.filter((r) => outnumbered(r) <= MOST_OUTNUMBERED).sort(better)
+  const usable = passed.filter((r) => outnumbered(r) <= MOST_OUTNUMBERED && !idleGuard(r)).sort(better)
   const exception = usable.length === 0
   const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1) : usable.slice(0, KEEP)
   blocks.push(`  ${n}: [\n${kept.map((r) => `    { cards: [${r.cards.map((c) => `'${c}'`).join(', ')}], crew: ${r.trained.crew.toFixed(3)}${exception ? ', exception: true' : ''} },\n`).join('')}  ],`)

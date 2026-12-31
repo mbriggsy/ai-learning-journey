@@ -61,10 +61,17 @@ export const MIXES: Readonly<Record<number, readonly Mix[]>> = {
   9: [
     { cards: ['monster', 'monster', 'monster', 'superfan', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew'], crew: 0.586 },
     { cards: ['monster', 'monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew'], crew: 0.589 },
+    { cards: ['monster', 'monster', 'monster', 'superfan', 'leaver', 'pair', 'pair', 'thief', 'tech', 'guard', 'crew', 'crew'], crew: 0.585 },
+    { cards: ['monster', 'monster', 'leaver', 'pair', 'pair', 'psychic', 'thief', 'chief', 'guard', 'crew', 'crew', 'crew'], crew: 0.526 },
+    { cards: ['monster', 'monster', 'superfan', 'pair', 'pair', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew'], crew: 0.537 },
+    { cards: ['monster', 'monster', 'superfan', 'pair', 'pair', 'psychic', 'thief', 'chief', 'dragger', 'crew', 'crew', 'crew'], crew: 0.534 },
   ],
   10: [
     { cards: ['monster', 'monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew', 'crew'], crew: 0.548 },
     { cards: ['monster', 'monster', 'monster', 'superfan', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew', 'crew'], crew: 0.564 },
     { cards: ['monster', 'monster', 'monster', 'superfan', 'psychic', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew', 'crew'], crew: 0.578 },
+    { cards: ['monster', 'monster', 'leaver', 'pair', 'pair', 'thief', 'tech', 'chief', 'guard', 'crew', 'crew', 'crew', 'crew'], crew: 0.508 },
+    { cards: ['monster', 'monster', 'superfan', 'leaver', 'pair', 'pair', 'psychic', 'thief', 'tech', 'crew', 'crew', 'crew', 'crew'], crew: 0.511 },
+    { cards: ['monster', 'monster', 'monster', 'superfan', 'psychic', 'tech', 'chief', 'dragger', 'crew', 'crew', 'crew', 'crew', 'crew'], crew: 0.590 },
   ],
 }

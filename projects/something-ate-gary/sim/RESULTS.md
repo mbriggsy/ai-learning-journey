@@ -2,7 +2,7 @@
 
 **These are simple bots, not people.** Use the numbers to throw out lopsided mixes, not as the odds at your table.
 
-Every size from 3 to 10 has mixes that pass, so there are no exceptions. From 3 to 8 players, three mixes a size are old ones and three have one or two of the newest characters: the Quitter, the Clones and the Safety Officer. **Nine and ten players still get only the old mixes:** the search for new ones there takes hours, and its results aren't in yet.
+Every size from 3 to 10 has mixes that pass, so there are no exceptions. Each size has old mixes and mixes with one or two of the newest characters: the Quitter, the Clones and the Safety Officer. Every new character has a mix at every size.
 
 | Players | Old mixes possible | Passed | New mixes looked at | Passed | Kept | Crew win, trained bots | Crew win, sloppy | Monster side win | Crew win, very sloppy | Rounds with no Monster at the table | Crew dealt fewer seats |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -12,8 +12,8 @@ Every size from 3 to 10 has mixes that pass, so there are no exceptions. From 3 
 | 6 | 121 | 29 | 60 | 8 | 6 | 54% to 59% | 41% to 49% | 30% to 43% | 28% to 36% | 0% to 5% | 0% to 12% |
 | 7 | 71 | 17 | 72 | 8 | 6 | 52% to 59% | 44% to 48% | 28% to 48% | 32% to 34% | 0% to 4% | 0% to 17% |
 | 8 | 30 | 8 | 108 | 8 | 6 | 49% to 59% | 41% to 52% | 29% to 51% | 28% to 38% | 0% to 5% | 0% to 12% |
-| 9 | 8 | 2 | 0 | 0 | 2 | 59% | 44% to 53% | 41% | 28% to 38% | 0% to 2% | 0% |
-| 10 | 8 | 3 | 0 | 0 | 3 | 55% to 58% | 42% to 50% | 42% to 45% | 26% to 38% | 0% to 2% | 0% |
+| 9 | 8 | 2 | 116 | 11 | 6 | 53% to 59% | 41% to 53% | 31% to 47% | 26% to 40% | 0% to 2% | 0% |
+| 10 | 8 | 3 | 104 | 8 | 6 | 51% to 59% | 42% to 50% | 35% to 45% | 25% to 40% | 0% to 4% | 0% |
 
 - **Pass:** the crew win 40% to 60% with trained bots and with sloppy ones. A mix with a new character must also leave the monster side at least 25% (trained) and 30% (sloppy), and a player who ends up holding the Quitter must win 10% to 50% of the time, and at least as often as somebody with a crew card goes out.
 - **Sloppy** bots misjudge everyone a little when they vote. **Very sloppy** ones misjudge a lot; that column is a warning, not a test.
@@ -23,7 +23,7 @@ Every size from 3 to 10 has mixes that pass, so there are no exceptions. From 3 
 - **Crew dealt fewer seats:** how often Monsters plus Superfan start with more than half the seats.
 
 ## Why to doubt this
-1. **The crew here are better than any family.** They always tell the truth, work out every deal that fits what was said, and know exactly how often liars tell each lie. When they get sloppier the crew win much less: with very sloppy bots 38 of the 41 mixes the game deals fall below 40%. Real tables probably lean further toward the monsters than these numbers, though real liars slip up too, which these bots never do.
+1. **The crew here are better than any family.** They always tell the truth, work out every deal that fits what was said, and know exactly how often liars tell each lie. When they get sloppier the crew win much less: with very sloppy bots 43 of the 48 mixes the game deals fall below 40%. Real tables probably lean further toward the monsters than these numbers, though real liars slip up too, which these bots never do.
 2. **One round of talk.** Everyone makes one claim in a random order. Nobody asks questions, changes their story, or reads a face.
 3. **The monster side is limited too.** They only claim to be crew, and can't plan together, falsely own up, or accuse someone of being the Superfan. Their lies had not fully settled either: in 33 mixes checked, always telling the single best lie, with the crew not adjusting, gained the monster side up to 9 points. (Those were every mix then kept for 3 to 7 players and some for 8. The Night Guard rule below has since replaced five of them, and the five new ones weren't checked this way.) So a mix listed at 47% could really be nearer 40%. Cleverer lies were not tried.
 4. **Two Monsters never pose as the two Clones.** It was tried, against a crew that expects it, and cost them less than a point. A family that doesn't expect it will lose more.
@@ -85,9 +85,16 @@ Every size from 3 to 10 has mixes that pass, so there are no exceptions. From 3 
 | 8 | 2 Monsters, Superfan, Quitter, 2 Clones, Psychic, Brain Thief, Night Guard, 2 Regular Crew | 53% | 43% | 28% | 32% | 21% |  | 0% | 5% | 0% |
 | 9 | 3 Monsters, Superfan, Brain Thief, Swap Tech, Chief, Night Guard, 4 Regular Crew | 59% | 44% | 28% | 41% |  |  | 0% | 0% | 0% |
 | 9 | 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Chief, Night Guard, 4 Regular Crew | 59% | 53% | 38% | 41% |  |  | 0% | 2% | 0% |
+| 9 | 3 Monsters, Superfan, Quitter, 2 Clones, Brain Thief, Swap Tech, Night Guard, 2 Regular Crew | 58% | 41% | 26% | 31% | 15% |  | 0% | 0% | 0% |
+| 9 | 2 Monsters, Quitter, 2 Clones, Psychic, Brain Thief, Chief, Night Guard, 3 Regular Crew | 53% | 49% | 40% | 31% | 19% |  | 1% | 2% | 0% |
+| 9 | 2 Monsters, Superfan, 2 Clones, Brain Thief, Swap Tech, Chief, Night Guard, 3 Regular Crew | 54% | 46% | 33% | 46% |  |  | 0% | 2% | 0% |
+| 9 | 2 Monsters, Superfan, 2 Clones, Psychic, Brain Thief, Chief, Safety Officer, 3 Regular Crew | 53% | 43% | 32% | 47% |  | 1% | 0% | 2% | 0% |
 | 10 | 2 Monsters, Superfan, Psychic, Brain Thief, Swap Tech, Chief, Night Guard, 5 Regular Crew | 55% | 50% | 38% | 45% |  |  | 0% | 2% | 0% |
 | 10 | 3 Monsters, Superfan, Brain Thief, Swap Tech, Chief, Night Guard, 5 Regular Crew | 56% | 42% | 27% | 44% |  |  | 0% | 0% | 0% |
 | 10 | 3 Monsters, Superfan, Psychic, Swap Tech, Chief, Night Guard, 5 Regular Crew | 58% | 42% | 26% | 42% |  |  | 0% | 0% | 0% |
+| 10 | 2 Monsters, Quitter, 2 Clones, Brain Thief, Swap Tech, Chief, Night Guard, 4 Regular Crew | 51% | 48% | 40% | 35% | 16% |  | 1% | 2% | 0% |
+| 10 | 2 Monsters, Superfan, Quitter, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew | 51% | 45% | 32% | 39% | 14% |  | 0% | 4% | 0% |
+| 10 | 3 Monsters, Superfan, Psychic, Swap Tech, Chief, Safety Officer, 5 Regular Crew | 59% | 42% | 25% | 41% |  | 1% | 0% | 0% | 0% |
 
 ## What was checked first
 - **The same rules as the game.** 20,480 practice games (every size, old mixes and new, half with scrambled or missing votes) are replayed through `src/game/engine.ts`: same final cards, same things seen in the night, same players out and taken along, every winning seat the same. Every ending came up.

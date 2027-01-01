@@ -1,22 +1,22 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Next: a face and a noise for each computer player** (U8 of plan `008`, `docs/plans/008-computer-players.md` on `sag/look`). Briggsy, 2027-01-01: "you're good to go on everything" that was left, and this is the last of it. You should know who is talking before you read a word.
-- **The five steps, in order:** (1) `/brief`: pictures held on the page, sounds and cues, insights 011, 015, 023. (2) A short plan from U8, its facts checked in today's code, read cold by somebody who didn't write it. (3) The build. (4) The code review, whole files. (5) `/distill`, together with the "Distill candidates" below.
-- **What it is:** nine small portraits beside the speech bubble (`src/client/bubbles.tsx`), painted like the cast and never framed like a card, and one short noise for each machine in place of the shared one (`src/client/cues.ts`, `EFFECTS`). The nine: `src/bots/crew.ts` (coffee machine, printer, smoke alarm, fridge, mopping robot, bathroom scale, alarm clock, treadmill, dryer). The plug on their helmets stays.
-- **Money:** pictures about $1.60, stop at $3; `scripts/paint.mjs` keeps the ledger. Noises are short effects from the ElevenLabs month that is paid (3,442 credits left until January 30).
-- **Look at:** each portrait at its true size on the board from across the room, beside the cast; a table of ten; a phone's "What everyone said". Nothing about a machine's picture or noise may depend on its card.
-- He hears sounds as music (`feedback-sound-must-be-a-symphony` in memory): send him two noises early, before making nine.
+**Next: the other seven noises**, as soon as Briggsy has said how Decaf's and Toner's sound (plan `010`, on `sag/look`). The faces are done and in his game; the other seven machines play the old pop until then. He got a clip of four takes on 2027-01-01 and hears two of them in his game: Decaf take 4, Toner take 2.
+- **If he likes them:** ElevenLabs, `eleven_text_to_sound_v3`, 1 second, 4 takes each, 3 credits a take. Say what the machine's voice is like ("a sleepy creature voice made of percolator gurgles, one short tired word, pitch falling, close-mic, dry, no music"). A helper reads the status answers, then `C:/wt/gary-sounds/fetch.py NAME=ids` with the SESSION ids. Look with `look.py`, pick in `PICK` of `bots-mix.py`, run it, and copy `effect/bot-*.mp3` into `public/sound/effect` of the build. Run both with `C:/wt/gary-art/.venv/Scripts/python.exe`.
+- **Then make the check strict:** in `test/play.mjs`, `solo()`, the line that prints "no noise of their own yet" becomes `assert.deepEqual(silent, [])`.
+- **If he doesn't:** one line, `EFFECTS` in `src/client/cues.ts` and the cue under it, puts the pop back for everybody. The faces stay.
 
 **In his game since 2027-01-01, all his ideas. Ask how they feel, once:**
-- Monsters, the Superfan and the Clones know each other in the night, on the held card, before the fake question (plan `009`). In a round with the Copycat it comes with question 2.
-- Tap a card under "Cards in this round" in the talk, and its monitor says what it does, its side and how it wins. At a table with machines that list is at the bottom of a page that scrolls: does he find it?
-- The winner page says "Thrown out", "Won" and "Lost" in words. The votes and the cartoon still stamp "Out": is that clear to him there?
-- Every note in the talk has one shape now: the Night Guard's had a second face, and a neighbor could see it.
+- A face for each computer player in its speech bubble, with its helmet small at the foot.
+- The pause is in the countdown window, and the whole window is the button, as on the phone.
+- The board remembers the faders and the mute from game to game, also between the small board and the TV in its own window. Mute stays on until somebody turns it off: if an evening starts silent, look at the speaker in the corner.
+- Monsters, the Superfan and the Clones know each other in the night, on the held card, before the fake question (plan `009`).
+- Tap a card under "Cards in this round" in the talk, and its monitor says what it does. At a table with machines that list is at the bottom of a page that scrolls: does he find it?
+- The winner page says "Thrown out", "Won" and "Lost". The votes and the cartoon still stamp "Out": is that clear to him there?
 
-**Check at start:** is his game up (`curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200)? Has he said anything about the questions below?
+**Check at start:** is his game up (`curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200)? Has he said anything about the noises or the questions below?
 
-**Where it stands.** One branch, `sag/look` in `C:/wt/gary-build`, and his game runs its newest version, `0c46dad78`: the painted version, twelve characters, 3 to 10 players, computer players for the empty chairs, the cartoon ending, the narrator, the orchestra. On that version: typecheck 0, 442 unit tests, `play.mjs` `clicks` and `machines`, photo parts `phone` (split by card), `cat`, `machines`. `tables` and the other photo parts but `wide` and most of the film passed on the two versions before it. The card pop-up was reviewed by four readers; the winner page and the shape of the note had no second reader, so take them into your code review (`50779cdd4`, `0c46dad78`). He plays it alone on his laptop ("that was purdy good", "It looks good!"). Nobody has played it on the real TV or with a real phone, and the family not at all.
+**Where it stands.** One branch, `sag/look` in `C:/wt/gary-build`, and his game runs its newest version, `65b5d4611`. On that code: typecheck 0, 443 unit tests, `play.mjs` `clicks`, `machines`, and both with the Copycat, photo parts `machines`, `tv`, `cattv`, `sizes`, `states`, `peeks`. `tables` passed one version earlier; `wide` and the film were not run, and nothing in them changed. The faces, the winner page and the shape of the note were reviewed by four readers and four skeptics: four real findings, all fixed. He plays it alone on his laptop. Nobody has played it on the real TV or with a real phone, and the family not at all.
 
 ### His open questions, holding nothing up
 1. The cartoon: can he follow a card swap in seven seconds (one line in `src/client/beats.ts`), and which jokes go?
@@ -27,7 +27,7 @@
 
 ### How we work on it
 - **Build it, ask little.** "It's just software, easy enough to change if we don't like it" (12-31). A wording or look change gets built, photographed and tested. One that changes the rules, the timers or who knows what gets all five steps.
-- **Money:** pictures up to $30 in all, $9.57 spent (`scripts/paint.mjs` keeps the ledger and stops there); $50 is the cap for art and voices together. ElevenLabs is paid through January: 3,442 credits are left until January 30, so ask him before another long piece. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
+- **Money:** pictures up to $30 in all, $10.19 spent (`scripts/paint.mjs` keeps the ledger and stops there; it paints with OpenAI or Google, and Briggsy filled the OpenAI account again on 2027-01-01); $50 is the cap for art and voices together. ElevenLabs is paid through January: about 3,400 credits are left until January 30, so ask him before another long piece. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
 - **His words and rules:** "the main board" for the TV; "you only see your card if you're allowed" (plan 002, part 4). He is color blind. The repo stays public for now.
 
 ### His game, and putting a new version in
@@ -56,17 +56,9 @@
 - New card mixes: `node sim/run.mjs search 5`, from under a minute a size at three or four players to about an hour at ten (`sim/RESULTS.md`, "Run it again").
 - **At every close:** copy what changed in `C:/wt/gary-sounds`, `gary-notes` and `gary-art` into `gary-sounds`, `gary-notes` and `gary-art-raw` under `~/.claude/projects/C--Users-brigg-ai-learning-journey/`, then run `records.py backup`. They are in no git.
 - `C:/wt/gary-crew` and `C:/wt/gary-dev` are leftovers. Every commit in both is merged and neither has changes (checked 2027-01-01). Before removing one, look at its files that git ignores.
-- The every-seat page: the small board and the TV in its own window each remember their own mute and faders (the browser keeps them apart). Left as it is.
+- Chrome walls off what a page in a frame saves, and Playwright's own start turns that wall off. To test what his every-seat page remembers: `GARY_BUILT=1 node C:/wt/gary-notes/tools-sag-18/keeps.mjs <project folder> PORT` (add `his` for settings saved by an older version). If it stops at the first line, it connected in the middle of a load: run it again.
+- `while-he-rests.mjs` can't start the files in `node_modules/.bin` on Windows: give it `node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc --noEmit`, `node node_modules/vite/bin/vite.js build`.
 - The branches carry an older copy of this file. When one merges into main, keep this START HERE.
-
-## Distill candidates
-- **Test a control in the setup he has, not in the one that is easy to open.** The music fader worked in a test with one board. He had two, and the second one played on.
-- **A test that forgives one thing forgives its neighbours too.** The photo check let a scrolling list be longer than the screen, and so it skipped every cut inside one: a button with half its words hidden passed every run and a review. Somebody looking at the photo saw it in a second.
-- **A setting the model doesn't have is ignored without a word.** `speed` did nothing for `eleven_v4`, so the "slow" voice was never slow. Read the model's own guide before blaming the voice.
-- **Music and a joke need turns, not a mix.** The narrator waits for the last chord, and the line lands. Over the music he was misheard, though a machine heard every word.
-- **A picture of a sound chooses takes well and can't judge them.** It found the strong openings, the chopped ends and the missing beat. It missed "too tropical" and "total garbage": send him two early.
-- **A layer that closes at the first tap lets the second one through.** The card pop-up went at once, and a double tap landed on what lay under it: the secret note opened. It must go on catching fingers for a moment after it has faded. Goes with insight 006.
-- **"It's merged" means it's on GitHub.** I told two sessions to take in a merge that was only on this laptop.
 
 ## Later
 - **Picking the cards yourself, as in the box game: not now** (Briggsy, 2027-01-01: "nah - I like how you built it, we can change it later if we ever need to"). The game keeps drawing a fair set. Don't offer it again; if he asks, it is new logic: sets nobody tested, and computer players that must play them.

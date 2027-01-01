@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { acting, choiceNeeded, deal, type NightEvent } from '../src/game/engine'
+import { acting, choiceNeeded, deal, type Deal, type NightEvent } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { questionFor } from '../src/game/questions'
-import { CARD, ROLES, type Counted, type Role } from '../src/game/roles'
+import { ROLES, type Counted, type Role } from '../src/game/roles'
 import type { Room } from '../src/game/round'
 import { parseMessage } from '../src/server/messages'
 import { learned, phoneView, publicView, whatMoved } from '../src/server/views'
@@ -233,7 +233,7 @@ describe('questions', () => {
         const cat = printed.seats.indexOf('copycat')
         const dealt = acting(printed, cat < 0 ? null : (cat + 1 + Math.floor(rng() * (n - 1))) % n)
         for (let seat = 0; seat < n; seat++) {
-          const shape = questionFor(dealt, seat, rng).takes.join()
+          const shape = questionFor(dealt, seat, { names: dealt.seats.map((_, i) => `P${i}`), cat: cat >= 0 }, rng).takes.join()
           ;(choiceNeeded(dealt, seat) === 'none' ? harmless : real).add(shape)
           expect(cause[shape]!.some((role) => cards.includes(role)), `${shape} in ${cards.join()}`).toBe(true)
         }
@@ -244,15 +244,52 @@ describe('questions', () => {
   })
 })
 
-describe('what a Clone is told before the harmless question', () => {
-  it('is that there is news at dawn, not that it sleeps', () => {
-    expect(questionFor({ seats: ['pair', 'crew', 'crew'], vats: ['chief', 'crew', 'crew'] }, 0, () => 0).text).toContain(`${CARD.pair.name.replace('The', 'other')} at dawn`)
+describe('what a card says before the harmless question', () => {
+  const names = ['Me', 'Toner', 'Bo', 'Di', 'Vic']
+  const vats: Role[] = ['chief', 'crew', 'crew']
+  const ask = (seats: Role[], cat: boolean) => questionFor({ seats, vats }, 0, { names, cat }, () => 0).text
+  // Typed from plan 009, not taken from the code. The Copycat's own seat holds the card it copied by then.
+  it.each<[string, Role[], string, string]>([
+    ['a Monster with one other', ['monster', 'monster', 'crew'], 'Toner was dealt a Monster too.', 'Toner started out as a Monster too.'],
+    ['a Monster with two others', ['monster', 'monster', 'monster', 'crew'], 'Toner and Bo were dealt Monsters too.', 'Toner and Bo started out as Monsters too.'],
+    ['a Superfan with one Monster', ['superfan', 'crew', 'monster'], 'Bo was dealt a Monster.', 'Bo started out as a Monster.'],
+    ['a Superfan with three', ['superfan', 'monster', 'monster', 'monster'], 'Toner, Bo and Di were dealt Monsters.', 'Toner, Bo and Di started out as Monsters.'],
+    ['a Superfan with none', ['superfan', 'crew', 'pair'], 'No player was dealt a Monster.', 'No player was dealt a Monster.'],
+    ['a Clone with the other', ['pair', 'crew', 'crew', 'crew', 'pair'], 'Vic was dealt the other Clone.', 'Vic started out as a Clone too.'],
+    ['a Clone alone', ['pair', 'monster', 'crew'], 'The other Clone was dealt to a vat.', 'No other player was dealt a Clone.'],
+    ['the Night Guard', ['guard', 'monster', 'crew'], 'You see your card again at dawn.', 'You see your card again at dawn.'],
+  ])('%s', (_, seats, plain, cat) => {
+    expect(ask(seats, false).split('which')[0]).toBe(`${plain} Fake question: `)
+    expect(ask(seats, true).split('which')[0]).toBe(`${cat} Fake question: `)
   })
-})
+  it('sleepers and the only Monster are told nothing about anybody', () => {
+    expect(ask(['crew', 'monster', 'monster'], false)).toBe('You sleep tonight. Play along, so nobody can tell: which vat looks the least cursed? Pick one vat.')
+    expect(ask(['monster', 'superfan', 'pair'], false)).toBe('You are the only Monster here. Pick a vat to look in. At dawn, you see its card.')
+  })
 
-describe('a card that hears something at dawn', () => {
-  it.each(['monster', 'superfan', 'guard'] as const)('is not told that it sleeps: %s', (role) => {
-    expect(questionFor({ seats: [role, 'monster', 'crew'], vats: ['chief', 'crew', 'crew'] }, 0, () => 0).text).toMatch(/at dawn/)
+  // `scramble` above can't see this: it leaves a player's own stored question alone.
+  const told: Partial<Record<Role, Role>> = { monster: 'monster', superfan: 'monster', pair: 'pair' }
+  it.each([['any mix we deal', MIXES], ['the Copycat’s own test mixes', copycatMixes]])('the whole question changes when somebody they may know of moves, and never otherwise: %s', (_, decks) => {
+    let same = 0, other = 0
+    for (const options of Object.values(decks)) for (const { cards } of options) {
+      const n = cards.length - 3, rng = mulberry(n * 17 + cards.join().length)
+      const table = { names: cards.slice(3).map((_, i) => `P${i}.`), cat: cards.includes('copycat') }
+      for (let i = 0; i < 300; i++) {
+        const [a, b] = [deal(cards, n, rng), deal(cards, n, rng)].map((d) => {
+          const cat = d.seats.indexOf('copycat')
+          return acting(d, cat < 0 ? null : (cat + 1 + Math.floor(rng() * (n - 1))) % n)
+        }) as [Deal, Deal]
+        // The same list of cards, as on the main board. What the Copycat copied can change it, so those rounds don't compare.
+        if ([...a.seats, ...a.vats].sort().join() !== [...b.seats, ...b.vats].sort().join()) continue
+        for (let seat = 0; seat < n; seat++) {
+          if (a.seats[seat] !== b.seats[seat]) continue
+          const met = (d: Deal) => d.seats.flatMap((r, s) => (s !== seat && r === told[d.seats[seat]!] ? [s] : [])).join()
+          const [qa, qb] = [a, b].map((d) => questionFor(d, seat, table, mulberry(i)))
+          if (met(a) === met(b)) { same++; expect(qa).toEqual(qb) } else { other++; expect(qa!.text).not.toBe(qb!.text) }
+        }
+      }
+    }
+    expect(Math.min(same, other)).toBeGreaterThan(200)
   })
 })
 

@@ -21,7 +21,7 @@ const notYet = () => [...new Set(Object.values(MIXES).flatMap((mixes) => mixes.f
 const server = new GameServer(Number(process.argv[2] ?? 8790))
 let messages = 0
 /** Times a phone was asked question 1. */
-let asked1 = 0
+let asked1 = 0, asked2 = 0
 const say = (...words) => console.log(`${(performance.now() / 1000).toFixed(0).padStart(4)}s`, ...words)
 
 // --- What a screen may be told before the result -----------------------------------------------
@@ -45,6 +45,19 @@ const FACT = {
 function rolesIn(value, found = []) {
   JSON.stringify(value, (_, v) => { if (ROLES.has(v)) found.push(v); return v })
   return found
+}
+
+/** What the night's question tells a card about the others, by the events the board shows at the end. Words from plan 009. */
+function metInWords(card, { seats, events }, me, cat) {
+  const met = events.find((e) => (card === 'superfan' ? e.type === 'superfan-sees' && e.seat === me
+    : e.type === { monster: 'monsters-meet', pair: 'pair-meets' }[card] && e.seats.includes(me)))
+  if (!met) return null // the only Monster has a vat to pick
+  const names = (met.monsters ?? met.seats).filter((s) => s !== me).map((s) => seats[s].name)
+  const list = names.join(', ').replace(/, ([^,]+)$/, ' and $1'), many = names.length > 1
+  const one = card === 'pair' ? 'Clone' : 'Monster', too = card === 'superfan' ? '' : ' too'
+  if (!names.length) return card === 'superfan' ? 'No player was dealt a Monster.' : cat ? 'No other player was dealt a Clone.' : 'The other Clone was dealt to a vat.'
+  if (cat) return `${list} started out as ${many ? `${one}s` : `a ${one}`}${too}.`
+  return card === 'pair' ? `${list} was dealt the other Clone.` : `${list} ${many ? 'were dealt Monsters' : 'was dealt a Monster'}${too}.`
 }
 
 /** Read back everything a screen was sent since `from`, now that we know the truth. */
@@ -84,6 +97,12 @@ function checkScreen(screen, from, truth, tokens) {
     if (me.dealt === 'copycat' && !['deal', 'copy'].includes(m.view.phase)) assert.deepEqual([you.copied.seat, you.copied.card, look.seat], [look.target, look.saw, you.seat])
     else assert(!('copied' in you), `${screen.name} was told what the Copycat copied, in ${m.view.phase}`)
     if (m.view.phase === 'copy') { asked1++; assert.match(you.question.text, me.dealt === 'copycat' ? /^Pick a player to copy/ : /^Just for fun: /) }
+    if (m.view.phase === 'night') {
+      const { text } = you.question, card = look?.seat === you.seat ? look.saw : me.dealt
+      const said = metInWords(card, truth, you.seat, m.view.mix.some((c) => c.role === 'copycat'))
+      if (said) { asked2++; assert.equal(text.slice(0, said.length + 16), `${said} Fake question: `) }
+      else for (const s of truth.seats) assert(!text.includes(s.name), `${screen.name} (${card}) reads a name in the night: ${text}`)
+    }
     if (['deal', 'copy', 'night'].includes(m.view.phase)) assert.equal(you.learned, null)
     else {
       const mine = truth.events.filter((e) => e.type !== 'copycat-looks' && (e.seats ? e.seats.includes(you.seat) : e.seat === you.seat))
@@ -408,7 +427,7 @@ async function clicks() {
     await phones[3].tap('.clock-button') // one pair of hands and four phones, like Briggsy: stop the clock
     await tv.waitForSelector('.paused-sign')
     for (const page of phones) {
-      const question = await holds(page, '.question p', '.vat')
+      const question = (await holds(page, '.question p', '.vat')).split(': ').at(-1) // what comes before it can say "player" too
       const taps = /two players/.test(question) ? ['.people .choice >> nth=0', '.people .choice >> nth=1']
         : /(one|a) player/.test(question) ? ['.people .choice >> nth=2'] : /two vats/.test(question) ? ['.vat >> nth=0', '.vat >> nth=2'] : ['.vat >> nth=1']
       // Two thumbs: one holds the bar, the other ticks a vat. Then take the tick back.
@@ -472,6 +491,9 @@ async function clicks() {
     const { seats, events } = result
     board.close()
     await tv.waitForSelector('.film')
+    await tv.click('.sound-key')
+    await tv.getByLabel('Music').click({ trial: true, timeout: 5000 }) // a caption of the film once lay over it
+    await tv.keyboard.press('Escape')
     await early()
     await tv.waitForSelector('.out:not(.nobody)', { timeout: 120_000 }) // everybody ticked the first name, so somebody goes
     await early()
@@ -665,7 +687,7 @@ try {
   if (process.argv[3] !== 'clicks') {
     assert(messages > (part === 'machines' ? 60 : 1000), 'too few messages to have searched anything')
     if (CARD === 'copycat' && part !== 'machines') assert(asked1 > 100, `phones were asked question 1 only ${asked1} times`)
-    say(`${messages} messages searched, no leaks. Question 1 was asked ${asked1} times.`)
+    say(`${messages} messages searched, no leaks. Question 1 was asked ${asked1} times, and ${asked2} times a card was told who else has it.`)
   }
 } finally {
   clearTimeout(giveUp)

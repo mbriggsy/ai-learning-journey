@@ -125,7 +125,7 @@ describe('what the main board says at the end', () => {
   it('says what the pair found, on the board and on the phone', () => {
     const phone = (others: number[]) => learnedText({ id: '', seat: 0, dealt: 'pair', question: null, pick: null, learned: [{ type: 'pair-meets', others }], vote: null, done: false }, P, null)
     expect(phone([2])).toContain('P3 was dealt')
-    expect(phone([])).toContain('in a vat')
+    expect(phone([])).toBe('The other Clone was dealt to a vat.')
     expect(eventText({ type: 'pair-meets', seats: [0, 2] }, P)).toMatch(/^P1 and P3 saw/)
     expect(eventText({ type: 'pair-meets', seats: [0] }, P)).toContain('in a vat')
   })

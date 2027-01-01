@@ -37,6 +37,8 @@ export const CARD: Record<Role, { name: string; power: string; goal: string }> =
   dragger: { name: 'The Safety Officer', power: 'Goes out? So does whoever they voted for.', goal: `${CREW_GOAL} If this card goes out, so does whoever you voted for.` },
   crew: { name: 'Regular Crew', power: 'Sleeps through everything.', goal: CREW_GOAL },
 }
+/** "Monster", for use in the middle of a sentence. */
+export const bare = (r: Role): string => CARD[r].name.replace(/^The /, '')
 
 export const MIN_PLAYERS = 3
 export const MAX_PLAYERS = 10

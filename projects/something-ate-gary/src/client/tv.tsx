@@ -87,6 +87,8 @@ function App() {
           <p>Is the game still running on the laptop? The round is being kept.</p>
           <button onClick={() => link.current?.again()}>Reconnect</button>
         </section>
+        {/* The music plays on. */}
+        {sound && <SoundBox sound={sound} heard={heard} />}
       </div>
     )
   }
@@ -296,8 +298,8 @@ function NightScreen({ view, offset }: Props) {
       <HangingClock view={view} offset={offset} />
       <section className="sign wall-screen panel">
         <h1>{first ? 'Night. Everyone picks twice.' : copycatOn(view.mix) ? 'Question 2. Everyone picks again.' : 'Night. Everyone picks at once.'}</h1>
-        <p>{first ? `${cardName('copycat')} is on the list. Tap the bar on your phone to read question 1, and lock in your answer.`
-          : 'Tap the bar on your phone to read your question. Then tap your answer and lock it in.'}</p>
+        <p>{first ? `${cardName('copycat')} is on the list. Tap the bar on your phone to read question 1, and lock in your answer. No talking until dawn.`
+          : 'Tap the bar on your phone to read your question. Then tap your answer and lock it in. No talking until dawn.'}</p>
       </section>
       <Crew view={view} />
     </div>

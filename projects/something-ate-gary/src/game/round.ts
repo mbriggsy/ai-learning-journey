@@ -476,7 +476,7 @@ function startRound(room: Room, { now, rng, mixes, canPlay: plays = canPlay }: O
   room.round = {
     seats: here.map(({ id, name, badge, bot }) => ({ id, name, badge, ...(bot ? { bot } : {}) })),
     mix, dealt,
-    questions: here.map((_, i) => (joke ? firstQuestion(dealt.seats[i] === 'copycat', joke) : questionFor(dealt, i, rng))),
+    questions: here.map((_, i) => (joke ? firstQuestion(dealt.seats[i] === 'copycat', joke) : questionFor(dealt, i, { names: here.map((p) => p.name), cat: false }, rng))),
     picks: here.map(() => null),
     night: null,
     votes: here.map(() => null),
@@ -505,7 +505,7 @@ function advance(room: Room, { now, rng }: Outside): void {
       // An old answer must never count for the next question, and the next question goes by what was copied.
       const roles = acting(round.dealt, copied)
       round.picks = round.seats.map(() => null)
-      round.questions = round.seats.map((_, i) => questionFor(roles, i, rng))
+      round.questions = round.seats.map((_, i) => questionFor(roles, i, { names: round.seats.map((s) => s.name), cat: true }, rng))
       return enter(room, 'night', now)
     }
     case 'night': {

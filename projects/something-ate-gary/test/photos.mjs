@@ -30,6 +30,9 @@ const SE = { width: 375, height: 553 }
 const NIGHT = [...PHONE, BARS, SOLO, OLD, ...BIG]
 const HAND = [...PHONE, BARS, SOLO, ...BIG]
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
+/** Ten real names, the longest first, and ten short ones. */
+const LONG = ['Grandma Jean', 'Mr. Whiskers', 'Bartholomew', 'Christopher', 'Uncle Joe', 'Maggie', 'Theo', 'Kit', 'Al', 'Dad']
+const SHORTEST = ['Toner', 'Peggy', 'Theo', 'Ann', 'Cy', 'Vic', 'Dad', 'Kit', 'Al', 'Bo']
 let cut = 0
 
 /** Text that runs off the screen or out of a box that hides it. A list that scrolls may be longer than the screen, but what is in it must still fit its own box: a button in the lobby cut its second line in half, and this said nothing. */
@@ -116,7 +119,12 @@ async function shootHeld(page, name, sizes = PHONE) {
     await page.waitForSelector('.secret')
     await sleep(400) // longer than a tap, so letting go shuts it
     await shoot(page, [size], name)
-    if (await page.locator('.peek-box').count()) box.set(`${size.width}x${size.height}`, (await page.locator('.peek-box').boundingBox()).height)
+    // The size of the letters too: small ones on some cards only would tell a neighbor as much as a bigger box.
+    const looks = await page.evaluate(() => {
+      const q = document.querySelector('.question p'), b = document.querySelector('.peek-box')
+      return q && `${b ? `${b.getBoundingClientRect().height} high` : 'whole'}, letters ${getComputedStyle(q).fontSize}`
+    })
+    if (looks) box.set(`${size.width}x${size.height}`, looks)
     await page.mouse.up()
     await page.waitForSelector('.secret', { state: 'detached' })
   }
@@ -297,10 +305,10 @@ async function longest(browser) {
   await page.goto(`${server.url}/?room=${roomCode()}`)
   while (!wire) await sleep(50)
   let phaseNo = 1
-  const show = async (phase, you, pausedAt = null) => {
+  const show = async (phase, you, pausedAt = null, names = WIDE) => {
     const now = pausedAt ?? Date.now()
     wire.send(JSON.stringify({ type: 'phone-view', now, view: {
-      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players, captain: 'p0', mix, result: null,
+      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players: players.map((p, i) => ({ ...p, name: names[i] })), captain: 'p0', mix, result: null,
       you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
     } }))
     await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
@@ -335,14 +343,19 @@ async function longest(browser) {
     if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}${done ? ', locked' : ''}:`, [...pages.values()]) }
   }
   // The longest question each card can be asked, in a box that is the same size for all of them.
+  // A table of short names keeps its big letters, and one of long or wide names gets smaller ones: on every phone.
+  const bunk = 'which two should never share a bunk? Pick two players.'
   const heights = new Map()
   for (const [who, text] of [
-    ['monster', 'You see the other Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
-    ['superfan', 'You hear about the Monsters at dawn. Play along: which two should never share a bunk? Pick two players.'],
-    ['pair', `You hear about ${CARD.pair.name.replace('The', 'the other')} at dawn. Play along: which two should never share a bunk? Pick two players.`],
+    ['monster', `${WIDE[0]} and ${WIDE[1]} started out as Monsters too. Fake question: ${bunk}`],
+    ['monster-one', `${WIDE[0]} was dealt a Monster too. Fake question: ${bunk}`],
+    ['superfan', `${WIDE[0]}, ${WIDE[1]} and ${WIDE[6]} started out as Monsters. Fake question: ${bunk}`],
+    ['superfan-none', `No player was dealt a Monster. Fake question: ${bunk}`],
+    ['pair', `${WIDE[0]} and ${WIDE[1]} started out as Clones too. Fake question: ${bunk}`],
+    ['pair-none', `The other Clone was dealt to a vat. Fake question: ${bunk}`],
     ['leaver', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['dragger', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
-    ['guard', 'You see your card again at dawn. Play along: what is the creepiest? Pick one player, or two vats.'],
+    ['guard', 'You see your card again at dawn. Fake question: what is the creepiest? Pick one player, or two vats.'],
     ['crew', 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.'],
     ['psychic', 'Pick one player, or two vats. At dawn, you see what they have.'],
     ['thief', 'Pick a player to swap cards with. At dawn, you see the card you got.'],
@@ -354,7 +367,23 @@ async function longest(browser) {
     await show('night', { dealt: who.split('-')[0], question: { text, takes: ['one-player'] } })
     for (const [size, high] of await shootHeld(page, `phone-long-night-${who}`, NIGHT)) heights.set(size, new Set([...(heights.get(size) ?? []), high]))
   }
-  for (const [size, high] of heights) if (high.size > 1) { cut++; console.log(`THE QUESTION BOX CHANGES SIZE WITH THE CARD at ${size}:`, [...high]) }
+  for (const [size, high] of heights) if (high.size > 1) { cut++; console.log(`THE QUESTION BOX OR ITS LETTERS CHANGE SIZE WITH THE CARD at ${size}:`, [...high]) }
+  for (const [table, names] of [['long', LONG], ['short', SHORTEST]]) {
+    const looks = new Map()
+    for (const [who, text] of [
+      ['superfan', `${names[0]}, ${names[1]} and ${names[2]} started out as Monsters. Fake question: ${bunk}`],
+      ['monster', `${names[0]} and ${names[1]} were dealt Monsters too. Fake question: ${bunk}`],
+      ['crew', `You sleep tonight. Play along, so nobody can tell: ${bunk}`],
+    ]) {
+      if (!who.includes(only)) continue
+      await show('night', { dealt: who, question: { text, takes: ['two-players'] } }, null, names)
+      for (const [size, look] of await shootHeld(page, `phone-${table}-names-${who}`, NIGHT)) looks.set(size, new Set([...(looks.get(size) ?? []), look]))
+    }
+    for (const [size, look] of looks) if (look.size > 1) { cut++; console.log(`THE LETTERS CHANGE SIZE WITH THE CARD at a table of ${table} names, ${size}:`, [...look]) }
+  }
+  // The same question once it is locked, with the answer under it.
+  await show('night', { dealt: 'superfan', question: { text: `${WIDE[0]}, ${WIDE[1]} and ${WIDE[6]} started out as Monsters. Fake question: ${bunk}`, takes: ['two-players'] }, pick: { kind: 'seats', seats: [0, 1] }, done: true })
+  await shootHeld(page, 'phone-long-night-locked', [...NIGHT, SE])
   await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.', takes: ['two-players'] }, pick: { kind: 'seats', seats: [0, 1] }, done: true })
   await shootHeld(page, 'phone-long-night', [...NIGHT, SE])
   await page.close()
@@ -828,11 +857,12 @@ async function copycatPhone(browser) {
   if (await look() !== ticked) { cut++; console.log('A TAP CHANGES A LOCKED QUESTION 1') }
 
   // Question 2: the Copycat reads what it counts as, in the same box as everybody else.
-  const nap = 'Play along: which two should never share a bunk? Pick two players.'
+  const nap = 'Fake question: which two should never share a bunk? Pick two players.'
   await sameBox('night-held', [
     ['copied-dragger', 'night', { dealt: 'copycat', copied: copied('dragger'), question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
     ['copied-thief', 'night', { dealt: 'copycat', copied: copied('thief'), question: { text: 'Pick a player to swap cards with. At dawn, you see the card you got.', takes: ['one-player'] } }],
-    ['copied-pair', 'night', { dealt: 'copycat', copied: copied('pair'), question: { text: `You hear about the other Clone at dawn. ${nap}`, takes: ['two-players'] } }],
+    ['copied-pair', 'night', { dealt: 'copycat', copied: copied('pair'), question: { text: `${WIDE[0]} and ${WIDE[1]} started out as Clones too. ${nap}`, takes: ['two-players'] } }],
+    ['copied-superfan', 'night', { dealt: 'copycat', copied: copied('superfan'), question: { text: `${WIDE[0]}, ${WIDE[1]} and ${WIDE[6]} started out as Monsters. ${nap}`, takes: ['two-players'] } }],
     ['dragger', 'night', { dealt: 'dragger', question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
   ])
   await shoot(page, NIGHT, 'phone-cat-night')

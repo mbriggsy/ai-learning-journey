@@ -15,7 +15,7 @@ function oneVatMeansMonster(cards: readonly Role[]): number {
     const cat = printed.seats.indexOf('copycat')
     const dealt = acting(printed, cat < 0 ? null : (cat + 1 + Math.floor(rng() * (n - 1))) % n)
     dealt.seats.forEach((role, seat) => {
-      if (questionFor(dealt, seat, rng).takes.join() !== 'one-vat') return
+      if (questionFor(dealt, seat, { names: dealt.seats.map((_, i) => `P${i + 1}`), cat: cards.includes('copycat') }, rng).takes.join() !== 'one-vat') return
       all++
       if (role === 'monster') monster++
     })

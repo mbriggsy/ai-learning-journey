@@ -2,14 +2,13 @@
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
 import { isCertain, lastCard, opinion, putsAt, stories, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
-import { CARD, type Role } from './roles'
+import { bare, CARD, type Role } from './roles'
 
 const S = 1000
 /** How long a line stays, by its letters and spaces. And nothing is shown before the morning is over. */
 export const READING = { from: 20 * S, base: 1.5 * S, letter: 55, most: 9 * S } as const
 
 const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
-const bare = (r: Role): string => CARD[r].name.replace(/^The /, '')
 const vat = (i: number): string => `Vat ${i + 1}`
 const cap = (s: string): string => s[0]!.toUpperCase() + s.slice(1)
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six']

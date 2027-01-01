@@ -326,7 +326,8 @@ body:has(.morning) .paused-sign.on-talk { top: 10.5rem; translate: -86% 0; }
 
 /* --- The sound --- : a speaker in the corner that opens a box with faders, and in the lobby a sign while the browser still
    keeps the sound out. All of it is placed on the board, whatever the shape of the TV. */
-.sound-box { position: fixed; z-index: 7; left: calc(50vw - 48rem + 0.2rem); top: calc(50vh - 27rem + 0.2rem); }
+/* Over the film's captions too, or the Music fader lies under them. */
+.sound-box { position: fixed; z-index: 10; left: calc(50vw - 48rem + 0.2rem); top: calc(50vh - 27rem + 0.2rem); }
 .pause-key { position: fixed; z-index: 5; left: calc(50vw - 48rem + 0.2rem); top: calc(50vh - 27rem + 2.7rem); }
 .sound-key { position: relative; }
 .sound-key, .pause-key { display: grid; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--cream); cursor: pointer; transition: transform 0.14s ease-out; }

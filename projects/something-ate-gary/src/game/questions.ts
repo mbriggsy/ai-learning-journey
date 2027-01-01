@@ -3,7 +3,7 @@
 // Every card gets a question, so every phone taps. Cards with nothing to choose get a harmless one, and the
 // server never lets that pick near the rules. It must look like a question some card in THIS round could be
 // asking: with no Swap Tech in the round, a phone that taps two players would be telling the table it sleeps.
-import { CARD, VATS, type Role } from './roles'
+import { bare, VATS, type Role } from './roles'
 import { choiceNeeded, type ChoiceNeeded, type Deal, type NightChoice, type Rng } from './engine'
 
 /** What a player taps: one or two players, or one or two vats. */
@@ -38,14 +38,37 @@ const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
   'swap-vat': { text: 'Pick a vat to swap your card with. You don’t get to see the card you got.', takes: ['one-vat'] },
 }
 
-/** What the card says before a harmless question. Some cards do learn something, but only at dawn. */
-const INTRO: Partial<Record<Role, string>> = {
-  monster: 'You see the other Monsters at dawn. Play along:',
-  superfan: 'You hear about the Monsters at dawn. Play along:',
-  pair: `You hear about ${CARD.pair.name.replace('The', 'the other')} at dawn. Play along:`,
-  guard: 'You see your card again at dawn. Play along:',
+export const both = (names: string[]): string =>
+  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/**
+ * Who else was dealt a Monster or a Clone, for the three cards that are told: in the night before the harmless question,
+ * and again from dawn on, in the same words. They say how somebody started out, because the card may move after that.
+ *
+ * `cat`: the Copycat is on the round's public list. Then somebody may have copied the card without being dealt it.
+ */
+export function metText(card: 'monster' | 'superfan' | 'pair', seats: readonly number[], name: (seat: number) => string, cat: boolean): string {
+  const one = bare(card === 'pair' ? 'pair' : 'monster'), too = card === 'superfan' ? '' : ' too'
+  if (seats.length === 0) {
+    return card === 'superfan' ? `No player was dealt a ${one}.` : cat ? `No other player was dealt a ${one}.` : `The other ${one} was dealt to a vat.`
+  }
+  const names = both(seats.map(name))
+  if (cat) return `${names} started out as ${seats.length === 1 ? `a ${one}` : `${one}s`}${too}.`
+  if (card === 'pair') return `${names} was dealt the other ${one}.`
+  return `${names} ${seats.length === 1 ? `was dealt a ${one}` : `were dealt ${one}s`}${too}.`
 }
-const NOTHING = 'You sleep tonight. Play along, so nobody can tell:'
+
+/** What everybody at the table can see, for the sentence before a harmless question: who sits where, and whether the Copycat is on the list. */
+export interface Table { names: readonly string[]; cat: boolean }
+
+/** What the card says before a harmless question. Who holds a Monster or a Clone is settled by now; the Night Guard's own card can still move. */
+function before(dealt: Deal, seat: number, { names, cat }: Table): string {
+  const card = dealt.seats[seat]!
+  if (card === 'guard') return 'You see your card again at dawn. Fake question:'
+  if (card !== 'monster' && card !== 'superfan' && card !== 'pair') return 'You sleep tonight. Play along, so nobody can tell:'
+  const met = dealt.seats.flatMap((r, i) => (i !== seat && r === (card === 'pair' ? 'pair' : 'monster') ? [i] : []))
+  return `${metText(card, met, (i) => names[i]!, cat)} Fake question:`
+}
 
 /** Harmless questions that tap just like a real one. */
 const HARMLESS: Record<Exclude<ChoiceNeeded, 'none'>, string[]> = {
@@ -61,8 +84,11 @@ const ASKED_BY: Record<Exclude<ChoiceNeeded, 'none'>, Role> = {
   'psychic': 'psychic', 'steal': 'thief', 'swap-two': 'tech', 'look-vat': 'monster', 'swap-vat': 'chief',
 }
 
-/** In a round with the Copycat this is question 2, and wants the acting deal: a copied Monster is never the only one. */
-export function questionFor(dealt: Deal, seat: number, rng: Rng): Question {
+/**
+ * In a round with the Copycat this is question 2, and wants the acting deal: a copied Monster is never the only one. That
+ * deal doesn't show the Copycat any more, so `table` says whether it is on the list.
+ */
+export function questionFor(dealt: Deal, seat: number, table: Table, rng: Rng): Question {
   const needed = choiceNeeded(dealt, seat)
   if (needed !== 'none') return REAL[needed]
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!
@@ -70,7 +96,7 @@ export function questionFor(dealt: Deal, seat: number, rng: Rng): Question {
   const mix = [...dealt.seats, ...dealt.vats]
   const possible = (Object.keys(REAL) as (keyof typeof REAL)[]).filter((q) => mix.includes(ASKED_BY[q]))
   const like = possible.length ? pick(possible) : 'look-vat'
-  return { text: `${INTRO[dealt.seats[seat]!] ?? NOTHING} ${pick(HARMLESS[like])}`, takes: REAL[like].takes }
+  return { text: `${before(dealt, seat, table)} ${pick(HARMLESS[like])}`, takes: REAL[like].takes }
 }
 
 /** How many of a kind this question can need. Past that, a new tap replaces the oldest. */

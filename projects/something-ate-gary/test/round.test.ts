@@ -663,7 +663,8 @@ describe('a night with two questions', () => {
   })
   it('asks a copied Monster, and the Copycat, something harmless', () => {
     const t = end(name(dealt(...TABLE).to('copy'), 1, 2))
-    for (const seat of [1, 2]) expect(t.room.round!.questions[seat]!.text).toMatch(/^You see the other Monsters at dawn\. Play along:/)
+    const names = t.room.round!.seats.map((s) => s.name)
+    for (const [seat, other] of [[1, 2], [2, 1]] as const) expect(t.room.round!.questions[seat]!.text).toMatch(new RegExp(`^${names[other]} started out as a Monster too\\. Fake question: `))
     // Not copied, it is alone, and has a vat to pick.
     const u = end(name(dealt(...TABLE).to('copy'), 1, 0))
     expect(u.room.round!.questions[2]!.text).toMatch(/^You are the only Monster here/)

@@ -76,10 +76,14 @@ export class Sound {
   private played = new Set<string>()
   private last: Seen | null = null
   private talking: Playing | null = null
+  /** When he opens his mouth: at an ending he waits for the last chord. */
+  private talksAt = 0
   private queue: { words: AudioBuffer; wait: number }[] = []
   private music: Playing | null = null
   private hum: (Playing & { name: string }) | null = null
   private tried: Playing | null = null
+  /** What the Voice fader plays. Never in his queue, where a real line would have to wait for it. */
+  private sampled: Playing | null = null
   private tryEnds: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly onChange: (heard: Heard) => void) {
@@ -124,7 +128,10 @@ export class Sound {
     const clip = this.clips.get(SAMPLE[fader])
     if (!clip || !this.on) return
     if (fader === 'effects') this.start(clip, LOUD.effect, 'effects')
-    else if (!this.talking) { this.queue.push({ words: clip, wait: 0 }); this.speak() }
+    else if (!this.talking || this.talksAt - this.ctx.currentTime > clip.duration) {
+      this.endSample()
+      this.sampled = this.start(clip, LOUD.voice, 'voice')
+    }
   }
 
   /** Most screens have no music, and a fader that changes nothing seems broken. So the lobby's plays while it moves. */
@@ -134,6 +141,11 @@ export class Sound {
     if (!this.tried && clip) this.tried = this.start(clip, HUMS.lobby.loud, 'music')
     clearTimeout(this.tryEnds)
     this.tryEnds = setTimeout(() => this.endTry(), TRY)
+  }
+
+  private endSample(): void {
+    if (this.sampled) this.fade(this.sampled)
+    this.sampled = null
   }
 
   private endTry(): void {
@@ -188,8 +200,10 @@ export class Sound {
   private speak(): void {
     const next = this.queue.shift()
     if (!next) return
+    this.endSample()
     const mine = this.start(next.words, LOUD.voice, 'voice', next.wait)
     this.talking = mine
+    this.talksAt = this.ctx.currentTime + next.wait
     // Only the line that is still his may hand over: one that was cut short ends later, and must not cut the next.
     mine.source.onended = () => { if (this.talking === mine) { this.talking = null; this.speak() } }
   }
@@ -200,6 +214,7 @@ export class Sound {
     if (this.talking) this.fade(this.talking)
     if (this.music) this.fade(this.music)
     this.endTry()
+    this.endSample()
     this.talking = this.music = null
   }
 

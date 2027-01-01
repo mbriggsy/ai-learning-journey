@@ -236,10 +236,16 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .peek-box .cover-row i { height: 0.85rem; background: #2f6b45; }
 .painted .peek-box .cover-row b { font-size: 1.05rem; }
 .painted .peek-box:has(.secret) .cover { visibility: hidden; }
-.painted .peek-box .question p { font-size: 1.08rem; }
+.painted .peek-box .question p { font-size: calc(1.08rem * var(--size, 1)); }
 .painted .peek-box .question-who .face { width: 1.7rem; border-width: 0.1rem; border-radius: 0.35rem; background: #4d8a63; }
+/* The names at this table are long: smaller letters on every phone, whatever its card (`questionSize`). */
+.question.long { --size: 0.88; }
+.question.longest { --size: 0.8; }
 /* "You were dealt The Safety Officer" on one line, on the narrowest phones. */
 @media (max-width: 340px) {
+  .question { --size: 0.94; }
+  .question.long { --size: 0.82; }
+  .question.longest { --size: 0.72; }
   .painted .peek-box .question-who { font-size: 0.86rem; gap: 0.3rem; }
   .painted.copy .go[aria-disabled='true'] { font-size: 1.12rem; }
 }
@@ -280,6 +286,8 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .stage > .secret { background: #6f6378; }
 /* The question again, once it is locked in: on the same screen it was asked on. */
 .painted.night .stage > .secret { padding: 0.4rem 0.7rem; border: 1.05rem solid transparent; border-radius: 0; border-image: url('/art/prop/screen.webp') 74 fill / 1.05rem stretch; background: none; color: #d6ffdc; }
+/* No bigger than it was asked: there are names in it. */
+.painted.night .stage > .secret .question p { font-size: calc(1.1rem * var(--size, 1)); }
 .painted .card-face { position: relative; gap: 0; justify-content: flex-start; background: url('/art/scene/cardroom.webp') 50% 0 / cover; }
 .painted .card-photo { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; padding-top: 0.6rem; }
 .painted .card-photo img { height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 100%; }
@@ -299,10 +307,9 @@ body:has(.painted .room-art) { background: #1f1c22; }
   .painted.phone { --strip: 0.325; }
   .painted.deal { --strip: 0.36; }
   .painted .peek-box .question { gap: 0.2rem; }
-  .painted .peek-box .question p { font-size: 1rem; }
+  .painted .peek-box .question p { font-size: calc(1rem * var(--size, 1)); }
   /* The question again, once it is locked in, with its answer under it. */
   .painted.night .stage > .secret .question { gap: 0.4rem; }
-  .painted.night .stage > .secret .question p { font-size: 1.1rem; }
   .painted.night .stage > .secret .question-who .face { width: 1.9rem; }
   .painted .card-plate { min-height: 9.4rem; padding-block: 0.4rem; }
 }

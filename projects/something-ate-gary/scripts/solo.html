@@ -85,9 +85,12 @@
 
   // The TV in a window of its own takes the place of the one here. Two would both play the music, and the faders of one do
   // nothing to the other (Briggsy, 2027-01-01). It comes back when that window is closed.
+  let alone = null
+  addEventListener('pagehide', () => alone?.close()) // "New room" and a refresh bring the small one back
   document.getElementById('big').onclick = (e) => {
     e.preventDefault()
-    const alone = open(tvUrl, '_blank')
+    if (alone && !alone.closed) return alone.focus()
+    alone = open(tvUrl, '_blank')
     if (!alone) return
     const box = document.getElementById('tv')
     box.hidden = true

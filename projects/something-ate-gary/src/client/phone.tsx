@@ -11,7 +11,7 @@ import { beatsFor } from './beats'
 import { claimOf, ClaimButtons, Claiming, FillTable, hasMachines, nextInLine, WhatTheySaid } from './claiming'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, copycatOn, copyOf, countsText, goalText, learnedText, movedText, namer, nowText, vat, whyText, winnerText } from './words'
+import { asleepText, cardName, copycatOn, copyOf, countsText, goalText, learnedText, movedText, namer, nowText, questionSize, vat, whyText, winnerText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -503,7 +503,7 @@ function NightPhase(props: PhaseProps) {
   const players = view.players.filter((p) => p.seat !== null).length
   useLastSecond(props, ticked, () => { if (!locked && pick && answers(question, pick, you.seat!, players)) lock() })
   const secret = () => (
-    <div className="question">
+    <div className={`question ${first ? '' : questionSize(view)}`}>
       {you.copied ? <span className="question-who"><Face role={you.copied.card} />You count as {cardName(you.copied.card)}</span>
         : <span className="question-who"><Face role={you.dealt!} />You were dealt {cardName(you.dealt!)}</span>}
       <p>{question.text}</p>
@@ -516,7 +516,7 @@ function NightPhase(props: PhaseProps) {
       {/* The number is on the bar and the cover too: phones that aren't tall have no room for the headline. */}
       <Peek label={first ? 'Tap to read question 1' : two ? 'Tap to read question 2' : 'Tap to read your question'} secret={secret} done={locked}
         box={(first || !locked) && <Cover lines={[first ? 'Question 1' : two ? 'Question 2' : 'Your question']} />}>
-        {locked && !first ? <div className="locked"><p>Your answer is in. Look sleepy. Your phone tells you more at dawn.</p></div> : (
+        {locked && !first ? <div className="locked"><p>Your answer is in. Look sleepy. Look at your phone again at dawn.</p></div> : (
           <div className={`choices ${players > 7 ? 'many' : ''}`}>
             {!first && <>
               <p className="choices-label"><b>The vats.</b> One spare card in each.</p>

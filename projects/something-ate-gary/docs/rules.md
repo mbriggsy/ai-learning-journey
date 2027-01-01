@@ -46,6 +46,7 @@ The one place the rules are written down. `src/game/engine.ts` does what this sa
 3. What you see is the card as it lay at that moment. The Psychic, and a Monster who looks in a vat, see cards before any swap except one the Copycat made. The Brain Thief sees the card just taken, and it may be swapped away again afterwards. The Night Guard sees the final card. A player who swaps their own card swaps whatever they hold by then, which may no longer be the card they were dealt.
 4. A card you pick up does nothing at night. From the vote on, it counts in full: your side, how you win, and the Safety Officer's rule.
 5. If a player with a choice doesn't choose in time, the station picks for them at random. For the Psychic it picks a player, never vats. For the Copycat it picks what is missing: the player to copy, the choice the copied card asks for, or both.
+6. Your phone tells you part of it at once. Monsters, the Superfan and Clones read who else started out as a Monster or a Clone while they answer the night's question; in a round with the Copycat, that is question 2. Everything else waits for dawn, because those cards can still move. So nobody talks until dawn.
 
 ## The vote
 Here and under "Who wins", a card is what it counts as: a Copycat that copied the Safety Officer is a Safety Officer.

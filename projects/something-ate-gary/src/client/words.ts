@@ -1,15 +1,12 @@
 // Every sentence that depends on the game. The voice: the station's computer. Polite. Unimpressed.
 import type { NightEvent } from '../game/engine'
-import { JOKES } from '../game/questions'
-import { CARD, countsAs, SIDE, type Counted, type Role, type Side } from '../game/roles'
+import { both, JOKES, metText } from '../game/questions'
+import { bare, CARD, countsAs, SIDE, type Counted, type Role, type Side } from '../game/roles'
 import type { Fact, Moved, PublicPlayer, PublicView, RoundResult, You } from '../server/views'
 
 export const cardName = (r: Role): string => CARD[r].name
-/** "Monster", for use in the middle of a sentence. */
-export const bare = (r: Role): string => CARD[r].name.replace(/^The /, '')
 export const vat = (i: number): string => `Vat ${i + 1}`
-export const both = (names: string[]): string =>
-  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+export { bare, both }
 
 /** Name of whoever sits at a seat, from the player list everyone has. */
 export const namer = (view: PublicView) => (seat: number): string =>
@@ -25,6 +22,21 @@ const has = (cards: PublicView['mix'], role: Role): boolean => cards?.some((c) =
  * the wording itself tells nobody anything (plan 007, R13). It is also how both screens know that the night has two questions.
  */
 export const copycatOn = (cards: PublicView['mix']): boolean => has(cards, 'copycat')
+
+/**
+ * How big the letters of the night's question are, as a class: full size, `long` or `longest`. It is the same on every phone
+ * at the table. Only cards that are told names can have a long sentence, so if a phone's own sentence decided, small
+ * letters would mark the Monster side. The public list of cards says how many names one card can be told, and the widest
+ * names how much room they take. A W or an M takes the room of two letters. At full size the box holds four lines, with
+ * room for 14 letters of names.
+ */
+export function questionSize(view: PublicView): '' | 'long' | 'longest' {
+  const count = (role: Role) => view.mix?.find((c) => c.role === role)?.count ?? 0
+  const most = Math.max(0, count('monster') + count('copycat') - (count('superfan') ? 0 : 1))
+  const widths = view.players.filter((p) => p.seat !== null).map((p) => p.name.length + (p.name.match(/[WM]/gi)?.length ?? 0))
+  const letters = widths.sort((a, b) => b - a).slice(0, most).reduce((sum, n) => sum + n, 0)
+  return letters > 46 ? 'longest' : letters > 14 ? 'long' : ''
+}
 
 const NO_VATS = 'Get a Monster thrown out, or nobody if none is among you.'
 /** How a card wins. In a round with the Quitter the Monster side has one more thing to prevent; the list of cards is public. */
@@ -58,12 +70,10 @@ export function learnedText(you: You, name: (seat: number) => string, cards: Pub
 
 /** With the Copycat on the list: somebody may have copied a card without being dealt it, and moved one before anybody looked. */
 function copycatFactText(f: Fact, name: (seat: number) => string): string {
-  const started = (seats: number[], card: 'monster' | 'pair', too = '') => seats.length === 1
-    ? `${name(seats[0]!)} started out as a ${bare(card)}${too}.` : `${both(seats.map(name))} started out as ${bare(card)}s${too}.`
   switch (f.type) {
-    case 'monsters-meet': return started(f.others, 'monster', ' too')
-    case 'superfan-sees': return f.monsters.length === 0 ? 'No player was dealt a Monster.' : started(f.monsters, 'monster')
-    case 'pair-meets': return f.others.length === 0 ? `No other player was dealt a ${bare('pair')}.` : started(f.others, 'pair', ' too')
+    case 'monsters-meet': return metText('monster', f.others, name, true)
+    case 'superfan-sees': return metText('superfan', f.monsters, name, true)
+    case 'pair-meets': return metText('pair', f.others, name, true)
     case 'psychic-player': return `When you looked, ${name(f.target)} had ${cardName(f.saw)}.`
     case 'psychic-vats': return `When you looked, ${vat(f.vats[0])} held ${cardName(f.saw[0])} and ${vat(f.vats[1])} held ${cardName(f.saw[1])}.`
     // Not "You didn't see them": a Copycat may swap the very card it saw when it copied it.
@@ -74,14 +84,10 @@ function copycatFactText(f: Fact, name: (seat: number) => string): string {
 
 function factText(f: Fact, name: (seat: number) => string): string {
   switch (f.type) {
-    case 'monsters-meet': return f.others.length === 1
-      ? `${name(f.others[0]!)} was dealt a Monster too.`
-      : `${both(f.others.map(name))} were dealt Monsters too.`
+    case 'monsters-meet': return metText('monster', f.others, name, false)
     case 'monster-looks': return `No other player was dealt a Monster. You looked in ${vat(f.vat)}: ${cardName(f.saw)}.`
-    case 'superfan-sees': return f.monsters.length === 0 ? 'No player was dealt a Monster. They were all in the vats when you looked.'
-      : f.monsters.length === 1 ? `${name(f.monsters[0]!)} was dealt a Monster.`
-        : `${both(f.monsters.map(name))} were dealt Monsters.`
-    case 'pair-meets': return f.others.length === 0 ? `The other ${bare('pair')} was in a vat.` : `${both(f.others.map(name))} was dealt the other ${bare('pair')}.`
+    case 'superfan-sees': return `${metText('superfan', f.monsters, name, false)}${f.monsters.length === 0 ? ' They were all in the vats when you looked.' : ''}`
+    case 'pair-meets': return metText('pair', f.others, name, false)
     case 'psychic-player': return `Before any swaps, ${name(f.target)} had ${cardName(f.saw)}.`
     case 'psychic-vats': return `Before any swaps, ${vat(f.vats[0])} held ${cardName(f.saw[0])} and ${vat(f.vats[1])} held ${cardName(f.saw[1])}.`
     case 'thief-steals': return `You swapped cards with ${name(f.target)}. You got ${cardName(f.got)}.`

@@ -23,6 +23,8 @@ import type { LaterStop, PersonCoverInput, PersonInputs, SimulationParams } from
 const H = 40
 const flat = (n: number, v: number): number[] => Array.from({ length: n }, () => v)
 const cents = (x: number): number => Math.round(x * 100)
+/** What a working year costs in every plan here: $6,000 a month. */
+const WORKING_YEAR = 12 * 6_000
 
 /** The plan's own worked year: $120,000 of pay, $24,000 of deposits before tax, a $6,000 match, a working year at $72,000, a
  *  retired one at $90,000, and cover at $1,000 a month with no discount. */
@@ -58,7 +60,7 @@ const inputFor = (people: readonly PersonInputs[], more: Partial<DateSearchInput
   params: paramsFor(people, change),
   workingYearIrmaaMagiByPerson: people.map((p) => p.earnedIncomeReal + 10_000),
   workingYearInvestmentByPerson: people.map(() => 0),
-  workingYearCostReal: 72_000,
+  workingYearCostReal: WORKING_YEAR,
   ...more,
 })
 /** One future's cash terms, with these death years. */
@@ -92,7 +94,7 @@ describe('the plan’s year by hand: Alex works 5 months of the stop year', () =
     expect(c.overlay!.enrolledPremium!.slice(0, stop + 2), '7 months of cover at 1,000, then whole years').toEqual([...flat(stop, 0), 7_000, 12_000])
     expect(cents(drawn.get(stop)! - y.taxOnOutsideIncome)).toBe(5_332_500)
     // The year before is a whole working year, and the year after a whole retired one.
-    if (stop > 0) expect([lines.get(stop - 1)!.pay, lines.get(stop - 1)!.workingYearCost]).toEqual([120_000, 72_000])
+    if (stop > 0) expect([lines.get(stop - 1)!.pay, lines.get(stop - 1)!.workingYearCost]).toEqual([120_000, WORKING_YEAR])
     expect(termsOf(c, [H])(stop + 1).net).toBe(90_000)
   })
 
@@ -168,7 +170,7 @@ describe('the year’s cost is split in each future', () => {
 
   it('the first stop is a whole working year while the other still works; the last stop splits', () => {
     const c = stops(2, [5, 4])
-    expect([3, 4, 5].map((t) => costIn(c, t))).toEqual([72_000, 72_000, 82_500])
+    expect([3, 4, 5].map((t) => costIn(c, t))).toEqual([WORKING_YEAR, WORKING_YEAR, 82_500])
     expect(costIn(c, 6)).toBeUndefined()
   })
 
@@ -191,7 +193,7 @@ describe('the year’s cost is split in each future', () => {
     const c = stops(2, [8, 5], early)
     expect(validateParams(c)).toBeNull()
     // 30,000 + 52,500 + 7/12 of 6,000; then 90,000 + 6,000; then 90,000 + 8/12 of 6,000.
-    expect([2, 3, 4, 5].map((t) => costIn(c, t))).toEqual([72_000, 86_000, 96_000, 94_000])
+    expect([2, 3, 4, 5].map((t) => costIn(c, t))).toEqual([WORKING_YEAR, 86_000, 96_000, 94_000])
     // Pennsylvania's tax on pay is inside the working year's cost: only pay from its other months is taxed beside it.
     const pa = { ...c, overlay: { ...c.overlay!, retirementState: 'PA' as const } }
     expect([3, 4, 5].map((t) => termsOf(pa, [H, H])(t).workingYearCheck!.stateTaxedPay)).toEqual([70_000, 120_000, 80_000])
@@ -214,11 +216,11 @@ describe('the year’s cost is split in each future', () => {
   it('the retired months carry what a retired year does: medical’s growth, and the care home’s stop', () => {
     const growth = { medicalGrowthReal: flat(H, 1_200) }
     const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, growth), 3, 2)
-    expect([2, 3].map((t) => costIn(c, t))).toEqual([72_000, 83_200]) // 7/12 of 1,200 more, and none in the whole working year
+    expect([2, 3].map((t) => costIn(c, t))).toEqual([WORKING_YEAR, 83_200]) // 7/12 of 1,200 more, and none in the whole working year
     // In a care home for the last 2 of 5 years, from year 3: 30,000 of working year, then 7/12 of the $6,000 of medical that goes on.
     const care = { longTermCare: [{ years: 2, costByYearReal: flat(H, 50_000) }], careHome: { inCareHome: [true], stopLiving: { heldMedicalReal: 6_000 } } }
     const inCare = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, care), 3, 2)
-    expect([2, 3].map((t) => costIn(inCare, t, [5]))).toEqual([72_000, 33_500])
+    expect([2, 3].map((t) => costIn(inCare, t, [5]))).toEqual([WORKING_YEAR, 33_500])
   })
 
   it('a saved left over is credited in the whole working years, and not in a stop year that runs short', () => {

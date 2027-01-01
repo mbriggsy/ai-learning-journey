@@ -41,6 +41,8 @@ button { touch-action: manipulation; }
 .go:active { transform: translateY(0.2rem); box-shadow: 0 0.05rem 0 var(--ink); }
 .go:disabled { background: transparent; border-style: dashed; box-shadow: none; transform: none; color: inherit; border-color: currentColor; cursor: default; font-size: 1.2rem; }
 .small, .plain { min-height: 2.75rem; padding: 0.3rem 0.8rem; font-weight: 700; }
+/* A list that is too long squeezes what is in it, and a set min-height lets it squeeze a button under its own words. */
+.plain { flex-shrink: 0; }
 .asked, .go.asked { background: var(--ink); color: var(--cream); }
 :focus-visible { outline: 0.2rem solid var(--ink); outline-offset: 0.15rem; }
 

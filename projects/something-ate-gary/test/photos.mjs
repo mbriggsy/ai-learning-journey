@@ -32,7 +32,7 @@ const HAND = [...PHONE, BARS, SOLO, ...BIG]
 const WIDE = ['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'Mr. Whiskers', 'Al', 'WMWMWMWMWMWM', 'Maximilian M', 'Annabelle Wu', 'Christopher']
 let cut = 0
 
-/** Text that runs off the screen or out of a box that hides it. Lists that scroll are allowed to be long. */
+/** Text that runs off the screen or out of a box that hides it. A list that scrolls may be longer than the screen, but what is in it must still fit its own box: a button in the lobby cut its second line in half, and this said nothing. */
 const findCut = () => {
   const bad = []
   const seen = []
@@ -42,12 +42,12 @@ const findCut = () => {
     const range = document.createRange()
     range.selectNodeContents(node)
     for (const r of range.getClientRects()) {
-      let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+      let box = { left: 0, top: -Infinity, right: innerWidth, bottom: Infinity }
       let scrolls = false
       for (let el = node.parentElement; el; el = el.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
-        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band, .says p, .last-word') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
+        if (!scrolls && (overflowX === 'hidden' || el.matches('button, .panel, .note-paper, .cap, .plate, .band, .says p, .last-word') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
           const r = el.getBoundingClientRect()
           // A painted screen has a frame, and the note has torn edges. Words belong inside them, and inside any border.
           const frame = (el.matches('.wall-screen') ? 1.1 : el.matches('.note-paper') ? 0.7 : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -57,8 +57,9 @@ const findCut = () => {
         }
         if (position === 'fixed' || el.matches('.last-word')) break // nothing outside clips it
       }
+      if (!scrolls) box = { ...box, top: Math.max(box.top, 0), bottom: Math.min(box.bottom, innerHeight) }
       seen.push({ r, text: node.textContent.trim(), node })
-      if (r.left < box.left - 1 || r.right > box.right + 1 || (!scrolls && (r.top < box.top - 3 || r.bottom > box.bottom + 3))) { bad.push(node.textContent.trim()); break }
+      if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 3 || r.bottom > box.bottom + 3) { bad.push(node.textContent.trim()); break }
     }
   }
   // Pictures and tags must stay in their box too, and no two pieces of text may print over each other.

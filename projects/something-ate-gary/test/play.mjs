@@ -322,6 +322,8 @@ async function clicks() {
     // Any key lets the sound in, and only then is there something to mute: with the button, or with M.
     const key = tv.locator('.mute'), says = (words) => tv.waitForSelector(`.mute[aria-label="${words}"]`, { timeout: 5000 })
     await tv.locator('.sound-sign').waitFor()
+    // Browsers keep a picture for 12 hours: one that was painted again must come with a new address (vite.config.ts).
+    assert.match(await tv.locator('.scene .room').getAttribute('src'), /^\/art\/[0-9a-f]{10}\/scene\//)
     await tv.keyboard.press('m')
     await says('Mute')
     await key.click()

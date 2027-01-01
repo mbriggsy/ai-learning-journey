@@ -904,7 +904,7 @@ async function copycatPhone(browser) {
     for (const captain of ['p0', 'p9']) {
       await show('result', { dealt, learned: [] }, { captain, result: { seats, vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'crew', why: 'monster-out', copied: as, joke: { about: 'coffee', most: null } } })
       await page.waitForSelector('.then-now')
-      const picture = await page.locator('.room-art').getAttribute('src') // won and lost go by what the card counts as
+      const picture = (await page.locator('.room-art').getAttribute('src')).replace(/^\/art\/\w{10}\//, '/art/') // won and lost go by what the card counts as
       if (picture !== `/art/scene/end-${as === 'monster' ? 'monster-lost' : who === 'lost' ? 'monster-lost' : 'nobody'}.webp`) { cut++; console.log(`THE WRONG PICTURE AT THE END for ${who}:`, picture) }
       await shoot(page, [...HAND, SE], `phone-cat-ending-${who}${captain === 'p9' ? '-captain' : ''}`)
     }

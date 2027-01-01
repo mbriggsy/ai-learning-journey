@@ -236,7 +236,7 @@ function Lobby({ view, origin }: { view: PublicView; origin: string }) {
         <strong className="code">{view.code}</strong>
       </section>
       {view.players.length > 0 ? <Crew view={view} />
-        : <p className="on-ledge">{MIN_PLAYERS} to {MAX_PLAYERS} people. Something on this ship ate Gary, and now it looks like one of you.</p>}
+        : <p className="on-ledge">Up to {MAX_PLAYERS} people. Something on this ship ate Gary, and now it looks like one of you.</p>}
     </div>
   )
 }

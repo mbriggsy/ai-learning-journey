@@ -138,6 +138,7 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
   - Two people stopping in one year: cover ends at the **earlier** month, since B9 never asked whose plan it is.
   - In that year, with cover of their own in the household, each person's benchmark is held at that person's own premium. Otherwise the worker's whole-year
     benchmark, over a cheaper plan, pays for the other one's: $772 charged where the law's months come to $3,772.
+  - Where the one who could have joined the plan at work also turns 65 in that year, the year has no discount: gloomy, and never under the law.
 
 **The rest**
 
@@ -173,9 +174,7 @@ Nothing shows until U5, and nothing reaches him until the promote. Paths are und
 - `src/intake/laterStop.ts` holds it all: `typedStopsFor` (stops and months), `stopAgesOwed` (T6), `laterStopSaved` (the saved answer with the ages' own
   years: every reader but the drawer asks this, never `d.laterStop`).
 - The input's keys: `typedFirstStop` (U4 reads the answer there), `stopYearMonthsByPerson`, `stopsPassed`.
-- **Still to do here, before U4:** `plannedStopAge` becomes `plannedStop` (T1, T4) in the codec, `laterStop.ts`, `familyFields.ts`, `sanity.ts`, `factRegistry.ts`,
-  the architecture's version-53 line and their tests, with `errPlannedStopPassed` in `ui/copy.ts`: "This plan starts after the month they planned to stop
-  working. If they have stopped, change Work status. If not, enter a later stop." The run's input does not change. And T16's benchmark hold, in `composeCover`.
+- **The month-and-year stop, and T16's benchmark hold, are built too: `e0a73c0c8`.** `plannedStopYear` in `laterStop.ts` gives the calendar year of a stop typed either way.
 - **U5 must:** change `factRegistry.ts`'s `plannedStop` row from `notAFact` to `shown('later-stop')`; map `people.i.plannedStop` to its boxes, and not let a
   stop already passed that he didn't touch block its Save (rule `planned-stop-passed`; `checkEdit` refuses a drawer's own fields even where they were there before).
 
@@ -204,7 +203,8 @@ The pattern was the last shape step: `697a412e6`, then its floor commit `6218fc0
   only where it can say it exactly (63 with a May birthday ↔ May 2031). Otherwise its boxes open blank, never on the nearest age: January 2030 has no age for
   a May birthday. Until he types in them, switching back shows what he typed. Nothing is saved until Save.
 - `familyFields.ts` (`birthYearMoves`): a birth year or month that moves a stop typed by age adds a line before Save, "With this birth date, Alex stops in May
-  2031, not May 2029." No line for a stop typed by month.
+  2031, not May 2029." No line for a stop typed by month. Where that edit puts the stop before the plan's first year, the Save goes
+  through (T6) and nothing on screen says so yet: the same notice says it, in T7's words.
 - T8's two lines, where both stop in one year over a saved smaller job or early start.
 - Shown by: type, change, clear, each way and switching between them; both in one year and apart again; one worker; each refusal under its box; laptop and phone.
 

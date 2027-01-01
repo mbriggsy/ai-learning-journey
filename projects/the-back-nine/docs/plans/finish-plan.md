@@ -83,7 +83,8 @@ alongside, not after. Each one's record is in [features/](features/README.md).
 | Started on his general go | 1 | *Your spending style in the stress tests* (2026-12-28, under his go to keep building while he is away; he has not ordered it by name). Built whole: Stress Test on your plan and on a what-if, Social Security's odds, and the counts under the Winner card ([the record](features/stress-style.md)) |
 | Started on his general go | 1 | *Downsizing or moving* (2026-12-28; he has not ordered it by name). What each home costs a year is typed on the home sale and follows it, and the sale pays off its loan ([record](features/downsizing.md)) |
 | Marked No, built since, and he kept it | 1 | *Fund and adviser fees* (built 2026-12-28 while he was away, since a blank answer read a little too good; "Cool on the cost thingy", 2026-12-29). Blank changes nothing |
-| Marked No, ordered since | 1 | *Pay that changes* (2026-12-29: "I guess having the pay cut feature wouldn't hurt"). Being built; it goes live in January, after early deaths |
+| Marked No, ordered since | 1 | *Pay that changes* (2026-12-29: "I guess having the pay cut feature wouldn't hurt"). Built the same day; it goes live in January, after early deaths |
+| Ordered by him, not on the menu | 1 | *A typed retirement age for each of them* (2027-01-01: "I want to add retirement ages"). The plan runs on the ages he types, and B9's own earliest year goes ("Let's drop it"). Being planned |
 | Later | 12 | each waits until he orders it |
 | No | 16 | not built |
 

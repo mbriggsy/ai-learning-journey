@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINES } from '../src/bots/crew'
 import { canPlay } from '../src/bots/deck'
+import { firstQuestion, JOKES, type Joke } from '../src/game/questions'
 import type { Role } from '../src/game/roles'
-import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline, readSaved, step } from '../src/game/round'
-import { publicView } from '../src/server/views'
-import { mixes, Table } from './helpers'
+import { EXCUSE_AFTER, GONE_AFTER, LIMITS, mixesWith, nextDeadline, NIGHT_AFTER_COPY, readSaved, step } from '../src/game/round'
+import { phoneView, publicView } from '../src/server/views'
+import { copycatMixes, mixes, Table } from './helpers'
 
-describe('a whole round', () => {
+/** Every phase with a clock, in order, for a round without the Copycat and one with it. */
+const NIGHTS = [
+  { name: 'one question', decks: mixes, phases: ['deal', 'night', 'talk', 'vote'], shortestNight: LIMITS.night.min },
+  { name: 'two questions', decks: copycatMixes, phases: ['deal', 'copy', 'night', 'talk', 'vote'], shortestNight: NIGHT_AFTER_COPY },
+] as const
+
+describe.each(NIGHTS)('a whole round: $name', ({ decks, phases, shortestNight }) => {
   it('goes from lobby to result and round again, at every table size', () => {
     for (let n = 3; n <= 10; n++) {
-      const t = new Table(n, n).to('result')
+      const t = new Table(n, n, decks).to('result')
       expect(t.room.round!.verdict).not.toBeNull()
       expect(t.room.round!.mix).toHaveLength(n + 3)
       const first = t.room.lastMix!.index
@@ -24,22 +31,22 @@ describe('a whole round', () => {
   })
 
   it('ends no phase before its shortest time, even when everyone is done', () => {
-    const t = new Table(4).tap('start')
-    for (const phase of ['deal', 'night', 'vote'] as const) {
-      if (t.room.phase === 'talk') t.tap('call-vote')
+    const t = new Table(4, 1, decks).tap('start')
+    for (const phase of phases) {
+      if (phase === 'talk') { t.tap('call-vote'); continue }
       expect(t.room.phase).toBe(phase)
       const { startedAt } = t.room
       t.allDo()
       expect(t.room.phase).toBe(phase)
-      expect(nextDeadline(t.room)).toBe(startedAt + LIMITS[phase].min)
+      expect(nextDeadline(t.room)).toBe(startedAt + (phase === 'night' ? shortestNight : LIMITS[phase].min))
       t.wait()
       expect(t.room.phase).not.toBe(phase)
     }
   })
 
   it('ends every phase at its time limit when nobody does anything', () => {
-    const t = new Table(5).tap('start')
-    for (const phase of ['deal', 'night', 'talk', 'vote'] as const) {
+    const t = new Table(5, 1, decks).tap('start')
+    for (const phase of phases) {
       expect(t.room.phase).toBe(phase)
       expect(nextDeadline(t.room)! - t.room.startedAt).toBe(phase === 'talk' ? 300_000 : LIMITS[phase].max)
       t.wait()
@@ -51,7 +58,7 @@ describe('a whole round', () => {
   })
 
   it('waits for one slow player up to the limit, and random picks fill only that seat', () => {
-    const t = new Table(4).to('night')
+    const t = new Table(4, 1, decks).to('night')
     const picks = [0, 1, 2].map((i) => t.goodPick(i))
     picks.forEach((pick, i) => t.do({ type: 'choose', by: `p${i}`, phaseNo: t.room.phaseNo, pick }))
     expect(nextDeadline(t.room)).toBe(t.room.endsAt)
@@ -206,11 +213,12 @@ describe('somebody stops the clock', () => {
   const resume = (t: Table, by = 'p0', after = 0) => t.do({ type: 'resume', by, phaseNo: t.room.phaseNo }, after)
   const HOUR = 3_600_000
 
-  it('stands still through every time limit, then gives back the same time', () => {
-    for (const phase of ['deal', 'night', 'talk', 'vote'] as const) {
-      const t = new Table(4).to(phase)
+  it.each(NIGHTS)('stands still through every time limit, then gives back the same time: $name', ({ decks, phases }) => {
+    for (const phase of phases) {
+      const t = new Table(4, 1, decks).to(phase)
       pause(t, 'p0', 7_000)
-      const left = t.room.endsAt! - t.now
+      // Question 1 is only 20 seconds long, and nobody comes back to less than that.
+      const left = phase === 'copy' ? EXCUSE_AFTER : t.room.endsAt! - t.now
       expect(nextDeadline(t.room)).toBeNull()
       t.do({ type: 'tick' }, HOUR)
       expect(t.room.phase).toBe(phase)
@@ -432,9 +440,9 @@ describe('a room saved by an older version', () => {
       t.to('result')
     }
   })
-  it('keeps every phase it still knows, and fills in what was missing', () => {
-    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const) {
-      const { room, now } = phase === 'lobby' ? new Table(4) : new Table(4).to(phase)
+  it.each(NIGHTS)('keeps every phase it still knows, and fills in what was missing: $name', ({ decks, phases }) => {
+    for (const phase of ['lobby', ...phases, 'result'] as const) {
+      const { room, now } = phase === 'lobby' ? new Table(4, 1, decks) : new Table(4, 1, decks).to(phase)
       const { pausedAt: _, ...older } = room
       expect(readSaved(older, now + 5_000)).toEqual(room)
     }
@@ -542,5 +550,165 @@ describe('machines in the empty chairs', () => {
     const t = new Table(4).to('result')
     expect(JSON.stringify(publicView(t.room))).not.toContain('bot')
     expect(JSON.stringify(t.room)).not.toContain('bot')
+  })
+})
+
+describe('a night with two questions', () => {
+  /** A round dealt just so, over the cards. */
+  const dealt = (seats: Role[], vats: Role[] = ['crew', 'crew', 'crew'], seed = 1): Table => {
+    const t = new Table(seats.length, seed, { [seats.length]: [{ cards: [...seats, ...vats], crew: 0.5 }] }).to('deal')
+    const round = t.room.round!
+    round.dealt = { seats, vats }
+    round.questions = seats.map((r) => firstQuestion(r === 'copycat', round.first!.joke))
+    return t
+  }
+  const name = (t: Table, seat: number, whom: number) => t.do({ type: 'choose', by: `p${seat}`, phaseNo: t.room.phaseNo, pick: { kind: 'seats', seats: [whom] } })
+  const end = (t: Table) => { while (t.room.phase === 'copy') t.wait(); return t }
+  const TABLE: [Role[], Role[]] = [['thief', 'copycat', 'monster', 'crew'], ['crew', 'crew', 'psychic']]
+
+  it('is only for rounds with the Copycat on the list, also when it lies in a vat', () => {
+    expect(new Table(4).to('deal').allDo().wait().room).toMatchObject({ phase: 'night', round: expect.not.objectContaining({ first: expect.anything() }) })
+    const t = dealt(['crew', 'monster', 'thief'], ['copycat', 'crew', 'crew']).to('copy')
+    expect(end(t).room.round!.first).toMatchObject({ copied: null })
+    expect(t.to('result').room.round!.verdict).not.toBeNull()
+  })
+  it('gives question 1 its whole 20 seconds, with nobody, some and everybody done', () => {
+    for (const done of [0, 2, 4]) {
+      const t = dealt(...TABLE).to('copy')
+      for (let i = 0; i < done; i++) name(t, i, (i + 1) % 4)
+      expect(t.room.round!.done.filter(Boolean)).toHaveLength(done)
+      t.do({ type: 'tick' }, 19_999)
+      expect(t.room.phase).toBe('copy')
+      expect(t.do({ type: 'tick' }, 1).room.phase).toBe('night')
+    }
+  })
+  it('gives it 20 seconds again after a pause, a nap and a restart, also when everybody is done', () => {
+    for (const away of ['pause', 'was-away', 'restart'] as const) {
+      const t = dealt(...TABLE).to('copy').allDo()
+      t.now += 15_000
+      if (away === 'pause') t.do({ type: 'pause', by: 'p1', phaseNo: t.room.phaseNo }).do({ type: 'resume', by: 'p2', phaseNo: t.room.phaseNo }, 600_000)
+      else {
+        t.do({ type: 'was-away' }, 600_000)
+        if (away === 'restart') for (const s of t.seats) t.do({ type: 'disconnect', id: s.id })
+      }
+      expect(t.room.phase).toBe('copy')
+      t.do({ type: 'tick' }, 19_999)
+      expect(t.room.phase, away).toBe('copy')
+      expect(t.do({ type: 'tick' }, 1).room.phase).toBe('night')
+    }
+  })
+  it('asks two different things in question 1 and nothing else, until it is over', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const t = new Table(3 + (seed % 8), seed, copycatMixes).to('deal')
+      const { first, dealt: cards, questions } = t.room.round!
+      const own = cards.seats.map((r) => firstQuestion(r === 'copycat', first!.joke))
+      expect(questions).toEqual(own)
+      // Against the plan's own words, not the function that makes them. The Copycat can only play along when it knows the joke.
+      const about = JOKES[first!.joke]
+      cards.seats.forEach((card, i) => expect(questions[i]!.text).toBe(card === 'copycat'
+        ? `Pick a player to copy. You see their card next: keep a straight face. The others are asked who ${about}.`
+        : `Just for fun: who ${about}? Pick one player. The main board tells at the end.`))
+      expect(t.to('copy').allDo().room.round).toMatchObject({ questions: own, first: { joke: first!.joke } })
+      expect(Object.keys(t.room.round!.first!)).toEqual(['joke'])
+      expect(end(t).room.round!.picks).toEqual(t.seats.map(() => null))
+      const texts = (Object.keys(JOKES) as Joke[]).flatMap((joke) => [firstQuestion(true, joke).text, firstQuestion(false, joke).text])
+      for (const q of t.room.round!.questions) expect(texts).not.toContain(q.text)
+    }
+  })
+  it.each([0, 1, 3])('picks for the Copycat in seat %i what is missing: whom to copy, what to do with it, or both', (cat) => {
+    for (const [one, two] of [[true, true], [true, false], [false, true], [false, false]]) {
+      const t = dealt([0, 1, 2, 3].map((i) => (i === cat ? 'copycat' : 'chief'))).to('copy')
+      if (one) name(t, cat, 2)
+      end(t)
+      const { copied } = t.room.round!.first!
+      expect(copied).toMatchObject({ card: 'chief', byStation: !one })
+      expect(copied!.seat).not.toBe(cat)
+      if (one) expect(copied!.seat).toBe(2)
+      expect(t.room.round!.questions[cat]!.takes).toEqual(['one-vat'])
+      if (two) t.do({ type: 'choose', by: `p${cat}`, phaseNo: t.room.phaseNo, pick: { kind: 'vats', vats: [2] } })
+      while (t.room.phase === 'night') t.wait()
+      const events = t.room.round!.night!.events
+      expect(events[0]).toEqual({ type: 'copycat-looks', seat: cat, target: copied!.seat, saw: 'chief' })
+      expect(events[1]).toMatchObject({ type: 'chief-swaps', seat: cat, gave: 'copycat', ...(two ? { vat: 2 } : {}) })
+    }
+  })
+  it('picks any of the others, and never the same one each time', () => {
+    const seen = new Set<number>()
+    for (let seed = 1; seed <= 40; seed++) seen.add(end(dealt(...TABLE, seed).to('copy')).room.round!.first!.copied!.seat)
+    expect([...seen].sort()).toEqual([0, 2, 3])
+  })
+  it('counts an answer that comes in the step that ends question 1, for question 1 only', () => {
+    const t = dealt(...TABLE).to('copy')
+    t.now += 25_000
+    name(t, 1, 0)
+    expect(t.room.phase).toBe('night')
+    expect(t.room.round!.first).toMatchObject({ answers: [null, { kind: 'seats', seats: [0] }, null, null], copied: { seat: 0, card: 'thief', byStation: false } })
+    expect(t.room.round!.picks).toEqual([null, null, null, null])
+    expect(t.room.round!.done).toEqual([false, false, false, false])
+  })
+  it('ignores a second tap for question 1 that arrives in question 2', () => {
+    const t = dealt(...TABLE).to('copy')
+    const { phaseNo } = t.room
+    end(name(t, 1, 0)).do({ type: 'choose', by: 'p1', phaseNo, pick: { kind: 'seats', seats: [3] } })
+    expect(t.room.round!.picks[1]).toBeNull()
+  })
+  it('asks a copied Monster, and the Copycat, something harmless', () => {
+    const t = end(name(dealt(...TABLE).to('copy'), 1, 2))
+    for (const seat of [1, 2]) expect(t.room.round!.questions[seat]!.text).toMatch(/^You see the other Monsters at dawn\. Play along:/)
+    // Not copied, it is alone, and has a vat to pick.
+    const u = end(name(dealt(...TABLE).to('copy'), 1, 0))
+    expect(u.room.round!.questions[2]!.text).toMatch(/^You are the only Monster here/)
+  })
+  it('lets the crew win when a Copycat that counts as a Monster goes out', () => {
+    const t = end(name(dealt(...TABLE).to('copy'), 1, 2))
+    t.do({ type: 'choose', by: 'p0', phaseNo: t.room.phaseNo, pick: { kind: 'seats', seats: [3] } }).to('vote')
+    for (const [i, seat] of [1, 0, 1, 1].entries()) t.do({ type: 'vote', by: `p${i}`, phaseNo: t.room.phaseNo, seat })
+    while (t.room.phase === 'vote') t.wait()
+    expect(t.room.round!.verdict).toMatchObject({ out: [1], winner: 'crew', winners: [0, 3], why: 'monster-out' })
+  })
+  it('tells the table at the end what it said to question 1, without the Copycat’s pick', () => {
+    const ask = (said: (number | null)[]) => {
+      const t = dealt(...TABLE).to('copy')
+      said.forEach((whom, i) => { if (whom !== null) name(t, i, whom) })
+      return publicView(end(t).to('result').room).result!.joke!
+    }
+    const about = ask([3, 3, 3, 0]).about
+    expect(Object.keys(JOKES)).toContain(about)
+    expect(ask([3, 3, 3, 0])).toEqual({ about, most: { seat: 3, votes: 2 } })
+    expect(ask([3, 3, 0, null])).toEqual({ about, most: null }) // two, but one is the Copycat's
+    expect(ask([null, 0, null, null])).toEqual({ about, most: null })
+    expect(ask([3, null, null, null])).toEqual({ about, most: null }) // one voice isn't the table
+    // Two at the top are a tie.
+    const t = dealt(['copycat', 'monster', 'crew', 'crew', 'crew']).to('copy')
+    for (const [i, whom] of [[0, 1], [1, 2], [2, 1], [3, 2], [4, 1]] as const) name(t, i, whom)
+    expect(publicView(end(t).to('result').room).result!.joke!.most).toBeNull()
+  })
+  it('stays a little longer in question 2, for the one who only now knows what to do', () => {
+    const t = end(dealt(...TABLE).to('copy'))
+    expect(nextDeadline(t.allDo().room)).toBe(t.room.startedAt + 20_000)
+  })
+  it('draws a mix with the Copycat twice as often, and any other mix as before', () => {
+    const [plain, cat] = [{ cards: mixes[5]![0]!.cards, crew: 0.5 }, { cards: copycatMixes[5]![0]!.cards, crew: 0.5 }]
+    const count = (decks: typeof mixes) => {
+      const drawn = [0, 0, 0, 0]
+      for (let seed = 1; seed <= 3000; seed++) drawn[new Table(5, seed, decks).to('deal').room.lastMix!.index]!++
+      return drawn
+    }
+    const [a, b, c] = count({ 5: [plain, plain, cat] })
+    for (const [n, share] of [[a, 0.25], [b, 0.25], [c, 0.5]] as const) expect(n! / 3000).toBeCloseTo(share, 1)
+    for (const n of count({ 5: [plain, plain, plain] }).slice(0, 3)) expect(n / 3000).toBeCloseTo(1 / 3, 1)
+  })
+  it('can deal only rounds with the Copycat, and the usual ones where there are none', () => {
+    const [plain, cat] = [mixes[4]![0]!, copycatMixes[4]![0]!]
+    expect(mixesWith('copycat', { 3: [plain], 4: [plain, cat, plain] })).toEqual({ 3: [plain], 4: [cat] })
+  })
+  it('opens a room saved by a build that knew no Copycat, in every phase', () => {
+    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const) {
+      const t = phase === 'lobby' ? new Table(4) : new Table(4).to(phase)
+      expect(JSON.stringify(t.room)).not.toMatch(/"first"|copied/)
+      t.room = readSaved(JSON.parse(JSON.stringify(t.room)), t.now)
+      expect(JSON.stringify([publicView(t.room), phoneView(t.room, 'p1')])).not.toMatch(/copied|joke/)
+      expect(t.do({ type: 'was-away' }).to('result').room.round!.verdict).not.toBeNull()
+    }
   })
 })

@@ -14,19 +14,23 @@ export const mixes: Record<number, Mix[]> = Object.fromEntries([3, 4, 5, 6, 7, 8
   { cards: [...NEWEST, ...BAG].slice(0, n + 3), crew: 0.5 },
 ]]))
 
+/** The same with the Copycat, apart, so that no seeded test above deals differently. */
+export const copycatMixes: Record<number, Mix[]> = Object.fromEntries(Object.entries(mixes).map(([n, list]) => [n, list.map(({ cards, crew }) => (
+  { cards: ['copycat' as const, ...cards].slice(0, Number(n) + 3), crew }))]))
+
 export class Table {
   room: Room
   now = 1_000_000
   problem: string | undefined
   readonly rng: () => number
-  constructor(players: number, seed = 1) {
+  constructor(players: number, seed = 1, private readonly decks: Record<number, readonly Mix[]> = mixes) {
     this.rng = mulberry(seed)
     this.room = newRoom('BCDF', this.now)
     for (let i = 0; i < players; i++) this.do({ type: 'join', id: `p${i}`, token: `t${i}`, name: `Player ${i}` })
   }
   do(event: Event, after = 0): this {
     this.now += after
-    const { room, problem } = step(this.room, event, { now: this.now, rng: this.rng, mixes })
+    const { room, problem } = step(this.room, event, { now: this.now, rng: this.rng, mixes: this.decks })
     this.room = room
     this.problem = problem
     return this
@@ -53,7 +57,7 @@ export class Table {
     for (const [i, seat] of this.seats.entries()) {
       if (this.room.phaseNo !== phaseNo) break
       if (phase === 'deal') this.tap('ready', seat.id)
-      if (phase === 'night') this.do({ type: 'choose', by: seat.id, phaseNo, pick: this.goodPick(i) })
+      if (phase === 'copy' || phase === 'night') this.do({ type: 'choose', by: seat.id, phaseNo, pick: this.goodPick(i) })
       if (phase === 'vote') this.do({ type: 'vote', by: seat.id, phaseNo, seat: (i + 1 + Math.floor(this.rng() * (this.seats.length - 1))) % this.seats.length })
     }
     return this

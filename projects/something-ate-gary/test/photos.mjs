@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film,machines] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three or still
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film,machines,cat,cattv] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three, cat or still
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -81,7 +81,7 @@ const findCut = () => {
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
-  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
+  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .out .counts, .out .side, .out .along, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }
@@ -182,7 +182,7 @@ async function table(browser, label, names) {
   const go = (page) => page.click('footer .go')
   const phase = async (name) => {
     for (const page of [tv, captain, last]) await page.waitForSelector(page === tv && name === 'result' ? '.votes' : `.${name}`, { timeout: 90_000 })
-    for (const p of others) await p.untilPhase(name)
+    if (name !== 'night') for (const p of others) await p.untilPhase(name)
   }
 
   await phase('deal')
@@ -192,6 +192,14 @@ async function table(browser, label, names) {
   others_do(); await go(captain); await go(last)
 
   await phase('night')
+  if (await tv.locator('.night.copy').count()) { // the Copycat is on this round's list: question 1 first
+    others_do()
+    for (const page of [captain, last]) { await page.click('.people .choice >> nth=0'); await go(page) }
+    await shoot(tv, [TV[0]], `tv-${label}-3-copy`)
+    await shoot(last, [PHONE[0]], `phone-${label}-3-copy-locked`)
+    for (const page of [tv, captain, last]) await page.waitForSelector('.night:not(.copy)', { timeout: 40_000 })
+  }
+  for (const p of others) await p.untilPhase('night')
   if (label === 'wide') { others[0].close(); await tv.waitForSelector('.asleep') }
   await shoot(tv, TV, `tv-${label}-3-night`)
   await shoot(last, NIGHT, `phone-${label}-3-night`)
@@ -737,6 +745,203 @@ async function longestTv(browser) {
   await page.close()
 }
 
+// --- A round with the Copycat on its list (plan 007) ---
+/** Thirteen cards for ten players, with the longest names among them. */
+const CAT_MIX = ['monster', 'superfan', 'leaver', 'copycat', 'thief', 'tech', 'guard', 'dragger', 'crew'].map((role) => ({ role, count: role === 'monster' || role === 'crew' ? 3 : 1 }))
+const OTHERS = Object.keys(CARD).filter((role) => role !== 'copycat')
+
+/** The few sentences that only the pages write. */
+async function says(page, where, words) {
+  const text = (await page.locator(where).first().innerText()).replace(/\s+/g, ' ')
+  if (!text.includes(words)) { cut++; console.log(`"${words}" IS MISSING from ${where}:`, text) }
+}
+
+async function copycatPhone(browser) {
+  const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
+  const page = await phonePage(browser, 'about:blank')
+  const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+  let phaseNo = 1
+  const show = async (phase, you, { at = Date.now(), pausedAt = null, result = null, captain = 'p0' } = {}) => {
+    wire.send({ type: 'phone-view', now: at, view: {
+      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: at - (result ? beatsFor(result).ending + 1_000 : 0), endsAt: result ? null : at + 45_000, pausedAt, talkMinutes: 5, players, captain, mix: CAT_MIX, result,
+      you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
+    } })
+    await sleep(150)
+    await page.waitForSelector(phase === 'copy' ? '.night.copy' : phase === 'night' ? '.night:not(.copy)' : `.${phase}`)
+  }
+  const copied = (card, byStation = true) => ({ seat: 0, card, byStation })
+  await show('deal', { dealt: 'copycat' })
+  await shootHeld(page, 'phone-cat-deal-held', [...PHONE, OLD])
+
+  // Question 1: open, ticked, locked. The box is as high for every card, and stays when the answer is in.
+  const mine = { text: 'Pick a player to copy. You see their card next: keep a straight face. The others are asked who never refills the coffee.', takes: ['one-player'] }
+  const theirs = { text: 'Just for fun: who never refills the coffee? Pick one player. The main board tells at the end.', takes: ['one-player'] }
+  const sameBox = async (name, asks) => {
+    const heights = new Map()
+    for (const [who, phase, you] of asks) {
+      await show(phase, you)
+      for (const [size, high] of await shootHeld(page, `phone-cat-${name}-${who}`, NIGHT)) heights.set(size, new Set([...(heights.get(size) ?? []), high]))
+    }
+    for (const [size, high] of heights) if (high.size > 1) { cut++; console.log(`THE BOX OF ${name} CHANGES SIZE WITH THE CARD at ${size}:`, [...high]) }
+  }
+  await sameBox('copy-held', [['copycat', 'copy', { dealt: 'copycat', question: mine }], ['dragger', 'copy', { dealt: 'dragger', question: theirs }],
+    ['locked', 'copy', { dealt: 'copycat', question: mine, done: true, pick: { kind: 'seats', seats: [1] } }]])
+  await show('copy', { dealt: 'copycat', question: mine })
+  await answersInView(page, 'phone-cat-copy')
+  await shoot(page, NIGHT, 'phone-cat-copy')
+  await page.click('.people .choice >> nth=1')
+  await shoot(page, NIGHT, 'phone-cat-copy-ticked')
+  const look = () => page.evaluate(() => [document.querySelector('.stage').innerHTML, document.querySelector('h1').textContent, getComputedStyle(document.querySelector('.go'), '::before').filter, getComputedStyle(document.querySelector('.go')).color].join('\n'))
+  const ticked = await look()
+  await show('copy', { dealt: 'copycat', question: mine, done: true, pick: { kind: 'seats', seats: [1] } })
+  await shoot(page, NIGHT, 'phone-cat-copy-locked')
+  if (await look() !== ticked) { cut++; console.log('A LOCKED QUESTION 1 LOOKS DIFFERENT FROM A TICKED ONE') }
+  await page.click('.people .choice >> nth=3')
+  if (await look() !== ticked) { cut++; console.log('A TAP CHANGES A LOCKED QUESTION 1') }
+
+  // Question 2: the Copycat reads what it counts as, in the same box as everybody else.
+  const nap = 'Play along: which two should never share a bunk? Pick two players.'
+  await sameBox('night-held', [
+    ['copied-dragger', 'night', { dealt: 'copycat', copied: copied('dragger'), question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
+    ['copied-thief', 'night', { dealt: 'copycat', copied: copied('thief'), question: { text: 'Pick a player to swap cards with. At dawn, you see the card you got.', takes: ['one-player'] } }],
+    ['copied-pair', 'night', { dealt: 'copycat', copied: copied('pair'), question: { text: `You hear about the other Clone at dawn. ${nap}`, takes: ['two-players'] } }],
+    ['dragger', 'night', { dealt: 'dragger', question: { text: `You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.`, takes: ['two-players'] } }],
+  ])
+  await shoot(page, NIGHT, 'phone-cat-night')
+
+  // Everything the Copycat can have learned, then whoever finds or takes its card. The first is the fullest there is.
+  const know = {
+    'thief-superfan': ['copycat', { type: 'thief-steals', target: 1, got: 'superfan' }, copied('thief')],
+    'thief-leaver': ['copycat', { type: 'thief-steals', target: 1, got: 'leaver' }, copied('thief')],
+    chief: ['copycat', { type: 'chief-swaps', vat: 2 }, copied('chief')],
+    tech: ['copycat', { type: 'tech-swaps', targets: [0, 1] }, copied('tech')],
+    psychic: ['copycat', { type: 'psychic-vats', vats: [0, 2], saw: ['thief', 'dragger'] }, copied('psychic')],
+    monster: ['copycat', { type: 'monsters-meet', others: [0, 1, 6] }, copied('monster')],
+    superfan: ['copycat', { type: 'superfan-sees', monsters: [0, 1, 6] }, copied('superfan')],
+    'superfan-alone': ['copycat', { type: 'superfan-sees', monsters: [] }, copied('superfan')],
+    pair: ['copycat', { type: 'pair-meets', others: [0] }, copied('pair')],
+    'guard-kept': ['copycat', { type: 'guard-checks', saw: 'copycat' }, copied('guard')],
+    'guard-dragger': ['copycat', { type: 'guard-checks', saw: 'dragger' }, copied('guard')],
+    leaver: ['copycat', null, copied('leaver')],
+    dragger: ['copycat', null, copied('dragger')],
+    'found-by-guard': ['guard', { type: 'guard-checks', saw: 'copycat' }],
+    'taken-by-thief': ['thief', { type: 'thief-steals', target: 1, got: 'copycat' }],
+    'real-superfan': ['superfan', { type: 'superfan-sees', monsters: [0, 1, 6] }],
+    'real-thief': ['thief', { type: 'thief-steals', target: 1, got: 'superfan' }],
+  }
+  const only = process.argv[5] ?? ''
+  for (const [who, [dealt, fact, copy]] of Object.entries(know)) {
+    if (!who.includes(only)) continue
+    for (const phase of ['talk', 'vote']) {
+      await show(phase, { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, ...(copy ? { copied: copy } : {}) })
+      await shootHeld(page, `phone-cat-know-${phase}-${who}`, [...PHONE, OLD, ...BIG])
+      if (who !== 'dragger' && who !== 'guard-kept') continue
+      await page.click('.hold')
+      await says(page, '.know', who === 'dragger' ? 'you count as The Safety Officer, on the Crew side' : 'You are The Copycat Crew side You count as The Night Guard.')
+    }
+  }
+
+  // With the bar shut, every phone is the same, letter for letter: the Copycat's, whatever it copied, and everybody else's.
+  const stopped = Date.now()
+  for (const [phase, done] of [['deal', false], ['copy', false], ['copy', true], ['night', false], ['night', true], ['talk', false], ['vote', false], ['vote', true]]) {
+    const pages = new Map()
+    const later = phase !== 'deal' && phase !== 'copy'
+    for (const [i, [dealt, as]] of [...OTHERS.map((card) => [card]), ...OTHERS.map((card) => ['copycat', card])].entries()) {
+      const question = phase === 'copy' ? (dealt === 'copycat' ? mine : theirs) : { text: `A question only for ${dealt} ${as}.`, takes: ['one-player'] }
+      // In question 1 the tick stays in view, so it is the same answer on every phone here. It is no secret: it is theirs.
+      const pick = done ? { kind: 'seats', seats: [phase === 'copy' ? 2 : i % 9] } : null
+      await show(phase, { dealt, question, done, pick, vote: done && phase === 'vote' ? i % 9 : null, learned: phase === 'talk' || phase === 'vote' ? [] : null, ...(as && later ? { copied: copied(as) } : {}) }, { at: stopped, pausedAt: stopped })
+      const html = await page.locator('.phone').evaluate((el) => el.outerHTML)
+      pages.set(html, [...(pages.get(html) ?? []), `${dealt} ${as ?? ''}`])
+    }
+    if (pages.size !== 1) { cut++; console.log(`A SHUT PHONE GIVES THE CARD AWAY in ${phase}${done ? ', locked' : ''}, with the Copycat on the list:`, [...pages.values()]) }
+  }
+
+  // The warning about the Copycat is on the page before anybody scrolls.
+  for (const captain of ['p0', 'p9']) {
+    await show('talk', { dealt: 'crew', learned: [] }, { captain })
+    for (const size of [...HAND, OLD, SE]) {
+      await shoot(page, [size], `phone-cat-talk${captain === 'p9' ? '-captain' : ''}`)
+      const seen = await page.evaluate(() => {
+        const p = [...document.querySelectorAll('.talk-body p')].find((el) => /goes first/.test(el.textContent)).getBoundingClientRect(), box = document.querySelector('.talk-body').getBoundingClientRect()
+        return p.top >= box.top - 1 && p.bottom <= box.bottom - 8
+      })
+      if (!seen) { cut++; console.log(`THE WARNING ABOUT THE COPYCAT IS BELOW THE FOLD at ${size.width}x${size.height}`) }
+    }
+  }
+
+  // The end, for whoever was dealt the card and kept it, and for whoever got it.
+  for (const [who, dealt, final, moved, as] of [['kept', 'copycat', 'copycat', 'stayed', 'dragger'], ['got', 'dragger', 'copycat', 'swapped', 'monster'], ['lost', 'copycat', 'superfan', 'swapped', 'thief'], ['from-a-vat', 'chief', 'copycat', 'swapped', null]]) {
+    const seats = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: i === 9 ? dealt : 'crew', final: i === 9 ? final : 'crew', moved, vote: null, out: i === 9, won: i !== 9, takenBy: null }))
+    for (const captain of ['p0', 'p9']) {
+      await show('result', { dealt, learned: [] }, { captain, result: { seats, vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'crew', why: 'monster-out', copied: as, joke: { about: 'coffee', most: null } } })
+      await page.waitForSelector('.then-now')
+      const picture = await page.locator('.room-art').getAttribute('src') // won and lost go by what the card counts as
+      if (picture !== `/art/scene/end-${as === 'monster' ? 'monster-lost' : who === 'lost' ? 'monster-lost' : 'nobody'}.webp`) { cut++; console.log(`THE WRONG PICTURE AT THE END for ${who}:`, picture) }
+      await shoot(page, [...HAND, SE], `phone-cat-ending-${who}${captain === 'p9' ? '-captain' : ''}`)
+    }
+  }
+  await page.close()
+}
+
+async function copycatTv(browser) {
+  const page = await browser.newPage({ viewport: TV[0] })
+  const wire = await wired(page, `${server.url}/tv?room=${roomCode()}`)
+  let phaseNo = 1
+  /** `at` is a time since the start, or a part of the result, one second in. */
+  const send = (phase, { at = 0, paused = false, n = 10, result = null, names = WIDE, mix = CAT_MIX } = {}) => {
+    const now = Date.now()
+    wire.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now - (typeof at === 'number' ? at : beatsFor(result)[at] + 1_000), endsAt: result ? null : now + 45_000, pausedAt: paused ? now : null, talkMinutes: 5, captain: 'p0', mix, result,
+      players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })) } })
+  }
+  for (const [name, phase, more] of [['deal', 'deal'], ['copy', 'copy'], ['copy-paused', 'copy', { paused: true }], ['night', 'night'], ['morning', 'talk'], ['talk', 'talk', { at: 60_000 }], ['vote', 'vote']]) {
+    send(phase, more)
+    await page.waitForSelector(phase === 'copy' ? '.night.copy' : phase === 'night' ? '.night:not(.copy)' : `.${phase}`)
+    await sleep(200)
+    await shoot(page, TV, `tv-cat-${name}`)
+    const sign = { copy: 'The Copycat is on the list. Tap the bar', night: 'Question 2. Everyone picks again.', talk: 'The Copycat may be one more Monster.', vote: 'No Monster among you? Then throw out nobody' }[name]
+    if (sign) await says(page, '.sign', sign)
+  }
+  const result = (n, as, names, more = {}) => {
+    const dealt = ['copycat', as, 'monster', 'monster', 'superfan', 'thief', 'tech', 'psychic', 'guard', 'crew'].slice(0, n)
+    const final = more.final ?? dealt
+    return {
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: final[i] === dealt[i] ? 'stayed' : 'swapped', vote: null, out: i < (more.out ?? 1), won: i !== 2, takenBy: more.takenBy?.(i) ?? null })),
+      vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
+      events: more.events ?? [{ type: 'copycat-looks', seat: 0, target: 1, saw: as }], winner: more.winner ?? 'crew', why: more.why ?? 'monster-out', copied: as, joke: more.joke ?? { about: 'coffee', most: { seat: n - 1, votes: 2 } }, ...(more.result ?? {}),
+    }
+  }
+  // The airlock: a Copycat on its own, and among up to five, with somebody taken along.
+  for (const n of [1, 2, 3, 4, 5]) for (const as of ['dragger', 'thief']) {
+    send('vote') // or whoever was out in the last photo has drifted off in this one
+    await page.waitForSelector('.vote')
+    send('result', { at: 'out', result: result(10, as, WIDE, { out: n, takenBy: (i) => (i === 1 ? 0 : null) }) })
+    await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
+    await shoot(page, TV, `tv-cat-out-${n}-${as}`)
+    if (await page.locator('.out .counts').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHAT THE COPYCAT COUNTS AS') }
+  }
+  // The fullest night there is: ten long names, and everybody who can act does.
+  const fullest = [
+    { type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, { type: 'tech-swaps', seat: 0, targets: [1, 9], cards: ['tech', 'dragger'] }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'superfan-sees', seat: 4, monsters: [2, 3] },
+    { type: 'thief-steals', seat: 5, target: 0, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [2, 3], cards: ['monster', 'monster'] }, { type: 'chief-swaps', seat: 7, vat: 2, got: 'crew', gave: 'chief' }, { type: 'guard-checks', seat: 8, saw: 'guard' },
+  ]
+  for (const [name, at] of [['full', { events: fullest, final: ['thief', 'crew', 'monster', 'monster', 'superfan', 'copycat', 'tech', 'psychic', 'guard', 'tech'] }], ['kept', {}], ['quitters', { winner: 'superfan', why: 'no-monster-crew-out', out: 2 }]]) {
+    send('result', { at: 'ending', result: result(10, name === 'full' ? 'tech' : name === 'quitters' ? 'leaver' : 'dragger', WIDE, at) })
+    await page.waitForSelector('.ending')
+    await sleep(200)
+    await shoot(page, TV, `tv-cat-ending-${name}`)
+  }
+  // Every card on the paper, at both sizes a card has, with ordinary names.
+  for (const n of [4, 5, 10]) for (const as of OTHERS) {
+    const moved = n === 5
+    const final = moved ? [as, 'copycat', 'monster', 'monster', 'superfan'] : undefined
+    send('result', { at: 'ending', n, names: [...FIVE, ...FIVE], result: result(n, as, [...FIVE, ...FIVE], { final }) })
+    await page.waitForFunction(([k, src]) => document.querySelectorAll('.ending .cards li').length === k && document.querySelector('.paper')?.src.includes(src), [n, `/${as}.`])
+    await shoot(page, [TV[0]], `tv-cat-paper-${n}-${as}`)
+  }
+  await page.close()
+}
+
 /**
  * True nights that between them hold every kind of scene, at three, five and ten players. `out` is who the votes threw
  * out. Where each card ends comes from the film's own last scene, which test/film.test.ts holds against the engine.
@@ -768,6 +973,37 @@ const NIGHTS = [
     { type: 'superfan-sees', seat: 0, monsters: [] }, { type: 'psychic-vats', seat: 1, vats: [0, 1], saw: ['monster', 'monster'] }, { type: 'guard-checks', seat: 2, saw: 'guard' }] },
   { name: 'three-c', dealt: ['pair', 'pair', 'thief'], vats: ['monster', 'monster', 'crew'], out: [2], events: [
     { type: 'pair-meets', seats: [0, 1] }, { type: 'thief-steals', seat: 2, target: 0, got: 'pair', gave: 'thief' }] },
+  // With the Copycat: it meets, is found, acts as each card that acts, and its card changes hands, goes into a vat and comes out of one.
+  { name: 'ten-cat-monster', dealt: ['copycat', 'monster', 'pair', 'superfan', 'monster', 'psychic', 'thief', 'tech', 'pair', 'crew'], vats: ['crew', 'crew', 'crew'], out: [9], copied: 'monster', events: [
+    { type: 'copycat-looks', seat: 0, target: 1, saw: 'monster' }, { type: 'monsters-meet', seats: [0, 1, 4] }, { type: 'superfan-sees', seat: 3, monsters: [0, 1, 4] }, { type: 'pair-meets', seats: [2, 8] }, { type: 'psychic-player', seat: 5, target: 0, saw: 'copycat' },
+    { type: 'thief-steals', seat: 6, target: 0, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 7, targets: [6, 9], cards: ['copycat', 'crew'] }] },
+  { name: 'ten-cat-clone', dealt: ['pair', 'monster', 'copycat', 'superfan', 'psychic', 'pair', 'thief', 'tech', 'crew', 'crew'], vats: ['monster', 'crew', 'crew'], out: [2], copied: 'pair', events: [
+    { type: 'copycat-looks', seat: 2, target: 0, saw: 'pair' }, { type: 'monster-looks', seat: 1, vat: 0, saw: 'monster' }, { type: 'superfan-sees', seat: 3, monsters: [1] }, { type: 'pair-meets', seats: [0, 2, 5] }, { type: 'psychic-player', seat: 4, target: 9, saw: 'crew' },
+    { type: 'thief-steals', seat: 6, target: 5, got: 'pair', gave: 'thief' }, { type: 'tech-swaps', seat: 7, targets: [0, 1], cards: ['pair', 'monster'] }] },
+  { name: 'ten-cat-fan', dealt: ['superfan', 'copycat', 'monster', 'monster', 'psychic', 'thief', 'tech', 'crew', 'crew', 'crew'], vats: ['pair', 'pair', 'crew'], out: [1], copied: 'superfan', events: [
+    { type: 'copycat-looks', seat: 1, target: 0, saw: 'superfan' }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'superfan-sees', seat: 0, monsters: [2, 3] }, { type: 'superfan-sees', seat: 1, monsters: [2, 3] }, { type: 'psychic-vats', seat: 4, vats: [0, 1], saw: ['pair', 'pair'] },
+    { type: 'thief-steals', seat: 5, target: 1, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [1, 5], cards: ['thief', 'copycat'] }] },
+  { name: 'ten-cat-thief', dealt: ['monster', 'copycat', 'superfan', 'thief', 'monster', 'psychic', 'tech', 'pair', 'pair', 'crew'], vats: ['crew', 'crew', 'crew'], out: [0], copied: 'thief', events: [ // the Copycat takes a Monster before the Monsters meet
+    { type: 'copycat-looks', seat: 1, target: 3, saw: 'thief' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'copycat' }, { type: 'monsters-meet', seats: [0, 4] }, { type: 'superfan-sees', seat: 2, monsters: [0, 4] }, { type: 'pair-meets', seats: [7, 8] },
+    { type: 'psychic-player', seat: 5, target: 1, saw: 'monster' }, { type: 'thief-steals', seat: 3, target: 0, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [0, 4], cards: ['thief', 'monster'] }] },
+  { name: 'five-cat-tech', dealt: ['copycat', 'tech', 'monster', 'monster', 'guard'], vats: ['chief', 'crew', 'crew'], out: [3], copied: 'tech', events: [
+    { type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, { type: 'tech-swaps', seat: 0, targets: [3, 4], cards: ['monster', 'guard'] }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'tech-swaps', seat: 1, targets: [0, 3], cards: ['copycat', 'guard'] }, { type: 'guard-checks', seat: 4, saw: 'monster' }] },
+  { name: 'five-cat-chief', dealt: ['chief', 'copycat', 'monster', 'dragger', 'crew'], vats: ['monster', 'pair', 'pair'], out: [], copied: 'chief', events: [ // into the vat, and out again with somebody else
+    { type: 'copycat-looks', seat: 1, target: 0, saw: 'chief' }, { type: 'chief-swaps', seat: 1, vat: 0, got: 'monster', gave: 'copycat' }, { type: 'monster-looks', seat: 2, vat: 0, saw: 'copycat' }, { type: 'chief-swaps', seat: 0, vat: 0, got: 'copycat', gave: 'chief' }] },
+  { name: 'five-cat-psychic', dealt: ['psychic', 'copycat', 'superfan', 'crew', 'thief'], vats: ['monster', 'monster', 'crew'], out: [2], copied: 'psychic', events: [
+    { type: 'copycat-looks', seat: 1, target: 0, saw: 'psychic' }, { type: 'psychic-vats', seat: 1, vats: [0, 2], saw: ['monster', 'crew'] }, { type: 'superfan-sees', seat: 2, monsters: [] }, { type: 'psychic-player', seat: 0, target: 1, saw: 'copycat' }, { type: 'thief-steals', seat: 4, target: 3, got: 'crew', gave: 'thief' }] },
+  { name: 'five-cat-guard', dealt: ['guard', 'copycat', 'tech', 'monster', 'crew'], vats: ['monster', 'chief', 'crew'], out: [1], copied: 'guard', events: [
+    { type: 'copycat-looks', seat: 1, target: 0, saw: 'guard' }, { type: 'monster-looks', seat: 3, vat: 1, saw: 'chief' }, { type: 'tech-swaps', seat: 2, targets: [1, 3], cards: ['copycat', 'monster'] }, { type: 'guard-checks', seat: 0, saw: 'guard' }, { type: 'guard-checks', seat: 1, saw: 'monster' }] },
+  { name: 'four-cat-monster', dealt: ['monster', 'copycat', 'thief', 'crew'], vats: ['monster', 'chief', 'crew'], out: [2], copied: 'monster', events: [
+    { type: 'copycat-looks', seat: 1, target: 0, saw: 'monster' }, { type: 'monsters-meet', seats: [0, 1] }, { type: 'thief-steals', seat: 2, target: 1, got: 'copycat', gave: 'thief' }] },
+  { name: 'four-cat-clone', dealt: ['copycat', 'pair', 'chief', 'crew'], vats: ['pair', 'monster', 'monster'], out: [1], copied: 'pair', events: [
+    { type: 'copycat-looks', seat: 0, target: 1, saw: 'pair' }, { type: 'pair-meets', seats: [0, 1] }, { type: 'chief-swaps', seat: 2, vat: 1, got: 'monster', gave: 'chief' }] },
+  { name: 'five-cat-vat', dealt: ['chief', 'monster', 'crew', 'monster', 'tech'], vats: ['copycat', 'guard', 'crew'], out: [0], copied: null, events: [ // it copied nobody
+    { type: 'monsters-meet', seats: [1, 3] }, { type: 'tech-swaps', seat: 4, targets: [0, 1], cards: ['chief', 'monster'] }, { type: 'chief-swaps', seat: 0, vat: 0, got: 'copycat', gave: 'monster' }] },
+  { name: 'four-cat-vat', dealt: ['crew', 'monster', 'thief', 'chief'], vats: ['monster', 'copycat', 'crew'], out: [1], copied: null, events: [ // and it stays in there
+    { type: 'monster-looks', seat: 1, vat: 1, saw: 'copycat' }, { type: 'thief-steals', seat: 2, target: 0, got: 'crew', gave: 'thief' }, { type: 'chief-swaps', seat: 3, vat: 0, got: 'monster', gave: 'chief' }] },
+  { name: 'six-cat', dealt: ['superfan', 'monster', 'copycat', 'crew', 'chief', 'psychic'], vats: ['monster', 'thief', 'crew'], out: [3], copied: 'monster', events: [ // found with one other, and it stays where it is
+    { type: 'copycat-looks', seat: 2, target: 1, saw: 'monster' }, { type: 'monsters-meet', seats: [1, 2] }, { type: 'superfan-sees', seat: 0, monsters: [1, 2] }, { type: 'psychic-vats', seat: 5, vats: [1, 2], saw: ['thief', 'crew'] }, { type: 'chief-swaps', seat: 4, vat: 2, got: 'crew', gave: 'chief' }] },
 ]
 // The same nights with one person and the rest machines, and what each of them last said they were dealt.
 const night = (name) => NIGHTS.find((n) => n.name === name)
@@ -778,15 +1014,16 @@ NIGHTS.push(
   { ...night('five-c'), name: 'five-n', bots: true, said: ['chief', 'dragger', 'psychic', 'crew', 'superfan'] }, // the first one's card stays face down, so nothing may say that they lied
   { ...night('three-a'), name: 'three-m', bots: true, said: ['chief', 'dragger', 'chief'] },
 )
-const NAMES = [['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'WMWMWMWMWMWM', 'Maximilian M', 'Uncle Joe'], ['WWWWWWWWWWWW', 'Bo', 'Christopher', 'Di', 'Ed', 'Maximiliano', 'WMWMWMWMWMWM', 'Theodora', 'Gus', 'MMMMMMMMMMMM'], ['Ann', 'Christopher', 'Cy', 'WWWWWWWWWWWW', 'Grandma Jean'], ['WWWWWWWWWWWW', 'Uncle Joe', 'Bartholomew']]
+const NAMES = [['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'WMWMWMWMWMWM', 'Maximilian M', 'Uncle Joe'], ['WWWWWWWWWWWW', 'Bo', 'Christopher', 'Di', 'Ed', 'Maximiliano', 'WMWMWMWMWMWM', 'Theodora', 'Gus', 'MMMMMMMMMMMM'], ['Ann', 'Christopher', 'Cy', 'WWWWWWWWWWWW', 'Grandma Jean'], ['WWWWWWWWWWWW', 'Uncle Joe', 'Bartholomew'], ['Grandma Jean', 'Bo', 'WWWWWWWWWWWW', 'Uncle Joe'], ['Maggie', 'Christopher', 'WWWWWWWWWWWW', 'Ed', 'Bartholomew', 'Theo']]
 function resultOf(night) {
   const mixed = NAMES.find((list) => list.length === night.dealt.length)
   const names = night.bots ? [mixed[0], ...CREW.slice(0, mixed.length - 1).map((b) => b[0].toUpperCase() + b.slice(1))] : mixed
   const seats = night.dealt.map((dealt, i) => ({ id: `p${i}`, name: names[i], badge: i + 1, dealt, vote: night.out[0] ?? (i + 1) % names.length, out: night.out.includes(i) || night.along === i, won: false, takenBy: night.along === i ? 0 : null, ...(night.bots && i ? { bot: CREW[i - 1] } : {}) }))
   const claims = (night.said ?? []).flatMap((role, by) => (role ? [{ by, at: 30_000 + by * 5_000, says: [{ is: 'dealt', role }], joke: null }] : []))
-  const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events })
+  const copied = 'copied' in night ? { copied: night.copied } : {}
+  const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events, ...copied })
   const final = scenes.at(-1).after.cards.map((card) => dealt[card]), n = names.length
-  return { scenes, claims, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out' } }
+  return { scenes, claims, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out', ...copied } }
 }
 /** The moments worth a photo in each shape of scene, in seconds from its cut. */
 const MOMENTS = { title: [3], meet: [3.6], look: [2.6, 3.95], swap: [2.4, 5.6], closing: [3.5] }
@@ -795,29 +1032,35 @@ const MOMENTS = { title: [3], meet: [3.6], look: [2.6, 3.95], swap: [2.4, 5.6], 
 function truthOf(night, result, s, k) {
   const kinds = [...night.dealt, ...night.vats], n = night.dealt.length
   const name = (place) => (place < n ? result.seats[place].name : `Vat ${place - n + 1}`)
-  const short = (card) => CARD[kinds[card]].name.replace('The ', '')
+  const bare = (role) => CARD[role].name.replace('The ', ''), short = (card) => bare(kinds[card])
+  /** A Copycat at a player's place says what it counts as, and shows it on its paper. In a vat it is only a Copycat. */
+  const copied = night.copied ?? 'crew', counts = (card, place) => kinds[card] === 'copycat' && place < n
+  const label = (card, place) => [short(card), ...(counts(card, place) ? [`as ${bare(copied)}`, copied] : [null, null])]
   const over = s.shape === 'swap' ? k === 1 : true
   const seen = s.shape === 'swap' && !over ? s.before : s.after
   // A strip for everybody whose last word about their own card was wrong, once that card is face up.
   const lie = (seat) => (night.said?.[seat] && night.said[seat] !== night.dealt[seat] && s.after.up[seat] ? CARD[night.said[seat]].name.replace('The ', '') : null)
   return {
     plugs: night.bots ? n - 1 : 0, claims: night.dealt.map((_, seat) => [name(seat), lie(seat)]),
-    closing: s.shape === 'closing', out: night.out.map(name), says: !s.event ? 0 : s.shape === 'meet' ? 2 : s.shape === 'swap' && !over ? 0 : 1,
-    places: seen.cards.map((card, place) => ({ name: name(place), card: s.after.up[card] ? short(card) : null, from: card === place ? null : `from ${name(card)}`, raised: s.raised.includes(place), lie: place < n ? lie(place) : null })),
-    hung: s.shape === 'look' && k === 1 ? [] : [...s.raised].map((place) => ({ card: short(seen.cards[place]), from: seen.cards[place] === place ? null : `from ${name(seen.cards[place])}` })),
+    closing: s.shape === 'closing', out: night.out.map(name), paper: copied, says: !s.event ? 0 : s.shape === 'meet' ? 2 : s.shape === 'swap' && !over ? 0 : 1,
+    places: seen.cards.map((card, place) => ({ name: name(place), card: !s.after.up[card] ? null : counts(card, place) ? `as ${bare(copied)}` : short(card), label: s.after.up[card] ? label(card, place) : null, from: card === place ? null : `from ${name(card)}`, raised: s.raised.includes(place), lie: place < n ? lie(place) : null })),
+    hung: s.shape === 'look' && k === 1 ? [] : [...s.raised].map((place) => ({ label: label(seen.cards[place], place), from: seen.cards[place] === place ? null : `from ${name(seen.cards[place])}` })),
   }
 }
 /** Reads the board back, place by place: the cards, the tapes, the tags, the stamps and the bubbles. */
 const misread = (truth) => {
   const bad = [], text = (el) => (el && getComputedStyle(el).opacity !== '0' ? el.textContent.replaceAll('\u00a0', ' ').trim() : null)
   const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`) }
+  const paper = (el) => (el && getComputedStyle(el).opacity !== '0' ? el.src.match(/face\/(\w+)\./)[1] : null)
+  /** A card's name, then what it counts as in words and on its paper. */
+  const label = (el) => { const front = el.querySelector('.front'); return front && [text(front.querySelector('.band > .fit')), text(front.querySelector('.as')), paper(front.querySelector('.paper'))] }
   const mid = (el) => { const b = el.getBoundingClientRect(); return b.x + b.width / 2 }
   if (document.querySelector('.nobody')) return bad // that screen stands in for the title
   same('plugs', document.querySelectorAll(':is(.wall, .shelf) .plug').length, truth.plugs)
   if (truth.closing) {
     same('claims', [...document.querySelectorAll('.wall li')].map((li) => text(li.querySelector('.claim-strip'))), truth.places.map((p) => p.lie))
-    same('wall', [...document.querySelectorAll('.wall li')].map((li) => [text(li.querySelector('.name')), text(li.querySelector('.band')), text(li.querySelector('.tape')), !!li.querySelector('.stamp')]),
-      truth.places.map((p) => [p.name, p.card, p.card && p.from, truth.out.includes(p.name)]))
+    same('wall', [...document.querySelectorAll('.wall li')].map((li) => [text(li.querySelector('.name')), label(li), text(li.querySelector('.tape')), !!li.querySelector('.stamp')]),
+      truth.places.map((p) => [p.name, p.label, p.label && p.from, truth.out.includes(p.name)]))
     return bad
   }
   const places = [...document.querySelectorAll('.shelf .place')]
@@ -827,12 +1070,13 @@ const misread = (truth) => {
     truth.places.map((p) => [p.name, p.raised ? 'raised' : p.card, !p.raised && !!p.from]))
   const nearest = (x) => places.reduce((a, b) => (Math.abs(mid(b) - x) < Math.abs(mid(a) - x) ? b : a))
   same('stamps', [...document.querySelectorAll('.stamp.on-shelf')].map((el) => text(nearest(mid(el)).querySelector('.name'))), truth.out)
-  if (truth.hung.length) same('in the air', [...document.querySelectorAll('.raised')].sort((a, b) => mid(a) - mid(b)).map((el) => [text(el.querySelector('.band')), text(el.querySelector('.tape'))]), truth.hung.map((h) => [h.card, h.from]))
+  if (truth.hung.length) same('in the air', [...document.querySelectorAll('.raised')].sort((a, b) => mid(a) - mid(b)).map((el) => [label(el), text(el.querySelector('.tape'))]), truth.hung.map((h) => [h.label, h.from]))
   else {
     // The cards have landed: nothing of the scene may hang on in the air, and the shelf has their names.
     same('left over', [...document.querySelectorAll('.raised .tape, .raised .band, .beam')].filter((el) => getComputedStyle(el).opacity !== '0').map((el) => el.className.baseVal ?? el.className), [])
     same('landed', places.filter((li) => li.querySelector('.slot')).map((li) => text(li.querySelector('.what.landed'))), truth.places.filter((p) => p.raised).map((p) => p.card))
   }
+  for (const el of document.querySelectorAll('.cat .paper')) same('the Copycat’s paper', paper(el), truth.paper)
   same('bubbles', [...document.querySelectorAll('.says p')].filter((el) => getComputedStyle(el).opacity !== '0').length, truth.says)
   return bad
 }
@@ -912,7 +1156,7 @@ async function film(browser) {
 const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser), machines: () => machines(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser), machines: () => machines(browser), cat: () => copycatPhone(browser), cattv: () => copycatTv(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

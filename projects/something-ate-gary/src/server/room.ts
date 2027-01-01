@@ -3,7 +3,7 @@
 import { routePartykitRequest, Server, type Connection } from 'partyserver'
 import { MIXES } from '../game/mixes'
 import { MAX_PLAYERS } from '../game/roles'
-import { isConnected, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
+import { isConnected, mixesWith, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
 import { movesDue, nextMove } from './bots'
 import { parseMessage, ROOM_CODE, type FromScreen, type ToScreen } from './messages'
 import { phoneView, publicView } from './views'
@@ -12,6 +12,8 @@ interface Env extends Cloudflare.Env {
   GaryRoom: DurableObjectNamespace<GaryRoom>
   /** The laptop's address on the home Wi-Fi, for the QR code. Set by scripts/start.mjs. */
   GARY_IP?: string
+  /** Deals only rounds with this card on the list, where a table size has any. Set by scripts/start.mjs. */
+  GARY_CARD?: string
 }
 
 /** What we know about one open socket. */
@@ -90,7 +92,7 @@ export class GaryRoom extends Server<Env> {
   // ---
 
   private outside(now = Date.now()) {
-    return { now, rng: dice, mixes: MIXES }
+    return { now, rng: dice, mixes: this.env.GARY_CARD ? mixesWith(this.env.GARY_CARD, MIXES) : MIXES }
   }
 
   /** The clock is read once, before the machines think: that is when they moved, however long it took them. */

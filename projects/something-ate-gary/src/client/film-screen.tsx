@@ -5,13 +5,13 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { Claim } from '../game/claims'
 import type { NightEvent } from '../game/engine'
-import { MAX_PLAYERS, type Role } from '../game/roles'
+import { MAX_PLAYERS, type Counted, type Role } from '../game/roles'
 import type { RoundResult } from '../server/views'
-import { CARD_ART } from './art'
-import type { Film, Room, Scene } from './film'
+import { CARD_ART, FACE_ART } from './art'
+import { catLast, type Film, type Room, type Scene } from './film'
 import { bubblesOf, captionOf, closingOf, falseClaim, type Choose } from './film-words'
 import { Badge, Name, Plug, SpeechMark } from './parts'
-import { bare, vat } from './words'
+import { bare, copyOf, smallName, vat } from './words'
 import './film.css'
 
 // --- Where things are -----------------------------------------------------------------------------
@@ -64,7 +64,12 @@ const SPYING: readonly Figure[][] = [
   [{ src: CARD_ART.superfan, x: 0, high: 34 }, { src: SPACESUIT, x: 34, high: 27.5 }, { src: GOO, x: 66, high: 38, sunk: 9 }],
   [{ src: CARD_ART.superfan, x: -1, high: 33, plate: 17 }, { src: GOO, x: 25, high: 33, sunk: 8, flip: true, plate: 17 }, { src: SPACESUIT, x: 48, high: 24.5, plate: 17 }, { src: GOO, x: 71.5, high: 33, sunk: 8, plate: 17 }],
 ]
-const CLONES: readonly Figure[] = [{ src: CARD_ART.pair, x: 2, high: 34 }, { src: CARD_ART.pair, x: 32, high: 34, flip: true }]
+const CLONES: readonly Figure[] = [{ src: CARD_ART.pair, x: 2, high: 34 }, { src: CARD_ART.pair, x: 32, high: 34, flip: true }, { src: CARD_ART.pair, x: 62, high: 34 }]
+/** Where the Copycat stands when it meets others, by how many they are with it. It is always the last of them. */
+const cat = (x: number, high = 34, plate?: number): Figure => ({ src: CARD_ART.copycat, x, high, ...(plate && { plate }) })
+const CAT: Record<'meeting' | 'spied' | 'clones', Record<number, Figure>> = {
+  meeting: { 2: cat(56), 3: cat(66, 31, 17) }, spied: { 2: cat(66), 3: cat(72, 30, 17) }, clones: { 2: cat(33), 3: cat(62) },
+}
 /** What somebody does with their hands. Everybody else is their portrait. */
 const POSE: Partial<Record<Role, Figure>> = {
   tech: { src: LEVER, x: -3.5, high: 33 }, monster: { src: pose('monster'), x: -0.5, high: 38, sunk: 5 }, chief: { src: pose('chief'), x: 0, high: 34 },
@@ -74,11 +79,17 @@ const POSE: Partial<Record<Role, Figure>> = {
 /** Who stands where. The game's mixes never bring more than three Monsters together. */
 function castOf(film: Film, { event: e, actors }: Scene): (Figure & { seat: number })[] {
   if (!e) return []
-  const line = (seats: readonly number[], figures: readonly Figure[]) => figures.slice(0, seats.length).map((f, i) => ({ ...f, seat: seats[i]! }))
-  if (e.type === 'monsters-meet') return line(e.seats, MEETING[Math.min(e.seats.length, 3) - 2]!)
-  if (e.type === 'superfan-sees' && e.monsters.length > 0) return line([e.seat, ...e.monsters], SPYING[Math.min(e.monsters.length, 3) - 1]!)
-  if (e.type === 'pair-meets' && e.seats.length > 1) return line(e.seats, CLONES)
+  const isCat = (seat: number) => film.dealt[seat] === 'copycat'
+  const line = (seats: readonly number[], figures: readonly Figure[], among?: Figure) => figures.slice(0, seats.length).map((f, i) => ({ ...(among && isCat(seats[i]!) ? among : f), seat: seats[i]! }))
+  if (e.type === 'monsters-meet') return line(actors, MEETING[Math.min(actors.length, 3) - 2]!, CAT.meeting[actors.length])
+  if (e.type === 'superfan-sees' && e.monsters.length > 0) {
+    const [spy, ...rest] = line([e.seat, ...catLast(film.dealt, e.monsters)], SPYING[Math.min(e.monsters.length, 3) - 1]!, CAT.spied[e.monsters.length])
+    return [isCat(e.seat) ? { ...cat(0), seat: e.seat } : spy!, ...rest] // it copied the Superfan, so it spies too
+  }
+  if (e.type === 'pair-meets' && actors.length > 1) return line(actors, CLONES, CAT.clones[actors.length])
   const role = film.dealt[actors[0]!]!
+  // The chairs leave less room on the left.
+  if (role === 'copycat' && e.type === 'tech-swaps') return line(actors, [cat(-2, 32)])
   return line(actors, [POSE[role] ?? { src: CARD_ART[role], x: 0, high: 34 }])
 }
 
@@ -91,6 +102,7 @@ const sleeperOf = (film: Film, s: Scene): number | undefined =>
  * bubble after that. The film's last picture of a scene still holds them all.
  */
 const WHEN: Record<NightEvent['type'], { news: number; says: readonly number[] }> = {
+  'copycat-looks': { news: 1.3, says: [2] },
   'monsters-meet': { news: 1, says: [1.8, 3] }, 'pair-meets': { news: 1, says: [1, 2.2] }, 'superfan-sees': { news: 1.3, says: [2] },
   'monster-looks': { news: 1.3, says: [1.3] }, 'psychic-player': { news: 1.3, says: [1.3] }, 'psychic-vats': { news: 1.3, says: [1.3] }, 'guard-checks': { news: 1.3, says: [1.8] },
   'thief-steals': { news: 4, says: [5] }, 'tech-swaps': { news: 4, says: [5] }, 'chief-swaps': { news: 4, says: [5] },
@@ -100,7 +112,7 @@ const whenIn = ({ shape }: Scene, e: NightEvent) => (e.type === 'pair-meets' && 
 
 /** Where a bubble hangs, how wide it may get, and where its mouth is: down to the left, down to the right, or above. */
 interface Hang extends Spot { most: number; mouth: 'left' | 'right' | 'above' }
-function hangsAt(scene: Scene, place: number, no: number): Hang {
+function hangsAt(film: Film, scene: Scene, place: number, no: number): Hang {
   const left = (x: number, y: number, most: number): Hang => ({ x, y, most, mouth: 'left' })
   const right = (x: number, y: number, most: number): Hang => ({ x: x - most, y, most, mouth: 'right' }) // x is its right edge
   const e = scene.event!
@@ -110,7 +122,7 @@ function hangsAt(scene: Scene, place: number, no: number): Hang {
   if (e.type === 'monsters-meet') return e.seats.length > 2 ? left(no ? 54 : 23, 8.6, 14) : no ? right(60, 8.6, 14) : left(29, 8.6, 14)
   if (e.type === 'pair-meets' && e.seats.length > 1) return left(no ? 51 : 21, 9.5, 13)
   if (e.type === 'monster-looks') return left(32.2, 11, 14)
-  return left(26, 8.8, scene.room === 'vats' ? 19.5 : 30)
+  return left(film.dealt[place] === 'copycat' ? 21.5 : 26, 8.8, scene.room === 'vats' ? 19.5 : 30) // a narrower head
 }
 
 // --- Small parts ----------------------------------------------------------------------------------
@@ -142,12 +154,24 @@ function Fit({ size, wide, children }: { size: number; wide: number; children: s
 /**
  * The back and the front lie on top of each other, and each does its own half of the turn: an edge-on face has no area, so
  * the two can never show at once. A card nobody has seen has no front here at all.
+ *
+ * `as` is for the Copycat at a player's place: the face of what it counts as on its paper, and "as Monster" under its
+ * name. In a vat it is only itself, so on a card in the air both come or go with `when`, like the tape.
  */
-function Card({ role, wide, up, turns = false, pad = 0 }: { role: Role; wide: number; up: boolean; turns?: boolean; pad?: number }) {
+function Card({ role, as, when = '', film, wide, up, turns = false, pad = 0 }: { role: Role; as?: Counted | undefined; when?: string; film: Film; wide: number; up: boolean; turns?: boolean; pad?: number }) {
   return (
     <span className={`film-card ${turns ? 'turns' : ''}`} style={vars({ '--w': `${wide}rem` })}>
       {(!up || turns) && <img className="back" src={BACK} alt="" />}
-      {up && <span className="front"><img src={CARD_ART[role]} alt="" /><b className="band" style={{ paddingLeft: `${pad}rem` }}><Fit size={wide / 5} wide={wide * 0.92 - pad}>{bare(role)}</Fit></b></span>}
+      {up && (
+        <span className="front">
+          <img src={CARD_ART[role]} alt="" />
+          {as && <img className={`paper ${when}`} src={FACE_ART[as]} alt="" />}
+          <b className={`band ${as ? 'two' : ''}`} style={{ paddingLeft: `${pad}rem` }}>
+            <Fit size={wide / 5} wide={wide * 0.92 - pad}>{bare(role)}</Fit>
+            {as && <span className={`as ${when}`}><Fit size={wide / 7.5} wide={wide * 0.92 - pad}>{smallName(role, film)}</Fit></span>}
+          </b>
+        </span>
+      )}
     </span>
   )
 }
@@ -185,10 +209,10 @@ const Bubble = ({ at, when, whisper, children }: { at: Hang; when: number; whisp
   </div>
 )
 
-/** The third eye shines on whatever it looks at. */
-const EYE: Spot = { x: 13, y: 13.4 }
-const Beam = ({ on }: { on: readonly Spot[] }) => (
-  <svg className="beam" viewBox="0 0 96 54" aria-hidden="true">{on.map((at) => <path key={at.x} d={`M${EYE.x} ${EYE.y} L${at.x + 1} ${at.y} V${at.y + HIGH} Z`} />)}</svg>
+/** The third eye shines on whatever it looks at. The Copycat's is only on paper, and shines all the same. */
+const EYE: Spot = { x: 13, y: 13.4 }, PAPER_EYE: Spot = { x: 12.6, y: 16.1 }
+const Beam = ({ from, on }: { from: Spot; on: readonly Spot[] }) => (
+  <svg className="beam" viewBox="0 0 96 54" aria-hidden="true">{on.map((at) => <path key={at.x} d={`M${from.x} ${from.y} L${at.x + 1} ${at.y} V${at.y + HIGH} Z`} />)}</svg>
 )
 
 // --- The shelf and the cards ------------------------------------------------------------------------
@@ -202,19 +226,21 @@ function Shelf({ film, scene, seats }: { film: Film; scene: Scene; seats: Seats 
         const card = scene.before.cards[place]!, next = scene.after.cards[place]!
         const raised = scene.raised.includes(place)
         const wasUp = scene.before.up[card]!, isUp = scene.after.up[next]!
-        const label = (c: number, when: string) => <span className={`what ${when}`}><Fit size={places > 10 ? 1.12 : 1.45} wide={at.step - 0.3}>{bare(film.dealt[c]!)}</Fit></span>
+        const seated = place < film.players
+        // What a player's Copycat counts as matters more than its name, and there is room for one of them.
+        const label = (c: number, when: string) => <span className={`what ${when}`}><Fit size={places > 10 ? 1.12 : 1.45} wide={at.step - 0.3}>{seated ? smallName(film.dealt[c]!, film) : bare(film.dealt[c]!)}</Fit></span>
         return (
           <li key={place} className="place" style={box(at.left, 0, at.step)}>
             <span className="id" style={box(at.x - at.left - at.id - 0.1, 0.55, at.id, at.card * 1.5)}>
-              {place < film.players ? <Badge n={seats[place]!.badge} bot={seats[place]!.bot} /> : <img src={TANK} alt="" />}
+              {seated ? <Badge n={seats[place]!.badge} bot={seats[place]!.bot} /> : <img src={TANK} alt="" />}
             </span>
             <span className={raised ? 'slot' : 'lies'} style={box(at.x - at.left, 0.55, at.card, at.card * 1.5)}>
-              {!raised && <Card role={film.dealt[card]!} wide={at.card} up={isUp} turns={isUp && !wasUp} />}
+              {!raised && <Card role={film.dealt[card]!} as={seated ? copyOf(film.dealt[card]!, film) : undefined} film={film} wide={at.card} up={isUp} turns={isUp && !wasUp} />}
               {!raised && card !== place && <b className="tag swapped">Swapped</b>}
               {raised && next !== place && <b className="tag swapped landed">Swapped</b>}
             </span>
             {raised ? <>{wasUp && label(card, 'leaves')}{label(next, 'landed')}</> : isUp && label(card, wasUp ? '' : 'turned')}
-            <OneLine>{place < film.players ? seats[place]!.name : vat(place - film.players)}</OneLine>
+            <OneLine>{seated ? seats[place]!.name : vat(place - film.players)}</OneLine>
           </li>
         )
       })}
@@ -236,6 +262,8 @@ function Raised({ film, scene, place, name }: { film: Film; scene: Scene; place:
   const start = onShelf(place, film.dealt.length), end = onShelf(to, film.dealt.length)
   // From Ann, wherever it hangs, unless it hangs at Ann's.
   const taped = (card !== place ? 'before ' : '') + (card !== to ? 'after' : '')
+  // Over a vat, a Copycat is only a Copycat.
+  const counts = (place < film.players ? 'before ' : '') + (to < film.players ? 'after' : '')
   return (
     <div className={`raised ${scene.swap ? 'swaps' : ''} ${place === scene.raised[0] ? 'first' : ''}`} style={{
       ...box(here.x, here.y, WIDE, HIGH),
@@ -245,7 +273,7 @@ function Raised({ film, scene, place, name }: { film: Film; scene: Scene; place:
         '--to-x': `${end.x - here.x}rem`, '--to-y': `${end.y - here.y}rem`,
       }),
     }}>
-      <Card role={film.dealt[card]!} wide={WIDE} up turns={!scene.before.up[card]} />
+      <Card role={film.dealt[card]!} as={counts ? copyOf(film.dealt[card]!, film) : undefined} when={counts.trim()} film={film} wide={WIDE} up turns={!scene.before.up[card]} />
       {taped && <Tape size={1.95} wide={13} when={taped.trim()}>{`from ${name(card)}`}</Tape>}
     </div>
   )
@@ -266,7 +294,7 @@ function Wall({ film, scene, seats, name, lie }: { film: Film; scene: Scene; sea
             return (
               <li key={place} style={vars({ '--turn': `${(0.3 + place * 0.06).toFixed(2)}s` })}>
                 <span className="hangs">
-                  <Card role={film.dealt[card]!} wide={10.5} pad={1.6} up={scene.after.up[card]!} turns={scene.after.up[card]! && !scene.before.up[card]!} />
+                  <Card role={film.dealt[card]!} as={place < film.players ? copyOf(film.dealt[card]!, film) : undefined} film={film} wide={10.5} pad={1.6} up={scene.after.up[card]!} turns={scene.after.up[card]! && !scene.before.up[card]!} />
                   <span className="id">{place < film.players ? <Badge n={seats[place]!.badge} bot={seats[place]!.bot} /> : <img src={TANK} alt="" />}</span>
                   {film.stamped.includes(place) && <b className="stamp">Out</b>}
                   {card !== place && scene.after.up[card] && <Tape size={1.7} wide={9.9}>{`from ${name(card)}`}</Tape>}
@@ -326,20 +354,21 @@ export function FilmScreen({ film, scene, seats, claims, choose, began }: { film
       {scene.shape === 'title' && <><b className="last-night">Last<br />night</b><b className="stamp big">Out</b></>}
       {castOf(film, scene).map(({ seat, src, x, high, sunk = 0, flip, plate = 19 }) => (
         <div key={seat} className={`figure is-${film.dealt[seat]}`} style={{ left: `${x}rem`, top: `${LEDGE - high + sunk}rem`, height: `${high}rem`, ...vars({ '--in': x < 40 ? '-5rem' : '5rem', '--beat': `${-seat * 0.7}s` }) }}>
-          <img className={flip ? 'flip' : ''} src={src} alt="" />
+          {src === CARD_ART.copycat ? <span className="cat"><img src={src} alt="" /><img className={`paper ${e?.type === 'copycat-looks' ? 'drawn' : ''}`} src={FACE_ART[copyOf('copycat', film)!]} alt="" /></span>
+            : <img className={flip ? 'flip' : ''} src={src} alt="" />}
           <Plate seat={seat} seats={seats} style={{ width: `${plate}rem`, bottom: `${sunk + 0.1}rem` }} />
           {lie(seat) && <Lie card={lie(seat)!} wide={16} style={{ bottom: `${sunk + 4}rem` }} />}
         </div>
       ))}
       {hung.map(({ place, at }) => place < film.players && <Plate key={place} seat={place} seats={seats} style={{ ...box(at.x + WIDE / 2 - (chairs.length ? 6.8 : 7.8), at.y + HIGH + 0.15, chairs.length ? 13.6 : 15.6) }} />)}
-      {(e?.type === 'psychic-player' || e?.type === 'psychic-vats') && <Beam on={hung.map((h) => h.at)} />}
+      {(e?.type === 'psychic-player' || e?.type === 'psychic-vats') && <Beam from={film.dealt[e.seat] === 'copycat' ? PAPER_EYE : EYE} on={hung.map((h) => h.at)} />}
       {scene.room === 'machine' && <i className="sparks" />}
       {e?.type === 'monsters-meet' ? <i className="dark" /> : !closing && <i className="flicker" />}
       {closing ? <Wall film={film} scene={scene} seats={seats} name={name} lie={lie} /> : <Shelf film={film} scene={scene} seats={seats} />}
       {scene.swap && <Arrow at={{ x: (hung[0]!.at.x + hung[1]!.at.x + WIDE) / 2 - 1.9, y: (hung[0]!.at.y + hung[1]!.at.y) / 2 + HIGH / 2 - 1.9 }} />}
       {scene.raised.map((place) => <Raised key={place} film={film} scene={scene} place={place} name={name} />)}
       {!closing && <Stamps film={film} />}
-      {bubblesOf(scene, choose).map(({ place, text }, no) => <Bubble key={no} at={hangsAt(scene, place, no)} when={when!.says[no]!} whisper={e?.type === 'superfan-sees' && e.monsters.length > 0}>{text}</Bubble>)}
+      {bubblesOf(film, scene, choose).map(({ place, text }, no) => <Bubble key={no} at={hangsAt(film, scene, place, no)} when={when!.says[no]!} whisper={e?.type === 'superfan-sees' && e.monsters.length > 0}>{text}</Bubble>)}
       <section className="cap">
         <p><Fit size={2.7} wide={86}>{line1}</Fit></p>
         {line2 && <p className="news" style={vars({ '--at': `${when?.news ?? 1.6}s` })}><Fit size={2.7} wide={86}>{line2}</Fit></p>}

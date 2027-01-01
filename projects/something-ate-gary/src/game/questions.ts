@@ -11,6 +11,24 @@ export type Pick = { kind: 'seats'; seats: number[] } | { kind: 'vats'; vats: nu
 export type Shape = 'one-player' | 'two-players' | 'one-vat' | 'two-vats'
 export interface Question { text: string; takes: Shape[] }
 
+/** What the whole table is asked first in a round with the Copycat, just for fun. After "who", and after a name. */
+export const JOKES = {
+  money: 'still owes Gary money', vats: 'talks to the vats', coffee: 'never refills the coffee', cake: 'ate the emergency cake',
+} as const
+export type Joke = keyof typeof JOKES
+export const randomJoke = (rng: Rng): Joke => (Object.keys(JOKES) as Joke[])[Math.floor(rng() * Object.keys(JOKES).length)]!
+
+/**
+ * Question 1, in a round with the Copycat on its card list. The same tap for everybody, so nobody can tell whose answer
+ * matters. The Copycat is told what the others are asked, or it couldn't play along.
+ */
+export const firstQuestion = (copycat: boolean, joke: Joke): Question => ({
+  text: copycat
+    ? `Pick a player to copy. You see their card next: keep a straight face. The others are asked who ${JOKES[joke]}.`
+    : `Just for fun: who ${JOKES[joke]}? Pick one player. The main board tells at the end.`,
+  takes: ['one-player'],
+})
+
 /** Each one says what you do, then whether you get to see the card, and when: a phone only shows it once the night is over. */
 const REAL: Record<Exclude<ChoiceNeeded, 'none'>, Question> = {
   'psychic': { text: 'Pick one player, or two vats. At dawn, you see what they have.', takes: ['one-player', 'two-vats'] },
@@ -43,6 +61,7 @@ const ASKED_BY: Record<Exclude<ChoiceNeeded, 'none'>, Role> = {
   'psychic': 'psychic', 'steal': 'thief', 'swap-two': 'tech', 'look-vat': 'monster', 'swap-vat': 'chief',
 }
 
+/** In a round with the Copycat this is question 2, and wants the acting deal: a copied Monster is never the only one. */
 export function questionFor(dealt: Deal, seat: number, rng: Rng): Question {
   const needed = choiceNeeded(dealt, seat)
   if (needed !== 'none') return REAL[needed]

@@ -4,6 +4,7 @@ import type { Role } from '../game/roles'
 /** The cards machines can play. A new card must say so here, or the typecheck stops: no is a fine answer. */
 export const KNOWN: Record<Role, boolean> = {
   monster: true, superfan: true, leaver: true, pair: true, psychic: true, thief: true, tech: true, chief: true, guard: true, dragger: true, crew: true,
+  copycat: false,
 }
 
 /** Card lists that came out lopsided when machines played them (sim/crew.mjs). In any order. */

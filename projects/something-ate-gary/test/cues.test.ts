@@ -4,7 +4,7 @@ import type { NightEvent } from '../src/game/engine'
 import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
 import { cues, type Seen } from '../src/client/cues'
 import { LINES } from '../src/client/lines'
-import { lineNo } from '../src/client/sound'
+import { clipOf, humOf, lineNo } from '../src/client/sound'
 import type { PublicView } from '../src/server/views'
 
 const heard = (list: ReturnType<typeof cues>) => list.map((c) => c.effect)
@@ -26,14 +26,14 @@ const result = (votes: (number | null)[], out: number[], events: NightEvent[] = 
 
 describe('the main board stays quiet', () => {
   it('when a phone falls asleep, wakes up, or the captain changes, in every phase', () => {
-    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) {
+    for (const phase of ['lobby', 'deal', 'copy', 'night', 'talk', 'vote'] as const) {
       const a = look(phase)
       const b = look(phase, { captain: 'p2', players: a.players.map((p) => ({ ...p, connected: p.id !== 'p1' })) })
       for (const [x, y] of [[a, b], [b, a]] as const) expect(cues({ view: x, now: 1_020_000 }, { view: y, now: 1_020_250 })).toEqual([])
     }
   })
   it('after a load or a reconnect, whatever is on the board', () => {
-    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) expect(cues(null, { view: look(phase), now: 1_000_000 })).toEqual([])
+    for (const phase of ['lobby', 'deal', 'copy', 'night', 'talk', 'vote'] as const) expect(cues(null, { view: look(phase), now: 1_000_000 })).toEqual([])
     expect(cues(null, { view: look('result', { result: result([1, 0, 1, 1], [1]) }), now: 1_000_100 })).toEqual([])
   })
   it('about anything it missed while the page was held up', () => {
@@ -80,6 +80,32 @@ describe('the main board is heard', () => {
     expect(listen(look('talk'), 0, 300_000)).toEqual(['ten-left'])
     expect(listen(look('talk'), 0, 289_750)).toEqual([])
   })
+  it('with one lights-out and one short sound in a night with two questions, and as before in any other', () => {
+    const night = (mix: PublicView['mix']) => {
+      const said: (string | undefined)[][] = []
+      let last: Seen = { view: look('deal', { mix, phaseNo: 6 }), now: 999_900 }
+      const phases = mix!.some((c) => c.role === 'copycat') ? (['copy', 'night'] as const) : (['night'] as const)
+      phases.forEach((phase, i) => {
+        const startedAt = 1_000_000 + i * 20_000
+        const view = look(phase, { mix, phaseNo: 7 + i, startedAt, endsAt: startedAt + (phase === 'copy' ? 20_000 : 45_000) })
+        for (let t = 0; t < 20_000; t += 250) { const next = { view, now: startedAt + t }; for (const c of cues(last, next)) said.push([c.effect, c.line]); last = next }
+      })
+      return said
+    }
+    expect(night([{ role: 'copycat', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'copy'], ['deal', undefined]])
+    expect(night([{ role: 'monster', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'night']])
+  })
+  it('with another line when somebody does the same a second time in one film', () => {
+    const view = { code: 'WKDM', phaseNo: 13, pausedAt: null }
+    for (const line of ['film-thief', 'film-tech', 'film-chief'] as const) {
+      expect(clipOf(line, view)).toMatch(/^film-(thief|tech|chief)-[1-9]$/)
+      expect(clipOf(line, view, 1)).not.toBe(clipOf(line, view))
+    }
+  })
+  it('with the same music under both questions of a night, and none while the clock stands still', () => {
+    expect((['lobby', 'deal', 'copy', 'night', 'talk', 'vote', 'result'] as const).map((phase) => humOf({ phase, pausedAt: null }))).toEqual(['lobby', null, 'night', 'night', null, null, null])
+    for (const phase of ['copy', 'night'] as const) expect(humOf({ phase, pausedAt: 1 })).toBeNull()
+  })
   it('when the clock stops and starts, and the ten seconds still come once', () => {
     const run = look('talk')
     const stopped = look('talk', { pausedAt: 1_289_000 })
@@ -119,6 +145,14 @@ describe('the main board is heard', () => {
       }
       expect(listen(view, from, from + 60_000)).toEqual([])
     }
+  })
+  it('for what the Copycat copies, and with another line when somebody does the same later in the night', () => {
+    const swap = (seat: number): NightEvent => ({ type: 'tech-swaps', seat, targets: [2, 3], cards: ['crew', 'crew'] })
+    const view = look('result', { result: result([1, 0, 1, 1], [1], [{ type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, swap(0), { type: 'guard-checks', seat: 2, saw: 'crew' }, swap(1)]) })
+    const { film } = beatsFor(view.result!)
+    const said: (string | number | undefined)[][] = []
+    for (let t = film; t < film + 32_000; t += 250) for (const c of cues({ view, now: view.startedAt + t }, { view, now: view.startedAt + t + 250 })) said.push([(t + 250 - film) / 1000, c.effect, c.line, c.again])
+    expect(said).toEqual([[5, 'look', undefined, undefined], [12, 'swap', 'film-tech', undefined], [16, 'look', undefined, undefined], [23, 'swap', 'film-tech', 1], [27, 'morning', 'film-end', undefined]])
   })
   it('for a meeting once the light is on', () => {
     const view = look('result', { result: result([1, 0, 1, 1], [1], [{ type: 'monsters-meet', seats: [0, 1] }]) })

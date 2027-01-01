@@ -7,13 +7,20 @@ import { onBoard } from '../game/said'
 import type { PublicView, RoundResult } from '../server/views'
 import { beatsFor, sceneStarts, shapeOf, voteLands, type Shape } from './beats'
 import type { Moment } from './lines'
+import { copycatOn } from './words'
 
 /** Each is a file, `sound/effect/<name>.mp3`. */
 export const EFFECTS = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'film', 'meet', 'look', 'swap',
   'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume', 'bubble'] as const
 export type Effect = (typeof EFFECTS)[number]
 /** `id` is the same every time the same moment is worked out, so nothing is played twice. */
-export interface Cue { id: string; effect: Effect; line?: Moment }
+export interface Cue {
+  id: string
+  effect: Effect
+  line?: Moment
+  /** How often the film had this line's moment before: a Copycat does what somebody else does later, and he never repeats himself. */
+  again?: number
+}
 /** What was on the board, and the round's time, which stands still in a pause. */
 export interface Seen { view: PublicView; now: number }
 
@@ -35,8 +42,8 @@ function filmMoments(r: RoundResult, from: number): Due[] {
   return [
     { at: from, cue: both(r.seats.some((s) => s.out) ? 'film' : 'nobody-out'), name: 'film' },
     ...r.events.map((e, i) => {
-      const shape = shapeOf(e), line = SAID[e.type]
-      return { at: from + starts[i]! + HEARD[shape], cue: { effect: shape, ...(line && { line }) }, name: `scene-${i + 1}` }
+      const shape = shapeOf(e), line = SAID[e.type], again = r.events.slice(0, i).filter((o) => o.type === e.type).length
+      return { at: from + starts[i]! + HEARD[shape], cue: { effect: shape, ...(line && { line }), ...(line && again && { again }) }, name: `scene-${i + 1}` }
     }),
     { at: from + closing.at, cue: { effect: 'morning', line: 'film-end' }, name: 'closing' },
   ]
@@ -56,7 +63,9 @@ function moments(view: PublicView): Due[] {
       { at: beats.ending, cue: both(`win-${r.winner}`), name: 'win' },
     ]
   }
-  const start = { at: 0, cue: both(PHASE[view.phase]), name: 'start' }
+  const start = { at: 0, name: 'start', cue: view.phase === 'copy' ? { effect: 'night' as const, line: 'copy' as const }
+    // The lights are out already. Something short, so that whoever put their phone down looks up. No line: this isn't a deal.
+    : view.phase === 'night' && copycatOn(view.mix) ? { effect: 'deal' as const } : both(PHASE[view.phase]) }
   // A pause in the last seconds gives the talk more time, and then the alarm is due again: so its length is in the name.
   const long = view.endsAt! - view.startedAt
   return view.phase === 'talk' ? [start, { at: long - TEN, cue: both('ten-left'), name: `ten-left-${long}` }] : [start]

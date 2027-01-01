@@ -40,7 +40,7 @@ if ($packages) { Push-Location $root; pnpm install; Pop-Location }
 # A window opened from a tool ignores Ctrl+C unless this flag is cleared first.
 Add-Type -Namespace Win -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'
 [void][Win.Console]::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
-Remove-Item Env:GARY_BUILT, Env:GARY_STATE -ErrorAction SilentlyContinue
+Remove-Item Env:GARY_BUILT, Env:GARY_STATE, Env:GARY_CARD -ErrorAction SilentlyContinue
 Start-Process cmd.exe -ArgumentList '/k title Something Ate Gary && pnpm start' -WorkingDirectory $root
 $up = $false
 foreach ($i in 1..120) {

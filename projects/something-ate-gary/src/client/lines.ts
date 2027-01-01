@@ -12,6 +12,13 @@ export const LINES = {
     'New cards. Same crew. Lower expectations.',
     'Cards are out. Look surprised.',
   ],
+  /** Question 1, in a round with the Copycat on its card list. The night's own lines are for the other rounds. */
+  copy: [
+    'There is a cat on tonight\'s list. Nobody hired it.',
+    'Two questions tonight. You are not paid for the extra one.',
+    'Lights out. Whoever let the cat in, let it out.',
+    'Good night. The cat has applied for a badge. I did not approve it.',
+  ],
   night: [
     'Lights out. If you hear chewing, that is the pipes.',
     'Good night. The doors do not lock. They never did.',
@@ -27,7 +34,7 @@ export const LINES = {
     'It is morning, technically. There is no sun here.',
   ],
   'ten-left': [
-    'Ten seconds. Finish your lie.',
+    'Ten seconds. Wrap up your lies.',
     'Ten seconds. Say something you can take back.',
     'Time is nearly up. Point at somebody with confidence.',
   ],

@@ -1,6 +1,7 @@
 // The main board's sounds: effects over the top, and one narrator who never talks over himself. Phones stay silent.
 // Clips are not in this public repo (plan 004, Sound). One that is missing is skipped: every word is on the screen too.
 import type { PublicView } from '../server/views'
+import { roundNo } from './beats'
 import { EFFECTS, cues, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
@@ -8,6 +9,11 @@ import { LINES, type Moment } from './lines'
 const HUMS = { night: 0.2, lobby: 0.35 } as const
 /** One turn of it, in seconds. The file goes on a little longer, because an mp3 always has a gap at its two ends. */
 const TURN = 40
+/** The music a phase has. Question 1 is night as well, and the night's music runs on through both questions. */
+export const humOf = ({ phase, pausedAt }: Pick<PublicView, 'phase' | 'pausedAt'>): keyof typeof HUMS | null => {
+  const name = phase === 'copy' ? 'night' : phase
+  return pausedAt === null && name in HUMS ? name as keyof typeof HUMS : null
+}
 /** The effect goes first, then he speaks. */
 const BREATH = 0.55
 const FADE = 0.35
@@ -23,6 +29,10 @@ export function lineNo(moment: Moment, code: string, round: number): number {
   const start = [...(code + moment)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7)
   return (start + round) % LINES[moment].length
 }
+
+/** The clip he says for a cue. Somebody who does the same a second time in one film gets the next line. */
+export const clipOf = (line: Moment, view: Pick<PublicView, 'code' | 'phaseNo' | 'pausedAt'>, again = 0): string =>
+  `${line}-${lineNo(line, view.code, roundNo(view.phaseNo + (view.pausedAt ?? 0)) + again) + 1}`
 
 interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -72,7 +82,7 @@ export class Sound {
   private play(cue: Cue, view: PublicView): void {
     if (this.played.has(cue.id)) return // the clock was set back a little
     this.played.add(cue.id)
-    const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, Math.floor((view.phaseNo + (view.pausedAt ?? 0)) / 5)) + 1}`
+    const line = cue.line && clipOf(cue.line, view, cue.again)
     console.info('[sound]', cue.id, cue.effect, line ?? '')
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
@@ -101,7 +111,7 @@ export class Sound {
   }
 
   private setHum(view: PublicView): void {
-    const name = view.pausedAt === null && view.phase in HUMS ? view.phase as keyof typeof HUMS : null
+    const name = humOf(view)
     if (this.hum && this.hum.name !== name) { this.fade(this.hum); this.hum = null }
     const clip = name && this.clips.get(`hum/${name}`)
     if (!name || !clip || this.hum || !this.on) return

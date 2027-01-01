@@ -1,7 +1,8 @@
 // Shares practice games out over worker threads, at low priority: this is somebody's laptop.
 import { constants, cpus, setPriority } from 'node:os'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
-import { DRAGGER, Game, LEAVER, measure, mk, MONSTER, Rng, SUPERFAN, train, uniform } from './gary.mjs'
+import { DRAGGER, Game, LEAVER, measure, MONSTER, Rng, SUPERFAN, train, uniform } from './gary.mjs'
+import { deck } from './copycat.mjs'
 
 export const WORKERS = Number(process.env.GARY_WORKERS ?? Math.max(1, Math.floor(cpus().length / 2)))
 
@@ -34,13 +35,13 @@ function shares(D, s) {
 const work = {
   /** 6,000 games each way with briefly trained bots. */
   quick({ n, cards, index }) {
-    const D = mk(n, cards), P = train(D, 50, 300, 1000 + index)
+    const D = deck(n, cards), P = train(D, 50, 300, 1000 + index)
     return { quick: shares(D, measure(D, P, 6000, 5000 + index)), quickSloppy: shares(D, measure(D, P, 6000, 9000 + index, NOISE.sloppy)) }
   },
   /** Bots trained again from scratch and for longer, three times over, then fresh games shared among the three. One training
    * can land several points from the next, and a search that looks at a hundred mixes finds the lucky ones. */
   long({ n, cards, index, games }) {
-    const D = mk(n, cards), bots = [0, 1, 2].map((k) => train(D, 100, 300, 777000 + index + k * 1e9))
+    const D = deck(n, cards), bots = [0, 1, 2].map((k) => train(D, 100, 300, 777000 + index + k * 1e9))
     const look = (seed, all, how) => {
       const parts = bots.map((P, k) => measure(D, P, Math.round(all / 3), seed + index + k * 1e9, how))
       return shares(D, Object.fromEntries(Object.keys(parts[0]).map((f) => [f, parts.reduce((t, s) => t + s[f], 0)])))
@@ -49,15 +50,15 @@ const work = {
   },
   /** One training, with the seeds of the old program: a mix's place in its sorted list. */
   old({ n, cards, index, place }) {
-    const D = mk(n, cards), P = train(D, 100, 300, 777000 + index)
+    const D = deck(n, cards), P = train(D, 100, 300, 777000 + index)
     return { trained: shares(D, measure(D, P, 50000, 31000 + place)), sloppy: shares(D, measure(D, P, 50000, 47000 + place, NOISE.sloppy)) }
   },
   beliefs({ n, cards, learned }) {
-    const D = mk(n, cards), P = learned ? train(D, 30, 200, 8) : uniform(D), g = new Rng(5), said = {}
+    const D = deck(n, cards), P = learned ? train(D, 30, 200, 8) : uniform(D), g = new Rng(5), said = {}
     let missed = 0
     const add = (what, p, hit) => { const b = (said[what + Math.min(9, Math.floor(p * 10))] ??= [0, 0, 0]); b[0]++; b[1] += p; b[2] += hit }
     for (let k = 0; k < 50000; k++) {
-      const G = new Game(D, P, g, { confess: false }), r = G.play(), none = !r.monsterAtTable, seats = [...r.vote.keys()]
+      const G = new (D.Game ?? Game)(D, P, g, { confess: false }), r = G.play(), none = !r.monsterAtTable, seats = [...r.vote.keys()]
       const hits = (j) => r.fin[j] === MONSTER || (none && r.fin[j] === SUPERFAN)
       const all = G.post(-1, r.orig, r.W, r.truth)
       // The true deal must be on the list.

@@ -2,8 +2,8 @@
 // Nothing copies the state and takes things away: a new secret stays secret until someone adds it here.
 import type { Claim } from '../game/claims'
 import type { NightEvent, Verdict } from '../game/engine'
-import type { Pick, Question } from '../game/questions'
-import { ROLES, type Role } from '../game/roles'
+import type { Joke, Pick, Question } from '../game/questions'
+import { ROLES, type Counted, type Role } from '../game/roles'
 import { isConnected, seatOf, type Phase, type Room, type TalkMinutes } from '../game/round'
 
 export interface PublicPlayer {
@@ -30,6 +30,10 @@ export interface RoundResult {
   events: NightEvent[]
   winner: Verdict['winner']
   why: Verdict['why']
+  /** What the Copycat counts as. Null when it was dealt to a vat. Missing, like `joke`, in a round without it. */
+  copied?: Counted | null
+  /** What the table said to question 1: how many named the player most of them named. Null when they can't agree. */
+  joke?: { about: Joke; most: { seat: number; votes: number } | null }
 }
 
 export interface PublicView {
@@ -78,6 +82,8 @@ export interface You {
   vote: number | null
   /** You finished this phase. Nobody else is told. */
   done: boolean
+  /** Only on the phone of whoever was dealt the Copycat, from question 2 on. Whoever holds that card later isn't told. */
+  copied?: { seat: number; card: Counted; byStation: boolean }
 }
 
 export interface PhoneView extends PublicView { you: You }
@@ -121,7 +127,16 @@ function resultOf(room: Room): RoundResult | null {
     events: night.events,
     winner: verdict.winner,
     why: verdict.why,
+    ...(round.first ? { copied: round.first.copied?.card ?? null, joke: { about: round.first.joke, most: mostNamed(round.first.answers ?? [], round.dealt.seats.indexOf('copycat')) } } : {}),
   }
+}
+
+/** The one player most people named, if two or more did. Never who said what, and the Copycat's own pick isn't counted. */
+function mostNamed(answers: readonly (Pick | null)[], copycat: number): { seat: number; votes: number } | null {
+  const votes = answers.map(() => 0)
+  answers.forEach((pick, i) => { if (i !== copycat && pick?.kind === 'seats') votes[pick.seats[0]!]!++ })
+  const most = Math.max(...votes)
+  return most > 1 && votes.filter((v) => v === most).length === 1 ? { seat: votes.indexOf(most), votes: most } : null
 }
 
 /** Follow the cards themselves, not their names. */
@@ -151,16 +166,19 @@ export function phoneView(room: Room, id: string): PhoneView {
     you.dealt = round.dealt.seats[seat]!
     you.done = round.done[seat] ?? false
     if (room.phase !== 'deal') {
+      // In `copy` this is question 1. What came of it reaches this phone only once that is over.
       you.question = { text: round.questions[seat]!.text, takes: round.questions[seat]!.takes }
       you.pick = round.picks[seat]!
     }
+    const copied = you.dealt === 'copycat' && round.first?.copied
+    if (copied) you.copied = { seat: copied.seat, card: copied.card, byStation: copied.byStation }
     if (AFTER_NIGHT.includes(room.phase)) you.learned = learned(round.night?.events ?? [], seat)
     if (room.phase === 'vote' || room.phase === 'result') you.vote = round.votes[seat]!
   }
   return { ...publicView(room), you }
 }
 
-/** The plan's event table, in code. An event not listed here is dropped. */
+/** The plan's event table, in code. An event not listed here is dropped, like `copycat-looks`: what was copied has a field of its own. */
 export function learned(events: readonly NightEvent[], seat: number): Fact[] {
   return events.flatMap((e): Fact[] => {
     if (e.type === 'monsters-meet' || e.type === 'pair-meets') {

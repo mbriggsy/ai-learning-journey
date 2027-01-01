@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deal } from '../src/game/engine'
+import { acting, deal } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { questionFor } from '../src/game/questions'
 import { MAX_PLAYERS, MIN_PLAYERS, ROLES, VATS, type Role } from '../src/game/roles'
@@ -10,7 +10,10 @@ function oneVatMeansMonster(cards: readonly Role[]): number {
   const rng = mulberry(cards.length)
   let monster = 0, all = 0
   for (let i = 0; i < 6_000; i++) {
-    const dealt = deal(cards, cards.length - VATS, rng)
+    const printed = deal(cards, cards.length - VATS, rng), n = printed.seats.length
+    // In a round with the Copycat this is question 2, and goes by the acting deal.
+    const cat = printed.seats.indexOf('copycat')
+    const dealt = acting(printed, cat < 0 ? null : (cat + 1 + Math.floor(rng() * (n - 1))) % n)
     dealt.seats.forEach((role, seat) => {
       if (questionFor(dealt, seat, rng).takes.join() !== 'one-vat') return
       all++
@@ -23,11 +26,15 @@ function oneVatMeansMonster(cards: readonly Role[]): number {
 const sizes = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i)
 
 describe('the mixes the game deals', () => {
-  it('has one to six mixes for every table size, and no other sizes', () => {
+  it('has one to six mixes for every table size and up to two with the Copycat, and no other sizes', () => {
     expect(Object.keys(MIXES).map(Number).sort((a, b) => a - b)).toEqual(sizes)
     for (const n of sizes) {
-      expect(MIXES[n]!.length).toBeGreaterThanOrEqual(1)
-      expect(MIXES[n]!.length).toBeLessThanOrEqual(6)
+      const withCopycat = MIXES[n]!.map((m) => m.cards.includes('copycat')), cats = withCopycat.filter(Boolean).length
+      expect(withCopycat.length - cats).toBeGreaterThanOrEqual(1)
+      expect(withCopycat.length - cats).toBeLessThanOrEqual(6)
+      expect(cats).toBeLessThanOrEqual(n === MIN_PLAYERS ? 0 : 2)
+      // Last in the list: a saved room remembers its last mix by its place.
+      expect(withCopycat.slice(withCopycat.length - cats).every(Boolean)).toBe(true)
     }
   })
 

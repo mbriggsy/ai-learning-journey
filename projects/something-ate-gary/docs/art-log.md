@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 146 pictures tried, $8.00 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 173 pictures tried, $9.57 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -106,6 +106,16 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | win-leaver-guard | gpt-image-2.6-sunburst | 1 | $0.05 |
 | end-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
 | win-crew-safe | gpt-image-2.6-sunburst | 1 | $0.05 |
+| film-bunk | gpt-image-2.6-sunburst | 3 | $0.20 |
+| film-vats | gpt-image-2.6-sunburst | 3 | $0.20 |
+| film-machine | gpt-image-2.6-sunburst | 3 | $0.16 |
+| copycat | gpt-image-2.6-sunburst | 1 | $0.06 |
+| film-blanket | gpt-image-2.6-sunburst | 3 | $0.16 |
+| film-pillow | gpt-image-2.6-sunburst | 2 | $0.11 |
+| film-chief | gpt-image-2.6-sunburst | 3 | $0.17 |
+| film-thief | gpt-image-2.6-sunburst | 3 | $0.17 |
+| film-psychic | gpt-image-2.6-sunburst | 3 | $0.17 |
+| film-guard | gpt-image-2.6-sunburst | 3 | $0.17 |
 
 ## The prompts
 
@@ -648,22 +658,6 @@ Shape 16:9. Sent with: win-crew.webp.
 
 The attached picture, exactly as it is: every pipe, sheet of paper, panel, stripe and rust stain stays exactly where it is on the canvas, at the same size, line for line. One change only: the round window shows nothing but empty space. The pink slime monster and the floating blond wig are gone. Where they were there is the same dark blue night sky with small white stars and a faint purple nebula, painted in the same style. Nobody and nothing is outside. No words, no letters.
 
-## The cartoon ending
-
-Pictures for the film after the vote (plan 006): 26 tried, $1.52, out of the same $30. `C:/wt/gary-art/film-cut.py` cuts the kept ones into `public/art/film`. The helmets there are the old sheet, cut twice as large. The Monster with knife and fork is `win-monster-goo` without its party hat.
-
-| Picture | Tries | Cost |
-|---|---|---|
-| film-bunk | 3 | $0.20 |
-| film-vats | 3 | $0.20 |
-| film-machine | 3 | $0.16 |
-| film-blanket | 3 | $0.16 |
-| film-pillow | 2 | $0.11 |
-| film-chief | 3 | $0.17 |
-| film-thief | 3 | $0.17 |
-| film-psychic | 3 | $0.17 |
-| film-guard | 3 | $0.17 |
-
 ### film-bunk
 Shape 16:9. Sent with: corridor.webp, bunk-layout.png.
 
@@ -686,6 +680,15 @@ Everything above the tanks, and the whole left half of the picture, is one plain
 Shape 16:9. Sent with: swapmachine-openai-mybvachr1.png.
 
 The attached picture, changed in these ways and no others. The standing man on the far left, his lever and the metal box under it are gone: behind them is the same rusty wall with pipes, cables, the air vent and the yellow lamp, carried on. The two people strapped into the red chairs keep their bodies, arms, straps and yellow jumpsuits exactly as they are, but each wears a round, closed, dented mustard-yellow space helmet with one big black visor in place of the head: no face, no hair and no skin shows above the collar. The helmets are as big as the heads were, and sit right under the machine's metal domes. The two metal domes, the brain in its glass ball, the lightning, the cables, the chairs, the plain dark wall on the right and the plain ledge along the bottom stay exactly as they are. Then the whole scene is seen from a little higher up, so that the glass ball with the brain sits completely below the top 16 percent of the picture, and above it are only pipes and cables. Same ink outlines, same flat colors, same light. No words, letters or numbers anywhere.
+
+### copycat
+Shape 3:4, clear background. Sent with: psychic-openai-mybv2o8z0.png.
+
+The first attached picture sets the art style, the framing and the size of the figure: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby mustard-yellow crew jumpsuit with a round ringed-planet patch. Do not draw that man.
+
+Draw a NEW character in that style and uniform. The station cat: a real scruffy grey tabby cat standing upright on two legs like a person, in a mustard crew jumpsuit two sizes too big for it, sleeves rolled up in thick folds, absolutely sure that nobody has noticed it is a cat. Tied over its face with a piece of string is a flat square sheet of cream-colored paper, as wide as the cat's head, held flat and level and facing us straight on, not tilted. On the paper somebody has drawn a clumsy human smile and a clumsy human nose in thick red and brown crayon, and cut two rough round holes through which the cat's own big yellow eyes with slit pupils look out. The cat's ragged grey ears, one with a bite missing, stick up above the paper, and long white whiskers stick out on both sides of it. One furry grey paw holds a stub of red crayon, the other paw rests on its hip.
+
+Half-length portrait, one figure, facing us, head and both paws in frame, cut off at the waist by the bottom edge, the same size in the frame as the man in the first picture. The name tag is blank. No words, letters or numbers anywhere, and none on the paper. Isolated on a transparent background.
 
 ### film-blanket
 Shape 16:9, clear background. Sent with: film-bunk-openai-myc6l2vp0.png.

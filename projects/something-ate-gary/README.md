@@ -46,7 +46,7 @@ The captain can fill the empty chairs with computer players: tap **Fill the tabl
 
 ## Try it alone
 
-With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. At night you have 45 seconds for all of them, and a seat you miss gets a random answer, so tap any phone's clock to pause and take your time.
+With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. At night you have 45 seconds for all of them, and a seat you miss gets a random answer, so tap any phone's clock to pause and take your time. In a round with the Copycat there are two questions, and the first is over after 20 seconds: stop the clock there too. To play only such rounds, start the game with `GARY_CARD=copycat` in front (`$env:GARY_CARD='copycat'; pnpm start` in PowerShell).
 
 ## If something is wrong
 

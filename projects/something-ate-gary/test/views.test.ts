@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { choiceNeeded, deal, type NightEvent } from '../src/game/engine'
+import { acting, choiceNeeded, deal, type NightEvent } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { questionFor } from '../src/game/questions'
-import { CARD, ROLES, type Role } from '../src/game/roles'
+import { CARD, ROLES, type Counted, type Role } from '../src/game/roles'
 import type { Room } from '../src/game/round'
 import { parseMessage } from '../src/server/messages'
 import { learned, phoneView, publicView, whatMoved } from '../src/server/views'
-import { Table } from './helpers'
+import { copycatMixes, Table } from './helpers'
 import { mulberry } from './rng'
 
 const SECRET_PHASES = ['deal', 'night', 'talk', 'vote'] as const
+const COPYCAT_PHASES = ['deal', 'copy', 'night', 'talk', 'vote'] as const
 
 /** Which fields of an event its own player may know. Written from the plan's table, apart from the code. */
 const MAY_KNOW: Record<NightEvent['type'], string[]> = {
+  'copycat-looks': [], // the Copycat's phone hears it another way: `copied`
   'monsters-meet': ['seats'],
   'monster-looks': ['seat', 'vat', 'saw'],
   'superfan-sees': ['seat', 'monsters'],
@@ -43,6 +45,11 @@ function scramble(room: Room, seat: number | null, rng: () => number): Room {
   }
   r.dealt.vats = [role(), role(), role()]
   for (const p of other.players) p.token = 'other'
+  if (r.first) {
+    r.first.answers = r.first.answers?.map((pick, i) => (i === seat ? pick : rng() < 0.5 ? null : { kind: 'seats', seats: [(i + 1) % n] }))
+    const mine = seat !== null && r.dealt.seats[seat] === 'copycat'
+    if ('copied' in r.first && !mine) r.first.copied = rng() < 0.2 ? null : { seat: Math.floor(rng() * n), card: 'crew', byStation: rng() < 0.5 }
+  }
   if (r.night) {
     r.night.dealt = r.dealt
     r.night.final = { seats: r.seats.map(role), vats: [role(), role(), role()] }
@@ -80,13 +87,46 @@ describe('no screen learns what it may not know', () => {
       }
     }
     expect(compared).toBeGreaterThan(10_000)
-    expect([...dealt].sort(), 'every card was in somebody’s hand').toEqual([...ROLES].sort())
+    expect([...dealt].sort(), 'every card was in somebody’s hand').toEqual(ROLES.filter((r) => r !== 'copycat').sort()) // the Copycat has a loop of its own
   })
 
-  it('never puts a card, a token or a finished count in what everyone gets', () => {
+  it('keeps it all in a round with the Copycat too, for whoever was dealt it, holds it now, or saw it', () => {
+    const copied = new Set<Counted>()
+    let holdsIt = 0, sawIt = 0, inVat = 0
+    for (let seed = 1; seed <= 600; seed++) {
+      const n = 3 + (seed % 8)
+      const t = new Table(n, seed, copycatMixes)
+      const rng = mulberry(seed * 104_729)
+      for (const phase of COPYCAT_PHASES) {
+        t.to(phase)
+        if (rng() < 0.5 && phase !== 'talk') t.allDo()
+        expect(t.room.phase).toBe(phase)
+        expect(JSON.stringify(publicView(scramble(t.room, null, rng)))).toBe(JSON.stringify(publicView(t.room)))
+        const round = t.room.round!
+        for (let seat = 0; seat < n; seat++) {
+          const { id } = t.seats[seat]!
+          const view = phoneView(t.room, id)
+          expect(JSON.stringify(phoneView(scramble(t.room, seat, rng), id))).toBe(JSON.stringify(view))
+          // What was copied reaches one phone, and not before question 1 is over.
+          const dealtIt = round.dealt.seats[seat] === 'copycat'
+          expect('copied' in view.you, `${phase}, seat ${seat}`).toBe(dealtIt && phase !== 'deal' && phase !== 'copy')
+          if (view.you.copied) copied.add(view.you.copied.card)
+          if (phase === 'talk' && !dealtIt && round.night!.final.seats[seat] === 'copycat') holdsIt++
+          if (phase === 'talk' && !dealtIt && view.you.learned!.some((f) => f.type === 'guard-checks' && f.saw === 'copycat')) sawIt++
+        }
+        if (!round.dealt.seats.includes('copycat')) inVat++
+      }
+    }
+    expect([...copied].sort(), 'every card was copied').toEqual(ROLES.filter((r) => r !== 'copycat').sort())
+    expect(holdsIt).toBeGreaterThan(0)
+    expect(sawIt).toBeGreaterThan(0)
+    expect(inVat).toBeGreaterThan(0)
+  })
+
+  it.each([['one question', undefined, SECRET_PHASES], ['two questions', copycatMixes, COPYCAT_PHASES]] as const)('never puts a card, a token or a finished count in what everyone gets: %s', (_, decks, phases) => {
     for (let seed = 1; seed <= 50; seed++) {
-      const t = new Table(3 + (seed % 8), seed)
-      for (const phase of SECRET_PHASES) {
+      const t = new Table(3 + (seed % 8), seed, decks)
+      for (const phase of phases) {
         t.to(phase)
         const { mix, claims, ...rest } = publicView(t.room)
         expect(claims, 'nothing is claimed at a table of people').toEqual([])
@@ -94,7 +134,7 @@ describe('no screen learns what it may not know', () => {
         const roles = new Set<unknown>(ROLES)
         JSON.stringify(rest, (key, value: unknown) => {
           expect(roles.has(value)).toBe(false)
-          expect(['done', 'token', 'dealt', 'night', 'picks', 'votes']).not.toContain(key)
+          expect(['done', 'token', 'dealt', 'night', 'picks', 'votes', 'first', 'copied', 'joke', 'answers']).not.toContain(key)
           return value
         })
       }
@@ -129,7 +169,29 @@ describe('each phone does get its own secret', () => {
       expect(result!.seats.map((s) => s.final)).toEqual(t.room.round!.night!.final.seats)
       expect(result!.events).toEqual(t.room.round!.night!.events)
     }
-    expect([...seen].sort()).toEqual(Object.keys(MAY_KNOW).sort())
+    expect([...seen].sort()).toEqual(Object.keys(MAY_KNOW).filter((type) => type !== 'copycat-looks').sort())
+  })
+})
+
+describe('what the Copycat copied', () => {
+  it('is on its own phone as it was stored, and on the result for everybody', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const t = new Table(3 + (seed % 8), seed, copycatMixes).to('copy')
+      // Now and then nobody answers, and the station picks.
+      if (seed % 3 === 0) t.wait()
+      t.to('talk')
+      const { first, dealt } = t.room.round!
+      const cat = dealt.seats.indexOf('copycat')
+      if (cat >= 0) expect(first!.copied!.byStation).toBe(seed % 3 === 0)
+      if (cat >= 0) expect(phoneView(t.room, t.seats[cat]!.id).you.copied).toStrictEqual(first!.copied)
+      const { result } = publicView(t.to('result').room)
+      expect(result!.copied).toBe(first!.copied?.card ?? null)
+      if (cat >= 0) expect(first!.copied!.card).toBe(dealt.seats[first!.copied!.seat])
+      // The joke leaves out whoever was dealt the Copycat, and not whoever holds it by now.
+      const named = first!.answers!.flatMap((a, i) => (i !== cat && a?.kind === 'seats' ? a.seats : []))
+      const count = t.seats.map((_, i) => named.filter((s) => s === i).length), most = Math.max(...count)
+      expect(result!.joke).toEqual({ about: first!.joke, most: most > 1 && count.filter((c) => c === most).length === 1 ? { seat: count.indexOf(most), votes: most } : null })
+    }
   })
 })
 
@@ -160,13 +222,16 @@ describe('the event table, row by row', () => {
 describe('questions', () => {
   // Written apart from the code: which card can make a phone tap each shape.
   const cause: Record<string, Role[]> = { 'one-player,two-vats': ['psychic'], 'one-player': ['thief'], 'two-players': ['tech'], 'one-vat': ['monster', 'chief'] }
-  it('never tap in a shape that no card in this round could cause, in any mix we deal', () => {
-    for (const options of Object.values(MIXES)) for (const { cards } of options) {
+  // Question 2 of a round with the Copycat goes by what it copied, so these play the acting deal.
+  it.each([['any mix we deal', MIXES], ['the Copycat’s own test mixes', copycatMixes]])('never tap in a shape that no card in this round could cause: %s', (_, decks) => {
+    for (const options of Object.values(decks)) for (const { cards } of options) {
       const n = cards.length - 3
       const real = new Set<string>(), harmless = new Set<string>()
       const rng = mulberry(n * 31 + cards.join().length)
       for (let i = 0; i < 400; i++) {
-        const dealt = deal(cards, n, rng)
+        const printed = deal(cards, n, rng)
+        const cat = printed.seats.indexOf('copycat')
+        const dealt = acting(printed, cat < 0 ? null : (cat + 1 + Math.floor(rng() * (n - 1))) % n)
         for (let seat = 0; seat < n; seat++) {
           const shape = questionFor(dealt, seat, rng).takes.join()
           ;(choiceNeeded(dealt, seat) === 'none' ? harmless : real).add(shape)

@@ -1,5 +1,5 @@
 // The rules. Pure functions: no clock, no network, no screen. See docs/rules.md.
-import { SIDE, VATS, type Role, type Side } from './roles'
+import { countsAs, SIDE, VATS, type Counted, type Role, type Side } from './roles'
 
 export type Rng = () => number
 
@@ -15,10 +15,12 @@ export type NightChoice =
 export type ChoiceNeeded = 'none' | 'psychic' | 'steal' | 'swap-two' | 'look-vat' | 'swap-vat'
 
 export type NightEvent =
+  /** Always the first. `saw` is the card that player was dealt, and what the Copycat counts as from now on. */
+  | { type: 'copycat-looks'; seat: number; target: number; saw: Counted }
   | { type: 'monsters-meet'; seats: number[] }
   | { type: 'monster-looks'; seat: number; vat: number; saw: Role }
   | { type: 'superfan-sees'; seat: number; monsters: number[] }
-  /** Everyone dealt a card of the pair. One seat means the other card is in the vats. */
+  /** Everyone who was dealt or copied a card of the pair. One seat means that no other player was. */
   | { type: 'pair-meets'; seats: number[] }
   | { type: 'psychic-player'; seat: number; target: number; saw: Role }
   | { type: 'psychic-vats'; seat: number; vats: [number, number]; saw: [Role, Role] }
@@ -28,6 +30,8 @@ export type NightEvent =
   | { type: 'guard-checks'; seat: number; saw: Role }
 
 export interface Deal { seats: Role[]; vats: Role[] }
+/** Its own type, so that judging the printed cards by mistake doesn't compile. */
+export interface CountedCards { seats: Counted[]; vats: Counted[] }
 export interface Night { dealt: Deal; final: Deal; events: NightEvent[] }
 
 /** Who the round is named after. `leaver` only when that card wins alone; beside another winner it is just in `winners`. */
@@ -61,6 +65,28 @@ export function deal(mix: readonly Role[], players: number, rng: Rng): Deal {
 const seatsWith = (cards: readonly Role[], role: Role): number[] =>
   cards.flatMap((c, i) => (c === role ? [i] : []))
 
+/**
+ * The deal as the night plays it: the copied card in the Copycat's seat. Without a Copycat in a seat it is the deal itself.
+ * Only for who does what in the night. The cards that move are the printed ones.
+ */
+export function acting(dealt: Deal, copied: number | null | undefined): Deal {
+  const cat = dealt.seats.indexOf('copycat')
+  if (cat < 0) return dealt
+  if (!isInt(copied, dealt.seats.length) || copied === cat) throw new Error(`the Copycat at seat ${cat} has no other player to copy: ${copied}`)
+  return { seats: dealt.seats.with(cat, copiedCard(dealt, copied)), vats: dealt.vats }
+}
+/** The card this player was dealt, for the Copycat that copies it. */
+export function copiedCard(dealt: Deal, seat: number): Counted {
+  const card = dealt.seats[seat]!
+  if (card === 'copycat') throw new Error('two Copycats in one round')
+  return card
+}
+
+/** The cards as they count, for the vote and the end. `copied` is the card the Copycat copied, if it copied one. */
+export const counted = (cards: Deal, copied: Counted | null | undefined): CountedCards =>
+  ({ seats: cards.seats.map((c) => countsAs(c, copied)), vats: cards.vats.map((c) => countsAs(c, copied)) })
+
+/** What this seat must choose. In a round with the Copycat, ask it about the acting deal. */
 export function choiceNeeded(dealt: Deal, seat: number): ChoiceNeeded {
   switch (dealt.seats[seat]) {
     case 'monster': return seatsWith(dealt.seats, 'monster').length === 1 ? 'look-vat' : 'none'
@@ -100,61 +126,82 @@ export function randomChoice(dealt: Deal, seat: number, rng: Rng): NightChoice {
   }
 }
 
-/** Resolve everyone's choices in the fixed order. Illegal or missing choices throw: fill them in first. */
-export function resolveNight(dealt: Deal, choices: readonly NightChoice[]): Night {
+/** What the Copycat uses the moment it has copied it. Any other card waits for its turn. */
+const AT_ONCE: readonly Role[] = ['psychic', 'thief', 'tech', 'chief']
+
+/**
+ * Resolve everyone's choices in the fixed order. Illegal or missing choices throw: fill them in first.
+ * `copied` is the seat the Copycat copies, when a player was dealt it. Its choice is then the one the copied card asks for.
+ */
+export function resolveNight(dealt: Deal, choices: readonly NightChoice[], copied?: number | null): Night {
+  const cat = dealt.seats.indexOf('copycat')
+  const roles = acting(dealt, copied).seats
   const seats = [...dealt.seats]
   const vats = [...dealt.vats]
   const events: NightEvent[] = []
-  dealt.seats.forEach((_, s) => {
+  roles.forEach((_, s) => {
     const c = choices[s]
-    if (!c || !isLegalChoice(dealt, s, c)) throw new Error(`seat ${s} has no legal night choice`)
+    if (!c || !isLegalChoice({ seats: roles, vats: dealt.vats }, s, c)) throw new Error(`seat ${s} has no legal night choice`)
   })
-  const monsters = seatsWith(dealt.seats, 'monster')
 
+  /** One player's power, on the cards as they lie by now. */
+  const use = (s: number): void => {
+    const c = choices[s]!
+    switch (roles[s]) {
+      case 'psychic':
+        if (c.kind === 'player') events.push({ type: 'psychic-player', seat: s, target: c.seat, saw: seats[c.seat]! })
+        else if (c.kind === 'vats') events.push({ type: 'psychic-vats', seat: s, vats: c.vats, saw: [vats[c.vats[0]]!, vats[c.vats[1]]!] })
+        return
+      case 'thief': {
+        if (c.kind !== 'player') return
+        const got = seats[c.seat]!, gave = seats[s]!
+        seats[s] = got
+        seats[c.seat] = gave
+        events.push({ type: 'thief-steals', seat: s, target: c.seat, got, gave })
+        return
+      }
+      case 'tech': {
+        if (c.kind !== 'pair') return
+        const [a, b] = c.seats
+        const cards: [Role, Role] = [seats[a]!, seats[b]!]
+        ;[seats[a], seats[b]] = [cards[1], cards[0]]
+        events.push({ type: 'tech-swaps', seat: s, targets: [a, b], cards })
+        return
+      }
+      case 'chief': {
+        if (c.kind !== 'vat') return
+        const got = vats[c.vat]!, gave = seats[s]!
+        seats[s] = got
+        vats[c.vat] = gave
+        events.push({ type: 'chief-swaps', seat: s, vat: c.vat, got, gave })
+        return
+      }
+      case 'guard': events.push({ type: 'guard-checks', seat: s, saw: seats[s]! })
+    }
+  }
+
+  if (cat >= 0) {
+    events.push({ type: 'copycat-looks', seat: cat, target: copied!, saw: copiedCard(dealt, copied!) })
+    if (AT_ONCE.includes(roles[cat]!)) use(cat)
+  }
+  const monsters = seatsWith(roles, 'monster')
   if (monsters.length > 1) events.push({ type: 'monsters-meet', seats: monsters })
   for (const s of monsters) {
     const c = choices[s]!
     if (c.kind === 'vat') events.push({ type: 'monster-looks', seat: s, vat: c.vat, saw: vats[c.vat]! })
   }
-  for (const s of seatsWith(dealt.seats, 'superfan')) events.push({ type: 'superfan-sees', seat: s, monsters })
-  const pair = seatsWith(dealt.seats, 'pair')
+  for (const s of seatsWith(roles, 'superfan')) events.push({ type: 'superfan-sees', seat: s, monsters })
+  const pair = seatsWith(roles, 'pair')
   if (pair.length > 0) events.push({ type: 'pair-meets', seats: pair })
-  for (const s of seatsWith(dealt.seats, 'psychic')) {
-    const c = choices[s]!
-    if (c.kind === 'player') events.push({ type: 'psychic-player', seat: s, target: c.seat, saw: seats[c.seat]! })
-    else if (c.kind === 'vats') events.push({ type: 'psychic-vats', seat: s, vats: c.vats, saw: [vats[c.vats[0]]!, vats[c.vats[1]]!] })
-  }
-  for (const s of seatsWith(dealt.seats, 'thief')) {
-    const c = choices[s]!
-    if (c.kind !== 'player') continue
-    const got = seats[c.seat]!, gave = seats[s]!
-    seats[s] = got
-    seats[c.seat] = gave
-    events.push({ type: 'thief-steals', seat: s, target: c.seat, got, gave })
-  }
-  for (const s of seatsWith(dealt.seats, 'tech')) {
-    const c = choices[s]!
-    if (c.kind !== 'pair') continue
-    const [a, b] = c.seats
-    const cards: [Role, Role] = [seats[a]!, seats[b]!]
-    ;[seats[a], seats[b]] = [cards[1], cards[0]]
-    events.push({ type: 'tech-swaps', seat: s, targets: [a, b], cards })
-  }
-  for (const s of seatsWith(dealt.seats, 'chief')) {
-    const c = choices[s]!
-    if (c.kind !== 'vat') continue
-    const got = vats[c.vat]!, gave = seats[s]!
-    seats[s] = got
-    vats[c.vat] = gave
-    events.push({ type: 'chief-swaps', seat: s, vat: c.vat, got, gave })
-  }
-  for (const s of seatsWith(dealt.seats, 'guard')) events.push({ type: 'guard-checks', seat: s, saw: seats[s]! })
+  // By the card they were dealt: the Copycat has used its power already, or looks after every Night Guard.
+  for (const role of ['psychic', 'thief', 'tech', 'chief', 'guard'] as const) for (const s of seatsWith(dealt.seats, role)) use(s)
+  if (cat >= 0 && roles[cat] === 'guard') use(cat)
 
   return { dealt, final: { seats, vats }, events }
 }
 
 /** Who goes out: whoever has the most votes, then anyone a `dragger` among them voted for, until nobody new goes. */
-function whoGoes(final: Deal, votes: readonly (number | null)[]): Required<Pick<Verdict, 'out' | 'taken'>> {
+function whoGoes(final: Pick<CountedCards, 'seats'>, votes: readonly (number | null)[]): Required<Pick<Verdict, 'out' | 'taken'>> {
   const n = final.seats.length
   /** The vote of this seat, if it counts. */
   const voteOf = (i: number): number | null => { const v = votes[i]; return isInt(v, n) && v !== i ? v : null }
@@ -172,8 +219,8 @@ function whoGoes(final: Deal, votes: readonly (number | null)[]): Required<Pick<
   return { out: out.sort((a, b) => a - b), taken }
 }
 
-/** votes[i] is the seat player i voted for, or null for no vote. */
-export function judge(final: Deal, votes: readonly (number | null)[]): Verdict {
+/** `final` is what the cards count as: see `counted`. votes[i] is the seat player i voted for, or null for no vote. */
+export function judge(final: Pick<CountedCards, 'seats'>, votes: readonly (number | null)[]): Verdict {
   const { out, taken } = whoGoes(final, votes)
   const monsters = seatsWith(final.seats, 'monster')
   const fans = seatsWith(final.seats, 'superfan')

@@ -305,10 +305,10 @@ async function longest(browser) {
   await page.goto(`${server.url}/?room=${roomCode()}`)
   while (!wire) await sleep(50)
   let phaseNo = 1
-  const show = async (phase, you, pausedAt = null, names = WIDE) => {
+  const show = async (phase, you, pausedAt = null, names = WIDE, cards = mix) => {
     const now = pausedAt ?? Date.now()
     wire.send(JSON.stringify({ type: 'phone-view', now, view: {
-      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players: players.map((p, i) => ({ ...p, name: names[i] })), captain: 'p0', mix, result: null,
+      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players: players.map((p, i) => ({ ...p, name: names[i] })), captain: 'p0', mix: cards, result: null,
       you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
     } }))
     await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
@@ -380,6 +380,12 @@ async function longest(browser) {
       for (const [size, look] of await shootHeld(page, `phone-${table}-names-${who}`, NIGHT)) looks.set(size, new Set([...(looks.get(size) ?? []), look]))
     }
     for (const [size, look] of looks) if (look.size > 1) { cut++; console.log(`THE LETTERS CHANGE SIZE WITH THE CARD at a table of ${table} names, ${size}:`, [...look]) }
+  }
+  // No Superfan on the list, so two names at the most, and these two are the most that keep the full size.
+  if ('monster'.includes(only)) {
+    await show('night', { dealt: 'monster', question: { text: `Savannah and Nathan started out as Monsters too. Fake question: ${bunk}`, takes: ['two-players'] } }, null,
+      ['Savannah', 'Nathan', ...SHORTEST.slice(2)], mix.filter((c) => c.role !== 'superfan'))
+    await shootHeld(page, 'phone-two-names', [...NIGHT, { width: 344, height: 770 }])
   }
   // The same question once it is locked, with the answer under it.
   await show('night', { dealt: 'superfan', question: { text: `${WIDE[0]}, ${WIDE[1]} and ${WIDE[6]} started out as Monsters. Fake question: ${bunk}`, takes: ['two-players'] }, pick: { kind: 'seats', seats: [0, 1] }, done: true })

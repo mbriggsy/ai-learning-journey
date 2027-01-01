@@ -1,14 +1,30 @@
 // "Your card now": you only see your card if you're allowed.
 import { describe, expect, it } from 'vitest'
-import { countsText, eventText, goalText, learnedText, movedText, nowText, smallName, storyOf, whyText, WINNER, winnerText } from '../src/client/words'
+import { countsText, eventText, goalText, learnedText, movedText, nowText, questionSize, smallName, storyOf, whyText, WINNER, winnerText } from '../src/client/words'
 import { acting, deal, randomChoice, resolveNight, type Deal, type NightChoice } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { CARD, ROLES, type Counted, type Role } from '../src/game/roles'
-import { learned, type Fact, type RoundResult, type You } from '../src/server/views'
+import { learned, type Fact, type PhoneView, type RoundResult, type You } from '../src/server/views'
 import { copycatMixes } from './helpers'
 import { mulberry } from './rng'
 
 const listOf = (cards: readonly Role[]) => ROLES.map((role) => ({ role, count: cards.filter((c) => c === role).length })).filter((c) => c.count)
+
+describe('how big the night’s question is written', () => {
+  const at = (names: string[], cards: Role[], you: Partial<You> = {}) => questionSize({
+    players: names.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })), mix: listOf(cards), you,
+  } as unknown as PhoneView)
+  const two: Role[] = ['monster', 'monster', 'crew'], three: Role[] = [...two, 'superfan', 'copycat']
+  it('goes by the widest names that one card could be told', () => {
+    expect(at(['Toner', 'Bo', 'Di', 'Grandma'], two)).toBe('') // one other Monster: 8
+    expect(at(['Toner', 'Bo', 'Di', 'Grandma'], three)).toBe('long') // Grandma, Toner and a third: 15
+    expect(at(['Toner', 'Peggy', 'Theo', 'Bo'], three)).toBe('') // 14
+    expect(at(['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Al'], three)).toBe('longest') // 24, 24 and 2
+  })
+  it('is the same whatever this phone was dealt or told', () => {
+    for (const dealt of ROLES) expect(at(['Grandma', 'Toner', 'Bo'], three, { dealt, question: { text: 'x'.repeat(200), takes: ['one-vat'] } })).toBe('long')
+  })
+})
 
 describe('what a phone says about the card you hold now', () => {
   it.each([['the mixes we deal', MIXES], ['mixes with the Copycat', copycatMixes]])('tells only the Night Guard, or a Copycat that copied it, who looked last, and is right: %s', (_, decks) => {

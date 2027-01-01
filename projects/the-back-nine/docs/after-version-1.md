@@ -383,7 +383,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11
    offsets (`dateSearch.ts:876/450/457`) and candidate Y=0 carries the base ACA stream **ungated**
-   (`healthcareStreams.ts:259` → `windowStart = 0`, so the window gate is a pass-through). So
+   (`healthcareStreams.ts:274` → `windowStart = 0`, so the window gate is a pass-through). So
    `exposure.aca === 'priced'` *proves* the ACA tables were consumed — the clock is load-bearing, not
    spurious. ✅ **THE TRAP IS DELETED 2026-08-02.** `stalenessExposure.ts` no longer prescribes
    "re-derive against the CROWNED offset" — that arm would have **silenced** the ACA clock for exactly the

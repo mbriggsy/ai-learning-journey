@@ -11,6 +11,7 @@ import { monthsWorkedIn, payByYearOf, payInYear, payShareBefore } from '@engine/
 import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { earningsTestSchedule, payOverExemptAt } from '@engine/earningsTest'
 import { composeCover, streamsForFuture } from '@engine/healthcareStreams'
+import { acaTableForCoverageYear, slidingScalePtc } from '@engine/healthOverlay'
 import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
 import type { WorkingYearCashLines } from '@engine/taxOverlay'
 import { workingYearLedger } from '@engine/workingYearLedger'
@@ -77,7 +78,7 @@ const runOf = (c: SimulationParams) => {
 }
 
 describe('the plan’s year by hand: Alex works 5 months of the stop year', () => {
-  it.each([0, 3])('a stop in year %i: every line of the year, and 58,325 drawn before income tax', (stop) => {
+  it.each([0, 3])('a stop in year %i: every line of the year, and 53,325 drawn before income tax', (stop) => {
     const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }), stop, 2)
     expect(validateParams(c)).toBeNull()
     const { lines, drawn } = runOf(c)
@@ -88,8 +89,8 @@ describe('the plan’s year by hand: Alex works 5 months of the stop year', () =
     expect(c.overlay!.accumulation!.contributionsByPerson[0]!.employerMatch!.at(-1)).toBe(2_500)
     expect(cents(y.payroll.total), '7.65 % of 50,000').toBe(382_500)
     expect(y.workingYearCost, '5/12 of 72,000 and 7/12 of 90,000').toBe(82_500)
-    expect(c.overlay!.enrolledPremium!.slice(0, stop + 2), 'cover is charged from the stop year, the whole of it').toEqual([...flat(stop, 0), 12_000, 12_000])
-    expect(cents(drawn.get(stop)! - y.taxOnOutsideIncome)).toBe(5_832_500)
+    expect(c.overlay!.enrolledPremium!.slice(0, stop + 2), '7 months of cover at 1,000, then whole years').toEqual([...flat(stop, 0), 7_000, 12_000])
+    expect(cents(drawn.get(stop)! - y.taxOnOutsideIncome)).toBe(5_332_500)
     // The year before is a whole working year, and the year after a whole retired one.
     if (stop > 0) expect([lines.get(stop - 1)!.pay, lines.get(stop - 1)!.workingYearCost]).toEqual([120_000, 72_000])
     expect(termsOf(c, [H])(stop + 1).net).toBe(90_000)
@@ -292,6 +293,50 @@ describe('the discount of a spouse with cover of their own, who could have joine
     expect(composeCover(people, [cover(), cover({ discount: true })], true).slcsp.slice(0, 4)).toEqual([13_200, 13_200, 26_400, 26_400])
     const inputs = { people, entered: {}, parts: [cover(), cover({ discount: false })], splitByPerson: true, coverEndsAhead: true }
     expect(streamsForFuture(inputs, [2, H])!.slcsp!.slice(0, 4)).toEqual([0, 0, 13_200, 13_200])
+  })
+})
+
+describe('cover before 65 in the stop year, by the month in the plain case alone', () => {
+  const at = (people: readonly PersonInputs[], months: readonly number[], more: Partial<DateSearchInput> = {}) => {
+    const c = buildCandidateParams(inputFor(people, { stopYearMonthsByPerson: months, ...more }, { overlay: { ...paramsFor(people).overlay!, slcsp: flat(8, 9_600) } }), 3, 2)
+    return [c.overlay!.enrolledPremium![3], c.overlay!.slcsp![3]]
+  }
+  // Each one's own part of the couple's price: $6,000 and a benchmark of $4,800.
+  const part = (more: Partial<PersonCoverInput> = {}): PersonCoverInput => ({ marketplacePremium: flat(8, 6_000), marketplaceBenchmark: flat(8, 4_800), ...more })
+
+  it('both lists are cut to the months after the stop, the earlier one where two stop that year', () => {
+    expect(at([ALEX], [5])).toEqual([7_000, 5_600])
+    expect(at([ALEX, SAM], [10, 3])).toEqual([9_000, 7_200])
+    expect(at([ALEX, SAM], [10, 0]), 'one of them has no month: it ends on January 1').toEqual([12_000, 9_600])
+  })
+
+  it.each([
+    // 2027, one person, $1,000 a month for the plan and the benchmark, 7 months. Their share of income for the year, off Rev. Proc.
+    // 2026-26's table and the $15,960 poverty line: 8.68 % and 10.22 %. The law takes a twelfth of it off each month (§36B(b)(2)).
+    [40_000, 3_472, 2_025],
+    [55_000, 5_621, 3_279],
+  ])('never less than the law: at an income of %i the year charges %i, and the law’s own months come to %i', (income, charged, law) => {
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, { overlay: { ...paramsFor([ALEX]).overlay!, slcsp: flat(8, 12_000) } }), 1, 2)
+    const pays = c.overlay!.enrolledPremium![1]! - slidingScalePtc(income, c.overlay!.slcsp![1]!, 15_960, acaTableForCoverageYear(false, 2027))
+    expect(Math.abs(pays - charged), 'within the table’s rounding').toBeLessThan(5)
+    expect(pays).toBeGreaterThan(law)
+  })
+
+  it('the whole year where someone is 65 that year, has COBRA, or has cover of their own', () => {
+    expect(at([ALEX, { ...SAM, currentAge: 62, birthYear: 1964, retirementAge: 63 }], [5, 5]), 'Sam is 65 in the stop year').toEqual([12_000, 9_600])
+    const cobra = part({ other: { kind: 'cobra', premium: flat(8, 8_400) } })
+    expect(at([ALEX, SAM], [5, 5], { coverByPerson: [cobra, part()] })[0], '8,400 of COBRA and 6,000').toBe(14_400)
+    expect(at([ALEX, { ...SAM, retirementAge: 50 }], [5, 0], { coverByPerson: [part(), part({ own: { discount: true } })] })).toEqual([12_000, 9_600])
+  })
+
+  it('a future where the worker dies first charges the other one from that January, and one where the other dies keeps the month', () => {
+    const people = [{ currentAge: 58, retireOffset: 4, coverOffset: 3, coverMonths: 5 }, { currentAge: 57, retireOffset: 0, coverOffset: 0 }]
+    const inputs = { people, entered: {}, parts: [part(), part()], splitByPerson: false, coverEndsAhead: true }
+    expect(streamsForFuture(inputs, [3, H])!.enrolledPremium!.slice(0, 5)).toEqual([0, 0, 0, 6_000, 6_000])
+    expect(streamsForFuture(inputs, [2, H])!.enrolledPremium!.slice(0, 5)).toEqual([0, 0, 6_000, 6_000, 6_000])
+    const without = streamsForFuture(inputs, [H, 2])!
+    expect(without.enrolledPremium!.slice(0, 5)).toEqual([0, 0, 0, 3_500, 6_000])
+    expect(without.slcsp!.slice(0, 5)).toEqual([0, 0, 0, 2_800, 4_800])
   })
 })
 

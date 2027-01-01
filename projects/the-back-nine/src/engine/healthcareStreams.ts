@@ -95,6 +95,16 @@ export function cobraInYear(s: number, t: number, wholeFirstYear: boolean, month
   return t <= s + 2 || (s === -3 && t === 0) ? 'dearer' : null
 }
 
+/** How many months of sim year `coverEnds`, the one the last cover at work ends in, the household buys its own. By the month only
+ *  where everyone is under 65 all that year: 12 less the month it ends, the earlier one where two stop that year, since nobody
+ *  was asked whose plan it is. Otherwise 12: the whole year from January, which reads gloomy. Both lists are cut alike, so the
+ *  discount still takes the year's whole share of income off part of a year's benchmark: never less than the law's own months. */
+function monthsCharged(people: readonly HealthStreamPerson[], coverEnds: number): number {
+  if (people.some((p) => p.currentAge + coverEnds >= 65)) return 12
+  const ends = people.filter((p) => p.coverOffset === coverEnds).map((p) => p.coverMonths ?? 0)
+  return ends.length === 0 ? 12 : 12 - Math.min(...ends)
+}
+
 /**
  * The two price lists of a household where somebody is not on the marketplace, or the one who stopped has cover of their own
  * while the other works. ONE home, both routes: each tested date (`buildHealthcareStreams`) and the all-retired run.
@@ -108,8 +118,9 @@ export function cobraInYear(s: number, t: number, wholeFirstYear: boolean, month
  * plan; §36B(b)(2)(A) caps it at the marketplace premium. So the benchmark is held at that premium. It leans gloomy there, by
  * up to the household's own share of the benchmark; an exact answer needs a third price list.
  *
- * THE YEAR THE LAST COVER AT WORK ENDS PARTWAY (`HealthStreamPerson.coverMonths`): every price starts that January, for the whole
- * year, which reads gloomy. One thing would read rosy: someone with cover of their own who could have joined that plan gets the
+ * THE YEAR THE LAST COVER AT WORK ENDS PARTWAY (`HealthStreamPerson.coverMonths`): in the plain case both lists hold the months
+ * after it ({@link monthsCharged}). With COBRA, another plan or cover of their own in the household, every price starts that
+ * January, for the whole year, which reads gloomy. One thing would read rosy there: someone with cover of their own who could have joined that plan gets the
  * discount only for the months after it ends (26 U.S.C. §36B(c)(2)(B)), so only those months' benchmark counts.
  *
  * `coverEndsAhead`: the last cover at work ends at the start of that sim year (a tested date), not some time in the past. In
@@ -122,6 +133,9 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
   const everyoneStopsTogether = people.every((p) => p.coverOffset === lastCoverEnds)
   // The latest month of that year any of it still ran.
   const lastCoverMonths = Math.max(0, ...people.map((p) => (p.coverOffset === lastCoverEnds ? (p.coverMonths ?? 0) : 0)))
+  const plain = cover.every((c) => c.other === undefined && c.own === undefined)
+  const firstYearMonths = plain ? monthsCharged(people, lastCoverEnds) : 12
+  const inYear = (xs: readonly number[], t: number): number => (t === lastCoverEnds && firstYearMonths < 12 ? (xs[t]! * firstYearMonths) / 12 : xs[t]!)
   const years = cover[0]?.marketplacePremium.length ?? 0
   const enrolledPremium = new Array<number>(years).fill(0)
   const slcsp = new Array<number>(years).fill(0)
@@ -137,7 +151,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       // Their Medicare starts with the year they turn 65, or after the months of it a birth month leaves before the birthday.
       const partYear = t === turns65 && (c.monthsAt65 ?? 0) > 0
       if (t < from || (t >= turns65 && !partYear)) return
-      const marketplace = c.marketplacePremium[t]!
+      const marketplace = inYear(c.marketplacePremium, t)
       const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, coverEndsAhead || everyoneStopsTogether, partYear ? c.monthsAt65 : undefined) : null
       if (c.other !== undefined && (c.other.kind === 'whole' || cobra !== null)) {
         const price = cobra === 'dearer' ? Math.max(c.other.premium[t]!, marketplace) : c.other.premium[t]!
@@ -148,7 +162,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       parts[i]!.marketplace[t] = marketplace
       onMarketplace += marketplace
       const needed = partYear ? c.monthsAt65! : 12
-      if (c.own === undefined || c.own.discount || t > lastCoverEnds || (t === lastCoverEnds && lastCoverMonths === 0)) benchmark += c.marketplaceBenchmark[t]!
+      if (c.own === undefined || c.own.discount || t > lastCoverEnds || (t === lastCoverEnds && lastCoverMonths === 0)) benchmark += inYear(c.marketplaceBenchmark, t)
       else if (t === lastCoverEnds) benchmark += (c.marketplaceBenchmark[t]! * Math.max(0, needed - lastCoverMonths)) / needed
     })
     enrolledPremium[t] = onMarketplace + onOther
@@ -203,14 +217,15 @@ export function medicareOnsetForPerson(currentAge: number, coverOffset: number):
 
 /** Window-gate one age-anchored schedule: explicit 0 in `[0, windowStart)`, verbatim
  *  pass-through (holes preserved) from `windowStart`. Same length, same indexing — values
- *  are never time-shifted. */
-function windowGate(entered: readonly number[], windowStart: number): readonly number[] {
+ *  are never time-shifted. `firstMonths`: how many months of year `windowStart` are charged, 12 but where cover at work runs
+ *  partway into it ({@link monthsCharged}). */
+function windowGate(entered: readonly number[], windowStart: number, firstMonths = 12): readonly number[] {
   const out: number[] = new Array<number>(entered.length)
   for (let t = 0; t < entered.length; t++) {
     if (t < windowStart) {
       out[t] = 0
     } else if (Object.hasOwn(entered, t)) {
-      out[t] = entered[t] as number
+      out[t] = t === windowStart && firstMonths < 12 ? ((entered[t] as number) * firstMonths) / 12 : (entered[t] as number)
     }
     // else: a retired-window HOLE stays a hole (absent ≠ 0 — the coverage arm's distinction).
   }
@@ -285,8 +300,8 @@ export function buildHealthcareStreams(
     ...(entered.coverByPerson !== undefined
       ? composeCover(people, entered.coverByPerson, true)
       : {
-          ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, coverEnds) } : {}),
-          ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, coverEnds) } : {}),
+          ...(entered.enrolledPremium ? { enrolledPremium: windowGate(entered.enrolledPremium, coverEnds, monthsCharged(people, coverEnds)) } : {}),
+          ...(entered.slcsp ? { slcsp: windowGate(entered.slcsp, coverEnds, monthsCharged(people, coverEnds)) } : {}),
         }),
     ...(entered.oopMedical ? { oopMedical: windowGate(entered.oopMedical, windowStart) } : {}),
     medicareOnsetSimYear,

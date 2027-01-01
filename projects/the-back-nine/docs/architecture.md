@@ -521,6 +521,7 @@ The trust layer. Makes the at-rest promise provable.
 - **A stop year worked in part has two first years, and they are never swapped** ([the plan](plans/features/typed-stop-ages.md), T13). `retirementAge` stays the stop year's age.
   - `benefitYear.firstYearWithNoPay` (the offsets' `retire`) answers "do they work in year t?": pay, deposits, the match, Medicare's working income, the earnings test. Left on the stop year, it reads gloomy.
   - `benefitYear.stopYearOf` answers "what starts at the stop?": the budget's years, cover before 65, Medicare's start, life cover from a job, and every stop year a page prints. Moved with the pay, it reads **rosy**.
+  - Cover before 65 is charged by the month in the stop year only where everyone is under 65 all that year and nobody has COBRA or cover of their own (`healthcareStreams.monthsCharged`). Every other case charges the whole year from January, and so does Medicare: gloomy.
   - The year's cost is split in each future (`simulate.monthsSomeoneWorks`), never once for the plan: where the last stopper has died, the other one's stop year is the one that splits.
   - In that year a budget line that ends or repeats is charged whole (`chargedWholeAtStop`): its years count from the stop, so a first one by the month would lose part of it for good.
   - Each of these has its own line in `stopYearMonths.test.ts`, worked by hand.

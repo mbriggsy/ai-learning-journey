@@ -262,7 +262,7 @@ describe('exposureForDraft — the DATE route', () => {
   })
 
   it('ACA reads UNPRICED (proven) when the base overlay carries no quote stream — window-gating can only shrink, never synthesize', () => {
-    // `buildHealthcareStreams` only WINDOW-GATES an entered stream (healthcareStreams.ts:284-291),
+    // `buildHealthcareStreams` only WINDOW-GATES an entered stream (healthcareStreams.ts:299-306),
     // so with no base stream NO candidate offset can price ACA. FALSE here is exact.
     const d = DEV_SEEDS.date65
     expect(dateBaseAcaPriced(d), 'no candidate could price ACA').toBe(false)

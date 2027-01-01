@@ -6,23 +6,28 @@ The queue for work on how we work. Sessions for it start in this folder.
 
 ## ▶ START HERE
 
-**Next: the comparison below, once the three Gary builds have committed their finished plans. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
+**Next: Briggsy's yes or no on the lighter plan step below. On a yes, make the edits listed there, then `/distill` the comparison. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
 
 **Check at start:** (1) CI: none open. The doc audit's fixes (`ceba647e`) passed "Verify the brief bench" (run `43354010439`) and "Verify The Back Nine" (run `43354010470`, for its `TODO.md`), and every push of 2026-11-12 before it is green. Playbook commits outside `docs/insights/` touch no CI path. (2) The weekly meter (`seven_day` in `~/.claude/statusline-meters.json`): 52% at 2026-11-13 02:23Z. (3) CE updates itself (3.38.1): `grep -A4 '"compound-engineering@every-marketplace"' ~/.claude/plugins/installed_plugins.json` names the live version. (4) `ListAgents` and `/window`. (5) Every spawn is Opus with its effort set.
 
-## Does the full plan step earn its cost?
+## The plan step: half of it, for games (waits for Briggsy's yes or no)
 
-Three Something Ate Gary builds each have a shortcut draft in git (mapped, written, read by the three blind readers; no `/brief`, no deepening, no `ce-doc-review`). Each build's own session then runs the full plan step over the same file, so git holds both versions.
+Three Something Ate Gary plans were compared with their shortcut drafts: one checker per plan, a skeptic behind each, one helper on cost (Workflow `wf_d95206d3-6b0`, 2027-01-01). Of 153 listed catches:
 
-| Plan, in `projects/something-ate-gary/docs/plans/` | Branch | Draft commit |
-|---|---|---|
-| `006-the-cartoon-ending.md` | `sag/cartoon` | `18a29e2ce` |
-| `007-the-copycat.md` | `sag/copycat` | `c8bceb58a` |
-| `008-computer-players.md` | `sag/crew` | `c717f62b2`, saved before its readers' faults were fixed: use the later draft commit if there is one |
+| | |
+|---|---|
+| Would have blocked a build from the draft | 0 |
+| Worse than minor, and really in the draft or left open by it | 9: research 7, `ce-doc-review` 2; the brief, the deepening and the second set of readers 0 |
+| Faults the long rewrite made itself, which the later steps then caught | 65, of them 35 worse than minor |
+| Plan faults every step missed, found by the builder, the code review or a later build | 33 |
 
-1. **Ready when** each branch has a commit saying its plan was planned, deepened (or passed the confidence check), checked and read.
-2. **Compare** each draft with its finished plan (`git diff <draft> <finished> -- <plan>`). For every real change, name what caught it: the brief, the deepening, `ce-doc-review` or the second read. Count only what a builder would have hit (the readers' `blocks` and `misleads` grades).
-3. **Take Briggsy one recommendation.** A step that caught nothing a builder would have hit, in all three, is one to cut from the playbook. What he was told on 2026-12-31: "If the full version catches nothing a builder would have tripped on, I'd say we cut the playbook down."
+Cost per plan: 4.5M to 5.2M helper tokens and 60 to 152 minutes. Deepening plus `ce-doc-review` were 48% of the tokens and about half the minutes. Plans grew from 170 to 235 lines to between 412 and 661.
+
+**What it can't show:** nobody built from a draft, so "a builder would have hit it" is a judgement. Every draft had already had three blind readers (the computer players' draft was saved before its 27 reader faults were fixed), so a zero for the second set says nothing against the readers. All three are one game.
+
+**Recommended:** brief, research on the code and the rules, one short plan, the three blind readers, build, whole-file review, `/distill`. No deepening and no `ce-doc-review`. The Back Nine keeps the full step: a wrong number there doesn't show on a screen.
+
+**On a yes, edit:** README step 2 and the line under "The plays, in order"; `how-to/plan-step.md` ("What Claude asks `ce-plan` for", "What happens to the faults"); `principles.md` ("Sizable work runs the whole flow"); the cheat sheet's "Starting something big"; `~/.claude/CLAUDE.md`'s "A go on something big" line; the memory notes `feedback-pilot-owns-flow-and-tools` and the "plan step" line in `MEMORY.md`.
 
 ## Current state
 

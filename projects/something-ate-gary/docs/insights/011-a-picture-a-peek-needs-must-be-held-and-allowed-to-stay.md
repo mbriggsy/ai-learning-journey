@@ -28,4 +28,4 @@ Every picture sits in a hidden element on the page (`KEPT` in `phone.tsx`, and i
 
 ## Also Applies To
 
-Any new card or picture a peek shows: put it in `KEPT`. And because a phone keeps a picture for 12 hours, one that is painted again needs a new file name, or people see the old one.
+Any new card or picture a peek shows: put it in `KEPT`. And because a phone keeps a picture for 12 hours, people see the old one after it is painted again under the same name. That happened on 2026-12-31, with this very sentence telling us to rename it: nobody did, and Briggsy saw the old pens. So the build does it now (`newArtNewAddress` in `vite.config.ts`): all pictures sit in a folder named after what is in them.

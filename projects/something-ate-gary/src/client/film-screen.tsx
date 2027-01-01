@@ -3,13 +3,14 @@
 // long a scene lasts is in beats.ts, when words come is in WHEN below, and every other time is in film.css, in seconds
 // from the cut. Every size is in rem, on the board's grid of 96 by 54.
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import type { Claim } from '../game/claims'
 import type { NightEvent } from '../game/engine'
 import { MAX_PLAYERS, type Role } from '../game/roles'
 import type { RoundResult } from '../server/views'
 import { CARD_ART } from './art'
 import type { Film, Room, Scene } from './film'
-import { bubblesOf, captionOf, closingOf, type Choose } from './film-words'
-import { Badge, Name } from './parts'
+import { bubblesOf, captionOf, closingOf, falseClaim, type Choose } from './film-words'
+import { Badge, Name, Plug, SpeechMark } from './parts'
 import { bare, vat } from './words'
 import './film.css'
 
@@ -158,11 +159,15 @@ const Tape = ({ children, size, wide, when = '' }: { children: string; size: num
   <b className={`tape ${when}`}><Fit size={size} wide={wide - size}>{children}</Fit></b>
 
 /** A helmet with somebody in it. */
-const Head = ({ n }: { n: number }) => <span className="badge"><img src={bigHelmet(n)} alt="" /><b>{n}</b></span>
+const Head = ({ n, bot }: { n: number; bot?: string | undefined }) => <span className="badge"><img src={bigHelmet(n)} alt="" /><b>{n}</b>{bot && <Plug />}</span>
+
+/** What somebody said they were, when they weren't. */
+const Lie = ({ card, wide, style }: { card: Role; wide: number; style?: CSSProperties }) =>
+  <b className="claim-strip" style={style}><SpeechMark /><Fit size={1.6} wide={wide - 4}>{bare(card)}</Fit></b>
 
 /** A player's helmet, then the name on tape. */
 function Plate({ seat, seats, style }: { seat: number; seats: Seats; style?: CSSProperties }) {
-  return <span className="plate player" style={style}><Badge n={seats[seat]!.badge} /><OneLine>{seats[seat]!.name}</OneLine></span>
+  return <span className="plate player" style={style}><Badge n={seats[seat]!.badge} bot={seats[seat]!.bot} /><OneLine>{seats[seat]!.name}</OneLine></span>
 }
 type Seats = RoundResult['seats']
 
@@ -201,7 +206,7 @@ function Shelf({ film, scene, seats }: { film: Film; scene: Scene; seats: Seats 
         return (
           <li key={place} className="place" style={box(at.left, 0, at.step)}>
             <span className="id" style={box(at.x - at.left - at.id - 0.1, 0.55, at.id, at.card * 1.5)}>
-              {place < film.players ? <Badge n={seats[place]!.badge} /> : <img src={TANK} alt="" />}
+              {place < film.players ? <Badge n={seats[place]!.badge} bot={seats[place]!.bot} /> : <img src={TANK} alt="" />}
             </span>
             <span className={raised ? 'slot' : 'lies'} style={box(at.x - at.left, 0.55, at.card, at.card * 1.5)}>
               {!raised && <Card role={film.dealt[card]!} wide={at.card} up={isUp} turns={isUp && !wasUp} />}
@@ -249,24 +254,25 @@ function Raised({ film, scene, place, name }: { film: Film; scene: Scene; place:
 // --- The scenes -------------------------------------------------------------------------------------
 
 /** Every card at once, big, in two rows: who ended with what is all this scene is for. */
-function Wall({ film, scene, seats, name }: { film: Film; scene: Scene; seats: Seats; name: (place: number) => string }) {
+function Wall({ film, scene, seats, name, lie }: { film: Film; scene: Scene; seats: Seats; name: (place: number) => string; lie: (seat: number) => Role | null }) {
   const places = film.dealt.map((_, place) => place)
-  const top = film.players > 7 ? Math.ceil(places.length / 2) : film.players
+  const top = film.players > 7 ? Math.ceil(places.length / 2) : film.players, step = Math.min(17, 92.5 / top)
   return (
     <div className="wall">
       {[places.slice(0, top), places.slice(top)].map((row, i) => (
-        <ul key={i} style={vars({ '--step': `${Math.min(17, 92.5 / top)}rem` })}>
+        <ul key={i} style={vars({ '--step': `${step}rem` })}>
           {row.map((place) => {
-            const card = scene.after.cards[place]!
+            const card = scene.after.cards[place]!, said = place < film.players ? lie(place) : null
             return (
               <li key={place} style={vars({ '--turn': `${(0.3 + place * 0.06).toFixed(2)}s` })}>
                 <span className="hangs">
                   <Card role={film.dealt[card]!} wide={10.5} pad={1.6} up={scene.after.up[card]!} turns={scene.after.up[card]! && !scene.before.up[card]!} />
-                  <span className="id">{place < film.players ? <Badge n={seats[place]!.badge} /> : <img src={TANK} alt="" />}</span>
+                  <span className="id">{place < film.players ? <Badge n={seats[place]!.badge} bot={seats[place]!.bot} /> : <img src={TANK} alt="" />}</span>
                   {film.stamped.includes(place) && <b className="stamp">Out</b>}
                   {card !== place && scene.after.up[card] && <Tape size={1.7} wide={9.9}>{`from ${name(card)}`}</Tape>}
                 </span>
                 <span className="player"><OneLine>{name(place)}</OneLine></span>
+                {said && <Lie card={said} wide={step} />}
               </li>
             )
           })}
@@ -300,9 +306,10 @@ const Whole = ({ src, className = '' }: { src: string; className?: string }) => 
  * started on this page's own clock. Never call anything in here `out`, `ending`, `cards` or `vat-row`: those are other
  * screens, with styles of their own.
  */
-export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; scene: Scene; seats: Seats; choose: Choose; began: number }) {
+export function FilmScreen({ film, scene, seats, claims, choose, began }: { film: Film; scene: Scene; seats: Seats; claims: readonly Claim[]; choose: Choose; began: number }) {
   const root = usePlayedFrom(began)
   const name = (place: number) => (place < film.players ? seats[place]!.name : vat(place - film.players))
+  const lie = (seat: number) => falseClaim(film, scene, claims, seat)
   const closing = scene.shape === 'closing'
   const [line1, line2] = closing ? closingOf(film, seats, name, choose) : captionOf(film, scene, name)
   const sleeper = sleeperOf(film, scene)
@@ -313,21 +320,22 @@ export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; 
   return (
     <div ref={root} className={`tv painted film is-${scene.shape}`} data-scene={scene.no} data-shape={scene.shape} style={vars({ '--long': `${scene.ms / 1000}s` })}>
       <Whole src={PAINTING[scene.room]} />
-      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} className="blanket" /></>}
-      {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Head n={seats[place]!.badge} /></span>)}
+      {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} bot={seats[sleeper]!.bot} /></span><Whole src={BLANKET} className="blanket" /></>}
+      {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Head n={seats[place]!.badge} bot={seats[place]!.bot} /></span>)}
       {scene.room === 'vats' && [0, 1, 2].map((i) => <b key={i} className="tank-name" style={box(tank(i) - 2.4, 40, 4.8)}>{vat(i)}</b>)}
       {scene.shape === 'title' && <><b className="last-night">Last<br />night</b><b className="stamp big">Out</b></>}
       {castOf(film, scene).map(({ seat, src, x, high, sunk = 0, flip, plate = 19 }) => (
         <div key={seat} className={`figure is-${film.dealt[seat]}`} style={{ left: `${x}rem`, top: `${LEDGE - high + sunk}rem`, height: `${high}rem`, ...vars({ '--in': x < 40 ? '-5rem' : '5rem', '--beat': `${-seat * 0.7}s` }) }}>
           <img className={flip ? 'flip' : ''} src={src} alt="" />
           <Plate seat={seat} seats={seats} style={{ width: `${plate}rem`, bottom: `${sunk + 0.1}rem` }} />
+          {lie(seat) && <Lie card={lie(seat)!} wide={16} style={{ bottom: `${sunk + 4}rem` }} />}
         </div>
       ))}
       {hung.map(({ place, at }) => place < film.players && <Plate key={place} seat={place} seats={seats} style={{ ...box(at.x + WIDE / 2 - (chairs.length ? 6.8 : 7.8), at.y + HIGH + 0.15, chairs.length ? 13.6 : 15.6) }} />)}
       {(e?.type === 'psychic-player' || e?.type === 'psychic-vats') && <Beam on={hung.map((h) => h.at)} />}
       {scene.room === 'machine' && <i className="sparks" />}
       {e?.type === 'monsters-meet' ? <i className="dark" /> : !closing && <i className="flicker" />}
-      {closing ? <Wall film={film} scene={scene} seats={seats} name={name} /> : <Shelf film={film} scene={scene} seats={seats} />}
+      {closing ? <Wall film={film} scene={scene} seats={seats} name={name} lie={lie} /> : <Shelf film={film} scene={scene} seats={seats} />}
       {scene.swap && <Arrow at={{ x: (hung[0]!.at.x + hung[1]!.at.x + WIDE) / 2 - 1.9, y: (hung[0]!.at.y + hung[1]!.at.y) / 2 + HIGH / 2 - 1.9 }} />}
       {scene.raised.map((place) => <Raised key={place} film={film} scene={scene} place={place} name={name} />)}
       {!closing && <Stamps film={film} />}

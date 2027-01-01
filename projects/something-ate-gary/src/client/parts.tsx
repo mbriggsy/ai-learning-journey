@@ -83,12 +83,15 @@ export function PauseMark({ play = false }: { play?: boolean }) {
   )
 }
 
+/** On a machine's helmet. */
+export const Plug = () => <i className="plug"><svg viewBox="0 0 24 24" aria-label="computer player"><path d="M7 2h3v5h4V2h3v5h2v5a7 7 0 0 1-5.500 6.800V23h-3v-4.200A7 7 0 0 1 5 12V7h2Z" fill="currentColor" /></svg></i>
+
 /** A player's helmet, with the number in the visor. A machine's has a plug on it. */
 export function Badge({ n, bot }: { n: number; bot?: string | undefined }) {
   return (
     <span className="badge">
       <img src={helmet(n)} alt="" draggable={false} /><b>{n}</b>
-      {bot && <i className="plug"><svg viewBox="0 0 24 24" aria-label="computer player"><path d="M7 2h3v5h4V2h3v5h2v5a7 7 0 0 1-5.500 6.800V23h-3v-4.200A7 7 0 0 1 5 12V7h2Z" fill="currentColor" /></svg></i>}
+      {bot && <Plug />}
     </span>
   )
 }

@@ -140,4 +140,14 @@
 .wall .player { max-width: 100%; margin-top: 0.35rem; } .wall .player .name { font-size: 2.1rem; }
 
 /* The rule in base.css doesn't reach what `::before` and `::after` draw. */
+/* --- What somebody said they were, when they weren't: a speech mark and the card, on a strip by their name --- */
+.film .claim-strip { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; line-height: 1.1; white-space: nowrap; }
+.figure .claim-strip { position: absolute; z-index: 3; left: 50%; translate: calc(-50% + 1.9rem); animation: appear 0.2s 1s both; }
+.film .wall .claim-strip { padding-inline: 0.5em; animation: appear 0.25s calc(var(--turn) + 1s) both; }
+/* A machine's plug stays off every card: left of the helmet on the shelf, where a tag lies over it, and below it in the closing, where names are short. */
+.shelf .badge .plug { z-index: 0; justify-self: start; margin: 0 0 0 -0.4em; }
+.film .shelf .tag { z-index: 2; }
+.film :is(.sleeper, .strapped) .plug { font-size: 0.62em; margin: 0 0 0.25em; }
+.wall .badge .plug { justify-self: center; margin: 0 0 -0.6em; }
+
 @media (prefers-reduced-motion: reduce) { .film *, .film *::before, .film *::after { animation: none !important; } }

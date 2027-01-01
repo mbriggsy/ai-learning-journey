@@ -566,12 +566,17 @@ async function machinePhone(browser) {
   const view = withMachines('talk', two, 10, TEN_SAID)
   for (const [role] of KINDS) {
     await onPhone(view, { dealt: role, learned: role === 'chief' ? [{ type: 'chief-swaps', vat: 1 }] : [] })
-    const seen = [await page.locator('.phone').evaluate((el) => el.outerHTML)]
-    for (const what of [say, 'text=Psychic', '.people .choice >> nth=3', 'text=Monster']) { await page.tap(what); seen.push(await page.locator('.phone').evaluate((el) => el.outerHTML)) }
+    // A name is measured anew once the helmet beside it has loaded. Read before that, its size goes by the clock.
+    const read = async () => { await ready(page); await sleep(50); return page.locator('.phone').evaluate((el) => el.outerHTML) }
+    const seen = [await read()]
+    for (const what of [say, 'text=Psychic', '.people .choice >> nth=3', 'text=Monster']) { await page.tap(what); seen.push(await read()) }
     const all = seen.join('').replaceAll(/<b class="clock"[^]*?<\/b>|\d+:\d\d/g, '')
     pages.set(all, [...(pages.get(all) ?? []), role])
   }
-  if (pages.size !== 1) { cut++; console.log('A CLAIM LOOKS DIFFERENT for', [...pages.values()]) }
+  if (pages.size !== 1) {
+    const [one, two] = [...pages.keys()], at = [...one].findIndex((c, i) => c !== two[i])
+    cut++; console.log('A CLAIM LOOKS DIFFERENT for', JSON.stringify([...pages.values()]), 'from', [one, two].map((p) => p.slice(Math.max(0, at - 120), at + 120)))
+  }
   await onPhone(view)
   await page.tap(say)
   await page.tap('text=Psychic')
@@ -764,13 +769,24 @@ const NIGHTS = [
   { name: 'three-c', dealt: ['pair', 'pair', 'thief'], vats: ['monster', 'monster', 'crew'], out: [2], events: [
     { type: 'pair-meets', seats: [0, 1] }, { type: 'thief-steals', seat: 2, target: 0, got: 'pair', gave: 'thief' }] },
 ]
+// The same nights with one person and the rest machines, and what each of them last said they were dealt.
+const night = (name) => NIGHTS.find((n) => n.name === name)
+NIGHTS.push(
+  { ...night('ten-a'), name: 'ten-m', bots: true, said: ['crew', 'dragger', 'guard', 'crew', 'psychic', 'dragger', 'dragger', 'chief', 'dragger', 'leaver'] },
+  { ...night('ten-b'), name: 'ten-n', bots: true, said: [null, 'dragger', 'pair', 'psychic', 'dragger', 'psychic', 'thief', 'tech', 'guard', 'crew'] },
+  { ...night('five-a'), name: 'five-m', bots: true, said: ['dragger', 'thief', 'dragger', 'crew', 'guard'] },
+  { ...night('five-c'), name: 'five-n', bots: true, said: ['chief', 'dragger', 'psychic', 'crew', 'superfan'] }, // the first one's card stays face down, so nothing may say that they lied
+  { ...night('three-a'), name: 'three-m', bots: true, said: ['chief', 'dragger', 'chief'] },
+)
 const NAMES = [['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'WMWMWMWMWMWM', 'Maximilian M', 'Uncle Joe'], ['WWWWWWWWWWWW', 'Bo', 'Christopher', 'Di', 'Ed', 'Maximiliano', 'WMWMWMWMWMWM', 'Theodora', 'Gus', 'MMMMMMMMMMMM'], ['Ann', 'Christopher', 'Cy', 'WWWWWWWWWWWW', 'Grandma Jean'], ['WWWWWWWWWWWW', 'Uncle Joe', 'Bartholomew']]
 function resultOf(night) {
-  const names = NAMES.find((list) => list.length === night.dealt.length)
-  const seats = night.dealt.map((dealt, i) => ({ id: `p${i}`, name: names[i], badge: i + 1, dealt, vote: night.out[0] ?? (i + 1) % names.length, out: night.out.includes(i) || night.along === i, won: false, takenBy: night.along === i ? 0 : null }))
+  const mixed = NAMES.find((list) => list.length === night.dealt.length)
+  const names = night.bots ? [mixed[0], ...CREW.slice(0, mixed.length - 1).map((b) => b[0].toUpperCase() + b.slice(1))] : mixed
+  const seats = night.dealt.map((dealt, i) => ({ id: `p${i}`, name: names[i], badge: i + 1, dealt, vote: night.out[0] ?? (i + 1) % names.length, out: night.out.includes(i) || night.along === i, won: false, takenBy: night.along === i ? 0 : null, ...(night.bots && i ? { bot: CREW[i - 1] } : {}) }))
+  const claims = (night.said ?? []).flatMap((role, by) => (role ? [{ by, at: 30_000 + by * 5_000, says: [{ is: 'dealt', role }], joke: null }] : []))
   const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events })
   const final = scenes.at(-1).after.cards.map((card) => dealt[card]), n = names.length
-  return { scenes, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out' } }
+  return { scenes, claims, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out' } }
 }
 /** The moments worth a photo in each shape of scene, in seconds from its cut. */
 const MOMENTS = { title: [3], meet: [3.6], look: [2.6, 3.95], swap: [2.4, 5.6], closing: [3.5] }
@@ -782,9 +798,12 @@ function truthOf(night, result, s, k) {
   const short = (card) => CARD[kinds[card]].name.replace('The ', '')
   const over = s.shape === 'swap' ? k === 1 : true
   const seen = s.shape === 'swap' && !over ? s.before : s.after
+  // A strip for everybody whose last word about their own card was wrong, once that card is face up.
+  const lie = (seat) => (night.said?.[seat] && night.said[seat] !== night.dealt[seat] && s.after.up[seat] ? CARD[night.said[seat]].name.replace('The ', '') : null)
   return {
+    plugs: night.bots ? n - 1 : 0, claims: night.dealt.map((_, seat) => [name(seat), lie(seat)]),
     closing: s.shape === 'closing', out: night.out.map(name), says: !s.event ? 0 : s.shape === 'meet' ? 2 : s.shape === 'swap' && !over ? 0 : 1,
-    places: seen.cards.map((card, place) => ({ name: name(place), card: s.after.up[card] ? short(card) : null, from: card === place ? null : `from ${name(card)}`, raised: s.raised.includes(place) })),
+    places: seen.cards.map((card, place) => ({ name: name(place), card: s.after.up[card] ? short(card) : null, from: card === place ? null : `from ${name(card)}`, raised: s.raised.includes(place), lie: place < n ? lie(place) : null })),
     hung: s.shape === 'look' && k === 1 ? [] : [...s.raised].map((place) => ({ card: short(seen.cards[place]), from: seen.cards[place] === place ? null : `from ${name(seen.cards[place])}` })),
   }
 }
@@ -794,12 +813,16 @@ const misread = (truth) => {
   const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`) }
   const mid = (el) => { const b = el.getBoundingClientRect(); return b.x + b.width / 2 }
   if (document.querySelector('.nobody')) return bad // that screen stands in for the title
+  same('plugs', document.querySelectorAll(':is(.wall, .shelf) .plug').length, truth.plugs)
   if (truth.closing) {
+    same('claims', [...document.querySelectorAll('.wall li')].map((li) => text(li.querySelector('.claim-strip'))), truth.places.map((p) => p.lie))
     same('wall', [...document.querySelectorAll('.wall li')].map((li) => [text(li.querySelector('.name')), text(li.querySelector('.band')), text(li.querySelector('.tape')), !!li.querySelector('.stamp')]),
       truth.places.map((p) => [p.name, p.card, p.card && p.from, truth.out.includes(p.name)]))
     return bad
   }
   const places = [...document.querySelectorAll('.shelf .place')]
+  const figures = [...document.querySelectorAll('.figure')].map((el) => [text(el.querySelector('.name')), text(el.querySelector('.claim-strip'))])
+  for (const [who, strip] of figures) same(`claim of ${who}`, strip, truth.claims.find(([name]) => name === who)?.[1])
   same('shelf', places.map((li) => [text(li.querySelector('.name')), li.querySelector('.slot') ? 'raised' : text(li.querySelector('.what')), !li.querySelector('.slot') && !!li.querySelector('.tag')]),
     truth.places.map((p) => [p.name, p.raised ? 'raised' : p.card, !p.raised && !!p.from]))
   const nearest = (x) => places.reduce((a, b) => (Math.abs(mid(b) - x) < Math.abs(mid(a) - x) ? b : a))
@@ -827,10 +850,10 @@ async function film(browser) {
     const wire = await wired(page, `${server.url}/tv?room=${roomCode()}`)
     let phaseNo = 19 // the jokes go by the round: this one gives the first meeting its longest answer
     /** Puts the board `age` seconds into a scene of a night. `freeze` off leaves the moving parts to the page. */
-    const show = async ({ scenes, result }, no, age, freeze = true) => {
+    const show = async ({ scenes, result, claims }, no, age, freeze = true) => {
       const players = result.seats.map((s, seat) => ({ id: s.id, name: s.name, badge: s.badge, connected: true, seat }))
       const at = beatsFor(result).film + scenes[no].at + age * 1000
-      wire.send({ type: 'tv-view', now: T, laptop: null, view: { code: 'WWWW', claims: [], phase: 'result', phaseNo: phaseNo++, startedAt: T - at, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [], players, result } })
+      wire.send({ type: 'tv-view', now: T, laptop: null, view: { code: 'WWWW', claims, phase: 'result', phaseNo: phaseNo++, startedAt: T - at, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [], players, result } })
       await page.waitForSelector(no === 0 && !result.seats.some((s) => s.out) ? '.nobody' : `.film[data-scene="${no}"]`)
       await page.evaluate(async ({ ms, freeze }) => {
         await document.fonts.ready
@@ -852,9 +875,9 @@ async function film(browser) {
   const nights = only === 'still' ? [] : NIGHTS.filter((n) => n.name.includes(only))
   await Promise.all(nights.map(async (night) => {
     const { page, show, snap } = await open()
-    const { scenes, result } = resultOf(night)
+    const shown = resultOf(night), { scenes, result } = shown
     for (const s of scenes) for (const [k, age] of MOMENTS[s.shape].entries()) {
-      await show({ scenes, result }, s.no, age)
+      await show(shown, s.no, age)
       await snap(`film-${night.name}-${s.no}-${s.event?.type ?? s.shape}${{ swap: ['-up', '-over'], look: ['', '-down'] }[s.shape]?.[k] ?? ''}`)
       const wrong = await page.evaluate(misread, truthOf(night, result, s, k))
       if (wrong.length) { cut += wrong.length; console.log(`THE BOARD SAYS SOMETHING ELSE in film-${night.name}-${s.no}:`, wrong) }

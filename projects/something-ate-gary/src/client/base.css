@@ -45,7 +45,7 @@ b, strong { font-weight: 700; }
 .side svg { width: 1.05em; height: 1.05em; }
 
 /* A name is a strip of tape with torn ends. */
-.painted .tape, .painted .player .name, .painted .people .name, .painted header .room {
+.painted .tape, .painted .claim-strip, .painted .player .name, .painted .people .name, .painted header .room {
   padding: 0.22em 0.75em 0.26em; background: #f4e7c4; color: var(--ink); font-weight: 700;
   clip-path: polygon(0.18em 0, 100% 0, calc(100% - 0.2em) 22%, 100% 41%, calc(100% - 0.16em) 63%, 100% 82%, calc(100% - 0.22em) 100%, 0 100%, 0.2em 79%, 0 58%, 0.17em 36%, 0 17%);
 }

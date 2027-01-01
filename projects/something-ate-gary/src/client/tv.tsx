@@ -351,7 +351,7 @@ function ResultScreen({ view, offset }: Props) {
   const scene = film.scenes.findLast((s) => beats.film + s.at <= at)!
   if (scene.shape === 'title' && film.stamped.length === 0) return <Nobody />
   return (
-    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={choose}
+    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} claims={view.claims} choose={choose}
       began={view.startedAt + beats.film + scene.at - offset} />
   )
 }

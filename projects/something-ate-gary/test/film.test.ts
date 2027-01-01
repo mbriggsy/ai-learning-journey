@@ -2,7 +2,7 @@
 // read: the cards as dealt, the events, and who went out. Then its last scene is held against the engine's final cards.
 import { describe, expect, it } from 'vitest'
 import { filmOf, type Film, type Night } from '../src/client/film'
-import { bubblesOf, captionOf, chooser, closingOf } from '../src/client/film-words'
+import { bubblesOf, captionOf, chooser, closingOf, falseClaim } from '../src/client/film-words'
 import { cardName } from '../src/client/words'
 import { deal, judge, randomChoice, resolveNight, type Night as Played, type NightChoice } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
@@ -292,5 +292,22 @@ describe('who goes out', () => {
 
   it('keeps down only the card of the one voted out, when no scene used it', () => {
     expect(film.scenes.at(-1)!.after.up).toEqual([false, true, true, true, true, true])
+  })
+})
+
+describe('what somebody said they were', () => {
+  const said = (by: number, ...roles: Role[]) => roles.map((role, i) => ({ by, at: i * 1000, says: [{ is: 'dealt' as const, role }], joke: null }))
+  // Seat 0 is voted out with the Safety Officer, which no scene used. Seats 1 and 2 are Regular Crew.
+  const { film } = roundOf(resolveNight(deals(['dragger', 'crew', 'crew'], ['monster', 'monster', 'thief']), [none, none, none]), [1, 0, 0])
+  const closing = film.scenes.at(-1)!
+
+  it('is shown when it was false, and the last word counts', () => {
+    const strip = (...roles: Role[]) => falseClaim(film, closing, said(1, ...roles), 1)
+    expect([strip(), strip('crew'), strip('chief'), strip('crew', 'chief'), strip('chief', 'crew')]).toEqual([null, null, 'chief', 'chief', null])
+    expect(falseClaim(film, closing, said(1, 'chief'), 2)).toBeNull()
+  })
+  it('is never shown beside a card that is still face down', () => {
+    expect(falseClaim(film, closing, said(0, 'chief'), 0)).toBeNull()
+    for (const scene of film.scenes.slice(0, -1)) expect(falseClaim(film, scene, said(1, 'chief'), 1)).toBeNull()
   })
 })

@@ -5,7 +5,7 @@
 
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
-| sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
+| sag-15, leads | The painted version: his picks in the music, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11, done | The Copycat, plan `007`: built and reviewed, waits for sag-7's merge | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-14 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 
@@ -17,26 +17,34 @@
 - **Money:** pictures up to $30 in all, $9.57 spent (`scripts/paint.mjs` keeps the ledger and stops there). $50 is the cap for art and voices together. The ElevenLabs month is bought and fine through January: don't remind him. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
 - **His rules:** "you only see your card if you're allowed" (plan 002, part 4). Phones call the TV "the main board". The repo stays public for now.
 - **Never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
-- **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-7 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
-- **Merging into `sag/look`:** sag-7 does it, one at a time, whichever is reviewed and pushed first; the others then take it in. The painted version to swap in is safe on its own branch (item 3).
+- **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-15 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
+- **Merging into `sag/look`:** sag-15 does it, one at a time, whichever is reviewed and pushed first; the others then take it in. The painted version to swap in is safe on its own branch (item 3).
 - **Painting:** `C:/wt/gary-art` has the raw tries and the tools: `layers.sh` paints a list, 15 a minute (OpenAI takes 20 reference pictures a minute), `crowd.py` cuts out the people on the board, `cards.py` and `pack.py` cut the rest, `log.py` writes `docs/art-log.md`. The recipe is in plan 004, "Where it stands".
+- **One photo run at a time on this laptop,** whoever's it is: one with `film`, `machines` or `phone` takes about 7 GB, and three at once ran it out of memory on 12-31. Ask the other session first.
 - **Tests** need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright`. Run `node_modules/.bin/vite build` once, then with `GARY_BUILT=1` and a port each, side by side: `test/play.mjs PORT clicks`, `test/play.mjs PORT tables`, and `test/photos.mjs FOLDER PORT PARTS`. About 3 minutes for everything.
 
-### sag-7: the painted version
-Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first.
-1. **The review's fixes are in and pushed** (`75cbcc1d7`): 44 of 45, and one left alone on purpose (`sim/RESULTS.md`, "Why to doubt this", 6). Every check passed after them: typecheck, 161 unit tests, both browser games, every photo.
-2. **The sound, to his bar: "water beads".** He called the first endings "total garbage ... where the fuck is the symphony?" (12-31). An orchestra now scores the five endings, the last ten seconds, the lobby and the night. **His verdict on the six demos is open** (`C:/wt/gary-sounds/score/demo-1` to `demo-6`, and `score/hum/`).
-   - **Voice:** settled by him on 2026-12-31: **Jon, out of the ship's wall speaker** ("D2"). All 70 lines are recorded in `C:/wt/gary-sounds/line/`, the Copycat's four and the film's sixteen too, and each fits its moment. To change one: edit `lines.json` there and the same line in `lines.ts`, run `record.py vote-2` with its name, and copy it from `line-wall/` to `line/`. `all-70-lines.mp3` has them all in a row. `eleven_v4` has no speed setting: pace is written into the text, as `[softly] [slowly] [pause]`.
-   - **Music:** `score/master.py` in `C:/wt/gary-sounds` builds every piece from `score/takes/` (numpy, lameenc, miniaudio; `see.py` draws and measures a take, since nobody here can hear). New takes: the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`, `eleven_music_v2_5`, about 5 cents each; 17 minutes of music a month on this plan, about 10 used. Ask for how it sounds in one or two sentences: a second-by-second list came back thin. Known weak: the Superfan swells in and doesn't slam, and the lobby may sound like a small band. Starter allows it in a small indie game, with no credit line. Then copy `score/effect` and `score/hum` over `effect` and `hum`; the old ones are in `effect-before` and `hum-before`. The eight plain effects came from `new/effect/` and he had nothing against them. Don't run `make.py`.
-   - That folder is in no repo. The vault has a copy from before the voice: send it again at the next close. What may be sold: `LICENCE-CHECK.md` there.
-3. **His "swap it".** Ready: `claude/werewolf-ultimate-clone-cfpjrh`, the branch the script takes, holds the painted version with the cartoon ending, the narrator and the orchestra (`4388933ea`). Move it on only to a `sag/look` that passed every check. Run the script from `C:/wt/gary-build`, not the old one in `C:/wt/gary-dev`: only the new one brings the sounds. Only between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build then means a new room.
+### sag-15: the painted version (from sag-7)
+Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first. No step of the playbook is owed: the review and `/distill` have run.
+**Check at start:** has he answered round two of the music (next item)? Is anybody connected to 8787?
+1. **His picks in the music.** His bar is "water beads". He has heard everything once; A1 to A3 and the speech bubble's pop (`bubble.mp3`) stand. Round two is with him: pieces in `C:/wt/gary-sounds/score/`, my guess first.
+   - **A4, the Quitter wins:** `new-quitter-showstopper.mp3` or `new-quitter-oratorio.mp3`. Copy the pick over `effect/win-leaver.mp3`. Until then the strut he doesn't love is in.
+   - **A5, nobody wins:** the one in the game, or `new-nobody-choir.mp3` over `effect/win-nobody.mp3`. Its bell and claps are built by hand and may sound fake.
+   - **B2, the lobby:** `new-lobby-1.mp3` (waltz, theremin) or `new-lobby-2.mp3` (swing) over `hum/lobby.mp3`. The bossa nova he called "too tropical" is still in.
+   - **B3, the night:** the dreamier one is in. The one he called "amazing" is `score/hum/night.mp3`, if he wants it back.
+   - **B1:** he heard "Finish your lie" as "mind". Now "Wrap up your lies", and the music starts lower under him.
+   - Copy into `C:/wt/gary-sounds/effect` and `hum`, and into `public/sound/` of a folder that should be heard. `score/master.py` run as a program writes the older versions into `score/effect` and `score/hum`: import it instead. Never run `make.py`.
+   - New takes: the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`, `eleven_music_v2_5`, 5 cents each. About 3 of this month's 17 minutes are left: ask him about a bigger plan before the next big round. Say how it sounds in one to three sentences; a second-by-second list came back thin. Let a helper do it: the service's answers are very long. Needs numpy, lameenc, miniaudio and pillow in a venv of your own; `score/see.py` draws and measures a take.
+   - **The voice** is settled: Jon, out of the ship's wall speaker. All 70 lines are in `line/`. To change one: `lines.json` there and `lines.ts`, then `record.py vote-2`, then copy it from `line-wall/` to `line/`.
+   - What may be sold: `LICENCE-CHECK.md`. Music on this plan may go into a small indie game, with no credit line.
+2. **His "swap it".** The script takes the branch `claude/werewolf-ultimate-clone-cfpjrh`, now at `4da448a8d`: every screen painted, the cartoon ending, the Copycat, the narrator and the orchestra. Move it on only to a `sag/look` that passed every check. Run the script from `C:/wt/gary-build`, between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build means a new room.
    - Find his room (the saved-round landmine has the query), then `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his letters: he keeps his round, seats and cards. Without `-Room` it opens a new room.
    - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
-4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom?
+3. **Merge the computer players** when sag-14 says the branch is reviewed and pushed, then run every check once on `sag/look`.
+4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom? Nobody has heard the music on the TV or seen the film there.
 
-### The Copycat: built and reviewed, not merged yet
-`sag/copycat` at `4da448a8d`, pushed, with `sag/look` up to `14871ae37` in it. It is dealt at 4 to 10 players, in about four rounds of ten, and it plays in the cartoon too. Seven reviewers and a second reader found no leak, no hang and no wrong winner.
-1. **sag-7 merges it into `sag/look`,** then runs these there once more: the unit tests, `test/play.mjs PORT clicks` and `tables` with and without `GARY_CARD=copycat`, and `test/photos.mjs` parts `cat` and `cattv`. Then the folder `C:/wt/gary-copycat` and its branch can go.
+### The Copycat: built, reviewed and merged
+In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four rounds of ten, and it plays in the cartoon too.
+1. **Checked once more on `sag/look`,** 12-31: 299 unit tests, `clicks` and `tables` (2,539 messages, no leak), `clicks` with `GARY_CARD=copycat`, photo parts `cat` and `cattv`. Only `tables` with the switch was cut short, by low memory; sag-11 ran it on this same commit.
 2. **Defaults that wait on Briggsy, holding nothing up:** a night with the cat on the list lasts 40 to 65 seconds (`LIMITS.copy` and `NIGHT_AFTER_COPY` in `src/game/round.ts`); the name, because the box game's publisher has a Copycat in its vampire game that does nearly the same; how often it comes up; none with three players; and whoever takes its card isn't told what it counts as.
 3. **At the table:** can somebody spot the Copycat as the last one to lock question 2? If so, give question 2 a fixed length as well (plan 007, "Considered and not built").
 - **To see it alone:** `GARY_CARD=copycat GARY_STATE=<a scratch folder> node scripts/start.mjs PORT`, then `node scripts/solo.mjs 4 PORT`. Question 1 is over after 20 seconds for all the phones together, so stop the clock.
@@ -48,7 +56,7 @@ Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secret
 **U1 to U6 are built, reviewed twice and pushed on `sag/cartoon`** (sag-12), and merged into `sag/look` (`d97b5cf57`). 184 tests, both browser games and every photo pass there. After the votes the main board plays the night: title, one painted scene for each thing that happened, every card laid out, then the airlock, then the winner.
 1. **Two things wait on Briggsy, holding nothing up.** Can he follow a swap, or are seven seconds too short? (The number is one line in `src/client/beats.ts`, and the cards follow it.) And which jokes go? He has the pictures, the joke list, five questions and a 48-second video of a whole night; copies are in `C:/wt/gary-notes/plan-006/tools/`.
 2. **The film's U7 is split** (sag-7, 2026-12-31): each build adds its own scenes when it takes `sag/look` in, then has that change reviewed with the rest of its branch. The steps are in plan `006`, unit U7.
-   - **The Copycat's half, steps 2 to 9, is built** on `sag/copycat` and comes with its merge.
+   - **The Copycat's half, steps 2 to 9, is in.**
    - **sag-14, computer players: steps 10 and 11.** The plug on the helmets, and the claims beside an actor and in the closing: a speech mark and the card's bare name, never "says ...". `bot` is left out for a person.
    - **Computer players, the tests:** the count of every joke in `test/film.test.ts` (94 with the Copycat) goes up with yours, so raise it. Add true nights to `NIGHTS` in `test/photos.mjs` and open the photos at ten players.
 3. **On the real TV, after the swap:** do the cuts land on time, and can the shelf be read from the couch at ten players?
@@ -90,6 +98,12 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 - When he says something was confusing, read the saved round first: `.wrangler/state/v3/do/something-ate-gary-GaryRoom/*.sqlite`, key `room` (copy the files first; `select value from _cf_KV where key='room'` with `node:sqlite`, then `v8.deserialize`). It holds every card, question, answer and vote.
 - New card mixes: `node sim/run.mjs search 5`, from under a minute a size at three or four players to about an hour at ten (`sim/RESULTS.md`, "Run it again").
 - The branches carry an older copy of this file. When one merges, keep this START HERE.
+
+## Distill candidates
+- **A setting the model doesn't have is ignored without a word.** `speed` did nothing for `eleven_v4`, so the "slow" voice was never slow. Read the model's own guide before blaming the voice.
+- **Music and a joke need turns, not a mix.** The narrator waits for the last chord, and the line lands. Over the music he was misheard, though a machine heard every word.
+- **A picture of a sound chooses takes well and can't judge them.** It found the strong openings, the chopped ends and the missing beat. It missed "too tropical" and "total garbage": send him two early.
+- **"It's merged" means it's on GitHub.** I told two sessions to take in a merge that was only on this laptop.
 
 ## The jobs
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.

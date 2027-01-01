@@ -10,7 +10,7 @@
 | sag-13 | Computer players for empty chairs: three readers, then the build, plan `008` (sag-9 planned it) | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 | sag-12 | The cartoon ending: the build from U3 on, plan `006` (sag-10 planned it and built U1 and U2) | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
-**Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, and sounds with stand-in effects and no narrator yet. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
+**Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, the narrator, and stand-in effects. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
 ### For everyone
 - **Briggsy, 2026-12-31: build it all now.** "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." Choose sensible defaults, ask little.
@@ -19,18 +19,18 @@
 - **His rules:** "you only see your card if you're allowed" (plan 002, part 4). Phones call the TV "the main board". The repo stays public for now.
 - **Never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
 - **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-7 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
-- **Merging into `sag/look`:** sag-7 does it, one at a time: the Copycat, then computer players, then the cartoon ending. Not before the painted version is safe to swap in.
+- **Merging into `sag/look`:** sag-7 does it, one at a time, whichever is reviewed and pushed first; the others then take it in. The painted version to swap in is safe on its own branch (item 3).
 - **Painting:** `C:/wt/gary-art` has the raw tries and the tools: `layers.sh` paints a list, 15 a minute (OpenAI takes 20 reference pictures a minute), `crowd.py` cuts out the people on the board, `cards.py` and `pack.py` cut the rest, `log.py` writes `docs/art-log.md`. The recipe is in plan 004, "Where it stands".
 - **Tests** need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright`. Run `node_modules/.bin/vite build` once, then with `GARY_BUILT=1` and a port each, side by side: `test/play.mjs PORT clicks`, `test/play.mjs PORT tables`, and `test/photos.mjs FOLDER PORT PARTS`. About 3 minutes for everything.
 
 ### sag-7: the painted version
 Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first.
 1. **The review's fixes are in and pushed** (`75cbcc1d7`): 44 of 45, and one left alone on purpose (`sim/RESULTS.md`, "Why to doubt this", 6). Every check passed after them: typecheck, 161 unit tests, both browser games, every photo.
-2. **The voice and the sounds.** Two answers wait on Briggsy, in sag-6's session: a voice, 1 to 6, and which new effects are bad.
-   - **Voice:** ids, model (`eleven_v4`, stability 0.5) and script are in `C:/wt/gary-sounds/auditions/audition.py`. Number 6 is his "HAL vibe": the feeling only, never an imitation. The lines in `src/client/lines.ts` are settled. When he picks, record the fifty lines as `line/<moment>-<number>.mp3`, numbered from 1 in that file's order. One pass is 2,113 of the 33,954 letters; 659 are used. **Record twenty more in the same pass,** even if their builds aren't merged yet: four for the Copycat (list `copy` in `lines.ts` on `sag/copycat`) and sixteen for the film, about 505 letters (plan 006's appendix, on `sag/cartoon`).
+2. **The voice is in. One answer waits on Briggsy:** which of the new effects are bad (`C:/wt/gary-sounds/new/reel.mp3`, each called by its number).
+   - **Voice:** settled by him on 2026-12-31: **Jon, out of the ship's wall speaker** ("D2"). All 70 lines are recorded in `C:/wt/gary-sounds/line/`, the Copycat's four and the film's sixteen too, and each fits its moment. To change one: edit `lines.json` there and the same line in `lines.ts`, run `record.py vote-2` with its name, and copy it from `line-wall/` to `line/`. `all-70-lines.mp3` has them all in a row. `eleven_v4` has no speed setting: pace is written into the text, as `[softly] [slowly] [pause]`.
    - **Effects:** 15 new ones in `C:/wt/gary-sounds/new/effect/`, heard on his phone as `new/reel.mp3`. On a yes, copy the good ones over the same names in `effect/`. The ten-second alarm and both hums stay stand-ins. `make.py` makes every stand-in again; `mix.py` and `look.py` build and draw the new ones; more tries come through the ElevenLabs connection in Claude (flow `fwQuwrKpyCmESJBX0Pjq`), because our own key only makes speech.
-   - That folder is in no repo. A copy from 12-31 went to the private vault (`gary-sounds`); send it again once he has chosen. What may be sold: `LICENCE-CHECK.md` there.
-3. **His "swap it".** First put `sag/look` onto `claude/werewolf-ultimate-clone-cfpjrh`, which is what the script takes. Run the script from `C:/wt/gary-build`, not the old one in `C:/wt/gary-dev`: only the new one brings the sounds. Only between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build then means a new room.
+   - That folder is in no repo. The vault has a copy from before the voice: send it again at the next close. What may be sold: `LICENCE-CHECK.md` there.
+3. **His "swap it".** Ready: `claude/werewolf-ultimate-clone-cfpjrh`, the branch the script takes, holds the painted version at `9671e3b83`. Move it on only to a `sag/look` that passed every check. Run the script from `C:/wt/gary-build`, not the old one in `C:/wt/gary-dev`: only the new one brings the sounds. Only between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build then means a new room.
    - Find his room (the saved-round landmine has the query), then `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his letters: he keeps his round, seats and cards. Without `-Room` it opens a new room.
    - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom?
@@ -85,7 +85,7 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 ## The jobs
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
-3. **The good-looking version.** Built and reviewed, on `sag/look`; the voice is left (START HERE).
+3. **The good-looking version.** Built and reviewed, on `sag/look`, with its narrator; his "swap it" is left (START HERE).
 4. **The cartoon ending.** Being built (START HERE). `docs/big-bets/02-the-cartoon-ending.md`. A plain step-by-step replay of the night is already on the main board.
 
 ## Later

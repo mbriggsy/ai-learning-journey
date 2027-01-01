@@ -2,7 +2,7 @@
 title: "A test that was moved, or that reads words off the screen, can stop testing and still pass"
 date: 2026-12-31
 modules: [test/round.test.ts, test/views.test.ts, test/play.mjs]
-tags: [testing, flaky, random-deal, wording, mutation, false-green, photos, cut-off]
+tags: [testing, flaky, random-deal, wording, mutation, false-green, photos, cut-off, expected-value, seat]
 ---
 
 ## Problem
@@ -37,3 +37,13 @@ The review of the painted version planted faults, and these checks stayed green:
 - **Nineteen wrong facts** ("Vat 1" for "Vat 3", the crew's win for the Monsters') passed, because the tests looked at the shape of a sentence and not at its fact.
 
 **Measure while the thing is on screen, at the edge where it is really cut, with the fullest data there can be.** Then plant one fault for each check and see it go red.
+
+## Extended (2026-12-31): a test that asks the code what the answer should be
+
+The Copycat's tests were all green, and about 270 planted faults found these holes:
+- **The expected words came from the function under test.** `expect(questions).toEqual(seats.map(firstQuestion))` stays green when the Copycat's question and everybody else's are swapped. Now the test holds the plan's own sentences.
+- **The special player always sat in the same seat.** With the Copycat in seat 1 every time, `cat <= 0` for `cat < 0` threw away the first player's answer and nothing went red. Now it sits in the first, second and last seat.
+- **Every example had the easy reason too.** The ending "a Monster is still aboard" was tested with a real Monster in a hand, so a line that forgot the Copycat still passed.
+- **Sentences typed straight into a page** were read by nobody. `test/photos.mjs` now reads the board's signs as well as photographing them.
+
+**Write down the expected answer from the rules, never from the code.** Put the odd one out in the first and the last place, and pick the example in which only the new rule can give the right answer.

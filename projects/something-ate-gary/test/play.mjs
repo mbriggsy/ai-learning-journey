@@ -319,20 +319,32 @@ async function clicks() {
     tv.on('console', (m) => { if (m.text().startsWith('[sound]')) heard.push(m.text().split(' ')[2]) })
     await tv.goto(`${server.url}/tv`)
     const code = await tv.locator('.code').innerText()
-    // Any key lets the sound in, and only then is there something to mute: with the button, or with M.
-    const key = tv.locator('.mute'), says = (words) => tv.waitForSelector(`.mute[aria-label="${words}"]`, { timeout: 5000 })
+    // Any key lets the sound in. Then the speaker in the corner opens the faders, and M mutes.
+    const says = (words) => tv.waitForSelector(`.sound-key[aria-label="Sound is ${words}"]`, { timeout: 5000 })
     await tv.locator('.sound-sign').waitFor()
     // Browsers keep a picture for 12 hours: one that was painted again must come with a new address (vite.config.ts).
     assert.match(await tv.locator('.scene .room').getAttribute('src'), /^\/art\/[0-9a-f]{10}\/scene\//)
     await tv.keyboard.press('m')
-    await says('Mute')
-    await key.click()
-    await says('Turn the sound on')
+    await says('on')
+    await tv.click('.sound-key')
+    await tv.click('.faders .mute')
+    await says('off')
+    const voice = tv.getByLabel('Voice')
+    await voice.fill('30') // whoever moves a fader wants to hear something
+    await says('on')
+    await tv.keyboard.press('Escape')
+    await tv.locator('.faders').waitFor({ state: 'detached' })
+    await tv.keyboard.press('m')
+    await says('off')
     await tv.reload()
     await tv.keyboard.press('m')
-    await says('Turn the sound on') // a refresh keeps it muted
+    await says('off') // a refresh keeps it muted
     await tv.keyboard.press('m')
-    await says('Mute')
+    await says('on')
+    await tv.click('.sound-key')
+    assert.equal(await voice.inputValue(), '30') // and every fader where it was
+    await tv.click('.scene', { position: { x: 900, y: 700 } })
+    await tv.locator('.faders').waitFor({ state: 'detached' })
     assert.equal(new URL(tv.url()).searchParams.get('room'), code)
     assert(!(await tv.locator('.address').innerText()).includes('127.0.0.1'), 'the TV must send phones to the Wi-Fi address')
 

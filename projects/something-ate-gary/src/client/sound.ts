@@ -39,6 +39,26 @@ export type Heard = 'blocked' | 'muted' | 'on'
 const MUTED = 'gary-muted'
 const remembered = (): boolean => { try { return sessionStorage.getItem(MUTED) === 'yes' } catch { return false } }
 
+/** The three faders. The endings and the last ten seconds are music too, like what plays in the lobby and at night. */
+export type Fader = 'music' | 'voice' | 'effects'
+export type Levels = Record<Fader, number>
+/** Where a fader stands when nobody has touched it: as loud as it was made. Above that there is room for twice as loud. */
+const NORMAL = 70
+/** An ear hears this as even steps, all the way down to nothing. */
+const loudnessOf = (level: number): number => (level / NORMAL) ** 2
+/** Kept on this laptop for the next evening too. */
+const LEVELS = 'gary-levels'
+function savedLevels(): Levels {
+  const levels: Levels = { music: NORMAL, voice: NORMAL, effects: NORMAL }
+  try {
+    const saved = JSON.parse(localStorage.getItem(LEVELS) ?? '{}') as Partial<Levels>
+    for (const f of Object.keys(levels) as Fader[]) { const v = saved[f]; if (typeof v === 'number' && v >= 0 && v <= 100) levels[f] = v }
+  } catch { /* then everything is as loud as it was made */ }
+  return levels
+}
+/** What is heard when a fader is let go. Music plays anyway, or comes soon enough. */
+const SAMPLE: Partial<Record<Fader, string>> = { voice: 'line/pause-2', effects: 'effect/join' }
+
 interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
 export class Sound {
@@ -48,6 +68,8 @@ export class Sound {
   /** The mute button turns only this. Everything plays on underneath, so the sound comes back where the game is. */
   private volume = new GainNode(this.ctx)
   private muted = remembered()
+  readonly levels = savedLevels()
+  private faders = { music: new GainNode(this.ctx), voice: new GainNode(this.ctx), effects: new GainNode(this.ctx) }
   private clips = new Map<string, AudioBuffer>()
   private played = new Set<string>()
   private last: Seen | null = null
@@ -59,6 +81,7 @@ export class Sound {
   constructor(private readonly onChange: (heard: Heard) => void) {
     this.out.connect(this.volume).connect(this.ctx.destination)
     this.volume.gain.value = this.muted ? 0 : 1
+    for (const f of Object.keys(this.faders) as Fader[]) { this.faders[f].gain.value = loudnessOf(this.levels[f]); this.faders[f].connect(this.out) }
     // The browser decides when sound may start. It is on when the browser says so, not when somebody clicked.
     this.ctx.onstatechange = () => { this.onChange(this.heard); if (this.on && this.last) this.setHum(this.last.view) }
     window.addEventListener('pointerdown', this.wake)
@@ -81,6 +104,22 @@ export class Sound {
   }
 
   private wake = (): void => { if (!this.on) void this.ctx.resume().catch(() => { /* still not allowed: the sign stays up */ }) }
+
+  /** While a fader moves. Whoever moves one wants to hear something, so it also ends a mute. */
+  setLevel(fader: Fader, level: number): void {
+    this.levels[fader] = level
+    this.faders[fader].gain.setTargetAtTime(loudnessOf(level), this.ctx.currentTime, 0.03)
+    if (this.muted) this.mute(false)
+    try { localStorage.setItem(LEVELS, JSON.stringify(this.levels)) } catch { /* it is only forgotten on a refresh */ }
+  }
+
+  /** A fader was let go. Nothing is said over the narrator. */
+  sample(fader: Fader): void {
+    const clip = this.clips.get(SAMPLE[fader] ?? '')
+    if (!clip || !this.on) return
+    if (fader === 'effects') this.start(clip, LOUD.effect, 'effects')
+    else if (!this.talking) { this.queue.push({ words: clip, wait: 0 }); this.speak() }
+  }
 
   /** Any key lets the sound in. After that, M is the mute button. */
   private key = (e: KeyboardEvent): void => {
@@ -114,8 +153,8 @@ export class Sound {
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
     const effect = this.clips.get(`effect/${cue.effect}`)
-    if (effect && isMusic(cue.effect)) this.music = this.start(effect, LOUD.music)
-    else if (effect) this.start(effect, LOUD.effect)
+    if (effect && isMusic(cue.effect)) this.music = this.start(effect, LOUD.music, 'music')
+    else if (effect) this.start(effect, LOUD.effect, 'effects')
     const words = line && this.clips.get(`line/${line}`)
     if (words) { this.queue.push({ words, wait: effect && isEnding(cue.effect) ? effect.duration : BREATH }); if (!this.talking) this.speak() }
   }
@@ -123,7 +162,7 @@ export class Sound {
   private speak(): void {
     const next = this.queue.shift()
     if (!next) return
-    const mine = this.start(next.words, LOUD.voice, next.wait)
+    const mine = this.start(next.words, LOUD.voice, 'voice', next.wait)
     this.talking = mine
     // Only the line that is still his may hand over: one that was cut short ends later, and must not cut the next.
     mine.source.onended = () => { if (this.talking === mine) { this.talking = null; this.speak() } }
@@ -143,18 +182,18 @@ export class Sound {
     const clip = name && this.clips.get(`hum/${name}`)
     if (!name || !clip || this.hum || !this.on) return
     const { loud, turn } = HUMS[name]
-    this.hum = { ...this.start(clip, loud), name }
+    this.hum = { ...this.start(clip, loud, 'music'), name }
     const { source } = this.hum
     source.loop = true
     if (clip.duration > turn + 1) { source.loopStart = 0.5; source.loopEnd = 0.5 + turn }
   }
 
-  private start(clip: AudioBuffer, loud: number, wait = 0): Playing {
+  private start(clip: AudioBuffer, loud: number, fader: Fader, wait = 0): Playing {
     const source = this.ctx.createBufferSource()
     const gain = this.ctx.createGain()
     source.buffer = clip
     gain.gain.value = loud
-    source.connect(gain).connect(this.out)
+    source.connect(gain).connect(this.faders[fader])
     source.start(this.ctx.currentTime + wait)
     return { source, gain }
   }

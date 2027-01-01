@@ -12,7 +12,7 @@ import { filmOf, votedOut } from './film'
 import { FILM_ART, FilmScreen } from './film-screen'
 import { chooser, type Choose } from './film-words'
 import { Link, type LinkState } from './link'
-import { Sound, type Heard } from './sound'
+import { Sound, type Fader, type Heard } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { alongText, asleepText, bare, both, cardName, copycatOn, copyOf, countsText, namer, smallName, storyOf, vat, whyText, winnerText } from './words'
 import './tv.css'
@@ -96,7 +96,7 @@ function App() {
       <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
       {isPaused(view) && <PausedSign view={view} />}
       {sound && <Listen view={view} offset={offset} sound={sound} />}
-      {sound && (heard === 'blocked' && view.phase === 'lobby' ? <SoundSign /> : <MuteButton sound={sound} heard={heard} />)}
+      {sound && (heard === 'blocked' && view.phase === 'lobby' ? <SoundSign /> : <SoundBox sound={sound} heard={heard} />)}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
@@ -143,16 +143,38 @@ const Speaker = ({ on }: { on: boolean }) => (
 
 const SoundSign = () => <p className="sound-sign" role="status"><Speaker on={false} />Press any key on the laptop for sound</p>
 
-/** In the corner of every screen of the board. M on the laptop does the same. */
-function MuteButton({ sound, heard }: { sound: Sound; heard: Heard }) {
-  // The press itself lets a blocked sound in, and the click that follows must not mute it again.
-  const blocked = useRef(false)
-  const before = () => { blocked.current = !sound.on }
+const FADERS: readonly (readonly [Fader, string])[] = [['music', 'Music'], ['voice', 'Voice'], ['effects', 'Effects']]
+
+/** In the corner of every screen of the board: how loud the music, the voice and the effects are. M on the laptop mutes. */
+function SoundBox({ sound, heard }: { sound: Sound; heard: Heard }) {
+  const [open, setOpen] = useState(false)
+  const [levels, setLevels] = useState({ ...sound.levels })
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc)
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc) }
+  }, [open])
   return (
-    <button type="button" className="mute" aria-label={heard === 'on' ? 'Mute' : 'Turn the sound on'} title={heard === 'on' ? 'Mute (M)' : 'Sound on (M)'}
-      onPointerDown={before} onKeyDown={before} onClick={() => { if (!blocked.current) sound.mute(heard === 'on'); blocked.current = false }}>
-      <Speaker on={heard === 'on'} />
-    </button>
+    <div ref={box} className="sound-box">
+      <button type="button" className="sound-key" aria-label={heard === 'on' ? 'Sound is on' : 'Sound is off'} title="Sound" aria-expanded={open} onClick={() => setOpen(!open)}><Speaker on={heard === 'on'} /></button>
+      {open && (
+        <section className="faders" aria-label="Sound">
+          {FADERS.map(([fader, name]) => (
+            <label key={fader}>
+              <span>{name}</span>
+              <input type="range" min={0} max={100} step={5} value={levels[fader]} style={{ '--level': `${levels[fader]}%` } as CSSProperties}
+                onChange={(e) => { const level = Number(e.target.value); sound.setLevel(fader, level); setLevels({ ...sound.levels }) }}
+                onPointerUp={() => sound.sample(fader)} onKeyUp={(e) => { if (e.key.startsWith('Arrow')) sound.sample(fader) }} />
+            </label>
+          ))}
+          <button type="button" className="mute" onClick={() => sound.mute(heard === 'on')}>{heard === 'on' ? 'Mute' : 'Sound on'}</button>
+        </section>
+      )}
+    </div>
   )
 }
 

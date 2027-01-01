@@ -158,6 +158,13 @@ export interface DateSearchInput {
    *  (`PersonInputs.stopYearMonths`). Y-INVARIANT: every tested stop is the same month of its own year. Rides only with W.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
   readonly stopYearMonthsByPerson?: readonly number[]
+  /** The first stop the ages they typed give, in years from the plan's first (`src/intake/laterStop.ts`). The search tries every
+   *  year as before; it is here so the answer's key moves when both ages move by one year, which changes nothing else on it.
+   *  Absent: no age is typed. */
+  readonly typedFirstStop?: number
+  /** Who typed an age they reached before the plan's first year, where anyone did: in the candidate of year 0 their COBRA months
+   *  began some time ago ({@link HealthStreamPerson.coverEndedBefore}). Absent ⇒ byte-identical. */
+  readonly stopsPassed?: readonly number[]
 }
 
 /** Why a later stop cannot be built on these people, or null when it can. Every clause is a misuse the intake never
@@ -348,7 +355,7 @@ export function buildCandidateParams(
   // Work runs to the first year with no pay (Medicare's income); cover ends in the stop year, so its price starts there.
   const healthPeople = people.map((p, i) => {
     const cover = coverEndsAt(i)
-    return { currentAge: p.currentAge, retireOffset: firstYearWithNoPay(p), coverOffset: cover.year, ...(cover.months !== undefined ? { coverMonths: cover.months } : {}) }
+    return { currentAge: p.currentAge, retireOffset: firstYearWithNoPay(p), coverOffset: cover.year, ...(cover.months !== undefined ? { coverMonths: cover.months } : {}), ...(cover.year === 0 && input.stopsPassed?.includes(i) === true ? { coverEndedBefore: true as const } : {}) }
   })
   const streams = buildHealthcareStreams(healthPeople, entered)
 

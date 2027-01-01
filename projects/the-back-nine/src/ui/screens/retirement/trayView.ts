@@ -32,7 +32,7 @@ import { owesDeductedAnswer } from '@intake/accountForm'
 import { formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { saleEffects, saleLeavesBehind } from '@intake/saleCosts'
-import { bothWork, laterStopFor } from '@intake/laterStop'
+import { bothWork, laterStopSaved } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
@@ -544,7 +544,7 @@ export function trayView(input: TrayInput): TrayView {
         ],
         control: {
           kind: 'stops',
-          offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopFor(draft) === undefined ? undefined : draft.laterStop },
+          offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopSaved(draft) },
           value: stopsFormFrom(year, run.laterStop),
           holdsStop: lever !== undefined,
         },

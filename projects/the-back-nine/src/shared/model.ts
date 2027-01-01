@@ -892,6 +892,9 @@ export interface HealthStreamPerson {
   /** How many months of year `coverOffset` that cover still runs, 1 to 11, from January. `coverOffset` stays the year it ends
    *  in, so every price starts that year. Absent: it ends on January 1. */
   readonly coverMonths?: number
+  /** That cover ended some time before the plan's first year, held to it here: COBRA's 18 months may be over, so its first year
+   *  takes the dearer of COBRA and the marketplace. Absent: it ends when `coverOffset` says. */
+  readonly coverEndedBefore?: true
 }
 
 /** What one future's own health lists are built from (`healthcareStreams.streamsForFuture`): the tested stop's people, the entered

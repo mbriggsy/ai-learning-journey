@@ -313,6 +313,7 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   profileKindLiving: ['expenses'],
   // W on the date route (council wf_4e81f0de-84e): the Expenses step's working-years card asks it.
   profileWorkingCostName: ['expenses'],
+  profileRetirementAgeName: ['income'],
   // The out-of-pocket figure, once there is spending: the Retirement expenses card asks it (a typed $0 is an answer).
   profileMedicalName: ['expenses'],
   enrolledPremiumLabel: ['goals'],

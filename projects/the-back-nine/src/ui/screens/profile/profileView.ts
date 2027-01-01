@@ -43,7 +43,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork, laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
+import { anyUnder60, bothWork, laterStopFor, laterStopSaved, spendsFromFirstStop } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
@@ -547,7 +547,7 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
     })
   }
   if (bothWork(d)) {
-    const later = d.laterStop
+    const later = laterStopSaved(d)
     cards.push({
       id: 'later-stop',
       kind: copy.profileKindSalary,

@@ -400,6 +400,18 @@ const RULES: readonly SanityRule[] = [
       ),
   },
   {
+    // An age they planned to stop at, reached before the plan's first year: a move to a new year brings it, and the plan then runs
+    // as stopped on that January 1, with no pay (the typed ages' T7).
+    id: 'planned-stop-age-passed',
+    target: (d) => d.people.map((_, i) => personField(i, 'plannedStopAge')),
+    check: (d) =>
+      perPerson(d, (p, i) =>
+        p.workStatus === 'working' && p.plannedStopAge !== undefined && p.currentAge !== undefined && p.plannedStopAge < p.currentAge
+          ? { rule: 'planned-stop-age-passed', field: personField(i, 'plannedStopAge'), messageKey: 'errPlannedStopPassed' }
+          : null,
+      ),
+  },
+  {
     id: 'ss-claim-window',
     target: (d) => d.people.map((_, i) => personField(i, 'socialSecurityClaimAge')),
     check: (d) =>

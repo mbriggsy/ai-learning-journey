@@ -44,7 +44,7 @@ import { isWorkingYearCostStale, workingYearCostFigure } from '@intake/workingYe
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
-import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
+import { laterStopFor, laterStopSaved, spendsFromFirstStop } from '@intake/laterStop'
 import { hasBenefitToStart } from '@intake/benefitCut'
 import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
@@ -497,7 +497,7 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
 
 /** What Apply puts in for a what-if's later stop: how much longer, when Retirement expenses start, or both. */
 function laterStopApplyWords(draft: ScenarioDraft, tried: LaterStopV23): string {
-  const own = laterStopFor(draft) === undefined ? undefined : draft.laterStop
+  const own = laterStopSaved(draft)
   const startMoved = tried.spendingStarts !== undefined && tried.spendingStarts !== own?.spendingStarts
   const rest = own === undefined || own.personIndex !== tried.personIndex || own.years !== tried.years || own.payReal !== tried.payReal || own.coversBoth !== tried.coversBoth
   if (!startMoved) return copy.trayStopsApplyNote

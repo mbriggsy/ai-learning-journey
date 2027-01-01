@@ -27,7 +27,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type LoanRecord, type PurchaseRecord, type WhatIfAccountV24, type WhatIfBudgetLineV6, type WhatIfIncomeStreamV24, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { WINDOW_YEARS_MAX } from '@budget/budgetModel'
-import { bothWork, firstStopSpendingWords } from '@intake/laterStop'
+import { bothWork, firstStopSpendingWords, laterStopSaved } from '@intake/laterStop'
 import { lineErrorWords } from '@intake/budgetForm'
 import { hasOtherCover } from '@intake/intakeMap'
 import type { LoanChange } from '@intake/loanSchedule'
@@ -1861,7 +1861,7 @@ function LineDrawer({
   const anyWorking = draft.people.some((p) => p.workStatus === 'working')
   // The what-if's own later stop, where it holds one: its run counts the line's years from there.
   const laterLever = pending.find((l) => l.kind === 'later-stop')
-  const triedLater = laterLever?.kind !== 'later-stop' ? draft.laterStop : laterLever.choice.kind === 'together' ? undefined : { ...laterLever.choice.laterStop, spendingStarts: laterLever.choice.laterStop.spendingStarts ?? draft.laterStop?.spendingStarts }
+  const triedLater = laterLever?.kind !== 'later-stop' ? laterStopSaved(draft) : laterLever.choice.kind === 'together' ? undefined : { ...laterLever.choice.laterStop, spendingStarts: laterLever.choice.laterStop.spendingStarts ?? laterStopSaved(draft)?.spendingStarts }
   const windowHelp = anyWorking ? (triedLater?.spendingStarts === 'first-stop' && bothWork(draft) ? copy.budgetWindowHelpFirst : copy.budgetWindowHelp) : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // Where year 0 is the plan's first year (no one working: the help names it), each box names the calendar year its count
   // lands on, as the Living worksheet does; never under a blank box.

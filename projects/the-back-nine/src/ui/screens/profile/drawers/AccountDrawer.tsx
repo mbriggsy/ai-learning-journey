@@ -23,6 +23,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { AccountKind, SpendEntryPeriod } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { isBankAccount, kindLabel } from '@intake/accountKinds'
+import { laterStopSaved } from '@intake/laterStop'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
 import { annualOf, periodWords, shownIn } from '@intake/entryPeriod'
 import { formatMoney } from '@intake/moneyFormat'
@@ -642,7 +643,7 @@ export function AccountDrawer({
               </Fact>
               {someStepLowers(form) ? <p className="text-label text-stone-600">{copy.depositStepSpent}</p> : null}
               {/* The picture ends at the first stop, so on a plan where one of them works on it can't speak for the years after. */}
-              {late === null && form.steps.length > 0 && opened.laterStop !== undefined && opened.people.every((p) => p.workStatus === 'working') ? <p className="text-label text-stone-600">{copy.depositStepBothOnly}</p> : null}
+              {late === null && form.steps.length > 0 && laterStopSaved(opened) !== undefined ? <p className="text-label text-stone-600">{copy.depositStepBothOnly}</p> : null}
               {stepShort !== null ? (
                 <p role="status" className="border-l-2 border-stone-900 pl-3 text-body text-stone-900 tabular-nums" data-deposit-step-short="">
                   {stepShort.count === 1

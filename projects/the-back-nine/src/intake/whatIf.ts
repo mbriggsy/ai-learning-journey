@@ -103,7 +103,7 @@ import type {
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
 import { isRothLinePlan, isRothStretches, rothStretches, sameRothConversionPlan, type RothConversionStretch } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
-import { bothWork, withoutLaterStop } from './laterStop'
+import { bothWork, laterStopSaved, withoutLaterStop } from './laterStop'
 import { linePlanHasLineYear } from './conversionLines'
 import { changeLoan, loanProblems, type LoanChangeProblem } from './loanSchedule'
 import { singleStockPositions } from './householdMix'
@@ -689,7 +689,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
       return null
     }
     // A what-if kept before the plan answered when Retirement expenses start says nothing of it, so the plan's answer stands.
-    const starts = l.choice.laterStop.spendingStarts ?? w.draft.laterStop?.spendingStarts
+    const starts = l.choice.laterStop.spendingStarts ?? laterStopSaved(w.draft)?.spendingStarts
     w.draft = { ...rest, laterStop: { ...l.choice.laterStop, ...(starts !== undefined ? { spendingStarts: starts } : {}) } }
     return null
   },

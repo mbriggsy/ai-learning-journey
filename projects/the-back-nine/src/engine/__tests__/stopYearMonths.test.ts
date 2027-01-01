@@ -329,6 +329,14 @@ describe('cover before 65 in the stop year, by the month in the plain case alone
     expect(at([ALEX, { ...SAM, retirementAge: 50 }], [5, 0], { coverByPerson: [part(), part({ own: { discount: true } })] })).toEqual([12_000, 9_600])
   })
 
+  it('COBRA that began before the plan takes the dearer price in its first year, since its 18 months may be over', () => {
+    const cobra = part({ other: { kind: 'cobra', premium: flat(8, 4_000) } })
+    const at = (stopsPassed?: readonly number[]) =>
+      buildCandidateParams(inputFor([ALEX], { coverByPerson: [cobra], ...(stopsPassed !== undefined ? { stopsPassed } : {}) }), 0, 2).overlay!.enrolledPremium!.slice(0, 3)
+    expect(at()).toEqual([4_000, 6_000, 6_000])
+    expect(at([0])).toEqual([6_000, 6_000, 6_000])
+  })
+
   it('a future where the worker dies first charges the other one from that January, and one where the other dies keeps the month', () => {
     const people = [{ currentAge: 58, retireOffset: 4, coverOffset: 3, coverMonths: 5 }, { currentAge: 57, retireOffset: 0, coverOffset: 0 }]
     const inputs = { people, entered: {}, parts: [part(), part()], splitByPerson: false, coverEndsAhead: true }

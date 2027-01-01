@@ -79,7 +79,7 @@ import { stateDeductionsReach } from '@engine/stateTax'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
-import { laterStopFor } from './laterStop'
+import { laterStopFor, stopAgesOwed, typedStopsFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
@@ -353,6 +353,8 @@ function factsOwed(d: ScenarioDraft): readonly MissingFact[] {
   // stale standing line says so, and the `working-cost-unanswered` gate asks on the drawer's Save. The codec keeps W
   // optional, so a plan can be saved while it is owed.
   if (dateRoute && !carriesWorkingYearCost(d)) out.push({ labelKey: 'profileWorkingCostName' })
+  // The ages they typed to stop at, where they can't run as they stand: no run is built on a guess at the rest of them.
+  if (dateRoute && stopAgesOwed(d)) out.push({ labelKey: 'profileRetirementAgeName' })
 
   // NOT-VALIDLY-PRESENT, not merely present (the hawk's widened F9 gate, council
   // 2026-07-08): the engine ACCEPTS a $0 spend (validateParams `x >= 0` — a legitimate
@@ -1677,7 +1679,7 @@ export function dateBaseAcaPriced(d: ScenarioDraft): boolean {
 }
 
 /** "Did the DATE route's run price Medicare?" — `dateSearch` forces `healthcareEnabled: true` on
- *  EVERY candidate (`dateSearch.ts:411`), so the only question left is whether a run exists at
+ *  EVERY candidate (`dateSearch.ts:418`), so the only question left is whether a run exists at
  *  all: `buildDateInput` returns null off-route / on missing facts, and an overlay-less
  *  household (the degenerate early-return) prices no healthcare whatever the sweep forces —
  *  `buildCandidateParams` throws on it and `runDateSearch` pre-rejects it calmly. Reading the
@@ -1767,7 +1769,7 @@ export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | u
  *  BASE overlay, U17 §S4's exposure read for the contribution-limit clock.
  *
  *  READ THE BASE, NOT A CANDIDATE. `buildCandidateParams` sets `accumulation` on EVERY date
- *  candidate unconditionally (`dateSearch.ts:412` — its presence keys the §7 working-year
+ *  candidate unconditionally (`dateSearch.ts:419` — its presence keys the §7 working-year
  *  zero-withdrawal clamp), so a candidate's `accumulation !== undefined` is a constant `true`
  *  and discriminates nothing. What it actually carries is this base overlay's streams,
  *  TRUNCATED (`truncateStreams(enteredContributions?.[i] ?? {}, Y)`) — and `buildOverlay` spreads
@@ -2261,6 +2263,7 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
   // the override under the SAME completeness gate, so `override − earnedIncomeReal === investment`
   // holds for every working member (a retired member's slot is 0 in both — they never work a year).
   const laterStop = laterStopFor(d)
+  const typed = typedStopsFor(d)
   const cover = healthcarePriced(d) ? coverInputs(d, params.maxHorizonYears) : undefined
   const firstYear = firstYearCoverOf(d)
   const own = ownMarketplaceCover(d)
@@ -2273,6 +2276,8 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
     ...(firstYear !== undefined ? { firstYearCover: firstYear } : {}),
     ...(stoppedIncome !== undefined ? { stoppedInvestmentByPerson: d.people.map((_, i) => (i === own ? stoppedIncome : 0)) } : {}),
     ...(laterStop !== undefined ? { laterStop } : {}),
+    ...(typed !== undefined ? { typedFirstStop: typed.firstStop } : {}),
+    ...(typed !== undefined && typed.passed.length > 0 ? { stopsPassed: typed.passed } : {}),
     ...(complete
       ? {
           workingYearIrmaaMagiByPerson: d.people.map((p, i) =>
@@ -2299,6 +2304,8 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift):
     ...(d.workingYearCost !== undefined && carriesWorkingYearCost(d)
       ? {
           workingYearCostReal: workingYearCostFigure(d.workingYearCost),
+          // The stop year's months are charged at W, so they ride only beside it.
+          ...(typed !== undefined && typed.monthsByPerson.some((m) => m > 0) ? { stopYearMonthsByPerson: typed.monthsByPerson } : {}),
           // Only for a plan whose retirement spending starts at the first stop: any other builds the input it built before.
           ...(laterStop?.spendingStarts === 'first-stop' && d.workingYearCost.kind === 'entered' && (d.workingYearCost.premiumsReal ?? 0) > 0
             ? { workingYearPremiumsReal: d.workingYearCost.premiumsReal }
@@ -2515,9 +2522,11 @@ export function workingYearWindowTopParams(typed: ScenarioDraft): SimulationPara
 function composeWindowTopParams(d: ScenarioDraft): SimulationParams | 'unknown' {
   const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input === null || input.workingYearCostReal === undefined) return 'unknown'
-  if (input.params.maxHorizonYears <= DATE_OFFSET_WINDOW_TOP) return 'unknown'
+  // With ages typed the picture ends before the first stop they give: none where that is this year, which holds no whole working year.
+  const last = input.typedFirstStop ?? DATE_OFFSET_WINDOW_TOP
+  if (last < 1 || input.params.maxHorizonYears <= last) return 'unknown'
   try {
-    return buildCandidateParams(input, DATE_OFFSET_WINDOW_TOP, 1)
+    return buildCandidateParams(input, last, 1)
   } catch {
     return 'unknown'
   }

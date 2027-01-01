@@ -96,6 +96,7 @@ const FACT_DOORS: Readonly<Partial<Record<CopyKey, DoorOf>>> = {
   profileKindLiving: () => ({ kind: 'living' }),
   // The card Profile → Expenses opens for it (the money picture rides inside; the stepper's cost-only form is setup's).
   profileWorkingCostName: () => ({ kind: 'working-cost' }),
+  profileRetirementAgeName: () => ({ kind: 'later-stop' }),
   // A budget's out-of-pocket figure: Profile → Expenses' own card for it.
   profileMedicalName: () => ({ kind: 'living', section: 'medical' }),
   enrolledPremiumLabel: health,

@@ -152,7 +152,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       const partYear = t === turns65 && (c.monthsAt65 ?? 0) > 0
       if (t < from || (t >= turns65 && !partYear)) return
       const marketplace = inYear(c.marketplacePremium, t)
-      const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, coverEndsAhead || everyoneStopsTogether, partYear ? c.monthsAt65 : undefined) : null
+      const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, person.coverEndedBefore !== true && (coverEndsAhead || everyoneStopsTogether), partYear ? c.monthsAt65 : undefined) : null
       if (c.other !== undefined && (c.other.kind === 'whole' || cobra !== null)) {
         const price = cobra === 'dearer' ? Math.max(c.other.premium[t]!, marketplace) : c.other.premium[t]!
         parts[i]!.other[t] = price

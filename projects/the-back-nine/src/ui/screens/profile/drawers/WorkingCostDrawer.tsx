@@ -234,7 +234,8 @@ function WorkingCostFace({ draft, one, workers, seed, form, rootRef, readOnly, e
     return () => clearTimeout(later)
   }, [pretaxShown])
   // A smaller later job, or one whose plan doesn't cover them both, takes none (`dateSearch.buildCandidateParams`).
-  const pretaxStops = draft.laterStop !== undefined && (draft.laterStop.payReal !== undefined || !draft.laterStop.coversBoth)
+  const laterJob = laterStopFor(draft)
+  const pretaxStops = laterJob !== undefined && (laterJob.payReal !== undefined || !laterJob.coversBoth)
   // Two boxes that come to too much are one refusal: said once, at the last one filled.
   const lastPretax = form.pretax[1] !== undefined ? 1 : 0
   const summed = shownWorkingCost(draft, form)

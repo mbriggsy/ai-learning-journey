@@ -253,10 +253,10 @@ Each in the commit that makes it true.
 ## His calls, with the answer built unless he says otherwise
 
 1. **How a stop is typed: answered.** An age (that birthday), or a month and year.
-2. **Both ages or neither.** Recommended: yes.
+2. **Both stops or neither: answered.** "we'll both put stops in".
 3. **Ten years at most to the first stop.** Recommended: yes. It is as far as B9 looks.
 
-He answered the first on 2027-01-01. The other two he was told that day, and has not answered yet.
+He answered the first two on 2027-01-01. The third he was told that day, and has not answered yet.
 
 **To tell him when it ships:** every count in B9 is in tenths, the bars of "Odds by stop year" too. So moving an age by one year often leaves the count where it
 was, though the odds moved a few futures in 100.

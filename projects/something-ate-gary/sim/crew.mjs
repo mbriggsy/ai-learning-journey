@@ -124,7 +124,7 @@ function shard(N, mode, from, to, card) {
         }
         const swap = says.find((s) => s.fact?.type === 'tech-swaps')?.fact.targets
         if (swap) { add('swap|n'); const z = swap[0] > swap[1] ? 'swap|down' : 'swap|up'; add(`${z}n`); add(z, !crew(card)) }
-        if (kind) for (const z of [`o|${q}|${kind}`, `o|${q}|*`, ...(copy ? [`o|${q}|copied ${copy.role}`] : [])]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
+        if (kind) for (const z of [`o|${m}|${kind}`, `o|${m}|*`, ...(copy ? [`o|${m}|copied ${copy.role}`] : [])]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
         continue
       }
       if (says.some((s) => s.is === 'taken')) { add('own'); add('ownTrue', now !== 'monster'); continue }
@@ -185,12 +185,19 @@ if (process.argv[2] === 'shard') {
     owned up ${((b.own ?? 0) / b.n).toFixed(2)} a round, rightly ${pc(b.ownTrue, b.own)}; to one false story ${pc(fish.f, fish.fn)} (${fish.fn ?? 0}) | accusers, bad side / Quitter: ${['*', 'reason', 'bare', 'bare though', 'nobody'].map((z) => `${z} ${pc(b[`a|${z}|B`], b[`a|${z}|n`])}/${pc(b[`a|${z}|Q`], b[`a|${z}|qn`])} (${b[`a|${z}|n`] ?? 0})`).join(', ')}`)
     if (b.crew / b.n < 0.42 || b.crew / b.n > 0.64) miss(`CREW WIN ${pc(b.crew, b.n)}, wanted 42% to 64%`)
     mixes.forEach(([c, m], i) => { if (c < 0.3 || m < 0.18) miss(`MIX ${i} crew ${(100 * c).toFixed(0)}%, Monster side ${(100 * m).toFixed(0)}%`) })
-    for (const key of Object.keys(b)) {
-      const [, q, kind, end] = key.match(/^o\|(.)\|([^|]+)\|(n)$/) ?? []
-      if (!end) continue
-      const isRare = /saw (superfan|leaver)|^copied |^\*$/.test(kind)
-      if (isRare) { const z = (rare[kind] ??= { n: 0, bad: 0 }); z.n += b[key]; z.bad += ['M', 'F', 'Q'].reduce((s, w) => s + (b[`o|${q}|${kind}|${w}`] ?? 0), 0); continue }
-      for (const w of ['M', 'F', 'Q']) { const v = off(b[`o|${q}|${kind}|${w}`], b[key], b[`o|${q}|*|${w}`], b[`o|${q}|*|n`]); if (v) miss(`opening "${kind}" comes from ${{ M: 'a Monster', F: 'the Superfan', Q: 'the Quitter' }[w]} x${v}`) }
+    // Each kind against the same card lists, and not against those without that card: some have no Superfan or no Quitter.
+    for (const kind of new Set(Object.keys(b).flatMap((key) => key.match(/^o\|\d+\|([^|]+)\|n$/)?.[1] ?? []))) {
+      const isRare = /saw (superfan|leaver)|^copied /.test(kind)
+      for (const w of kind === '*' ? [] : ['M', 'F', 'Q']) {
+        let n = 0, got = 0, want = 0, spread = 0
+        mixesOf(N, card).forEach((_, m) => {
+          const said = b[`o|${m}|${kind}|n`] ?? 0, p = said && (b[`o|${m}|*|${w}`] ?? 0) / b[`o|${m}|*|n`]
+          n += said; got += b[`o|${m}|${kind}|${w}`] ?? 0; want += said * p; spread += said * p * (1 - p)
+        })
+        if (isRare) { const z = (rare[kind] ??= { n: 0, bad: 0, want: 0 }); if (w === 'M') z.n += n; z.bad += got; z.want += want; continue }
+        const v = got / want, se = Math.sqrt(spread) / want
+        if (want && n >= 100 && (v - 3 * se > 1.5 || v + 3 * se < 0.5)) miss(`opening "${kind}" comes from ${{ M: 'a Monster', F: 'the Superfan', Q: 'the Quitter' }[w]} x${v.toFixed(2)}`)
+      }
     }
     if (b['two|n'] >= 100) for (const i of [1, 2]) { const p = b[`two|${i}`] / b['two|n'], e = 3 * Math.sqrt(p * (1 - p) / b['two|n']); if (p + e < 0.4 || p - e > 0.65) miss(`of two on one card, number ${i} is bad ${pc(p, 1)}`) }
     { const v = off(b['thief|robbed|B'], b['thief|robbed|n'] ?? 0, b['thief|*|B'], b['thief|*|n'] ?? 1); if (v) miss(`a Brain Thief who accuses the one they robbed holds a bad card x${v}`) }
@@ -210,8 +217,12 @@ if (process.argv[2] === 'shard') {
     if (v) misses.push(`${what} is on the bad side x${v}`)
   }
   // One copied card against all copies: with Clones about, a copy of any other card is a lie more often, whoever says it, because a copied Clone isn't counted.
-  const copies = { n: 0, bad: 0 }
-  for (const [kind, z] of Object.entries(rare)) if (kind.startsWith('copied ')) { copies.n += z.n; copies.bad += z.bad }
-  for (const [kind, z] of Object.entries(rare)) if (kind !== '*') { const all = kind.startsWith('copied ') ? copies : rare['*'], v = z.bad / z.n / (all.bad / all.n); console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`); if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`) }
+  const copies = { bad: 0, want: 0 }
+  for (const [kind, z] of Object.entries(rare)) if (kind.startsWith('copied ')) { copies.bad += z.bad; copies.want += z.want }
+  for (const [kind, z] of Object.entries(rare)) {
+    const v = z.bad / z.want / (kind.startsWith('copied ') ? copies.bad / copies.want : 1)
+    console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`)
+    if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`)
+  }
   console.log(misses.length ? `MISSED:\n  ${misses.join('\n  ')}` : 'Every mark is met.')
 }

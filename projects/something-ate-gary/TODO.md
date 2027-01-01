@@ -1,11 +1,11 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Three sessions work side by side, each on one job.** Find yours in the table, read "For everyone", then your own part.
+**Two sessions work side by side, each on one job.** Find yours in the table, read "For everyone", then your own part.
 
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
-| sag-15, leads | The painted version: his picks in the music, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
+| sag-15, leads | The painted version: the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-14 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, twelve characters (the Copycat from four players up) at 3 to 10 players, everyone on the board moving, the cartoon ending, the narrator and the orchestra. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
@@ -24,12 +24,8 @@
 
 ### sag-15: the painted version (from sag-7)
 Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first. No step of the playbook is owed: the review and `/distill` have run.
-**Check at start:** has he answered round two of the music (next item)? Is anybody connected to 8787?
-1. **His picks in the music.** His bar is "water beads". He has heard everything once; A1 to A3 and the speech bubble's pop (`bubble.mp3`) stand. Round two is with him: pieces in `C:/wt/gary-sounds/score/`, my guess first.
-   - **A4, the Quitter wins:** `new-quitter-showstopper.mp3` or `new-quitter-oratorio.mp3`. Copy the pick over `effect/win-leaver.mp3`. Until then the strut he doesn't love is in.
-   - **A5, nobody wins:** the one in the game, or `new-nobody-choir.mp3` over `effect/win-nobody.mp3`. Its bell and claps are built by hand and may sound fake.
-   - **B2, the lobby:** `new-lobby-1.mp3` (waltz, theremin) or `new-lobby-2.mp3` (swing) over `hum/lobby.mp3`. The bossa nova he called "too tropical" is still in.
-   - **B3, the night:** the dreamier one is in. The one he called "amazing" is `score/hum/night.mp3`, if he wants it back.
+**Check at start:** has he said "swap it"? Is anybody connected to 8787?
+1. **The music is picked,** all of it (Briggsy, 2026-12-31): the baroque choir when the Quitter wins, the one that was in when nobody wins, the waltz in the lobby, and the first night, the one he called "amazing". All of it is in `C:/wt/gary-sounds/effect` and `hum`, in `C:/wt/gary-build` and in his solo copy on 8796. The swap script takes it along to the game he plays. The ones he passed over stay in `C:/wt/gary-sounds/score/`. His bar for sound is "water beads". Left: how it sounds on the real TV.
    - **B1:** he heard "Finish your lie" as "mind". Now "Wrap up your lies", and the music starts lower under him.
    - Copy into `C:/wt/gary-sounds/effect` and `hum`, and into `public/sound/` of a folder that should be heard. `score/master.py` run as a program writes the older versions into `score/effect` and `score/hum`: import it instead. Never run `make.py`.
    - New takes: the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`, `eleven_music_v2_5`, 5 cents each. About 3 of this month's 17 minutes are left: ask him about a bigger plan before the next big round. Say how it sounds in one to three sentences; a second-by-second list came back thin. Let a helper do it: the service's answers are very long. Needs numpy, lameenc, miniaudio and pillow in a venv of your own; `score/see.py` draws and measures a take.

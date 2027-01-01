@@ -7,7 +7,7 @@
 |---|---|---|---|
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
-| sag-13 | Computer players for empty chairs: three readers, then the build, plan `008` (sag-9 planned it) | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
+| sag-13 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, the narrator, and stand-in effects. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
@@ -56,13 +56,14 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 - `tools/` in the notes folder: `frames.mjs` draws one scene as a strip of moments, `video.mjs` with `mux-voice.py` makes the narrated video, `film.sh` and `wide.sh` run the checks side by side (set `OUT` first).
 
 ### sag-13: computer players
-The plan is written, deepened by running it, and checked by the full document review with seven reviewers: `docs/plans/008-computer-players.md` on `sag/crew` at `29cfe53c7`. Its commit message says what each step caught. `sag/look` at `75cbcc1d7` is merged in, typecheck and 161 tests green. No code yet, and none before step 1 is committed.
-1. **The three blind readers** (`playbook/how-to/plan-step.md`, "How Claude launches them"). The planner's request word for word is `C:/wt/gary-notes/plan-008/sag-9/request.md`, the brief is `brief.md` beside it. The plan's last line with text starts "3. **Faces and noises (U8).**". Check each fault against the code, fix the `blocks` and `misleads` ones in the plan, list the `minor` ones there, and commit with what ran.
-2. **Build U1 to U6 in order.** U1 is the claim record: the film (plan `006`, U7) waits for it. The working starts for U3 and U5 are in `docs/plans/008-trial/`: `node marks.mjs 5 600` there prints every mark for one table size in about five seconds.
-3. **Two rounds are Briggsy's:** after U4 (pace and buttons only) and after U5 (is it fun alone?). Offer each on the every-seat page, port 8796, and go on building. His second answer decides about U6 to U8.
-4. U7 only if the Copycat is in `sag/look` by the end of U6. Then steps 5 and 6 below.
-- **A trap from planning:** five playing rules that each looked harmless cost the crew 10 points together. Measure every change with all the rules in.
-- Everything behind the plan (research, the seven reviews): `C:/wt/gary-notes/plan-008/sag-9/`. The builder needs only the plan.
+**One person can play a whole round alone.** Plan `docs/plans/008-computer-players.md` on `sag/crew`; its three readers have run (`b87e96bcb`). Built, tested and pushed: U1 to U5, and U6's jokes (`864fba776`, 261 tests). The machines take the empty chairs, think, lie, accuse, answer a phone and joke.
+1. **The marks.** `node sim/crew.mjs "" 1500` prints every one for all sizes in about ten minutes, and says what missed. The two rows on winning and the can't-cheat test hold the build. Anything else gets one round of tuning in `src/bots/play.ts` or `think.ts`, then it is written in the handover. A mix that misses its own mark goes into `BANNED` in `src/bots/deck.ts`. Run it from a copy of `src` and `sim`: each part of the run loads the files fresh, so an edit in the middle spoils it.
+2. **U6, steps 4 to 6.** Last words on the airlock screen (`JOKES[bot].last` in `src/bots/jokes.ts` has them, picked by `phaseNo`; the places are in the plan, `OutScreen` in `tv.tsx`), read every sentence as every card, a paragraph at the end of `docs/rules.md` and one in `README.md`.
+3. **U9, the film:** the plug, and the claims beside an actor and in the closing. **U8,** a face and a noise for each, only if he likes playing alone; ask sag-7 for the noises first. **U7** when the Copycat is in `sag/look`: `deck.ts` stops the typecheck until it has an answer for it, and `no` is fine.
+4. Delete `docs/plans/008-trial/`, then steps 5 and 6 below. Insights from 020.
+- **Two rounds are Briggsy's, and both can be played now:** his own copy runs on port 8796 from `C:/wt/gary-crew-play` (never build there while he is connected; update it with `git checkout --detach origin/sag/crew`, a build, and `scripts/start.mjs 8796` with `GARY_STATE=C:/wt/gary-crew-play-state`). Open it for him with `node scripts/solo.mjs 1 8796` from that folder. Ask: does the talk drag, are the two buttons clear, and is it fun alone? His answer to the last decides about U7 to U9.
+- **His calls, sent with their defaults, holding nothing up:** the crew are the station's machines; their nine names; jokes rude about what you say, never about looks, smell, age or body; no claim buttons at a table of people.
+- **Checks:** `test/play.mjs PORT machines` (two and a half minutes) and `test/photos.mjs FOLDER PORT machines board` or `phone` (half a minute each), on 8797 and 8798 only.
 
 ### Every build, after its plan
 4. The build, in the plan's steps, tested as it goes. Every new screen photographed at every size and looked at.

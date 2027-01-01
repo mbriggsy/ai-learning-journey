@@ -30,3 +30,9 @@ Only the helmet slams, the name stands still. A `ResizeObserver` watches the nam
 ## Also Applies To
 
 Anything that fits text by measuring. Without the wait for the next frame, Safari reports "ResizeObserver loop" errors.
+
+## Extended (2026-12-31): a finger is enough
+
+A button is drawn at 97% while it is pressed. The page with the names came up under the finger, one name measured itself in that moment, and stayed at 60% until the page changed. The box and the words came from `getBoundingClientRect()`, which sees the scale, and the padding from `getComputedStyle()`, which doesn't. So every size was too wide by a hair.
+
+**Never mix measures as drawn with measures as laid out.** `Name` now scales the padding by how much smaller the box is drawn, so it may sit on something that scales. It showed up as a leak check that failed on a busy laptop, with another card each time.

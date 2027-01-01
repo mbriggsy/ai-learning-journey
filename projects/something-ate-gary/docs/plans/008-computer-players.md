@@ -206,7 +206,7 @@ export interface Claim { by: number; at: number; says: Said[]; joke: string | nu
 | About | `fits` is | Said as |
 |---|---|---|
 | `card` | False when `two-claims`, `stories-clash` or `guard-kept` stands against them, and that is the `why`. Otherwise true, with a `why` when `saw-monster` or `monster-moved` stands against them | "Vic, that can't be true if Decaf is right. Decaf says Chief, and there is one." / "Vic, that fits so far." / "Ann, that fits. But Bo saw the Monster at Vic, and Di swapped it to you." / "Vic, that fits. Then the Monster is you.", when the story itself puts it there |
-| `suspect` | True when one of the first five reasons stands against the player they named | From the accused: "Vic, I know. Bo saw the Monster there." / "Vic, no story puts a Monster on me." From another: "Vic, could be. Bo saw the Monster there." / "Vic, no story puts a Monster on Toner." / "Vic, I think so too.", when it has said the same |
+| `suspect` | True when one of the first five reasons stands against the player they named | From the accused: "Vic, I know. Bo saw the Monster there." / "Vic, no story puts a Monster on me now." From another: "Vic, could be. Bo saw the Monster there." / "Vic, no story puts a Monster on Toner now." / "Vic, I think so too.", when it has said the same |
 | `nobody` | False when a placed Monster is at the table now. True otherwise, with a `why` when one was placed and is in a vat now | "Vic, Bo saw one at Toner." / "Vic, could be. Nobody has seen one." / "Vic, could be. Bo saw one, but it is in a vat now." |
 
 ### How it runs
@@ -639,7 +639,7 @@ One person, Vic, and four machines.
 > **Chirp:** Vic, that can't be true if Decaf is right. Decaf says Chief, and there is one.
 > **Moldy:** I was dealt the Psychic. I looked at Chirp's card: the Regular Crew. *I keep things. Mostly grudges.*
 > **Vic** (from the phone): I think it's Toner.
-> **Toner:** Vic, no story puts a Monster on me. *I have a tray for complaints. It jams.*
+> **Toner:** Vic, no story puts a Monster on me now. *I have a tray for complaints. It jams.*
 > **Decaf:** Vic, I think it's you. We both say Chief, and there is one. *Even decaf is stronger than that.*
 
 ### E. Calls that are Briggsy's, with the default this is built on

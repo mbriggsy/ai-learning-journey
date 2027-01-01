@@ -148,23 +148,25 @@ export function Claiming({ view, about, now, send, problem, close }: { view: Pho
   }
 
   // It is said once the record has it. A tap that went nowhere leaves every step where it was.
-  const mine = view.claims.filter((c) => c.by === view.you.seat), newest = `${mine.length} ${mine.at(-1)?.at}`
+  const mine = view.claims.filter((c) => c.by === view.you.seat), newest = `${mine.length} ${JSON.stringify(mine.at(-1))}`
   const [before, setBefore] = useState<string | null>(null)
+  /** No answer for a while: it may be said again. If the first one got there after all, the page still shuts. */
+  const [again, setAgain] = useState(false)
+  const waiting = before !== null && !again
   const shown = useRef(0)
   useEffect(() => { shown.current = Date.now() }, [step])
   // The talk page says why, when the station won't have it.
   useEffect(() => { if (before !== null && (newest !== before || problem)) close() })
   useEffect(() => {
-    if (before === null) return
-    const t = setTimeout(() => setBefore(null), NO_WORD)
+    if (!waiting) return
+    const t = setTimeout(() => setAgain(true), NO_WORD)
     return () => clearTimeout(t)
-  }, [before])
+  }, [waiting])
   const say = () => {
-    if (before !== null || Date.now() - shown.current < TOO_SOON) return
+    if (waiting || Date.now() - shown.current < TOO_SOON) return
     if (!send({ type: 'say', phaseNo: view.phaseNo, says: saysOf(d) })) return
-    // The round's clock stands still in a pause, so a new claim may look just like the one it replaces.
-    if (view.pausedAt !== null) close()
-    else setBefore(newest)
+    setBefore(newest)
+    setAgain(false)
   }
 
   const people = view.players.filter((p) => p.seat !== null && p.seat !== view.you.seat).sort((a, b) => a.seat! - b.seat!)
@@ -201,8 +203,8 @@ export function Claiming({ view, about, now, send, problem, close }: { view: Pho
         {step === 'say' && <><blockquote className="about-to">{wordsOf({ ...talk, claims: makeRoom(talk, view.you.seat!, saysOf(d), (view.pausedAt ?? now) - view.startedAt) }, view.you.seat!, saysOf(d))}</blockquote><p>It doesn’t have to be true. The main board says it out loud.</p></>}
       </main>
       <footer className="claim-foot">
-        {problem && before === null && <p className="problem" role="alert">{problem}</p>}
-        {step === 'say' ? <Tap className="go" tap={say}>{before === null ? 'Say it' : 'Saying it'}</Tap>
+        {problem && !waiting && <p className="problem" role="alert">{problem}</p>}
+        {step === 'say' ? <Tap className="go" tap={say}>{waiting ? 'Saying it' : 'Say it'}</Tap>
           : d.role && <Tap className="go" tap={() => go({ bare: true })}>Just say that</Tap>}
         <Tap className="plain" tap={back}>Back</Tap>
       </footer>

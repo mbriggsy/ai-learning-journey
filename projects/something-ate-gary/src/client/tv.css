@@ -294,6 +294,8 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .still .face { width: 4.2rem; border-radius: 0.5rem; border-width: 0.18rem; }
 .cards i small { font-size: 0.88em; }
 .many .cards .still i small { font-size: 0.76em; }
+/* "as Regular Crew" takes three lines here, and pushed the helmet over the edge. */
+.many .cards .swap i small { display: block; line-height: 0.95; }
 .still i { font-style: normal; font-weight: 700; font-size: 1.4rem; line-height: 1.05; }
 /* A card that never moved is one big face. Two faces mean it did. */
 .cards .still { flex-direction: column; gap: 0.4rem; text-align: center; }

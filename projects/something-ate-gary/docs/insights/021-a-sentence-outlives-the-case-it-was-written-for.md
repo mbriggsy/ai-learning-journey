@@ -22,7 +22,7 @@ Each reason is a type with one sentence, and the sentence was written with one e
 ## Fix
 
 - Each sentence asks the record for what it says: how many claim the card, whose look makes it one too many, whether that player was dealt the Monster or found it.
-- "No story puts a Monster on me" replaces "nobody has said a thing against me". It is true whenever it is said.
+- "No story puts a Monster on me now" replaces "nobody has said a thing against me". The "now" took a second reader: after a swap, a story had put it there and somebody had moved it on.
 - Then 180 random talks with people who claim anything were played, and a script read every sentence back: counted the players who say Clone when the board says "three of us", and looked up who was dealt what.
 
 ## Key Insight

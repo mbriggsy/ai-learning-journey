@@ -581,6 +581,15 @@ async function machinePhone(browser) {
     const all = seen.join('').replaceAll(/<b class="clock"[^]*?<\/b>|\d+:\d\d/g, '')
     pages.set(all, [...(pages.get(all) ?? []), role])
   }
+  // A name that measures itself while its button is pressed keeps its size. Once it came out at 60%, and stayed so.
+  await onPhone(view)
+  await page.tap(say)
+  await page.tap('text=Psychic')
+  await ready(page)
+  const sizes = () => page.evaluate(() => [...document.querySelectorAll('.people .choice .name')].map((el) => el.style.fontSize).join())
+  const still = await sizes()
+  await page.evaluate(() => { for (const b of document.querySelectorAll('.people .choice')) { b.style.transition = 'none'; b.style.scale = '0.97' } dispatchEvent(new Event('resize')) })
+  if (await sizes() !== still) { cut++; console.log(`A PRESSED BUTTON SHRINKS ITS NAME: ${await sizes()}, not ${still}`) }
   if (pages.size !== 1) {
     const [one, two] = [...pages.keys()], at = [...one].findIndex((c, i) => c !== two[i])
     cut++; console.log('A CLAIM LOOKS DIFFERENT for', JSON.stringify([...pages.values()]), 'from', [one, two].map((p) => p.slice(Math.max(0, at - 120), at + 120)))
@@ -925,8 +934,8 @@ async function copycatTv(browser) {
     { type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, { type: 'tech-swaps', seat: 0, targets: [1, 9], cards: ['tech', 'dragger'] }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'superfan-sees', seat: 4, monsters: [2, 3] },
     { type: 'thief-steals', seat: 5, target: 0, got: 'copycat', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [2, 3], cards: ['monster', 'monster'] }, { type: 'chief-swaps', seat: 7, vat: 2, got: 'crew', gave: 'chief' }, { type: 'guard-checks', seat: 8, saw: 'guard' },
   ]
-  for (const [name, at] of [['full', { events: fullest, final: ['thief', 'crew', 'monster', 'monster', 'superfan', 'copycat', 'tech', 'psychic', 'guard', 'tech'] }], ['kept', {}], ['quitters', { winner: 'superfan', why: 'no-monster-crew-out', out: 2 }]]) {
-    send('result', { at: 'ending', result: result(10, name === 'full' ? 'tech' : name === 'quitters' ? 'leaver' : 'dragger', WIDE, at) })
+  for (const [name, at] of [['full', { events: fullest, final: ['thief', 'crew', 'monster', 'monster', 'superfan', 'copycat', 'tech', 'psychic', 'guard', 'tech'] }], ['kept', {}], ['quitters', { winner: 'superfan', why: 'no-monster-crew-out', out: 2 }], ['as-crew', { final: ['thief', 'crew', 'monster', 'monster', 'superfan', 'copycat', 'tech', 'psychic', 'guard', 'crew'] }]]) {
+    send('result', { at: 'ending', result: result(10, { full: 'tech', quitters: 'leaver', 'as-crew': 'crew' }[name] ?? 'dragger', WIDE, at) })
     await page.waitForSelector('.ending')
     await sleep(200)
     await shoot(page, TV, `tv-cat-ending-${name}`)

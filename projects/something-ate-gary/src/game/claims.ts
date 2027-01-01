@@ -131,7 +131,7 @@ interface Reading {
   placed: Placed[]
   /** Every Monster somebody put somewhere: where it is now by everybody's swaps, and who moved it there. */
   monsters: { from: Placed; now: number; movers: number[] }[]
-  /** A Night Guard who still had that card at dawn, and the one who says they swapped it away. Both can't be true. */
+  /** A Night Guard who still had that card at dawn, and the one who says they swapped it away. Unless it was swapped back. */
   kept: { guard: number; mover: number }[]
   told: Map<number, Story>
 }
@@ -223,7 +223,10 @@ export function reasons(talk: Talk, seat: number): Why[] {
 
   const story = told.get(seat)
   // Somebody saw their card, or says they were dealt the very one this player saw.
-  const backed = theirs.some((q) => q.at === seat && q.role === story?.role) || mine.some((p) => p.at !== seat && theirs.some((q) => q.at !== null && q.at === p.at && q.role === p.role))
+  const isVat = (at: number | null) => at === null || at >= seats
+  // A Clone only knows that the other one was in some vat, so a Clone in any vat is the same one.
+  const same = (p: Placed, q: Placed) => q.role === p.role && (q.at === p.at ? p.at !== null : p.role === 'pair' && (q.at === null || p.at === null) && isVat(q.at) && isVat(p.at))
+  const backed = mine.some((p) => theirs.some((q) => same(p, q)))
   if (out.length === 0 && story && !backed) out.push({ type: 'unbacked', by: [], role: null, at: null })
   return out
 }

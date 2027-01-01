@@ -95,15 +95,16 @@ function reply(b: Between, s: Extract<Said, { is: 'reply' }>, before: Talk): str
     if (fits && why && (why.type === 'saw-monster' || why.by.every((seat) => seat === s.seat))) return `${name}, that fits. Then the Monster is you.`
     if (fits) return why ? `${name}, that fits. But ${because(s.seat).replace(/^You /, 'you ')}` : `${name}, that fits so far.`
     const first = why!.by[0]!
-    if (why!.type === 'guard-kept') return `${name}, somebody is lying. ${because(s.seat)}`
+    // Both can be honest: somebody may have swapped it back and not have said so yet.
+    if (why!.type === 'guard-kept') return `${name}, that doesn’t add up. ${because(s.seat)}`
     if (why!.type === 'two-claims' && talk.cards.filter((r) => r === why!.role).length > 1) return `${name}, somebody is lying. ${because(s.seat)}`
     return `${name}, that can’t be true${first === b.me ? '' : ` if ${talk.names[first]} is right`}. ${because(s.seat)}`
   }
   if (s.about === 'suspect') {
     const named = before.claims.flatMap((c) => (c.by === s.seat ? c.says.flatMap((x) => (x.is === 'suspect' ? [x.seat] : [])) : [])).at(-1)!
-    if (named === b.me) return why ? `${name}, I know. ${because(named)}` : `${name}, no story puts a Monster on me.`
+    if (named === b.me) return why ? `${name}, I know. ${because(named)}` : `${name}, no story puts a Monster on me now.`
     if (opinion(talk.claims, b.me) === named) return `${name}, I think so too.${why ? ` ${because(named)}` : ''}`
-    return why ? `${name}, could be. ${because(named)}` : `${name}, no story puts a Monster on ${talk.names[named]}.`
+    return why ? `${name}, could be. ${because(named)}` : `${name}, no story puts a Monster on ${talk.names[named]} now.`
   }
   if (!why) return `${name}, could be. Nobody has seen one.`
   const at = why.at!, by = why.by[0]!, moved = why.type === 'monster-moved'

@@ -57,8 +57,8 @@ The film's tests read its captions on 16,000 random nights, and a reviewer could
 ## Extended (2026-12-31): four more ways to measure nothing
 
 From the computer players:
-- **Something else did the job.** The test "an alarm that fails rings again" passed with the repair taken out, because the ping woke the room ten seconds later. Look at when a thing happened, and not only at whether it did.
-- **The page was read before its pictures were in.** "Every card's claim page is the same, letter for letter" failed on a busy laptop, with another card each time. A name is measured anew once the helmet beside it has loaded, and the check read it too early. It waits now, and prints the first difference: without that, a leak and a slow laptop look the same.
+- **Something else did the job.** A test of a dead alarm passed, because the ping woke the room a little later. Look at when a thing happened, and not only at whether it did.
+- **A red check was called "the laptop is busy".** "Every card's claim page is the same, letter for letter" failed now and then, with another card each time. It waited for the pictures after that, and failed again. Only when it printed the first difference did the fault show: a real one (insight 013). A check that compares two things must say where they differ.
 - **The honest person never spoke.** The program that measures fairness compared "a person who is honest" with the machines. In 90 of 240 rounds that person's claim was refused by the game and nobody noticed, so the number was about somebody half silent. A refused claim stops the program now.
 - **The code changed in the middle of a ten-minute run.** Long measurements load their files as they go. Run them from a copy of `src` and `sim`.
 

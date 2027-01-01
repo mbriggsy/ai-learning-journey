@@ -108,8 +108,11 @@ export function Name({ children }: { children: string }) {
     // Compared in fractions: a word too long by a hair rounds to "fits", then loses its last letter.
     const tooWide = () => {
       words.selectNodeContents(el)
-      const { paddingLeft, paddingRight } = getComputedStyle(el) // on a strip of tape, the torn ends hold no letters
-      return words.getBoundingClientRect().width > el.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight) + 0.05
+      const { width, paddingLeft, paddingRight } = getComputedStyle(el) // on a strip of tape, the torn ends hold no letters
+      const box = el.getBoundingClientRect().width
+      // A button under a finger is drawn a little smaller. The box and its words are measured as drawn, the padding isn't.
+      const drawn = box / parseFloat(width) || 1
+      return words.getBoundingClientRect().width > box - (parseFloat(paddingLeft) + parseFloat(paddingRight)) * drawn + 0.05
     }
     const fit = () => {
       el.style.fontSize = ''

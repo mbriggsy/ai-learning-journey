@@ -85,6 +85,9 @@ describe('what speaks against a seat', () => {
     expect(types(talk([VIC, 'chief'], [BO, 'thief', took(VIC, 'chief')]), VIC)).toEqual([])
     const clones = talk([VIC, 'pair', { type: 'pair-meets', others: [BO] }], [BO, 'pair', { type: 'pair-meets', others: [VIC] }])
     expect([types(clones, VIC), types(clones, BO)]).toEqual([[], []])
+    const vat = talk([VIC, 'pair', { type: 'pair-meets', others: [] }], [BO, 'psychic', { type: 'psychic-vats', vats: [0, 1], saw: ['pair', 'crew'] }])
+    expect([types(vat, VIC), types(vat, BO)]).toEqual([[], []])
+    expect(types(talk([VIC, 'chief'], [BO, 'psychic', looked(VIC, 'chief')]), BO), 'whom somebody saw speaks for whoever saw them').toEqual([])
     expect(types(talk([BO, 'crew']), VIC), 'and nothing against a seat that has said nothing').toEqual([])
   })
   it('knows that a Clone who is alone leaves no other Clone at the table', () => {
@@ -125,7 +128,7 @@ describe('a Night Guard who still had that card at dawn', () => {
   it('clashes with whoever says they swapped it away, and the words are true of both', () => {
     const t = talk([BO, 'thief', took(VIC, 'guard')], [VIC, 'guard', { type: 'guard-checks', saw: 'guard' }])
     expect([types(t, BO), types(t, VIC)]).toEqual([['guard-kept'], ['guard-kept']])
-    expect(answer(t, DECAF, VIC)).toBe('Vic, somebody is lying. Bo swapped your card, and you say it was still there at dawn.')
+    expect(answer(t, DECAF, VIC)).toBe('Vic, that doesn’t add up. Bo swapped your card, and you say it was still there at dawn.')
     expect(accuse(t, BO, VIC)).toBe('Vic, I think it’s you. I swapped your card, and you say it was still there at dawn.')
     expect(accuse(t, VIC, BO)).toBe('Bo, I think it’s you. I still had the Night Guard at dawn, and you say you swapped it.')
   })
@@ -171,7 +174,7 @@ describe('an answer to a person', () => {
     expect(answer(t, DECAF, VIC)).toBe('Vic, I know. Bo saw the Monster there.')
     expect(answer(t, ANN, VIC)).toBe('Vic, could be. Bo saw the Monster there.')
     const none = talk([VIC, thinks(DECAF)])
-    expect([answer(none, DECAF, VIC), answer(none, ANN, VIC)]).toEqual(['Vic, no story puts a Monster on me.', 'Vic, no story puts a Monster on Decaf.'])
+    expect([answer(none, DECAF, VIC), answer(none, ANN, VIC)]).toEqual(['Vic, no story puts a Monster on me now.', 'Vic, no story puts a Monster on Decaf now.'])
   })
   it('about "it was nobody": one at the table, one that went into a vat, and none seen', () => {
     const bo: Line = [BO, 'psychic', looked(DECAF, 'monster')], nobody: Line = [VIC, { is: 'nobody' }]

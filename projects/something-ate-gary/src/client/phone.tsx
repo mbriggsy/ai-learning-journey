@@ -101,7 +101,8 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
 
   const send: Send = (m) => {
     const gone = link.current?.send(m) ?? false
-    if (gone) setSent(Date.now()); else setProblem({ text: 'Still finding the station. Try that again in a second.' })
+    // An older problem is over, or whoever waits for an answer would take it for this one's.
+    if (gone) { setSent(Date.now()); setProblem(null) } else setProblem({ text: 'Still finding the station. Try that again in a second.' })
     return gone
   }
 

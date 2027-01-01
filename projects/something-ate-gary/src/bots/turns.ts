@@ -116,6 +116,8 @@ export function nextLine(view: PublicView): Line | 'done' | null {
     let stories = 0
     for (const l of [...lines].reverse()) { if (claims.findIndex((c) => c.by === l.by) !== claims.indexOf(l)) break; stories++ }
     if (stories < PACE.every) return story()
+    // Nobody says "I can't hear you" to somebody who has just spoken.
+    if (waiting) return answer()
     const ask = question('card', soon, longestSilent[0]!)
     return ask !== undefined ? ask : line(soon, { seat: longestSilent[0]!, does: 'judge', joke: true })
   }

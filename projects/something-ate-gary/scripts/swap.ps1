@@ -9,35 +9,39 @@ $ErrorActionPreference = 'Stop'
 $repo = 'C:\wt\gary'
 $root = "$repo\projects\something-ate-gary"
 $branch = 'origin/claude/werewolf-ultimate-clone-cfpjrh'
+$Room = $Room.ToUpper() # the page takes no small letters, and would open a new room
 
 $game = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -match '/k title Something Ate Gary && pnpm start' })
 if ($game.Count -gt 1) { throw "found $($game.Count) game windows" }
-# The Chrome of the every-seat page, with every window it has: the TV by itself is a second one.
-$page = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -match '\.chrome-solo' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { Get-Process -Id $_.ProcessId })
+if (-not $game -and (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue)) { throw 'the game runs, but not in its own window' }
+# The Chrome of this copy's every-seat page, with every window it has: the TV by itself is a second one.
+$page = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -match [regex]::Escape("$root\.chrome-solo") -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { Get-Process -Id $_.ProcessId })
 
 $ErrorActionPreference = 'Continue' # git talks on stderr
 git -C $repo fetch -q
+if ($LASTEXITCODE) { throw 'git could not fetch' }
 if (git -C $repo status --porcelain --untracked-files=no) { throw "$repo has changes of its own" }
-$packages = git -C $repo diff --name-only HEAD $branch -- projects/something-ate-gary/package.json projects/something-ate-gary/pnpm-lock.yaml
+$old = git -C $repo log --oneline -1
 $ErrorActionPreference = 'Stop'
 
 foreach ($p in $page) { foreach ($i in 1..8) { $p.Refresh(); if ($p.HasExited) { break }; [void]$p.CloseMainWindow(); [void]$p.WaitForExit(1500) } }
 if ($game) { taskkill /PID $game[0].ProcessId /T /F | Out-Null; Start-Sleep -Milliseconds 700 }
 $busy = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
 if ($busy) { throw "port 8787 is still held by process $($busy[0].OwningProcess)" }
-$saved = Join-Path $env:TEMP 'gary-rooms-before-swap'
-if (Test-Path $saved) { Remove-Item $saved -Recurse -Force }
+# A folder for each swap: when a version loses a round, the next swap must not delete the only good copy.
+$saved = Join-Path $env:TEMP "gary-rooms-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 Copy-Item "$root\.wrangler\state" $saved -Recurse
 
 $ErrorActionPreference = 'Continue'
 git -C $repo checkout -q --detach $branch
 if ($LASTEXITCODE) { throw 'git could not switch versions' }
-Write-Output "version: $(git -C $repo log --oneline -1)"
+Write-Output "version: $(git -C $repo log --oneline -1)", "before:  $old"
 # The narrator and the effects are not in this public repo. Without them the game is silent, and otherwise the same.
 # Only the clips: that folder also holds notes, scripts and auditions.
 New-Item -ItemType Directory -Force "$root\public\sound" | Out-Null
 foreach ($kind in 'effect', 'hum', 'line') { if (Test-Path "C:\wt\gary-sounds\$kind") { Copy-Item "C:\wt\gary-sounds\$kind" "$root\public\sound" -Recurse -Force } }
-if ($packages) { Push-Location $root; pnpm install; Pop-Location }
+Push-Location $root; pnpm install --frozen-lockfile | Out-Null; $failed = $LASTEXITCODE; Pop-Location
+if ($failed) { throw 'pnpm install failed, and the game is stopped' }
 
 # A window opened from a tool ignores Ctrl+C unless this flag is cleared first.
 Add-Type -Namespace Win -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'

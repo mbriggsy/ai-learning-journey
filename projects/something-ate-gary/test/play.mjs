@@ -319,6 +319,18 @@ async function clicks() {
     tv.on('console', (m) => { if (m.text().startsWith('[sound]')) heard.push(m.text().split(' ')[2]) })
     await tv.goto(`${server.url}/tv`)
     const code = await tv.locator('.code').innerText()
+    // Any key lets the sound in, and only then is there something to mute: with the button, or with M.
+    const key = tv.locator('.mute'), says = (words) => tv.waitForSelector(`.mute[aria-label="${words}"]`, { timeout: 5000 })
+    await tv.locator('.sound-sign').waitFor()
+    await tv.keyboard.press('m')
+    await says('Mute')
+    await key.click()
+    await says('Turn the sound on')
+    await tv.reload()
+    await tv.keyboard.press('m')
+    await says('Turn the sound on') // a refresh keeps it muted
+    await tv.keyboard.press('m')
+    await says('Mute')
     assert.equal(new URL(tv.url()).searchParams.get('room'), code)
     assert(!(await tv.locator('.address').innerText()).includes('127.0.0.1'), 'the TV must send phones to the Wi-Fi address')
 

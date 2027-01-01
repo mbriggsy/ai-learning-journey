@@ -89,14 +89,14 @@
 .film .figure { position: absolute; z-index: 2; }
 .figure > img, .figure > .cat > img:first-child { display: block; height: 100%; width: auto; }
 .film .flip { scale: -1 1; }
-/* They slide in, and then nobody stands still: the same beats as on the other screens, held on twos. */
+/* They slide in, and then nobody stands still: the same moves as on the other screens (tv.css, Everyone moves). */
 .film .figure { animation: slide-in 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
 @keyframes slide-in { from { transform: translateX(var(--in)); } to { transform: none; } }
-.figure > :is(img, .cat) { transform-origin: 50% 100%; animation: sway 4.6s ease-in-out var(--beat) infinite; }
-.figure.is-guard > img { animation: shiver 1.4s steps(1) infinite; }
-.figure:is(.is-thief, .is-psychic) > img { animation: nod 3.6s steps(1) var(--beat) infinite; }
-.figure.is-superfan > img { animation: hop 0.9s steps(1) infinite; }
-.figure.is-pair > img { animation: nod 5.2s steps(1) infinite; }
+.figure > :is(img, .cat) { --smooth: cubic-bezier(0.45, 0, 0.35, 1); transform-origin: 50% 100%; animation: sway 4.6s ease-in-out var(--beat) infinite; }
+.figure.is-guard > img { animation: shiver 4.3s var(--smooth) infinite; }
+.figure:is(.is-thief, .is-psychic) > img { animation: nod 4.7s var(--smooth) var(--beat) infinite; }
+.figure.is-superfan > img { animation: hop 3.4s var(--smooth) infinite; }
+.figure.is-pair > img { animation: nod 5.2s var(--smooth) infinite; }
 .film .blanket { transform-origin: 75% 82%; animation: snore 3.2s ease-in-out infinite; }
 @keyframes snore { 0%, 100% { transform: none; } 45%, 60% { transform: scaleY(1.035); } }
 .film .plate { position: absolute; z-index: 3; height: 4.5rem; justify-content: center; align-items: flex-end; gap: 0.1rem; }

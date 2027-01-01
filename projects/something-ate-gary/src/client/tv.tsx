@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { CARD, countsAs, MAX_PLAYERS, MIN_PLAYERS, type Role } from '../game/roles'
 import { ROOM_CODE, type FromScreen } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
-import { CARD_ART, FACE_ART, helmet } from './art'
+import { BOT_ART, CARD_ART, FACE_ART, helmet } from './art'
 import { Bubbles, claimOf, heardSoFar, LastWord, speakingIn } from './bubbles'
 import { CROWD } from './crowd'
 import { beatsFor, roundNo, voteLands } from './beats'
@@ -116,7 +116,7 @@ interface Props { view: PublicView; offset: number }
 const KEPT = [
   ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
   ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`), '/art/scene/win-crew-safe.webp',
-  ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
+  ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Object.values(BOT_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
 ]
 
 function Screen({ view, offset, origin }: Props & { origin: string }) {

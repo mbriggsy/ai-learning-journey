@@ -8,6 +8,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { beatsFor, shapeOf } from '../src/client/beats.ts'
+import { existsSync } from 'node:fs'
+import { MACHINES } from '../src/bots/crew.ts'
 import { MIXES } from '../src/game/mixes.ts'
 import { ROLES as CARDS } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
@@ -564,6 +566,17 @@ async function solo() {
     const machineLines = board.view.claims.filter((c) => board.view.players.find((p) => p.seat === c.by).bot).length
     assert.equal(bubbles.length, machineLines, 'one sound for each line of a machine, and none for a person’s')
     assert.equal(new Set(bubbles).size, bubbles.length)
+    // The board writes down the clip it really took. With the clips in place, each machine is heard with its own.
+    const clip = (name) => existsSync(new URL(`../public/sound/effect/${name}.mp3`, import.meta.url))
+    if (clip('bubble')) {
+      const silent = MACHINES.filter((m) => !clip(`bot-${m.key}`)).map((m) => m.key)
+      if (silent.length) console.log('no noise of their own yet, so they pop:', silent.join(', '))
+      for (const b of bubbles) {
+        const [, id, name] = b.split(' '), { by } = board.view.claims[Number(id.split('-').at(-1))]
+        const { bot } = board.view.players.find((p) => p.seat === by)
+        assert.equal(name, silent.includes(bot) ? 'bubble' : `bot-${bot}`, 'a machine with the noise of another')
+      }
+    }
     await phone.tap('footer .go')
     await sleep(700)
     await phone.tap('footer .go')

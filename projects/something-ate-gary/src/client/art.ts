@@ -1,5 +1,6 @@
 // Every picture that stands for a card or a player. Typed, so a new card without a picture fails `pnpm typecheck`
 // instead of quietly showing somebody else's face.
+import type { MachineKey } from '../bots/crew'
 import { countsAs, SIDE, type Counted, type Role } from '../game/roles'
 import type { RoundResult } from '../server/views'
 
@@ -16,6 +17,11 @@ export const FACE_ART: Record<Role, string> = {
   tech: '/art/face/tech.webp', chief: '/art/face/chief.webp', guard: '/art/face/guard.webp', crew: '/art/face/crew.webp',
   leaver: '/art/face/leaver.webp', dragger: '/art/face/dragger.webp', pair: '/art/face/pair.webp',
   copycat: '/art/face/copycat.webp',
+}
+/** The computer players, for the main board. They go by the machine and never by its card. No frame: nobody may take one for a role. */
+export const BOT_ART: Record<MachineKey, string> = {
+  decaf: '/art/bot/decaf.webp', toner: '/art/bot/toner.webp', chirp: '/art/bot/chirp.webp', moldy: '/art/bot/moldy.webp', puddles: '/art/bot/puddles.webp',
+  ounce: '/art/bot/ounce.webp', snooze: '/art/bot/snooze.webp', burpee: '/art/bot/burpee.webp', lint: '/art/bot/lint.webp',
 }
 /** One helmet for each badge number, 1 to 10. Each has its own shape on top. */
 export const helmet = (n: number): string => `/art/helmet/${n}.webp`

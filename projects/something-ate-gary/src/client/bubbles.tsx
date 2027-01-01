@@ -6,6 +6,7 @@ import { nothingToAdd } from '../bots/turns'
 import { lastCard, talkIn, type Claim } from '../game/claims'
 import { goesUp, lineText, onBoard, readingTime } from '../game/said'
 import type { PublicView } from '../server/views'
+import { BOT_ART } from './art'
 import type { Choose } from './film-words'
 import { Badge, SpeechMark } from './parts'
 import { bare } from './words'
@@ -69,9 +70,12 @@ function Spoken({ view, no, now, small }: { view: PublicView; no: number; now: n
   const { text, joke } = lineText(talkIn(view), no)
   const index = view.players.indexOf(p)
   const spot = useSpot(index, view.players.length)
-  const kind = p.bot ? machineOf(p.bot)?.is : 'from the phone'
+  const machine = p.bot ? machineOf(p.bot) : undefined
+  const kind = p.bot ? machine?.is : 'from the phone'
   return (
     <div className={`spoken-line ${small ? 'small' : age < 1_000 ? 'fresh' : ''}`}>
+      {/* A machine's face, the same one whatever it says. The small line above has room for neither. */}
+      {machine && !small && <img className="spoken-face" src={BOT_ART[machine.key]} alt="" draggable={false} />}
       <Badge n={p.badge} bot={p.bot} />
       <div className="spoken-who"><b>{p.name}</b><em>{kind}</em></div>
       <p>{text}</p>

@@ -182,10 +182,12 @@ export class Sound {
     if (this.played.has(cue.id)) return // the clock was set back a little
     this.played.add(cue.id)
     const line = cue.line && clipOf(cue.line, view, cue.again)
-    console.info('[sound]', cue.id, cue.effect, line ?? '')
+    // A machine whose own noise is missing still gets the pop.
+    const name = cue.effect.startsWith('bot-') && !this.clips.has(`effect/${cue.effect}`) ? 'bubble' : cue.effect
+    console.info('[sound]', cue.id, name, line ?? '')
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
-    const effect = this.clips.get(`effect/${cue.effect}`)
+    const effect = this.clips.get(`effect/${name}`)
     if (effect && isMusic(cue.effect)) {
       const mine = this.start(effect, LOUD.music, 'music')
       this.endTry()

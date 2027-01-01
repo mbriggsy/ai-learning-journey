@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { MACHINES } from '../src/bots/crew.ts'
 import { beatsFor, shapeOf } from '../src/client/beats.ts'
 import { filmOf } from '../src/client/film.ts'
 import { CARD } from '../src/game/roles.ts'
@@ -70,6 +71,14 @@ const findCut = () => {
     const a = el.getBoundingClientRect(), b = el.closest('.panel').getBoundingClientRect()
     if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1) bad.push(`${el.className} sticks out near "${el.closest('li, section')?.innerText.slice(0, 40)}"`)
   }
+  // The words of a spoken line stay in their bubble, and a machine's face stays off the line above it.
+  for (const el of document.querySelectorAll('.spoken-line .spoken-who > *, .spoken-line > p')) {
+    const a = el.getBoundingClientRect(), b = el.closest('.spoken-line').getBoundingClientRect()
+    if (a.width && (a.left < b.left || a.right > b.right + 1 || a.top < b.top || a.bottom > b.bottom + 1)) bad.push(`outside its bubble: "${el.textContent.slice(0, 40)}"`)
+  }
+  const talks = document.querySelector('.spoken-face')?.getBoundingClientRect(), above = document.querySelector('.spoken-line.small')?.getBoundingClientRect()
+  if (talks && above && talks.top < above.bottom) bad.push('the face of whoever talks covers the line above')
+  if (talks) for (const el of document.querySelectorAll('.spoken-line:not(.small) .spoken-who, .spoken-line:not(.small) > p')) if (el.getBoundingClientRect().left < talks.right - 1) bad.push(`the face covers "${el.textContent.slice(0, 40)}"`)
   const covered = document.querySelector('.secret')
   // In the film, a label waits unseen for its card to land. And "Last night" is one painting in two words.
   const unseen = (el) => el && (getComputedStyle(el).opacity === '0' || el.matches('.last-night') || unseen(el.parentElement))
@@ -525,6 +534,11 @@ async function peeks(browser) {
     await tv.waitForSelector(s.no === 0 && !r.seats.some((x) => x.out) ? '.nobody' : `.film[data-scene="${s.no}"]`)
     await sleep(100)
   }
+  for (const [i, bot] of CREW.entries()) {
+    board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { ...withMachines('talk', ['Vic'], 10, [[i + 1, dealt('crew')]]), phaseNo: 300 + i } })
+    await tv.waitForSelector(`.spoken-face[src$="/bot/${bot}.webp"]`)
+    await sleep(100)
+  }
   // The crew can win without a Monster going out, and then nobody is outside the window: a room of its own.
   board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { code: 'WWWW', claims: [], phase: 'result', phaseNo: 200, startedAt: Date.now() - ending - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: result('crew', 'no-monster-nobody-out') } })
   await tv.waitForSelector('.won-by-crew')
@@ -575,7 +589,7 @@ async function states(browser) {
 // --- A table with machines ----------------------------------------------------------------------
 
 const KINDS = [['monster', 2], ['superfan', 1], ['leaver', 1], ['pair', 2], ['psychic', 1], ['thief', 1], ['tech', 1], ['chief', 1], ['guard', 1], ['dragger', 1], ['crew', 1]]
-const CREW = ['decaf', 'toner', 'chirp', 'moldy', 'puddles', 'ounce', 'snooze', 'burpee', 'lint']
+const CREW = MACHINES.map((m) => m.key)
 /** People first, then machines. `said` is [seat, says, joke], ten seconds apart, and the last one is on the board. */
 function withMachines(phase, people, count, said = [], more = {}) {
   const now = Date.now()
@@ -628,6 +642,14 @@ async function machineBoard(browser) {
   await onBoard('copycat', withMachines('talk', two, 10, CAT_SAID, WITH_CAT))
   await onBoard('copycat-clones', withMachines('talk', two, 10, CAT_SAID.slice(0, -1), WITH_CAT))
   await onBoard('over', withMachines('talk', ['Vic'], 3, ALL_SAID))
+  // Each of the nine says something: its own face, and nobody else's, whatever it says.
+  for (const [i, bot] of CREW.entries()) {
+    await onBoard(`face-${bot}`, withMachines('talk', ['Vic'], 10, [[0, dealt('crew')], [i + 1, dealt(...[['monster'], ['chief', { type: 'chief-swaps', vat: 1 }], ['crew']][i % 3]), i % 2 ? 'I have been up since I was built.' : null]]))
+    const faces = await tv.locator('.spoken-face').evaluateAll((all) => all.map((img) => img.getAttribute('src').replace(/^\/art\/\w{10}\//, '/art/')))
+    if (faces.join() !== `/art/bot/${bot}.webp`) { cut++; console.log(`THE WRONG FACE for ${bot}:`, faces) }
+  }
+  await onBoard('person', withMachines('talk', ['Vic'], 5, [[1, dealt('crew')], [0, dealt('chief', { type: 'chief-swaps', vat: 0 })]]))
+  if (await tv.locator('.spoken-face').count()) { cut++; console.log('A PERSON HAS THE FACE OF A MACHINE') }
   await onBoard('vote', withMachines('vote', two, 10, TEN_SAID))
   await onBoard('paused', withMachines('talk', two, 10, TEN_SAID, { pausedAt: Date.now() }))
   await tv.close()

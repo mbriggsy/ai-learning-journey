@@ -8,7 +8,7 @@ export interface Machine {
   is: string
 }
 
-export const MACHINES: readonly Machine[] = [
+export const MACHINES = [
   { key: 'decaf', name: 'Decaf', is: 'coffee machine' },
   { key: 'toner', name: 'Toner', is: 'printer' },
   { key: 'chirp', name: 'Chirp', is: 'smoke alarm' },
@@ -18,6 +18,9 @@ export const MACHINES: readonly Machine[] = [
   { key: 'snooze', name: 'Snooze', is: 'alarm clock' },
   { key: 'burpee', name: 'Burpee', is: 'treadmill' },
   { key: 'lint', name: 'Lint', is: 'dryer' },
-]
+] as const satisfies readonly Machine[]
+/** With these, a machine without a picture or a noise of its own fails `pnpm typecheck`. */
+export type MachineKey = (typeof MACHINES)[number]['key']
 
-export const machineOf = (key: string): Machine | undefined => MACHINES.find((m) => m.key === key)
+/** A saved room holds only a text, so it may name one we don't know. */
+export const machineOf = (key: string): (typeof MACHINES)[number] | undefined => MACHINES.find((m) => m.key === key)

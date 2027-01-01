@@ -1,5 +1,7 @@
 // What the main board may be heard to do. Every sound reaches the whole room, so a wrong one is a leak.
 import { describe, expect, it } from 'vitest'
+import { MACHINES } from '../src/bots/crew'
+import type { Claim } from '../src/game/claims'
 import type { NightEvent } from '../src/game/engine'
 import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
 import { cues, once, type Seen } from '../src/client/cues'
@@ -52,7 +54,7 @@ describe('a machine’s bubble is heard', () => {
   const line = (by: number, at: number) => ({ by, at, says: [{ is: 'nobody' as const }], joke: null })
   const at = (ms: number, ...claims: ReturnType<typeof line>[]): Seen => ({ view: look('talk', { players: machines, claims, mix: [{ role: 'crew', count: 7 }] }), now: 1_000_000 + ms })
   it('once when it opens, also when the line reaches the board a moment late, and never again', () => {
-    expect(heard(cues(at(30_000), at(30_250, line(1, 29_990))))).toEqual(['bubble'])
+    expect(heard(cues(at(30_000), at(30_250, line(1, 29_990))))).toEqual(['bot-decaf'])
     expect(heard(cues(at(30_250, line(1, 29_990)), at(30_500, line(1, 29_990))))).toEqual([])
     expect(cues(null, at(30_250, line(1, 29_990))), 'and not after a load').toEqual([])
   })
@@ -60,7 +62,18 @@ describe('a machine’s bubble is heard', () => {
     expect(heard(cues(at(30_000), at(30_250, line(0, 29_990))))).toEqual([])
     const both = [line(0, 30_000), line(2, 31_000)] as const // the second waits until the first has been read
     expect(heard(cues(at(31_000, ...both), at(31_250, ...both)))).toEqual([])
-    expect(heard(cues(at(34_000, ...both), at(36_000, ...both)))).toEqual(['bubble'])
+    expect(heard(cues(at(34_000, ...both), at(36_000, ...both)))).toEqual(['bot-decaf'])
+  })
+  it('with the noise of the machine that talks, whatever it says, and the pop for one we don’t know', () => {
+    const says = (bot: string, what: Claim['says'], joke: string | null = null) => {
+      const view = look('talk', { players: machines.map((p, i) => (i === 2 ? { ...p, bot } : p)), claims: [{ by: 2, at: 29_990, says: what, joke }], mix: [{ role: 'crew', count: 7 }] })
+      return heard(cues(at(30_000), { view, now: 1_030_250 }))
+    }
+    for (const { key } of MACHINES) {
+      expect(says(key, [{ is: 'nobody' }])).toEqual([`bot-${key}`])
+      expect(says(key, [{ is: 'dealt', role: 'monster' }], 'A joke.')).toEqual([`bot-${key}`])
+    }
+    expect(says('toaster', [{ is: 'nobody' }])).toEqual(['bubble'])
   })
   it('once for a filled table in the lobby: one join for each player, as for people', () => {
     const before = look('lobby', { players: machines.slice(0, 1) }), after = look('lobby', { players: machines })

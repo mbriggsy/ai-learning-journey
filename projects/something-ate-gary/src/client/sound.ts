@@ -1,6 +1,7 @@
 // The main board's sounds: effects over the top, and one narrator who never talks over himself. Phones stay silent.
 // Clips are not in this public repo (plan 004, Sound). One that is missing is skipped: every word is on the screen too.
 import type { PublicView } from '../server/views'
+import { roundNo } from './beats'
 import { EFFECTS, cues, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
@@ -77,8 +78,7 @@ export class Sound {
   private play(cue: Cue, view: PublicView): void {
     if (this.played.has(cue.id)) return // the clock was set back a little
     this.played.add(cue.id)
-    // Five phases a round. One with the Copycat has six, so now and then a line comes back a little early.
-    const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, Math.floor((view.phaseNo + (view.pausedAt ?? 0)) / 5) + (cue.again ?? 0)) + 1}`
+    const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, roundNo(view.phaseNo + (view.pausedAt ?? 0)) + (cue.again ?? 0)) + 1}`
     console.info('[sound]', cue.id, cue.effect, line ?? '')
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return

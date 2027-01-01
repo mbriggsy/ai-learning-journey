@@ -1,5 +1,7 @@
 # Draw your friends as the crew
 
+> **Ruled out by Briggsy, 2027-01-01.** Don't build it or offer it.
+
 ## The goal
 Build the personal edition of SOMETHING ATE GARY. Each friend takes a selfie on their own phone, and the game draws them as an animated crew member who can talk, panic, melt and be worn by the monster. It also makes a print-ready deck. It is for groups of adult friends, and for the owner to sell as a gift at about $49. The gain: characters so recognizable and kind that people keep the first one.
 

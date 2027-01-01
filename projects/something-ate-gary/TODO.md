@@ -1,15 +1,18 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Next: what he says after playing it.** Three new things are in his game since 2027-01-01, all his:
-- **Monsters, the Superfan and the Clones know each other in the night**, on the held card, before the fake question (plan `009`). In a round with the Copycat it comes with question 2: if he asks, nobody knows before that who was copied.
-- **Tap a card under "Cards in this round"** in the talk, and its monitor says what it does, its side and how it wins (`AboutCard` in `src/client/phone.tsx`, the words in `about` in `src/game/roles.ts`). At a table with machines that list is at the bottom of a page that scrolls: watch whether he finds it. Photo part: `about`.
-- **The winner page says it in words:** a red "Thrown out" stamp, and "Won" or "Lost" on every card. He had seen "Out" there and didn't know what it meant. The votes and the cartoon still stamp "Out": ask whether that is clear to him there.
+**Next: a face and a noise for each computer player** (U8 of plan `008`, `docs/plans/008-computer-players.md` on `sag/look`). Briggsy, 2027-01-01: "you're good to go on everything" that was left, and this is the last of it. You should know who is talking before you read a word.
+- **The five steps, in order:** (1) `/brief`: pictures held on the page, sounds and cues, insights 011, 015, 023. (2) A short plan from U8, its facts checked in today's code, read cold by somebody who didn't write it. (3) The build. (4) The code review, whole files. (5) `/distill`, together with the "Distill candidates" below.
+- **What it is:** nine small portraits beside the speech bubble (`src/client/bubbles.tsx`), painted like the cast and never framed like a card, and one short noise for each machine in place of the shared one (`src/client/cues.ts`, `EFFECTS`). The nine: `src/bots/crew.ts` (coffee machine, printer, smoke alarm, fridge, mopping robot, bathroom scale, alarm clock, treadmill, dryer). The plug on their helmets stays.
+- **Money:** pictures about $1.60, stop at $3; `scripts/paint.mjs` keeps the ledger. Noises are short effects from the ElevenLabs month that is paid (3,442 credits left until January 30).
+- **Look at:** each portrait at its true size on the board from across the room, beside the cast; a table of ten; a phone's "What everyone said". Nothing about a machine's picture or noise may depend on its card.
+- He hears sounds as music (`feedback-sound-must-be-a-symphony` in memory): send him two noises early, before making nine.
 
-**Then: the note gives a real Night Guard away** (older than plan 009, found by its review). In the talk and the vote, only a phone that did the Guard's night draws a second, big face and a side tag under "Your card now", so a neighbor who sees the shape of the note knows the claim is true.
-- **Fix:** `WhatIKnow` in `src/client/phone.tsx`: show `<strong>{now.headline}</strong>` for everybody, without `<Face>` and `<SideTag>`. The headline names the card already ("You are The Chief"). Then the rules for `.know-now` in `phone.css` can go.
-- In the same place: `longer` goes by `view.you.copied`, this phone's own card. Use `copycatOn(view.mix)`, so the letters are the same size on every phone at the table.
-- Check: photo parts `phone`, `cat`, `peeks`. Let `shootHeld` compare the size of the note's letters across cards, as it does for the question.
+**In his game since 2027-01-01, all his ideas. Ask how they feel, once:**
+- Monsters, the Superfan and the Clones know each other in the night, on the held card, before the fake question (plan `009`). In a round with the Copycat it comes with question 2.
+- Tap a card under "Cards in this round" in the talk, and its monitor says what it does, its side and how it wins. At a table with machines that list is at the bottom of a page that scrolls: does he find it?
+- The winner page says "Thrown out", "Won" and "Lost" in words. The votes and the cartoon still stamp "Out": is that clear to him there?
+- Every note in the talk has one shape now: the Night Guard's had a second face, and a neighbor could see it.
 
 **Check at start:** is his game up (`curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200)? Has he said anything about the questions below?
 
@@ -18,10 +21,9 @@
 ### His open questions, holding nothing up
 1. The cartoon: can he follow a card swap in seven seconds (one line in `src/client/beats.ts`), and which jokes go?
 2. The long lobby waltz: the theremin's missed note at 2:07 (a joke, or a mistake?), the celesta from 1:55 to 2:45, the trombone from 2:45. `C:/wt/gary-sounds/score/LONG-LOBBY.md` says how to take the joke out.
-3. Playing alone: does the talk drag? His answer decides about U8 of plan `008`, a face and a noise for each machine ($3 at most).
+3. Playing alone: does the talk drag?
 4. Then the real TV with real phones: where do they laugh, where do they get bored, can the film be read from the couch, and can somebody spot the Copycat as the last one to lock question 2 (plan 007, "Considered and not built")?
 - Settled, don't ask again: the music picks; no music on the results screen ("nah - it's fine for now"); the game picks the cards (see Later).
-- Small, whenever that file is open: the button "Fill the table to 5 with computer players" could be one line, such as "Add 4 computer players" (`FillTable` in `src/client/claiming.tsx`).
 
 ### How we work on it
 - **Build it, ask little.** "It's just software, easy enough to change if we don't like it" (12-31). A wording or look change gets built, photographed and tested. One that changes the rules, the timers or who knows what gets all five steps.
@@ -68,5 +70,4 @@
 
 ## Later
 - **Picking the cards yourself, as in the box game: not now** (Briggsy, 2027-01-01: "nah - I like how you built it, we can change it later if we ever need to"). The game keeps drawing a fair set. Don't offer it again; if he asks, it is new logic: sets nobody tested, and computer players that must play them.
-- **AI crew with live voices** (`docs/big-bets/03-ai-crew.md`): the version that talks out loud and listens. The quiet version, computer players, is in his game.
-- **Friends drawn as the crew** (`docs/big-bets/08-friends-as-crew.md`): keep photos and names out of this public repo.
+- **Ruled out by Briggsy, 2027-01-01. Don't offer them again:** friends drawn as the crew from photos ("no friends drawn"), and computer players that talk out loud and listen, or anything else that costs money per game ("no 'active' computer players that drive incremental costs").

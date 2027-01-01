@@ -1,5 +1,7 @@
 # Fill the empty chairs with AI crew who lie out loud
 
+> **Ruled out by Briggsy, 2027-01-01.** Don't build it or offer it.
+
 ## The goal
 The station's crew take empty chairs and bluff, accuse and vote out loud, in character, so two people at home can play a full eight-seat game. The station's computer follows the argument through people's phones and heckles the right person, without ever giving away a secret. It is for the owner's game nights. The gain: if eight people gather 6 nights a year but three to five on 40, good game nights go from 6 to 46.
 

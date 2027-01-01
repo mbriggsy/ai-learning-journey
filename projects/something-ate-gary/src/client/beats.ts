@@ -17,6 +17,12 @@ export function beatsFor(r: { seats: readonly { out: boolean }[]; events: readon
   return { film, out, ending: out + (r.seats.some((s) => s.out) ? AIRLOCK : 0) }
 }
 
+/**
+ * Which round it is, for picking a joke or a narrator's line: the next round has the next one. A round has five phases,
+ * and one with the Copycat six, so now and then one is skipped. The film and the sounds both count with this.
+ */
+export const roundNo = (phaseNo: number): number => Math.floor(phaseNo / 5)
+
 // --- The film -----------------------------------------------------------------------------------
 // How long each scene lasts, and what kind of scene it is. The board, its style sheet, the phones, the sounds and the
 // browser scripts all go by this table. Types only in this file, so that plain Node can load it.

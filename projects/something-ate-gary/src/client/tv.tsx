@@ -6,7 +6,7 @@ import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
 import { CROWD } from './crowd'
-import { beatsFor, voteLands } from './beats'
+import { beatsFor, roundNo, voteLands } from './beats'
 import { filmOf, votedOut } from './film'
 import { FILM_ART, FilmScreen } from './film-screen'
 import { chooser } from './film-words'
@@ -348,7 +348,7 @@ function ResultScreen({ view, offset }: Props) {
   const scene = film.scenes.findLast((s) => beats.film + s.at <= at)!
   if (scene.shape === 'title' && film.stamped.length === 0) return <Nobody />
   return (
-    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={chooser(view.code, Math.floor(view.phaseNo / 5))}
+    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={chooser(view.code, roundNo(view.phaseNo))}
       began={view.startedAt + beats.film + scene.at - offset} />
   )
 }

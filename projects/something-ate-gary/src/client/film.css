@@ -87,7 +87,7 @@
 
 /* --- People --- */
 .film .figure { position: absolute; z-index: 2; }
-.figure > img, .cat > img:first-child { display: block; height: 100%; width: auto; }
+.figure > img, .figure > .cat > img:first-child { display: block; height: 100%; width: auto; }
 .film .flip { scale: -1 1; }
 /* They slide in, and then nobody stands still: the same beats as on the other screens, held on twos. */
 .film .figure { animation: slide-in 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both; }

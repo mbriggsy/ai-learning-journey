@@ -647,3 +647,90 @@ The attached picture, exactly as it is: every person, mug, piece of confetti, pi
 Shape 16:9. Sent with: win-crew.webp.
 
 The attached picture, exactly as it is: every pipe, sheet of paper, panel, stripe and rust stain stays exactly where it is on the canvas, at the same size, line for line. One change only: the round window shows nothing but empty space. The pink slime monster and the floating blond wig are gone. Where they were there is the same dark blue night sky with small white stars and a faint purple nebula, painted in the same style. Nobody and nothing is outside. No words, no letters.
+
+## The cartoon ending
+
+Pictures for the film after the vote (plan 006): 26 tried, $1.52, out of the same $30. `C:/wt/gary-art/film-cut.py` cuts the kept ones into `public/art/film`. The helmets there are the old sheet, cut twice as large. The Monster with knife and fork is `win-monster-goo` without its party hat.
+
+| Picture | Tries | Cost |
+|---|---|---|
+| film-bunk | 3 | $0.20 |
+| film-vats | 3 | $0.20 |
+| film-machine | 3 | $0.16 |
+| film-blanket | 3 | $0.16 |
+| film-pillow | 2 | $0.11 |
+| film-chief | 3 | $0.17 |
+| film-thief | 3 | $0.17 |
+| film-psychic | 3 | $0.17 |
+| film-guard | 3 | $0.17 |
+
+### film-bunk
+Shape 16:9. Sent with: corridor.webp, bunk-layout.png.
+
+Adult animated TV comedy background art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture sets the drawing style, the ink line and the green night light: match it. The second attached picture is only a rough layout sketch: keep its layout and paint it properly, with far more character.
+
+The crew's sleeping quarters at night, seen straight from the front, nobody in it. In the right third of the picture one big sleeping bunk is cut into the wall, a deep metal alcove with rounded corners, a heavy riveted frame and a hazard-striped lower edge. Inside it: a green caged lamp glowing on the ceiling, pipes along the back wall, an air vent, and a thin bare stained mattress lying flat. The bunk is empty: no pillow, no blanket, no person. Its frame starts at 63 percent of the width and ends at 98 percent, and it starts at 20 percent of the height and ends at 76 percent.
+
+The left and middle of the picture, everything left of 60 percent of the width, is one plain dark green-grey riveted metal wall, calm and empty, with only a few scratches, stains and rust drips and one thin pipe down the far left edge. The green lamp throws a soft pool of light on that wall beside the bunk. The top 15 percent is plain dark ceiling. The bottom 22 percent is plain dark metal with nothing in it. No people, no faces, no words, letters, numbers or signs with writing anywhere.
+
+### film-vats
+Shape 16:9. Sent with: corridor.webp, vats-layout.png.
+
+Adult animated TV comedy background art: bold black ink outlines, flat cel colors with one soft shadow, grubby lived-in space station, dented metal, hazard stripes, pipes, rust, stains. The first attached picture sets the drawing style, the ink line and the green night light: match it. The second attached picture is only a rough layout sketch: keep its layout and the look of the three tanks, and paint it all properly as one real room.
+
+The station's tank room at night, seen straight from the front, nobody in it. In the right half of the picture three chunky glass specimen tanks stand in a row on the floor against the wall, all the same size and evenly spaced, their middles at 55, 72 and 89 percent of the width. Each is a fat glass cylinder full of glowing, bubbling pale green liquid, with nothing in it but bubbles, a heavy dented mustard-yellow lid with bolts, and a heavy magenta-stained metal foot with one blank brass plate in its middle. The lids start at 53 percent of the height and the feet end at 78 percent. Fat rusty pipes and cables run from the tanks along the foot of the wall, slime drips from a valve, small puddles of green slime lie on the floor, and the liquid throws a green glow up the wall.
+
+Everything above the tanks, and the whole left half of the picture, is one plain dark green-grey riveted metal wall, calm and empty, with only a few scratches, stains and drips. The top 15 percent is plain dark ceiling. The bottom 22 percent is plain dark metal floor with nothing in it. No people, no faces, no words, letters, numbers or signs with writing anywhere.
+
+### film-machine
+Shape 16:9. Sent with: swapmachine-openai-mybvachr1.png.
+
+The attached picture, changed in these ways and no others. The standing man on the far left, his lever and the metal box under it are gone: behind them is the same rusty wall with pipes, cables, the air vent and the yellow lamp, carried on. The two people strapped into the red chairs keep their bodies, arms, straps and yellow jumpsuits exactly as they are, but each wears a round, closed, dented mustard-yellow space helmet with one big black visor in place of the head: no face, no hair and no skin shows above the collar. The helmets are as big as the heads were, and sit right under the machine's metal domes. The two metal domes, the brain in its glass ball, the lightning, the cables, the chairs, the plain dark wall on the right and the plain ledge along the bottom stay exactly as they are. Then the whole scene is seen from a little higher up, so that the glass ball with the brain sits completely below the top 16 percent of the picture, and above it are only pipes and cables. Same ink outlines, same flat colors, same light. No words, letters or numbers anywhere.
+
+### film-blanket
+Shape 16:9, clear background. Sent with: film-bunk-openai-myc6l2vp0.png.
+
+Adult animated TV comedy art: bold black ink outlines, flat cel colors with one soft shadow. The attached picture shows an empty sleeping bunk in a wall. Imagine somebody asleep on that mattress under a blanket, lying on their back along the bunk with their head at the left end. Draw ONLY the blanket with the lumpy body under it, and the two feet that stick out of it. Everything else is fully transparent: no wall, no bunk, no lamp, no mattress, no pillow, and no head, no neck, no hair, no face.
+
+The blanket is scratchy, patched and stained, dark olive green with one mustard-yellow patch, pulled up at its left end as if up to the sleeper's chin, with a round belly making the highest lump in the middle and knees behind it. At its right end two big bare grubby feet stick out, toes up, one of them in a holed grey sock with the big toe poking through. It lies exactly where it would be on the canvas: its left end at 66 percent of the width and its right end, with the feet, at 95 percent, the top of the belly at 47 percent of the height, and its lower edge hanging down over the front of the mattress to 70 percent of the height. Same light, line and size as the attached picture. No words, letters or numbers.
+
+### film-pillow
+Shape 16:9, clear background. Sent with: film-bunk-openai-myc6l2vp0.png.
+
+Adult animated TV comedy art: bold black ink outlines, flat cel colors with one soft shadow. The attached picture shows an empty sleeping bunk in a wall. Draw ONLY one big plump grubby pale grey-green pillow with a drool stain, standing up against the left end of that bunk on its mattress. Everything else is fully transparent: no wall, no bunk, no lamp, no mattress, no blanket, no person. It lies exactly where it would be on the canvas: from 65 to 82 percent of the width, and from 40 to 63 percent of the height, a dent in its middle where a head would rest. Same light, line and size as the attached picture. No words, letters or numbers.
+
+### film-chief
+Shape 3:4, clear background. Sent with: chief.webp.
+
+The attached picture shows the character to draw, and the art style: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby bright mustard-yellow crew jumpsuit with a round ringed-planet patch. Draw exactly the same person: same face, same hair, same clothes, same colors, same line, same size in the frame. Only the pose and the expression are new.
+
+New pose: it is night, and she is swapping something without looking. She turns to the right. One hand is clapped flat over both of her eyes, fingers spread a little, goggles still up on her forehead. The other arm is stretched far out to the right at chest height, fingers wide, feeling around blindly in the air, with thick pale green slime dripping from the hand and the pink sleeve. Her mouth is a disgusted, wobbly grimace with the tongue sticking out a little. No coffee mug.
+
+Half-length, one figure, head and both hands in frame, cut off at the waist by the bottom edge of the picture, nothing below the waist. The name tag is blank. No words, letters or numbers anywhere. No hat and no party hat. Isolated on a transparent background: no room, no wall, no floor, no shadow behind.
+
+### film-thief
+Shape 3:4, clear background. Sent with: thief.webp.
+
+The attached picture shows the character to draw, and the art style: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby bright mustard-yellow crew jumpsuit with a round ringed-planet patch. Draw exactly the same person: same face, same hair, same clothes, same colors, same line, same size in the frame. Only the pose and the expression are new.
+
+New pose: it is night, and she is robbing somebody who sleeps to the right of the picture. She leans in to the right on tiptoe, shoulders hunched, one eyebrow up, with a sly, greedy half smile, looking to the right. In the hand nearer to the right she holds a metal ice cream scoop up and ready. Under her other arm she carries the same small red and white picnic cooler, its lid open, green slime dripping over its edge, with a small pink brain in it.
+
+Half-length, one figure, head and both hands in frame, cut off at the waist by the bottom edge of the picture, nothing below the waist. The name tag is blank. No words, letters or numbers anywhere. No hat and no party hat. Isolated on a transparent background: no room, no wall, no floor, no shadow behind.
+
+### film-psychic
+Shape 3:4, clear background. Sent with: psychic.webp.
+
+The attached picture shows the character to draw, and the art style: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby bright mustard-yellow crew jumpsuit with a round ringed-planet patch. Draw exactly the same person: same face, same hair, same clothes, same colors, same line, same size in the frame. Only the pose and the expression are new.
+
+New pose: he looks into something secret. With one hand he lifts the black eye patch up off the middle of his forehead, between two fingers, and under it a third eye is open: big, round, bright, with a tiny pupil, wide awake and staring to the right. His two ordinary eyes are half shut and bored. The other hand is raised to the right with spread fingers, like a cheap fairground fortune teller. No sandwich.
+
+Half-length, one figure, head and both hands in frame, cut off at the waist by the bottom edge of the picture, nothing below the waist. The name tag is blank. No words, letters or numbers anywhere. No hat and no party hat. Isolated on a transparent background: no room, no wall, no floor, no shadow behind.
+
+### film-guard
+Shape 3:4, clear background. Sent with: guard.webp.
+
+The attached picture shows the character to draw, and the art style: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby bright mustard-yellow crew jumpsuit with a round ringed-planet patch. Draw exactly the same person: same face, same hair, same clothes, same colors, same line, same size in the frame. Only the pose and the expression are new.
+
+New pose: it is night, and he checks his own card, terrified of what it says. He holds one playing card up in front of his chest and stares down at its face with huge bug eyes, teeth chattering, a drop of sweat flying off. We see only the back of the card: plain dark purple with one small yellow ringed planet and a yellow edge. In his other hand he holds a shaking flashlight and shines its pale yellow beam on the card. Small shake lines around both hands and his hair. No coffee mugs.
+
+Half-length, one figure, head and both hands in frame, cut off at the waist by the bottom edge of the picture, nothing below the waist. The name tag is blank. No words, letters or numbers anywhere. No hat and no party hat. Isolated on a transparent background: no room, no wall, no floor, no shadow behind.

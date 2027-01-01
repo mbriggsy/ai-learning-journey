@@ -38,6 +38,32 @@ export const LINES = {
     'Choose somebody. The airlock is not picky.',
     'Please point at a friend.',
   ],
+  film: [
+    'Before anybody leaves, a short film.',
+    'The cameras saw everything. So did I.',
+    'Here is last night. I took out the snoring.',
+    'You did this. I only filmed it.',
+  ],
+  'film-thief': [
+    'That is not where that goes.',
+    'That is theft. I will allow it.',
+    'Please wash your hands.',
+  ],
+  'film-tech': [
+    'I am not cleaning that lever.',
+    'The warranty does not cover that.',
+    'Nobody asked for that.',
+  ],
+  'film-chief': [
+    'No peeking. That is policy.',
+    'A decision was made. Eyes closed.',
+    'That vat was for display only.',
+  ],
+  'film-end': [
+    'And that is how you got here.',
+    'The end. Somebody should apologize.',
+    'That was last night. I have filed a complaint.',
+  ],
   'somebody-out': [
     'Goodbye. Please leave your badge at the door.',
     'Thank you for choosing the airlock.',
@@ -77,9 +103,9 @@ export const LINES = {
     'No winners today. I will tell Gary’s mother.',
   ],
   pause: [
-    'Paused. I will hold the airlock door.',
+    'Of course. I will hold the airlock door.',
     'Holding. Take your time. I have nowhere to be.',
-    'Paused. Please do not chew until we resume.',
+    'Please do not chew until we resume.',
   ],
 } as const satisfies Record<string, readonly string[]>
 export type Moment = keyof typeof LINES

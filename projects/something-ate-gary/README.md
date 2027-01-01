@@ -2,11 +2,11 @@
 
 ![Something Ate Gary: a bargain-bin space station crew all pointing at each other, one of them a blob in Gary's wig](docs/big-bets/art/poster.jpg)
 
-**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. The cartoon ending and the narrator's voice are still to come.
+**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. After the vote, the board plays last night as a short cartoon. The narrator's voice is still to come.
 
 Something on a cheap space station ate Gary. Now it's wearing one of the crew.
 
-A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. A single night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened. (One day, as a cartoon.)
+A hidden-role party game for 3 to 10 people in one room, on a TV and their phones. A single night of secret moves and card swaps, five minutes of arguing, one vote. Your own card may have changed while you slept, so you might be lying without knowing it. Then the TV shows what really happened, as a cartoon.
 
 It belongs to an old family of party games: secret sides, a night of quiet cheating, a vote. The name, words, art and cast are our own.
 
@@ -38,7 +38,7 @@ Do this before the family sits down.
 2. Open the phone address in two tabs on the laptop: one normal, one private. Type the four letters from the TV and join with two more names. You now have three players.
 3. On the phone, tap **Start the round**. Tap the bar to see your card, and tap again to hide it. Then hold the bar and let go: the card must vanish at once. Nothing should get selected, and no menu should pop up.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
-5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, who went out, then who won.
+5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, then last night as a short cartoon (up to a minute), then who went out of the airlock, then who won. If nobody got two votes, it says so before the cartoon and skips the airlock.
 
 ## Try it alone
 

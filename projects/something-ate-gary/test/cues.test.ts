@@ -1,6 +1,7 @@
 // What the main board may be heard to do. Every sound reaches the whole room, so a wrong one is a leak.
 import { describe, expect, it } from 'vitest'
-import { beatsFor, voteLands } from '../src/client/beats'
+import type { NightEvent } from '../src/game/engine'
+import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
 import { cues, type Seen } from '../src/client/cues'
 import { LINES } from '../src/client/lines'
 import { lineNo } from '../src/client/sound'
@@ -18,9 +19,9 @@ function look(phase: PublicView['phase'], more: Partial<PublicView> = {}): Publi
   const players = ['Ann', 'Bo', 'Cy', 'Di'].map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
   return { code: 'WKDM', phase, phaseNo: 7, startedAt: 1_000_000, endsAt: phase === 'lobby' || phase === 'result' ? null : 1_300_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: null, result: null, ...more }
 }
-const result = (votes: (number | null)[], out: number[]): PublicView['result'] => ({
+const result = (votes: (number | null)[], out: number[], events: NightEvent[] = []): NonNullable<PublicView['result']> => ({
   seats: votes.map((vote, i) => ({ id: `p${i}`, name: `P${i}`, badge: i + 1, dealt: 'crew', final: 'crew', moved: 'stayed', vote, out: out.includes(i), won: false, takenBy: null })),
-  vats: { dealt: ['monster', 'crew', 'crew'], final: ['monster', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'nobody', why: 'no-monster-crew-out',
+  vats: { dealt: ['monster', 'crew', 'crew'], final: ['monster', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events, winner: 'nobody', why: 'no-monster-crew-out',
 })
 
 describe('the main board stays quiet', () => {
@@ -77,16 +78,32 @@ describe('the main board is heard', () => {
     expect(again[0]!.id).not.toBe(rang[0]!.id)
   })
   it('for the result one beat at a time, never before the board shows it', () => {
-    for (const [votes, out, last] of [[[1, 0, 1, 1], [1], 'somebody-out'], [[1, 2, 3, null], [], 'nobody-out']] as const) {
-      const view = look('result', { result: result([...votes], [...out]) })
-      const beats = beatsFor(votes.length)
+    const night: NightEvent[] = [{ type: 'monster-looks', seat: 0, vat: 1, saw: 'crew' }, { type: 'tech-swaps', seat: 1, targets: [0, 2], cards: ['monster', 'crew'] }]
+    for (const [votes, out, opens, airlock] of [[[1, 0, 1, 1], [1], 'film', ['somebody-out']], [[1, 2, 3, null], [], 'nobody-out', []]] as const) {
+      const view = look('result', { result: result([...votes], [...out], night) })
+      const beats = beatsFor(view.result!)
+      const { starts, closing } = sceneStarts(night, votes.length)
       const cast = votes.filter((v) => v !== null).length
       expect(cues({ view: look('vote', { phaseNo: 6 }), now: 999_900 }, { view, now: 1_000_100 })).toEqual([]) // the phase itself says nothing
       expect(listen(view, 0, voteLands(cast - 1) + 250)).toEqual(Array(cast).fill('thud'))
-      expect(listen(view, voteLands(cast - 1) + 250, beats.out - 250)).toEqual([])
-      expect(listen(view, beats.out - 250, beats.ending - 250)).toEqual([last])
-      expect(listen(view, beats.ending - 250, beats.ending + 60_000)).toEqual(['win-nobody'])
+      expect(listen(view, voteLands(cast - 1) + 250, beats.film - 250)).toEqual([])
+      // Each sound is held to its own moment: the look at its cut, the swap as the cards cross, the winner last.
+      const due = [[beats.film, opens], [beats.film + starts[0]!, 'look'], [beats.film + starts[1]! + 3_000, 'swap'], [beats.film + closing.at, 'morning'],
+        ...airlock.map((effect) => [beats.out, effect] as const), [beats.ending, 'win-nobody']] as const
+      let from = beats.film - 250
+      for (const [at, effect] of due) {
+        expect(listen(view, from, at - 250)).toEqual([])
+        expect(listen(view, at - 250, at)).toEqual([effect])
+        from = at
+      }
+      expect(listen(view, from, from + 60_000)).toEqual([])
     }
+  })
+  it('for a meeting once the light is on', () => {
+    const view = look('result', { result: result([1, 0, 1, 1], [1], [{ type: 'monsters-meet', seats: [0, 1] }]) })
+    const cut = beatsFor(view.result!).film + sceneStarts(view.result!.events, 4).starts[0]!
+    expect(listen(view, cut - 250, cut + 750)).toEqual([])
+    expect(listen(view, cut + 750, cut + 1_000)).toEqual(['meet'])
   })
 })
 

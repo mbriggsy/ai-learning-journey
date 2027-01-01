@@ -228,6 +228,9 @@ Then `/ultramode-code-review` once, `/distill`, CI on all six jobs, the walk wit
 **Around it:** early deaths and pay that changes go live first, so rebase on main when they have. The marketplace-law pass (January 3) and the weekly identity run
 (January 4) stop this work on their day. Every engine or `intakeMap` commit carries its `engine identity: predicts none` line.
 
+- **A branch on top of `ready/january-c` reds its browser gates by date alone**, until the marketplace pass moves `verifiedOn`: row 38's stand-in day is 30 days past it, so the app withholds its recommendation ("no ACTIVE Winner card"). Run its CI on a scratch branch with that day at 2027-01-05, in both places the day is typed.
+- **The quick check that no blank plan moved:** `<records>/b9-sitdown-37/tools/` (its README; about 20 seconds). It compares all 80 dev households with the engine before U1. It is not the Monday `engine:identity`.
+
 ## What must not happen
 
 - Never a searched year on any page of a plan with ages in. Essentials show their odds at the typed stop, with no year of their own.

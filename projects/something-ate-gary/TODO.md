@@ -50,6 +50,7 @@ Briggsy, 2027-01-01, in the middle of a round: "I'm the monster - why can't I se
 - The Windows firewall rule for `workerd` belongs to the exact folder `C:/wt/gary`. Another folder, or a new wrangler version, asks again: click Allow; private networks are enough. With `GARY_STATE` set, the game listens to this laptop only and Windows never asks.
 - A page of an old build goes blank when it meets a new card. Going back to an older build needs a new room.
 - New card mixes: `node sim/run.mjs search 5`, from under a minute a size at three or four players to about an hour at ten (`sim/RESULTS.md`, "Run it again").
+- **At every close:** copy what changed in `C:/wt/gary-sounds`, `gary-notes` and `gary-art` into `gary-sounds`, `gary-notes` and `gary-art-raw` under `~/.claude/projects/C--Users-brigg-ai-learning-journey/`, then run `records.py backup`. They are in no git.
 - `C:/wt/gary-crew` (`sag/crew`, merged) and `C:/wt/gary-dev` are leftovers: remove each once you have checked that nothing in it is unmerged.
 - The branches carry an older copy of this file. When one merges into main, keep this START HERE.
 

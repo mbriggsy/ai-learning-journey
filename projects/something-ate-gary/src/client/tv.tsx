@@ -80,16 +80,18 @@ function App() {
 
   if (state === 'lost') {
     return (
-      <div className="tv painted lost">
-        <Scene of="corridor" />
-        <section className="sign wall-screen panel">
-          <h1>The station went quiet</h1>
-          <p>Is the game still running on the laptop? The round is being kept.</p>
-          <button onClick={() => link.current?.again()}>Reconnect</button>
-        </section>
+      <>
+        <div className="tv painted lost">
+          <Scene of="corridor" />
+          <section className="sign wall-screen panel">
+            <h1>The station went quiet</h1>
+            <p>Is the game still running on the laptop? The round is being kept.</p>
+            <button onClick={() => link.current?.again()}>Reconnect</button>
+          </section>
+        </div>
         {/* The music plays on. */}
         {sound && <SoundBox sound={sound} heard={heard} />}
-      </div>
+      </>
     )
   }
   if (!view) return <div className="tv painted lost"><Scene of="corridor" /><section className="sign wall-screen panel"><h1>One moment</h1><p>Waking the station.</p></section></div>

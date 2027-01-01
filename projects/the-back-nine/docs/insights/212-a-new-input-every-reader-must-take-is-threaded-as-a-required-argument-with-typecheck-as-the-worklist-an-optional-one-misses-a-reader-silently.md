@@ -127,6 +127,11 @@ came with it:
 - `priceShiftFor` hands out one shared frozen value per (start year, points), so the two memos (the level's, and the
   Medicare surcharge lines' in `healthOverlay.ts`) key on the value itself, which carries both numbers. The adversary's
   P2: the second memo's key was unpinned until a points-only key was planted there and seen red.
+
+  > **Out of date (corrected 2027-01-01):** the value carries a third field since `d589489fe`, the household's own
+  > inflation rate, and the shared value is keyed on it too. The current shape lives in `PriceShift` and `priceShiftFor`
+  > in `src/engine/priceIndex.ts`. The lesson stands.
+
 - A source-import allowlist (`src/engine/__tests__/workingYearLedger.test.ts`, KTD12: the picture composes the run's own
   functions and nothing else) turned three call-site builds into one run-owned read, `priceShiftOfRun` in
   `src/engine/simulate.ts`. That removed three hops a test would otherwise have had to pin (insight 165's 2026-12-09

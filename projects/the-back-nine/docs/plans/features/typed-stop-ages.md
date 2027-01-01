@@ -153,7 +153,14 @@ Nothing shows until U5, and nothing reaches him until the promote. Paths are und
 - Shown by: the year by hand, now at $7,000 and $53,325. A year with a discount is never charged less than the law's month-by-month sum. A 65th birthday that
   year, COBRA, and a worker's death before the stop each charge the whole year.
 
-**U3. Saved, read and sent (1; T4 to T9).** The pattern is the last shape step: `697a412e6`, then its floor commit `6218fc042`.
+**U3. Saved, read and sent (1; T4 to T9).** **Built: `bb91943d0` (shape 53), `f575f207d` (the floor), `692981342`.** What the next units need to know:
+- `src/intake/laterStop.ts` holds it all: `typedStopsFor` (stops and months), `stopAgesOwed` (T6), `laterStopSaved` (the saved answer with the ages' own
+  years: every reader but the drawer asks this, never `d.laterStop`).
+- The input's keys: `typedFirstStop` (U4 reads the answer there), `stopYearMonthsByPerson`, `stopsPassed`.
+- **U5 must:** change `factRegistry.ts`'s `plannedStopAge` row from `notAFact` to `shown('later-stop')`; map `people.i.plannedStopAge` to its boxes, and not let an
+  age already passed that he didn't touch block its Save (rule `planned-stop-age-passed`; `checkEdit` refuses a drawer's own fields even where they were there before).
+
+The pattern was the last shape step: `697a412e6`, then its floor commit `6218fc042`.
 1. The field, shape 53, its codec check and climb; the floor in the next commit.
 2. `familyFields.ts`: a move to retired clears it.
 3. T5's reader, and the nine places that read the draft's `laterStop` raw: `profileView`, `railChrome`, `trayView`, `ActionItemsTray`, `WorkingCostDrawer`,

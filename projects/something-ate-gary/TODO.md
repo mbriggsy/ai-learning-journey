@@ -1,9 +1,10 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Next: what he says after playing it.** Two new things are in his game since 2027-01-01, both his ideas:
+**Next: what he says after playing it.** Three new things are in his game since 2027-01-01, all his:
 - **Monsters, the Superfan and the Clones know each other in the night**, on the held card, before the fake question (plan `009`). In a round with the Copycat it comes with question 2: if he asks, nobody knows before that who was copied.
 - **Tap a card under "Cards in this round"** in the talk, and its monitor says what it does, its side and how it wins (`AboutCard` in `src/client/phone.tsx`, the words in `about` in `src/game/roles.ts`). At a table with machines that list is at the bottom of a page that scrolls: watch whether he finds it. Photo part: `about`.
+- **The winner page says it in words:** a red "Thrown out" stamp, and "Won" or "Lost" on every card. He had seen "Out" there and didn't know what it meant. The votes and the cartoon still stamp "Out": ask whether that is clear to him there.
 
 **Then: the note gives a real Night Guard away** (older than plan 009, found by its review). In the talk and the vote, only a phone that did the Guard's night draws a second, big face and a side tag under "Your card now", so a neighbor who sees the shape of the note knows the claim is true.
 - **Fix:** `WhatIKnow` in `src/client/phone.tsx`: show `<strong>{now.headline}</strong>` for everybody, without `<Face>` and `<SideTag>`. The headline names the card already ("You are The Chief"). Then the rules for `.know-now` in `phone.css` can go.
@@ -12,7 +13,7 @@
 
 **Check at start:** is his game up (`curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200)? Has he said anything about the questions below?
 
-**Where it stands.** One branch, `sag/look` in `C:/wt/gary-build`. His game runs its newest version, `0fca405b5`. It is the painted version, twelve characters, 3 to 10 players, computer players for the empty chairs, the cartoon ending, the narrator, the orchestra. Built, reviewed and tested: typecheck 0, 441 unit tests, all five sets of games, every photo part but `wide` and most of the film (only `film five-c` was run; the film's code didn't change). He plays it alone on his laptop ("that was purdy good"). Nobody has played it on the real TV or with a real phone, and the family not at all.
+**Where it stands.** One branch, `sag/look` in `C:/wt/gary-build`. His game runs its newest version, `50779cdd4`. It is the painted version, twelve characters, 3 to 10 players, computer players for the empty chairs, the cartoon ending, the narrator, the orchestra. Built, reviewed and tested: typecheck 0, 441 unit tests, all five sets of games, every photo part but `wide` and most of the film (only `film five-c` was run; the film's code didn't change). He plays it alone on his laptop ("that was purdy good"). Nobody has played it on the real TV or with a real phone, and the family not at all.
 
 ### His open questions, holding nothing up
 1. The cartoon: can he follow a card swap in seven seconds (one line in `src/client/beats.ts`), and which jokes go?

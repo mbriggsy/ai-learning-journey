@@ -30,6 +30,10 @@ export function lineNo(moment: Moment, code: string, round: number): number {
   return (start + round) % LINES[moment].length
 }
 
+/** The clip he says for a cue. Somebody who does the same a second time in one film gets the next line. */
+export const clipOf = (line: Moment, view: Pick<PublicView, 'code' | 'phaseNo' | 'pausedAt'>, again = 0): string =>
+  `${line}-${lineNo(line, view.code, roundNo(view.phaseNo + (view.pausedAt ?? 0)) + again) + 1}`
+
 interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
 export class Sound {
@@ -78,7 +82,7 @@ export class Sound {
   private play(cue: Cue, view: PublicView): void {
     if (this.played.has(cue.id)) return // the clock was set back a little
     this.played.add(cue.id)
-    const line = cue.line && `${cue.line}-${lineNo(cue.line, view.code, roundNo(view.phaseNo + (view.pausedAt ?? 0)) + (cue.again ?? 0)) + 1}`
+    const line = cue.line && clipOf(cue.line, view, cue.again)
     console.info('[sound]', cue.id, cue.effect, line ?? '')
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return

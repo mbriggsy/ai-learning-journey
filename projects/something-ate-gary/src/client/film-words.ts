@@ -54,7 +54,11 @@ export function captionOf(film: Film, s: Scene, name: Name): Caption {
     case 'pair-meets':
       if (e.seats.length > 1) return lost(e.seats) ? [`${who} were dealt Clones, so they still bump into each other.`, null] : [`${who} bump into each other.`, `Clones. ${them(e.seats.length)}`]
       return [does('looks for the other one'), film.dealt.slice(film.players).includes('pair') ? 'The other one was dealt to a vat.' : 'And finds nobody.']
-    case 'monster-looks': return [stillActs(s) ? does(`opens ${vat(e.vat)}`) : `${who}, the only Monster awake, opens ${vat(e.vat)}.`, null]
+    case 'monster-looks': {
+      // A Copycat that copied the Chief may have brought a Monster up a moment ago, and it lies there for all to see.
+      const another = film.dealt.some((_, p) => isSeat(film, p) && p !== e.seat && counted(film, cardAt(film, s.before, p)) === 'monster')
+      return [stillActs(s) ? does(`opens ${vat(e.vat)}`) : `${who}, the only ${another ? 'one of you dealt a Monster' : 'Monster awake'}, opens ${vat(e.vat)}.`, null]
+    }
     case 'superfan-sees': {
       if (e.monsters.length === 0) return [does('looks for the Monsters'), 'None of you was dealt one. Sad.']
       const found = both(catLast(film.dealt, e.monsters).map(name)), gone = lost(e.monsters)
@@ -101,8 +105,8 @@ const STOCK: Caption[] = [
   ['You all looked so innocent this morning.', null], ['And then you had breakfast together.', null], ['Everybody acted very normal about it.', null],
 ]
 /** `bed` is the card they were dealt. `now` is what the card they ended with counts as. */
-const WOKE: ((who: string, bed: Role, now: Counted) => Caption)[] = [
-  (who, bed, now) => [`${who} went to bed as ${as(bed)}.`, `${who} woke up with ${some(now)}.`],
+const WOKE: ((who: string, bed: Role, now: string) => Caption)[] = [
+  (who, bed, now) => [`${who} went to bed as ${as(bed)}.`, `${who} woke up with ${now}.`],
   (who, bed) => [`Last night ${who} was ${as(bed)}.`, 'Those were the days.'],
   (who, bed) => [`${who}’s card said ${bare(bed)} at bedtime.`, `Read it again, ${who}.`],
   (who, bed) => [`At bedtime ${who} was ${as(bed)}.`, 'It was a long night.'],
@@ -126,7 +130,11 @@ export function closingOf(film: Film, seats: readonly Pick<RoundResult['seats'][
   if (allUp && right.length === 1 && !places.some((seat) => seats[seat]!.out && last(seat) === 'monster')) return [`Only ${name(right[0]!)} voted for a Monster.`, 'Nobody listened.']
   if (allUp && !places.some(held)) return ['Every Monster spent the night in a vat.', 'Fast asleep.']
   const changed = places.find((seat) => last(seat) !== first(seat) && ['monster', 'leaver', 'superfan'].includes(last(seat)))
-  if (changed !== undefined) return choose('woke', WOKE)(name(changed), film.dealt[changed]!, last(changed))
+  if (changed !== undefined) {
+    // A Copycat is one more of a card that somebody else may hold, so it is "a Superfan" and not "the Superfan".
+    const now = cardAt(film, end, changed) === 'copycat' ? `a ${bare(last(changed))}` : some(last(changed))
+    return choose('woke', WOKE)(name(changed), film.dealt[changed]!, now)
+  }
   return choose('stock', STOCK)
 }
 

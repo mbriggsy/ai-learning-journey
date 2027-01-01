@@ -469,6 +469,14 @@ describe('with the Copycat', () => {
     expect(lines.at(-1)).toEqual(['Ed had a Monster for a while.', 'Ed never knew.'])
   })
 
+  it('doesn’t call somebody the only Monster awake beside one the Copycat has just brought up', () => {
+    // Bo copies Ann's Chief and brings a Monster up out of Vat 1. Then Di, dealt the only one, opens Vat 2.
+    const round = play(['chief', 'copycat', 'crew', 'monster'], ['monster', 'thief', 'crew'], [{ kind: 'vat', vat: 0 }, { kind: 'vat', vat: 0 }, none, { kind: 'vat', vat: 1 }], 0)
+    const lines = told(round).map(([line]) => line)
+    expect(lines).toContain('Di, the only one of you dealt a Monster, opens Vat 2.')
+    expect(lines.join(' ')).not.toContain('the only Monster awake')
+  })
+
   it('closes on who woke up with it, by what it counts as', () => {
     const closing = (target: number, round = 0) => {
       // Cy takes Ann's card. Everybody else keeps their own.
@@ -476,7 +484,7 @@ describe('with the Copycat', () => {
       return closingOf(film, night.seats.map((s) => ({ out: s.out, vote: null })), name, (_, list) => list[round]!)
     }
     expect(closing(1)).toEqual(['Cy went to bed as the Brain Thief.', 'Cy woke up with a Monster.'])
-    expect(closing(3)).toEqual(['Cy went to bed as the Brain Thief.', 'Cy woke up with the Quitter.'])
+    expect(closing(3)).toEqual(['Cy went to bed as the Brain Thief.', 'Cy woke up with a Quitter.'])
     expect(closing(1, 2)).toEqual(['Cy’s card said Brain Thief at bedtime.', 'Read it again, Cy.'])
     // A Copycat that copied a Monster and ends with a real one never changed sides.
     const same = play(['copycat', 'monster', 'tech', 'crew', 'crew'], ['crew', 'crew', 'chief'], [none, none, { kind: 'pair', seats: [0, 1] }, none, none], 1)

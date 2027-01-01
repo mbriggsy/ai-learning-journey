@@ -4,7 +4,7 @@ import type { NightEvent } from '../src/game/engine'
 import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
 import { cues, type Seen } from '../src/client/cues'
 import { LINES } from '../src/client/lines'
-import { humOf, lineNo } from '../src/client/sound'
+import { clipOf, humOf, lineNo } from '../src/client/sound'
 import type { PublicView } from '../src/server/views'
 
 const heard = (list: ReturnType<typeof cues>) => list.map((c) => c.effect)
@@ -73,6 +73,13 @@ describe('the main board is heard', () => {
     }
     expect(night([{ role: 'copycat', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'copy'], ['deal', undefined]])
     expect(night([{ role: 'monster', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'night']])
+  })
+  it('with another line when somebody does the same a second time in one film', () => {
+    const view = { code: 'WKDM', phaseNo: 13, pausedAt: null }
+    for (const line of ['film-thief', 'film-tech', 'film-chief'] as const) {
+      expect(clipOf(line, view)).toMatch(/^film-(thief|tech|chief)-[1-9]$/)
+      expect(clipOf(line, view, 1)).not.toBe(clipOf(line, view))
+    }
   })
   it('with the same music under both questions of a night, and none while the clock stands still', () => {
     expect((['lobby', 'deal', 'copy', 'night', 'talk', 'vote', 'result'] as const).map((phase) => humOf({ phase, pausedAt: null }))).toEqual(['lobby', null, 'night', 'night', null, null, null])

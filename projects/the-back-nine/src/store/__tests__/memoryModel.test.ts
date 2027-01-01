@@ -1529,9 +1529,9 @@ describe('memoryModel — the dates run once more with the pick on the plan', ()
   const picked = { kind: 'recommended', goal: 'leave-more', winner: arm, noActionBaseline: arm } as unknown as SolveWire
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-  function pickModel(opts?: { readonly samePlan?: boolean; readonly unbuildable?: boolean; readonly runningInWorker?: boolean }) {
+  function pickModel(opts?: { readonly typed?: boolean; readonly samePlan?: boolean; readonly unbuildable?: boolean; readonly runningInWorker?: boolean }) {
     const fake = fakeClient({ runningInWorker: opts?.runningInWorker ?? true })
-    const planInput = (d: ScenarioDraft) => ({ fake: true, spend: d.annualSpendingReal ?? null }) as unknown as DateSearchInput
+    const planInput = (d: ScenarioDraft) => ({ fake: true, spend: d.annualSpendingReal ?? null, ...(opts?.typed ? { typedFirstStop: 5 } : {}) }) as unknown as DateSearchInput
     const builders: ParamsBuilders = {
       buildSpineParams: () => null,
       buildDateInput: planInput,
@@ -1591,6 +1591,14 @@ describe('memoryModel — the dates run once more with the pick on the plan', ()
     const main = pickModel({ runningInWorker: false })
     expect(await main.model.searchDateBeside(beside, PLAN_SEED)).toEqual({ kind: 'failed' })
     expect(sweepsOf(main.calls)).toHaveLength(0)
+  })
+
+  it('with the stops typed nothing is sent or held: no strategy moves a stop they chose', async () => {
+    const m = pickModel({ typed: true })
+    await m.land(5)
+    await m.solve()
+    expect(m.model.getSnapshot().solve).toMatchObject({ kind: 'committed' })
+    expect([m.checks().length, m.held()]).toEqual([0, undefined])
   })
 
   it('no screen hears of the pick before its check is held', async () => {

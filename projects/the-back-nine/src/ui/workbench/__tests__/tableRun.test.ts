@@ -26,7 +26,7 @@ const dated = (draft: ScenarioDraft, offsetYears: number): ModelAnswer =>
     kind: 'date',
     tier: 'final',
     draft,
-    outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome,
+    outcome: { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome,
     inputKey: 'k',
   }) as unknown as ModelAnswer
 

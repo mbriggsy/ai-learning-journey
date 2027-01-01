@@ -194,7 +194,7 @@ describe('DateSearchOutcome family — DND/009 persisted-finite round-trip (the 
     expect(Number.isFinite(after.windowTopYears)).toBe(true)
     expect(Number.isFinite(after.seed)).toBe(true)
     for (const track of [after.floor, after.lifestyle]) {
-      if (track.kind === 'no-date-in-window') continue
+      if (track.kind === 'no-date-in-window' || track.kind === 'at-typed-stop') continue
       expect(Number.isFinite(track.offsetYears)).toBe(true)
       expect(Number.isFinite(track.grade.quantizedLowerBound)).toBe(true)
       expect(Number.isFinite(track.grade.survivalFraction)).toBe(true)

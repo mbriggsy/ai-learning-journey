@@ -252,7 +252,7 @@ async function seedRunOf(key: string, scanOnly: boolean, givenOffset?: number): 
   const out = await runDateSearch(input, seed, { tier: 'final' })
   if (out.kind !== 'dates') return `date search: ${out.kind}${'reason' in out ? ` (${out.reason})` : ''}`
   const life = out.lifestyle
-  const offset = dated(life) ? life.offsetYears : DATE_OFFSET_WINDOW_TOP
+  const offset = dated(life) ? life.offsetYears : life.kind === 'at-typed-stop' ? life.atStop.offsetYears : DATE_OFFSET_WINDOW_TOP
   return {
     key,
     route: !dated(life)

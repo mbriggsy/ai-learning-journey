@@ -45,7 +45,7 @@
 import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
 import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
-import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
+import { BANDS, outcomeStateAt, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules, type FirstYearCover, type PersonCoverInput } from '@engine/healthcareStreams'
 import { firstYearWithNoPay, payByYearOf, stopYearOf, type PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
@@ -158,9 +158,9 @@ export interface DateSearchInput {
    *  (`PersonInputs.stopYearMonths`). Y-INVARIANT: every tested stop is the same month of its own year. Rides only with W.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
   readonly stopYearMonthsByPerson?: readonly number[]
-  /** The first stop the ages they typed give, in years from the plan's first (`src/intake/laterStop.ts`). The search tries every
-   *  year as before; it is here so the answer's key moves when both ages move by one year, which changes nothing else on it.
-   *  Absent: no age is typed. */
+  /** The first stop they typed, in years from the plan's first (`src/intake/laterStop.ts`). The sweep tries every year as
+   *  before, for the bars of "Odds by stop year"; the answer is then read at this year, and no date is looked for. It also
+   *  moves the answer's key when both stops move by one year, which changes nothing else on it. Absent: no stop is typed. */
   readonly typedFirstStop?: number
   /** Who typed an age they reached before the plan's first year, where anyone did: in the candidate of year 0 their COBRA months
    *  began some time ago ({@link HealthStreamPerson.coverEndedBefore}). Absent ⇒ byte-identical. */
@@ -791,6 +791,22 @@ export function decideTrack(curve: readonly OffsetSurvival[], paths: number): Da
 }
 
 /**
+ * A track where they typed their own stop: the same curve, read at that stop. `depletionYears` are this track's own, from
+ * the run at that stop. {@link decideTrack} maps the curve, so its guards hold here too; the date it would name is dropped.
+ */
+export function typedTrack(
+  curve: readonly OffsetSurvival[],
+  paths: number,
+  typedFirstStop: number,
+  depletionYears: readonly number[],
+): Extract<DateTrackOutcome, { kind: 'at-typed-stop' }> {
+  const readings = decideTrack(curve, paths).curve
+  const atStop = readings[typedFirstStop]
+  if (atStop === undefined) throw new Error(`[dateSearch] the typed stop (Y=${typedFirstStop}) is not a year the sweep tried`)
+  return { kind: 'at-typed-stop', atStop, outcomeState: outcomeStateAt(atStop.quantizedLowerBound, depletionYears), curve: readings }
+}
+
+/**
  * Run the date-search: validate EVERY candidate up front (all-or-nothing — §3), then sweep
  * `Y = 0..top` on ONE seed at the tier's pinned paths, awaiting the cooperative-cancellation
  * gate between candidate runs, and crown per the §3c rule.
@@ -815,6 +831,9 @@ export function decideTrack(curve: readonly OffsetSurvival[], paths: number): Da
  * reducing function, its own four facts. The rule's date is that curve through the SAME `decideTrack`, published as
  * `rule` beside the two tracks; an unread candidate voids only it. Neither track, the band nor anything a caller ranks
  * reads it, and the band re-run carries no rule.
+ *
+ * A TYPED STOP (`input.typedFirstStop`): the sweep is the same, then every track is read at that stop ({@link typedTrack})
+ * and the band is drawn there on the full budget, however low the odds. No date is named anywhere on the answer.
  */
 export async function runDateSearch(
   input: DateSearchInput,
@@ -878,6 +897,11 @@ export async function runDateSearch(
     }
   }
 
+  const typedStop = input.typedFirstStop
+  if (typedStop !== undefined && !(Number.isInteger(typedStop) && typedStop >= 0 && typedStop <= DATE_OFFSET_WINDOW_TOP)) {
+    return { kind: 'input-failure', reason: `the typed stop must be a whole year from 0 to ${DATE_OFFSET_WINDOW_TOP} (got ${typedStop})` }
+  }
+
   // ALL-OR-NOTHING up-front validation (cheap, draw-free — zero pinned-path runs yet).
   const candidates: SimulationParams[] = []
   for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) {
@@ -914,6 +938,8 @@ export async function runDateSearch(
   const curve: OffsetSurvival[] = []
   const curveFloor: OffsetSurvival[] = []
   const survivorByOffset: DateSurvivor[] = []
+  // At the typed stop, when each track's futures run out: its outcome word needs them, and no other year keeps them.
+  const runOutAtTyped: { full: readonly number[]; floor: readonly number[]; rule: readonly number[] } = { full: [], floor: [], rule: [] }
   for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) {
     // The cooperative-cancellation gate (§3 worker seam): a lock or a newer request means
     // no further candidate is dispatched and the in-flight result is discarded unrendered
@@ -940,6 +966,7 @@ export async function runDateSearch(
       }
     }
     curve.push({ offsetYears: y, survivalFraction: out.distribution.survivalFraction })
+    if (y === typedStop) runOutAtTyped.full = out.distribution.depletionYears
     const survivor = survivorAtOffset(y, out.distribution)
     if (survivor !== undefined) survivorByOffset.push(survivor)
     if (hasBudget) {
@@ -951,6 +978,7 @@ export async function runDateSearch(
         throw new Error(`[dateSearch] internal: candidate Y=${y} carried a budget but emitted no floor track`)
       }
       curveFloor.push({ offsetYears: y, survivalFraction: fl.survivalFraction })
+      if (y === typedStop) runOutAtTyped.floor = fl.depletionYears
     }
     if (rule !== undefined) {
       const reading = out.distribution.rule
@@ -972,6 +1000,7 @@ export async function runDateSearch(
         }
         if (facts !== undefined) {
           curveRule.push({ offsetYears: y, survivalFraction: reading.survivalFraction })
+          if (y === typedStop) runOutAtTyped.rule = reading.depletionYears
           factsRule.push(facts)
         }
       }
@@ -984,8 +1013,10 @@ export async function runDateSearch(
   // never alias, or a consumer mutating one corrupts the other). The un-itemized
   // degenerate keeps the single aliased track object — one curve, two coincident
   // tracks, byte-identical to every pre-U9 run (test-pinned).
-  const lifestyle = decideTrack(curve, paths)
-  const floor = hasBudget ? decideTrack(curveFloor, paths) : lifestyle
+  const decide = (c: readonly OffsetSurvival[], track: keyof typeof runOutAtTyped): DateTrackOutcome =>
+    typedStop === undefined ? decideTrack(c, paths) : typedTrack(c, paths, typedStop, runOutAtTyped[track])
+  const lifestyle = decide(curve, 'full')
+  const floor = hasBudget ? decide(curveFloor, 'floor') : lifestyle
 
   // D2 band: the crowned candidate's per-year projection fan, emitted ONCE — only when a date
   // was crowned (a no-date track has no offset to project; that surface shows no band). The
@@ -1027,14 +1058,16 @@ export async function runDateSearch(
   // unaffected — both arms name the same offset.
   const dated = (t: DateTrackOutcome): boolean =>
     t.kind === 'confirmed-date' || t.kind === 'window-edge-unconfirmed'
-  // THE ONE DECISION. Everything below reads `bandTrack`; nothing re-derives it.
-  const bandTrack: 'floor' | 'lifestyle' | undefined = dated(lifestyle)
+  // THE ONE DECISION. Everything below reads `bandTrack`; nothing re-derives it. A typed stop is drawn on the full budget,
+  // whatever its odds: it is the plan they asked about.
+  const bandTrack: 'floor' | 'lifestyle' | undefined = typedStop !== undefined || dated(lifestyle)
     ? 'lifestyle'
     : dated(floor)
       ? 'floor'
       : undefined
-  const crownedOffset =
-    bandTrack === 'lifestyle'
+  const crownedOffset = typedStop !== undefined
+    ? typedStop
+    : bandTrack === 'lifestyle'
       ? (lifestyle as Extract<DateTrackOutcome, { offsetYears: number }>).offsetYears
       : bandTrack === 'floor'
         ? (floor as Extract<DateTrackOutcome, { offsetYears: number }>).offsetYears
@@ -1068,8 +1101,9 @@ export async function runDateSearch(
         // …and the state rides the SAME decision. `floorReading` is the essentials reading of this
         // run; `headline` is the full-spend one. Keying this to anything but `bandTrack` is the
         // $0-median-under-an-on-track-tag failure the header describes.
-        const trackedState =
-          hasBudget && bandTrack === 'floor' && summary.floorReading !== undefined
+        const trackedState = lifestyle.kind === 'at-typed-stop'
+          ? lifestyle.outcomeState
+          : hasBudget && bandTrack === 'floor' && summary.floorReading !== undefined
             ? summary.floorReading.outcomeState
             : summary.headline.outcomeState
         band = { fan, outcomeState: trackedState, offsetYears: crownedOffset, track: bandTrack }
@@ -1093,7 +1127,7 @@ export async function runDateSearch(
       ? undefined
       : ruleUnread !== undefined
         ? { kind: 'unread', style: rule.style, reason: ruleUnread }
-        : { kind: 'read', style: rule.style, track: decideTrack(curveRule, paths), facts: factsRule }
+        : { kind: 'read', style: rule.style, track: decide(curveRule, 'rule'), facts: factsRule }
 
   return {
     kind: 'dates',

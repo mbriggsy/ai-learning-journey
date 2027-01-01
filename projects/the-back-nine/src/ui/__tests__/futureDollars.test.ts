@@ -19,7 +19,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number, view: 'steady' | 'ro
   const answer =
     offsetYears === undefined
       ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
-      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
   const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run' || run.views[view].kind !== 'run') throw new Error('no run')
   const { params, seed, options } = run.views[view].request

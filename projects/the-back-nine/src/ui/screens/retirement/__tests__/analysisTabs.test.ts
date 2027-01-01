@@ -1010,7 +1010,7 @@ describe('Savings', () => {
  */
 type RealRuns = { readonly meta: TableMeta; readonly rows: Readonly<Record<'steady' | 'rough', readonly LedgerYearRow[]>> }
 const bandAt = (offsetYears: number): DateSearchOutcome =>
-  ({ kind: 'dates', tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears, track: 'lifestyle' } }) as unknown as DateSearchOutcome
+  ({ kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears, track: 'lifestyle' } }) as unknown as DateSearchOutcome
 function realRuns(draft: ScenarioDraft, offsetYears: number, bundle?: readonly WhatIfLeverV6[]): RealRuns {
   const outcome = isDateRoute(draft) ? bandAt(offsetYears) : undefined
   const applied = bundle === undefined ? undefined : applyBundle(draft, bundle, BALANCES_YEAR)

@@ -250,7 +250,7 @@ export function styledCounts(answer: Extract<ModelAnswer, { kind: 'headline' | '
       notes: [
         ...(pick === null && !waiting ? [slots.taxStratStyledUnread(rule)] : []),
         ...lowerNote([...(pick === null ? [] : [pick]), reading], rule, draft.startCalendarYear),
-        ...(reading.kind === 'working' ? [slots.taxStratStyledStop(draftStopTimes(draft, reading.stop.offsetYears), reading.stop.found)] : []),
+        ...(reading.kind === 'working' ? [slots.taxStratStyledStop(draftStopTimes(draft, reading.stop.offsetYears), reading.stop.basis)] : []),
       ],
     },
   }

@@ -37,7 +37,8 @@ import type { DateOffsetReading, DateTrackOutcome } from '@shared/model'
 /** The subordinate essentials line, pre-decided. `covered` = the floor crowned a date
  *  (`unconfirmed` carries the window-edge hedge into the wording); `not-within-window` =
  *  the floor track has no date (rides BOTH the quiet both-no-date arm and the extreme
- *  inversion arm — `inverted` on the parent distinguishes them). */
+ *  inversion arm — `inverted` on the parent distinguishes them); `at-typed-stop` = they typed
+ *  their stop, so the line gives the essentials' odds at that stop and no year of their own. */
 export type FloorLineView =
   | {
       readonly kind: 'covered'
@@ -46,6 +47,7 @@ export type FloorLineView =
       readonly unconfirmed: boolean
     }
   | { readonly kind: 'not-within-window' }
+  | { readonly kind: 'at-typed-stop'; readonly quantizedLowerBound: number }
 
 export type DateSplitView =
   | { readonly kind: 'single'; readonly track: DateTrackOutcome }
@@ -56,8 +58,8 @@ export type DateSplitView =
       readonly floor: FloorLineView
       /** The R27 inversion: the essentials-only track clears LATER than the full track
        *  (both dated, floor offset > lifestyle offset) or not at all while the full track
-       *  clears (floor no-date, lifestyle dated). When true the subsidy-cause disclosure
-       *  MUST render. */
+       *  clears (floor no-date, lifestyle dated). At a typed stop: the essentials' count prints
+       *  lower than the full budget's. When true the subsidy-cause disclosure MUST render. */
       readonly inverted: boolean
     }
 
@@ -90,6 +92,10 @@ const sameCurve = (a: readonly DateOffsetReading[], b: readonly DateOffsetReadin
 
 /** Every field the single-date composition renders agrees ⇒ the tracks are (render-)equal. */
 function renderEqual(floor: DateTrackOutcome, lifestyle: DateTrackOutcome): boolean {
+  // A typed stop: the count is the curve's own entry at that stop, so equal curves read there are one reading.
+  if (floor.kind === 'at-typed-stop' || lifestyle.kind === 'at-typed-stop') {
+    return floor.kind === 'at-typed-stop' && lifestyle.kind === 'at-typed-stop' && floor.atStop.offsetYears === lifestyle.atStop.offsetYears && sameCurve(floor.curve, lifestyle.curve)
+  }
   if (floor.kind !== lifestyle.kind) return false
   if (!sameOffsets(floor.nonMonotoneOffsets, lifestyle.nonMonotoneOffsets)) return false
   // The curve-equality clause (the F10 carry-in): the single composition renders the FLOOR's
@@ -108,10 +114,14 @@ function renderEqual(floor: DateTrackOutcome, lifestyle: DateTrackOutcome): bool
   return true
 }
 
+/** The count a reading prints, out of 10 (`dateOdds.ts`). */
+const printed = (r: DateOffsetReading): number => Math.round(r.quantizedLowerBound * 10)
+
 export function isFloorLifestyleInverted(
   floor: DateTrackOutcome,
   lifestyle: DateTrackOutcome,
 ): boolean {
+  if (floor.kind === 'at-typed-stop' && lifestyle.kind === 'at-typed-stop') return printed(floor.atStop) < printed(lifestyle.atStop)
   if (dated(floor) && dated(lifestyle)) return floor.offsetYears > lifestyle.offsetYears
   return !dated(floor) && dated(lifestyle)
 }
@@ -133,7 +143,9 @@ export function composeDateSplit(
         quantizedLowerBound: floor.grade.quantizedLowerBound,
         unconfirmed: floor.kind === 'window-edge-unconfirmed',
       }
-    : { kind: 'not-within-window' }
+    : floor.kind === 'at-typed-stop'
+      ? { kind: 'at-typed-stop', quantizedLowerBound: floor.atStop.quantizedLowerBound }
+      : { kind: 'not-within-window' }
   return {
     kind: 'split',
     lifestyle,

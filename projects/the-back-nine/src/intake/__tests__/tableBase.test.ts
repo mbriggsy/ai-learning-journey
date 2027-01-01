@@ -167,3 +167,19 @@ describe('buildTableBase — the run the table shows (KTD9)', () => {
     expect(base.kind === 'run' && base.sources).toEqual(accountSources(AE1))
   })
 })
+
+describe('buildTableBase at a stop they typed', () => {
+  const typed = { kind: 'at-typed-stop' } as unknown as DateTrackOutcome
+
+  it('the candidate at that stop, on the full budget, whichever year is asked for', () => {
+    for (const which of ['entered', 'headline'] as const) {
+      const base = buildTableBase(WORKING, outcomeOf(typed, typed, { offsetYears: 3, track: 'lifestyle' }), which)
+      expect(base).toMatchObject({ kind: 'run', route: 'typed', track: 'full', stopOffsetYears: 3, stopFrom: 'answer' })
+      expect(base.kind === 'run' && base.params).toEqual(buildCandidateParams(input, 3, DATE_SEARCH_PATHS.final))
+    }
+  })
+
+  it('a missing band is withheld, never the window’s last year', () => {
+    expect(buildTableBase(WORKING, outcomeOf(typed, typed), 'entered')).toEqual({ kind: 'withheld', reason: 'band-missing' })
+  })
+})

@@ -389,7 +389,7 @@ function printThreshold(): void {
 // --price: the dollars charged, and the odds and the date again
 // ---------------------------------------------------------------------------------------------
 
-const trackWords = (t: DateTrackOutcome, y0: number): string => (t.kind === 'no-date-in-window' ? 'no date in 10 years' : `${y0 + t.offsetYears} (${t.kind}, survival ${t.grade.survivalFraction.toFixed(4)})`)
+const trackWords = (t: DateTrackOutcome, y0: number): string => (t.kind === 'no-date-in-window' ? 'no date in 10 years' : t.kind === 'at-typed-stop' ? `${y0 + t.atStop.offsetYears} (typed, survival ${t.atStop.survivalFraction.toFixed(4)})` : `${y0 + t.offsetYears} (${t.kind}, survival ${t.grade.survivalFraction.toFixed(4)})`)
 
 /**
  * The minimum tax as a real cost in its calendar year, whatever the stop. In a year with a home sale it comes out of the
@@ -445,7 +445,7 @@ async function price(name: string, d: ScenarioDraft, r: Reading): Promise<void> 
     return
   }
   const line = (o: typeof before) => `full plan ${trackWords(o.lifestyle, y0)}; essentials ${trackWords(o.floor, y0)}`
-  const m = dollarsAt(before.lifestyle.kind === 'no-date-in-window' ? DATE_OFFSET_WINDOW_TOP : before.lifestyle.offsetYears)
+  const m = dollarsAt(before.lifestyle.kind === 'no-date-in-window' ? DATE_OFFSET_WINDOW_TOP : before.lifestyle.kind === 'at-typed-stop' ? before.lifestyle.atStop.offsetYears : before.lifestyle.offsetYears)
   console.log(`\nDate without: ${line(before)}`)
   if (m.size === 0) {
     console.log('\nDate with: the same (that stop owes none)')

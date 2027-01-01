@@ -837,6 +837,8 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
     const planKey = answer.inputKey
     if (solveAnswer.winnerDates?.planKey === planKey) return undefined
     const input = build(plan(), solveAnswer.payload.winner)
+    // They typed their stops, so no strategy moves the year and there is nothing to check.
+    if (input?.typedFirstStop !== undefined) return undefined
     if (input === null) {
       solveAnswer = { ...solveAnswer, winnerDates: { planKey, state: 'failed' } }
       return undefined

@@ -417,7 +417,7 @@ export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: bo
   const words = headlineWords(reading, { host: { kind: 'ringless' }, planClockYears: anchor.yearsSincePlanBuilt }, { lead: today })
   if (words.kind === 'ruled' && reading.kind === 'working') {
     // The style's own stop year, as the rings read it: with no date with the style, the sentence and no year.
-    if (!reading.stop.found) return { kind: 'unknown', lead: words.ruledLead, ruled: true }
+    if (reading.stop.basis === 'window-last') return { kind: 'unknown', lead: words.ruledLead, ruled: true }
     return {
       kind: 'calendar',
       ...draftStopTimes(answer.draft, reading.stop.offsetYears),
@@ -430,7 +430,8 @@ export function stopAnchor(d: ScenarioDraft, answer: ModelAnswer, refiguring: bo
   // As entered: the style not read (its reason said after the lead), or none held.
   const lead = words.kind === 'entered' ? words.lead : today
   if (hero.kind === 'no-date-in-window') return { kind: 'unknown', lead }
-  return { kind: 'calendar', ...draftStopTimes(answer.draft, hero.offsetYears), lead, edge: hero.kind === 'window-edge-unconfirmed' }
+  const at = hero.kind === 'at-typed-stop' ? hero.atStop.offsetYears : hero.offsetYears
+  return { kind: 'calendar', ...draftStopTimes(answer.draft, at), lead, edge: hero.kind === 'window-edge-unconfirmed' }
 }
 
 interface Placed {

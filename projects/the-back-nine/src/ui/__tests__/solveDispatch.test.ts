@@ -248,6 +248,19 @@ describe('buildSolveRequest — someone still working', () => {
     expect(Math.min(...starts)).toBe(5)
   })
 
+  it('runs at the first stop they typed, off the plan itself, so an edit to a stop moves the run before a new answer lands', () => {
+    const typed = { kind: 'at-typed-stop' } as unknown as Track
+    const held = dates({ floor: typed, lifestyle: typed, band: { offsetYears: 4, track: 'lifestyle' } })
+    const stopsAt = (y: number) => ({ ...working, people: working.people.map((p) => ({ ...p, plannedStop: { year: working.startCalendarYear + y, month: 1 } })) as unknown as typeof working.people })
+    for (const y of [4, 6]) {
+      const plan = stopsAt(y)
+      const req = buildSolveRequest(plan, TODAY, held)
+      if (typeof req === 'string') throw new Error(`refused: ${req}`)
+      expect(req.base, `${y} years out`).toEqual(buildCandidateParams(buildDateInput(plan)!, y, solverMinBPaths.value))
+    }
+    expect(buildSolveRequest(stopsAt(4), TODAY), 'and still waits for the plan’s final answer').toBe('spine-unready')
+  })
+
   it('refuses in its own words when required withdrawals begin by the stop: the couple has pre-tax savings to move', () => {
     const late = withGoalSeed('date65', 'pay-less-tax')
     const stop = (y: number) => dates({ lifestyle: at(y), band: { offsetYears: y, track: 'lifestyle' } })

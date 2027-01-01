@@ -64,7 +64,7 @@ import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
-import { datedOffset, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
+import { datedOffset, readAtTypedStop, stopYearsOf, type StopYear, type StopYearWhich } from '@intake/stopYears'
 import { DATE_SEARCH_PATHS, offsetReading, survivorAtOffset } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
 import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
@@ -76,6 +76,7 @@ import {
   type DateOffsetReading,
   type DateRuleOutcome,
   type DateSearchOutcome,
+  type OutcomeState,
   type DateTrackOutcome,
   type Headline,
   type LedgerAfterRunOut,
@@ -411,6 +412,14 @@ export type RetiredHeadlineState = 'higher' | 'same' | 'lower' | 'ceiling'
  *  only one of them found; or neither. */
 export type WorkingHeadlineState = 'sooner' | 'same' | 'later' | 'only-with' | 'none-with' | 'neither'
 
+/** Where they typed their stop there are no two dates to compare: the style's count against the plan's as entered at that
+ *  stop, as all retired, and the word for the style's count off its own futures (the engine's). */
+export interface TypedStopState {
+  readonly state: 'typed'
+  readonly against: RetiredHeadlineState
+  readonly outcomeState: OutcomeState
+}
+
 /** One stop year (or the retired plan's one run) read both ways on the same futures, with the style's own facts there. */
 export interface RuledPair {
   /** With the style. */
@@ -434,7 +443,7 @@ export type HeadlineReading =
   /** The plan holds no style: every host prints what it prints today. */
   | { readonly kind: 'today' }
   /** The plan holds one and the answer stays as entered: the style was not read, with its cause. */
-  | { readonly kind: 'entered'; readonly why: 'unread'; readonly cause: UnreadCause; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly entered: WhatIfReading }
+  | { readonly kind: 'entered'; readonly why: 'unread'; readonly cause: UnreadCause; /** Read at a stop they typed: there is no date with the style to say isn't worked out. */ readonly typed: boolean; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly entered: WhatIfReading }
   /** …or the style was read and finds no date, and as entered only the essentials have one: the ring, its year and every
    *  figure stay on that date (`stopYearsOf`'s third rule). */
   | { readonly kind: 'entered'; readonly why: 'essentials'; readonly style: SpendingStyleKind; readonly draft: ScenarioDraft; readonly entered: WhatIfReading; readonly windowYears: number; readonly essentials: DateSplit }
@@ -443,7 +452,6 @@ export type HeadlineReading =
   /** Someone still works. The pair is read at `stop`, the headline's stop year, on the full budget both ways. */
   | ({
       readonly kind: 'working'
-      readonly state: WorkingHeadlineState
       readonly style: SpendingStyleKind
       readonly draft: ScenarioDraft
       readonly stop: StopYear
@@ -462,7 +470,8 @@ export type HeadlineReading =
       /** Every stop year of that curve read both ways on the same futures, with that year's own facts, in offset order: each
        *  of its bars' count, and its price (never the headline year's on another year's bar). */
       readonly curve: readonly StopYearPair[]
-    } & RuledPair)
+    } & RuledPair &
+      ({ readonly state: WorkingHeadlineState } | TypedStopState))
 
 type ReadCount = NonNullable<ReturnType<typeof readingCount>>
 
@@ -496,7 +505,8 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   const { draft } = answer
   const style = draft.spendingStyle?.style
   if (style === undefined) return { kind: 'today' }
-  const unread = (cause: UnreadCause): HeadlineReading => ({ kind: 'entered', why: 'unread', cause, style, draft, entered })
+  const typed = answer.kind === 'date' && answer.outcome.kind === 'dates' && readAtTypedStop(answer.outcome)
+  const unread = (cause: UnreadCause): HeadlineReading => ({ kind: 'entered', why: 'unread', cause, typed, style, draft, entered })
   if (answer.kind === 'headline') {
     const rule = answer.result.ruleSummary
     // No reading on the run: the style built none (said why), else the run carried none, which is not a reading either.
@@ -518,8 +528,6 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   const split = composeDateSplit(outcome.floor, outcome.lifestyle)
   const essentials = years.entered.track === 'floor' && split.kind === 'split' ? split : null
   if (stop.track === 'floor' && essentials !== null) return { kind: 'entered', why: 'essentials', style, draft, entered, windowYears: outcome.windowTopYears, essentials }
-  const enteredOffset = datedOffset(outcome.lifestyle)
-  const state = workingState(datedOffset(rule.track), enteredOffset)
   const pair = pairAt(outcome, rule, stop.offsetYears)
   const curve = rule.track.curve.map((r) => {
     const at = pairAt(outcome, rule, r.offsetYears)
@@ -527,20 +535,24 @@ export function headlineReadingFor(answer: ModelAnswer): HeadlineReading | null 
   })
   // The engine publishes one candidate's facts per offset; a reading without its own facts is not read.
   if (pair === null || !curve.every((y) => y !== null)) return unread('failed')
+  const shared = { kind: 'working' as const, style, draft, stop, windowYears: outcome.windowTopYears, curve, ...pair }
+  const { lifestyle } = outcome
+  const { track } = rule
+  if (track.kind === 'at-typed-stop' || lifestyle.kind === 'at-typed-stop') {
+    const counts = [readingCount(pair.ruled), readingCount(pair.entered)] as const
+    if (track.kind !== 'at-typed-stop' || counts[0] === null || counts[1] === null) return unread('failed')
+    return { ...shared, state: 'typed', against: retiredState(counts[0], counts[1]), outcomeState: track.outcomeState, edge: false, enteredOffset: null, earlier: null, essentials: null, track }
+  }
+  const enteredOffset = datedOffset(lifestyle)
+  const state = workingState(datedOffset(track), enteredOffset)
   return {
-    kind: 'working',
+    ...shared,
     state,
-    style,
-    draft,
-    stop,
-    edge: rule.track.kind === 'window-edge-unconfirmed',
+    edge: track.kind === 'window-edge-unconfirmed',
     enteredOffset,
-    windowYears: outcome.windowTopYears,
-    earlier: earlierStopYears({ state, draft, track: rule.track, curve }, 0),
+    earlier: earlierStopYears({ state, draft, track, curve }, 0),
     essentials,
-    track: rule.track,
-    curve,
-    ...pair,
+    track,
   }
 }
 

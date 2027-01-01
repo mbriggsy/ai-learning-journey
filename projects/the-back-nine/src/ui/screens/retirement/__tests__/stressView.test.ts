@@ -1088,7 +1088,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
 
   it('a working first year: in the run a higher-taxes bar makes, the pay check’s income tax and its payroll tax each rise by exactly the factor', () => {
     // A date answer whose band stops work five years out (the table's own base for it), so year one is a working year.
-    const outcome = { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears: 5, track: 'lifestyle' } } as unknown as DateSearchOutcome
+    const outcome = { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', seed: 1, band: { offsetYears: 5, track: 'lifestyle' } } as unknown as DateSearchOutcome
     for (const seed of ['date', 'datesplit'] as const) {
       const plain = steadyRows(DEV_SEEDS[seed], undefined, outcome).find((r) => r.t === 0)!
       const raised = steadyRows(DEV_SEEDS[seed], 1.2, outcome).find((r) => r.t === 0)!

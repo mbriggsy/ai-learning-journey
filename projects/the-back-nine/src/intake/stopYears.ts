@@ -14,6 +14,9 @@
  * The spending track moves with the year: a year alone would draw essentials-only spending at a date found on the full
  * budget, a plan neither date means. A track dated with no band withholds both years, as the table always has.
  *
+ * WHERE THEY TYPED THEIR OWN STOP (`DateTrackOutcome`'s `at-typed-stop`), both years are that stop, on the full budget, with
+ * a style or without: no rule above applies, because no date was looked for.
+ *
  * Reads no clock: a date that has passed changes words, never a run.
  */
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -24,35 +27,46 @@ type DatesOutcome = Extract<DateSearchOutcome, { kind: 'dates' }>
 /** Which of the two a caller wants. Required wherever a run is built (`buildTableBase`), so no caller can forget to say. */
 export type StopYearWhich = 'headline' | 'entered'
 
+/** Why a run stops work in the year it does. `searched`: a date was found there. `window-last`: none was, so it is the last
+ *  year B9 tries. `typed`: they typed that stop. A page's words differ by all three, so none may be read as a yes or no. */
+export type StopYearBasis = 'searched' | 'window-last' | 'typed'
+
 export interface StopYear {
   /** Years from the plan's first year to the year work stops. */
   readonly offsetYears: number
   /** What is spent once work stops: the full budget, or the essentials alone. */
   readonly track: 'full' | 'floor'
-  /** A date was found there; false: the window's top, where no date was. */
-  readonly found: boolean
+  readonly basis: StopYearBasis
 }
 
 export type StopYears = { readonly kind: 'years' } & Readonly<Record<StopYearWhich, StopYear>> | { readonly kind: 'band-missing' }
 
-/** A track's date, in years from the plan's first, or null where it finds none. */
-export const datedOffset = (t: DateTrackOutcome): number | null => (t.kind === 'no-date-in-window' ? null : t.offsetYears)
+/** A track a date was looked for on. */
+export type SearchedTrack = Exclude<DateTrackOutcome, { kind: 'at-typed-stop' }>
 
-const WINDOW_TOP: StopYear = { offsetYears: DATE_OFFSET_WINDOW_TOP, track: 'full', found: false }
+/** A track's date, in years from the plan's first, or null where it finds none. Null already has words ("B9 found no date"),
+ *  so a typed track is not taken here: its caller says what it means there. */
+export const datedOffset = (t: SearchedTrack): number | null => (t.kind === 'no-date-in-window' ? null : t.offsetYears)
+
+const WINDOW_TOP: StopYear = { offsetYears: DATE_OFFSET_WINDOW_TOP, track: 'full', basis: 'window-last' }
 
 function enteredYear(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>): StopYear | null {
-  const { band } = outcome
-  if (band !== undefined) return { offsetYears: band.offsetYears, track: band.track === 'floor' ? 'floor' : 'full', found: true }
-  return datedOffset(outcome.lifestyle) !== null || datedOffset(outcome.floor) !== null ? null : WINDOW_TOP
+  const { band, lifestyle, floor } = outcome
+  const typed = lifestyle.kind === 'at-typed-stop' || floor.kind === 'at-typed-stop'
+  if (band !== undefined) return { offsetYears: band.offsetYears, track: band.track === 'floor' ? 'floor' : 'full', basis: typed ? 'typed' : 'searched' }
+  return typed || datedOffset(lifestyle) !== null || datedOffset(floor) !== null ? null : WINDOW_TOP
 }
+
+/** Was this answer read at a stop they typed? Then it names no date, and no page may. */
+export const readAtTypedStop = (outcome: DatesOutcome): boolean => outcome.lifestyle.kind === 'at-typed-stop'
 
 export function stopYearsOf(outcome: Extract<DateSearchOutcome, { kind: 'dates' }>): StopYears {
   const entered = enteredYear(outcome)
   if (entered === null) return { kind: 'band-missing' }
   const { rule } = outcome
-  if (rule === undefined || rule.kind === 'unread') return { kind: 'years', entered, headline: entered }
+  if (entered.basis === 'typed' || rule === undefined || rule.kind === 'unread' || rule.track.kind === 'at-typed-stop') return { kind: 'years', entered, headline: entered }
   const ruled = datedOffset(rule.track)
-  if (ruled !== null) return { kind: 'years', entered, headline: { offsetYears: ruled, track: 'full', found: true } }
+  if (ruled !== null) return { kind: 'years', entered, headline: { offsetYears: ruled, track: 'full', basis: 'searched' } }
   return { kind: 'years', entered, headline: entered.track === 'floor' ? entered : WINDOW_TOP }
 }
 
@@ -81,16 +95,19 @@ export interface DatePair {
 export type DatePairs = Readonly<Record<'headline' | 'full' | 'essentials', DatePair>>
 
 /** Every date of a plan beside the same date with the recommended strategy on it. A pair moved where its two differ; the
- *  headline can stand still while the essentials' date moves, so a page that says "no date moves" reads all three. */
-export function datePairsOf(plan: Extract<DateSearchOutcome, { kind: 'dates' }>, pick: Extract<DateSearchOutcome, { kind: 'dates' }>): DatePairs {
-  const headline = (o: typeof plan): number | null => {
+ *  headline can stand still while the essentials' date moves, so a page that says "no date moves" reads all three. Undefined
+ *  where either was read at a typed stop: no date is there to move. */
+export function datePairsOf(plan: DatesOutcome, pick: DatesOutcome): DatePairs | undefined {
+  const headline = (o: DatesOutcome): number | null => {
     const years = stopYearsOf(o)
-    return years.kind === 'years' && years.headline.found && years.headline.track === 'full' ? years.headline.offsetYears : null
+    return years.kind === 'years' && years.headline.basis === 'searched' && years.headline.track === 'full' ? years.headline.offsetYears : null
   }
+  const [full, fullPick, essentials, essentialsPick] = [plan.lifestyle, pick.lifestyle, plan.floor, pick.floor]
+  if (full.kind === 'at-typed-stop' || fullPick.kind === 'at-typed-stop' || essentials.kind === 'at-typed-stop' || essentialsPick.kind === 'at-typed-stop') return undefined
   return {
     headline: { plan: headline(plan), pick: headline(pick) },
-    full: { plan: datedOffset(plan.lifestyle), pick: datedOffset(pick.lifestyle) },
-    essentials: { plan: datedOffset(plan.floor), pick: datedOffset(pick.floor) },
+    full: { plan: datedOffset(full), pick: datedOffset(fullPick) },
+    essentials: { plan: datedOffset(essentials), pick: datedOffset(essentialsPick) },
   }
 }
 
@@ -112,7 +129,7 @@ export interface EnteredStop {
 /**
  * What a page drawn at the entered year has to say of that year, or null where it is simply the answer's own ("the year your
  * answer's date gives", or the window's last where there is none): no style, one whose date could not be read, one date
- * both ways, no date either way, or a headline that is the essentials' own date.
+ * both ways, no date either way, a headline that is the essentials' own date, or a stop they typed.
  *
  * Decided off the two years alone, so a page and the headline can never part on it. `essentials` stands on one year too:
  * the two dates then spend different money in it.
@@ -122,7 +139,7 @@ export function enteredStopOf(outcome: Extract<DateSearchOutcome, { kind: 'dates
   if (years.kind === 'band-missing') return null
   const { entered, headline } = years
   const elsewhere = entered.offsetYears !== headline.offsetYears
-  const apart = elsewhere || entered.track !== headline.track || entered.found !== headline.found
+  const apart = elsewhere || entered.track !== headline.track || entered.basis !== headline.basis
   if (!apart) return null
-  return { kind: !entered.found ? 'only-with' : entered.track === 'floor' ? 'essentials' : 'without', styleDatedElsewhere: headline.found && elsewhere }
+  return { kind: entered.basis === 'window-last' ? 'only-with' : entered.track === 'floor' ? 'essentials' : 'without', styleDatedElsewhere: headline.basis === 'searched' && elsewhere }
 }

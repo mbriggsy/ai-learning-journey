@@ -60,7 +60,7 @@ export interface CurveMark {
   /** A clearing offset that DOESN'T HOLD through the window — the non-monotone ACA-cliff signature
    *  (R26). Plots above the bar (it clears) and wears the "doesn't hold" tell; isDip ⟹ clears. */
   readonly isDip: boolean
-  /** This offset is the crowned DURABLE date (the start of the longest clearing suffix). At most
+  /** This offset is the crowned DURABLE date (the start of the longest clearing suffix), or the stop they typed. At most
    *  one per track; FALSE for every mark on a no-date result. Bound to the engine's crown
    *  (track.offsetYears), never to max(rung). */
   readonly isCrown: boolean
@@ -71,9 +71,11 @@ export interface CurveMark {
  *  crown, the non-monotone flags) and derives no threshold of its own. A no-date track carries no
  *  crown, so every mark's isCrown is false. */
 export function curveMarks(track: DateTrackOutcome): readonly CurveMark[] {
-  // no-date-in-window carries no crowned offset; the other two kinds crown track.offsetYears.
-  const crownedOffset = track.kind === 'no-date-in-window' ? null : track.offsetYears
-  const dipped = new Set(track.nonMonotoneOffsets)
+  // no-date-in-window carries no crowned offset; the two dated kinds crown track.offsetYears; a typed stop is its own mark,
+  // and no year on it "doesn't hold": that is said of a date.
+  const typed = track.kind === 'at-typed-stop'
+  const crownedOffset = typed ? track.atStop.offsetYears : track.kind === 'no-date-in-window' ? null : track.offsetYears
+  const dipped = new Set(typed ? [] : track.nonMonotoneOffsets)
   return track.curve.map((r) => {
     const rung = Math.round(r.quantizedLowerBound * 10)
     return {

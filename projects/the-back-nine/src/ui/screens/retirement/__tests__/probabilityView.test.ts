@@ -4035,7 +4035,7 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
         windowTopYears: DATE_OFFSET_WINDOW_TOP,
         seed: 1,
         // The crowned date's band, so the plan's own reading (its ring and the difference line) is read as on a real answer.
-        ...(hero.kind !== 'no-date-in-window' ? { band: { offsetYears: hero.offsetYears, track: 'lifestyle', fan: { byYear: [] }, outcomeState: 'on-track' } } : {}),
+        ...(hero.kind !== 'no-date-in-window' && hero.kind !== 'at-typed-stop' ? { band: { offsetYears: hero.offsetYears, track: 'lifestyle', fan: { byYear: [] }, outcomeState: 'on-track' } } : {}),
         ...(rule !== undefined ? { rule } : {}),
       } as unknown as DateSearchOutcome,
     }) as unknown as ModelAnswer

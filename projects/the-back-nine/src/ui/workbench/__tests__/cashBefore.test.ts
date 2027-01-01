@@ -116,3 +116,36 @@ describe('the words, everyone retired', () => {
     expect(said(d, now, now)).toEqual([slots.cashBeforeOddsSame(slots.xOfTen(styled))])
   })
 })
+
+describe('the words where they typed when they stop', () => {
+  const typedAnswer = (without: readonly number[], style?: readonly number[]): DatesOutcome => {
+    const track = (bounds: readonly number[]): DateTrackOutcome => {
+      const curve = bounds.map((b, offsetYears) => ({ offsetYears, survivalFraction: b, quantizedLowerBound: b, clears: b >= 0.85 }))
+      return { kind: 'at-typed-stop', atStop: curve[1]!, outcomeState: 'borderline', curve }
+    }
+    const facts = without.map(() => ({ style: 'guardrails', futures: 100, yearBelowPlanFutures: 0 }))
+    return {
+      ...dates(null, null),
+      floor: track(without),
+      lifestyle: track(without),
+      band: { offsetYears: 1, track: 'lifestyle' } as unknown as DateBand,
+      ...(style === undefined ? {} : { rule: { kind: 'read', style: 'guardrails', track: track(style), facts } as unknown as DatesOutcome['rule'] }),
+    } as DatesOutcome
+  }
+
+  it('the count at that stop both ways, and never a date', () => {
+    expect(words(typedAnswer([0.5, 0.6]), typedAnswer([0.5, 0.7]))!.words).toEqual(['Your money lasts in 7 of 10 futures. With cash grown as bonds, it would last in 6 of 10 futures.'])
+    expect(words(typedAnswer([0.5, 0.7]), typedAnswer([0.5, 0.7]))!.words).toEqual(['Your money lasts in 7 of 10 futures. With cash grown as bonds, the count would be the same.'])
+  })
+
+  it('with a style, the style’s count: the one the page above leads with', () => {
+    const styled: ScenarioDraft = { ...WORKING, spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle! }
+    const now = typedAnswer([0.5, 0.6], [0.6, 0.8])
+    const view = cashBeforeView(styled, { kind: 'date', outcome: now, tier: 'final', draft: styled, inputKey: 'k' }, true, { key: 'k', kind: 'date', outcome: typedAnswer([0.5, 0.6], [0.6, 0.7]) })
+    expect(view!.words).toEqual(['Your money lasts in 8 of 10 futures. With cash grown as bonds, it would last in 7 of 10 futures.'])
+  })
+
+  it('while it is worked out', () => {
+    expect(cashBeforeView(WORKING, dateAnswer(typedAnswer([0.5, 0.7])), true, null)!.words).toEqual(['B9 is working out your odds with cash grown as bonds. It can take a few minutes.'])
+  })
+})

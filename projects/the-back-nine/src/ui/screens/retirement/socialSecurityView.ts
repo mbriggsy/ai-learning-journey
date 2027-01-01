@@ -439,6 +439,7 @@ export function stopLine(meta: TableMeta, place: 'claims' | 'totals' = 'claims')
   // own date elsewhere.
   const stop = enteredStopWords(meta.enteredStop)
   if (stop !== null) return { line: slots.enteredStop(place, at, stop), isDate: false }
+  if (meta.route === 'typed') return { line: slots.typedStop(place, at), isDate: false }
   return meta.route === 'no-date' ? { line: slots.claimsWorkStopsNoDate(at, place), isDate: false } : { line: slots.claimsWorkStops(at, place), isDate: true }
 }
 
@@ -726,7 +727,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   const planSaid = planBar === undefined ? null : said(planBar)
   const topSaid = leaders.length === 1 && leaders[0]!.id !== 'plan' ? said(leaders[0]!) : null
   const start = meta.startCalendarYear
-  const stop = styled?.kind === 'working' ? { at: draftStopTimes(styled.draft, styled.stop.offsetYears), found: styled.stop.found } : null
+  const stop = styled?.kind === 'working' ? { at: draftStopTimes(styled.draft, styled.stop.offsetYears), basis: styled.stop.basis } : null
   const oddsNote =
     rule === null ? (one ? copy.claimsOddsNoteOne : copy.claimsOddsNote) : withStyle ? slots.claimsOddsNoteWith(rule, one, stop) : (one ? slots.claimsOddsNoteWithoutOne : slots.claimsOddsNoteWithout)(rule)
   const table: StyleTableView | undefined =

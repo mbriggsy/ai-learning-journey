@@ -17,7 +17,7 @@ import type { DateSearchInput } from '@engine/dateSearch'
 import type { SimulationParams, SimulationResult } from '@shared/model'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { CASH_SHOWN_FROM } from '@intake/householdMix'
-import { datePairsOf, type DatePair } from '@intake/stopYears'
+import { datePairsOf, readAtTypedStop, type DatePair, type DatePairs } from '@intake/stopYears'
 import type { DatesOutcome, ModelAnswer } from '@store/memoryModel'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../copy'
@@ -77,16 +77,16 @@ export function cashBeforeAsk(answer: ModelAnswer): CashBeforeAsk | null {
   return { kind: 'odds', key: answer.inputKey, params: cashAsBonds(run.params), seed: answer.result.seed }
 }
 
-/** The count the household reads for an answer: with its spending style where the style was read, else as entered. */
+/** The count the household reads for an answer: with its spending style where the style was read, else as entered. Of every
+ *  retired plan, and of one still working whose stops are typed: with a date to compare, {@link dateWords} speaks instead. */
 function headlineCount(answer: ModelAnswer): string | null {
   const read = headlineReadingFor(answer)
-  const reading = read === null || read.kind === 'today' ? planReadingFor(answer) : read.kind === 'retired' ? read.ruled : read.entered
+  const reading = read === null || read.kind === 'today' ? planReadingFor(answer) : read.kind === 'entered' ? read.entered : read.ruled
   return reading === null ? null : countWords(reading)
 }
 
 /** `before` is the pair's `plan` and `now` its `pick` ({@link datePairsOf}). */
-function dateWords(before: DatesOutcome, now: DatesOutcome, draft: ScenarioDraft): readonly string[] {
-  const { headline, full, essentials } = datePairsOf(before, now)
+function dateWords({ headline, full, essentials }: DatePairs, now: DatesOutcome, draft: ScenarioDraft): readonly string[] {
   const at = (offset: number) => draftStopTimes(draft, offset)
   const year = (offset: number | null): number | null => (offset === null ? null : draft.startCalendarYear + offset)
   const under = (which: 'full' | 'essentials', p: DatePair): string => slots.cashBeforeUnder(which, year(p.plan), year(p.pick))
@@ -119,13 +119,15 @@ export function cashBeforeView(draft: ScenarioDraft, answer: ModelAnswer, settle
   if (!settled) return { kind: 'waiting', words: [copy.cashBeforeWaitingAnswer] }
   const ask = cashBeforeAsk(answer)
   if (ask === null) return null
-  const date = ask.kind === 'date'
-  if (got === null || got.key !== ask.key) return { kind: 'waiting', words: [date ? copy.cashBeforeWaitingDate : copy.cashBeforeWaitingOdds] }
+  const typed = answer.kind === 'date' && answer.outcome.kind === 'dates' && readAtTypedStop(answer.outcome)
+  const date = ask.kind === 'date' && !typed
+  if (got === null || got.key !== ask.key) return { kind: 'waiting', words: [typed ? copy.cashBeforeWaitingTyped : date ? copy.cashBeforeWaitingDate : copy.cashBeforeWaitingOdds] }
   const failed: CashBeforeView = { kind: 'failed', words: [date ? copy.cashBeforeFailedDate : copy.cashBeforeFailedOdds] }
-  if (got.kind === 'date' && answer.kind === 'date' && answer.outcome.kind === 'dates') return { kind: 'shown', words: dateWords(got.outcome, answer.outcome, answer.draft) }
-  if (got.kind === 'odds' && answer.kind === 'headline') {
+  const pairs = got.kind === 'date' && answer.kind === 'date' && answer.outcome.kind === 'dates' ? datePairsOf(got.outcome, answer.outcome) : undefined
+  if (pairs !== undefined && answer.kind === 'date' && answer.outcome.kind === 'dates') return { kind: 'shown', words: dateWords(pairs, answer.outcome, answer.draft) }
+  const before = got.kind === 'odds' && answer.kind === 'headline' ? headlineCount({ ...answer, result: got.result }) : got.kind === 'date' && typed ? headlineCount({ ...answer, outcome: got.outcome }) : undefined
+  if (before !== undefined) {
     const now = headlineCount(answer)
-    const before = headlineCount({ ...answer, result: got.result })
     if (now === null || before === null) return failed
     return { kind: 'shown', words: [now === before ? slots.cashBeforeOddsSame(now) : slots.cashBeforeOddsMoved(now, before)] }
   }

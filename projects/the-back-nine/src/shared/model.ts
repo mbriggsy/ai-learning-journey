@@ -3774,7 +3774,8 @@ export interface DateGrade {
   readonly marginAboveBar: number
 }
 
-/** One track's (floor / lifestyle) date-search outcome — the three first-class cases (§3c).
+/** One track's (floor / lifestyle) date-search outcome — the three first-class cases (§3c), and a fourth where they typed
+ *  their own stop. Every track of one answer is typed, or none is.
  *  The candidate = the earliest offset whose quantized lower bound clears AND keeps clearing
  *  through the window top (equivalently: the start of the longest clearing suffix; it exists
  *  iff the top offset clears). */
@@ -3813,6 +3814,17 @@ export type DateTrackOutcome =
       readonly nonMonotoneOffsets: readonly number[]
       readonly curve: readonly DateOffsetReading[]
     }
+  | {
+      /** They typed when they stop (`DateSearchInput.typedFirstStop`), so no date was looked for: this track is read at that
+       *  stop, however low its odds. It carries no `offsetYears`, no `grade` and no dip list on purpose: a reader that takes
+       *  it for a date found must not compile. */
+      readonly kind: 'at-typed-stop'
+      /** The `curve`'s own entry at the typed stop: the count the page leads with and that year's bar are one figure. */
+      readonly atStop: DateOffsetReading
+      /** The outcome word for that count, off this track's own run-out years (`outcomeStateAt`, confidence.ts). Any word. */
+      readonly outcomeState: OutcomeState
+      readonly curve: readonly DateOffsetReading[]
+    }
 
 /** The crowned date's confidence band (D2 slice 2): the crowned candidate's per-year projection
  *  fan + the ENGINE's reading of that SAME distribution (the band's outcome-state tag). Bundled so
@@ -3820,7 +3832,8 @@ export type DateTrackOutcome =
  *  unrepresentable, and the UI re-derives NEITHER (it reads the engine's authority tag, never a
  *  recomputed grade — the "UI re-derives nothing" law, bandData.ts §outcomeState). A crowned
  *  candidate is on-track-or-better by construction (its quantized lower bound cleared the bar), so
- *  `outcomeState` ∈ {`on-track`, `over-funded`} — never a fail state. Rides the date wire by
+ *  `outcomeState` ∈ {`on-track`, `over-funded`} — never a fail state. At a typed stop it is the `lifestyle` track's own
+ *  word, and can be any. Rides the date wire by
  *  structured clone with the rest of the outcome (the fan is compact years×6 FINITE numbers —
  *  DND/009-clean, the $0 ruin floor reads as a real 0; no transferable). */
 export interface DateBand {
@@ -3917,8 +3930,8 @@ export type DateSearchOutcome =
       readonly windowTopYears: number
       readonly seed: number
       /** The crowned date's projection band (D2 slice 2) — PRESENT iff a date was crowned
-       *  (`confirmed-date` / `window-edge-unconfirmed`); a `no-date-in-window` run carries none
-       *  (nothing to project). The fan is `candidates[crownedOffset]`'s at THIS run's seed —
+       *  (`confirmed-date` / `window-edge-unconfirmed`) or a stop was typed (then at that stop, on the full budget); a
+       *  `no-date-in-window` run carries none (nothing to project). The fan is `candidates[crownedOffset]`'s at THIS run's seed —
        *  CRN-identical to the fan-OFF sweep reading that crowned the date. See {@link DateBand}. */
       readonly band?: DateBand
       /** What that same run says beside its fan ({@link DateReadings}). PRESENT iff `band` is. */

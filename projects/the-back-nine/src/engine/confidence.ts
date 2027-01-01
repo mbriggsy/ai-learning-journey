@@ -130,6 +130,16 @@ function selectOutcomeState(quantized: number, depletionYears: readonly number[]
   return 'off-track'
 }
 
+/**
+ * The outcome word for a count read at one stop year: `quantizedLowerBound` is that year's own one-sided bound
+ * (`offsetReading`, dateSearch.ts), the figure its bar and its count print, never the plain share {@link buildHeadline}
+ * rounds. `depletionYears` are the same run's. The one word-picker for a typed stop, so the count and its word are one
+ * statistic.
+ */
+export function outcomeStateAt(quantizedLowerBound: number, depletionYears: readonly number[]): OutcomeState {
+  return selectOutcomeState(quantizedLowerBound, depletionYears)
+}
+
 function buildHeadline(distribution: Distribution): Headline {
   const survival = distribution.survivalFraction
   const quantized = quantizeSurvival(survival)

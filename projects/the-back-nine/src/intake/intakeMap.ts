@@ -100,7 +100,7 @@ import { blendedMix } from './householdMix'
 import { liveMixPath, mixPartIn, mixPathShare, type LiveMixPath } from './mixPath'
 import { taxableYieldProfile, yieldChangeBetween } from './taxableYield'
 import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
-import { stopYearsOf, type StopYearWhich } from './stopYears'
+import { stopYearsOf, type StopYearBasis, type StopYearWhich } from './stopYears'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
 // leaf imports no intake module, so neither edge closes a loop.
 import { isWorkingYearCostStale, pretaxPremiumsOf, workingYearCostFigure } from './workingYearQuote'
@@ -2121,12 +2121,15 @@ export interface TableBaseWhatIf {
   readonly inflationShift?: number
 }
 
+/** Which plan a table's run is: everyone retired (`spine`), or why work stops in its year ({@link StopYearBasis}). */
+export type TableRoute = 'spine' | 'dated' | 'no-date' | 'typed'
+
 export type TableBase =
   | {
       readonly kind: 'run'
       readonly params: SimulationParams
       readonly track: 'full' | 'floor'
-      readonly route: 'spine' | 'dated' | 'no-date'
+      readonly route: TableRoute
       readonly sources: AccountSources
       /** The date route only: the offset the candidate was built at (the band's, or the window top), so the
        *  table's heading names the stop year from this builder's own number, never a second derivation. */
@@ -2149,7 +2152,7 @@ export function buildTableBase(typed: ScenarioDraft, outcome: DateSearchOutcome 
   const withLedger = (
     params: SimulationParams,
     track: 'full' | 'floor',
-    route: 'spine' | 'dated' | 'no-date',
+    route: TableRoute,
     stopOffsetYears?: number,
   ): TableBase =>
     params.overlay?.taxEnabled === true
@@ -2173,7 +2176,19 @@ export function buildTableBase(typed: ScenarioDraft, outcome: DateSearchOutcome 
   if (years.kind === 'band-missing') return { kind: 'withheld', reason: 'band-missing' }
   const stop = years[which]
   const offset = whatIf?.offsetYears ?? stop.offsetYears
-  return withLedger(buildCandidateParams(input, offset, DATE_SEARCH_PATHS.final), stop.track, stop.found ? 'dated' : 'no-date', offset)
+  return withLedger(buildCandidateParams(input, offset, DATE_SEARCH_PATHS.final), stop.track, routeOf(stop.basis), offset)
+}
+
+/** The {@link TableRoute} of a stop year: one for each reason a run stops in it. */
+function routeOf(basis: StopYearBasis): Exclude<TableRoute, 'spine'> {
+  switch (basis) {
+    case 'searched':
+      return 'dated'
+    case 'window-last':
+      return 'no-date'
+    case 'typed':
+      return 'typed'
+  }
 }
 
 /** The date route builder — `ParamsBuilders.buildDateInput`. The engine owns

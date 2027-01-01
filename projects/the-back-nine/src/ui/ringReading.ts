@@ -151,7 +151,7 @@ export function ringReading(
     const hero = split.kind === 'single' ? split.track : split.lifestyle
     const lead = heroLead(hero, view.windowTopYears, anchor, refiguring)
     const eyebrow = refiguring
-      ? hero.kind === 'no-date-in-window'
+      ? hero.kind === 'no-date-in-window' || hero.kind === 'at-typed-stop'
         ? copy.answerRefiguringVerdict
         : copy.answerRefiguringDate
       : view.provisional === true

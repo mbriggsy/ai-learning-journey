@@ -11,7 +11,7 @@
  * WHAT IS TYPED BY HAND. `expect`: read off the record and the rulings (`docs/decisions/spending-rule-council-headline.md`),
  * never off the composer, which is what these fixtures check.
  */
-import { decideTrack, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from '@engine/dateSearch'
+import { decideTrack, typedTrack, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { NEVER_DEPLETED, type DateRuleOutcome, type DateTrackOutcome, type Headline, type OutcomeState, type RuleLimitBase, type SpendingRuleFacts, type SpendingRuleSummary, type SpendingStyleKind } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -204,7 +204,7 @@ function search(s: Search, rule?: { readonly outcome: DateRuleOutcome | undefine
       lifestyle,
       windowTopYears: DATE_OFFSET_WINDOW_TOP,
       seed: 1,
-      ...(crowned.kind === 'no-date-in-window' ? {} : { band: { fan: { byYear: [] }, outcomeState: 'on-track', offsetYears: crowned.offsetYears, track } }),
+      ...(crowned.kind === 'no-date-in-window' || crowned.kind === 'at-typed-stop' ? {} : { band: { fan: { byYear: [] }, outcomeState: 'on-track', offsetYears: crowned.offsetYears, track } }),
       ...(ruled === undefined ? {} : { rule: ruled }),
     },
   }
@@ -1332,4 +1332,29 @@ const withoutStyle = ({ spendingStyle: _style, ...bare }: ScenarioDraft): Scenar
 export const UNSTYLED = {
   retired: retiredAnswer(withoutStyle(WALKED.draft), WALKED.entered, undefined),
   working: ((a) => ({ ...a, draft: withoutStyle(WALKED_WORKING.draft) }) as ModelAnswer)(search(WALKED_WORKING, { outcome: undefined })),
+}
+
+/**
+ * A recorded answer as the engine hands it over where both of them typed a stop `offset` years out, on January 1: the same
+ * curves, every track read at that stop, and the band there on the full budget. `runOut`: the year each future runs out.
+ */
+export function atTypedStop(answer: ModelAnswer, offset: number, runOut: readonly number[] = [-1]): ModelAnswer {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('atTypedStop: a still-working answer')
+  const { band: _band, atDate: _atDate, rule, floor, lifestyle, ...rest } = answer.outcome
+  const typed = (t: DateTrackOutcome) => typedTrack(t.curve, DATE_SEARCH_PATHS.final, offset, runOut)
+  const full = typed(lifestyle)
+  return {
+    ...answer,
+    draft: {
+      ...answer.draft,
+      people: answer.draft.people.map((p) => (p.workStatus === 'working' ? { ...p, plannedStop: { year: answer.draft.startCalendarYear + offset, month: 1 } } : p)) as unknown as ScenarioDraft['people'],
+    },
+    outcome: {
+      ...rest,
+      floor: floor === lifestyle ? full : typed(floor),
+      lifestyle: full,
+      band: { fan: { byYear: [] }, outcomeState: full.outcomeState, offsetYears: offset, track: 'lifestyle' },
+      ...(rule === undefined ? {} : { rule: rule.kind === 'read' ? { ...rule, track: typed(rule.track) } : rule }),
+    },
+  }
 }

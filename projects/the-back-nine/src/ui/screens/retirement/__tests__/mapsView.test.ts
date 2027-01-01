@@ -38,7 +38,7 @@ function seedRuns(names?: readonly string[], track: 'lifestyle' | 'floor' = 'lif
         kind: 'date',
         tier: 'final',
         draft,
-        outcome: { kind: 'dates', tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 4, track } },
+        outcome: { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears: 4, track } },
         inputKey: 'k',
       } as unknown as ModelAnswer)
     }

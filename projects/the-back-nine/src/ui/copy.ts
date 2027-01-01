@@ -26,7 +26,7 @@
 import { TAX_YEAR } from '@engine/constants/tax'
 import { WORKING_YEARS_YEAR } from '@engine/constants/workingYears'
 import { entryCopy } from './entryCopy'
-import type { EnteredStopKind } from '@intake/stopYears'
+import type { EnteredStopKind, StopYearBasis } from '@intake/stopYears'
 import type { OneYearCost, OutcomeState, PremiumCover } from '@shared/model'
 import type { TriggerGap, TriggerReading } from './spendStyleFigures'
 import type { MarketView } from './workbench/markets'
@@ -1096,6 +1096,9 @@ export const copy = {
   //  so each names the last year B9 tries, the noDateInWindow precedent; Sonnet-5 audit 2026-07-03.)
   // The R27 floor>lifestyle inversion disclosure (100%-FPL/PTC — correct, surprising engine output
   // that MUST be explained, never hidden to look tidy). Plain-language subsidy cause, no jargon.
+  // The same at a stop they typed, where the essentials' count is the lower one.
+  typedEssentialsLowerNote:
+    'Your Essential lines alone have lower odds than your full spending. Spending less can lower the income on your tax return. Before Medicare, a lower income can shrink the marketplace discount, and that raises your cost here.',
   dateFloorInversionNote:
     'Your Essential lines alone get on track later than your full spending. Spending less can lower the income on your tax return. Before Medicare, a lower income can shrink the marketplace discount, and that raises your cost here.',
   answerError: 'B9 hit a problem.',
@@ -1196,6 +1199,8 @@ export const copy = {
   /** The on-track line's word on Odds by stop year, with the count it stands for ({@link ON_TRACK_LINE}). */
   ladderBarLabel: `on track: ${ON_TRACK_LINE}`,
   ladderCrownLabel: 'Your date',
+  // The same mark where they typed when they stop.
+  ladderTypedLabel: 'Your stop',
   ladderXAxis: 'Years from now you stop',
   ladderPlanCaveat:
     'These odds use your plan’s withdrawal order and Roth conversions. A change to either can move them.',
@@ -5335,6 +5340,8 @@ export const copy = {
   cashBeforeWaitingDate: 'B9 is working out your date with cash grown as bonds. It can take a few minutes.',
   cashBeforeWaitingOdds: 'B9 is working out your odds with cash grown as bonds.',
   cashBeforeWaitingAnswer: 'B9 is working out your answer. This comparison comes after it.',
+  // A plan whose stops are typed: the same long run, and its odds are what come back.
+  cashBeforeWaitingTyped: 'B9 is working out your odds with cash grown as bonds. It can take a few minutes.',
   cashBeforeFailedDate: 'B9 couldn’t work out your date with cash grown as bonds.',
   cashBeforeFailedOdds: 'B9 couldn’t work out your odds with cash grown as bonds.',
   cashBeforeNone: 'B9 found no date in the years it tries. With cash grown as bonds, it found none either.',
@@ -6820,6 +6827,8 @@ const lastStopSentence = (who: string, year: number): string => `${who} will sto
 /** A pick's own date, read with the plan's spending style: that year is not the one its figures stop work in, so the style
  *  is named beside it. */
 const withThePick = (rule: string | null): string => (rule === null ? 'With this strategy' : `With this strategy and your ${rule}`)
+/** Whose year a run stops work in, after that year: one clause for each {@link StopYearBasis}. */
+const WHOSE_STOP_YEAR: Readonly<Record<StopYearBasis, string>> = { searched: 'which is your date', 'window-last': 'the last year B9 tries', typed: 'as you plan' }
 const thenLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` ${lastStopSentence(s.last.who, s.last.year)}`)
 /** The last stop inside the first one's clause (" and Sam in 2033"); nothing where they stop together. */
 const andLastStop = (s: StopTimes): string => (s.last === undefined ? '' : ` and ${s.last.mid} in ${s.last.year}`)
@@ -7104,6 +7113,15 @@ export type StyledAgainst =
   | { readonly kind: 'same' }
   | { readonly kind: 'same-run-outs'; readonly n: number; readonly more: boolean }
   | { readonly kind: 'ceiling'; readonly n: number | null }
+
+/** A stop they typed, in the lead of an answer read there: still to come, or (`passed`, its year) gone by since the plan was
+ *  made. Said of "the stop you planned", which is true of one person and of the first of two. */
+const atTypedStop = (passed: number | null, lasts: string): string =>
+  passed === null ? `if you stop when you plan to, ${lasts}` : `the stop you planned for ${passed} has passed. With that stop, ${lasts}`
+
+/** The bar of a stop they typed: it can stand on either side of the line, which a date's never does. */
+type TypedBar = 'typed-clears' | 'typed-below'
+const typedBarTail = (state: TypedBar): string => `, ${state === 'typed-clears' ? 'at or above' : 'below'} the line. That’s the stop you planned`
 
 const styledAgainst = (a: StyledAgainst): string => {
   switch (a.kind) {
@@ -11213,6 +11231,9 @@ export const slots = {
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
+  /** Where work stops in what a page draws, where they typed it. `run`: a run said by its name, as {@link cashFlowsRunStopsDated}. */
+  typedStop: (place: EnteredStopPlace, at: StopTimes): string => `${ENTERED_STOP_PLACES[place].stops(at)}, as you plan.${thenLastStop(at)}`,
+  typedStopOfRun: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, as you plan.${thenLastStop(at)}`,
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). `whatIf`: the bars test one, and the date B9
    *  did not find is your plan's. `both`: Health Care's two care bars. */
   stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false, both = false): string =>
@@ -12304,6 +12325,8 @@ export const slots = {
   probabilityRuleDateAround: (year: number): string => `around ${year}`,
   /** R16 on the date route: the line; the caption carries the retired route's per-cause words. */
   probabilityRuleDateUnread: (rule: string): string => `Your date with ${rule}: not worked out.`,
+  /** The same at a stop they typed, where there is no date to work out. */
+  probabilityRuleOddsUnread: (rule: string): string => `Your odds with ${rule}: not worked out.`,
   /** Under a date the style makes later, or where it finds none (S8, with no earlier year that clears): that, and no cause. */
   probabilityRuleDateLaterNoCause: (rule: string): string => `With ${rule}, your odds take longer to reach ${slots.xOfTen(9)}.`,
   probabilityRuleDateNoneNoCause: (rule: string, lastYear: number): string => `With ${rule}, your odds don’t reach ${slots.xOfTen(9)} by ${lastYear}.`,
@@ -12329,6 +12352,8 @@ export const slots = {
    *  rule's date had odds of its own, and several guessed lower than the app's grade) the rule track's own odds at that
    *  date, in the words every date's odds take (`dateOddsText`). */
   probabilityRuleDateFactsHeading: (rule: string, year: number, odds: string): string => `Stopping at your date with ${rule}, ${year}: ${odds}`,
+  /** The same at a stop they typed. */
+  probabilityRuleDateFactsHeadingTyped: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, as you plan: ${odds}`,
   /** The same where the style finds no date: the stop year the answer is read at, said for what it is (S11). */
   probabilityRuleDateFactsHeadingLastYear: (rule: string, year: number, odds: string): string => `Stopping in ${year} with ${rule}, the last year B9 tries: ${odds}`,
   probabilityRuleDateFactsHeadingNone: (rule: string, lastYear: number): string => `Your plan, with ${rule}: no date ${triedThrough(lastYear)}`,
@@ -12354,6 +12379,15 @@ export const slots = {
    *  shape, the outcome word, then the outcome, then the count ("9 of 10" right after "Off track" read as nearly there).
    *  Survival framing, never "failure". `count`: `verdictReadingText`'s. */
   plainLead: (word: string, count: string): string => `${word}: your money lasts in ${count} futures.`,
+  /** The lead where they typed when they stop: {@link plainLead}'s shape. `odds`: `dateOddsText`'s ("about 7 of 10 futures"). */
+  typedLead: (word: string, odds: string, passed: number | null): string => `${word}: ${atTypedStop(passed, `your money lasts in ${odds}`)}.`,
+  /** The same read with a spending style, against the count without it. `count`: `countWords`' ("7 of 10"). */
+  typedStyledLead: (word: string, rule: string, count: string, passed: number | null, against: StyledAgainst): string =>
+    `${word} with your ${rule}: ${atTypedStop(passed, `your money lasts in ${count} futures`)}${styledAgainst(against)}`,
+  /** After {@link typedLead} where the style was not read. */
+  typedStyleUnread: (rule: string): string => `That count is without your ${rule}, which isn’t worked out.`,
+  /** The essentials line under it: their odds at that same stop, with no year of their own. */
+  typedEssentials: (odds: string): string => `${ESSENTIALS_FOR_GOOD}, your money would last in ${odds}.`,
   /** The lead, all retired: the grade first, then the outcome in words, then the count, so the grade never reads as the
    *  count's (insight 219). One grade, the style's. */
   styledLead: (word: string, rule: string, count: string, against: StyledAgainst): string => `${word} with your ${rule}: your money lasts in ${count} futures${styledAgainst(against)}`,
@@ -12996,11 +13030,13 @@ export const slots = {
   staleAgedBalancesCount: (n: number): string => `These answers use old balances for ${n} accounts. Net Worth shows each date.`,
   /** A column's screen-reader sentence and tooltip: the year, what its series spends (null where the chart draws one series),
    *  the count and its state. */
-  oddsPoint: (year: number, on: SpendTrack | null, count: string, state: 'crown' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+  oddsPoint: (year: number, on: SpendTrack | null, count: string, state: 'crown' | TypedBar | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
     const spends = on === null ? '' : on === 'full' ? ' with your full spending' : ` ${spendingOn('floor')}`
     const tail =
       state === 'crown'
         ? '. That’s your date: the first year whose odds, and every later year’s, are at or above the line'
+        : state === 'typed-clears' || state === 'typed-below'
+          ? typedBarTail(state)
         : state === 'dip'
           ? '. That’s at or above the line, but a later year drops below it, so it doesn’t hold'
           : state === 'clears'
@@ -13020,13 +13056,15 @@ export const slots = {
    *  the count of futures its money lasts in, then its mark. A style's bar that clears and then doesn't hold says so, and the
    *  earlier years' line (S8) follows it with the years; a bar without the style keeps the dip's own words. The crowned year without the style
    *  (`crown-without`) names its mark first, as the printed label does, so "without" the style is said once. */
-  oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-without' | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
+  oddsPointStyled: (year: number, rule: string, side: 'with' | 'without', count: string, state: 'crown' | 'crown-without' | TypedBar | 'dip' | 'clears' | 'below', atCeiling: boolean): string => {
     const lasts = `your money lasts in ${atCeiling ? count : `about ${count}`} futures`
     const first = 'the first year whose odds, and every later year’s, are at or above the line'
     if (state === 'crown-without') return `Stopping in ${year}, the date without your ${rule}: ${lasts}. ${year} is ${first}.`
     const tail =
       state === 'crown'
         ? `. That’s your date: ${first}`
+        : state === 'typed-clears' || state === 'typed-below'
+          ? typedBarTail(state)
         : state === 'dip'
           ? side === 'with'
             ? ', at or above the line, but it doesn’t hold'
@@ -13095,7 +13133,7 @@ export const slots = {
   /** THE TABLE under the Winner card, on a plan whose answer reads its spending style: its title, and the year its counts stop
    *  work in while someone works (`found`: the date with the style, else the last year B9 tries). */
   taxStratStyledTitle: (rule: string): string => `This strategy and your plan, with ${rule} and without it`,
-  taxStratStyledStop: (at: StopTimes, found: boolean): string => `In this table, ${stopsIn(at)}, ${found ? 'which is your date' : 'the last year B9 tries'}.${thenLastStop(at)}`,
+  taxStratStyledStop: (at: StopTimes, basis: StopYearBasis): string => `In this table, ${stopsIn(at)}, ${WHOSE_STOP_YEAR[basis]}.${thenLastStop(at)}`,
   taxStratStyledUnread: (rule: string): string => `B9 couldn’t work out this strategy’s count with ${rule}.`,
   /** The strategy with the best odds, where it is not the pick and its count is higher here. `worse`: its figure is worse
    *  here too; otherwise it was worse on the futures the pick was chosen with, which is why it was passed over. */
@@ -13550,10 +13588,10 @@ export const slots = {
     `${name}. Lifetime Social Security: ${figure}. Your plan’s odds with those ages${rule === null ? '' : `, ${withStyle ? 'with' : 'without'} ${rule}`}: ${odds}`,
   /** {@link copy.claimsOddsNote} on a plan that holds a spending style. */
   claimsOddsNoteWithout: (rule: string): string => `Under each bar: how many of 10 futures your money lasts in with those ages, without ${rule}.`,
-  /** The same where the odds are read with it. `at`: the year those counts stop work in, while someone works; `found`: it is the
-   *  date with the style, else the last year B9 tries. */
-  claimsOddsNoteWith: (rule: string, one: boolean, stop: { readonly at: StopTimes; readonly found: boolean } | null): string =>
-    `Under each bar: how many of 10 futures your money lasts in with ${one ? 'that age' : 'those ages'} and your ${rule}.${stop === null ? '' : ` In those counts, ${stopsIn(stop.at)}, ${stop.found ? 'which is your date' : 'the last year B9 tries'}.${thenLastStop(stop.at)}`}`,
+  /** The same where the odds are read with it. `at`: the year those counts stop work in, while someone works; `basis`: whose
+   *  year that is. */
+  claimsOddsNoteWith: (rule: string, one: boolean, stop: { readonly at: StopTimes; readonly basis: StopYearBasis } | null): string =>
+    `Under each bar: how many of 10 futures your money lasts in with ${one ? 'that age' : 'those ages'} and your ${rule}.${stop === null ? '' : ` In those counts, ${stopsIn(stop.at)}, ${WHOSE_STOP_YEAR[stop.basis]}.${thenLastStop(stop.at)}`}`,
   /** Under Summary's bars there: what its dollars leave out. */
   claimsTotalsWithout: (rule: string, track: SpendTrack): string => `The lifetime totals use ${SPENDS[track]}, without ${rule}.`,
   /** A choice whose money ran out, there: that run leaves the style out, beside odds that don't. */
@@ -13763,6 +13801,7 @@ export const slots = {
    *  page of charts). On a plan that holds a style, only where the answer is not read with it (not worked out, or the
    *  essentials' own date), where the answer's date is the one as entered. */
   healthStopsIn: (at: StopTimes): string => `On this page, ${stopsIn(at)}, which is your date.${thenLastStop(at)}`,
+  healthStopsTyped: (at: StopTimes, rule: string | null): string => `On this page, ${stopsIn(at)}, as you plan${rule === null ? '' : `, with ${rule}`}.${thenLastStop(at)}`,
   healthNoDate: (at: StopTimes): string => `B9 found no date for your plan through ${at.year}. So on this page, ${stopsIn(at)}, the last year B9 tries.${thenLastStop(at)}`,
   /** The same where the page reads the style's own rows (HEALTH CARE): the year your plan's rings read, your date with your
    *  style, or with none the window's last year. The price follows where S1 asks. */
@@ -15313,7 +15352,7 @@ export const slots = {
    *  Probability tab's ring says why. Neither says the tab reads a date with the style: there it has none. `pair`:
    *  Guardrails' two charts, else Floor and Ceiling's one. In the rough future, where history falls against that start
    *  (section B of U10's fix round 2). */
-  rdRuleStartYear: (stop: StopTimes, rule: string, pair: boolean, at: { readonly kind: 'style' | 'last' } | { readonly kind: 'entered'; readonly track: SpendTrack; readonly why: 'essentials' | 'unread' }, rough: RuleRoughLead | null = null): string => {
+  rdRuleStartYear: (stop: StopTimes, rule: string, pair: boolean, at: { readonly kind: 'style' | 'last' | 'typed' } | { readonly kind: 'entered'; readonly track: SpendTrack; readonly why: 'essentials' | 'unread' }, rough: RuleRoughLead | null = null): string => {
     // The charts start in the first year nobody works, so where one works on it is the last stop, and the date's own words
     // follow the first one's year.
     const opens = `${pair ? 'Both charts start' : 'This chart starts'} in ${(stop.last ?? stop).year}`
@@ -15322,6 +15361,8 @@ export const slots = {
     switch (at.kind) {
       case 'style':
         return `${start}, your date with your ${rule}. The dashed line is your plan without ${rule} from ${stop.last === undefined ? 'that same year' : `${stop.last.year} too`}.${history}`
+      case 'typed':
+        return `${start}, ${stop.last === undefined ? 'the year you plan to stop' : 'as you plan'}. The dashed line is your plan without ${rule} from ${stop.last === undefined ? 'that same year' : `${stop.last.year} too`}.${history}`
       case 'last':
         return `${start}, the last year B9 tries. B9 found no date with your ${rule}.${history}`
       case 'entered':

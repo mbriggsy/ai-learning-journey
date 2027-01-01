@@ -215,3 +215,11 @@ describe('agedLadderMarks — the U13 wall-time re-base (council 2026-07-10)', (
     expect(aged.filter((m) => m.isDip).map((m) => m.planOffsetYears)).toEqual([4])
   })
 })
+
+describe('curveMarks at a stop they typed', () => {
+  it('the mark is that stop, on either side of the line, and no earlier year is said not to hold', () => {
+    const curve = [reading(0, 0.9), reading(1, 0.6), reading(2, 0.9)]
+    const marks = curveMarks({ kind: 'at-typed-stop', atStop: curve[1]!, outcomeState: 'off-track', curve })
+    expect(marks.map((m) => [m.isCrown, m.clears, m.isDip])).toEqual([[false, true, false], [true, false, false], [false, true, false]])
+  })
+})

@@ -37,9 +37,11 @@ const workingYearSaves = (draft: ScenarioDraft, offset: number): boolean => depo
 /**
  * S8's years, or null where none is left. `planClockYears`: calendar years since the plan was built. A stop year that has
  * passed is never offered or priced: the first one still ahead (this year counts) gives its own price, its own years that
- * miss and its own cause. The reading itself holds no clock and asks at 0, where every year is still ahead.
+ * miss and its own cause. The reading itself holds no clock and asks at 0, where every year is still ahead. Null where they
+ * typed their stop: these words are about why an earlier year can't be the date.
  */
 export function earlierStopYears({ state, draft, track, curve }: Pick<Extract<HeadlineReading, { kind: 'working' }>, 'state' | 'draft' | 'track' | 'curve'>, planClockYears: number): EarlierStopYears | null {
+  if (track.kind === 'at-typed-stop') return null
   const clear = track.nonMonotoneOffsets.filter((offset) => !offsetHasPassed(offset, planClockYears))
   const [from] = clear
   if (from === undefined) return null

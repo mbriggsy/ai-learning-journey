@@ -43,7 +43,7 @@ import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedL
 import { START_SETTINGS } from '../workbench/useStress'
 import { recommendationBundle } from '../workbench/railChrome'
 import { headlineExtras, headlineReadingFor, hostReadingFor, planReadingFor, type RuledPair, type WhatIfSlotView } from '../workbench/whatIfRun'
-import { RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID, type StyledAnswer, type StyledEntered } from './styledAnswers'
+import { atTypedStop, RETIRED_SAID, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID, type StyledAnswer, type StyledEntered } from './styledAnswers'
 
 type Answered = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
 const answered = (a: ModelAnswer): Answered => {
@@ -103,6 +103,8 @@ function hosts(given: ModelAnswer) {
     ring: ring.view.face,
     card: ring,
     intro: analysis.intro,
+    odds: analysis.odds,
+    ruleDate: analysis.ruleDate,
     pinned,
     pageWords: pinnedPageWords(snapshot, year, false).words,
     reserve: reserveForms(snapshot, year),
@@ -156,7 +158,7 @@ function workingHosts(given: ModelAnswer) {
   const lane = styleLaneFor(answer, 'headline')
   if (lane === undefined) throw new Error('[test setup] no lane')
   const health = healthCareView({
-    answer: { kind: 'date', draft, atDate: undefined, provisional: false },
+    answer: { kind: 'date', draft, atDate: undefined, typed: false, provisional: false },
     steady: { kind: 'lane', rows: steadyRowsOf(lane.views.steady), meta: lane.meta, updating: false, rule: styleName(draft.spendingStyle!.style), price: workingPrice(reading) },
     todayEpochDay: 20_454,
     sincePlanBuilt: 0,
@@ -1318,5 +1320,67 @@ describe('the plan’s own clauses beside a ring that reads its style', () => {
     const trim = clause(STYLED_RETIRED.higherHalfRanOut, 'trim', [5_000, 5_100])
     expect(trim.lines[0]).toBe(`${TRIM} without Guardrails.`)
     expect(trim.clauseReserve!.length).toBeGreaterThanOrEqual(trim.lines[0]!.length)
+  })
+})
+
+/** Every string a view holds, with where it stands. A plan whose stops are typed names no date anywhere. */
+const datesIn = (view: unknown, where = ''): string[] =>
+  typeof view === 'string'
+    ? /\bdates?\b.|\btries\b|B9 found/i.test(view) ? [`${where}: ${view}`] : []
+    : view !== null && typeof view === 'object' ? Object.entries(view).flatMap(([k, v]) => datesIn(v, `${where}.${k}`)) : []
+
+describe('stops they typed: the answer leads with the odds at that stop', () => {
+  const STYLED = STYLED_WORKING.sooner.answer
+  const essentials = (odds: string) => `If you cut your spending to the essentials alone for good, your money would last in ${odds} futures.`
+
+  it.each([
+    // Read off the recorded curves: 2, 5 and 9 of 10 as entered at 0, 3 and 9 years out.
+    [0, 'Off track: if you stop when you plan to, your money lasts in about 2 of 10 futures.', 'about 8 of 10', '2 of 10', 'if you stop in 2026'],
+    [3, 'Off track: if you stop when you plan to, your money lasts in about 5 of 10 futures.', 'about 9 of 10', '5 of 10', 'if you stop in 2029'],
+    [9, 'On track: if you stop when you plan to, your money lasts in about 9 of 10 futures.', 'better than 9 of 10', '9 of 10', 'if you stop in 2035'],
+  ])('with no style, %i years out: one sentence on every host, whatever the odds', (stop, lead, floor, count, caption) => {
+    const h = hosts(atTypedStop(UNSTYLED.working, stop))
+    expect([h.intro.lead, h.pinned.lead, h.pinned.second, h.ring.centre, h.ring.caption]).toEqual([lead, lead, essentials(floor), count, caption])
+    expect(datesIn({ ...h, card: { ...h.card, view: null }, odds: null })).toEqual([])
+  })
+
+  it.each([
+    [0, 'Off track with your Guardrails: if you stop when you plan to, your money lasts in 2 of 10 futures, as without it. But about 1 more of 100 run out.'],
+    [3, 'Off track with your Guardrails: if you stop when you plan to, your money lasts in 6 of 10 futures. Without it, 5 of 10.'],
+    [9, 'On track with your Guardrails: if you stop when you plan to, your money lasts in 9 of 10 futures, as without it. But about 9 fewer of 100 run out.'],
+  ])('with a style, %i years out: the count is the style’s, against the one without it', (stop, lead) => {
+    const h = hosts(atTypedStop(STYLED, stop))
+    expect([h.intro.lead, h.pinned.lead]).toEqual([lead, lead])
+    expect(h.pinned.price).toMatch(/^The cost is less spending: /)
+    expect(datesIn({ ...h, card: { ...h.card, view: null }, odds: null })).toEqual([])
+  })
+
+  it('Odds by stop year marks that stop, on whichever side of the line it stands, and calls no bar a date', () => {
+    const barsOf = (answer: ModelAnswer) => hosts(answer).odds!.series.map((s) => ({ id: s.id, marked: s.columns.filter((c) => c.isCrown).map((c) => [c.year, c.inline, c.describe]) }))
+    const plain = (stop: number) => barsOf(atTypedStop(UNSTYLED.working, stop))[0]!.marked
+    expect(plain(3)).toEqual([[2029, 'Your stop · 5 of 10', 'Stopping in 2029 with your full spending: your money lasts in about 5 of 10 futures, below the line. That’s the stop you planned.']])
+    expect(plain(9)).toEqual([[2035, 'Your stop · 9 of 10', 'Stopping in 2035 with your full spending: your money lasts in about 9 of 10 futures, at or above the line. That’s the stop you planned.']])
+    // Beside a style the one stop is marked once, on the style's own bars.
+    const styled = barsOf(atTypedStop(STYLED, 3))
+    expect(styled.map((s) => [s.id, s.marked.length])).toEqual([['style', 1], ['hero', 0], ['floor', 0]])
+    expect(styled[0]!.marked[0]![2]).toMatch(/^Stopping in 2029 with (your )?Guardrails: your money lasts in about 6 of 10 futures, below the line\. That’s the stop you planned\./)
+    for (const answer of [UNSTYLED.working, STYLED]) expect(datesIn(hosts(atTypedStop(answer, 3)).odds)).toEqual([])
+  })
+
+  it('a style that was not worked out: the count is said to be without it', () => {
+    const answer = atTypedStop(STYLED, 3)
+    if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup]')
+    const unread = { ...answer, outcome: { ...answer.outcome, rule: { kind: 'unread' as const, style: 'guardrails' as const, reason: 'x' } } }
+    expect(hosts(unread).pinned.lead).toBe('Off track: if you stop when you plan to, your money lasts in about 5 of 10 futures. That count is without your Guardrails, which isn’t worked out.')
+    const h = hosts(unread)
+    expect(datesIn({ ...h, card: { ...h.card, view: null } })).toEqual([])
+    expect(h.ruleDate!.line).toBe('Your odds with Guardrails: not worked out.')
+  })
+
+  it('opened after that stop: the lead says it has passed', () => {
+    const answer = answered(atTypedStop(UNSTYLED.working, 1))
+    const snapshot: MemoryModelSnapshot = { draft: answer.draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false }
+    expect(pinnedLines(snapshot, 2027).lead, 'the year itself is not past').toBe('Off track: if you stop when you plan to, your money lasts in about 3 of 10 futures.')
+    expect(pinnedLines(snapshot, 2028).lead).toBe('Off track: the stop you planned for 2027 has passed. With that stop, your money lasts in about 3 of 10 futures.')
   })
 })

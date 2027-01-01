@@ -234,7 +234,7 @@ describe('U17 §S0.1 — ONE exported arrived predicate, consumed (never re-type
       /import \{[^}]*offsetHasPassed[^}]*\} from '@viz\/curveMarks'/,
     )
     expect(src, 'the withdraw calls the predicate').toMatch(
-      /offsetHasPassed\(hero\.offsetYears, planClockYears\)/,
+      /const marked = markedOffset\(hero\)\s+const crownPassed = marked !== null && offsetHasPassed\(marked, planClockYears\)/,
     )
     // The exact shipped drift this kills: `heroTrack.offsetYears < elapsedYears`, re-typed
     // beside a ladder that had already been given the guard (insight 099).

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { summarize, SURVIVAL_GRID, BANDS, quantizeSurvival, marginToStateEdge } from '@engine/confidence'
+import { outcomeStateAt, summarize, SURVIVAL_GRID, BANDS, quantizeSurvival, marginToStateEdge } from '@engine/confidence'
 import { simulate } from '@engine/simulate'
 import { validationMarket } from '@engine/reference/methodology'
 import { type Distribution, type SimulationParams, type PersonInputs } from '@shared/model'
@@ -308,5 +308,18 @@ describe('indeterminate — the honest non-answer', () => {
     const dead = simulate({ ...params, initialPortfolio: 0 }, 5)
     if (dead.infeasible) throw new Error('unexpected infeasible')
     expect(summarize(dead, { ...params, initialPortfolio: 0 }, 5).headline.outcomeState).toBe('already-failing')
+  })
+})
+
+describe('outcomeStateAt: the word for a count read at one stop year, off its own bound', () => {
+  it('each word starts at its own edge', () => {
+    expect([0.98, 0.97, 0.85, 0.84, 0.65, 0.64, 0.03].map((bound) => outcomeStateAt(quantizeSurvival(bound), []))).toEqual([
+      'over-funded', 'on-track', 'on-track', 'borderline', 'borderline', 'off-track', 'off-track',
+    ])
+  })
+
+  it('failing from the start only where nearly every future runs out in the first years', () => {
+    expect(outcomeStateAt(0.02, [0, 1, 2])).toBe('already-failing')
+    expect(outcomeStateAt(0.02, [9, 10, 11])).toBe('off-track')
   })
 })

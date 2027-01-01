@@ -149,11 +149,11 @@ export interface UnstyledFan {
 /**
  * The DATE band + its household-clock annotations — the date-route analog of {@link spineBand}. The
  * engine carries the crowned candidate's projection fan bundled with its outcome-state tag in
- * `outcome.band` (present iff a date was crowned; a no-date run has none). The annotations add the
+ * `outcome.band` (present iff a date was crowned or a stop was typed; a no-date run has none). The annotations add the
  * FUTURE "Work ends" marker at the crowned offset — honest precisely because the household has not
  * stopped working yet. $0-portfolio screen mirrors the spine: `resolveBandData` fails loud on an
  * all-$0 fan, so the band is handed on ONLY when a positive dollar exists somewhere (a crowned date is
- * on-track-or-better, so this is defensive — but it keeps the producer seam honest, never a render-throw).
+ * on-track-or-better, but a typed stop can have any odds, so its range can be all $0).
  */
 function dateBand(
   outcome: Extract<DateSearchOutcome, { kind: 'dates' }>,
@@ -383,7 +383,7 @@ export function resolvedFocusKey(elevated: ElevatedAnswer): string | undefined {
     // never look like a fresh landing — the lifestyle claim's change reaches AT through the
     // surface's own polite live region instead.
     const track = elevated.view.floor
-    const where = track.kind === 'no-date-in-window' ? 'none' : track.offsetYears
+    const where = track.kind === 'no-date-in-window' ? 'none' : track.kind === 'at-typed-stop' ? track.atStop.offsetYears : track.offsetYears
     return `date:${track.kind}:${where}`
   }
   if (elevated.kind === 'spine' && elevated.view.kind === 'reading') {

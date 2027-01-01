@@ -23,7 +23,7 @@ import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
 import { firstYearWithNoPay, stopYearOfOffsets } from '@engine/benefitYear'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import { buildTableBase, hasOtherCover, loansPaidEarlyFor, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, hasOtherCover, loansPaidEarlyFor, workingYearLeftOverShownState, type AccountSources, type TableBase, type TableRoute } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { enteredStopOf, stopYearsOf, type EnteredStop, type StopYearWhich } from '@intake/stopYears'
 import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
@@ -186,7 +186,7 @@ export interface TableMeta {
   /** Each inherited IRA the run carries a ledger for, named (empty where it carries none). */
   readonly inherited: readonly TableInherited[]
   readonly track: 'full' | 'floor'
-  readonly route: 'spine' | 'dated' | 'no-date'
+  readonly route: TableRoute
   /** The plan's build year: row one's calendar year (t = 0). */
   readonly startCalendarYear: number
   /** His own inflation as the run holds it (`SimulationParams.inflationRate`). PRESENT only on a run that carries one. Read
@@ -675,11 +675,11 @@ export const ruleLaneOn = (lane: Omit<RuleLane, 'meta'>, meta: TableMeta, yearFr
 
 /** Whether a date answer's headline year was picked off its style's own reading (`stopYears.ts`' rules 2 and 4): the style
  *  was read, and the year is on the full budget, its date or with none the window's last year. Rule 1 (a style not read)
- *  and rule 3 (the essentials' own date) keep the entered year. */
+ *  and rule 3 (the essentials' own date) keep the entered year, and a stop they typed is no style's. */
 function headlineFromStyle(outcome: Extract<ModelAnswer, { kind: 'date' }>['outcome']): boolean {
   if (outcome.kind !== 'dates' || outcome.rule === undefined || outcome.rule.kind === 'unread') return false
   const years = stopYearsOf(outcome)
-  return years.kind === 'years' && years.headline.track === 'full'
+  return years.kind === 'years' && years.headline.track === 'full' && years.headline.basis !== 'typed'
 }
 
 /**

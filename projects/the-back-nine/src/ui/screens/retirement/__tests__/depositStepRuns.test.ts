@@ -17,7 +17,7 @@ const SEED = DEV_SEEDS.date!
 const PLAN: ScenarioDraft = { ...SEED, health: { ...SEED.health, workingYearInvestmentByPerson: [0, 0] } }
 
 function rowsOf(draft: ScenarioDraft, offsetYears = 6): readonly LedgerYearRow[] {
-  const answer = { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+  const answer = { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
   const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('no steady run')
   const { params, seed, options } = run.views.steady.request

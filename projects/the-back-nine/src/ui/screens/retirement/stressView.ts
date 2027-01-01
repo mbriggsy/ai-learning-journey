@@ -447,7 +447,7 @@ export function stressView(input: StressViewInput): StressPageView {
     const stop = input.whatIf?.setsStop === true || (styled !== undefined && !onWhatIf) ? null : enteredStopWords(input.enteredStop)
     // Read with the style, the bars stop in the year the answer itself gives.
     if (styled?.kind === 'working') {
-      readsAt.push(styled.stop.found ? slots.stressReadsAt(caption) : styled.state === 'none-with' ? slots.stressReadsAtNoDateWith(caption, styleNameOf(styled.style)) : slots.stressReadsAtNoDate(caption))
+      readsAt.push(styled.stop.basis !== 'window-last' ? slots.stressReadsAt(caption) : styled.state === 'none-with' ? slots.stressReadsAtNoDateWith(caption, styleNameOf(styled.style)) : slots.stressReadsAtNoDate(caption))
     } else if (input.whatIf?.setsStop === true) readsAt.push(slots.stressReadsAtLever(caption))
     else if (onWhatIf && input.noDate && stop === null) readsAt.push(slots.stressReadsAtNoDateWhatIf(caption, input.noDateWith ?? null))
     else readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop, onWhatIf) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
@@ -796,7 +796,7 @@ export function whatIfWords(subject: StressSubject, unstressed: StressBarRun | n
  *  answer reads its style (`copyBasesFor`); else the plan table's own year, off its run (`table`). */
 export function planYearOf(reading: HeadlineReading | null, table: Pick<TableMeta, 'route' | 'enteredStop'> | null): Pick<StressViewInput, 'noDate' | 'noDateWith' | 'enteredStop'> {
   if (reading?.kind !== 'working') return { noDate: table?.route === 'no-date', enteredStop: table?.enteredStop ?? null }
-  return { noDate: !reading.stop.found, ...(reading.state === 'none-with' ? { noDateWith: styleNameOf(reading.style) } : {}), enteredStop: null }
+  return { noDate: reading.stop.basis === 'window-last', ...(reading.state === 'none-with' ? { noDateWith: styleNameOf(reading.style) } : {}), enteredStop: null }
 }
 
 /** A what-if's own count with no stress, its last landed one while a newer run is in flight; null with none. */

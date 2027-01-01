@@ -17,7 +17,7 @@
  * then-compare is the HEADLINE's own reading (objective ≡ headline — the date is DEFINED
  * as "the earliest offset at which the headline reads on-track-or-better").
  */
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   DATE_OFFSET_WINDOW_TOP,
   DATE_SEARCH_PATHS,
@@ -33,9 +33,9 @@ import {
 } from '@engine/dateSearch'
 import { ENGINE_MAX_DOLLAR, cashTermsForYear, personOffsetsFor, simulate, validateParams, type SimResolved } from '@engine/simulate'
 import { dateSearchFromWire } from '@engine/engineWire'
-import { BANDS, SURVIVAL_GRID, quantizeSurvival } from '@engine/confidence'
+import { BANDS, outcomeStateAt, SURVIVAL_GRID, quantizeSurvival } from '@engine/confidence'
 import { validationMarket } from '@engine/reference/methodology'
-import type { IncomeParams, OneTimeInflowParams, OverlayParams, PersonContributionStreams, PersonInputs, SimulationParams } from '@shared/model'
+import type { DateSearchOutcome, IncomeParams, OneTimeInflowParams, OverlayParams, PersonContributionStreams, PersonInputs, SimulationParams } from '@shared/model'
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -528,7 +528,7 @@ describe('runDateSearch — integration (the pinned-tier engine runs)', () => {
     expect(vec(a)).toEqual(vec(b))
     // Then plain DATE-equality (same outcome kind, same offset).
     expect(b.floor.kind).toBe(a.floor.kind)
-    if (a.floor.kind !== 'no-date-in-window' && b.floor.kind !== 'no-date-in-window') {
+    if ('offsetYears' in a.floor && 'offsetYears' in b.floor) {
       expect(b.floor.offsetYears).toBe(a.floor.offsetYears)
     }
     // The v1 degenerate budget: the two tracks coincide (rendered as one date).
@@ -547,7 +547,7 @@ describe('runDateSearch — integration (the pinned-tier engine runs)', () => {
       const f = out.floor
       // The oracle fixture is built to produce a date in-window at every arm.
       expect(f.kind).not.toBe('no-date-in-window')
-      return f.kind === 'no-date-in-window' ? Number.POSITIVE_INFINITY : f.offsetYears
+      return 'offsetYears' in f ? f.offsetYears : Number.POSITIVE_INFINITY
     }
     const base = await offsetOf(55_000, 30_000)
     expect(await offsetOf(55_000, 45_000)).toBeLessThanOrEqual(base) // more saved
@@ -612,6 +612,72 @@ describe('runDateSearch — the D2 crowned band fan', () => {
     workingYearIrmaaMagiByPerson: [120_000],
   })
 
+  // The same household at a stop they typed (`typedFirstStop`), with a budget and a spending style so all three tracks are read.
+  describe('at a stop they typed', () => {
+    const flat = (x: number): number[] => new Array<number>(16).fill(x)
+    const plain = sweepInput(55_000, 30_000)
+    const input: DateSearchInput = {
+      ...plain,
+      params: {
+        ...plain.params,
+        budget: { sticky: flat(15_000), scalableEssentials: flat(20_000), discretionary: flat(20_000) },
+        spendingRule: { style: 'guardrails', cutBeforeAge: 80, raiseBeforeAge: 80, cutTriggerShare: 0.2, raiseTriggerShare: 0.2, cutSize: 0.1, raiseSize: 0.1, skipInflationAfterLoss: true, startingRate: 'calculated' },
+      },
+    }
+    type Dates = Extract<DateSearchOutcome, { kind: 'dates' }>
+    const search = async (typedFirstStop?: number): Promise<Dates> => {
+      const out = await runDateSearch(typedFirstStop === undefined ? input : { ...input, typedFirstStop }, 12345, { tier: 'provisional' })
+      if (out.kind !== 'dates') throw new Error(`[test setup] ${JSON.stringify(out)}`)
+      return out
+    }
+    let blank: Dates
+    let same: Dates
+    let low: Dates
+    beforeAll(async () => {
+      blank = await search()
+      same = await search(blank.band!.offsetYears)
+      low = await search(0)
+    }, 120_000)
+
+    it('on the year the search finds, with no months: the same bars, range and readings as the plan with none typed', () => {
+      for (const track of ['floor', 'lifestyle'] as const) expect(same[track].curve).toEqual(blank[track].curve)
+      if (same.rule?.kind !== 'read' || blank.rule?.kind !== 'read') throw new Error('[test setup] the style was not read')
+      expect(same.rule.track.curve).toEqual(blank.rule.track.curve)
+      expect(same.rule.facts).toEqual(blank.rule.facts)
+      expect([blank.band!.track, blank.band!.offsetYears > 0], '[test setup] the found date is the full budget’s, and not year 0').toEqual(['lifestyle', true])
+      expect(same.band!.fan).toEqual(blank.band!.fan)
+      expect(same.atDate).toEqual(blank.atDate)
+      expect(same.survivorByOffset).toEqual(blank.survivorByOffset)
+    })
+
+    it('names no date: every track is read at that stop, and nothing on the answer carries a found year', () => {
+      for (const out of [same, low]) {
+        if (out.rule?.kind !== 'read') throw new Error('[test setup] the style was not read')
+        for (const track of [out.floor, out.lifestyle, out.rule.track]) {
+          expect(track.kind).toBe('at-typed-stop')
+          expect(Object.keys(track).sort()).toEqual(['atStop', 'curve', 'kind', 'outcomeState'])
+        }
+      }
+    })
+
+    it('the range and the run-outs stand at the typed stop on the full budget, however low its odds, and the count is that year’s own bar', () => {
+      if (low.lifestyle.kind !== 'at-typed-stop' || low.floor.kind !== 'at-typed-stop') throw new Error('[test setup]')
+      expect(low.lifestyle.atStop.clears, '[test setup] a stop the search would never pick').toBe(false)
+      expect(low.lifestyle.atStop).toBe(low.lifestyle.curve[0])
+      expect(low.floor.atStop).toBe(low.floor.curve[0])
+      expect(low.band).toMatchObject({ offsetYears: 0, track: 'lifestyle' })
+      expect(low.atDate).toMatchObject({ offsetYears: 0, track: 'lifestyle' })
+      // One statistic: the word is the bound's, off the run the range is drawn from.
+      expect(low.band!.outcomeState).toBe(outcomeStateAt(low.lifestyle.atStop.quantizedLowerBound, low.atDate!.depletionYears))
+      expect(low.lifestyle.outcomeState).toBe(low.band!.outcomeState)
+      expect(['borderline', 'off-track']).toContain(low.band!.outcomeState)
+    })
+
+    it('a stop outside the years the search tries is refused', async () => {
+      for (const bad of [11, -1, 2.5]) expect((await runDateSearch({ ...input, typedFirstStop: bad }, 1, { tier: 'provisional' })).kind).toBe('input-failure')
+    })
+  })
+
   it('CRN-IDENTITY (the load-bearing test): a crowned date emits the crowned candidate\'s OWN fan — never a second, drifting picture', { timeout: 60_000 }, async () => {
     const input = sweepInput(55_000, 30_000)
     const seed = 12345
@@ -619,7 +685,7 @@ describe('runDateSearch — the D2 crowned band fan', () => {
     expect(out.kind).toBe('dates')
     if (out.kind !== 'dates') return
     expect(out.floor.kind).not.toBe('no-date-in-window')
-    if (out.floor.kind === 'no-date-in-window') return
+    if (!('offsetYears' in out.floor)) return
 
     // The band is present and well-formed (the today anchor + ≥ 1 year).
     expect(out.band).toBeDefined()

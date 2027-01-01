@@ -22,7 +22,7 @@ import { railOffers } from '../workbench/railChrome'
 import { trayView } from '../screens/retirement/trayView'
 import { blueprintView } from '../screens/profile/blueprintView'
 import { snapshotView } from '../screens/dashboard/snapshotView'
-import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from './styledAnswers'
+import { atTypedStop, STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from './styledAnswers'
 
 /**
  * Every page that draws the plan at its entered stop year names that year, what it is and how the plan spends, on a plan
@@ -165,7 +165,7 @@ function pages(answer: ModelAnswer) {
         ? claimsSettledView(choices.people, ready(plan), null, 0)
         : { notes: [] }
   const health = healthCareView({
-    answer: { kind: 'date', draft, atDate: undefined, provisional: false },
+    answer: { kind: 'date', draft, atDate: undefined, typed: false, provisional: false },
     steady: ready(plan),
     todayEpochDay: 20_454,
     sincePlanBuilt: 0,
@@ -587,7 +587,7 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     expect([stats.rate.label, stats.tax.label]).toEqual([slots.snapshotStatRateYearLabel({ year: 2034 }, 'Guardrails'), slots.snapshotStatTaxYearLabel({ year: 2034 }, 'Guardrails')])
     expect(stats.trackNote, 'no essentials-only note').toBeUndefined()
     const health = healthCareView({
-      answer: { kind: 'date', draft: draftOf(answer), atDate: undefined, provisional: false },
+      answer: { kind: 'date', draft: draftOf(answer), atDate: undefined, typed: false, provisional: false },
       steady: { kind: 'lane', rows, meta: lane.meta, updating: false, rule: 'Guardrails', price: null },
       todayEpochDay: 20_454,
       sincePlanBuilt: 0,
@@ -624,5 +624,39 @@ describe('the pages that follow the date (U9): the style’s own year where the 
     // W14 of the U11 cold read: the two figures differ, so the labels do too; the style's names whose rows it reads.
     expect(styled.tax.label).toBe('Total income tax in the years after you stop working, if you stop in 2036 with your Guardrails, in the steady market')
     expect(entered.tax.label).toBe('Total income tax in the years after you stop working, if you stop in 2036, in the steady market')
+  })
+})
+
+/** Every string a view holds, with where it stands. A plan whose stops are typed names no date anywhere. */
+const datesIn = (view: unknown, where = ''): string[] =>
+  typeof view === 'string'
+    ? /\bdates?\b.|\btries\b|B9 found/i.test(view) ? [`${where}: ${view}`] : []
+    : view !== null && typeof view === 'object' ? Object.entries(view).flatMap(([k, v]) => datesIn(v, `${where}.${k}`)) : []
+
+describe('stops they typed: every page names that year as the one they plan, and no page names a date', () => {
+  const PLAIN = UNSTYLED.working
+  it.each([['with a style', STYLED_WORKING.sooner.answer], ['with none', PLAIN]])('%s', (_name, recorded) => {
+    const p = pages(atTypedStop(recorded, 3))
+    expect(datesIn(p)).toEqual([])
+    expect(p.cashFlows).toContain('In this table, you stop working in 2029, as you plan.')
+    expect(p.file).toContain('In this table, you stop working in 2029, as you plan.')
+    expect(p.maps).toContain('In these figures, you stop working in 2029, as you plan.')
+    expect(p.claims).toContain('In all these figures, you stop working in 2029, as you plan.')
+    expect(p.health).toContain('On this page, you stop working in 2029, as you plan.')
+    expect(p.stress).toEqual(['Every bar shows your odds if you stop in 2029, the year your answer uses.'])
+  })
+
+  it('beside a what-if that sets another year, each side says its own', () => {
+    const answer = atTypedStop(PLAIN, 3)
+    const v = cashFlows(planOf(answer), { pick: 'paired', other: ready(whatIfOf(answer, [{ kind: 'stop-year', calendarYear: 2031 }])), otherName: 'New what-if' })
+    expect(v.lines.filter((l) => l.includes('you stop working in'))).toEqual(['Your plan: you stop working in 2029, as you plan.', 'New what-if: you stop working in 2031, the year this what-if sets.'])
+  })
+
+  it('the style’s year is the typed one, so the plan needs no second side at a year the style picked', () => {
+    const answer = atTypedStop(STYLED_WORKING.sooner.answer, 3)
+    expect(headlineSideFor(answer)).toBeUndefined()
+    if (answer.kind !== 'date') throw new Error('[test setup] a still-working answer')
+    expect(styleLaneFor(answer, 'headline')!.meta).toMatchObject({ stopYear: 2029, route: 'typed', yearFromStyle: false })
+    expect(planOf(answer).meta.enteredStop).toBeUndefined()
   })
 })

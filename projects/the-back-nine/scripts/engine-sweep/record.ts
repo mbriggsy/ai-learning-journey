@@ -195,7 +195,7 @@ interface KeyRecord {
 }
 
 const trackWords = (t: DateTrackOutcome): string =>
-  t.kind === 'no-date-in-window' ? t.kind : `${t.kind}@${t.offsetYears} (survival ${t.grade.survivalFraction})`
+  t.kind === 'no-date-in-window' ? t.kind : t.kind === 'at-typed-stop' ? `${t.kind}@${t.atStop.offsetYears} (survival ${t.atStop.survivalFraction}, ${t.outcomeState})` : `${t.kind}@${t.offsetYears} (survival ${t.grade.survivalFraction})`
 
 function crownWords(o: DateSearchOutcome): string {
   if (o.kind !== 'dates') return o.kind

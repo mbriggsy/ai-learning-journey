@@ -182,3 +182,20 @@ describe('isFloorLifestyleInverted', () => {
     expect(isFloorLifestyleInverted(noDateTrack(), noDateTrack())).toBe(false)
   })
 })
+
+describe('composeDateSplit at a stop they typed', () => {
+  const typedTrack = (...bounds: readonly number[]): DateTrackOutcome => {
+    const curve = bounds.map((b, y) => curveRow(y, b))
+    return { kind: 'at-typed-stop', atStop: curve[1]!, outcomeState: 'borderline', curve }
+  }
+
+  it('the essentials’ odds at that stop, with no year of their own', () => {
+    expect(composeDateSplit(typedTrack(0.7, 0.9), typedTrack(0.5, 0.7))).toMatchObject({ kind: 'split', floor: { kind: 'at-typed-stop', quantizedLowerBound: 0.9 }, inverted: false })
+    expect(composeDateSplit(typedTrack(0.5, 0.7), typedTrack(0.5, 0.7))).toMatchObject({ kind: 'single' })
+  })
+
+  it('the note on why the essentials read lower, only where the printed count is lower', () => {
+    expect(composeDateSplit(typedTrack(0.5, 0.6), typedTrack(0.5, 0.7))).toMatchObject({ inverted: true })
+    expect(composeDateSplit(typedTrack(0.5, 0.67), typedTrack(0.5, 0.7)), 'both print 7 of 10').toMatchObject({ inverted: false })
+  })
+})

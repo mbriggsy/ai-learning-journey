@@ -692,7 +692,7 @@ describe('the lifetime totals and the Summary', () => {
     const v = at(read)
     expect(v.side[0]).toBe('Under each bar: how many of 10 futures your money lasts in with those ages and your Guardrails. In those counts, you stop working in 2033, which is your date.')
     expect(v.notes).toEqual(expect.arrayContaining(['The lifetime totals use spending as entered, without Guardrails.', 'In the lifetime totals, you stop working in 2035, the date without your Guardrails.']))
-    expect(at({ ...read, stop: { ...read.stop, found: false } }).side[0]).toMatch(/In those counts, you stop working in 2033, the last year B9 tries\.$/)
+    expect(at({ ...read, stop: { ...read.stop, basis: 'window-last' } }).side[0]).toMatch(/In those counts, you stop working in 2033, the last year B9 tries\.$/)
     // The dollars on the essentials' own date: said of them alone, never of the odds.
     const floor = at(read, { track: 'floor', enteredStop: { kind: 'essentials', styleDatedElsewhere: true, style: 'guardrails' } })
     expect(floor.notes).toContain('The lifetime totals use the essentials alone, without Guardrails.')

@@ -31,7 +31,7 @@ import { driftBelowPlan, driftNamesOf, driftWhen, futuresOf, lowerShareOf, lowYe
 import type { RunOutShare } from './runOutShare'
 import { styleName } from './spendingStyleName'
 import { verdictReadingText } from './verdictSentence'
-import type { HeadlineReading, RuledPair, WhatIfReading, WorkingHeadlineState } from './workbench/whatIfRun'
+import type { HeadlineReading, RetiredHeadlineState, RuledPair, TypedStopState, WhatIfReading, WorkingHeadlineState } from './workbench/whatIfRun'
 
 // ── The hosts ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -126,7 +126,7 @@ export interface PricedReading extends RuledPair {
 }
 
 /** The style brings your plan's date sooner, or is the only way to have one ({@link PricedReading}'s `dateGained`). */
-export const gainsDate = (state: WorkingHeadlineState): boolean => state === 'sooner' || state === 'only-with'
+export const gainsDate = (state: WorkingHeadlineState | TypedStopState['state']): boolean => state === 'sooner' || state === 'only-with'
 
 /** What the words of a price read from the side's own copy of the plan. */
 export type PricedDraft = Pick<ScenarioDraft, 'people' | 'budget' | 'spendingStyle' | 'startCalendarYear'>
@@ -290,7 +290,7 @@ function compose<T extends HostWords>(reading: HeadlineReading, context: Headlin
     case 'retired':
       return retiredWords(reading, context.host, figures)
     case 'working':
-      return workingWords(reading, context, figures)
+      return reading.state === 'typed' ? typedWords(reading, context, figures) : workingWords(reading, context, figures)
   }
 }
 
@@ -312,7 +312,7 @@ function enteredWords<T extends HostWords>(r: Entered, { host, planClockYears }:
     const lead = slots.styledLeadUnread(word, verdictReadingText(outcomeState, xOfTen.value), rule)
     return { kind: 'entered', lead, essentials: null, why, spoken: lead }
   }
-  const unread = slots.styledDateUnread(rule)
+  const unread = r.typed ? slots.typedStyleUnread(rule) : slots.styledDateUnread(rule)
   const lead = today.lead === undefined ? unread : `${today.lead.endsWith('.') ? today.lead : `${today.lead}.`} ${unread}`
   return { kind: 'entered', lead, essentials: null, why, spoken: lead }
 }
@@ -335,7 +335,7 @@ type Retired = Extract<HeadlineReading, { kind: 'retired' }>
 function retiredWords(r: Retired, host: HeadlineHost, figures: Figures): RuledWords {
   const rule = styleName(r.style)
   const count = countText(r.ruled)
-  const against = againstOf(r, figures)
+  const against = againstOf(r.state, r, figures)
   const lead = slots.styledLead(ruledWord(r), rule, count, against)
   const full = priceText({ ...r, dateGained: false }, r.draft, 'full', figures)
   return {
@@ -358,10 +358,10 @@ function spendingPointer(host: Extract<HeadlineHost, { kind: 'tabs' }>, rule: st
   return host.tab === 'probability' ? slots.styledSpendingUnderRing(rule, host.planHalf) : slots.probabilityRuleSpendingWhere(rule, 'elsewhere')
 }
 
-function againstOf(r: Retired, figures: Figures): StyledAgainst {
+function againstOf(state: RetiredHeadlineState, r: RuledPair, figures: Figures): StyledAgainst {
   const gap = runOutGap(r.facts)
   const wide = figures === 'widest'
-  switch (r.state) {
+  switch (state) {
     case 'same':
       return wide ? { kind: 'same-run-outs', n: 99, more: false } : gap === 0 ? { kind: 'same' } : { kind: 'same-run-outs', n: Math.abs(gap), more: gap > 0 }
     case 'ceiling':
@@ -376,7 +376,31 @@ function againstOf(r: Retired, figures: Figures): StyledAgainst {
 
 // ── Still working ───────────────────────────────────────────────────────────────────────────────────────────────
 
-type Working = Extract<HeadlineReading, { kind: 'working' }>
+type Typed = Extract<HeadlineReading, { kind: 'working'; state: 'typed' }>
+type Working = Exclude<Extract<HeadlineReading, { kind: 'working' }>, Typed>
+
+/** Read at a stop they typed: the retired plan's sentence, its count against the one without the style, at that stop. The
+ *  price stands under it, as under a date; no note about a date follows. */
+function typedWords(r: Typed, { host, planClockYears }: HeadlineContext, figures: Figures): RuledWords {
+  const rule = styleName(r.style)
+  const word = outcomeWord(r.outcomeState, 'style')
+  // The engine never hands a typed track with no reading: every state it can carry has its word.
+  if (word === null) throw new Error('headlineWords: a typed stop with no outcome word')
+  const { offsetYears } = r.stop
+  const lead = slots.typedStyledLead(word, rule, countText(r.ruled), offsetHasPassed(offsetYears, planClockYears) ? r.draft.startCalendarYear + offsetYears : null, againstOf(r.against, r, figures))
+  const priceAt = (seat: PriceSeat): string | null => priceText({ ...r, dateGained: false }, r.draft, seat, figures)
+  return {
+    kind: 'ruled',
+    ruledLead: lead,
+    price: priceAt(host.kind === 'tabs' ? 'line' : 'full'),
+    pointer: null,
+    edge: null,
+    earlier: null,
+    essentials: null,
+    ring: { row: isProbability(host) ? rowText(r.entered, rule, figures) : null, price: null },
+    spoken: sentences(lead, priceAt('full')),
+  }
+}
 
 function workingWords(r: Working, { host, planClockYears }: HeadlineContext, figures: Figures): RuledWords {
   const rule = styleName(r.style)

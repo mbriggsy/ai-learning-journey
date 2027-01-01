@@ -283,7 +283,7 @@ describe('Health Care’s Medicare notes', () => {
       const readout = at.distribution.healthReadout!
       expect(readout.byPerson![1]!.years[1]!.medicareFraction, '[non-vacuity] Sam is on Medicare in 2027').toBeGreaterThan(0)
       const atDate = { offsetYears: 1, track: 'lifestyle' as const, depletionYears: [-1], health: { readout, lifetimeNetPremiumReal: [0], lifetimeMedicareCostReal: [0] } }
-      return about65(healthCareView({ ...page, answer: { kind: 'date', draft: d as never, atDate, provisional: false } }))
+      return about65(healthCareView({ ...page, answer: { kind: 'date', draft: d as never, atDate, typed: false, provisional: false } }))
     }
     expect(lines(false)).toEqual([bothBlank('Sam on Medicare for all of 2027, and Alex for all of 2031')])
     expect(lines(true)).toEqual([blankLine('Alex’s', 'Alex', 2031)])

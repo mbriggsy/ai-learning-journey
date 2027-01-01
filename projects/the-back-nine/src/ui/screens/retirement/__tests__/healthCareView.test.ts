@@ -401,7 +401,7 @@ describe('a plan with cover that isn’t marketplace cover', () => {
       if (out.indeterminate || out.infeasible) throw new Error('[test setup] the run resolves')
       const dist = out.distribution
       const atDate = { offsetYears, health: { readout: dist.healthReadout!, ...dist.taxAware! }, depletionYears: dist.depletionYears } as unknown as DateReadings
-      return charts(healthCareView({ ...retiredInput(), answer: { kind: 'date', draft: d, atDate, provisional: false } }))
+      return charts(healthCareView({ ...retiredInput(), answer: { kind: 'date', draft: d, atDate, typed: false, provisional: false } }))
     }
     expect(input.coverByPerson, '[test setup] Sam has cover of their own').toBeDefined()
     const v = pageAt(DEV_SEEDS.datesolo, 4)
@@ -437,7 +437,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', rul
   ]
   return healthCareView({
     estimate: [], conversionCounter: { kind: 'none' as const },
-    answer: { kind: 'date', draft: workingDraft, atDate: undefined, provisional: false },
+    answer: { kind: 'date', draft: workingDraft, atDate: undefined, typed: false, provisional: false },
     steady: { kind: 'ready', rows, after: null, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
     sincePlanBuilt: 0,
@@ -506,7 +506,7 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('waits for the steady rows, and says so when they fail', () => {
-    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65, atDate: undefined, provisional: false }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65, atDate: undefined, typed: false, provisional: false }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(at({ kind: 'loading' } as never)).toEqual({ kind: 'words', words: copy.healthRowsWaiting })
     expect(at({ kind: 'error' } as never)).toEqual({ kind: 'words', words: copy.healthRowsError })
   })
@@ -528,7 +528,7 @@ const atDate = (over: Partial<DateReadings> = {}): DateReadings => ({
 const dated = (over: { atDate?: DateReadings; draft?: ScenarioDraft; refiguring?: boolean; provisional?: boolean } = {}) =>
   healthCareView({
     ...retiredInput(),
-    answer: { kind: 'date', draft: over.draft ?? DEV_SEEDS.dip, atDate: over.atDate ?? atDate(), provisional: over.provisional ?? false },
+    answer: { kind: 'date', draft: over.draft ?? DEV_SEEDS.dip, atDate: over.atDate ?? atDate(), typed: false, provisional: over.provisional ?? false },
     refiguring: over.refiguring ?? false,
   })
 

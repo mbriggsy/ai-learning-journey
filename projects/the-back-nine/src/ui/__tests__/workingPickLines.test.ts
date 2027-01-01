@@ -88,3 +88,19 @@ describe('solveFactsFor', () => {
     }
   })
 })
+
+describe('a pick on a plan whose stops are typed', () => {
+  const typed = { kind: 'at-typed-stop' } as unknown as Track
+  const answer = dates({ floor: typed, lifestyle: typed, band: { offsetYears: 3, track: 'lifestyle' } })
+
+  it('says the year as the one they plan, and nothing about a year the strategy could move', () => {
+    const lines = workingPickLines(snapshot(answer))!
+    expect(lines.stop).toEqual(['In all these figures, you stop working in 2029, as you plan.'])
+    expect('dates' in lines).toBe(false)
+  })
+
+  it('a stop typed a moment ago, still over the old answer: nothing about a date check either', () => {
+    const people = DEV_SEEDS.date.people.map((p) => ({ ...p, plannedStop: { year: 2029, month: 1 } })) as unknown as ScenarioDraft['people']
+    expect('dates' in workingPickLines(snapshot(full(6), { people }))!).toBe(false)
+  })
+})

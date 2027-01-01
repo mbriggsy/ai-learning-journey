@@ -18,7 +18,7 @@ function rowsOf(draft: ScenarioDraft, offsetYears?: number, track: 'lifestyle' |
   const answer =
     offsetYears === undefined
       ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
-      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track } } as unknown as DateSearchOutcome }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' }, tier: 'final', seed: 1, band: { offsetYears, track } } as unknown as DateSearchOutcome }
   const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error('no steady run')
   const { params, seed, options } = run.views.steady.request

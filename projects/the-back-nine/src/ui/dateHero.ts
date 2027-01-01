@@ -4,7 +4,8 @@
  * out of `FuckOffDate.tsx` by Act 6's RC0, unchanged.
  */
 import { copy, slots } from './copy'
-import { floorOddsText } from './dateOdds'
+import { dateOddsText, floorOddsText } from './dateOdds'
+import { outcomeWord } from './outcomeStates'
 import type { DateSplitView } from './dateSplit'
 import type { BandPlanClockAnchor } from './bandAnnotations'
 import { lastYearTried } from '@engine/dateSearch'
@@ -21,7 +22,8 @@ const triedTo = (windowTopYears: number, anchor: BandPlanClockAnchor | undefined
  *  and the relative count re-derives from today (offset − years since the plan was BUILT). The
  *  engine's own offset is NEVER mutated — this is presentation arithmetic only. `refiguring`
  *  (W9-R7, KTD6): the no-date claim drops its entered-so-far tail, which the re-figuring line
- *  above it makes false. */
+ *  above it makes false. Where they typed their stop, the lead is the outcome word and the odds at that stop: it holds its
+ *  own count, so no host adds one. */
 export function heroLead(
   hero: DateTrackOutcome,
   windowTopYears: number,
@@ -32,6 +34,7 @@ export function heroLead(
     const lastYear = triedTo(windowTopYears, anchor)
     return refiguring ? slots.noDateInWindowRefiguring(lastYear) : slots.noDateInWindow(lastYear)
   }
+  if (hero.kind === 'at-typed-stop') return typedLead(hero, anchor)
   if (hero.offsetYears === 0) return copy.dateFreeToday
   if (anchor === undefined) return slots.dateInYears(hero.offsetYears)
   const calendarYear = anchor.startCalendarYear + hero.offsetYears
@@ -45,6 +48,15 @@ export function heroLead(
   }
   if (hero.offsetYears === anchor.yearsSincePlanBuilt) return slots.dateInYearsNow(calendarYear)
   return slots.dateInYearsAnchored(hero.offsetYears - anchor.yearsSincePlanBuilt, calendarYear)
+}
+
+/** The lead at a stop they typed, as entered: its word and its count are the track's own. */
+function typedLead(track: Extract<DateTrackOutcome, { kind: 'at-typed-stop' }>, anchor: BandPlanClockAnchor | undefined): string {
+  const word = outcomeWord(track.outcomeState, 'as-entered')
+  // The engine never hands a typed track with no reading: every state it can carry has its word.
+  if (word === null) throw new Error('dateHero: a typed stop with no outcome word')
+  const { offsetYears, quantizedLowerBound } = track.atStop
+  return slots.typedLead(word, dateOddsText(quantizedLowerBound), anchor !== undefined && offsetHasPassed(offsetYears, anchor.yearsSincePlanBuilt) ? anchor.startCalendarYear + offsetYears : null)
 }
 
 /** A found date named inside a sentence beside another one the sentence or the line above it names in full, as {@link
@@ -74,6 +86,7 @@ export function floorLineText(
     if (split.lifestyle.kind === 'no-date-in-window') return slots.dateFloorNotWithinEither(lastYear)
     return refiguring ? slots.dateFloorNotWithinRefiguring(lastYear) : slots.dateFloorNotWithin(lastYear)
   }
+  if (fl.kind === 'at-typed-stop') return slots.typedEssentials(dateOddsText(fl.quantizedLowerBound))
   const odds = floorOddsText(fl.quantizedLowerBound)
   // Offset 0 mirrors heroLead's free-today precedence: "stopping today" holds under any anchor
   // (the essentials clear from the plan's own start and every later year ⇒ still now — no

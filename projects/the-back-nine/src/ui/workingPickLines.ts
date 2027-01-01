@@ -32,12 +32,14 @@ export function strategyStopLines(draft: ScenarioDraft, outcome: DatesOutcome, p
   const style = draft.spendingStyle?.style
   // The essentials alone have a date: {@link strategyOutcomeOf} ran the full budget at the window's last year.
   if (outcome.band?.track === 'floor') return [slots.strategyNoFullDate(place, at, apart?.kind === 'essentials' && style !== undefined ? styleName(style) : null)]
+  if (entered.basis === 'typed') return [slots.typedStop(place, at)]
+  const dated = entered.basis === 'searched'
   const stop =
     apart !== null && style !== undefined
       ? slots.enteredStop(place, at, { kind: apart.kind, rule: styleName(style) })
       : place === 'figures'
-        ? entered.found ? slots.mapsStopsIn(at) : slots.mapsNoDate(at)
-        : entered.found ? slots.claimsWorkStops(at, place) : slots.claimsWorkStopsNoDate(at, place)
+        ? dated ? slots.mapsStopsIn(at) : slots.mapsNoDate(at)
+        : dated ? slots.claimsWorkStops(at, place) : slots.claimsWorkStopsNoDate(at, place)
   return [stop]
 }
 

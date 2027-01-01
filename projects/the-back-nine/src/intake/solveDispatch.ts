@@ -91,7 +91,8 @@ function retiredPlan(draft: ScenarioDraft): PlanToSolve | null {
  * A working household's plan at the year work stops, or null with no stop year to read. The ENTERED year, never the
  * headline's: that one follows the spending style, and the solver ranks the plan as entered, so choosing a style must
  * move neither the run nor its fingerprint. With a date for the essentials alone, the window's last year
- * ({@link strategyOutcomeOf}). Two stops: this is the first one, and the candidate adds the later itself.
+ * ({@link strategyOutcomeOf}). Where they typed their stops, the first of them, read off the input itself: an edit to a stop
+ * then marks the old pick out of date at once. Two stops: this is the first one, and the candidate adds the later itself.
  * The year rides beside the plan because the params cannot tell it: at stop year 0 they look like a retired couple's.
  */
 function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined): PlanToSolve | null {
@@ -99,7 +100,7 @@ function planAtStop(draft: ScenarioDraft, dateOutcome: DatesOutcome | undefined)
   if (input === null || dateOutcome === undefined) return null
   const years = stopYearsOf(strategyOutcomeOf(dateOutcome))
   if (years.kind === 'band-missing') return null
-  const firstStop = years.entered.offsetYears
+  const firstStop = input.typedFirstStop ?? years.entered.offsetYears
   return { plan: buildCandidateParams(input, firstStop, solverMinBPaths.value), firstStop }
 }
 

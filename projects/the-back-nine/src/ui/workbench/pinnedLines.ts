@@ -16,6 +16,7 @@ import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
 import { lastYearTried } from '@engine/dateSearch'
+import { offsetHasPassed } from '@viz/curveMarks'
 import { missingFactsView, type PageWords } from '../missingFactDoors'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
@@ -88,7 +89,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const hero = split.kind === 'single' ? split.track : split.lifestyle
     const lead = heroLead(hero, windowTopYears, anchor, snapshot.refiguring)
     const second = split.kind === 'split' ? floorLineText(split, windowTopYears, anchor, snapshot.refiguring) : undefined
-    const own = { ...unpriced(hero.kind === 'no-date-in-window' ? lead : leadWithOdds(lead, dateOddsText(hero.grade.quantizedLowerBound))), ...(second !== undefined ? { second } : {}) }
+    const own = { ...unpriced(hero.kind === 'no-date-in-window' || hero.kind === 'at-typed-stop' ? lead : leadWithOdds(lead, dateOddsText(hero.grade.quantizedLowerBound))), ...(second !== undefined ? { second } : {}) }
     const words = pinnedWords(headlineWords(hostReadingFor(answer), pinnedAt(anchor.yearsSincePlanBuilt), own), second)
     return { ...words, ...(status !== undefined ? { status } : {}) }
   }
@@ -124,7 +125,8 @@ export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear:
  *  "that year has passed" forms: the U8 review's F8c); a second line as each no-date floor line and a dated floor line at the
  *  same year (and its aged forms). The spine: each verdict word with its reading. On a plan whose answer reads its spending
  *  style, either route: the composer's own lead at its widest figures, its price only where this answer owes one, and the
- *  notes under a date only where this answer prints some, so no line is held blank. Exported for its tests. */
+ *  notes under a date only where this answer prints some, so no line is held blank. Where they typed when they stop: each
+ *  verdict word over that stop's odds, and the essentials' odds there, no form of a date. Exported for its tests. */
 export function reserveForms(
   snapshot: MemoryModelSnapshot,
   wallCalendarYear: number,
@@ -135,7 +137,10 @@ export function reserveForms(
     const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
     const ahead = Math.max(1, top - anchor.yearsSincePlanBuilt)
     const topYear = lastYearTried(anchor.startCalendarYear, top)
-    const seconds = [
+    const { lifestyle } = answer.outcome
+    const typed = lifestyle.kind === 'at-typed-stop' ? lifestyle.atStop.offsetYears : null
+    const passed = typed !== null && offsetHasPassed(typed, anchor.yearsSincePlanBuilt) ? anchor.startCalendarYear + typed : null
+    const seconds = typed !== null ? [slots.typedEssentials(slots.withOddsAtCeiling()), slots.typedEssentials(slots.withOdds(slots.xOfTen(9)))] : [
       slots.dateFloorNotWithinEither(topYear),
       slots.dateFloorNotWithin(topYear),
       slots.dateFloorNotWithinRefiguring(topYear),
@@ -148,7 +153,7 @@ export function reserveForms(
           ]
         : []),
     ]
-    const leads = [
+    const leads = typed !== null ? (Object.keys(READ_STATES) as ReadState[]).map((state) => slots.typedLead(enteredWord(state), slots.withOddsAtCeiling(), passed)) : [
       slots.noDateInWindow(topYear),
       slots.noDateInWindowRefiguring(topYear),
       leadWithOdds(slots.dateInYearsAnchored(ahead, topYear), slots.withOddsAtCeiling()),

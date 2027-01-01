@@ -85,6 +85,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { acaPricedForRun, marketplaceDiscountApplies, medicareOnlyPriced, stateTaxForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
 import { runnableWhatIfs } from '@intake/planForOne'
+import { readAtTypedStop } from '@intake/stopYears'
 import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { loansUnder, oneTimeInflowsUnder } from '@intake/whatIf'
@@ -1414,7 +1415,7 @@ export default function Shell({
   const planStop = useMemo(() => {
     if (!whatIfRuns || committedAnswer === null || runOffset === undefined) return undefined
     const reading = hostReadingFor(committedAnswer)
-    const lastYearWith = reading.kind === 'working' && !reading.stop.found ? styleName(reading.style) : undefined
+    const lastYearWith = reading.kind === 'working' && reading.stop.basis === 'window-last' ? styleName(reading.style) : undefined
     return { year: committedAnswer.draft.startCalendarYear + runOffset, ...(lastYearWith !== undefined ? { lastYearWith } : {}) }
   }, [whatIfRuns, committedAnswer, runOffset])
   const offers = useMemo(() => (trayTab && committedAnswer !== null ? railOffers(committedAnswer.draft, planStop) : null), [trayTab, committedAnswer, planStop])
@@ -1445,11 +1446,13 @@ export default function Shell({
     const dates = pickDatesOf(snapshot, recommendation.record.fingerprint)
     return dates === undefined ? undefined : pickDateWords(dates, snapshot.draft, recommendation.record.action.rothConversion?.kind === 'plan')
   }, [trayTab, whatIf.mode, recommendation, snapshot])
-  // The date route's crowned lifestyle offset: the run the Roth row's notes describe (the Roth sheet's own read).
-  const crownedOffset =
-    committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
-      ? committedAnswer.outcome.lifestyle.offsetYears
-      : undefined
+  // The date route's full-budget stop, its date or the stop they typed: the run the Roth row's notes describe (the Roth
+  // sheet's own read).
+  const crownedOffset = (() => {
+    if (committedAnswer?.kind !== 'date' || committedAnswer.outcome.kind !== 'dates') return undefined
+    const { lifestyle } = committedAnswer.outcome
+    return lifestyle.kind === 'no-date-in-window' ? undefined : lifestyle.kind === 'at-typed-stop' ? lifestyle.atStop.offsetYears : lifestyle.offsetYears
+  })()
   // The Roth row's copay clause, gated on runs WITHOUT a conversion (the register's *The 2026-10-06 pre-land read's other
   // pre-existing findings…*, its D7 bullet; `copayHelpReach`): asked only on a tray tab while the row's note names the
   // clause (a pre-65 marketplace household, a conversion in either column). The plan's side is the plan's own rows where
@@ -2071,7 +2074,7 @@ export default function Shell({
       answer:
         dist !== null
           ? { kind: 'headline', draft: committedAnswer.draft, readout: dist.healthReadout, taxAware: dist.taxAware, depletionYears: dist.depletionYears }
-          : { kind: 'date', draft: committedAnswer.draft, atDate: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.atDate : undefined, provisional: committedAnswer.kind === 'date' && committedAnswer.tier === 'provisional' },
+          : { kind: 'date', draft: committedAnswer.draft, atDate: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.atDate : undefined, typed: committedAnswer.kind === 'date' && committedAnswer.outcome.kind === 'dates' && readAtTypedStop(committedAnswer.outcome), provisional: committedAnswer.kind === 'date' && committedAnswer.tier === 'provisional' },
       // The lane's rows bring their own words (`RuleViewResult.words`): the current answer only picks lane or table.
       steady: hostReadingFor(committedAnswer).kind === 'working' ? laneRows(run, ruleResults.steady, snapshot.refiguring) : planRows(run, results.steady, snapshot.refiguring),
       todayEpochDay,

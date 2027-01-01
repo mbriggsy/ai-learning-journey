@@ -930,10 +930,10 @@ function roughLeadOf(input: RuleChartInput): RuleRoughLead | null {
 
 /** The chart starts in a still-working plan's own stop year (U10's B-H5): the lane's own `stopYear` (its answer's, never a
  *  what-if lever's) is the chart's first year, and it is a date, or the window's last year where the style was read and
- *  finds none (`RuleLaneMeta.yearFromStyle`). A window's last year the style did not pick says itself in the notes. */
+ *  finds none (`RuleLaneMeta.yearFromStyle`), or the stop they typed. A window's last year the style did not pick says itself in the notes. */
 const atOwnDate = (input: RuleChartInput, from: number): boolean => {
   const { meta } = input.rows
-  return input.working && (meta.route === 'dated' || meta.yearFromStyle) && meta.stopFrom !== 'lever' && firstRetiredYear(meta) === from
+  return input.working && (meta.route === 'dated' || meta.route === 'typed' || meta.yearFromStyle) && meta.stopFrom !== 'lever' && firstRetiredYear(meta) === from
 }
 
 /** A still-working plan's lead sentence (RULE CHARTS): the chart's first year and whose it is, off the lane's own facts. Your
@@ -947,6 +947,7 @@ function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pai
   if (!atOwnDate(input, from)) return null
   const { meta } = input.rows
   const stop = stopTimesOf(meta)!
+  if (meta.route === 'typed') return slots.rdRuleStartYear(stop, rule, pair, { kind: 'typed' }, roughLeadOf(input))
   if (!meta.yearFromStyle) {
     if (input.enteredWhy === null) return null
     return slots.rdRuleStartYear(stop, rule, pair, { kind: 'entered', track: meta.track, why: input.enteredWhy }, roughLeadOf(input))

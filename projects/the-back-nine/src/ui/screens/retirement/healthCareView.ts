@@ -334,9 +334,11 @@ export type HealthAnswer =
   | {
       readonly kind: 'date'
       readonly draft: ScenarioDraft
-      /** The readings at the answer's date (`DateSearchOutcome.atDate`); undefined with no date. REQUIRED, so a host that
+      /** The readings at the answer's date or typed stop (`DateSearchOutcome.atDate`); undefined with neither. REQUIRED, so a host that
        *  forgot it cannot compile and show the steady market alone. */
       readonly atDate: DateReadings | undefined
+      /** The answer is read at a stop they typed, so its year is never called their date. */
+      readonly typed: boolean
       /** The first answer after Complete or an edit: the final one can still move its date (`ModelAnswer`'s tier). */
       readonly provisional: boolean
     }
@@ -460,7 +462,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   // essentials' pass or a style's (`DateReadings.health`), so those two keep the steady market's page.
   const at = answer.atDate
   if (at?.health !== undefined && draft.spendingStyle === undefined) {
-    return futuresView(input, { route: 'date', readout: at.health.readout, lifetime: at.health, depletionYears: at.depletionYears, stop: draftStopTimes(draft, at.offsetYears), provisional: answer.provisional }, [], acaLines)
+    return futuresView(input, { route: 'date', readout: at.health.readout, lifetime: at.health, depletionYears: at.depletionYears, stop: draftStopTimes(draft, at.offsetYears), typed: answer.typed, provisional: answer.provisional }, [], acaLines)
   }
 
   // The working route: the steady market's own rows, the table's or the style's lane.
@@ -477,7 +479,7 @@ type FuturesHealth = {
   readonly readout: HealthReadout | undefined
   readonly lifetime: LifetimeHealth | undefined
   readonly depletionYears: readonly DepletionYear[]
-} & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly provisional: boolean })
+} & ({ readonly route: 'retired' } | { readonly route: 'date'; readonly stop: StopTimes; readonly typed: boolean; readonly provisional: boolean })
 
 /** The first calendar year B9 charges a person's cover before Medicare in, the marketplace's or another plan's, or undefined where
  *  their price is $0 or not in: the plan's first with nobody working, or with cover of their own while the other works; else the
@@ -589,7 +591,7 @@ function futuresView(input: HealthCareInput, futures: FuturesHealth, facts: read
     worksAtFirst && firstByPerson !== undefined
       ? firstByPerson.some((y) => y !== undefined && y.livingFraction >= COHORT_FADE.full && coverOf(y) === 'none')
       : worksAtFirst && first.acaPricedFraction < 0.5 && first.medicareEnrolledP50 < draft.people.length
-  const stop = futures.route === 'date' ? [slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [spendsFromFirstStop(draft) ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : [])] : []
+  const stop = futures.route === 'date' ? [futures.typed ? slots.healthStopsTyped(futures.stop, null) : slots.healthStopsIn(futures.stop), ...(coveredAtFirst ? [spendsFromFirstStop(draft) ? copy.healthCoverThroughWorkFirst : copy.healthCoverThroughWork] : [])] : []
   // A provisional date reads as settled without a word (Snapshot and Analysis tag theirs), and the final one can move it.
   const provisional = futures.route === 'date' && futures.provisional && !input.refiguring
   // "Each of you" is the same premiums by person: with one person the Cost tab is all of it.
@@ -648,6 +650,10 @@ function stopLineOf(meta: TableMeta, style: { readonly rule: string; readonly pr
   const at = stopTimesOf(meta)
   if (at === undefined) return []
   const noDate = meta.route === 'no-date'
+  if (meta.route === 'typed') {
+    const line = slots.healthStopsTyped(at, style?.rule ?? null)
+    return [style === null || style.price === null ? line : `${line} ${style.price}`]
+  }
   if (style === null) return [noDate ? slots.healthNoDate(at) : slots.healthStopsIn(at)]
   const line = noDate ? slots.healthNoDateStyle(at, style.rule) : slots.healthStopsStyle(at, style.rule)
   return [style.price === null ? line : `${line} ${style.price}`]

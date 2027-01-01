@@ -291,11 +291,14 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
     if (j === me || opinion(talk.claims, j) !== i) return sum
     return sum + (view.players.find((p) => p.seat === j)?.bot ? 0.25 : 1) / N
   }, 0))
+  // With the Copycat about, its story and the one it copied back each other up, and whoever has said nothing stood out at
+  // five seats. They may only not have found the button.
+  const silent = (i: number) => copycat && !told[i] && !view.players.find((p) => p.seat === i)?.bot
   const score = (i: number): number => {
     const s = quitter ? -table.win[i]!
       : monster ? table.win[i]! + heard[i]! - 3 * mind.monster[i]! - 2 * mind.quitter[i]!
         : (mind.win[i]! + 0.5 * table.win[i]!) / 1.5 + heard[i]!
-    return s + (against[i] ? 0.1 : 0) + noise(rng, 0.08)
+    return s + (against[i] ? 0.1 : 0) - (silent(i) ? 0.1 : 0) + noise(rng, 0.08)
   }
   const scores = list.map(score), best = Math.max(...scores)
   if (!quitter && !monster && (mind.nobody + 0.5 * table.nobody) / 1.5 + noise(rng, 0.08) > best) return null

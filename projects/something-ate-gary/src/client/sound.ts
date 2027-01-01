@@ -7,7 +7,7 @@ import { LINES, type Moment } from './lines'
 
 /** The quiet music under a phase: how loud, and how long one turn of it is, in seconds. The night's gives nobody away: it
  *  is even from end to end. The file goes on a little longer than its turn, because an mp3 always has a gap at its two ends. */
-const HUMS = { night: { loud: 0.2, turn: 40 }, lobby: { loud: 0.35, turn: 40 } } as const
+const HUMS = { night: { loud: 0.2, turn: 40 }, lobby: { loud: 0.35, turn: 280 } } as const
 /** The music a phase has. Question 1 is night as well, and the night's music runs on through both questions. */
 export const humOf = ({ phase, pausedAt }: Pick<PublicView, 'phase' | 'pausedAt'>): keyof typeof HUMS | null => {
   const name = phase === 'copy' ? 'night' : phase

@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs'
 import { CARD, Game, LEAVER, lies, measure, mk, NEWEST, newMixes, noMonsterAtEnd, PAIR, passes, PSYCHIC, Rng, stepOf, THIEF, train } from './gary.mjs'
 import { pool } from './pool.mjs'
+import { CANDIDATES } from './copycat.mjs'
 
 const [what, players, ...rest] = process.argv.slice(2)
 const n = Number(players)
@@ -48,6 +49,16 @@ function show() {
   }
 }
 
-if (what === 'search' && n >= 3 && n <= 10) await search()
+/** Every candidate with the Copycat gets the long look, biggest tables first. Written after each one, so a stop loses little. */
+async function copycat() {
+  const rows = []
+  await pool(CANDIDATES.map(([n, cards], index) => ({ do: 'long', n, cards, index, games: n >= 8 ? 20_000 : 50_000 })).reverse(), (m, r) => {
+    rows.push({ players: m.n, index: m.index, cards: m.cards, ...r }); rows.sort((a, b) => a.index - b.index)
+    writeFileSync(new URL('results/copycat.json', import.meta.url), `[\n${rows.map((x) => JSON.stringify(x)).join(',\n')}\n]\n`)
+  })
+}
+
+if (what === 'copycat') await copycat()
+else if (what === 'search' && n >= 3 && n <= 10) await search()
 else if (what === 'show') show()
 else { console.error('node sim/run.mjs search N | show N SEED COUNT card card ...'); process.exit(1) }

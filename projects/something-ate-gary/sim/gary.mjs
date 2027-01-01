@@ -3,9 +3,9 @@
 // engine. Until 2026-12-31 this was a C++ program (in git: sim/gary.hpp). It gives the same numbers within 2 points, many to the digit; the rest is most likely rounding.
 
 // Same order as ROLES in src/game/roles.ts.
-export const CARD = ['monster', 'superfan', 'leaver', 'pair', 'psychic', 'thief', 'tech', 'chief', 'guard', 'dragger', 'crew']
-export const [MONSTER, SUPERFAN, LEAVER, PAIR, PSYCHIC, THIEF, TECH, CHIEF, GUARD, DRAGGER, CREW] = CARD.keys()
-export const NR = 11, MX = 10, VATS = 3
+export const CARD = ['monster', 'superfan', 'leaver', 'copycat', 'pair', 'psychic', 'thief', 'tech', 'chief', 'guard', 'dragger', 'crew']
+export const [MONSTER, SUPERFAN, LEAVER, COPYCAT, PAIR, PSYCHIC, THIEF, TECH, CHIEF, GUARD, DRAGGER, CREW] = CARD.keys()
+export const NR = 12, MX = 10, VATS = 3
 export const ACCUSE = NR, FAKE_VATS = NR + 1, SAY_SAW = NR + 2, NA = NR + 3
 // How liars lie. Lies 0 to NR-1 mean "I am that card". The others: a Psychic who saw a Monster, a Psychic who saw two
 // vats, and the card really seen in the vat. They are learned apart for: a Monster with company, a Monster alone (who
@@ -256,7 +256,7 @@ const FS = new Int8Array(MX), ES = [0, 0, 0]
 
 export function uniform(D) { const mix = []; for (let k = 0; k < NK; k++) { mix.push(new Float64Array(NA)); for (let a = 0; a < NA; a++) if (a === SAY_SAW ? k === LONE : D.cnt[cardOf(a)] && !bad(cardOf(a))) mix[k][a] = 1 } return { mix, herd: 1, psychicVats: 0.3 } }
 export function measure(D, P, n, seed, o) {
-  const G = new Game(D, P, new Rng(seed), o), s = { n: 0, crew: 0, monster: 0, nobody: 0, noMonster: 0, held: 0, won: 0, dealtHeld: 0, dealtWon: 0, takenHeld: 0, takenWon: 0, quitOnly: 0, rc: 0, rcOut: 0, drag: 0, dragOut: 0, taken: 0, hyps: 0, quiet: 0 }
+  const G = new (D.Game ?? Game)(D, P, new Rng(seed), o), s = { n: 0, crew: 0, monster: 0, nobody: 0, noMonster: 0, held: 0, won: 0, dealtHeld: 0, dealtWon: 0, takenHeld: 0, takenWon: 0, quitOnly: 0, rc: 0, rcOut: 0, drag: 0, dragOut: 0, taken: 0, hyps: 0, quiet: 0 }
   for (let i = 0; i < n; i++) { const r = G.play(), v = r.v; s.n++; s.crew += v.crew; s.monster += v.monster; s.quitOnly += !v.crew && !v.monster && v.quit; s.nobody += !v.crew && !v.monster && !v.quit; s.noMonster += !v.any; s.taken += v.taken > 0; s.hyps += G.h1; s.quiet += r.quiet
     for (let j = 0; j < D.N; j++) { const f = r.fin[j]; if (f === LEAVER) { s.held++; s.won += v.out[j]; if (r.orig[j] === LEAVER) { s.dealtHeld++; s.dealtWon += v.out[j] } else if (r.orig[j] === THIEF) { s.takenHeld++; s.takenWon += v.out[j] } } else if (!hidden(f)) { s.rc++; s.rcOut += v.out[j]; if (f === DRAGGER) { s.drag++; s.dragOut += v.out[j] } } } }
   return s
@@ -275,7 +275,7 @@ export function train(D, iters, batch, seed) {
     const Q = { mix: P.mix, herd: 0, psychicVats: 0 }
     for (let b = 0; b < batch; b++) {
       let hi = smp(hv), si = smp(sv); if (g.u() < .1) hi = g.i(4); if (g.u() < .1) si = g.i(4)
-      Q.herd = hs[hi]; Q.psychicVats = ss[si]; const r = new Game(D, Q, g).play(); hu[hi] += r.v.crew; hc[hi]++
+      Q.herd = hs[hi]; Q.psychicVats = ss[si]; const r = new (D.Game ?? Game)(D, Q, g).play(); hu[hi] += r.v.crew; hc[hi]++
       for (let i = 0; i < D.N; i++) if (r.orig[i] === PSYCHIC) { su[si] += r.v.crew; sc[si]++ }
       for (let i = 0; i < D.N; i++) if (r.kind[i] >= 0 && r.arm[i] >= 0) { const k = r.kind[i]; if (k === QUIT) { if (r.fin[i] === LEAVER) { sum[k][r.arm[i]] += r.v.out[i]; cn[k][r.arm[i]]++ } } else { sum[k][r.arm[i]] += r.v.monster; cn[k][r.arm[i]]++ } }
     }

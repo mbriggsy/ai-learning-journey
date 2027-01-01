@@ -41,6 +41,12 @@ const oneEach = (usable: Done[]): Done[] => {
 }
 const OLD_KEPT = 3
 const missing: string[] = []
+/** Two mixes with the Copycat, last in each list: the best, and the best of the other sort (with or without the newest). */
+const copied = JSON.parse(readFileSync(new URL('results/copycat.json', here), 'utf8')) as Done[]
+const withCopycat = (n: number): Done[] => {
+  const good = copied.filter((r) => r.players === n && passes(r.trained, r.sloppy)).sort(better), [first] = good
+  return first ? [first, ...good.slice(1).sort((a, b) => Number(isNew(b) !== isNew(first)) - Number(isNew(a) !== isNew(first)))].slice(0, 2) : []
+}
 
 const top: string[] = [], detail: string[] = [], blocks: string[] = []
 for (let n = 3; n <= 10; n++) {
@@ -57,7 +63,7 @@ for (let n = 3; n <= 10; n++) {
   for (const who of NEWEST) if (!fresh.some((r) => r.cards.includes(who))) missing.push(looked.length ? `${n} players: no mix with the ${NAMES[who]} passes.` : `${n} players: mixes with the ${NAMES[who]} have not been looked at yet.`)
   const kept = exception ? [...done].sort((a, b) => off(a) - off(b)).slice(0, 1)
     : [...new Set([...usable.slice(0, OLD_KEPT), ...oneEach(fresh), ...fresh, ...usable])].slice(0, KEEP).sort((a, b) => Number(isNew(a)) - Number(isNew(b)) || better(a, b))
-  blocks.push(`  ${n}: [\n${kept.map((r) => `    { cards: [${r.cards.map((c) => `'${c}'`).join(', ')}], crew: ${r.trained.crew.toFixed(3)}${exception ? ', exception: true' : ''} },\n`).join('')}  ],`)
+  blocks.push(`  ${n}: [\n${[...kept, ...withCopycat(n)].map((r) => `    { cards: [${r.cards.map((c) => `'${c}'`).join(', ')}], crew: ${r.trained.crew.toFixed(3)}${exception ? ', exception: true' : ''} },\n`).join('')}  ],`)
   top.push(`| ${n} | ${rows.length} | ${passed.length} | ${looked.length} | ${fresh.length} | ${exception ? '1, **an exception**' : kept.length} | ${range(kept.map((r) => r.trained.crew))} | ${range(kept.map((r) => r.sloppy.crew))} | ${range(kept.map((r) => r.trained.monster))} | ${range(kept.map((r) => r.verySloppy.crew))} | ${range(kept.map((r) => r.trained.noMonster))} | ${range(kept.map(outnumbered))} |`)
   for (const r of kept) detail.push(`| ${n} | ${inWords(r.cards)}${exception ? ' (**exception**)' : ''} | ${pct(r.trained.crew)} | ${pct(r.sloppy.crew)} | ${pct(r.verySloppy.crew)} | ${pct(r.trained.monster)} | ${r.trained.quitterWins === undefined ? '' : pct(r.trained.quitterWins)} | ${r.trained.takenAlong === undefined ? '' : pct(r.trained.takenAlong)} | ${pct(r.trained.nobody)} | ${pct(r.trained.noMonster)} | ${pct(outnumbered(r))} |`)
 }

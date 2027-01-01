@@ -76,8 +76,8 @@ describe('what speaks against a seat', () => {
     const t = talk([BO, 'psychic', looked(DECAF, 'chief')], [DECAF, 'crew'])
     expect([types(t, BO), types(t, DECAF)]).toEqual([['stories-clash'], ['stories-clash']])
     expect(accuse(t, ANN, DECAF)).toBe('Decaf, I think it’s you. Bo says you were the Chief.')
-    expect(accuse(t, ANN, BO)).toBe('Bo, I think it’s you. Decaf says Regular Crew.')
-    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. I was dealt Regular Crew.')
+    expect(accuse(t, ANN, BO)).toBe('Bo, I think it’s you. Decaf says Regular Crew, and you say Chief.')
+    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. I was dealt Regular Crew, and you say Chief.')
   })
   it('never says that nobody backs up a story somebody backs up', () => {
     expect(types(talk([VIC, 'chief']), VIC)).toEqual(['unbacked'])

@@ -192,7 +192,7 @@ export interface Claim { by: number; at: number; says: Said[]; joke: string | nu
 | Reason | Against a seat when | Said as |
 |---|---|---|
 | `two-claims` | Its story places a card, and all stories together place that card in more spots than the round has | "Toner says Chief, and there is one." / "Bo says the Chief was in Vat 2, and there is one." |
-| `stories-clash` | Its story and another one place two different cards in the same spot. It stands against both seats | To the one described: "Bo says you were the Chief." To the one who looked: "Decaf says Psychic." |
+| `stories-clash` | Its story and another one place two different cards in the same spot. It stands against both seats | To the one described: "Bo says you were the Chief." To the one who looked: "Decaf says Psychic, and you say Chief." |
 | `saw-monster` | A story places a Monster there, and no claimed swap has moved it | "Bo saw the Monster there." / for somebody who said so themselves: "Vic said so." |
 | `monster-moved` | A story places a Monster somewhere, and claimed swaps bring it there | "Bo saw it at Vic, and Di swapped it to you." / after an own-up: "Decaf was dealt it, and you took it." |
 | `unbacked` | None of the others, the seat has claimed a card, and no other story places that card there | "Nobody can back up your story." |

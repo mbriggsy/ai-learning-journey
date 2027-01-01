@@ -91,6 +91,12 @@ function placedBy(by: number, { role, facts }: Story, seats: number): Placed[] {
   })]
 }
 
+/** What this seat's newest story puts in this spot, or null. */
+export const putsAt = (talk: Talk, seat: number, at: number): Role | null => {
+  const story = stories(talk.claims, seat).at(-1)
+  return (story && placedBy(seat, story, talk.names.length).find((p) => p.at === at)?.role) ?? null
+}
+
 /** Each seat's newest story, in the order of the talk. What somebody took back counts for nothing. */
 function newest(talk: Talk): { by: number; story: Story }[] {
   const seen = new Map<number, Story>()

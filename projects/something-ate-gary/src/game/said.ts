@@ -1,7 +1,7 @@
 // What was said, in words, and how long it stays on the main board. The server needs the length too, to know when the next
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
-import { lastCard, type Claim, type Said, type Talk, type Why } from './claims'
+import { lastCard, putsAt, type Claim, type Said, type Talk, type Why } from './claims'
 import { CARD, type Role } from './roles'
 
 const S = 1000
@@ -46,7 +46,11 @@ function evidence(b: Between, why: Why, about: number): string {
       return `${cap(says(b, by))} ${bare(role)}${both ? ' too' : ''}, and there is one.`
     }
     case 'stories-clash':
-      if (own) return by === b.me ? `I was dealt ${the(role)}.` : `${cap(says(b, by))} ${bare(role)}.`
+      if (own) {
+        // Both halves, or the table has to remember what the accused said about that player.
+        const theirs = putsAt(talk, about, by)
+        return `${by === b.me ? `I was dealt ${the(role)}` : `${cap(says(b, by))} ${bare(role)}`}${theirs ? `, and ${says(b, about)} ${bare(theirs)}` : ''}.`
+      }
       return cap(by === b.me ? `I know ${spot(b, role, why.at)}.` : `${says(b, by)} ${spot(b, role, why.at)}.`)
     case 'saw-monster':
       if (by === about) return about === b.you ? 'You said so yourself.' : `${cap(who(b, by))} said so.`

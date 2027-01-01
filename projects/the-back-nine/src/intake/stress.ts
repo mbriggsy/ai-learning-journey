@@ -121,6 +121,7 @@
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { firstYearWithNoPay } from '@engine/benefitYear'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { countedPia, cutBenefit } from './benefitCut'
@@ -296,11 +297,11 @@ export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear
   return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached, ...(facts.careCost === true ? { steadyOnly: true as const } : {}) }
 }
 
-/** Does the run charge a working year's cost in any year: it carries W, someone works in its first year (a run stopping in
- *  its first year carries W and has no working year), and Retirement expenses don't start that same year. */
+/** Does the run charge a working year's cost in any year: it carries W, someone works in its first year (a run stopping on
+ *  its first January 1 carries W and has no working year), and Retirement expenses don't start that same January. */
 const chargesWorkingCost = (params: SimulationParams): boolean => {
   const acc = params.overlay?.accumulation
-  return acc?.workingYearCostReal !== undefined && params.people.some((p) => p.retirementAge > p.currentAge) && (acc.retirementSpending === undefined || acc.retirementSpending.fromYear > 0)
+  return acc?.workingYearCostReal !== undefined && params.people.some((p) => firstYearWithNoPay(p) > 0) && (acc.retirementSpending === undefined || acc.retirementSpending.fromYear > 0 || acc.retirementSpending.monthsBefore !== undefined)
 }
 
 /** What health premiums raises, in the household's own figures ({@link StressBases}). */

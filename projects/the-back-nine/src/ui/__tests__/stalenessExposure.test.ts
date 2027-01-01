@@ -262,7 +262,7 @@ describe('exposureForDraft — the DATE route', () => {
   })
 
   it('ACA reads UNPRICED (proven) when the base overlay carries no quote stream — window-gating can only shrink, never synthesize', () => {
-    // `buildHealthcareStreams` only WINDOW-GATES an entered stream (healthcareStreams.ts:273-280),
+    // `buildHealthcareStreams` only WINDOW-GATES an entered stream (healthcareStreams.ts:284-291),
     // so with no base stream NO candidate offset can price ACA. FALSE here is exact.
     const d = DEV_SEEDS.date65
     expect(dateBaseAcaPriced(d), 'no candidate could price ACA').toBe(false)
@@ -295,7 +295,7 @@ describe('exposureForDraft — the DATE route', () => {
   })
 
   it('CONTRIBUTIONS read the BASE overlay, not the forced candidate construct (F3): a date-route household whose accounts all belong to the RETIRED spouse prices no limit', () => {
-    // `dateSearch.ts:369` sets `accumulation` on EVERY candidate — so a candidate-level read is a
+    // `dateSearch.ts:412` sets `accumulation` on EVERY candidate — so a candidate-level read is a
     // constant `true` and discriminates nothing. What it carries is the BASE overlay's streams,
     // and `buildOverlay` spreads `accumulation` only when some WORKING owner actually
     // contributes. Strip the working owner's contribution dollars and the construct disappears

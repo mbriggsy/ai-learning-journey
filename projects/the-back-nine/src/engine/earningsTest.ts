@@ -96,7 +96,7 @@ import {
 import { frameDollarsPer, type PriceShift } from '@engine/priceIndex'
 import { adjustOwnBenefitAnnual, householdBenefits, type BenefitCredits } from '@engine/socialSecurityBenefit'
 import { pretaxPremiumInYear, type PretaxPremiumTerms } from '@engine/pretaxPremium'
-import { benefitPersonOf, bothAliveYearBenefit, payFigures, payInYear, survivorYearBenefit, type PayByYear, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, monthsWorkedIn, payFigures, payInYear, payShareBefore, survivorYearBenefit, type PayByYear, type PersonOffsets, type SurvivorYearCredits } from '@engine/benefitYear'
 import { firstMonthOwed, type ClaimStart } from '@engine/birthMonth'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import type { PersonInputs } from '@shared/model'
@@ -314,6 +314,13 @@ const excessDollars = (wages: number, kind: 'before' | 'fraYear', preFraMonths: 
   return over <= 0 ? 0 : Math.floor((over * rates.fraYear.withheld) / (rates.fraYear.per * MONTHS * 100))
 }
 
+/** {@link excessDollars} of person `p`'s wages in sim year `t`. In the full-retirement-age year of someone whose pay is not even
+ *  over the year, the wages before that birthday are counted themselves: a stop year's pay is already cut to the months worked. */
+const excessOf = (p: PersonInputs, t: number, wages: number, kind: 'before' | 'fraYear', preFraMonths: number, exempt: ExemptCents): number => {
+  const share = kind === 'fraYear' ? payShareBefore(p, t, preFraMonths) : undefined
+  return share === undefined ? excessDollars(wages, kind, preFraMonths, exempt) : excessDollars(wages * share, kind, MONTHS, exempt)
+}
+
 /** The two exempt amounts in whole cents of the run's dollars. */
 interface ExemptCents {
   readonly lower: number
@@ -339,7 +346,7 @@ export const payOverExemptAt = (p: PersonInputs, i: number, pay: PayByYear, pret
   const t = Math.floor(owed / MONTHS)
   const kind = testKind(frame, p.currentAge + t)
   const wages = Math.max(0, payInYear(pay, t) - (pretaxPremium === undefined ? 0 : pretaxPremiumInYear(pretaxPremium, i, t, true)))
-  return kind !== 'none' && excessDollars(wages, kind, frame.fraYearMonthsAtMost, exemptCentsFor(workingYearsRowFor(startCalendarYear + t), priceShift)) > 0
+  return kind !== 'none' && excessOf(p, t, wages, kind, frame.fraYearMonthsAtMost, exemptCentsFor(workingYearsRowFor(startCalendarYear + t), priceShift)) > 0
 }
 
 /** An annual benefit as whole monthly cents. The sub-engine dime-floors every monthly amount
@@ -548,6 +555,10 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     if (!(t < deathOffsets[i]!) || !(Math.max(0, t) < offsets[i]!.retire)) return 'none'
     return testKind(frames[i]!, people[i]!.currentAge + t)
   }
+  /** How many months of year t person i's excess can be charged against: those before full retirement age, and none after the
+   *  month they stop (20 CFR 404.435(a)(7): no month without work is reduced in the first year that has one). */
+  const chargeableMonths = (i: number, kind: 'before' | 'fraYear', t: number): number =>
+    Math.min(kind === 'before' ? MONTHS : frames[i]!.fraYearMonthsAtMost, monthsWorkedIn(offsets[i]!, t))
   /** A benefit its payee's own excess can reach: any payable one in a year before the FRA year; in the
    *  FRA year, one that began in an earlier year or can start before their FRA month. */
   const qualifies = (amount: number, start: number, early: boolean, kind: TestKind, t: number): boolean =>
@@ -561,7 +572,7 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
     if (kind === 'none') return 0
     if (frames[i]!.months !== undefined) {
       // By the month: whatever is owed before the FRA month, each month at its own amount (the loop reads them).
-      const until = kind === 'before' ? MONTHS : frames[i]!.fraYearMonthsAtMost
+      const until = chargeableMonths(i, kind, t)
       const auxOwed = auxIsWidow ? widowPayable : auxA[i]!
       return (ownFrom[i]! < until ? ownA[i]! : 0) + (auxFrom[i]! < until ? auxOwed : 0)
     }
@@ -669,7 +680,8 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
           const widow = monthlyCents(widowPayable, `person ${i}'s widow(er) benefit in January`)
           const january = offsets[i]!.ownStart!.owed >= MONTHS * t ? widow : fullOwn[i]![0]! + fullAux[i]![0]!
           // (Someone turning 60 this January has no check for the December before it.)
-          if (january > 0 && people[i]!.currentAge + t > 60 && earnerKind(i, t - 1) === 'before') {
+          // (Someone who stopped during that year did not work in its December.)
+          if (january > 0 && people[i]!.currentAge + t > 60 && earnerKind(i, t - 1) === 'before' && monthsWorkedIn(offsets[i]!, t - 1) === MONTHS) {
             const unpaid = MONTHS * january - excessDollars(testedWages(i, t - 1), 'before', 0, exemptIn(t - 1)) * 100
             if (unpaid < january) withheldCents += january - (unpaid <= 0 ? 0 : floorToDollarCents(unpaid))
           }
@@ -717,12 +729,12 @@ export function earningsTestSchedule(path: EarningsTestPath): EarningsTestSchedu
         const familyCharged = ownQualifies && q >= 0 && recordHolderOf(q) === e
         if (selfCap === 0 && !familyCharged) continue
         const preFraMonths = frames[e]!.fraYearMonthsAtMost
-        const excessFullCents = excessDollars(testedWages(e, t), kind, preFraMonths, exemptIn(t)) * 100
+        const excessFullCents = excessOf(people[e]!, t, testedWages(e, t), kind, preFraMonths, exemptIn(t)) * 100
         let excessCents = excessFullCents
         if (excessCents === 0) continue
         // Only a charge certainly before the earner's FRA credits anything (KTD11): any charged month where the month is in.
         const credits = monthIn || people[e]!.currentAge + t < frames[e]!.creditBeforeAge
-        const months = kind === 'before' ? MONTHS : preFraMonths
+        const months = chargeableMonths(e, kind, t)
         for (let m = 0; m < months && excessCents > 0; m++) {
           // The earner's own benefits this month: their chargeable amount, or what is left of it after an
           // earlier earner's charge — taken off the own piece first, then the other.

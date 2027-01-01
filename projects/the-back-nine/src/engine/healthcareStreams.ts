@@ -108,6 +108,10 @@ export function cobraInYear(s: number, t: number, wholeFirstYear: boolean, month
  * plan; §36B(b)(2)(A) caps it at the marketplace premium. So the benchmark is held at that premium. It leans gloomy there, by
  * up to the household's own share of the benchmark; an exact answer needs a third price list.
  *
+ * THE YEAR THE LAST COVER AT WORK ENDS PARTWAY (`HealthStreamPerson.coverMonths`): every price starts that January, for the whole
+ * year, which reads gloomy. One thing would read rosy: someone with cover of their own who could have joined that plan gets the
+ * discount only for the months after it ends (26 U.S.C. §36B(c)(2)(B)), so only those months' benchmark counts.
+ *
  * `coverEndsAhead`: the last cover at work ends at the start of that sim year (a tested date), not some time in the past. In
  * the past nobody says whose job the cover came from, so COBRA is charged alone in its first year only where everyone
  * stopped in that same year.
@@ -116,6 +120,8 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
   if (cover.length !== people.length) throw new Error(`[healthcareStreams] ${cover.length} covers for ${people.length} people — never silently re-indexed`)
   const lastCoverEnds = Math.max(...people.map((p) => p.coverOffset))
   const everyoneStopsTogether = people.every((p) => p.coverOffset === lastCoverEnds)
+  // The latest month of that year any of it still ran.
+  const lastCoverMonths = Math.max(0, ...people.map((p) => (p.coverOffset === lastCoverEnds ? (p.coverMonths ?? 0) : 0)))
   const years = cover[0]?.marketplacePremium.length ?? 0
   const enrolledPremium = new Array<number>(years).fill(0)
   const slcsp = new Array<number>(years).fill(0)
@@ -141,7 +147,9 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       }
       parts[i]!.marketplace[t] = marketplace
       onMarketplace += marketplace
-      if (c.own === undefined || c.own.discount || t >= lastCoverEnds) benchmark += c.marketplaceBenchmark[t]!
+      const needed = partYear ? c.monthsAt65! : 12
+      if (c.own === undefined || c.own.discount || t > lastCoverEnds || (t === lastCoverEnds && lastCoverMonths === 0)) benchmark += c.marketplaceBenchmark[t]!
+      else if (t === lastCoverEnds) benchmark += (c.marketplaceBenchmark[t]! * Math.max(0, needed - lastCoverMonths)) / needed
     })
     enrolledPremium[t] = onMarketplace + onOther
     slcsp[t] = onOther > 0 ? Math.min(benchmark, onMarketplace) : benchmark
@@ -235,6 +243,9 @@ export function buildHealthcareStreams(
         '[healthcareStreams] currentAge/retireOffset/coverOffset must be whole-year integers — a NaN/fractional offset silently mis-windows every stream (insight 010)',
       )
     }
+    if (p.coverMonths !== undefined && !(Number.isInteger(p.coverMonths) && p.coverMonths >= 1 && p.coverMonths <= 11)) {
+      throw new Error(`[healthcareStreams] coverMonths must be 1 to 11 whole months (got ${p.coverMonths})`)
+    }
   }
   const figures = entered.workingYearIrmaaMagiByPerson
   if (figures !== undefined && figures.length !== people.length) {
@@ -322,7 +333,12 @@ export function deathsThatMatter(inputs: CoverByFuture, deathOffsets: readonly n
 export function streamsForFuture(inputs: CoverByFuture, deathOffsets: readonly number[]): FutureStreams | undefined {
   const { people, parts, entered } = inputs
   if (people.every((_, i) => deathOffsets[i]! >= lastsUntil(inputs, i))) return undefined
-  const cut = people.map((p, i) => ({ ...p, retireOffset: Math.min(p.retireOffset, deathOffsets[i]!), coverOffset: Math.min(p.coverOffset, deathOffsets[i]!) }))
+  const cut = people.map((p, i) => {
+    const { coverMonths, ...rest } = p
+    const death = deathOffsets[i]!
+    // Dead by the year their cover was to end, they work none of its months.
+    return { ...rest, retireOffset: Math.min(p.retireOffset, death), coverOffset: Math.min(p.coverOffset, death), ...(coverMonths !== undefined && death > p.coverOffset ? { coverMonths } : {}) }
+  })
   const living = parts?.map((part, i): PersonCoverInput => {
     const alive = (xs: readonly number[]): readonly number[] => xs.map((x, t) => (t < deathOffsets[i]! ? x : 0))
     return {

@@ -12,15 +12,17 @@ export interface PretaxPremiumTerms {
   readonly byPerson: readonly (readonly number[])[]
   /** The share of the working year's cost, the premium inside it, that a year after a death charges. */
   readonly survivorShare: number
-  /** The first year that charges retirement spending while someone still works: it holds the premiums whole. */
+  /** The first year that charges retirement spending, and no month of the working year's cost, while someone still works: it
+   *  holds the premiums whole. */
   readonly wholeFrom: number
 }
 
 export function pretaxPremiumTermsOf(params: SimulationParams): PretaxPremiumTerms | undefined {
   const acc = params.overlay?.accumulation
+  const early = acc?.retirementSpending
   return acc?.pretaxPremiumByPerson === undefined
     ? undefined
-    : { byPerson: acc.pretaxPremiumByPerson, survivorShare: params.survivorSpendingRatio, wholeFrom: acc.retirementSpending?.fromYear ?? Infinity }
+    : { byPerson: acc.pretaxPremiumByPerson, survivorShare: params.survivorSpendingRatio, wholeFrom: early === undefined ? Infinity : early.fromYear + (early.monthsBefore === undefined ? 0 : 1) }
 }
 
 /** What a worker's own deposits take off their taxed pay in sim year `t`: every pre-tax dollar but a traditional IRA deposit he

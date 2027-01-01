@@ -15,6 +15,7 @@ import {
   type SimulationParams,
 } from '@shared/model'
 import { discountRulesInYear } from '@engine/acaRegime'
+import { firstYearWithNoPay } from '@engine/benefitYear'
 import { irmaa } from '@engine/constants/health'
 import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc, slidingScalePtcByStretch } from '@engine/healthOverlay'
 import { bracketTopLineValue, marketplaceLimitLineValue, medicareLineValue } from '@engine/magiLandscape'
@@ -145,7 +146,7 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
       )
       return { kind: 'all-medicare', turning65 }
     }
-    const working = params.people.map((p) => t < p.retirementAge - p.currentAge)
+    const working = params.people.map((p) => t < firstYearWithNoPay(p))
     if (!working.some(Boolean)) return { kind: 'unpriced' }
     return { kind: 'working', working, onMedicare: params.people.map((_, i) => year0.medicareEnrolledIndices.includes(i)) }
   })

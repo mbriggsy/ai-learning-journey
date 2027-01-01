@@ -20,6 +20,7 @@ import { lumpAfterSale, salePaidLoans } from '@intake/saleCosts'
 import { purchasesToCome } from '@intake/budgetForm'
 import { comesEveryYear } from '@intake/purchases'
 import { firstCheckYear, firstFullYear } from '@engine/birthMonth'
+import { firstYearWithNoPay, stopYearOfOffsets } from '@engine/benefitYear'
 import { payOverExemptAt, testStopsAt } from '@engine/earningsTest'
 import { pretaxPremiumTermsOf, type PretaxPremiumTerms } from '@engine/pretaxPremium'
 import { buildTableBase, hasOtherCover, loansPaidEarlyFor, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
@@ -135,7 +136,7 @@ export function claimsAhead(people: readonly PersonInputs[], startCalendarYear: 
     // Pay over the year's exempt amount holds back a month owed while its earner works and is not yet at full retirement age. Theirs reaches whatever starts
     // here; the other one's reaches only a spousal part, so only where that part starts here too.
     const payCanHold = people.some(
-      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * offsets[i]!.retire, testStopsAt(p)) && payOverExemptAt(p, i, offsets[i]!.earnedIncomeReal, pretaxPremium, start.owed, startCalendarYear, priceShift),
+      (p, i) => (i === person || (o.spousalExcessAnnual > 0 && o.spousalStart?.owed === start.owed)) && start.owed < Math.min(12 * stopYearOfOffsets(offsets[i]!) + (offsets[i]!.stopMonths ?? 0), testStopsAt(p)) && payOverExemptAt(p, i, offsets[i]!.earnedIncomeReal, pretaxPremium, start.owed, startCalendarYear, priceShift),
     )
     return [{ person, t, start: { checkYear: startCalendarYear + first, checkMonth: (start.check % 12) + 1, fullFrom: firstFullYear(start), payCanHold } }]
   })
@@ -645,7 +646,7 @@ function careStopsFromOf(params: SimulationParams, ages: readonly number[], star
   const deaths = params.people.map((p, i) => (ages[i] ?? p.currentAge) - p.currentAge + 1)
   const start = careHomeStart(params.longTermCare ?? [], params.careHome?.inCareHome ?? [], deaths)
   if (start === undefined) return {}
-  const nobodyWorks = Math.max(...params.people.map((p, i) => Math.min(p.retirementAge - p.currentAge, deaths[i]!)))
+  const nobodyWorks = Math.max(...params.people.map((p, i) => Math.min(firstYearWithNoPay(p), deaths[i]!)))
   const from = Math.max(start, Math.min(nobodyWorks, params.overlay?.accumulation?.retirementSpending?.fromYear ?? nobodyWorks))
   return from < Math.max(...deaths) ? { careStopsFrom: startCalendarYear + from } : {}
 }

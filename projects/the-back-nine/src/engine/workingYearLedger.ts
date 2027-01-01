@@ -93,6 +93,7 @@ import {
   payInYear,
   personOffsetsFor,
   priceShiftOfRun,
+  stopYearOfOffsets,
   validateParams,
 } from '@engine/simulate'
 import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
@@ -319,10 +320,12 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     if (o.retire <= 0) return
     anyoneWorks = true
     const smallerJob = people[i]!.laterPay
-    span = Math.min(span, o.retire, smallerJob === undefined ? o.retire : smallerJob.fromAge - people[i]!.currentAge)
+    // The stop year itself, never the year after it: a year worked in part is not a whole working year to show.
+    const stop = stopYearOfOffsets(o)
+    span = Math.min(span, stop, smallerJob === undefined ? stop : smallerJob.fromAge - people[i]!.currentAge)
   })
   if (!anyoneWorks) span = 0
-  if (span < 1) throw new Error('[workingYearLedger] nobody works in year 0 — the money picture has no working year to show')
+  if (span < 1) throw new Error('[workingYearLedger] nobody works the whole of year 0 — the money picture has no working year to show')
   const noDeath = people.map(() => params.maxHorizonYears)
   const schedule = earningsTestSchedule(withLateSpouse(params, { people, offsets, deathOffsets: noDeath, higherClaimOffset, horizonYears: span, priceShift: priceShiftOfRun(params), startCalendarYear: params.overlay?.startCalendarYear, pretaxPremium: pretaxPremiumTermsOf(params) }))
   // Every year's living set is everyone — THESE references, the ones the household holds (identity-matched).

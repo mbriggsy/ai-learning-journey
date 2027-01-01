@@ -159,6 +159,11 @@ describe('a claim ahead', () => {
     const [claim] = claimsAhead(people([{ currentAge: 61, retirementAge: 67, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026, 0, undefined)
     expect(claim!.start).toMatchObject({ checkYear: 2027, checkMonth: 8, payCanHold: true })
   })
+  it('a claim at the birthday someone stops work can’t be held back: their pay ends before the first month it covers', () => {
+    const at = (stopYearMonths: number) =>
+      claimsAhead(people([{ currentAge: 61, retirementAge: 62, stopYearMonths, earnedIncomeReal: 150_000, socialSecurityClaimAge: 62 }, {}]), 2026, 0, undefined)[0]!.start!.payCanHold
+    expect([at(6), at(7)]).toEqual([false, true])
+  })
 })
 
 describe('whether pay can hold back a first payment', () => {

@@ -1,0 +1,330 @@
+/**
+ * A stop partway through its year: U1 of `docs/plans/features/typed-stop-ages.md`. `stopYearMonths` says how many months of the
+ * stop year a person works. Every expected figure is worked by hand, or from the law named beside it, never from a run.
+ *
+ * What is paid or put in runs to the stop's month. What starts at the stop keeps the stop year: the budget's years, cover before
+ * 65, Medicare. A pay gate left behind reads gloomy; a cost or a cover gate that moved with the pay reads rosy, so each has its
+ * own line here.
+ */
+import { describe, expect, it } from 'vitest'
+import { monthsWorkedIn, payByYearOf, payInYear, payShareBefore } from '@engine/benefitYear'
+import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
+import { earningsTestSchedule, payOverExemptAt } from '@engine/earningsTest'
+import { composeCover, streamsForFuture } from '@engine/healthcareStreams'
+import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
+import type { WorkingYearCashLines } from '@engine/taxOverlay'
+import { workingYearLedger } from '@engine/workingYearLedger'
+import { priceShiftFor } from '@engine/priceIndex'
+import { validationMarket } from '@engine/reference/methodology'
+import { lineYearAbsences } from '@intake/conversionLines'
+import type { LaterStop, PersonCoverInput, PersonInputs, SimulationParams } from '@shared/model'
+
+const H = 40
+const flat = (n: number, v: number): number[] => Array.from({ length: n }, () => v)
+const cents = (x: number): number => Math.round(x * 100)
+
+/** The plan's own worked year: $120,000 of pay, $24,000 of deposits before tax, a $6,000 match, a working year at $72,000, a
+ *  retired one at $90,000, and cover at $1,000 a month with no discount. */
+const ALEX: PersonInputs = { sex: 'female', currentAge: 58, birthYear: 1968, retirementAge: 59, earnedIncomeReal: 120_000, pia: 0, socialSecurityClaimAge: 67 }
+const SAM: PersonInputs = { sex: 'male', currentAge: 57, birthYear: 1969, retirementAge: 58, earnedIncomeReal: 60_000, pia: 0, socialSecurityClaimAge: 67 }
+
+const paramsFor = (people: readonly PersonInputs[], change: Partial<SimulationParams> = {}): SimulationParams => ({
+  initialPortfolio: 2_000_000,
+  annualSpendingReal: 90_000,
+  stockWeight: 0.6,
+  people,
+  survivorSpendingRatio: 1,
+  drawdownPolicy: 'custom', // Roth first, so no draw adds a tax of its own to the hand figures
+  drawdownOrder: ['roth', 'taxable', 'pretax'],
+  market: validationMarket.value,
+  paths: 2,
+  maxHorizonYears: H,
+  longevityMode: 'fixed-horizon',
+  overlay: {
+    taxEnabled: true,
+    rmdEnabled: true,
+    startCalendarYear: 2026,
+    buckets: { taxable: 0, pretax: 0, roth: 2_000_000 },
+    filing: people.length === 1 ? 'single' : 'mfj',
+    healthcareEnabled: true,
+    enrolledPremium: flat(8, 12_000),
+    slcsp: flat(8, 0),
+    accumulation: { contributionsByPerson: [{ pretax: flat(H, 24_000), employerMatch: flat(H, 6_000) }, { roth: flat(H, 1_200) }].slice(0, people.length) },
+  },
+  ...change,
+})
+const inputFor = (people: readonly PersonInputs[], more: Partial<DateSearchInput> = {}, change: Partial<SimulationParams> = {}): DateSearchInput => ({
+  params: paramsFor(people, change),
+  workingYearIrmaaMagiByPerson: people.map((p) => p.earnedIncomeReal + 10_000),
+  workingYearInvestmentByPerson: people.map(() => 0),
+  workingYearCostReal: 72_000,
+  ...more,
+})
+/** One future's cash terms, with these death years. */
+const termsOf = (c: SimulationParams, deaths: readonly number[]) => {
+  const { offsets, higherClaimOffset } = personOffsetsFor(c.people)
+  const schedule = earningsTestSchedule({ people: c.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H, priceShift: 0, startCalendarYear: 2026, pretaxPremium: undefined })
+  return (t: number) => cashTermsForYear(t, c, offsets, deaths, higherClaimOffset, schedule)
+}
+const costIn = (c: SimulationParams, t: number, deaths: readonly number[] = c.people.map(() => H)): number | undefined => termsOf(c, deaths)(t).workingYearCheck?.workingYearCost
+
+const runOf = (c: SimulationParams) => {
+  const lines = new Map<number, WorkingYearCashLines>()
+  const drawn = new Map<number, number>()
+  const o = simulate(c, 7, { ledgerRows: false, _workingYearProbe: { checkComposed: (t, _f, l) => lines.set(t, l), checkDrawn: (t, d) => drawn.set(t, d.grossWithdrawal) } })
+  if (o.indeterminate || o.infeasible) throw new Error(o.reason)
+  return { lines, drawn, distribution: o.distribution }
+}
+
+describe('the plan’s year by hand: Alex works 5 months of the stop year', () => {
+  it.each([0, 3])('a stop in year %i: every line of the year, and 58,325 drawn before income tax', (stop) => {
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }), stop, 2)
+    expect(validateParams(c)).toBeNull()
+    const { lines, drawn } = runOf(c)
+    expect([...lines.keys()], 'the stop year is the last year with pay').toEqual(Array.from({ length: stop + 1 }, (_, t) => t))
+    const y = lines.get(stop)!
+    expect(y.pay).toBe(50_000)
+    expect(y.ownDeposits).toBe(10_000)
+    expect(c.overlay!.accumulation!.contributionsByPerson[0]!.employerMatch!.at(-1)).toBe(2_500)
+    expect(cents(y.payroll.total), '7.65 % of 50,000').toBe(382_500)
+    expect(y.workingYearCost, '5/12 of 72,000 and 7/12 of 90,000').toBe(82_500)
+    expect(c.overlay!.enrolledPremium!.slice(0, stop + 2), 'cover is charged from the stop year, the whole of it').toEqual([...flat(stop, 0), 12_000, 12_000])
+    expect(cents(drawn.get(stop)! - y.taxOnOutsideIncome)).toBe(5_832_500)
+    // The year before is a whole working year, and the year after a whole retired one.
+    if (stop > 0) expect([lines.get(stop - 1)!.pay, lines.get(stop - 1)!.workingYearCost]).toEqual([120_000, 72_000])
+    expect(termsOf(c, [H])(stop + 1).net).toBe(90_000)
+  })
+
+  it('no months, or 0 of them, is the run there was: the same params, with no key of it', () => {
+    const plain = buildCandidateParams(inputFor([ALEX, SAM]), 3, 2)
+    expect(buildCandidateParams(inputFor([ALEX, SAM], { stopYearMonthsByPerson: [0, 0] }), 3, 2)).toStrictEqual(plain)
+    expect('stopYearMonths' in plain.people[0]!).toBe(false)
+    expect('stopMonths' in personOffsetsFor(plain.people).offsets[0]!).toBe(false)
+  })
+
+  it('someone already retired never gets months', () => {
+    const c = buildCandidateParams(inputFor([ALEX, { ...SAM, retirementAge: 55 }], { stopYearMonthsByPerson: [5, 5] }), 3, 2)
+    expect(c.people.map((p) => p.stopYearMonths)).toEqual([5, undefined])
+  })
+})
+
+describe('what is paid, by the month', () => {
+  const steps = { ...ALEX, paySteps: [{ fromAge: 61, payReal: 60_000 }] }
+
+  it('a pay cut dated in the stop year counts: 5 months of $60,000, never of $120,000', () => {
+    const c = buildCandidateParams(inputFor([steps], { stopYearMonthsByPerson: [5] }), 3, 2)
+    expect(c.people[0]!.paySteps).toEqual(steps.paySteps)
+    expect([2, 3].map((t) => payInYear(payByYearOf(c.people[0]!), t))).toEqual([120_000, 25_000])
+  })
+
+  it('a smaller job starts when the first of them stops: 5 months of the main pay and deposits, 7 of the smaller pay', () => {
+    const later: LaterStop = { personIndex: 0, years: 4, payReal: 24_000, coversBoth: true }
+    const c = buildCandidateParams(inputFor([ALEX, SAM], { laterStop: later, stopYearMonthsByPerson: [3, 5] }), 3, 2)
+    expect(validateParams(c)).toBeNull()
+    // Year 3: 50,000 + 14,000. Years 4 to 6: 24,000. Year 7: 3 months of it.
+    expect([2, 3, 4, 6, 7].map((t) => payInYear(payByYearOf(c.people[0]!), t))).toEqual([120_000, 64_000, 24_000, 24_000, 6_000])
+    expect(c.overlay!.accumulation!.contributionsByPerson[0]!.pretax).toEqual([24_000, 24_000, 24_000, 10_000])
+    expect(c.overlay!.accumulation!.contributionsByPerson[1]!.roth).toEqual([1_200, 1_200, 1_200, 500])
+    // The same with a cut of the main pay to $60,000 that year: 25,000 + 14,000.
+    const cut = buildCandidateParams(inputFor([steps, SAM], { laterStop: later, stopYearMonthsByPerson: [3, 5] }), 3, 2)
+    expect(payInYear(payByYearOf(cut.people[0]!), 3)).toBe(39_000)
+  })
+
+  it('the employer’s HSA money and the pre-tax premium are cut the same way, the premium where its cover ends if that is sooner', () => {
+    const streams = { employerHsaByPerson: [flat(H, 1_200), flat(H, 0)], pretaxPremiumByPerson: [flat(H, 6_000), flat(H, 2_400)] }
+    const at = (laterStop?: LaterStop) =>
+      buildCandidateParams(inputFor([ALEX, SAM], { ...streams, stopYearMonthsByPerson: [3, 5], ...(laterStop !== undefined ? { laterStop } : {}) }), 2, 2).overlay!.accumulation!
+    expect(at().employerHsaByPerson![0]).toEqual([1_200, 1_200, 300])
+    expect(at().pretaxPremiumByPerson).toEqual([[6_000, 6_000, 1_500], [2_400, 2_400, 1_000]])
+    const sameJobNoCover: LaterStop = { personIndex: 0, years: 2, coversBoth: false }
+    expect(at(sameJobNoCover).employerHsaByPerson![0]).toEqual([1_200, 1_200, 1_200, 1_200, 300])
+    expect(at(sameJobNoCover).pretaxPremiumByPerson![0], 'her cover ends with Sam’s stop, 5 months into year 2').toEqual([6_000, 6_000, 2_500])
+  })
+
+  it('Medicare’s income holds the stop year’s part pay, and a run that leaves it out is refused', () => {
+    // $10,000 of investment income beside each pay: 130,000 and 70,000, then 10,000 + 110,000 (11 months) and 10,000 + 25,000.
+    const input = inputFor([{ ...ALEX, currentAge: 62, birthYear: 1964, retirementAge: 63 }, SAM], { stopYearMonthsByPerson: [11, 5] })
+    const c = buildCandidateParams(input, 1, 2)
+    expect(c.overlay!.irmaaMagiOverride).toEqual([200_000, 155_000])
+    expect(validateParams(c)).toBeNull()
+    expect(validateParams({ ...c, overlay: { ...c.overlay!, irmaaMagiOverride: [200_000] } })).toMatch(/irmaaMagiOverride\[1\] required/)
+  })
+
+  it('the first of two stoppers is the same plan typed with a pay change and a deposit change that year, stopped a year later', () => {
+    const typed = buildCandidateParams(inputFor([ALEX, SAM], { laterStop: { personIndex: 0, years: 4, coversBoth: true }, stopYearMonthsByPerson: [0, 5] }), 3, 2)
+    const change: PersonInputs = { ...SAM, paySteps: [{ fromAge: 60, payReal: 25_000 }] }
+    const sams = [1_200, 1_200, 1_200, 500, ...flat(H - 4, 0)]
+    const base = inputFor([ALEX, change], { laterStop: { personIndex: 0, years: 3, coversBoth: true } })
+    const overlay = base.params.overlay!
+    const other: DateSearchInput = { ...base, params: { ...base.params, overlay: { ...overlay, accumulation: { contributionsByPerson: [overlay.accumulation!.contributionsByPerson[0]!, { roth: sams }] } } } }
+    expect(runOf(typed).distribution).toEqual(runOf(buildCandidateParams(other, 4, 2)).distribution)
+  })
+})
+
+describe('the year’s cost is split in each future', () => {
+  const stops = (years: number, months: readonly number[], more: Partial<DateSearchInput> = {}) =>
+    buildCandidateParams(inputFor([ALEX, SAM], { ...(years > 0 ? { laterStop: { personIndex: 0, years, coversBoth: true } } : {}), stopYearMonthsByPerson: months, ...more }), 3, 2)
+
+  it('the first stop is a whole working year while the other still works; the last stop splits', () => {
+    const c = stops(2, [5, 4])
+    expect([3, 4, 5].map((t) => costIn(c, t))).toEqual([72_000, 72_000, 82_500])
+    expect(costIn(c, 6)).toBeUndefined()
+  })
+
+  it('where the last stopper has died, the other one’s stop year splits: 24,000 + 60,000, never 72,000', () => {
+    const c = stops(2, [5, 4])
+    expect(costIn(c, 3, [2, H])).toBe(84_000)
+    expect(termsOf(c, [2, H])(4).net, 'and the year after is a retired one').toBe(90_000)
+    // A last stopper who dies in the year between leaves no working year behind.
+    expect(costIn(c, 4, [4, H])).toBeUndefined()
+  })
+
+  it('both stop in one year: the later month, of whoever is alive', () => {
+    const c = stops(0, [10, 3])
+    expect(costIn(c, 3)).toBe(75_000) // 10/12 of 72,000 and 2/12 of 90,000
+    expect(costIn(c, 3, [3, H])).toBe(85_500) // 3/12 and 9/12
+  })
+
+  it('Retirement expenses from the first stop: that year splits at the first stopper’s month, and premiums run to the last one’s', () => {
+    const early = { laterStop: { personIndex: 0, years: 2, coversBoth: true, spendingStarts: 'first-stop' } as const, workingYearPremiumsReal: 6_000 }
+    const c = stops(2, [8, 5], early)
+    expect(validateParams(c)).toBeNull()
+    // 30,000 + 52,500 + 7/12 of 6,000; then 90,000 + 6,000; then 90,000 + 8/12 of 6,000.
+    expect([2, 3, 4, 5].map((t) => costIn(c, t))).toEqual([72_000, 86_000, 96_000, 94_000])
+    // Pennsylvania's tax on pay is inside the working year's cost: only pay from its other months is taxed beside it.
+    const pa = { ...c, overlay: { ...c.overlay!, retirementState: 'PA' as const } }
+    expect([3, 4, 5].map((t) => termsOf(pa, [H, H])(t).workingYearCheck!.stateTaxedPay)).toEqual([70_000, 120_000, 80_000])
+  })
+
+  it('a line that repeats or ends is charged whole, since its years count from the stop; the next year is the budget’s second', () => {
+    // $90,000 every year, $40,000 every 8 years, $6,000 for the first 3 years: 30,000 + 52,500 + 46,000.
+    const everyEight = Array.from({ length: H }, (_, k) => (k % 8 === 0 ? 40_000 : 0))
+    const budget = { sticky: flat(H, 60_000).map((x, k) => x + (k < 3 ? 6_000 : 0)), scalableEssentials: flat(H, 20_000), discretionary: flat(H, 10_000).map((x, k) => x + everyEight[k]!) }
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, { budget, annualSpendingReal: 136_000 }), 3, 2)
+    expect(validateParams(c)).toBeNull()
+    expect(costIn(c, 3)).toBe(128_500)
+    expect([4, 5, 6, 11].map((t) => termsOf(c, [H])(t).net)).toEqual([96_000, 96_000, 90_000, 130_000])
+    // The same $40,000 as a line with its own rate, 2 % up by then: 82,500 + 40,800.
+    const rated = [{ route: 'discretionary' as const, amountByK: everyEight, factorByT: flat(H, 1.02) }]
+    const plain = { sticky: flat(H, 60_000), scalableEssentials: flat(H, 20_000), discretionary: flat(H, 10_000) }
+    expect(costIn({ ...c, budget: { ...plain, rated } }, 3)).toBe(123_300)
+  })
+
+  it('the retired months carry what a retired year does: medical’s growth, and the care home’s stop', () => {
+    const growth = { medicalGrowthReal: flat(H, 1_200) }
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, growth), 3, 2)
+    expect([2, 3].map((t) => costIn(c, t))).toEqual([72_000, 83_200]) // 7/12 of 1,200 more, and none in the whole working year
+    // In a care home for the last 2 of 5 years, from year 3: 30,000 of working year, then 7/12 of the $6,000 of medical that goes on.
+    const care = { longTermCare: [{ years: 2, costByYearReal: flat(H, 50_000) }], careHome: { inCareHome: [true], stopLiving: { heldMedicalReal: 6_000 } } }
+    const inCare = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }, care), 3, 2)
+    expect([2, 3].map((t) => costIn(inCare, t, [5]))).toEqual([72_000, 33_500])
+  })
+
+  it('a saved left over is credited in the whole working years, and not in a stop year that runs short', () => {
+    // A whole year leaves more than $2,000: 120,000 − 24,000 − 72,000 − 9,180 of payroll tax and about 12,300 of income tax.
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5], workingYearLeftOverSavedReal: 2_000 }), 3, 2)
+    const credits = new Map<number, number>()
+    const o = simulate(c, 7, { _workingYearProbe: { creditComposed: (t, credit) => credits.set(t, credit) } })
+    if (o.indeterminate || o.infeasible) throw new Error(o.reason)
+    expect([...credits]).toEqual([[0, 2_000], [1, 2_000], [2, 2_000], [3, 0]])
+  })
+})
+
+describe('the earnings test in the stop year', () => {
+  const IN_2027 = priceShiftFor(undefined, 2027, undefined)
+  const heldBack = (p: PersonInputs) => {
+    const people = [p]
+    const { offsets, higherClaimOffset } = personOffsetsFor(people)
+    return earningsTestSchedule({ people, offsets, deathOffsets: [30], higherClaimOffset, horizonYears: 6, priceShift: IN_2027, startCalendarYear: 2027, pretaxPremium: undefined })
+  }
+  // 2027: $25,560 a year before the year of full retirement age, $67,920 in it, pay before that month alone (SSA; 42 U.S.C. §403(f)(3)).
+  it('stopping and claiming at one birthday holds nothing back: no month without work is reduced (20 CFR 404.435)', () => {
+    const p: PersonInputs = { sex: 'male', currentAge: 63, birthYear: 1964, birthMonth: 6, retirementAge: 63, stopYearMonths: 5, earnedIncomeReal: 120_000, pia: 30_000, socialSecurityClaimAge: 63 }
+    expect(heldBack(p).tested).toBe(false)
+  })
+
+  it('someone already collecting loses the months worked and no more, and is credited those 5', () => {
+    // 50,000 is 24,440 over, so 12,220 is to be held back: more than January to May hold, and June is never touched. The year's
+    // first check is last December's, a whole year of work at $120,000, so it is held too: six checks.
+    const p: PersonInputs = { sex: 'male', currentAge: 64, birthYear: 1963, birthMonth: 6, retirementAge: 64, stopYearMonths: 5, earnedIncomeReal: 120_000, pia: 30_000, socialSecurityClaimAge: 63 }
+    const s = heldBack(p)
+    if (!s.tested) throw new Error('expected a tested schedule')
+    expect(cents(s.withheld[0]!), 'six checks of 1,875 (25 % off 2,500)').toBe(1_125_000)
+    expect(s.creditMonths[0]!.own).toBe(5)
+  })
+
+  it.each([
+    [240_000, 37_360], // (180,000 − 67,920) ÷ 3
+    [120_000, 7_360], // (90,000 − 67,920) ÷ 3
+  ])('the year of full retirement age counts the months worked once: %i a year, %i held back', (pay, excess) => {
+    const p: PersonInputs = { sex: 'male', currentAge: 67, birthYear: 1960, birthMonth: 10, retirementAge: 67, stopYearMonths: 9, earnedIncomeReal: pay, pia: 57_600, socialSecurityClaimAge: 66 }
+    const s = heldBack(p)
+    if (!s.tested) throw new Error('expected a tested schedule')
+    expect(s.chargedExcess[0]![0]).toBe(excess)
+    // The page's words read the same year: a check owed in January can be held back.
+    expect(payOverExemptAt(p, 0, payByYearOf(p), undefined, 0, 2027, IN_2027)).toBe(true)
+  })
+
+  it('a smaller job taken that year: the main job’s months come first, 120,000 of them before the birthday', () => {
+    // $240,000 to June, then $24,000 a year, 67 in July: 120,000 before it, so (120,000 − 67,920) ÷ 3.
+    const p: PersonInputs = { sex: 'male', currentAge: 67, birthYear: 1960, birthMonth: 7, retirementAge: 70, laterPay: { fromAge: 67, payReal: 24_000, mainJobMonths: 6 }, earnedIncomeReal: 240_000, pia: 57_600, socialSecurityClaimAge: 66 }
+    const s = heldBack(p)
+    if (!s.tested) throw new Error('expected a tested schedule')
+    expect(s.chargedExcess[0]![0]).toBe(17_360)
+    expect(payShareBefore(p, 0, 9)).toBe((120_000 + 6_000) / 132_000)
+  })
+})
+
+describe('the discount of a spouse with cover of their own, who could have joined the plan at work', () => {
+  // Each one's cover and benchmark is $1,100 a month. The worker stops in June of year 2.
+  const cover = (own?: PersonCoverInput['own']): PersonCoverInput => ({ marketplacePremium: flat(6, 13_200), marketplaceBenchmark: flat(6, 13_200), ...(own !== undefined ? { own } : {}) })
+  const people = [{ currentAge: 58, retireOffset: 3, coverOffset: 2, coverMonths: 5 }, { currentAge: 58, retireOffset: 0, coverOffset: 0 }]
+
+  it('counts only the months after the stop: 13,200 + 7/12 of 13,200 in the stop year (26 U.S.C. §36B(c)(2)(B))', () => {
+    const c = composeCover(people, [cover(), cover({ discount: false })], true)
+    expect(c.enrolledPremium.slice(0, 4)).toEqual([13_200, 13_200, 26_400, 26_400])
+    expect(c.slcsp.slice(0, 4)).toEqual([0, 0, 20_900, 26_400])
+    // At $50,000 they owe 7.95 %, $3,974: 26,400 − (20,900 − 3,974) = 9,474, and the law's own months come to 7,818.
+    expect(c.enrolledPremium[2]! - (c.slcsp[2]! - 3_974)).toBe(9_474)
+  })
+
+  it('one who could not join it has the discount all along, and a worker dead by the stop year worked none of it', () => {
+    expect(composeCover(people, [cover(), cover({ discount: true })], true).slcsp.slice(0, 4)).toEqual([13_200, 13_200, 26_400, 26_400])
+    const inputs = { people, entered: {}, parts: [cover(), cover({ discount: false })], splitByPerson: true, coverEndsAhead: true }
+    expect(streamsForFuture(inputs, [2, H])!.slcsp!.slice(0, 4)).toEqual([0, 0, 13_200, 13_200])
+  })
+})
+
+describe('the working-year picture, and what is refused', () => {
+  it('the picture ends before a year worked in part', () => {
+    const at = (stop: number) => workingYearLedger({ params: buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }), stop, 2), draftEvents: [] })
+    expect(at(3).workingYears.length).toBe(3)
+    expect(() => at(0)).toThrow(/whole of year 0/)
+  })
+
+  it('months outside 1 to 11, before the plan, or with no working-year cost are refused', () => {
+    const c = buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [5] }), 3, 2)
+    const as = (p: Partial<PersonInputs>) => validateParams({ ...c, people: [{ ...c.people[0]!, ...p }] })
+    const hole = c.overlay!.enrolledPremium!.slice()
+    delete (hole as number[])[3]
+    expect(validateParams({ ...c, overlay: { ...c.overlay!, enrolledPremium: hole } }), 'the stop year’s cover is priced, or the run is refused').toMatch(/must cover sim-year 3/)
+    for (const stopYearMonths of [0, 12, 2.5, Number.NaN]) expect(as({ stopYearMonths })).toMatch(/1 to 11 whole months/)
+    expect(as({ retirementAge: 57 })).toMatch(/before the plan/)
+    const { workingYearCostReal: _w, ...accumulation } = c.overlay!.accumulation!
+    expect(validateParams({ ...c, overlay: { ...c.overlay!, accumulation } })).toMatch(/rides only with workingYearCostReal/)
+    expect(() => buildCandidateParams(inputFor([ALEX, SAM], { stopYearMonthsByPerson: [5] }), 3, 2)).toThrow(/1 entries for 2 people/)
+  })
+
+  it('the marketplace line counts the stop year as one with pay', () => {
+    // Medicare age in year 1, so no marketplace year: the line is absent because someone works, then because nobody is left to price.
+    const old: PersonInputs = { ...ALEX, currentAge: 62, birthYear: 1964, retirementAge: 63 }
+    const c = buildCandidateParams(inputFor([old], { stopYearMonthsByPerson: [5] }), 1, 2)
+    const noCover = { ...c, overlay: { ...c.overlay!, enrolledPremium: flat(8, 0) } }
+    expect(lineYearAbsences(noCover, 'marketplace-limit').slice(0, 3).map((a) => a?.kind)).toEqual(['working', 'working', 'unpriced'])
+  })
+
+  it('a stop in December works 11 months, and no year after the stop is worked', () => {
+    const o = personOffsetsFor(buildCandidateParams(inputFor([ALEX], { stopYearMonthsByPerson: [11] }), 3, 2).people).offsets[0]!
+    expect([-1, 2, 3, 4].map((t) => monthsWorkedIn(o, t))).toEqual([12, 12, 11, 0])
+  })
+})

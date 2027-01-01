@@ -478,7 +478,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     ['part-b', { partBStandardMonthly: hv.partBStandardMonthly + 10 }],
     ['part-b-trend', { partBTrendVintage: 'part-b-trend-2025x' }],
     // THE F1 CORRECTION, pinned as an equal member of the family. `irmaaTopTierFrozenThrough`
-    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2621,
+    // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:2675,
     // solveAnchor.ts:317-334 and taxOverlay.ts:3810, and consumedConstants.ts:140 consumes the
     // whole `health.` family on `healthcareEnabled`. Re-bucketing it to the aggregate reds here.
     ['irmaa-freeze', { irmaaTopTierFrozenThrough: hv.irmaaTopTierFrozenThrough + 1 }],
@@ -778,7 +778,7 @@ describe('deriveStaleness — the date clocks', () => {
 
   it('the EXPOSURE GATE (U17 §S4 F3): a DATE-route household whose built overlay carries NO accumulation is silent — "every candidate carries the construct" was necessary but NOT sufficient', () => {
     // The population: 66/retired holding everything + 62/working holding nothing. They ARE on
-    // the date route, and `dateSearch.ts:369` DOES force `accumulation` onto every candidate —
+    // the date route, and `dateSearch.ts:412` DOES force `accumulation` onto every candidate —
     // but it fills it from the BASE overlay's streams, and `contributionStreamsFor` returns `{}`
     // for a non-working owner (intakeMap.ts:884-889). Their candidates sweep with empty streams and
     // read no limit. Same fixture, same moved stamp, ONE differing read (insight 029).

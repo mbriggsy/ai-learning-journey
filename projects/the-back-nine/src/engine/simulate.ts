@@ -47,7 +47,7 @@ import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAcco
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
 import { partYearsFor, type PartYear } from '@engine/turning65'
-import { benefitPersonOf, bothAliveYearBenefit, payByYearOf, payInYear, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, firstYearWithNoPay, monthsWorkedIn, payByYearOf, payInYear, stopYearOf, stopYearOfOffsets, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 import { toCents, workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -133,6 +133,7 @@ import { lifePayoutItem, noPayoutItem } from './lifeInsurance'
 export {
   bothAliveYearBenefit,
   payInYear,
+  stopYearOfOffsets,
   survivorYearBenefit,
   type BothAliveYearBenefit,
   type PersonOffsets,
@@ -636,7 +637,8 @@ export function personOffsetsFor(people: readonly PersonInputs[]): {
 } {
   const benefits = householdBenefits(people.map((p) => benefitPersonOf(p)))
   const offsets: PersonOffsets[] = people.map((p, i) => ({
-    retire: p.retirementAge - p.currentAge,
+    retire: firstYearWithNoPay(p),
+    ...(p.stopYearMonths !== undefined ? { stopMonths: p.stopYearMonths } : {}),
     claim: p.socialSecurityClaimAge - p.currentAge,
     // Changes of pay, then a smaller job after the main one (the separate-stops build's D3); with neither, the flat figure itself.
     earnedIncomeReal: payByYearOf(p),
@@ -763,6 +765,30 @@ const taxesPayByClass = (state: OverlayParams['retirementState']): boolean =>
 /** The sim year a budget's own years are counted from: the last stop, or the first where retirement spending starts there
  *  (`AccumulationParams.retirementSpending`). The one home, for the year's spend and for `validateParams`' containment gate. */
 const budgetYearZero = (params: SimulationParams, lastStop: number): number => params.overlay?.accumulation?.retirementSpending?.fromYear ?? lastStop
+
+const MONTHS_A_YEAR = 12
+
+/** A part year is 1 to 11 whole months: 0 is a stop on January 1, and 12 is a stop the year after. */
+const partYearMonths = (months: number): boolean => Number.isInteger(months) && months >= 1 && months < MONTHS_A_YEAR
+
+/** How many months of sim year `t` anyone is at work on a path with these death years: 12, or, where everyone who still works
+ *  stops this year, the latest of their months. Read in each future, never once for the plan: where the last stopper has died,
+ *  the other one's stop year is the one that ends the working years. */
+const monthsSomeoneWorks = (t: number, offsets: readonly PersonOffsets[], deathOffsets: readonly number[]): number => {
+  let months = 0
+  for (let i = 0; i < offsets.length; i++) if (t < (deathOffsets[i] ?? 0)) months = Math.max(months, monthsWorkedIn(offsets[i]!, t))
+  return months
+}
+
+/** What a budget charges whole in the year a stop splits: its lines that end or repeat. Their years count from the stop ("for 10
+ *  years", "every 8 years"), so a first one by the month would lose part of it for good: rosy. What every year charges goes by
+ *  the month. Read off the profiles: what year 0 holds above the lowest year. */
+function chargedWholeAtStop(budget: CompiledBudget, r: number, t: number): number {
+  const aboveLowest = (xs: readonly number[]): number => (xs[0] ?? 0) - xs.reduce((least, x) => Math.min(least, x), xs[0] ?? 0)
+  let whole = aboveLowest(budget.sticky) + r * (aboveLowest(budget.scalableEssentials) + aboveLowest(budget.discretionary))
+  for (const track of budget.rated ?? []) whole += (track.route === 'sticky' ? 1 : r) * (track.factorByT[t] ?? 0) * aboveLowest(track.amountByK)
+  return whole
+}
 
 /**
  * The full cash decomposition for one year: the survivor-adjusted spending, the earned-income
@@ -918,11 +944,11 @@ export function cashTermsForYear(
   let essentialsSpending: number
   if (budget !== undefined) {
     let anchor = 0
-    for (const o of offsets) if (o.retire > anchor) anchor = o.retire
+    for (const o of offsets) anchor = Math.max(anchor, stopYearOfOffsets(o))
     // The planned stops, but a future whose last living worker dies before them starts retirement then: held at year 0 until the
     // planned stop, a cost that comes every few years would be charged in every year between.
     let worksUntil = 0
-    for (let i = 0; i < offsets.length; i++) worksUntil = Math.max(worksUntil, Math.min(offsets[i]!.retire, deathOffsets[i] ?? 0))
+    for (let i = 0; i < offsets.length; i++) worksUntil = Math.max(worksUntil, Math.min(stopYearOfOffsets(offsets[i]!), deathOffsets[i] ?? 0))
     const k = Math.max(0, t - Math.min(budgetYearZero(params, anchor), worksUntil))
     const r = allAlive ? 1 : params.survivorSpendingRatio
     let sticky = budget.sticky[k] ?? 0
@@ -1074,6 +1100,11 @@ export function cashTermsForYear(
   // check), and its cost below is the year's retirement spending.
   const early = params.overlay?.accumulation?.retirementSpending
   const between = clamped && early !== undefined && t >= early.fromYear
+  // A year someone stops partway through: the months charged at the working year's cost, to the last stop's month or, where
+  // retirement spending starts at the first, to that one's. The rest of the year charges what a retired year does.
+  const monthsAtWork = clamped ? monthsSomeoneWorks(t, offsets, deathOffsets) : 0
+  const monthsAtCost = between ? (t === early.fromYear ? (early.monthsBefore ?? 0) : 0) : monthsAtWork
+  const chargesRetired = !clamped || monthsAtCost < MONTHS_A_YEAR
   // Gap 4's U6 (KTD8): the household's loans, in a year the run draws for. Sticky essentials on BOTH tracks, outside the
   // survivor share (a death never shrinks a loan, R8), so the floor's need and the full need each carry the same payment.
   // A clamped working year adds none of it to the spend: the household lives on salary there, so under W the loan rides
@@ -1082,11 +1113,11 @@ export function cashTermsForYear(
   let loanReal = 0
   // The long-term care card's box: from the year everyone still living is in a care home, the living spending stops and the
   // entered medical figure goes on (or the year's own spending where that is less). It is read here, before medical's
-  // growth, the loans and the care cost join, so each of those is charged as before. A clamped working year is untouched, but for one between two stops that charges
-  // retirement spending: that spending has started, so it stops too.
+  // growth, the loans and the care cost join, so each of those is charged as before. A clamped working year is untouched, but for one that charges
+  // retirement spending (between two stops, or after a stop partway through it): that spending has started, so it stops too.
   const stopLiving = params.careHome?.stopLiving
   let stoppedByCare = false
-  if (stopLiving !== undefined && params.careHome !== undefined && (!clamped || between)) {
+  if (stopLiving !== undefined && params.careHome !== undefined && chargesRetired) {
     const start = careHomeStart(params.longTermCare ?? [], params.careHome.inCareHome, deathOffsets)
     if (start !== undefined && t >= start) {
       stoppedByCare = true
@@ -1099,8 +1130,8 @@ export function cashTermsForYear(
   // Out-of-pocket medical's growth over prices (the finish plan's step 8, item 2): the entered figure is already inside the
   // spending, so only the dollars above it are added, whole on both tracks and outside the survivor share and the spending
   // rule (as the entered figure is held whole). A clamped working year lives on salary: its one flat cost holds the entered
-  // figure, ungrown. A year between the stops that charges retirement spending charges it grown, like any year of it.
-  if (params.medicalGrowthReal !== undefined && (!clamped || between)) {
+  // figure, ungrown. A year that charges retirement spending, or the months of it that do, charges it grown, like any year of it.
+  if (params.medicalGrowthReal !== undefined && chargesRetired) {
     const grown = params.medicalGrowthReal[t] ?? 0
     essentialsSpending += grown
     spending += grown
@@ -1197,6 +1228,17 @@ export function cashTermsForYear(
       if (careDue > 0) careReal = careDue
       // The year's purchases: whole, their own line after the care, carried only in a year one is charged.
       if (purchaseDue > 0) purchaseReal = purchaseDue
+      const payrollWages = payrollWagesByPerson ?? wagesByPerson
+      const yearCost = (): number => {
+        if (monthsAtCost === MONTHS_A_YEAR) return workingYearCostForYear(params, workingYearCost, allAlive)
+        // The later job's premiums come out of pay for the months it is worked past the first stop.
+        const premiums = between ? (early.premiumsReal ?? 0) : 0
+        if (monthsAtCost === 0) return spending + (monthsAtWork === MONTHS_A_YEAR ? premiums : (premiums * monthsAtWork) / MONTHS_A_YEAR)
+        const whole = budget === undefined || stoppedByCare ? 0 : chargedWholeAtStop(budget, allAlive ? 1 : params.survivorSpendingRatio, t)
+        return (
+          (workingYearCostForYear(params, workingYearCost, allAlive) * monthsAtCost + (spending - whole) * (MONTHS_A_YEAR - monthsAtCost) + premiums * Math.max(0, monthsAtWork - monthsAtCost)) / MONTHS_A_YEAR + whole
+        )
+      }
       workingYearCheck = {
         wagesByPerson,
         ...(payrollWagesByPerson !== undefined ? { payrollWagesByPerson } : {}),
@@ -1204,8 +1246,11 @@ export function cashTermsForYear(
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
         // A year between charges the full retirement spending on both tracks, as every working year charges its whole cost
         // (R10): the essentials-only date reads late, the careful side. The premiums are held whole after a death.
-        workingYearCost: between ? spending + (early.premiumsReal ?? 0) : workingYearCostForYear(params, workingYearCost, allAlive),
-        ...(between && taxesPayByClass(params.overlay?.retirementState) ? { stateTaxedPay: (payrollWagesByPerson ?? wagesByPerson).reduce((sum, pay) => sum + pay, 0) } : {}),
+        workingYearCost: yearCost(),
+        // The state tax on pay earned in the months the working year's cost, which holds it, does not charge.
+        ...(between && taxesPayByClass(params.overlay?.retirementState)
+          ? { stateTaxedPay: payrollWages.reduce((sum, pay, i) => sum + (monthsAtCost === 0 || pay === 0 ? pay : (pay * Math.max(0, monthsWorkedIn(offsets[i]!, t) - monthsAtCost)) / monthsWorkedIn(offsets[i]!, t)), 0) }
+          : {}),
         ...(loan > 0 ? { loanPayments: loan } : {}),
         ...(careDue > 0 ? { careCost: careDue } : {}),
         ...(purchaseDue > 0 ? { purchaseCost: purchaseDue } : {}),
@@ -2122,6 +2167,13 @@ export function validateParams(params: SimulationParams): string | null {
     // changing the answer. (Original U1 person fields, never re-audited — U3-exit code-review pilot;
     // integer-ness tightened by the C3 boundary review.)
     if (!Number.isInteger(p.retirementAge)) return 'person retirementAge invalid (whole years)'
+    // A stop partway through its year: a year of the plan, and only where that year's cost is known, or its worked months would
+    // hold the whole year to salary and its spending would be charged nowhere.
+    if (p.stopYearMonths !== undefined) {
+      if (!partYearMonths(p.stopYearMonths)) return 'person stopYearMonths invalid (1 to 11 whole months)'
+      if (p.retirementAge < p.currentAge) return 'person stopYearMonths invalid (the stop year is before the plan)'
+      if (params.overlay?.accumulation?.workingYearCostReal === undefined) return 'person stopYearMonths rides only with workingYearCostReal (the months worked are charged at it)'
+    }
     if (!Number.isInteger(p.socialSecurityClaimAge)) return 'person socialSecurityClaimAge invalid (whole years)'
     // The smaller job (the separate-stops build's D3): whole years, inside the years this person works, at a pay above
     // $0 (a $0 job is a stop: the working-year rule would still read it as a year of work), and only where the working-year
@@ -2131,6 +2183,7 @@ export function validateParams(params: SimulationParams): string | null {
         return 'person laterPay invalid (fromAge must be a whole age from today up to the year before the stop)'
       if (!finiteNonNeg(p.laterPay.payReal) || p.laterPay.payReal === 0) return 'person laterPay invalid (a later job pays above $0)'
       if (params.overlay?.accumulation === undefined) return 'person laterPay needs the accumulation construct (its working-year rules price the later job)'
+      if (p.laterPay.mainJobMonths !== undefined && !partYearMonths(p.laterPay.mainJobMonths)) return 'person laterPay.mainJobMonths invalid (1 to 11 whole months)'
     }
     // Changes of pay before the main job ends: the smaller job's rules, and in order, since the year's read takes the last one
     // reached. Never judged against the stop: the date search tests stops on both sides of a change, and one refused stop
@@ -2490,6 +2543,7 @@ export function validateParams(params: SimulationParams): string | null {
         if (!Number.isInteger(early.fromYear) || early.fromYear < 0) return 'overlay accumulation retirementSpending.fromYear invalid (a whole sim year, 0 or more)'
         if (early.premiumsReal !== undefined && !(finiteNonNeg(early.premiumsReal) && early.premiumsReal > 0))
           return 'overlay accumulation retirementSpending.premiumsReal invalid (above $0, at most the engine cap)'
+        if (early.monthsBefore !== undefined && !partYearMonths(early.monthsBefore)) return 'overlay accumulation retirementSpending.monthsBefore invalid (1 to 11 whole months)'
       }
       // The employer's share of each `hsa` stream (R7, KTD6), per person per year: finite ≥ 0 and never
       // above that person's own hsa[t] (a larger share would subtract more than was deposited — own
@@ -2544,7 +2598,7 @@ export function validateParams(params: SimulationParams): string | null {
           const e = enrolled[t]
           if (e === undefined || !Number.isFinite(e) || e <= 0) continue
           if (!params.people.some((pp) => pp.currentAge + t < 65) && partYears?.[t] === undefined) continue
-          if (params.people.some((pp) => t < pp.retirementAge - pp.currentAge)) continue
+          if (params.people.some((pp) => t < firstYearWithNoPay(pp))) continue
           const anyContribution = acc.contributionsByPerson.some((pc) =>
             [pc.taxable, pc.pretax, pc.roth, pc.hsa, pc.employerMatch].some((s) => (s?.[t] ?? 0) > 0),
           )
@@ -2660,7 +2714,7 @@ export function validateParams(params: SimulationParams): string | null {
       const override = o.irmaaMagiOverride ?? []
       const isBridgeYear = (u: number): boolean =>
         params.people.some(
-          (pp) => u < pp.retirementAge - pp.currentAge && (pp.earnedIncomeReal > 0 || accumulating),
+          (pp) => u < firstYearWithNoPay(pp) && (pp.earnedIncomeReal > 0 || accumulating),
         )
       for (let u = 0; u + lookback < params.maxHorizonYears; u++) {
         if (!isBridgeYear(u)) continue
@@ -2701,7 +2755,7 @@ export function validateParams(params: SimulationParams): string | null {
         for (let i = 0; i < params.people.length; i++) {
           const pp = params.people[i]
           if (pp === undefined) continue
-          const windowStart = Math.max(0, pp.retirementAge - pp.currentAge)
+          const windowStart = Math.max(0, stopYearOf(pp)) // the stop year, worked in part or not: its cover is charged
           const windowEnd = Math.min(65 - pp.currentAge, params.maxHorizonYears)
           for (let t = windowStart; t < windowEnd; t++) {
             if (!Number.isFinite(enrolledStream[t]) || !Number.isFinite(slcspStream[t]))
@@ -2751,8 +2805,7 @@ export function validateParams(params: SimulationParams): string | null {
     if (oopStream !== undefined) {
       let anchor = 0
       for (const pp of params.people) {
-        const off = pp.retirementAge - pp.currentAge
-        if (off > anchor) anchor = off
+        anchor = Math.max(anchor, stopYearOf(pp))
       }
       const rMin = Math.min(1, params.survivorSpendingRatio)
       for (let t = 0; t < params.maxHorizonYears; t++) {

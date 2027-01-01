@@ -105,6 +105,12 @@ export interface PersonInputs {
   readonly birthMonth?: number
   /** Whole-year age at which this person's earned income stops (retirement). */
   readonly retirementAge: number
+  /** How many months of the stop year (the year they turn `retirementAge`) they work, 1 to 11, from January. Built per tested
+   *  stop, never saved ({@link PersonInputsV3} leaves it out). `retirementAge` stays the stop year's age, so a reader of the year
+   *  with no pay asks `firstYearWithNoPay` (`src/engine/benefitYear.ts`) and a reader of the stop year asks `stopYearOf`. Absent:
+   *  the stop is on January 1, byte-identical to every run before it. Never without the working-year cost: part of that year
+   *  is charged at it, and with none the year would cost nothing. */
+  readonly stopYearMonths?: number
   /** Flat real earned income per year while working ([year0, min(retirement, death))).
    *  0 disables the bridge for this person (part of the reduce-to-spine condition). */
   readonly earnedIncomeReal: number
@@ -113,7 +119,7 @@ export interface PersonInputs {
    *  saved ({@link PersonInputsV3} leaves it out). Absent: one flat pay to the stop, byte-identical to every run before
    *  it. Never $0, which is a stop and not a job; `validateParams` refuses one, and refuses it without the accumulation
    *  construct, whose working-year rules price these years. */
-  readonly laterPay?: { readonly fromAge: number; readonly payReal: number }
+  readonly laterPay?: LaterPay
   /** Pay that changes before the main job ends: from the whole-year age `fromAge` this person earns `payReal` a year, a whole
    *  figure in place of the one before it. In order of age, each after `currentAge`; {@link laterPay} ends them. The run's form of
    *  the saved {@link PersonInputsV3.paySteps}, never saved itself. Absent: the same pay to the stop, byte-identical. Never $0, for
@@ -127,6 +133,14 @@ export interface PersonInputs {
   /** Whole-year age at which this person's Social Security begins — the claim age the sub-engine
    *  applies the actuarial reduction/credit against (bounded [62, 70] at the R19 gate). */
   readonly socialSecurityClaimAge: number
+}
+
+/** {@link PersonInputs.laterPay}. `mainJobMonths`: how many months of the year they turn `fromAge` the main job still pays, 1 to
+ *  11, from January: the first stopper's months, since the smaller job starts when they stop. Absent: none. */
+export interface LaterPay {
+  readonly fromAge: number
+  readonly payReal: number
+  readonly mainJobMonths?: number
 }
 
 /** One change of pay in the run's frame ({@link PersonInputs.paySteps}). */
@@ -675,9 +689,10 @@ export interface AccumulationParams {
    *  A YEAR BETWEEN (`t >= fromYear` with a living worker) stays a working year: pay, taxes, deposits and cover are untouched,
    *  and its cost is the year's retirement spending, medical growth in, plus `premiumsReal`, in place of
    *  {@link workingYearCostReal}. `premiumsReal`: the health premiums the later job still takes out of pay, above $0; ABSENT
-   *  where cover is charged elsewhere or none was entered. Only beside `workingYearCostReal`. ABSENT ⇒ every run is
-   *  byte-identical to the run without it. */
-  readonly retirementSpending?: { readonly fromYear: number; readonly premiumsReal?: number }
+   *  where cover is charged elsewhere or none was entered. `monthsBefore`: how many months of `fromYear` the first stopper
+   *  still works, 1 to 11; they are charged at {@link workingYearCostReal}. ABSENT ⇒ retirement spending from January. Only
+   *  beside `workingYearCostReal`. ABSENT ⇒ every run is byte-identical to the run without it. */
+  readonly retirementSpending?: { readonly fromYear: number; readonly monthsBefore?: number; readonly premiumsReal?: number }
 }
 
 /** One person's COMPILED other-income leaf (R40 · KTD-4) — the per-year real-$ vectors
@@ -874,6 +889,9 @@ export interface HealthStreamPerson {
    *  them both (the separate-stops build's D5: Medicare follows the cover, not the job). REQUIRED: read as the stop, it
    *  would drop years of premiums. */
   readonly coverOffset: number
+  /** How many months of year `coverOffset` that cover still runs, 1 to 11, from January. `coverOffset` stays the year it ends
+   *  in, so every price starts that year. Absent: it ends on January 1. */
+  readonly coverMonths?: number
 }
 
 /** What one future's own health lists are built from (`healthcareStreams.streamsForFuture`): the tested stop's people, the entered
@@ -4317,7 +4335,7 @@ export type WorkStatus = (typeof WORK_STATUSES)[number]
  *  `currentAge === startCalendarYear − birthYear` invariant. `birthYear` is inherited from the base
  *  {@link PersonInputs} now (it keys the SS FRA lookup + the per-person mortality cohort) — it is no
  *  longer re-declared here (single-source on the base). */
-export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'laterPay' | 'paySteps'> {
+export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'stopYearMonths' | 'laterPay' | 'paySteps'> {
   /** Their pay from a later year on (schema version 52): each change with its calendar year, in order. Absent, never an empty
    *  list, means today's pay until the main job ends; legal only while they still work. Read it through
    *  `src/shared/paySteps.ts`. */

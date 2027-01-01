@@ -47,7 +47,7 @@ import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules, type FirstYearCover, type PersonCoverInput } from '@engine/healthcareStreams'
-import { payByYearOf, type PayByYear } from '@engine/benefitYear'
+import { firstYearWithNoPay, payByYearOf, stopYearOf, type PayByYear } from '@engine/benefitYear'
 import { reduceRuleFacts } from '@engine/spendingRule'
 import { conversionRequested, planAsEntered } from '@shared/model'
 import type {
@@ -154,6 +154,10 @@ export interface DateSearchInput {
    *  the later pay are the household's own answer, laid on top of every tested Y, never a second thing to search.
    *  Absent ⇒ every candidate is byte-identical to the run without it. */
   readonly laterStop?: LaterStop
+  /** How many months of the year they stop each person works, by person: 1 to 11, or 0 for a stop on January 1
+   *  (`PersonInputs.stopYearMonths`). Y-INVARIANT: every tested stop is the same month of its own year. Rides only with W.
+   *  Absent ⇒ every candidate is byte-identical to the run without it. */
+  readonly stopYearMonthsByPerson?: readonly number[]
 }
 
 /** Why a later stop cannot be built on these people, or null when it can. Every clause is a misuse the intake never
@@ -173,10 +177,20 @@ export interface DateSweepOptions {
   readonly shouldContinue?: () => Promise<boolean>
 }
 
+/** Where a job, or the cover it gives, ends: the sim year, and how many months of it still ran, 1 to 11. No months: January 1. */
+interface JobEnd {
+  readonly year: number
+  readonly months?: number
+}
+
+/** One yearly stream cut where its job ends: every whole year before, and that year's own months of its figure. */
+const cutAt = (s: readonly number[], { year, months }: JobEnd): readonly number[] =>
+  months === undefined ? s.slice(0, year) : s.slice(0, year + 1).map((x, t) => (t === year ? (x * months) / 12 : x))
+
 /** Truncate one per-person contribution stream family to the working window `[0, Y)` —
- *  contributions stop at the tested date (R31). */
-function truncateStreams(pc: PersonContributionStreams, offsetYears: number): PersonContributionStreams {
-  const cut = (s: readonly number[] | undefined) => (s === undefined ? undefined : s.slice(0, offsetYears))
+ *  contributions stop at the tested date (R31), partway through its year where they work part of it. */
+function truncateStreams(pc: PersonContributionStreams, end: JobEnd): PersonContributionStreams {
+  const cut = (s: readonly number[] | undefined) => (s === undefined ? undefined : cutAt(s, end))
   const taxable = cut(pc.taxable)
   const pretax = cut(pc.pretax)
   const roth = cut(pc.roth)
@@ -205,12 +219,12 @@ function medicareIncomeByYear(figure: number, person: PersonInputs | undefined):
   return { first: figure, changes: pay.changes.map((c) => ({ from: c.from, pay: c.pay === today ? figure : figure - today + c.pay })) }
 }
 
-/** Person `p`'s changes of pay in a run whose main job ends at offset `end`: the later ones never pay, so they go, and a stop
- *  before them all builds the run a plan with none does. */
-function withPayStepsUntil(p: PersonInputs, end: number): PersonInputs {
+/** Person `p`'s changes of pay in a run whose main job ends at `end`: the later ones never pay, so they go, and a stop
+ *  before them all builds the run a plan with none does. One dated in the year it ends pays that year's months. */
+function withPayStepsUntil(p: PersonInputs, end: JobEnd): PersonInputs {
   if (p.paySteps === undefined) return p
   const { paySteps, ...rest } = p
-  const reached = paySteps.filter((s) => s.fromAge < p.currentAge + end)
+  const reached = paySteps.filter((s) => s.fromAge < p.currentAge + end.year + (end.months === undefined ? 0 : 1))
   return reached.length === 0 ? rest : { ...rest, paySteps: reached }
 }
 
@@ -249,6 +263,11 @@ function withPayStepsUntil(p: PersonInputs, end: number): PersonInputs {
  * marketplace cover beside their pay (U6). The years between stay §7 working years, priced on W (D2), or on
  * retirement spending where it starts at the first stop (`retirementSpending`).
  *
+ * WITH MONTHS IN THE STOP YEAR (`input.stopYearMonthsByPerson`): each stop is partway through its year. What is paid or put in
+ * (pay, deposits, the match, pre-tax premiums, the changes of pay) runs to the stop's month, so its window is a year longer. What
+ * starts at the stop (the budget's years, cover before 65, Medicare) keeps the stop year. So the two are kept apart below: a
+ * pay gate left on the stop year reads gloomy, but a cost or cover gate moved with the pay reads rosy.
+ *
  * Throws on STRUCTURAL misuse (no overlay / tax off) — `runDateSearch` pre-rejects both
  * with the calm input-failure grammar, so the throw guards only a direct caller.
  */
@@ -283,9 +302,21 @@ export function buildCandidateParams(
   }
   // The one who keeps working stops `years` after the tested Y (D1); everyone else who works stops at Y.
   const stopOf = (i: number): number => (later !== undefined && i === later.personIndex ? offsetYears + later.years : offsetYears)
+  const typedMonths = input.stopYearMonthsByPerson
+  if (typedMonths !== undefined && typedMonths.length !== params.people.length) {
+    throw new Error(`[dateSearch] stopYearMonthsByPerson has ${typedMonths.length} entries for ${params.people.length} people`)
+  }
+  const monthsOf = (i: number): number | undefined => {
+    const months = typedMonths?.[i] ?? 0
+    return months !== 0 && params.people[i]!.retirementAge > params.people[i]!.currentAge ? months : undefined
+  }
+  const endOf = (year: number, months: number | undefined): JobEnd => (months === undefined ? { year } : { year, months })
+  // The first stop's own months: a smaller job starts, and a later job without cover for both ends theirs, when the other stops.
+  const firstStopMonths = later === undefined ? undefined : params.people.map((_, i) => (i === later.personIndex ? undefined : monthsOf(i))).find((m) => m !== undefined)
   // The main job's end: deposits, the match and the changes of pay end with it where a smaller one follows (D4), and run on
   // where the same job does.
-  const depositsEnd = (i: number): number => (later?.payReal !== undefined ? offsetYears : stopOf(i))
+  const depositsEnd = (i: number): JobEnd =>
+    later?.payReal !== undefined && i === later.personIndex ? endOf(offsetYears, firstStopMonths) : endOf(stopOf(i), monthsOf(i))
 
   // (1) Per-person retirement overrides — still-working → currentAge + their stop; retired verbatim.
   const people = params.people.map((p, i) =>
@@ -293,13 +324,16 @@ export function buildCandidateParams(
       ? {
           ...withPayStepsUntil(p, depositsEnd(i)),
           retirementAge: p.currentAge + stopOf(i),
-          ...(later?.payReal !== undefined && i === later.personIndex ? { laterPay: { fromAge: p.currentAge + offsetYears, payReal: later.payReal } } : {}),
+          ...(monthsOf(i) !== undefined ? { stopYearMonths: monthsOf(i)! } : {}),
+          ...(later?.payReal !== undefined && i === later.personIndex
+            ? { laterPay: { fromAge: p.currentAge + offsetYears, payReal: later.payReal, ...(firstStopMonths !== undefined ? { mainJobMonths: firstStopMonths } : {}) } }
+            : {}),
         }
       : p,
   )
-  const retireOffsets = people.map((p) => p.retirementAge - p.currentAge)
   // Cover at work ends with the job, but for a later job whose plan does not cover them both: theirs ends at Y (D5).
-  const coverEndsAt = (i: number): number => (later !== undefined && !later.coversBoth && i === later.personIndex ? offsetYears : (retireOffsets[i] ?? 0))
+  const coverEndsAt = (i: number): JobEnd =>
+    later !== undefined && !later.coversBoth && i === later.personIndex ? endOf(offsetYears, firstStopMonths) : endOf(stopYearOf(people[i]!), monthsOf(i))
 
   // (3) The per-candidate healthcare streams + onset + override (window-gate, never reshape).
   const figures = input.workingYearIrmaaMagiByPerson
@@ -311,7 +345,11 @@ export function buildCandidateParams(
     ...(input.firstYearCover !== undefined ? { firstYearCover: input.firstYearCover } : {}),
     ...(figures ? { workingYearIrmaaMagiByPerson: figures.map((f, i) => medicareIncomeByYear(f, people[i])) } : {}),
   }
-  const healthPeople = people.map((p, i) => ({ currentAge: p.currentAge, retireOffset: retireOffsets[i] ?? 0, coverOffset: coverEndsAt(i) }))
+  // Work runs to the first year with no pay (Medicare's income); cover ends in the stop year, so its price starts there.
+  const healthPeople = people.map((p, i) => {
+    const cover = coverEndsAt(i)
+    return { currentAge: p.currentAge, retireOffset: firstYearWithNoPay(p), coverOffset: cover.year, ...(cover.months !== undefined ? { coverMonths: cover.months } : {}) }
+  })
   const streams = buildHealthcareStreams(healthPeople, entered)
 
   // (2) Contributions truncated to [0, Y); the construct ALWAYS present (the §7 clamp key).
@@ -356,10 +394,15 @@ export function buildCandidateParams(
   // exactly as they are. The input's per-person alignment is kept as given — validateParams refuses a
   // misaligned vector rather than this transform silently re-indexing it.
   const workingYearCost = input.workingYearCostReal
-  const employerHsa = input.employerHsaByPerson?.map((s, i) => s.slice(0, depositsEnd(i)))
+  const employerHsa = input.employerHsaByPerson?.map((s, i) => cutAt(s, depositsEnd(i)))
   // A later job that is the same one goes on taking the premium, but only while its plan does: where it covers nobody else
   // from `Y`, both of them buy marketplace cover, and that premium is never pre-tax (26 U.S.C. §125(f)(3)).
-  const pretaxPremium = input.pretaxPremiumByPerson?.map((s, i) => s.slice(0, Math.max(0, Math.min(depositsEnd(i), coverEndsAt(i)))))
+  const premiumsEnd = (i: number): JobEnd => {
+    const [job, cover] = [depositsEnd(i), coverEndsAt(i)]
+    const first = cover.year < job.year || (cover.year === job.year && (cover.months ?? 0) < (job.months ?? 0)) ? cover : job
+    return first.year < 0 ? { year: 0 } : first
+  }
+  const pretaxPremium = input.pretaxPremiumByPerson?.map((s, i) => cutAt(s, premiumsEnd(i)))
   // Build 2 (KTD2): the saved left over rides the construct as entered, beside W (Y-invariant; the engine reads
   // it only in a clamped year, so the candidate's own window decides which years it can credit — none at Y = 0).
   const savedLeftOver = input.workingYearLeftOverSavedReal
@@ -380,6 +423,7 @@ export function buildCandidateParams(
         ? {
             retirementSpending: {
               fromYear: offsetYears,
+              ...(firstStopMonths !== undefined ? { monthsBefore: firstStopMonths } : {}),
               ...(later.coversBoth && (input.workingYearPremiumsReal ?? 0) > 0 ? { premiumsReal: input.workingYearPremiumsReal } : {}),
             },
           }

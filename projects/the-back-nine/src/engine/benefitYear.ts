@@ -24,10 +24,59 @@ export function payInYear(pay: PayByYear, t: number): number {
 export const payFigures = (pay: PayByYear): readonly number[] =>
   typeof pay === 'number' ? [pay] : 'changes' in pay ? [pay.first, ...pay.changes.map((c) => c.pay)] : [pay.before, pay.after]
 
+const MONTHS = 12
+
+/** The sim year a person's work stops in, whole or part of it worked. What starts at the stop counts from here: the budget's
+ *  years, cover and Medicare, and every stop year a page prints. */
+export const stopYearOf = (p: Pick<PersonInputs, 'currentAge' | 'retirementAge'>): number => p.retirementAge - p.currentAge
+
+/** The first sim year a person has no pay in: the stop year, or the year after it where they work part of the stop year
+ *  (`PersonInputs.stopYearMonths`). Every "do they work in year t?" asks this one. */
+export const firstYearWithNoPay = (p: Pick<PersonInputs, 'currentAge' | 'retirementAge' | 'stopYearMonths'>): number =>
+  stopYearOf(p) + (p.stopYearMonths === undefined ? 0 : 1)
+
+type PaidPerson = Pick<PersonInputs, 'currentAge' | 'retirementAge' | 'stopYearMonths' | 'earnedIncomeReal' | 'laterPay' | 'paySteps'>
+
+/** The main job's yearly pay in sim year `t`, before any part year. */
+const mainPayIn = (p: PaidPerson, t: number): number => p.paySteps?.findLast((s) => s.fromAge - p.currentAge <= t)?.payReal ?? p.earnedIncomeReal
+
+/** The year a smaller job takes over partway, with both yearly pays: `undefined` in every other year. */
+function jobsMeetIn(p: PaidPerson, t: number): { readonly months: number; readonly main: number; readonly small: number } | undefined {
+  const later = p.laterPay
+  if (later?.mainJobMonths === undefined || later.fromAge - p.currentAge !== t) return undefined
+  return { months: later.mainJobMonths, main: mainPayIn(p, t), small: later.payReal }
+}
+
+/** {@link payByYearOf} where a year holds part of a job: the stop year pays its months, and the year a smaller job takes over
+ *  pays each job for its own. A change of pay dated in that year counts for the months the main job has left. */
+function payWithPartYears(p: PaidPerson): PayByYear {
+  const later = p.laterPay
+  const takesOver = later === undefined ? Infinity : later.fromAge - p.currentAge
+  const meet = jobsMeetIn(p, takesOver)
+  const changes = (p.paySteps ?? []).map((s) => ({ from: s.fromAge - p.currentAge, pay: s.payReal })).filter((c) => c.from < takesOver)
+  if (meet !== undefined) changes.push({ from: takesOver, pay: (meet.main * meet.months + meet.small * (MONTHS - meet.months)) / MONTHS })
+  if (later !== undefined) changes.push({ from: meet === undefined ? takesOver : takesOver + 1, pay: later.payReal })
+  const pay = { first: p.earnedIncomeReal, changes }
+  if (p.stopYearMonths === undefined) return pay
+  const stop = stopYearOf(p)
+  return { first: pay.first, changes: [...changes.filter((c) => c.from < stop), { from: stop, pay: (payInYear(pay, stop) * p.stopYearMonths) / MONTHS }] }
+}
+
+/** The share of sim year `t`'s pay a person earns in its first `months` months, where the pay is not even over the year: the stop
+ *  year pays nothing after the stop, and the year a smaller job takes over pays the main job first. `undefined` where it is even. */
+export function payShareBefore(p: PaidPerson, t: number, months: number): number | undefined {
+  if (p.stopYearMonths !== undefined && t === stopYearOf(p)) return Math.min(months, p.stopYearMonths) / p.stopYearMonths
+  const meet = jobsMeetIn(p, t)
+  if (meet === undefined) return undefined
+  const paidBy = (m: number): number => Math.min(m, meet.months) * meet.main + Math.max(0, m - meet.months) * meet.small
+  return paidBy(months) / paidBy(MONTHS)
+}
+
 /** A person's pay by year: today's, the changes they entered while the main job lasts, then a smaller job after it. The smaller
  *  job takes the place of every change from its own first year on. With neither, the flat figure itself. */
-export function payByYearOf(p: Pick<PersonInputs, 'currentAge' | 'earnedIncomeReal' | 'laterPay' | 'paySteps'>): PayByYear {
+export function payByYearOf(p: PaidPerson): PayByYear {
   const later = p.laterPay
+  if (p.stopYearMonths !== undefined || later?.mainJobMonths !== undefined) return payWithPartYears(p)
   if (p.paySteps === undefined) return later === undefined ? p.earnedIncomeReal : { before: p.earnedIncomeReal, from: later.fromAge - p.currentAge, after: later.payReal }
   const mainJob = p.paySteps.filter((s) => later === undefined || s.fromAge < later.fromAge)
   return { first: p.earnedIncomeReal, changes: [...mainJob, ...(later === undefined ? [] : [later])].map((s) => ({ from: s.fromAge - p.currentAge, pay: s.payReal })) }
@@ -35,7 +84,11 @@ export function payByYearOf(p: Pick<PersonInputs, 'currentAge' | 'earnedIncomeRe
 
 /** Per-person, simulation-relative offsets (whole years from year 0). */
 export interface PersonOffsets {
+  /** The first sim year with no pay ({@link firstYearWithNoPay}), so `t < retire` is a year they work in, whole or part. The
+   *  stop year itself is {@link stopYearOfOffsets}. */
   readonly retire: number
+  /** How many months of year `retire` − 1 they work, where they stop partway through it. Absent: every year before `retire` whole. */
+  readonly stopMonths?: number
   readonly claim: number
   /** The pay of each working year; read it through {@link payInYear}, never directly. */
   readonly earnedIncomeReal: PayByYear
@@ -57,6 +110,13 @@ export interface PersonOffsets {
    *  writer). Absent: the first age allowed, locked at the death. */
   readonly survivorStartAge?: number
 }
+
+/** {@link stopYearOf}, off the offsets. */
+export const stopYearOfOffsets = (o: Pick<PersonOffsets, 'retire' | 'stopMonths'>): number => (o.stopMonths === undefined ? o.retire : o.retire - 1)
+
+/** How many months of sim year `t` a living person works: 12, 0 from `retire` on, or the stop year's own months. */
+export const monthsWorkedIn = (o: Pick<PersonOffsets, 'retire' | 'stopMonths'>, t: number): number =>
+  t >= o.retire ? 0 : o.stopMonths !== undefined && t === o.retire - 1 ? o.stopMonths : MONTHS
 
 /** One person as the benefit sub-engine reads them: the one copy, so none can drop the birth month. */
 export const benefitPersonOf = (p: PersonInputs, claimAge: number = p.socialSecurityClaimAge): BenefitPerson => ({

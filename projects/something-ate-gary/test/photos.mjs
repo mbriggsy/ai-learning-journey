@@ -948,6 +948,21 @@ async function copycatTv(browser) {
     await shoot(page, TV, `tv-cat-out-${n}-${as}`)
     if (await page.locator('.out .counts').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHAT THE COPYCAT COUNTS AS') }
   }
+  // The same with machines, who have a last word. The Copycat's card is the one taken along, over the sign: nothing is longer.
+  for (const n of [2, 3, 4, 5]) for (const bots of [true, false]) {
+    send('vote')
+    await page.waitForSelector('.vote')
+    const all = result(10, 'dragger', WIDE, { out: n, takenBy: (i) => (i === 1 ? 0 : null), final: ['dragger', 'copycat', 'monster', 'monster', 'superfan', 'thief', 'tech', 'psychic', 'guard', 'crew'] })
+    send('result', { at: 'out', result: { ...all, seats: all.seats.map((s, i) => ({ ...s, ...(bots ? { bot: CREW[(i + 8) % CREW.length] } : {}) })) } })
+    await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
+    await shoot(page, TV, `tv-cat-out-${n}-along${bots ? '-machines' : ''}`)
+    if (!bots) continue
+    for (const size of TV) {
+      await page.setViewportSize(size)
+      const over = await page.evaluate(() => { const sign = document.querySelector('.out .sign').getBoundingClientRect(); return [...document.querySelectorAll('.last-word')].filter((el) => { const b = el.getBoundingClientRect(); return b.bottom > sign.top && b.right > sign.left && b.left < sign.right }).length })
+      if (over || await page.locator('.last-word').count() !== n) { cut++; console.log(`THE AIRLOCK with ${n} out at ${size.width}: ${over} last words on the sign`) }
+    }
+  }
   // The fullest night there is: ten long names, and everybody who can act does.
   const fullest = [
     { type: 'copycat-looks', seat: 0, target: 1, saw: 'tech' }, { type: 'tech-swaps', seat: 0, targets: [1, 9], cards: ['tech', 'dragger'] }, { type: 'monsters-meet', seats: [2, 3] }, { type: 'superfan-sees', seat: 4, monsters: [2, 3] },
@@ -1070,8 +1085,11 @@ function truthOf(night, result, s, k) {
   const label = (card, place) => [short(card), ...(counts(card, place) ? [`as ${bare(copied)}`, copied] : [null, null])]
   const over = s.shape === 'swap' ? k === 1 : true
   const seen = s.shape === 'swap' && !over ? s.before : s.after
-  // A strip for everybody whose last word about their own card was wrong, once that card is face up.
-  const lie = (seat) => (night.said?.[seat] && night.said[seat] !== night.dealt[seat] && s.after.up[seat] ? CARD[night.said[seat]].name.replace('The ', '') : null)
+  // A strip for everybody whose last word about their own card was wrong, once that card is face up. The Copycat owned up to its card here, so its last word is about the copy.
+  const lie = (seat) => {
+    const said = night.said?.[seat], [word, was] = Array.isArray(said) ? [said[0], night.copied] : [said, night.dealt[seat]]
+    return word && word !== was && s.after.up[seat] ? CARD[word].name.replace('The ', '') : null
+  }
   return {
     plugs: night.bots ? n - 1 : 0, claims: night.dealt.map((_, seat) => [name(seat), lie(seat)]),
     closing: s.shape === 'closing', out: night.out.map(name), paper: copied, says: !s.event ? 0 : s.shape === 'meet' ? 2 : s.shape === 'swap' && !over ? 0 : 1,

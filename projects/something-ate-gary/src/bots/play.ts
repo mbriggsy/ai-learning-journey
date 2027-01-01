@@ -97,7 +97,12 @@ function lie(view: PhoneView, talk: Talk, rng: Rng): Said[] {
   const me = view.you.seat!, dealt = played(view), learned = view.you.learned ?? []
   const monsters = learned.flatMap((f) => (f.type === 'monsters-meet' ? f.others : f.type === 'superfan-sees' ? f.monsters : []))
   const look = learned.find((f) => f.type === 'monster-looks')
-  const list = madeUp(talk, me, dealt, monsters, look?.saw ?? null, copiedBy(view), rng)
+  // Somebody says that they are the Copycat and copied this card from me. Somebody honest would say that card too, so two
+  // different ones would give us both away. Only after a friend or a machine: a person who isn't at the Monsters' meeting
+  // never copied a Monster, and would learn who lies by naming any card.
+  const named = talk.names.map((_, i) => (i !== me && (monsters.includes(i) || view.players.some((p) => p.seat === i && p.bot)) ? stories(talk.claims, i).at(-1)?.copied : null))
+    .find((c) => c?.seat === me && isCrew(c.role))?.role ?? null
+  const list = madeUp(talk, me, dealt, monsters, look?.saw ?? null, copiedBy(view), named, rng)
   const tales = talesOf(talk)
   const scores = list.map(({ role, copied, fact }) => {
     const pub = believe(talk.cards, tales.map((t, i) => (i === me ? taleOf({ role, copied, facts: fact ? [fact] : [] }, talk.claims.length) : t)), null, rng, 1500)
@@ -122,8 +127,8 @@ function lie(view: PhoneView, talk: Talk, rng: Rng): Said[] {
 /** Two stories are of one kind when they differ only in who and what. Copying somebody who hasn't said what they were is another kind. */
 const kind = ({ claims }: Talk, { role, copied, fact: f }: Story): string => `${role} ${copied ? `${copied.role} ${lastCard(claims, copied.seat) === null}` : ''} ${f?.type === 'psychic-vats' ? 'vats' : f?.type === 'psychic-player' ? (f.saw === 'monster' ? 'monster' : 'other') : f?.type === 'guard-checks' ? f.saw === role : ''}`
 
-/** The kind falls as it would for somebody honest. Choosing that too gave the liars away. `copied`: what the Copycat really copied, when it is the one that lies. */
-function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Role | null, copied: Copied | null, rng: Rng): Story[] {
+/** The kind falls as it would for somebody honest. Choosing that too gave the liars away. `copied`: what the Copycat really copied, when it is the one that lies. `named`: what another one says it copied from me. */
+function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Role | null, copied: Copied | null, named: Role | null, rng: Rng): Story[] {
   const { cards, claims } = talk, N = talk.names.length
   const count = (r: Role) => cards.filter((c) => c === r).length
   const says = talk.names.map((_, i) => (i === me ? null : lastCard(claims, i)))
@@ -131,11 +136,7 @@ function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Rol
   const friends = copied ? [copied.seat, ...allies] : allies
   /** The Copycat says that it is the Copycat, and lies about the copy. */
   let must: Role | null = copied ? 'copycat' : null
-  if (!copied) {
-    // A Copycat says it copied this card from me. Somebody honest would say the same, so two different cards would give us both away.
-    const mine = claims.flatMap((c) => (c.by === me ? [] : c.says)).findLast((s) => s.is === 'copied' && s.seat === me)
-    if (mine?.is === 'copied' && isCrew(mine.role) && (says.filter((s) => s === mine.role).length < count(mine.role) || rng() >= 1 / 3)) must = mine.role
-  }
+  if (!copied && named && (says.filter((s) => s === named).length < count(named) || rng() >= 1 / 3)) must = named
   const draw = () => crewStory(talk, me, dealt, allies, friends, must, rng)
   /** A Clone who named the other one leaves no third. After one whose partner is in a vat, another can still say the same. */
   const clones = talk.names.some((_, i) => i !== me && stories(claims, i).at(-1)?.facts.some((f) => f.type === 'pair-meets' && f.others.length > 0))
@@ -149,8 +150,8 @@ function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Rol
     for (let k = 0; k < 200; k++) {
       first = draw()
       const { role } = first
-      // Half as often as another card: the real Copycat says so whatever it copied, so the bad side has its share of these already.
-      if (role === 'copycat' && rng() < 1 / 2) continue
+      // Much less often than another card: the real Copycat says so whatever it copied, so the bad side has its share of these already.
+      if (role === 'copycat' && rng() < 7 / 8) continue
       // Only one Clone can have the other one in a vat. But if no second one ever said so, the first would always be the liar.
       if (role === 'pair' && (clones || rng() > 3 / (N + 2) || (clone && rng() < 1 / 3))) continue
       if (allies.some((a) => says[a] === role) && count(role) < 3) continue
@@ -259,8 +260,12 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
   // With no Monster about, somebody has to go, so it never votes the way that keeps everybody in.
   if (alone && N > 2) list = list.filter((i) => i !== (me + 1) % N)
   // Somebody who names a player out of the blue is on the Monster side too often. Half the time it takes one of the accused.
-  const accused = list.filter((i) => against[i] && (quitter || (mind.monster[i]! < 0.5 && mind.quitter[i]! < 0.5)))
-  if ((quitter || monster) && accused.length && rng() < 0.5) list = accused
+  // With the Copycat about, the crew hardly ever pass over a reason. Then it does so more often, and turns on a friend when
+  // nobody else stands accused.
+  const copycat = talk.cards.includes('copycat'), blamed = list.filter((i) => against[i])
+  const strangers = blamed.filter((i) => quitter || (mind.monster[i]! < 0.5 && mind.quitter[i]! < 0.5))
+  const accused = strangers.length || !copycat ? strangers : blamed
+  if ((quitter || monster) && accused.length && rng() < (copycat ? 0.75 : 0.5)) list = accused
 
   // A Brain Thief knows what they left behind: their own card. One who took something bad would always name the one they
   // robbed, and an honest one hardly ever. Not never, or naming them would clear the speaker. With three players there is

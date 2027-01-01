@@ -315,8 +315,8 @@ export function claimProblem(talk: Talk, by: number, says: readonly Said[]): str
   const isSeat = (s: number) => Number.isInteger(s) && s >= 0 && s < seats
   const isVat = (v: number) => Number.isInteger(v) && v >= 0 && v < VATS
   if (!first || says.length > (copied ? 3 : 2)) return NONSENSE
-  if (first.is === 'nobody') return second ? NONSENSE : null
-  if (first.is === 'suspect') return second || !isSeat(first.seat) ? NONSENSE : first.seat === by ? 'You can’t pick yourself.' : null
+  if (first.is === 'nobody') return says.length > 1 ? NONSENSE : null
+  if (first.is === 'suspect') return says.length > 1 || !isSeat(first.seat) ? NONSENSE : first.seat === by ? 'You can’t pick yourself.' : null
   if (first.is !== 'dealt') return NONSENSE
   const notHere = (role: Role) => (talk.cards.includes(role) ? null : `${CARD[role].name} isn’t in this round.`)
   if (notHere(first.role)) return notHere(first.role)

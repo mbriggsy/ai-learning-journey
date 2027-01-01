@@ -260,7 +260,7 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
       }
       if (HIDDEN[s.p]) { w *= s.c === d && s.p === k && (s.from < 0 || s.from === to) ? (dawn![i] !== d ? 0.35 : 0.04) : 0.02; continue }
       // A Copycat on the bad side says it is the Copycat, and lies about the copy. Anybody else there seldom claims that card.
-      let f = d === CAT ? (s.c === CAT ? 0.95 : 0.05 * share(s.c)) : 0.9 * (named[i]! >= 0 ? (s.c === named[i] ? 0.9 : 0.1 * share(s.c)) : share(s.c) * (s.c === CAT ? 0.5 : 1)) * (late[i] ? 0.15 : 1)
+      let f = d === CAT ? (s.c === CAT ? 0.95 : 0.05 * share(s.c)) : 0.9 * (named[i]! >= 0 ? (s.c === named[i] ? 0.9 : 0.1 * share(s.c)) : share(s.c) * (s.c === CAT ? 0.2 : 1)) * (late[i] ? 0.15 : 1)
       if (s.from >= 0) { const o = tales[s.from]; f *= o && o.order < s.order ? (o.c === s.p ? 0.9 : 0.1 / kinds.length) : 1 / kinds.length }
       if (s.p === PSY && s.a >= 0) f *= s.b >= 0 ? 1 / 3 / (kinds.length * 2) : s.x === MON ? (deal[s.a] === MON && k !== QUIT ? 0.02 : 0.4) : 0.6 / kinds.length
       else if (s.p === THIEF && s.a >= 0) f *= tales[s.a]?.c === s.x ? 0.6 : 0.4 / kinds.length

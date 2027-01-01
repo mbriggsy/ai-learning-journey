@@ -208,6 +208,9 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .out .of-3 { --win: 18.4rem; gap: 0.8rem; top: 3.6rem; }
 .out .of-4 { --win: 15.4rem; gap: 2.2rem; }
 .out .of-5 { --win: 15rem; gap: 0.7rem; }
+/* The Copycat's card, taken along: two lines more under that window, and they would go behind the sign. */
+.out .of-2:has(.counts ~ .along) { --win: 19.6rem; top: 3.8rem; }
+.out .of-3:has(.counts ~ .along) { --win: 17.2rem; top: 2.2rem; }
 /* The longest name of a card, "The Safety Officer", must fit under its window. */
 .out ul:not(.of-1) .was i { display: none; }
 .out .of-3 .was strong { font-size: 1.95rem; }

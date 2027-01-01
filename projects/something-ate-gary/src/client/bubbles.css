@@ -49,4 +49,5 @@
 :is(.of-1, .of-2 li:last-child) .last-word svg { right: calc(100% - 0.06rem); rotate: -90deg; }
 .of-2 li:first-child .last-word svg { left: calc(100% - 0.06rem); rotate: 90deg; }
 .out:has(.of-4 .last-word, .of-5 .last-word) .sign { top: 36.5rem; }
+.out:has(:is(.of-4, .of-5) .counts ~ .along ~ .last-word) .sign { top: 42.6rem; }
 @media (prefers-reduced-motion: no-preference) { .last-word { animation: spoken-in 0.2s cubic-bezier(0.23, 1, 0.32, 1) 0.9s backwards; } }

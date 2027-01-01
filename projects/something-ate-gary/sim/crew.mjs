@@ -5,7 +5,7 @@
 //   node sim/crew.mjs "" 1500 copycat   only the card lists with that card
 import { fork } from 'node:child_process'
 import { registerHooks } from 'node:module'
-import { availableParallelism } from 'node:os'
+import { availableParallelism, constants, setPriority } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { Rng } from './gary.mjs'
 
@@ -154,6 +154,8 @@ if (process.argv[2] === 'shard') {
   const jobs = [], size = Math.max(25, Math.min(300, Math.ceil(G / 24)))
   for (const N of [...sizes].reverse()) for (const [mode, n] of [['bots', G], ['honest', G / 2], ['silent', G / 2], ['fish', G / 6]]) for (let f = 0; f < n; f += size) jobs.push([N, mode, f, Math.min(n, f + size)])
   const box = {}
+  // Somebody may be using this laptop. The helpers started below take it over.
+  setPriority(constants.priority.PRIORITY_LOW)
   await Promise.all(Array.from({ length: Math.max(2, Math.min(12, availableParallelism() - 2)) }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const t = await new Promise((ok, no) => { let got; const p = fork(fileURLToPath(import.meta.url), ['shard', ...job.map(String), card]); p.on('message', (m) => { got = m }); p.on('close', () => (got ? ok(got) : no(new Error(`shard ${job} died`)))) })

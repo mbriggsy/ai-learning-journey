@@ -244,6 +244,7 @@ describe('a round with the Copycat', () => {
     const no: [Said[], RegExp][] = [
       [[cat, copied(VIC, 'chief')], /pick yourself/], [[cat, copied(BO, 'copycat')], /can’t follow/], [[cat, copied(BO, 'superfan')], /isn’t in this round/], [[{ is: 'dealt', role: 'chief' }, copied(BO, 'crew')], /can’t follow/],
       [[cat, night(looked(BO, 'chief'))], /can’t follow/], [[cat, copied(BO, 'crew'), night(looked(BO, 'chief'))], /can’t follow/], [[cat, copied(BO, 'psychic'), night(looked(BO, 'chief'))], /Bo was dealt one card, not two/],
+      [[{ is: 'nobody' }, copied(BO, 'chief')], /can’t follow/], [[{ is: 'suspect', seat: BO, why: null }, copied(BO, 'chief')], /can’t follow/], [[copied(BO, 'chief')], /can’t follow/], [[cat, copied(BO, 'chief'), copied(DI, 'crew')], /can’t follow/],
       [[cat, copied(BO, 'psychic'), night(looked(DI, 'psychic'))], /aren’t that many/], [[cat, copied(9, 'chief')], /can’t follow/],
     ]
     for (const [says, problem] of no) expect(claimProblem(t, VIC, says), JSON.stringify(says)).toMatch(problem)

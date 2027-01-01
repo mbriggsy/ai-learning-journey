@@ -453,7 +453,7 @@ This tree is `turns.ts`, and its only input is the public view. Openings go in a
 - **Goal:** machines play in rounds with the Copycat.
 - **Requirements:** R8, R28, KTD10.
 - **Dependencies:** U6, and the Copycat merged into `sag/look` and taken in here.
-- **Files:** `src/bots/turns.ts`, `src/bots/think.ts`, `src/bots/play.ts`, `src/game/claims.ts`, `src/game/said.ts`, `src/client/phone.tsx`; `src/bots/deck.ts`, `sim/crew.mjs`, `test/bots.test.ts`, `test/views.test.ts`, `test/play.mjs`, `test/photos.mjs` and `test/cues.test.ts` (their new hand-written views need the empty record).
+- **Files:** `src/bots/turns.ts`, `src/bots/think.ts`, `src/bots/play.ts`, `src/game/claims.ts`, `src/game/said.ts`, `src/client/claiming.tsx`, `src/server/messages.ts`; `src/bots/deck.ts`, `sim/crew.mjs`, `test/bots.test.ts`, `test/views.test.ts`, `test/play.mjs`, `test/photos.mjs` and `test/cues.test.ts` (their new hand-written views need the empty record).
 - **Approach:**
   1. `turns.ts` answers the Copycat's first question 3 to 11 seconds in. The phase `copy` doesn't exist before the merge. In `views.test.ts` there, `scramble` changes the secret fields one by one; `claims` is public, so it stays as it is.
   2. Belief gets one more unknown: whom the Copycat copied. A machine reads `you.copied` for its own.
@@ -614,6 +614,17 @@ Three things hold for all of them:
 **What a claim is worth.** A bare card counts as the card alone. A seat that has claimed nothing needs no rule of its own: with the rules above, a silent person goes out about as often as a machine.
 
 **At night** it picks at random among the legal picks. A Psychic looks in two vats one time in three.
+
+**The Copycat** (U7, built 2026-12-31). Everything above goes by the card it copied. On top of that:
+
+- It always says "I was dealt the Copycat". One that copied a crew card then tells the truth about the copy and the night. One that copied a Monster, the Superfan or the Quitter lies about the copy: anybody, with the crew card that player claimed. Of those who haven't spoken, it names the one it really copied or a friend, who will back it up, and a card by its count.
+- No made-up Copycat copied a Clone: the two would have met, and that Clone would say so.
+- Another liar claims the Copycat in one draw of eight. The real one already says so whatever it copied, so the bad side has its share of these stories without them. A lone Monster that saw the Copycat in a vat claims it, like any crew card.
+- A liar whom a Copycat names as the one it copied says that very card when its turn comes, as somebody honest would. Only after a friend or another machine. After a person it doesn't: whoever is dealt a Monster knows who was at the meeting, so that person lies or is asking, and could name any card to see who agrees.
+- On the Monster side it joins those who accuse with a reason three times in four, not half the time: with the Copycat about, the crew hardly ever pass over a reason.
+- A Copycat that copied a Monster owns up like one that was dealt it: "I lied before. I was dealt the Copycat. I copied Vic's card: the Monster. Di took my card."
+- Who took or found the Copycat's card says so. They can't know what it counts as, so they have nothing to hide.
+- **What a look proves.** The Copycat swaps before anybody looks. So where it says it swapped, somebody's look says nothing about the deal, and a Monster seen there is followed from there without that swap. A player may even find their own card somewhere else. And a Clone that somebody met may be the Copycat.
 
 ### C. The nine
 

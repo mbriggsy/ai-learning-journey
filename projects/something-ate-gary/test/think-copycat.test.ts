@@ -29,6 +29,14 @@ describe('the Copycat among machines', () => {
     const v = seen(CATS, 2, 'monster', [{ type: 'monsters-meet', others: [3] }], [[3, dealt('copycat'), copied(2, 'chief'), night({ type: 'chief-swaps', vat: 1 })]])
     for (const says of many(20, (rng) => speak(v, { seat: 2, does: 'open', joke: false }, rng).says)) expect(says[0]).toEqual(dealt('chief'))
   })
+  it('but not when it is a person who never was at the meeting: naming any card would tell them who lies', () => {
+    for (const card of ['monster', 'superfan'] as const) {
+      const cards: Role[] = ['monster', 'superfan', 'copycat', 'chief', 'tech', 'psychic', 'crew', 'crew']
+      const v = seen(cards, 2, card, [], [[0, dealt('copycat'), copied(2, 'chief'), night({ type: 'chief-swaps', vat: 1 })]])
+      const same = many(60, (rng) => speak(v, { seat: 2, does: 'open', joke: false }, rng).says).filter((says) => says[0]!.is === 'dealt' && says[0]!.role === 'chief').length
+      expect(same / 60, `as often as anybody, dealt the ${card}`).toBeLessThan(0.45)
+    }
+  })
   it('counts as what it copied, wherever it is now', () => {
     const mind = mindOf(seen(CATS, 2, 'copycat', [{ type: 'monsters-meet', others: [3] }], [], { seat: 3, card: 'monster', byStation: false }))
     expect([mind.selfMonster > 0.6, mind.monster[2]! > 0.6, mind.monster[3]! > 0.6]).toEqual([true, true, true])

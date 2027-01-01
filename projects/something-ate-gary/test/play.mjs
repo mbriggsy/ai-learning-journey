@@ -533,7 +533,7 @@ async function solo() {
     await phone.goto(`${server.url}/?room=${code}`)
     await phone.fill('#name', 'Vic')
     await phone.tap('.go')
-    await phone.tap('text=Fill the table to 5')
+    await phone.tap('text=Add 4 computer players')
     await phone.waitForSelector('.crew-list li >> nth=4')
     await phone.waitForSelector('text=Add a computer player') // the next button, in the same place: the same tap must not reach it
     await sleep(500)

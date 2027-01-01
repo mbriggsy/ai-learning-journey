@@ -126,6 +126,9 @@ async function shootHeld(page, name, sizes = PHONE) {
       return q && `${b ? `${b.getBoundingClientRect().height} high` : 'whole'}, letters ${getComputedStyle(q).fontSize}`
     })
     if (looks) box.set(`${size.width}x${size.height}`, looks)
+    // A second picture on the note once told the neighbor that this player had looked at their card: the Night Guard.
+    const pictures = await page.locator('.know .face, .know .side').count()
+    if (await page.locator('.know').count() && pictures !== 1) { cut++; console.log(`THE NOTE HAS ${pictures} PICTURES in ${name}`) }
     await page.mouse.up()
     await page.waitForSelector('.secret', { state: 'detached' })
   }
@@ -965,7 +968,7 @@ async function copycatPhone(browser) {
       await shootHeld(page, `phone-cat-know-${phase}-${who}`, [...PHONE, OLD, ...BIG])
       if (who !== 'dragger' && who !== 'guard-kept') continue
       await page.click('.hold')
-      await says(page, '.know', who === 'dragger' ? 'you count as The Safety Officer, on the Crew side' : 'You are The Copycat Crew side You count as The Night Guard.')
+      await says(page, '.know', who === 'dragger' ? 'you count as The Safety Officer, on the Crew side' : 'You are The Copycat You count as The Night Guard.')
     }
   }
 

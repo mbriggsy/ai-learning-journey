@@ -11,7 +11,7 @@ import { beatsFor } from './beats'
 import { claimOf, ClaimButtons, Claiming, FillTable, hasMachines, nextInLine, WhatTheySaid } from './claiming'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
-import { asleepText, cardName, copycatOn, copyOf, countsText, goalText, learnedText, movedText, namer, nowText, questionSize, vat, whyText, winnerText } from './words'
+import { asleepText, cardName, copycatOn, copyOf, countsText, goalText, learnedText, movedText, namer, nowText, questionSize, sideText, vat, whyText, winnerText } from './words'
 import './phone.css'
 
 // --- Who this phone is --------------------------------------------------------------------------
@@ -291,16 +291,16 @@ function WhatIKnow({ view }: { view: PhoneView }) {
   const role = view.you.dealt!
   const now = nowText(role, view.you.learned ?? [], view.mix, view.you.copied?.card)
   return (
-    <div className={`know note-paper ${view.you.copied ? 'longer' : ''}`}>
+    // The same shape and the same letters on every phone: a note with a second face belonged to somebody who had looked at
+    // their card at the end of the night, and the neighbor could see that it did.
+    <div className={`know note-paper ${copycatOn(view.mix) ? 'longer' : ''}`}>
       <section className="know-dealt"><Face role={role} /><div><h3>You were dealt</h3><b>{cardName(role)}</b></div></section>
       <section><h3>In the night</h3><p>{learnedText(view.you, namer(view), view.mix)}</p></section>
       <section>
         <h3>Your card now</h3>
-        {now.role
-          ? <div className="know-now"><Face role={now.role} /><div><strong>{now.headline}</strong><SideTag side={sideOf(view.you.copied ? countsAs(now.role, view.you.copied.card) : now.role)} /></div></div>
-          : <strong>{now.headline}</strong>}
+        <strong>{now.headline}</strong>
         {now.detail && <p>{now.detail}</p>}
-        <p>{now.role && <b>To win: </b>}{now.goal}</p>
+        <p>{now.role && `${sideText(now.role, view.you.copied?.card)}To win: `}{now.goal}</p>
       </section>
     </div>
   )

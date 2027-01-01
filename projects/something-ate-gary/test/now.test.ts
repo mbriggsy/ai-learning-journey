@@ -1,6 +1,6 @@
 // "Your card now": you only see your card if you're allowed.
 import { describe, expect, it } from 'vitest'
-import { countsText, eventText, goalText, learnedText, movedText, nowText, questionSize, smallName, storyOf, whyText, WINNER, winnerText } from '../src/client/words'
+import { countsText, eventText, goalText, learnedText, movedText, nowText, questionSize, sideText, smallName, storyOf, whyText, WINNER, winnerText } from '../src/client/words'
 import { acting, deal, randomChoice, resolveNight, type Deal, type NightChoice } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { CARD, ROLES, type Counted, type Role } from '../src/game/roles'
@@ -9,6 +9,14 @@ import { copycatMixes } from './helpers'
 import { mulberry } from './rng'
 
 const listOf = (cards: readonly Role[]) => ROLES.map((role) => ({ role, count: cards.filter((c) => c === role).length })).filter((c) => c.count)
+
+describe('the side, in words, for whoever knows what they hold', () => {
+  it('is the copied card’s for the Copycat, and says nothing when this phone may not know', () => {
+    expect([sideText('thief', undefined), sideText('monster', undefined), sideText('leaver', undefined)]).toEqual(['You are on the Crew side. ', 'You are on the Monster side. ', 'You are on nobody’s side. '])
+    expect(sideText('copycat', 'superfan')).toBe('You are on the Monster side. ')
+    expect(sideText('copycat', undefined)).toBe('')
+  })
+})
 
 describe('how big the night’s question is written', () => {
   const at = (names: string[], cards: Role[], you: Partial<You> = {}) => questionSize({

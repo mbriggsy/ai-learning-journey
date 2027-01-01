@@ -32,7 +32,7 @@ export function FillTable({ view, send }: { view: PhoneView; send: Send }) {
   const n = view.players.length
   if (n >= MAX_PLAYERS) return null
   const to = n < 5 ? 5 : n + 1
-  return <Tap className="plain" tap={() => send({ type: 'fill', phaseNo: view.phaseNo, to })}>{n < 5 ? 'Fill the table to 5 with computer players' : 'Add a computer player'}</Tap>
+  return <Tap className="plain" tap={() => send({ type: 'fill', phaseNo: view.phaseNo, to })}>{to - n > 1 ? `Add ${to - n} computer players` : 'Add a computer player'}</Tap>
 }
 
 export function ClaimButtons({ tap }: { tap: (about: 'card' | 'suspect') => void }) {

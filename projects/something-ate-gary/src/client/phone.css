@@ -79,9 +79,6 @@ button { touch-action: manipulation; }
 .know-dealt { display: flex; align-items: center; gap: 0.7rem; line-height: 1.2; }
 .know-dealt .face { width: 3rem; }
 .know-dealt b { font-size: 1.1rem; }
-.know-now { display: flex; align-items: center; gap: 0.8rem; margin: 0.35rem 0 0.4rem; }
-.know-now .face { width: clamp(4rem, 22vw, 6rem); }
-.know-now .side { margin-top: 0.3rem; font-size: 1rem; }
 
 /* The question's own box. One size for every card: a taller box would tell the couch who has more to read. */
 .peek-box { position: relative; flex: none; height: 8.8rem; margin-bottom: 0.5rem; }
@@ -163,9 +160,6 @@ button { touch-action: manipulation; }
   .know p + p { margin-top: 0.15rem; }
   .know-dealt .face { width: 2.2rem; }
   .know-dealt h3, .know-dealt b { display: inline; margin-right: 0.35rem; font-size: 1rem; }
-  .know-now { margin: 0.15rem 0; gap: 0.6rem; }
-  .know-now .face { width: 3.2rem; }
-  .know-now .side { margin-top: 0.1rem; }
 }
 
 /* Shorter still, like an old phone with the browser's bars showing. */
@@ -173,10 +167,9 @@ button { touch-action: manipulation; }
   /* A held card may cover everything but the two buttons. The night question may not: its answers are under it. */
   .stage > .secret { position: fixed; inset: 0.6rem 0.6rem calc(7.7rem + env(safe-area-inset-bottom)); }
   .know p { font-size: 0.88rem; line-height: 1.1; }
-  .know.longer p { font-size: 0.82rem; line-height: 1.08; } /* the Copycat's has one sentence more than any other */
+  .know.longer p { font-size: 0.82rem; line-height: 1.08; } /* the Copycat's has one sentence more than any other, and its round says so on every phone */
   .know strong { font-size: 1rem; }
   .painted.vote h1 { display: none; }
-  .know-now .face { width: 2.4rem; }
 }
 
 /* A phone on its side: let the whole page scroll rather than squash. */

@@ -163,6 +163,12 @@ export function nowText(dealt: Role, learned: readonly Fact[], cards: PublicView
   }
 }
 
+/** For whoever knows what they hold. In words, like everybody else's note, so that no badge or picture marks the one who looked. */
+export function sideText(role: Role, copied: Counted | undefined): string {
+  const side = SIDE[copied ? countsAs(role, copied) : role]
+  return side === 'any' ? '' : `You are on ${ON_SIDE[side]}. `
+}
+
 /** What became of the card a player was dealt. */
 export function movedText(moved: Moved, dealt: Role, final: Role): string {
   if (moved === 'stayed') return 'Your card never moved'

@@ -161,19 +161,18 @@ function SoundBox({ sound, heard }: { sound: Sound; heard: Heard }) {
   return (
     <div ref={box} className="sound-box">
       <button type="button" className="sound-key" aria-label={heard === 'on' ? 'Sound is on' : 'Sound is off'} title="Sound" aria-expanded={open} onClick={() => setOpen(!open)}><Speaker on={heard === 'on'} /></button>
-      {open && (
-        <section className="faders" aria-label="Sound">
-          {FADERS.map(([fader, name]) => (
-            <label key={fader}>
-              <span>{name}</span>
-              <input type="range" min={0} max={100} step={5} value={levels[fader]} style={{ '--level': `${levels[fader]}%` } as CSSProperties}
-                onChange={(e) => { const level = Number(e.target.value); sound.setLevel(fader, level); setLevels({ ...sound.levels }) }}
-                onPointerUp={() => sound.sample(fader)} onKeyUp={(e) => { if (e.key.startsWith('Arrow')) sound.sample(fader) }} />
-            </label>
-          ))}
-          <button type="button" className="mute" onClick={() => sound.mute(heard === 'on')}>{heard === 'on' ? 'Mute' : 'Sound on'}</button>
-        </section>
-      )}
+      {/* Always here, so that it can fade out as well. Closed, nothing in it can be reached. */}
+      <section className="faders" aria-label="Sound" inert={!open}>
+        {FADERS.map(([fader, name]) => (
+          <label key={fader}>
+            <span>{name}</span>
+            <input type="range" min={0} max={100} step={5} value={levels[fader]} style={{ '--level': `${levels[fader]}%` } as CSSProperties}
+              onChange={(e) => { const level = Number(e.target.value); sound.setLevel(fader, level); setLevels({ ...sound.levels }) }}
+              onPointerUp={() => sound.sample(fader)} onKeyUp={(e) => { if (e.key.startsWith('Arrow')) sound.sample(fader) }} />
+          </label>
+        ))}
+        <button type="button" className="mute" onClick={() => sound.mute(heard === 'on')}>{heard === 'on' ? 'Mute' : 'Sound on'}</button>
+      </section>
     </div>
   )
 }

@@ -333,8 +333,8 @@ body:has(.morning) .paused-sign.on-talk { top: 10.5rem; translate: -86% 0; }
 .sound-key:active { transform: scale(0.92); }
 .sound-key[aria-expanded='true'] { background: var(--cream); color: var(--ink); }
 @media (hover: hover) { .sound-key:hover { background: var(--cream); color: var(--ink); } }
-.faders { position: absolute; left: 0.5rem; top: 2.5rem; isolation: isolate; width: 27rem; padding: 2.1rem 2.3rem 2.2rem; display: grid; gap: 0.9rem; color: #d6ffdc; font-size: 1.7rem; font-weight: 700; transform-origin: 0 0; transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.16s ease-out; }
-@starting-style { .faders { transform: scale(0.94); opacity: 0; } }
+.faders { position: absolute; left: 0.5rem; top: 2.5rem; isolation: isolate; width: 27rem; padding: 2.1rem 2.3rem 2.2rem; display: grid; gap: 0.9rem; color: #d6ffdc; font-size: 1.7rem; font-weight: 700; transform-origin: 0 0; transform: scale(0.94); opacity: 0; visibility: hidden; transition: transform 0.13s ease-in, opacity 0.13s ease-in, visibility 0s 0.13s; }
+.sound-key[aria-expanded='true'] + .faders { transform: none; opacity: 1; visibility: visible; transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.18s ease-out; }
 .faders::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1.5rem solid transparent; border-image: url('/art/prop/screen.webp') 74 fill / 1.5rem stretch; filter: drop-shadow(0 0.5rem 0.3rem rgb(0 0 0 / 0.6)); }
 .faders label { display: grid; grid-template-columns: 7rem 1fr; align-items: center; cursor: pointer; }
 /* A slot in the metal, lit as far as the knob, and a yellow knob with grips, like the big buttons on the phones. */

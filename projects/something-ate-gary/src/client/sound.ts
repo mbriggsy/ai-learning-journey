@@ -56,8 +56,10 @@ function savedLevels(): Levels {
   } catch { /* then everything is as loud as it was made */ }
   return levels
 }
-/** What is heard when a fader is let go. Music plays anyway, or comes soon enough. */
-const SAMPLE: Partial<Record<Fader, string>> = { voice: 'line/pause-2', effects: 'effect/join' }
+/** What is heard when a fader is let go. The music's is the lobby's: see `tryMusic`. */
+const SAMPLE = { voice: 'line/pause-2', effects: 'effect/join' }
+/** How long the music goes on after its fader stood still, where no music belongs. */
+const TRY = 2_500
 
 interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -77,6 +79,8 @@ export class Sound {
   private queue: { words: AudioBuffer; wait: number }[] = []
   private music: Playing | null = null
   private hum: (Playing & { name: string }) | null = null
+  private tried: Playing | null = null
+  private tryEnds: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly onChange: (heard: Heard) => void) {
     this.out.connect(this.volume).connect(this.ctx.destination)
@@ -110,15 +114,32 @@ export class Sound {
     this.levels[fader] = level
     this.faders[fader].gain.setTargetAtTime(loudnessOf(level), this.ctx.currentTime, 0.03)
     if (this.muted) this.mute(false)
+    if (fader === 'music') this.tryMusic()
     try { localStorage.setItem(LEVELS, JSON.stringify(this.levels)) } catch { /* it is only forgotten on a refresh */ }
   }
 
   /** A fader was let go. Nothing is said over the narrator. */
   sample(fader: Fader): void {
-    const clip = this.clips.get(SAMPLE[fader] ?? '')
+    if (fader === 'music') return this.tryMusic()
+    const clip = this.clips.get(SAMPLE[fader])
     if (!clip || !this.on) return
     if (fader === 'effects') this.start(clip, LOUD.effect, 'effects')
     else if (!this.talking) { this.queue.push({ words: clip, wait: 0 }); this.speak() }
+  }
+
+  /** Most screens have no music, and a fader that changes nothing seems broken. So the lobby's plays while it moves. */
+  private tryMusic(): void {
+    if (!this.on || this.hum || this.music) return
+    const clip = this.clips.get('hum/lobby')
+    if (!this.tried && clip) this.tried = this.start(clip, HUMS.lobby.loud, 'music')
+    clearTimeout(this.tryEnds)
+    this.tryEnds = setTimeout(() => this.endTry(), TRY)
+  }
+
+  private endTry(): void {
+    clearTimeout(this.tryEnds)
+    if (this.tried) this.fade(this.tried)
+    this.tried = null
   }
 
   /** Any key lets the sound in. After that, M is the mute button. */
@@ -153,7 +174,12 @@ export class Sound {
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
     const effect = this.clips.get(`effect/${cue.effect}`)
-    if (effect && isMusic(cue.effect)) this.music = this.start(effect, LOUD.music, 'music')
+    if (effect && isMusic(cue.effect)) {
+      const mine = this.start(effect, LOUD.music, 'music')
+      this.endTry()
+      this.music = mine
+      mine.source.onended = () => { if (this.music === mine) this.music = null }
+    }
     else if (effect) this.start(effect, LOUD.effect, 'effects')
     const words = line && this.clips.get(`line/${line}`)
     if (words) { this.queue.push({ words, wait: effect && isEnding(cue.effect) ? effect.duration : BREATH }); if (!this.talking) this.speak() }
@@ -173,6 +199,7 @@ export class Sound {
     this.queue = []
     if (this.talking) this.fade(this.talking)
     if (this.music) this.fade(this.music)
+    this.endTry()
     this.talking = this.music = null
   }
 
@@ -181,6 +208,7 @@ export class Sound {
     if (this.hum && this.hum.name !== name) { this.fade(this.hum); this.hum = null }
     const clip = name && this.clips.get(`hum/${name}`)
     if (!name || !clip || this.hum || !this.on) return
+    this.endTry()
     const { loud, turn } = HUMS[name]
     this.hum = { ...this.start(clip, loud, 'music'), name }
     const { source } = this.hum
@@ -208,6 +236,7 @@ export class Sound {
   close(): void {
     window.removeEventListener('pointerdown', this.wake)
     window.removeEventListener('keydown', this.key)
+    clearTimeout(this.tryEnds)
     void this.ctx.close().catch(() => {})
   }
 }

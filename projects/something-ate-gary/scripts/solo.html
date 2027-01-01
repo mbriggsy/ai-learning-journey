@@ -17,6 +17,8 @@
   .row { display: flex; gap: 12px }
   /* clip, not hidden: a hidden box still scrolls when a name field inside it takes the focus */
   .screen { overflow: clip; border-radius: 12px; box-shadow: 0 0 0 2px #4a3d78 }
+  /* The TV is in a window of its own: the words go beside the phones, and the phones get the height. */
+  body.alone { flex-direction: row; align-items: flex-start; justify-content: center }
   iframe { border: 0; transform-origin: 0 0; background: #15102a }
 </style>
 <div class="top">
@@ -24,7 +26,7 @@
   <aside>
     Room <b id="code"></b>
     <p>Every frame below is a different player. Type a name in each. Player 1 is the captain.</p>
-    <a id="big" target="_blank">Open the TV by itself</a>
+    <a id="big" href="#">Open the TV by itself</a>
     <button id="fresh">New room</button>
   </aside>
 </div>
@@ -41,7 +43,6 @@
   }
   document.getElementById('code').textContent = code
   const tvUrl = `http://localhost:${port}/tv?room=${code}`
-  document.getElementById('big').href = tvUrl
   document.getElementById('fresh').onclick = () => { history.replaceState(null, '', location.pathname + location.search); location.reload() }
 
   const TV = { w: 1366, h: 768 }, PHONE = { w: 360, h: 600 }
@@ -64,7 +65,9 @@
 
   // Phones as big as they fit, up to 80%. The TV gets the rest.
   const fit = () => {
-    const phone = Math.min(0.8, (innerWidth - 20 - 12 * (count - 1)) / (count * PHONE.w), (innerHeight * 0.6) / PHONE.h)
+    const alone = document.body.classList.contains('alone')
+    const phone = alone ? Math.min(1.2, (innerWidth - 270 - 12 * (count - 1)) / (count * PHONE.w), (innerHeight - 24) / PHONE.h)
+      : Math.min(0.8, (innerWidth - 20 - 12 * (count - 1)) / (count * PHONE.w), (innerHeight * 0.6) / PHONE.h)
     const big = Math.min((innerHeight - 30 - phone * PHONE.h) / TV.h, (innerWidth - 250) / TV.w)
     for (const { box, f, size } of frames) {
       const s = size === TV ? big : phone
@@ -77,7 +80,28 @@
   fit()
 
   // Only the TV makes a room, so it goes first.
-  tv.onload = () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://player${i + 1}.localhost:${port}/?room=${code}` }), 800)
+  tv.addEventListener('load', () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://player${i + 1}.localhost:${port}/?room=${code}` }), 800), { once: true })
   tv.src = tvUrl
+
+  // The TV in a window of its own takes the place of the one here. Two would both play the music, and the faders of one do
+  // nothing to the other (Briggsy, 2027-01-01). It comes back when that window is closed.
+  document.getElementById('big').onclick = (e) => {
+    e.preventDefault()
+    const alone = open(tvUrl, '_blank')
+    if (!alone) return
+    const box = document.getElementById('tv')
+    box.hidden = true
+    document.body.classList.add('alone')
+    tv.src = 'about:blank'
+    fit()
+    const closed = setInterval(() => {
+      if (!alone.closed) return
+      clearInterval(closed)
+      box.hidden = false
+      document.body.classList.remove('alone')
+      tv.src = tvUrl
+      fit()
+    }, 500)
+  }
 </script>
 </html>

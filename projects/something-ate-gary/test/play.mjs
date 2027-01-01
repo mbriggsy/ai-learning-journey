@@ -333,7 +333,7 @@ async function clicks() {
     await voice.fill('30') // whoever moves a fader wants to hear something
     await says('on')
     await tv.keyboard.press('Escape')
-    await tv.locator('.faders').waitFor({ state: 'detached' })
+    await tv.locator('.faders').waitFor({ state: 'hidden' })
     await tv.keyboard.press('m')
     await says('off')
     await tv.reload()
@@ -344,7 +344,7 @@ async function clicks() {
     await tv.click('.sound-key')
     assert.equal(await voice.inputValue(), '30') // and every fader where it was
     await tv.click('.scene', { position: { x: 900, y: 700 } })
-    await tv.locator('.faders').waitFor({ state: 'detached' })
+    await tv.locator('.faders').waitFor({ state: 'hidden' })
     assert.equal(new URL(tv.url()).searchParams.get('room'), code)
     assert(!(await tv.locator('.address').innerText()).includes('127.0.0.1'), 'the TV must send phones to the Wi-Fi address')
 

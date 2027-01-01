@@ -12,8 +12,8 @@ $branch = 'origin/claude/werewolf-ultimate-clone-cfpjrh'
 
 $game = @(Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -match '/k title Something Ate Gary && pnpm start' })
 if ($game.Count -gt 1) { throw "found $($game.Count) game windows" }
-$page = @(Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match '^Something Ate Gary: every seat' })
-if ($page.Count -gt 1) { throw "found $($page.Count) every-seat pages" }
+# The Chrome of the every-seat page, with every window it has: the TV by itself is a second one.
+$page = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -match '\.chrome-solo' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { Get-Process -Id $_.ProcessId })
 
 $ErrorActionPreference = 'Continue' # git talks on stderr
 git -C $repo fetch -q
@@ -21,7 +21,7 @@ if (git -C $repo status --porcelain --untracked-files=no) { throw "$repo has cha
 $packages = git -C $repo diff --name-only HEAD $branch -- projects/something-ate-gary/package.json projects/something-ate-gary/pnpm-lock.yaml
 $ErrorActionPreference = 'Stop'
 
-if ($page) { [void]$page[0].CloseMainWindow(); [void]$page[0].WaitForExit(8000) }
+foreach ($p in $page) { foreach ($i in 1..8) { $p.Refresh(); if ($p.HasExited) { break }; [void]$p.CloseMainWindow(); [void]$p.WaitForExit(1500) } }
 if ($game) { taskkill /PID $game[0].ProcessId /T /F | Out-Null; Start-Sleep -Milliseconds 700 }
 $busy = Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue
 if ($busy) { throw "port 8787 is still held by process $($busy[0].OwningProcess)" }
